@@ -9,8 +9,8 @@ import clsx from 'clsx';
 import { StyleSheet, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import { AppBottomSheetModalTitle } from '@/components/customized/BottomSheet';
-import { createGetStyles } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { useEffect } from 'react';
 import type { TestnetChainBase } from '@/core/services/customTestnetService';
 import { apiCustomTestnet } from '@/core/apis';
@@ -33,7 +33,7 @@ export const AddChain = ({ params }: { params: AddChainProps }) => {
   // const wallet = useWallet();
   const [, resolveApproval, rejectApproval] = useApproval();
   const { t } = useTranslation();
-  const { styles } = useThemeStyles(getStyle);
+  const { styles } = useThemeStylesOld(getStyle);
 
   const { data, session } = params;
   const [addChainParams] = data;
@@ -126,7 +126,7 @@ export const AddChain = ({ params }: { params: AddChainProps }) => {
   );
 };
 
-const getStyle = createGetStyles(colors => {
+const getStyle = createGetStylesOld(colors => {
   return {
     container: {
       height: '100%',

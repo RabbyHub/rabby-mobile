@@ -8,9 +8,9 @@ import {
   usePreFetchBeforeEnterScene,
   useSceneAccountInfo,
 } from '@/hooks/accountsSwitcher';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { ellipsisAddress } from '@/utils/address';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { CaretArrowIconCC } from '@/components/Icons/CaretArrowIconCC';
 import { Text } from '@/components/Typography';
 
@@ -54,7 +54,7 @@ export function HeaderAccountSwitcher({
   maxWidth?: number;
   style?: StyleProp<ViewStyle>;
 }>) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { isVisible, toggleSceneVisible } = useAccountSceneVisible(forScene);
   const { preFetchData } = usePreFetchBeforeEnterScene();
   const { isSceneUsingAllAccounts, finalSceneCurrentAccount } =
@@ -120,11 +120,11 @@ export function HeaderAccountSwitcher({
               style={isVisible ? styles.reverseCaret : null}
               width={14}
               height={14}
-              bgColor={colors2024['neutral-bg-5']}
+              bgColor={colorsTurbo['neutral-bg-5']}
               lineColor={
                 disableSwitch
-                  ? colors2024['neutral-foot']
-                  : colors2024['neutral-title-1']
+                  ? colorsTurbo['neutral-foot']
+                  : colorsTurbo['neutral-title-1']
               }
             />
           )}
@@ -134,7 +134,7 @@ export function HeaderAccountSwitcher({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   accountSelectorContainer: {
     flexShrink: 1,
     minWidth: 0,
@@ -151,9 +151,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 4,
     maxWidth: '100%',
     minWidth: 0,
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderRadius: 8,
     borderCurve: 'continuous',
     paddingHorizontal: 8,
@@ -164,7 +164,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 18,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     flexShrink: 1,
     minWidth: 0,
   },

@@ -14,13 +14,13 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import { RootNames } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   type GetNestedScreenRouteProp,
   type TransactionNavigatorParamList,
   type SwapBridgeTab,
 } from '@/navigation-type';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 
 import { Bridge } from './Bridge';
@@ -132,7 +132,7 @@ function SwapBridgeScreenContent({
     const idle = requestIdleCallback(() => setPrewarm(true));
     return () => cancelIdleCallback(idle);
   }, [pagerEnabled, prewarm]);
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   useSwapBridgeTabRegression(activeTab, navigation);
 
   // The route param is the settled tab; the pager only moves it on settle.
@@ -217,10 +217,10 @@ const SwapBridgeScreen = Object.assign(SwapBridgeScreenRouteEntry, {
   ForMultipleAddress,
 });
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
 }));
 

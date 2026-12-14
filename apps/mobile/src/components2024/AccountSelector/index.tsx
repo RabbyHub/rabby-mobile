@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { memo, useState } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { TouchableOpacity, View } from 'react-native';
@@ -21,7 +21,7 @@ interface Props {
 
 export const AccountSelector: React.FC<Props> = memo(
   ({ style, value: account, onChange }) => {
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
 
     const [alias] = useAlias(account?.address);
     const [isShowPopup, setIsShowPopup] = useState(false);
@@ -71,7 +71,7 @@ export const AccountSelector: React.FC<Props> = memo(
   },
 );
 
-const getStyle = createGetStyles2024(ctx => {
+const getStyle = createGetStylesTurbo(ctx => {
   return {
     walletIcon: {
       borderRadius: 7,
@@ -100,7 +100,7 @@ const getStyle = createGetStyles2024(ctx => {
       paddingVertical: 4,
       borderRadius: 8,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-5'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-5'],
       gap: 6,
       height: 32,
       minWidth: 0,
@@ -109,7 +109,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '500',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       flexShrink: 1,
       minWidth: 30,

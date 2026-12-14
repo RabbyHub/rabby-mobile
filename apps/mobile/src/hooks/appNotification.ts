@@ -127,7 +127,9 @@ export async function setEnableTransactionNofification(
       valOrFunc,
       { strict: false },
     );
-    if (!prevHasSystemPermission) newVal = true;
+    if (!prevHasSystemPermission) {
+      newVal = true;
+    }
 
     void setPreferenceByKey('enabledTransactionNofification', newVal).catch(
       console.error,

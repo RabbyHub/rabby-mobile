@@ -6,8 +6,8 @@ import LinearGradient from 'react-native-linear-gradient';
 import RcBalanceGlow from '@/assets2024/memecoin/balance-glow.svg';
 import RcBalanceGlowDark from '@/assets2024/memecoin/balance-glow-dark.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type { MemePnl, MemePnlPeriod } from '../data/types';
 import {
   formatMemeBalanceUsd,
@@ -44,7 +44,7 @@ export const BalanceCard = React.memo(function BalanceCard({
   pnl?: MemePnl;
 }) {
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const [period, setPeriod] = useState<MemePnlPeriod>('24h');
 
   const current = pnl?.periods[period];
@@ -59,8 +59,8 @@ export const BalanceCard = React.memo(function BalanceCard({
         <LinearGradient
           colors={
             isLight
-              ? [colors2024['neutral-card-1'], GRADIENT_END_LIGHT]
-              : [colors2024['neutral-bg-2'], GRADIENT_END_DARK]
+              ? [colorsTurbo['neutral-card-1'], GRADIENT_END_LIGHT]
+              : [colorsTurbo['neutral-bg-2'], GRADIENT_END_DARK]
           }
           locations={[0.4, 0.98]}
           start={{ x: 0, y: 0.2 }}
@@ -123,7 +123,7 @@ export const BalanceCard = React.memo(function BalanceCard({
           <MemePnlCurve
             key={period}
             points={current.points}
-            color={colors2024[isLoss ? 'red-default' : 'green-default']}
+            color={colorsTurbo[isLoss ? 'red-default' : 'green-default']}
           />
         </View>
       ) : null}
@@ -131,7 +131,7 @@ export const BalanceCard = React.memo(function BalanceCard({
   );
 });
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   card: {
     height: 120,
     // padding includes the background layer's 2px border
@@ -147,7 +147,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 14,
     borderCurve: 'continuous',
     borderWidth: 2,
-    borderColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-bg-1'],
     overflow: 'hidden',
   },
   glow: {
@@ -166,7 +166,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 32,
     lineHeight: 36,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   valueSkeleton: {
     borderRadius: 8,
@@ -187,20 +187,20 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
   },
   pnlUp: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   pnlDown: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   pnlNone: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   pnlLabel: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   tabs: {
     position: 'absolute',
@@ -210,7 +210,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     padding: TABS_PADDING,
     borderRadius: 6,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   tab: {
     width: TAB_WIDTH,
@@ -228,7 +228,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 10,
     lineHeight: 16,
     fontWeight: '700',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   tabTextActive: {
     color: isLight ? '#F7FAFC' : '#192945',

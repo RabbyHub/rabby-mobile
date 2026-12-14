@@ -1,11 +1,11 @@
 /* eslint-disable react-native/no-inline-styles */
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useTipsPopup } from '@/hooks/useTipsPopup';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
 import { PerpsRiskLevelPopup } from '@/screens/Perps/components/PerpsPositionSection/PerpsRiskLevelPopup';
 import { calculateDistanceToLiquidation } from '@/screens/Perps/components/PerpsPositionSection/utils';
 import { splitNumberByStep } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useMemo, useState } from 'react';
 import MarginAdd from '@/assets2024/icons/perps/PerpsProAvailableAdd.svg';
 import CrossInfo from '@/assets2024/icons/perps/PerpsSimpleAccount/cross-info.svg';
@@ -106,7 +106,7 @@ export const PerpsPosition: React.FC<{
   handleCancelAutoClose,
   handleUpdateMargin,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const insets = useSafeAreaInsets();
   const { t } = useTranslation();
   const [editMarginVisible, setEditMarginVisible] = useState(false);
@@ -193,8 +193,8 @@ export const PerpsPosition: React.FC<{
               {
                 backgroundColor:
                   positionData?.direction === 'Long'
-                    ? colors2024['green-light-1']
-                    : colors2024['red-light-1'],
+                    ? colorsTurbo['green-light-1']
+                    : colorsTurbo['red-light-1'],
               },
             ]}>
             <Text
@@ -221,7 +221,7 @@ export const PerpsPosition: React.FC<{
                 <Text style={styles.crossText}>
                   {t('page.perpsDetail.PerpsPosition.cross')}
                 </Text>
-                <CrossInfo color={colors2024['neutral-info']} />
+                <CrossInfo color={colorsTurbo['neutral-info']} />
               </View>
             </Tip>
           ) : (
@@ -255,7 +255,7 @@ export const PerpsPosition: React.FC<{
                     <MarginAdd
                       width={20}
                       height={20}
-                      color={colors2024['neutral-foot']}
+                      color={colorsTurbo['neutral-foot']}
                     />
                   </TouchableOpacity>
                 )}
@@ -277,9 +277,9 @@ export const PerpsPosition: React.FC<{
                 {positionData.pnlPercent !== 0 ? (
                   <View style={styles.roiIcon}>
                     {positionData.pnlPercent > 0 ? (
-                      <Up color={colors2024['green-default']} />
+                      <Up color={colorsTurbo['green-default']} />
                     ) : (
-                      <Down color={colors2024['red-default']} />
+                      <Down color={colorsTurbo['red-default']} />
                     )}
                   </View>
                 ) : null}
@@ -545,7 +545,7 @@ export const PerpsPosition: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => {
   const text = {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
@@ -572,14 +572,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontSize: 18,
       lineHeight: 22,
       fontWeight: '700',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     positionCard: {
       borderRadius: 16,
       borderCurve: 'continuous',
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       paddingHorizontal: 16,
       paddingVertical: 12,
     },
@@ -594,14 +594,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
     amountLabel: {
       ...text,
       fontWeight: '500',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     amountValue: {
       ...text,
       fontSize: 20,
       lineHeight: 24,
       fontWeight: '700',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       flexShrink: 1,
     },
     marginValueRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -615,7 +615,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       right: 0,
       top: 0,
       borderBottomWidth: 1,
-      borderColor: colors2024['neutral-line'],
+      borderColor: colorsTurbo['neutral-line'],
     },
     detailRow: {
       flexDirection: 'row',
@@ -627,20 +627,20 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
     label: {
       ...text,
       fontWeight: '500',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       flexShrink: 1,
     },
     detailLabel: {
       ...text,
       fontSize: 13,
       fontWeight: '500',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       flexShrink: 1,
     },
     value: {
       ...text,
       fontWeight: '700',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       textAlign: 'right',
       flexShrink: 1,
     },
@@ -648,15 +648,15 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       borderRadius: 16,
       borderCurve: 'continuous',
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       paddingHorizontal: 16,
       paddingVertical: 12,
     },
     cardTitle: {
       ...text,
       fontWeight: '700',
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       paddingVertical: 6,
     },
     tpSlRow: {
@@ -672,7 +672,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontSize: 12,
       lineHeight: 16,
       fontWeight: '700',
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
     crossTag: {
       borderRadius: 4,
@@ -683,7 +683,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       gap: 4,
       justifyContent: 'center',
       alignItems: 'center',
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
     },
     leverageTag: {
       borderRadius: 4,
@@ -694,29 +694,29 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       height: 18,
     },
     leverageText: { ...text, fontSize: 12, lineHeight: 16, fontWeight: '500' },
-    longText: { color: colors2024['green-default'] },
-    shortText: { color: colors2024['red-default'] },
-    green: { color: colors2024['green-default'] },
-    red: { color: colors2024['red-default'] },
-    neutral: { color: colors2024['neutral-foot'] },
+    longText: { color: colorsTurbo['green-default'] },
+    shortText: { color: colorsTurbo['red-default'] },
+    green: { color: colorsTurbo['green-default'] },
+    red: { color: colorsTurbo['red-default'] },
+    neutral: { color: colorsTurbo['neutral-foot'] },
     fundingLabel: { alignSelf: 'center', flexShrink: 1 },
     fundingText: {
       ...text,
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '400',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       textAlign: 'center',
     },
     fundingTextPositive: {
       fontFamily: 'SF Pro Rounded',
       fontWeight: '700',
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
     },
     fundingTextNegative: {
       fontFamily: 'SF Pro Rounded',
       fontWeight: '700',
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
     },
   };
 });

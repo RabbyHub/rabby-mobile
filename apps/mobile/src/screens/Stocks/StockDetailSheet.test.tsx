@@ -12,7 +12,7 @@ let mockHasLine = false;
 let mockLineError = false;
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ colors2024: {} }),
+  useThemeTurbo: () => ({ colorsTurbo: {} }),
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({

@@ -34,7 +34,9 @@ export const triggerImpact = ({
 }: HapticOptions & {
   __DEV_ONLY__?: boolean;
 } = {}) => {
-  if (__DEV_ONLY__ && !__DEV__) return;
+  if (__DEV_ONLY__ && !__DEV__) {
+    return;
+  }
   trigger('impactLight', {
     enableVibrateFallback: true,
     ignoreAndroidSystemSettings: false,

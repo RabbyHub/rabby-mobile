@@ -1,9 +1,9 @@
 import { apisSafe } from '@/core/apis/safe';
 import { useAccounts } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useGnosisNetworks } from '@/hooks/gnosis/useGnosisNetworks';
 import { findChain } from '@/utils/chain';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useRequest } from 'ahooks';
 import { sortBy } from 'lodash';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -24,7 +24,7 @@ export const GnosisSafeInfoBar = ({
   brandName: string;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const [activeNetworkId, setActiveNetworkId] = useState<string>();
   const { data: networks } = useGnosisNetworks({ address, active });
   const networksKey = networks?.join(',');
@@ -145,11 +145,11 @@ export const GnosisSafeInfoBar = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   listItem: {
     marginTop: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors2024['neutral-line'],
+    borderTopColor: colorsTurbo['neutral-line'],
     paddingTop: 20,
   },
   subItem: {
@@ -157,7 +157,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   listItemContent: {},
   listItemLabel: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '500',
@@ -176,26 +176,26 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderBottomWidth: 2,
   },
   tabItemTitle: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 14,
     lineHeight: 17,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
   },
   tabItemTitleActive: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   tabItemActive: {
-    borderBottomColor: colors2024['brand-default'],
+    borderBottomColor: colorsTurbo['brand-default'],
   },
   listItemDesc: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 14,
     fontFamily: 'SF Pro Rounded',
     marginTop: 8,
   },
   listItemDescStrong: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
   },

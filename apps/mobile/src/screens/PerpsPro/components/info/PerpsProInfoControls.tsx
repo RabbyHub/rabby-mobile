@@ -1,7 +1,7 @@
 import { PerpsProCheckboxIcon } from '../common/PerpsProCheckboxIcon';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -35,7 +35,7 @@ export const PerpsProInfoControls: React.FC<PerpsProInfoControlsProps> =
       style,
       testID,
     }) => {
-      const { colors2024, styles } = useTheme2024({ getStyle });
+      const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
       const { t } = useTranslation();
 
       return (
@@ -48,7 +48,7 @@ export const PerpsProInfoControls: React.FC<PerpsProInfoControlsProps> =
             style={styles.filter}>
             <PerpsProCheckboxIcon
               checked={hideOtherSymbols}
-              checkColor={colors2024['neutral-InvertHighlight']}
+              checkColor={colorsTurbo['neutral-InvertHighlight']}
               testID="perps-pro-info-filter-checkbox-icon"
             />
             <Text numberOfLines={1} style={styles.filterText}>
@@ -84,7 +84,7 @@ export const PerpsProInfoControls: React.FC<PerpsProInfoControlsProps> =
 
 PerpsProInfoControls.displayName = 'PerpsProInfoControls';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -101,7 +101,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     minWidth: 0,
   },
   filterText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     flexShrink: 1,
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
@@ -110,7 +110,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   action: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderRadius: 6,
     borderCurve: 'continuous',
     height: PERPS_PRO_INFO_CONTROLS_ROW_HEIGHT,
@@ -121,7 +121,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   disabledAction: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderRadius: 6,
     borderCurve: 'continuous',
     height: PERPS_PRO_INFO_CONTROLS_ROW_HEIGHT,
@@ -131,14 +131,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 8,
   },
   actionText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 18,
   },
   disabledActionText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',

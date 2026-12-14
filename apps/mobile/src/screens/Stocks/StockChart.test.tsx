@@ -26,7 +26,7 @@ jest.mock('react-native-reanimated', () => ({
 }));
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ colors2024: new Proxy({}, { get: () => '#888' }) }),
+  useThemeTurbo: () => ({ colorsTurbo: new Proxy({}, { get: () => '#888' }) }),
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -78,7 +78,7 @@ jest.mock('@/components/customized/BottomSheet', () => {
     ),
   };
 });
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 jest.mock('@/core/dimensions', () => ({
@@ -414,8 +414,9 @@ it('overlays the ticks at the live price as it crosses a grid line and reaches t
     const style = StyleSheet.flatten(tick.props.style);
     expect(style.top).toBeCloseTo(206 - (i * 204) / (ticks.length - 1));
     expect(style.opacity).not.toBe(0);
-    if (tick.props.children === '105')
+    if (tick.props.children === '105') {
       expect(center).toBeCloseTo(style.top + 8);
+    }
   });
   expect(badge).toHaveStyle({
     right: 0,
@@ -539,14 +540,19 @@ it.each(['cancel', 'selection', 'unmount', 'close'] as const)(
     const previousTouch = touch();
     hold();
     expect(scrollEnabled()).toBe(false);
-    if (end === 'cancel') release();
+    if (end === 'cancel') {
+      release();
+    }
     if (end === 'selection') {
       rerender(fixture('B:1w'));
       measurePrices();
     }
-    if (end === 'unmount') rerender(fixture('A:1d', false));
-    if (end === 'close')
+    if (end === 'unmount') {
+      rerender(fixture('A:1d', false));
+    }
+    if (end === 'close') {
       fireEvent(screen.getByTestId('sheet'), 'animate', 0, -1);
+    }
     expect(screen.queryByText(/\$/)).toBeNull();
     expect(scrollEnabled()).toBe(true);
     if (end !== 'cancel') {

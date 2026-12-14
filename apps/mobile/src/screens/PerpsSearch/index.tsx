@@ -8,7 +8,7 @@ import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { naviReplace } from '@/utils/navigation';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { RcNextLeftCC } from '@/assets/icons/common';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 
 import { PerpsSearchPanel } from './components/PerpsSearchPanel';
 
@@ -18,7 +18,7 @@ export const PerpsSearchScreen: React.FC = () => {
       GetNestedScreenRouteProp<'TransactionNavigatorParamList', 'PerpsSearch'>
     >();
   const params = route.params || {};
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   const navigation = useRabbyAppNavigation();
 
   const handleSelect = useCallback(
@@ -49,7 +49,7 @@ export const PerpsSearchScreen: React.FC = () => {
         initialTab={params.initialTab}
         leading={
           <TouchableOpacity hitSlop={12} onPress={handleGoBack}>
-            <RcNextLeftCC color={colors2024['neutral-title-1']} width={24} />
+            <RcNextLeftCC color={colorsTurbo['neutral-title-1']} width={24} />
           </TouchableOpacity>
         }
         onSelect={handleSelect}

@@ -112,7 +112,9 @@ export const usePerpsProPositionActions = ({
 
   const updateLeverage = useCallback(
     async (leverage: number) => {
-      if (!leverageEditor || leveragePending) return;
+      if (!leverageEditor || leveragePending) {
+        return;
+      }
       const success = await updateLeverageRequest({
         account: leverageEditor.account,
         coin: leverageEditor.position.coin,
@@ -202,12 +204,16 @@ export const usePerpsProPositionActions = ({
     }
   }, [closeReview]);
   const cancelCloseReview = useCallback(() => {
-    if (!pendingRef.current) setCloseReview(null);
+    if (!pendingRef.current) {
+      setCloseReview(null);
+    }
   }, []);
 
   const executeClose = useCallback(
     async (draft: PerpsProCloseDraft) => {
-      if (!closeEditor || pendingRef.current) return;
+      if (!closeEditor || pendingRef.current) {
+        return;
+      }
       pendingRef.current = true;
       setClosePending(true);
       try {
@@ -229,7 +235,9 @@ export const usePerpsProPositionActions = ({
         });
         await ensurePerpsActionApproval(closeEditor.account);
         const result = await executePerpsClosePosition(command);
-        if (result.failureReason === 'userCancelled') return;
+        if (result.failureReason === 'userCancelled') {
+          return;
+        }
         if (result.kind === 'staleContext') {
           showToast(t('page.perps.pro.positions.closeContextChanged'), 'error');
           setCloseEditor(null);
@@ -281,7 +289,9 @@ export const usePerpsProPositionActions = ({
         setCloseEditor(null);
         setCloseReview(null);
       } catch (error) {
-        if (isPerpsActionUserCancelled(error)) return;
+        if (isPerpsActionUserCancelled(error)) {
+          return;
+        }
         const message = error instanceof Error ? error.message : String(error);
         if (
           (await judgeIsUserAgentIsExpired(message)) ||
@@ -315,7 +325,9 @@ export const usePerpsProPositionActions = ({
 
   const freezeCloseDraft = useCallback(
     (draft: PerpsProCloseDraft): PerpsProCloseDraft | null => {
-      if (!closeEditor) return null;
+      if (!closeEditor) {
+        return null;
+      }
       const marketData =
         perpsStore.getState().marketDataMap[closeEditor.position.coin];
       const markPrice = marketData?.markPx;
@@ -379,7 +391,9 @@ export const usePerpsProPositionActions = ({
   );
 
   const confirmClose = useCallback(() => {
-    if (!closeReview) return;
+    if (!closeReview) {
+      return;
+    }
     if (closeReview.orderType === 'limit' && skipLimitConfirmation) {
       void perpsServiceApi
         .setSkipPerpsProLimitCloseConfirmation(true)

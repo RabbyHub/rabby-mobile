@@ -1,10 +1,10 @@
 import React from 'react';
 import { View, FlatList } from 'react-native';
 import { KeyringAccountWithAlias, useAccounts } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { AddressItemEntry } from './components/AddressItem';
 import { KeyringTypeName } from '@rabby-wallet/keyring-utils';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useSortAddressList } from './useSortAddressList';
 import { Card } from '@/components2024/Card';
 import PlusSVG from '@/assets2024/icons/common/plus-cc.svg';
@@ -27,7 +27,7 @@ export const CommonAddressList: React.FC<Props> = ({
   });
   const { bottom } = useSafeAreaInsets();
 
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const filterAccounts = React.useMemo(
     () => [...accounts].filter(a => a.type === type),
     [accounts, type],
@@ -53,7 +53,7 @@ export const CommonAddressList: React.FC<Props> = ({
               <PlusSVG
                 width={20}
                 height={20}
-                color={colors2024['neutral-secondary']}
+                color={colorsTurbo['neutral-secondary']}
               />
               <Text style={styles.footerText}>{footerButtonText}</Text>
             </View>
@@ -65,7 +65,7 @@ export const CommonAddressList: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   listContainer: {
     flex: 1,
     paddingHorizontal: 16,
@@ -75,7 +75,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginBottom: 12,
   },
   footer: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     padding: 16,
     borderRadius: 20,
     borderCurve: 'continuous',
@@ -88,7 +88,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 10,
   },
   footerText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,

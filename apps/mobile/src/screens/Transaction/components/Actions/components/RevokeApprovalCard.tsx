@@ -6,8 +6,8 @@ import {
   BOTTOM_BUTTON_TITLE_STYLE,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { makeHistoryDetailColors } from '../../detailColors';
 import { Skeleton } from '@rneui/themed';
 import React, { useRef } from 'react';
@@ -30,7 +30,7 @@ export const RevokeApprovalCard = ({
   style,
 }: Props) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const timerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   return (
@@ -79,13 +79,13 @@ export const RevokeApprovalCard = ({
   );
 };
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
     card: {
       paddingTop: 16,
       paddingHorizontal: 20,
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
-      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
+      backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo }).card,
     },
     cardHeader: {
       display: 'flex',
@@ -95,7 +95,7 @@ const getStyle = createGetStyles2024(
       marginBottom: 16,
     },
     label: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
@@ -103,7 +103,7 @@ const getStyle = createGetStyles2024(
       marginRight: 'auto',
     },
     value: {
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,

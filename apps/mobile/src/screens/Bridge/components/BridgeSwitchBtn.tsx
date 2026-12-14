@@ -10,7 +10,7 @@ import {
 import RcIconSwitchBtn from '@/assets2024/icons/bridge/IconSwitchBtnNew.svg';
 import RcIconSwitchBtnDark from '@/assets2024/icons/bridge/IconSwitchBtnNewDark.svg';
 import SwapLoadingPng from '@/assets2024/images/swap/loading.png';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import Reanimated, {
   cancelAnimation,
   Easing as ReanimatedEasing,
@@ -43,7 +43,7 @@ const BridgeSwitchBtn: FC<BridgeSwitchBtnProps> = ({
   style,
   ...others
 }) => {
-  const { colors2024, isLight } = useTheme2024();
+  const { colorsTurbo, isLight } = useThemeTurbo();
 
   const handlePress = () => {
     if (onPress) {
@@ -60,13 +60,13 @@ const BridgeSwitchBtn: FC<BridgeSwitchBtnProps> = ({
         <RcIconSwitchBtn
           width={BUTTON_SIZE}
           height={BUTTON_SIZE}
-          color={colors2024['neutral-bg-3']}
+          color={colorsTurbo['neutral-bg-3']}
         />
       ) : (
         <RcIconSwitchBtnDark
           width={BUTTON_SIZE}
           height={BUTTON_SIZE}
-          color={colors2024['neutral-bg-3']}
+          color={colorsTurbo['neutral-bg-3']}
         />
       )}
 

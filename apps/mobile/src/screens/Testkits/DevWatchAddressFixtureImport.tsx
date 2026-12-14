@@ -12,13 +12,13 @@ import {
   importHighCardinalityWatchAddressFixtureFromUrl,
   normalizeHighCardinalityWatchAddressFixtureUrl,
 } from '@/devtools/highCardinalityWatchAddressImport.nonprod';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { navigateDeprecated } from '@/utils/navigation';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useScanner } from '../Scanner/ScannerScreen';
 
 export default function DevWatchAddressFixtureImport() {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const scanner = useScanner();
   const [fixtureUrl, setFixtureUrl] = useState('');
   const [validationError, setValidationError] = useState<string>();
@@ -134,7 +134,7 @@ export default function DevWatchAddressFixtureImport() {
                 }}>
                 <RcIconScannerCC
                   style={ctx.iconStyle}
-                  color={colors2024['neutral-title-1']}
+                  color={colorsTurbo['neutral-title-1']}
                 />
               </TouchableView>
             )}
@@ -152,9 +152,9 @@ export default function DevWatchAddressFixtureImport() {
   );
 }
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   screen: {
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   container: {
     flex: 1,
@@ -166,7 +166,7 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   label: {
     marginBottom: 8,
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 14,
     fontWeight: '500',
   },
@@ -176,7 +176,7 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   progress: {
     marginTop: 12,
-    color: ctx.colors2024['neutral-foot'],
+    color: ctx.colorsTurbo['neutral-foot'],
     fontSize: 13,
   },
   footer: {

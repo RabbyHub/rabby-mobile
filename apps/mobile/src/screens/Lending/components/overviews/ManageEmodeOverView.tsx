@@ -4,18 +4,18 @@ import { RoundedFontStyles } from '@/core/utils/fonts';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleProp, View, ViewStyle } from 'react-native';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { formatUserSummary } from '@aave/math-utils';
 import { formatPercent } from '@/screens/TokenDetail/util';
 import RcIconCorrectCC from '@/assets2024/icons/common/checked-cc.svg';
 import WarningFillCC from '@/assets2024/icons/common/WarningFill-cc.svg';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import RcIconIncorrectCC from '@/assets2024/icons/common/close-bold-cc.svg';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 
 import TokenIcon from '../TokenIcon';
 import { isHFEmpty } from '../../utils';
@@ -39,7 +39,7 @@ export const PairTable = ({
   }[];
   style?: StyleProp<ViewStyle>;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   if (!data?.length) {
@@ -80,13 +80,13 @@ export const PairTable = ({
             <View style={[styles.tableCell, styles.iconContainer]}>
               {item.collateral ? (
                 <RcIconCorrectCC
-                  color={colors2024['green-default']}
+                  color={colorsTurbo['green-default']}
                   width={16}
                   height={16}
                 />
               ) : (
                 <RcIconIncorrectCC
-                  color={colors2024['red-default']}
+                  color={colorsTurbo['red-default']}
                   width={16}
                   height={16}
                 />
@@ -95,13 +95,13 @@ export const PairTable = ({
             <View style={[styles.tableCell, styles.iconContainer]}>
               {item.borrowable ? (
                 <RcIconCorrectCC
-                  color={colors2024['green-default']}
+                  color={colorsTurbo['green-default']}
                   width={16}
                   height={16}
                 />
               ) : (
                 <RcIconIncorrectCC
-                  color={colors2024['red-default']}
+                  color={colorsTurbo['red-default']}
                   width={16}
                   height={16}
                 />
@@ -127,14 +127,14 @@ const ManageEmodeOverView: React.FC<{
   newSummary,
   isUnAvailable,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const { eModes } = useMode();
 
   const { iUserSummary } = useLendingISummary();
 
   const handleMaxLTVDescription = () => {
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: '',
       titleStyle: {
@@ -162,7 +162,7 @@ const ManageEmodeOverView: React.FC<{
       nextButtonProps: {
         title: t('page.Lending.gotIt'),
         onPress: () => {
-          removeGlobalBottomSheetModal2024(modalId);
+          removeGlobalBottomSheetModalTurbo(modalId);
         },
         containerStyle: {
           position: 'absolute',
@@ -251,7 +251,7 @@ const ManageEmodeOverView: React.FC<{
               <WarningFillCC
                 width={12}
                 height={12}
-                color={colors2024['neutral-info']}
+                color={colorsTurbo['neutral-info']}
               />
             </Pressable>
           </View>
@@ -304,14 +304,14 @@ const ManageEmodeOverView: React.FC<{
 
 export default ManageEmodeOverView;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     position: 'relative',
     width: '100%',
     marginTop: 24,
   },
   header: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
@@ -323,7 +323,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingTop: 20,
     paddingHorizontal: 20,
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderRadius: 16,
     borderCurve: 'continuous',
   },
@@ -343,7 +343,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     gap: 4,
   },
   title: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
@@ -358,14 +358,14 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '400',
     fontSize: 16,
     lineHeight: 24,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   apyContainer: {
     marginTop: 26,
   },
   ltv: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
     lineHeight: 22,
     fontWeight: '700',
@@ -391,7 +391,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     alignSelf: 'flex-start',
   },
   hfDesc: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
@@ -405,7 +405,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   table: {
@@ -414,7 +414,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   tableHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     paddingHorizontal: 12,
     borderRadius: 6,
     borderCurve: 'continuous',
@@ -445,7 +445,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '500',
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
   },
   symbol: {
@@ -453,7 +453,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 16,
     fontWeight: '700',
     maxWidth: 100,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   iconContainer: {

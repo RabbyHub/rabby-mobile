@@ -24,7 +24,9 @@ export function useAtomicRequest<
       (get, set, ...args) => {
         const fetchingAccounts = get(isRequestingAtom);
 
-        if (fetchingAccounts) return;
+        if (fetchingAccounts) {
+          return;
+        }
         set(isRequestingAtom, true);
         let result: any;
         try {

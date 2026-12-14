@@ -7,11 +7,11 @@ import { apisSafe } from '@/core/apis/safe';
 import { openapi } from '@/core/request';
 import { customRPCServiceApi } from '@/core/serviceApi/customRPC';
 import type { Account, ChainGas } from '@/core/startupServices/preference';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useFindChain } from '@/hooks/useFindChain';
 import { useSheetModal } from '@/hooks/useSheetModal';
 import { intToHex } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   calcMaxPriorityFee,
   checkGasAndNonce,
@@ -150,7 +150,7 @@ export const MiniSignTx = ({
     autoThrowPreExecError = true,
   } = useGetMiniSignTxExtraProps();
 
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getSheetStyles,
   });
   const [isReady, setIsReady] = useState(false);
@@ -1420,7 +1420,7 @@ export const MiniApproval = ({
   account: Account;
 }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getSheetStyles,
   });
   // const { isDarkTheme } = useThemeMode();
@@ -1569,22 +1569,22 @@ export const MiniApproval = ({
   );
 };
 
-const getSheetStyles = createGetStyles2024(({ colors2024 }) => ({
+const getSheetStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   sheetBg: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   handleStyle: {
     paddingTop: 10,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     height: 36,
   },
   handleIndicatorStyle: {
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     height: 6,
     width: 50,
   },
   sheet: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     borderCurve: 'continuous',
@@ -1595,12 +1595,12 @@ const getSheetStyles = createGetStyles2024(({ colors2024 }) => ({
   },
 
   simulateChangeContainer: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     marginBottom: 16,
     gap: 16,
   },
   balanceChangeContainer: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     marginTop: 0,
     marginBottom: 16,
     paddingVertical: 16,

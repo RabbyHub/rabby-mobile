@@ -3,8 +3,8 @@ import { Image, View } from 'react-native';
 
 import { CHAINS_ENUM, Chain } from '@/constant/chains';
 import RcIconChecked from '@/assets/icons/select-chain/icon-checked.svg';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useGetBinaryMode, useThemeTurbo } from '@/hooks/theme';
 import TouchableView from '@/components/Touchable/TouchableView';
 import {
   useChainBalances,
@@ -43,7 +43,7 @@ function ChainItemView({
 }: ChainItemProps & {
   chainBalanceItem?: { usd_value?: number };
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const isDark = useGetBinaryMode() === 'dark';
 
   const finalDisabledTips = useMemo(() => {
@@ -71,8 +71,8 @@ function ChainItemView({
           disabled && styles.disable,
           {
             backgroundColor: isDark
-              ? colors2024['neutral-bg-2']
-              : colors2024['neutral-bg-1'],
+              ? colorsTurbo['neutral-bg-2']
+              : colorsTurbo['neutral-bg-1'],
           },
           isSelected && styles.isSelected,
           style,
@@ -176,7 +176,7 @@ export default function ChainItem(props: ChainItemProps) {
   return <ChainItemWithBalance {...props} />;
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -193,8 +193,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderColor: 'transparent',
   },
   isSelected: {
-    backgroundColor: colors2024['brand-light-1'],
-    borderColor: colors2024['brand-light-2'],
+    backgroundColor: colorsTurbo['brand-light-1'],
+    borderColor: colorsTurbo['brand-light-2'],
   },
   logo: {
     width: 38,
@@ -215,7 +215,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   nameText: {
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
     fontFamily: 'SF Pro',
   },
@@ -224,7 +224,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
   },
   walletIcon: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     width: 14,
     height: 14,
     marginRight: 6,
@@ -233,7 +233,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro',
   },
   rightArea: {
@@ -245,8 +245,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   badgeStyle: {
     top: 0,
     right: 0,
-    backgroundColor: colors2024['green-default'],
-    borderColor: colors2024['neutral-title-2'],
+    backgroundColor: colorsTurbo['green-default'],
+    borderColor: colorsTurbo['neutral-title-2'],
   },
   chainSummary: {
     display: 'flex',
@@ -268,7 +268,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   divide: {
     width: 1,
     height: 12,
-    backgroundColor: colors2024['brand-light-2'],
+    backgroundColor: colorsTurbo['brand-light-2'],
     marginLeft: 6,
     marginRight: 6,
   },

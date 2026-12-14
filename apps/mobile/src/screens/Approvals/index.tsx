@@ -5,8 +5,8 @@ import type { MaterialTabBar } from 'react-native-collapsible-tab-view';
 import { Tabs, MaterialTabItem } from 'react-native-collapsible-tab-view';
 
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { ApprovalsBottomArea } from './components/Layout';
 import { ApprovalsLayouts } from './layout';
 import ListByAssets from './ListByAssets';
@@ -34,7 +34,7 @@ const TAB_BAR_BORDER_WIDTH = 0.5;
 const ApprovalScreenContainer: React.FC<{
   account: Account;
 }> = ({ account: currentAccount }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { filterType, setFilterType } = useApprovalsPage();
   const { totalCount: eip7702TotalCount } = useEIP7702Approvals();
 
@@ -66,13 +66,13 @@ const ApprovalScreenContainer: React.FC<{
         indicatorStyle={styles.indicator}
         tabStyle={styles.tabBar}
         TabItemComponent={renderTabItem}
-        activeColor={colors2024['brand-default']}
-        inactiveColor={colors2024['neutral-secondary']}
+        activeColor={colorsTurbo['brand-default']}
+        inactiveColor={colorsTurbo['neutral-secondary']}
         labelStyle={styles.label}
       />
     ),
     [
-      colors2024,
+      colorsTurbo,
       renderTabItem,
       styles.indicator,
       styles.label,
@@ -128,7 +128,7 @@ const ApprovalScreenContainer: React.FC<{
 };
 
 export default function ApprovalsScreen() {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const route =
     useRoute<
       GetNestedScreenRouteProp<'TransactionNavigatorParamList', 'Approvals'>
@@ -166,9 +166,9 @@ export default function ApprovalsScreen() {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   root: {
-    // backgroundColor: colors2024['neutral-bg-2'],
+    // backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   verticalContainer: {
     flex: 1,
@@ -177,13 +177,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   tabContainer: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-1'],
   },
   tabHeaderContainer: {
     shadowColor: 'transparent',
     borderTopWidth: 0,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
   tabBar: {
     // Tabs are sized by their labels now, so the bottom line lives on the
@@ -192,9 +192,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingHorizontal: 0,
   },
   tabBarWrap: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderBottomWidth: TAB_BAR_BORDER_WIDTH,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
   tabBarContent: {
     paddingHorizontal: 16,
@@ -207,7 +207,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     textTransform: 'none',
   },
   indicator: {
-    backgroundColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-default'],
     height: 4,
     borderRadius: 100,
     borderCurve: 'continuous',
@@ -224,7 +224,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   notFoundText: {
     fontSize: 14,
     lineHeight: 17,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     marginTop: 16,
   },
 }));

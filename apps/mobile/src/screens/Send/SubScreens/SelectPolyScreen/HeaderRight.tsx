@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { View, StyleProp, ViewStyle, Keyboard } from 'react-native';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import { IS_IOS } from '@/core/native/utils';
@@ -26,7 +26,7 @@ export const SendHeaderRight = ({
   style,
   isForMultipleAddress = true,
 }: IProps) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const [historyVisible, setHistoryVisible] = useState(false);
   const [isShowDot, setIsShowDot] = useState(false);
@@ -59,7 +59,7 @@ export const SendHeaderRight = ({
           as="RNGHTouchableOpacity"
           onPress={openHistory}
           style={styles.iconContainer}>
-          <RcIconSwapHistory color={colors2024['neutral-body']} />
+          <RcIconSwapHistory color={colorsTurbo['neutral-body']} />
           {/* not very accurate */}
           {/* {Boolean(isShowDot) && <View style={styles.greenDot} />} */}
         </CustomTouchableOpacity>
@@ -74,7 +74,7 @@ export const SendHeaderRight = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     gap: 20,
@@ -92,7 +92,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     height: 6,
     borderRadius: 3,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['green-default'],
+    backgroundColor: colorsTurbo['green-default'],
     position: 'absolute',
     top: 0,
     right: 0,

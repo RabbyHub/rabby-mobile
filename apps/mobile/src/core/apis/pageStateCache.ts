@@ -12,7 +12,9 @@ export function hasPageStateCache() {
 }
 
 export function getPageStateCache() {
-  if (!isKeyringUnlockedSnapshot()) return null;
+  if (!isKeyringUnlockedSnapshot()) {
+    return null;
+  }
 
   // return pageStateCacheService.get();
   return null;

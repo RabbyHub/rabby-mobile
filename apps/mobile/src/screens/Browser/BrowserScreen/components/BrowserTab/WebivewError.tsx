@@ -1,8 +1,8 @@
 import OfflinePng from '@/assets2024/images/offline.png';
 import OfflineDarkPng from '@/assets2024/images/offline-dark.png';
 import { Button } from '@/components2024/Button';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Trans, useTranslation } from 'react-i18next';
 import {
   Image,
@@ -28,7 +28,7 @@ export function WebviewError({
   onRefresh,
   onOpenInBrowser,
 }: Props) {
-  const { styles, isLight, colors2024 } = useTheme2024({
+  const { styles, isLight, colorsTurbo } = useThemeTurbo({
     getStyle,
   });
   const { t } = useTranslation();
@@ -59,7 +59,7 @@ export function WebviewError({
           <RcIconWarningCircleCC
             width={18}
             height={18}
-            color={colors2024['neutral-foot']}
+            color={colorsTurbo['neutral-foot']}
           />
           <Text style={styles.alertText}>
             <Trans t={t} i18nKey="page.browser.WebviewError.alertText">
@@ -77,7 +77,7 @@ export function WebviewError({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     justifyContent: 'center',
     alignItems: 'center',
@@ -87,7 +87,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     bottom: 0,
     right: 0,
     zIndex: 99999999999,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   img: {
     width: 163,
@@ -103,7 +103,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 22,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
   },
   btn: {
@@ -137,20 +137,20 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     padding: 12,
     borderRadius: 8,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
   },
   alertText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   link: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
 }));

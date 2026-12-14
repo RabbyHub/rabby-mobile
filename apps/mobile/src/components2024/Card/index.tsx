@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import ArrowRightSVG from '@/assets2024/icons/common/arrow-right-cc.svg';
 import React, { ReactNode } from 'react';
 import {
@@ -31,7 +31,7 @@ export const Card = (props: CardProps) => {
     ...rest
   } = props;
 
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <Component
@@ -45,20 +45,20 @@ export const Card = (props: CardProps) => {
           style={StyleSheet.flatten([styles.arrow, arrowStyle])}
           width={18}
           height={18}
-          color={colors2024['neutral-title-1']}
+          color={colorsTurbo['neutral-title-1']}
         />
       )}
     </Component>
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     borderRadius: 30,
     borderCurve: 'continuous',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     overflow: 'hidden',
-    borderColor: ctx.colors2024['neutral-line'],
+    borderColor: ctx.colorsTurbo['neutral-line'],
     borderWidth: 1,
     borderStyle: 'solid',
     display: 'flex',

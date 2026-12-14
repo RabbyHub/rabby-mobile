@@ -3,15 +3,15 @@ import { ETHSignature } from '@keystonehq/bc-ur-registry-eth';
 import * as uuid from 'uuid';
 import { useTranslation } from 'react-i18next';
 import { URDecoder } from '@ngraveio/bc-ur';
-import { useThemeColors } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { QRCodeScanner } from '@/components/QRCodeScanner/QRCodeScanner';
 import { RcArrowRightCC } from '@/assets/icons/common';
 import { Code } from 'react-native-vision-camera';
 import { Text } from '@/components/Typography';
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     description: {
       fontSize: 13,
@@ -47,7 +47,7 @@ const getStyles = (colors: AppColorsVariants) =>
   });
 
 const Reader = ({ requestId, setErrorMessage, brandName, onScan, onBack }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
   const decoder = useRef(new URDecoder());

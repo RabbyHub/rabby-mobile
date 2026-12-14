@@ -2,8 +2,8 @@ import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Tip } from '@/components/Tip';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useGetBinaryMode, useThemeTurbo } from '@/hooks/theme';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { formatPercent } from '@/screens/TokenDetail/util';
 import { Text } from '@/components/Typography';
@@ -22,7 +22,7 @@ export default function CategoryItem({
   ltv?: string;
   onPress?(): void;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const isDark = useGetBinaryMode() === 'dark';
   return (
@@ -31,8 +31,8 @@ export default function CategoryItem({
         styles.container,
         {
           backgroundColor: isDark
-            ? colors2024['neutral-bg-2']
-            : colors2024['neutral-bg-1'],
+            ? colorsTurbo['neutral-bg-2']
+            : colorsTurbo['neutral-bg-1'],
         },
         isSelected && styles.isSelected,
         style,
@@ -67,7 +67,7 @@ export default function CategoryItem({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -83,8 +83,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
   },
   isSelected: {
-    backgroundColor: colors2024['brand-light-1'],
-    borderColor: colors2024['brand-light-2'],
+    backgroundColor: colorsTurbo['brand-light-1'],
+    borderColor: colorsTurbo['brand-light-2'],
   },
   contentContainer: {
     flexDirection: 'row',
@@ -99,12 +99,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   nameText: {
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
   },
   unavailableText: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontWeight: '500',
   },
   rightArea: {},
@@ -112,14 +112,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   ltvText: {
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
 }));

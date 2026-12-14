@@ -25,8 +25,8 @@ import {
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 
 import { StyleSheet } from 'react-native';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { Radio } from '@/components/Radio';
 import { Button } from '@/components';
 import { Switch } from '@rneui/themed';
@@ -34,7 +34,7 @@ import { ScreenLayouts } from '@/constant/layout';
 import { Divide } from '../Actions/components/Divide';
 import { Text } from '@/components/Typography';
 
-const getRuleDrawerWrapperStyles = (colors: AppColorsVariants) =>
+const getRuleDrawerWrapperStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     container: {
       borderRadius: 8,
@@ -163,7 +163,7 @@ const getRuleDrawerWrapperStyles = (colors: AppColorsVariants) =>
     },
   });
 
-const safeStyles = (colors: AppColorsVariants) =>
+const safeStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     ruleThreshold: {
       backgroundColor: 'rgba(39, 193, 147, 0.06)',
@@ -174,7 +174,7 @@ const safeStyles = (colors: AppColorsVariants) =>
     buttonIgnore: {},
   });
 
-const warningStyles = (colors: AppColorsVariants) =>
+const warningStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     ruleThreshold: {
       backgroundColor: 'rgba(255, 176, 32, 0.06)',
@@ -188,7 +188,7 @@ const warningStyles = (colors: AppColorsVariants) =>
     },
   });
 
-const dangerStyles = (colors: AppColorsVariants) =>
+const dangerStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     ruleThreshold: {
       backgroundColor: 'rgba(236, 81, 81, 0.06)',
@@ -202,7 +202,7 @@ const dangerStyles = (colors: AppColorsVariants) =>
     },
   });
 
-const forbiddenStyles = (colors: AppColorsVariants) =>
+const forbiddenStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     ruleThreshold: {
       backgroundColor: 'rgba(236, 81, 81, 0.06)',
@@ -216,14 +216,14 @@ const forbiddenStyles = (colors: AppColorsVariants) =>
     },
   });
 
-const errorStyles = (colors: AppColorsVariants) =>
+const errorStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     ruleThreshold: {},
     levelText: {},
     buttonIgnore: {},
   });
 
-const proceedStyles = (colors: AppColorsVariants) =>
+const proceedStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     ruleThreshold: {
       backgroundColor: colors['neutral-card-3'],
@@ -238,7 +238,7 @@ const proceedStyles = (colors: AppColorsVariants) =>
   });
 
 const getLevelStyles = (
-  colors: AppColorsVariants,
+  colors: AppColorsOldVariants,
   level?: Level | 'proceed',
 ) => {
   switch (level) {
@@ -259,7 +259,7 @@ const getLevelStyles = (
   }
 };
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     mainView: {
       backgroundColor: colors['neutral-bg-1'],
@@ -344,12 +344,16 @@ const RuleDrawer = ({
   // don't have hover event in mobile
   const isHovering = false;
   const currentLevel = useMemo(() => {
-    if (!selectRule || selectRule.ignored) return 'proceed';
+    if (!selectRule || selectRule.ignored) {
+      return 'proceed';
+    }
     return selectRule.level;
   }, [selectRule]);
 
   const ignoreButtonContent = useMemo(() => {
-    if (!selectRule) return { color: null, text: '' };
+    if (!selectRule) {
+      return { color: null, text: '' };
+    }
     let text = '';
     let color: string | null = '#B4BDCC';
     if (selectRule.ignored) {
@@ -370,12 +374,16 @@ const RuleDrawer = ({
   }, [selectRule, isHovering, t]);
 
   const handleIgnore = () => {
-    if (!selectRule) return;
+    if (!selectRule) {
+      return;
+    }
     onIgnore(selectRule.ruleConfig.id);
   };
 
   const handleUndoIgnore = () => {
-    if (!selectRule) return;
+    if (!selectRule) {
+      return;
+    }
     onUndo(selectRule.ruleConfig.id);
   };
 
@@ -399,18 +407,24 @@ const RuleDrawer = ({
     }
   }, [visible]);
   const currentDescription = useMemo(() => {
-    if (!selectRule) return '';
+    if (!selectRule) {
+      return '';
+    }
     const { ruleConfig, level } = selectRule;
-    if (!level) return ruleConfig.valueDescription;
+    if (!level) {
+      return ruleConfig.valueDescription;
+    }
     return ruleConfig.descriptions?.[level] || ruleConfig.valueDescription;
   }, [selectRule]);
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const levelStyles = getLevelStyles(colors, currentLevel);
   const ruleDrawerWrapperStyles = getRuleDrawerWrapperStyles(colors);
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const content = () => {
-    if (!selectRule) return null;
+    if (!selectRule) {
+      return null;
+    }
     if (selectRule.level === Level.ERROR) {
       return (
         <View

@@ -3,7 +3,7 @@ import React from 'react';
 import {
   LinearGradientContainer,
   LinearGradientContainerProps,
-} from '../ScreenContainer/LinearGradientContainer';
+} from '@/components2024/ScreenContainer/LinearGradientContainer';
 
 export const BackgroundComponent: React.FC<
   BottomSheetBackgroundProps & { type?: LinearGradientContainerProps['type'] }

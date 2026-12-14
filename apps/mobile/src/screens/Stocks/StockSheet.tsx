@@ -9,11 +9,11 @@ import { BackHandler } from 'react-native';
 import type { GestureType } from 'react-native-gesture-handler';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { useWindowDimensions } from '@/core/dimensions';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { StockChartInteractionContext } from './stockChartInteraction';
 
 export function StockSheet({
@@ -29,14 +29,16 @@ export function StockSheet({
   children: React.ReactNode;
   detailKind?: 'single' | 'multi';
 }) {
-  const { colors2024 } = useTheme2024(),
+  const { colorsTurbo } = useThemeTurbo(),
     insets = useSafeAreaInsets(),
     { height } = useWindowDimensions();
   const [inspecting, setInspecting] = useState(false);
   const bottomPadding = getBottomButtonBottomOffset(insets.bottom);
   const availableHeight = height - insets.top - 12;
   const snapPoints = useMemo(() => {
-    if (!detailKind) return undefined;
+    if (!detailKind) {
+      return undefined;
+    }
     // Budget two description lines at open. Longer copy scrolls inside this snap point.
     const headerHeight = 24 + 4 + 32;
     const contentHeight =
@@ -69,7 +71,7 @@ export function StockSheet({
   return (
     <AppBottomSheetModal
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: 'bg1',
       })}
       ref={modal}
@@ -78,8 +80,11 @@ export function StockSheet({
         onDismiss();
       }}
       onChange={index => {
-        if (index < 0) endChartInteraction();
-        else setChartEnabled(true);
+        if (index < 0) {
+          endChartInteraction();
+        } else {
+          setChartEnabled(true);
+        }
         onReadyChange?.(index >= 0);
       }}
       onAnimate={(_, to) => {
@@ -101,7 +106,7 @@ export function StockSheet({
         overflow: 'hidden',
       }}
       handleIndicatorStyle={{
-        backgroundColor: colors2024['neutral-sheet-handle'],
+        backgroundColor: colorsTurbo['neutral-sheet-handle'],
         width: 50,
         height: 6,
         borderRadius: 3,

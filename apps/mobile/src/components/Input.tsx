@@ -6,8 +6,8 @@ import {
   TextInputProps,
 } from 'react-native';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { ReactNode } from 'react';
 import { TextInput } from '@/components/Typography';
 
@@ -18,7 +18,7 @@ interface InputProps extends TextInputProps {
   addonWrapperStyle?: ViewStyle;
 }
 
-const getStyle = (colors: AppColorsVariants) =>
+const getStyle = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     input: {
       borderColor: colors['neutral-line'],
@@ -57,7 +57,7 @@ const getStyle = (colors: AppColorsVariants) =>
   });
 
 const Input = ({ customStyle, ...props }: InputProps) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyle(colors);
   return (
     <TextInput
@@ -77,7 +77,7 @@ export const BottomSheetInput = ({
   addonWrapperStyle,
   ...props
 }: InputProps) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyle(colors);
 
   if (addonAfter || addonBefore) {

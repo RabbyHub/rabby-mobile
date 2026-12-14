@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View, ViewProps } from 'react-native';
 
@@ -8,7 +8,7 @@ export const GasAccountWrapperBg = ({
   style,
   ...others
 }: ViewProps) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
   return (
@@ -18,7 +18,7 @@ export const GasAccountWrapperBg = ({
   );
 };
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   container: {
     position: 'relative',
   },

@@ -135,8 +135,9 @@ export function useDappsViewConfig() {
       isUsingShort: false,
       dappsViewConfig: { ...config },
     };
-    if (!isNonPublicProductionEnv)
+    if (!isNonPublicProductionEnv) {
       result.dappsViewConfig.expireDuration = DAPPS_VIEW_LIMIT.expireDuration;
+    }
 
     result.isUsingShort =
       result.dappsViewConfig.expireDuration ===
@@ -173,7 +174,9 @@ const useDappLastUsedAccount = () => {
 
   const activate = useCallback(
     (dapp: DappInfo) => {
-      if (!dapp.currentAccount) return;
+      if (!dapp.currentAccount) {
+        return;
+      }
 
       switchSceneCurrentAccount(
         '@ActiveDappWebViewModal',
@@ -216,7 +219,9 @@ export function useOpenDappView() {
       globalSetActiveDappState({ dappOrigin: origin });
       _setActiveDappOrigin(origin);
 
-      if (!origin) inactivate();
+      if (!origin) {
+        inactivate();
+      }
     },
     [_setActiveDappOrigin, inactivate],
   );
@@ -252,7 +257,9 @@ export function useOpenDappView() {
 
   const expandDappWebViewModal = useCallback(
     ({ onDone }: { onDone?: () => void } = {}) => {
-      if (openingActiveDappRef.current) return;
+      if (openingActiveDappRef.current) {
+        return;
+      }
 
       openingActiveDappRef.current = setTimeout(() => {
         openingActiveDappRef.current = false;
@@ -279,12 +286,15 @@ export function useOpenDappView() {
       if (
         !input.url ||
         urlUtils.canoicalizeDappUrl(input.url).httpOrigin !== dappOrigin
-      )
+      ) {
         return;
+      }
 
       setOpenedOriginsDapps(prev => {
         const itemIdx = prev.findIndex(item => item.origin === dappOrigin);
-        if (itemIdx === -1) return prev;
+        if (itemIdx === -1) {
+          return prev;
+        }
 
         prev[itemIdx].lastOpenWebViewId = input.webviewId || null;
 
@@ -297,7 +307,9 @@ export function useOpenDappView() {
   const collapseDappWebViewModal = useCallback(
     (ctx?: DappWebViewHideContext) => {
       const result = { willClose: false };
-      if (openingActiveDappRef.current) return result;
+      if (openingActiveDappRef.current) {
+        return result;
+      }
 
       toggleShowSheetModal(
         'openedDappWebviewSheetModalRef',
@@ -338,7 +350,9 @@ export function useOpenDappView() {
         forceReopen = false,
       } = options || {};
       let useLatestWebViewId = true;
-      if (forceReopen) useLatestWebViewId = false;
+      if (forceReopen) {
+        useLatestWebViewId = false;
+      }
 
       const item =
         typeof dappUrl === 'string'
@@ -355,7 +369,9 @@ export function useOpenDappView() {
       );
       item.dappTabId = makeDappTabId(targetOrigin);
 
-      if (!isOrHasWithAllowedProtocol(urlInfo?.protocol)) return false;
+      if (!isOrHasWithAllowedProtocol(urlInfo?.protocol)) {
+        return false;
+      }
 
       // if (showSheetModalFirst)
       // force toggle to make sure the sheet modal is opened in next tick
@@ -461,7 +477,6 @@ export function useOpenDappView() {
 
   const clearActiveDappOrigin = useCallback(() => {
     setActiveDappOrigin(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [setActiveDappOrigin]);
 
   /** @deprecated */

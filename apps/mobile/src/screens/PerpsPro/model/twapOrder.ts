@@ -22,8 +22,12 @@ export const sanitizePerpsProTwapDuration = (
   value: string,
   previous: string,
 ): string => {
-  if (!/^\d*$/.test(value)) return previous;
-  if (!value) return '';
+  if (!/^\d*$/.test(value)) {
+    return previous;
+  }
+  if (!value) {
+    return '';
+  }
   return BigNumber.minimum(value, PERPS_PRO_TWAP_MAX_MINUTES).toFixed(0);
 };
 
@@ -32,13 +36,19 @@ export const parsePerpsProTwapDuration = (
 ):
   | { minutes: number; error: null }
   | { minutes: null; error: PerpsProTwapValidationError } => {
-  if (!draft) return { minutes: null, error: 'durationRequired' };
-  if (!/^\d+$/.test(draft)) return { minutes: null, error: 'durationInvalid' };
+  if (!draft) {
+    return { minutes: null, error: 'durationRequired' };
+  }
+  if (!/^\d+$/.test(draft)) {
+    return { minutes: null, error: 'durationInvalid' };
+  }
   const minutes = new BigNumber(draft);
-  if (minutes.lt(PERPS_PRO_TWAP_MIN_MINUTES))
+  if (minutes.lt(PERPS_PRO_TWAP_MIN_MINUTES)) {
     return { minutes: null, error: 'durationTooShort' };
-  if (minutes.gt(PERPS_PRO_TWAP_MAX_MINUTES))
+  }
+  if (minutes.gt(PERPS_PRO_TWAP_MAX_MINUTES)) {
     return { minutes: null, error: 'durationTooLong' };
+  }
   return { minutes: minutes.toNumber(), error: null };
 };
 

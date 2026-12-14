@@ -1,7 +1,7 @@
 import {
   EVENT_NAMES,
   MODAL_NAMES,
-} from '@/components2024/GlobalBottomSheetModal/types';
+} from '@/components/GlobalBottomSheetModal/types';
 import type { OneKeyKeyring } from '@/core/keyring-bridge/onekey/onekey-keyring';
 import type { KeyringInstance } from '@rabby-wallet/service-keyring';
 import {
@@ -11,8 +11,8 @@ import {
   eventBus,
   EVENTS,
 } from './events';
-import { apisAppWin2024 } from '@/core/serviceApi/appWin';
-import type { MODAL_ID } from '@/components2024/GlobalBottomSheetModal/types';
+import { apisAppWinTurbo } from '@/core/serviceApi/appWin';
+import type { MODAL_ID } from '@/components/GlobalBottomSheetModal/types';
 import type { UiResponseCorrelation } from '@onekeyfe/hd-core';
 
 // 当前版本的 OneKeyKeyring 仅支持在设备上输入 PIN 和 Passphrase
@@ -37,7 +37,7 @@ function removeOneKeyModal(modalId: MODAL_ID | null) {
   if (passphraseModalId === modalId) {
     passphraseModalId = null;
   }
-  apisAppWin2024.removeGlobalBottomSheetModal(modalId, {
+  apisAppWinTurbo.removeGlobalBottomSheetModalTurbo(modalId, {
     waitMaxtime: 300,
   });
 }
@@ -62,7 +62,7 @@ function createPinModal(
   responseCorrelation?: UiResponseCorrelation,
   deviceOnly = false,
 ) {
-  pinModalId = apisAppWin2024.createGlobalBottomSheetModal({
+  pinModalId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
     name: modalName,
     onConfirm(pin: string, switchOnDevice: boolean) {
       if (deviceOnly) {
@@ -80,7 +80,7 @@ function createPinModal(
     closePinModal();
   });
 
-  apisAppWin2024.globalBottomSheetModalAddListener(
+  apisAppWinTurbo.globalBottomSheetModalAddListenerTurbo(
     EVENT_NAMES.DISMISS,
     _id => {
       if (_id !== pinModalId) {
@@ -99,7 +99,7 @@ function createPassphraseModal(
   modalName: MODAL_NAMES,
   responseCorrelation?: UiResponseCorrelation,
 ) {
-  passphraseModalId = apisAppWin2024.createGlobalBottomSheetModal({
+  passphraseModalId = apisAppWinTurbo.createGlobalBottomSheetModalTurbo({
     name: modalName,
     onConfirm(passphrase: string, switchOnDevice: boolean) {
       oneKeyKeyring.bridge.receivePassphrase({
@@ -114,7 +114,7 @@ function createPassphraseModal(
     closePassphraseModal();
   });
 
-  apisAppWin2024.globalBottomSheetModalAddListener(
+  apisAppWinTurbo.globalBottomSheetModalAddListenerTurbo(
     EVENT_NAMES.DISMISS,
     _id => {
       if (_id !== passphraseModalId) {

@@ -1,4 +1,3 @@
-/* eslint-disable no-restricted-imports */
 import React from 'react';
 import { TextInput as RNTextInput, type TextInputProps } from 'react-native';
 

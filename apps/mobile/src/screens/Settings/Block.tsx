@@ -7,8 +7,8 @@ import { SvgProps } from 'react-native-svg';
 import { isValidElementType } from 'react-is';
 import { default as RcIconRight } from '@/assets/icons/settings/icon-arrow-right.svg';
 import TouchableView from '@/components/Touchable/TouchableView';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { type E2ETestID, makeTestIDProps } from '@/utils/makeTestIDProps';
 import { Text } from '@/components/Typography';
 
@@ -24,7 +24,7 @@ export function Block({
   label?: string;
   style?: React.ComponentProps<typeof View>['style'];
 }>) {
-  const { colors2024, isLight } = useTheme2024();
+  const { colorsTurbo, isLight } = useThemeTurbo();
   const hasHeader = label !== undefined;
 
   return (
@@ -33,7 +33,7 @@ export function Block({
         <Text
           style={{
             fontSize: 16,
-            color: colors2024['neutral-secondary'],
+            color: colorsTurbo['neutral-secondary'],
             ...RoundedFontStyles.regular,
             paddingLeft: 12,
           }}>
@@ -47,8 +47,8 @@ export function Block({
           marginTop: hasHeader ? 8 : 0,
           flexDirection: 'column',
           backgroundColor: isLight
-            ? colors2024['neutral-bg-1']
-            : colors2024['neutral-bg-2'],
+            ? colorsTurbo['neutral-bg-1']
+            : colorsTurbo['neutral-bg-2'],
         }}>
         {children}
       </View>
@@ -88,7 +88,7 @@ function BlockItem({
   testID?: E2ETestID | null;
   accessibilityLabel?: E2ETestID | null;
 }>) {
-  const { colors2024: colors, styles } = useTheme2024({
+  const { colorsTurbo: colors, styles } = useThemeTurbo({
     getStyle: getBlockItemStyles,
   });
 
@@ -180,7 +180,7 @@ function BlockItem({
   );
 }
 
-const getBlockItemStyles = createGetStyles2024(({ colors2024 }) => {
+const getBlockItemStyles = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     container: {
       flexDirection: 'row',
@@ -214,7 +214,7 @@ const getBlockItemStyles = createGetStyles2024(({ colors2024 }) => {
       // ...makeDebugBorder(),
     },
     defaultRightText: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontWeight: '400',
       fontSize: 14,
     },

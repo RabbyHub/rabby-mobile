@@ -1,8 +1,8 @@
 import React, { useMemo } from 'react';
 import { Pressable, TouchableOpacity, View } from 'react-native';
 
-import { createGetStyles2024, makeTriangleStyle } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo, makeTriangleStyle } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatAssetNetworth } from '@/utils/math';
 import { estDaily, formatApy } from '../../utils/format';
 import { getHealthStatusColor, isHFEmpty } from '../../utils';
@@ -13,10 +13,10 @@ import RightMarketTabInfo from '../RightMarketTabInfo';
 import WarningFillCC from '@/assets2024/icons/common/WarningFill-cc.svg';
 import IconCloseCC from '@/assets2024/icons/common/close-cc.svg';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { useLendingService } from '../../hooks/useLendingService';
 import { Text } from '@/components/Typography';
 import { withLendingService } from '../../lendingServiceDependencies';
@@ -36,7 +36,7 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
   netApy,
   healthFactor,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { skipHealthFactorWarning, setSkipHealthFactorWarning } =
     useLendingService();
@@ -81,11 +81,11 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
   }, [borrowed, healthFactor]);
 
   const handleShowHFDescription = () => {
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.HF_DESCRIPTION,
       hf: healthFactor,
       onClose: () => {
-        removeGlobalBottomSheetModal2024(modalId);
+        removeGlobalBottomSheetModalTurbo(modalId);
       },
       bottomSheetModalProps: {
         enableContentPanningGesture: true,
@@ -116,8 +116,8 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
                   {
                     color:
                       netApy > 0
-                        ? colors2024['green-default']
-                        : colors2024['red-default'],
+                        ? colorsTurbo['green-default']
+                        : colorsTurbo['red-default'],
                   },
                 ]}>
                 {netApyText}
@@ -177,7 +177,7 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
                     <WarningFillCC
                       width={12}
                       height={12}
-                      color={colors2024['neutral-secondary']}
+                      color={colorsTurbo['neutral-secondary']}
                     />
                   </View>
                   <View style={styles.healthRow}>
@@ -209,7 +209,7 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
                             makeTriangleStyle({
                               dir: 'up',
                               size: 8,
-                              color: colors2024['neutral-bg-5'],
+                              color: colorsTurbo['neutral-bg-5'],
                             }),
                           ]}
                         />
@@ -228,8 +228,8 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
                     {
                       color:
                         netApy > 0
-                          ? colors2024['green-default']
-                          : colors2024['red-default'],
+                          ? colorsTurbo['green-default']
+                          : colorsTurbo['red-default'],
                     },
                   ]}>
                   {netApyText}
@@ -265,7 +265,7 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
                   <IconCloseCC
                     width={14}
                     height={14}
-                    color={colors2024['neutral-title-1']}
+                    color={colorsTurbo['neutral-title-1']}
                   />
                 </TouchableOpacity>
               </View>
@@ -285,13 +285,13 @@ const SummaryItem: React.FC<SummaryItemProps> = ({
 
 export default withLendingService(SummaryItem);
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
       ? 'rgba(255, 255, 255, 0.9)'
-      : colors2024['neutral-bg-2'],
+      : colorsTurbo['neutral-bg-2'],
     paddingTop: 0,
     paddingBottom: 16,
   },
@@ -333,14 +333,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   metricValue: {
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '700',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'left',
   },
@@ -377,7 +377,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   divider: {
     height: 1,
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     marginTop: 0,
     marginHorizontal: 0,
   },
@@ -392,7 +392,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   extraContainer: {
     position: 'relative',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -416,7 +416,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 16,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     flexShrink: 1,
   },
   extraMore: {
@@ -427,7 +427,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 16,
     fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   extraClose: {
     marginLeft: 8,

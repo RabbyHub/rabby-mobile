@@ -8,7 +8,7 @@ const mockToggleSceneVisible = jest.fn();
 const mockPreFetchData = jest.fn();
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {} }),
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -17,7 +17,7 @@ jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0 }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('@/utils/address', () => ({
   ellipsisAddress: (address: string) => address,

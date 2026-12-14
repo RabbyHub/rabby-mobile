@@ -155,7 +155,7 @@ jest.mock('@/hooks/lang', () => ({
   useAppLanguage: () => ({ currentLanguage: 'en-US' }),
 }));
 
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 
@@ -352,23 +352,23 @@ jest.mock('@/hooks/perps/usePerpsStore', () => {
 });
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const colors2024 = new Proxy(
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const colorsTurbo = new Proxy(
       {},
       {
         get: (_target, key) => String(key),
       },
     );
     return {
-      colors2024,
+      colorsTurbo,
       isLight: true,
-      styles: getStyle({ colors2024 }),
+      styles: getStyle({ colorsTurbo }),
     };
   },
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('@gorhom/bottom-sheet', () => {

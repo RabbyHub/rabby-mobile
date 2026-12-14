@@ -20,13 +20,20 @@ export const loadPerpsTwapFills = async (
   const seen = new Set<string>();
   for (let request = 0; request < 20 && isCurrent(); request++) {
     const response = await client.getUserTwapSliceFillsByTime(user, start, end);
-    if (!isCurrent()) return { fills, complete: false };
-    if (!Array.isArray(response))
+    if (!isCurrent()) {
+      return { fills, complete: false };
+    }
+    if (!Array.isArray(response)) {
       throw new Error('Invalid TWAP fills response');
+    }
     // An empty page alone does not prove completeness (e.g. retention limits).
-    if (!response.length) return { fills, complete: hasAllExecutedFills() };
+    if (!response.length) {
+      return { fills, complete: hasAllExecutedFills() };
+    }
     const parsed = response.map(parsePerpsTwapFill);
-    if (parsed.some(fill => !fill)) throw new Error('Invalid TWAP fill');
+    if (parsed.some(fill => !fill)) {
+      throw new Error('Invalid TWAP fill');
+    }
     const page = parsed.filter((fill): fill is PerpsTwapFill => !!fill);
     let added = 0;
     for (const fill of page) {
@@ -43,11 +50,14 @@ export const loadPerpsTwapFills = async (
     );
     // A terminal authoritative total proves completeness even if the API
     // repeats the final millisecond and never returns an empty page.
-    if (order.endedAt !== null && hasAllExecutedFills())
+    if (order.endedAt !== null && hasAllExecutedFills()) {
       return { fills, complete: true };
+    }
     const last = Math.max(...page.map(fill => fill.time));
     // Never skip a same-millisecond boundary. Stop conservatively on no progress.
-    if (!added || last < start || seen.size >= 10000) break;
+    if (!added || last < start || seen.size >= 10000) {
+      break;
+    }
     start = last;
   }
   return { fills, complete: false };

@@ -3,7 +3,7 @@ import 'react-native-gesture-handler';
 import { RootNames } from '@/constant/layout';
 import DevScreenInjectionProbe from '@/screens/Testkits/DevScreenInjectionProbe';
 import { useStackScreenConfig } from '@/hooks/navigation';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import {
   DebugLogViewer,
@@ -47,7 +47,7 @@ const Stack = createNativeStackNavigator();
 
 export function TestkitsNavigator() {
   const { mergeScreenOptions2024 } = useStackScreenConfig();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   // console.log('============== TestkitsNavigator Render =========');
 
   // useLayoutEffect(() => {

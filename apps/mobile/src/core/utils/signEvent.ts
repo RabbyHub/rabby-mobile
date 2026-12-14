@@ -21,12 +21,16 @@ export const waitSignComponentAmounted = async (
       signEvent.off(SignEvent.SIGN_WAITING_CANCELLED, handleCancelled);
     };
     const handleMounted = (mountedOperationId: string) => {
-      if (mountedOperationId !== signingOperationId) return;
+      if (mountedOperationId !== signingOperationId) {
+        return;
+      }
       cleanup();
       resolve(true);
     };
     const handleCancelled = (cancelledOperationId: string) => {
-      if (cancelledOperationId !== signingOperationId) return;
+      if (cancelledOperationId !== signingOperationId) {
+        return;
+      }
       cleanup();
       resolve(false);
     };

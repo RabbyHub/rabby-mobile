@@ -19,7 +19,7 @@ import {
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
 import { keyringServiceApi } from '@/core/serviceApi/keyring';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
 import { navigateDeprecated } from '@/utils/navigation';
@@ -27,7 +27,7 @@ import { Button } from '@/components2024/Button';
 import { useMemoizedFn } from 'ahooks';
 import { StackActions, useFocusEffect } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import TouchableText from '@/components/Touchable/TouchableText';
 import {
   ProcDataType,
@@ -58,7 +58,7 @@ const LOCAL_STORAGE_EXPORT_TAP_INTERVAL_MS = 500;
 
 // Hero illustration component using Lottie animation
 const HeroIllustration = ({ isLight }: { isLight: boolean }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const animationCompletedRef = useRef(false);
   const rapidTapRef = useRef({ count: 0, lastTappedAt: 0 });
 
@@ -111,7 +111,7 @@ const HeroIllustration = ({ isLight }: { isLight: boolean }) => {
 };
 
 function NewUserGetStartedScreen() {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const columnInset = useSystemColumnInset();
   const headerTop = useCustomHeaderTop();
   const { t } = useTranslation();
@@ -287,7 +287,7 @@ function NewUserGetStartedScreen() {
                       {t('page.getStart.alreadyUseRabby')}
                     </Text>
                     <ChevronRightSmallCC
-                      color={colors2024['neutral-secondary']}
+                      color={colorsTurbo['neutral-secondary']}
                     />
                   </View>
                 </TouchableOpacity>
@@ -331,7 +331,7 @@ function NewUserGetStartedScreen() {
               <TouchableText
                 style={[
                   styles.testLink,
-                  { color: colors2024['orange-default'] },
+                  { color: colorsTurbo['orange-default'] },
                 ]}
                 disabled={
                   !getStarted.processedInit || getStarted.localHasAccounts
@@ -354,7 +354,7 @@ function NewUserGetStartedScreen() {
   );
 }
 
-const getStyle = createGetStyles2024(ctx => ({
+const getStyle = createGetStylesTurbo(ctx => ({
   screen: {
     flex: 1,
     backgroundColor: ctx.colors['neutral-card1'],
@@ -393,7 +393,7 @@ const getStyle = createGetStyles2024(ctx => ({
     fontWeight: '800',
     fontSize: 36,
     textAlign: 'center',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     paddingTop: 10,
     marginBottom: 8,
   },
@@ -403,7 +403,7 @@ const getStyle = createGetStyles2024(ctx => ({
     fontSize: 17,
     lineHeight: 22,
     textAlign: 'center',
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
   },
   spacer: {
     flex: 1,
@@ -415,7 +415,7 @@ const getStyle = createGetStyles2024(ctx => ({
     gap: BOTTOM_BUTTON_GAP,
   },
   secondaryButton: {
-    backgroundColor: ctx.colors2024['brand-light-1'],
+    backgroundColor: ctx.colorsTurbo['brand-light-1'],
     borderWidth: 0,
   },
   syncLink: {
@@ -432,7 +432,7 @@ const getStyle = createGetStyles2024(ctx => ({
     fontWeight: '500',
     fontSize: 16,
     lineHeight: 20,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
   },
   testLink: {
     fontFamily: 'SF Pro Rounded',

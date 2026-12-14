@@ -186,7 +186,9 @@ const TickerTexts = ({
 
   const handleMeasure = useCallback(
     (e: LayoutChangeEvent, v: string) => {
-      if (!measureMap.current) return;
+      if (!measureMap.current) {
+        return;
+      }
 
       measureMap.current[v] = {
         width: e.nativeEvent.layout.width,

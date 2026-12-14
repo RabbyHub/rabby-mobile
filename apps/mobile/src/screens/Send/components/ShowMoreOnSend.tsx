@@ -15,7 +15,9 @@ export const ShowMoreOnSend = React.memo(function ShowMoreOnSend() {
       setReloadTxRefreshPaused: ctx.callbacks.setReloadTxRefreshPaused,
     }));
 
-  if (!canSubmit || !canDirectSign) return null;
+  if (!canSubmit || !canDirectSign) {
+    return null;
+  }
 
   return (
     <View style={[{ marginHorizontal: 0, marginTop: 12 }]}>

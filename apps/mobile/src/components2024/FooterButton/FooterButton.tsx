@@ -1,5 +1,5 @@
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import React from 'react';
 import { StyleProp, View, ViewStyle } from 'react-native';
 import { ButtonProps, Button } from '../Button';
@@ -11,7 +11,7 @@ export type FootButtonProps = React.PropsWithChildren<
   }
 >;
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   footer: {
     left: 0,
     right: 0,
@@ -44,7 +44,7 @@ const getStyles = createGetStyles(colors => ({
 
 export const FooterButton: React.FC<FootButtonProps> = props => {
   const { width, footerStyle } = props;
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
 
   return (
     <View

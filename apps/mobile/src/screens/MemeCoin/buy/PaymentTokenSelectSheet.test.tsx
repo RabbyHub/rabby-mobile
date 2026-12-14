@@ -40,12 +40,12 @@ jest.mock('@/components/customized/BottomSheet', () => {
 jest.mock('@gorhom/bottom-sheet', () => ({
   BottomSheetScrollView: jest.requireActual('react-native').ScrollView,
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 jest.mock('@rneui/themed', () => ({ Skeleton: () => null }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {}, isLight: true }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {}, isLight: true }),
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -57,7 +57,7 @@ jest.mock('@/components/Typography', () => ({
   Text: jest.requireActual('react-native').Text,
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('@/utils/number', () => ({
   formatUsdValue: (usd: number) => `$${usd.toFixed(2)}`,

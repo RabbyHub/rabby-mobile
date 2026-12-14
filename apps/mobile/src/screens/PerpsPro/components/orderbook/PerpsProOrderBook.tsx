@@ -2,8 +2,8 @@ import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import { Text } from '@/components/Typography';
 import type { PerpsRealtimeStatus } from '@/hooks/perps/subscriptions/usePerpsFastL2';
 import type { PerpsLatestTrade } from '@/hooks/perps/subscriptions/usePerpsLatestTrade';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
@@ -112,7 +112,7 @@ export const PerpsProOrderBook: React.FC<{
   serverClock,
   tickOptions,
 }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const openFieldExplanation = usePerpsProFieldExplanation();
   const [mode, setMode] = useState<PerpsOrderBookMode>('both');
@@ -421,7 +421,7 @@ export const PerpsProOrderBook: React.FC<{
                   )
                 : '-'}
             </Text>
-            <PerpsProSelectCaret color={colors2024['neutral-foot']} />
+            <PerpsProSelectCaret color={colorsTurbo['neutral-foot']} />
           </Pressable>
           <Pressable
             accessibilityLabel={modeLabels[mode]}
@@ -445,7 +445,7 @@ export const PerpsProOrderBook: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     gap: 8,
     minWidth: 0,
@@ -461,7 +461,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'space-between',
   },
   columnLabel: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 10,
     fontWeight: '400',
@@ -493,7 +493,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   latestBuy: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     fontWeight: '700',
@@ -502,7 +502,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   latestSell: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     fontWeight: '700',
@@ -511,7 +511,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   markPrice: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
@@ -531,7 +531,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     top: 0,
   },
   statusText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 10,
     lineHeight: 14,
@@ -545,7 +545,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   precisionTrigger: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 6,
     borderCurve: 'continuous',
     flexDirection: 'row',
@@ -555,7 +555,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 104,
   },
   precisionTriggerText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flex: 1,
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
@@ -579,11 +579,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 41,
   },
   buyRatio: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     textAlign: 'left',
   },
   sellRatio: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     textAlign: 'right',
   },
   ratioTrack: {
@@ -593,21 +593,21 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 4,
   },
   buyRatioTrack: {
-    backgroundColor: colors2024['green-default'],
+    backgroundColor: colorsTurbo['green-default'],
     borderBottomLeftRadius: 2,
     borderTopLeftRadius: 2,
     borderCurve: 'continuous',
     flexBasis: 0,
   },
   sellRatioTrack: {
-    backgroundColor: colors2024['red-default'],
+    backgroundColor: colorsTurbo['red-default'],
     borderBottomRightRadius: 2,
     borderTopRightRadius: 2,
     borderCurve: 'continuous',
     flexBasis: 0,
   },
   emptyRatioTrack: {
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     borderRadius: 2,
     borderCurve: 'continuous',
     flex: 1,

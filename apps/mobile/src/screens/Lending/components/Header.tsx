@@ -2,8 +2,8 @@ import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 // import { RcIconSwapHistory } from '@/assets/icons/swap';
 import RcIconSwapHistory from '@/assets2024/icons/common/IconHistoryCC.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import PendingTx from '@/screens/Bridge/components/PendingTx';
 import { RootNames } from '@/constant/layout';
 import { useFocusEffect } from '@react-navigation/native';
@@ -25,7 +25,7 @@ import {
   withTransactionHistoryService,
 } from '@/core/serviceApi/transactionHistoryHooks';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     gap: 20,
@@ -36,7 +36,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 6,
     borderRadius: 3,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['green-default'],
+    backgroundColor: colorsTurbo['green-default'],
     position: 'absolute',
     top: 0,
     right: 0,
@@ -48,7 +48,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
 }));
 
 const LendingHistoryHeaderContent = () => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const [pendingCount, setPendingCount] = useState(0);
   const transactionHistoryReady = useTransactionHistoryServiceReady();
@@ -158,7 +158,7 @@ const LendingHistoryHeaderContent = () => {
           <PendingTx number={pendingCount} onClick={openHistory} />
         ) : (
           <TouchableOpacity onPress={openHistory} style={styles.iconContainer}>
-            <RcIconSwapHistory color={colors2024['neutral-body']} />
+            <RcIconSwapHistory color={colorsTurbo['neutral-body']} />
             {/* not very accurate */}
             {Boolean(showGreenDot) && <View style={styles.greenDot} />}
           </TouchableOpacity>

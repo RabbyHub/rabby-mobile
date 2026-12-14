@@ -79,8 +79,9 @@ export const buildPerpsProScaleOrderPreview = ({
     form.amountUnit !== 'base' ||
     form.attachedTpSl.enabled ||
     form.bboEnabled
-  )
+  ) {
     throw new Error('Scale order context changed');
+  }
   const plan = buildPerpsProScalePlan({
     lowerPrice: form.scaleLowerPrice,
     upperPrice: form.scaleUpperPrice,
@@ -130,13 +131,15 @@ export function buildPerpsProScaleOrderCommand(
     preview.runtimeIdentity !== getPerpsRuntimeIdentity(account) ||
     !runtime.identity ||
     runtime.identity !== preview.runtimeIdentity
-  )
+  ) {
     return null;
+  }
   const cloids = preview.plan.orders.map(() =>
     createPerpsScaleCloid(createId()),
   );
-  if (new Set(cloids).size !== cloids.length)
+  if (new Set(cloids).size !== cloids.length) {
     throw new Error('Duplicate Scale order identifiers');
+  }
   return Object.freeze({
     ...preview,
     account: Object.freeze({ address: account.address, type: account.type }),
@@ -184,8 +187,9 @@ export const executePerpsProScaleOrder = async (
     submit: ExchangeClient['multiOrderWithOutcome'];
   },
 ): Promise<MultiOrderOutcome> => {
-  if (consumed.has(command.plan))
+  if (consumed.has(command.plan)) {
     return { kind: 'contextChanged', phase: 'entry' };
+  }
   if (
     !Object.isFrozen(command) ||
     !Object.isFrozen(command.plan) ||
@@ -194,18 +198,20 @@ export const executePerpsProScaleOrder = async (
     !Object.isFrozen(command.account) ||
     !Object.isFrozen(command.cloids) ||
     !Object.isFrozen(command.reviewFacts)
-  )
+  ) {
     return {
       kind: 'requestFailed',
       phase: 'validation',
       error: 'Invalid Scale order snapshot',
     };
+  }
   let capacityError: PerpsProScaleError | undefined;
   const guard = () => {
     capacityError = undefined;
     const context = dependencies.getContext();
-    if (!isPerpsProScaleContextCurrent(command, context) || !context.capacity)
+    if (!isPerpsProScaleContextCurrent(command, context) || !context.capacity) {
       return false;
+    }
     try {
       validatePerpsProScaleCapacity({
         plan: command.plan,
@@ -215,12 +221,16 @@ export const executePerpsProScaleOrder = async (
       });
       return true;
     } catch (error) {
-      if (error instanceof PerpsProScaleError) capacityError = error;
+      if (error instanceof PerpsProScaleError) {
+        capacityError = error;
+      }
       return false;
     }
   };
   if (!guard()) {
-    if (capacityError) throw capacityError;
+    if (capacityError) {
+      throw capacityError;
+    }
     return { kind: 'contextChanged', phase: 'entry' };
   }
   consumed.add(command.plan);
@@ -261,9 +271,12 @@ export const executePerpsProScaleOrder = async (
     result.kind === 'requestFailed' ||
     result.kind === 'userCancelled' ||
     result.kind === 'contextChanged'
-  )
+  ) {
     consumed.delete(command.plan);
-  if (result.kind === 'contextChanged' && capacityError) throw capacityError;
+  }
+  if (result.kind === 'contextChanged' && capacityError) {
+    throw capacityError;
+  }
   return result;
 };
 
@@ -279,7 +292,9 @@ export const reconcilePerpsProScaleOrders = async (
     ) => Promise<OrderStatusResponse>;
   },
 ) => {
-  if (!('legs' in result)) return [];
+  if (!('legs' in result)) {
+    return [];
+  }
   const unresolved = result.legs.filter(leg => leg.kind === 'unresolved');
   const found: { cloid: Cloid; response: OrderStatusResponse }[] = [];
   let next = 0;
@@ -292,8 +307,9 @@ export const reconcilePerpsProScaleOrders = async (
             leg.cloid,
             command.account.address,
           );
-          if (dependencies.isCurrent())
+          if (dependencies.isCurrent()) {
             found.push({ cloid: leg.cloid, response });
+          }
         } catch {
           /* A failed read does not establish a rejected order. */
         }

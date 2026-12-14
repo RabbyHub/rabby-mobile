@@ -1,6 +1,6 @@
 import { RcIconCheckedFilledCC, RcIconUncheckCC } from '@/assets/icons/common';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import React, { useMemo } from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
@@ -17,7 +17,7 @@ export const SafeNonceOptionListItem = ({
   onPress,
   isHideDivider,
 }: OptionListItemProps) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
   return (
     <TouchableOpacity
@@ -34,7 +34,7 @@ export const SafeNonceOptionListItem = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   nonceSelectOption: {
     flexDirection: 'row',
     alignItems: 'center',

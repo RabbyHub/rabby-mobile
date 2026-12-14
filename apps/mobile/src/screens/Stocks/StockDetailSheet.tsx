@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 import { touchedFeedback } from '@/utils/touch';
 import { useStockDetail, type StockSelection } from './useStockDetail';
@@ -37,7 +37,7 @@ export function StockDetailSheet({
 }) {
   const { symbol, range } = selection;
   const { t, i18n } = useTranslation(),
-    { colors2024: c } = useTheme2024();
+    { colorsTurbo: c } = useThemeTurbo();
   const {
     detail,
     description,
@@ -211,7 +211,9 @@ export function StockDetailSheet({
                 busy: (!frame || displayedRange !== range) && value === range,
               }}
               onPress={() => {
-                if (value === range) return;
+                if (value === range) {
+                  return;
+                }
                 touchedFeedback();
                 select({ ...selection, range: value });
               }}

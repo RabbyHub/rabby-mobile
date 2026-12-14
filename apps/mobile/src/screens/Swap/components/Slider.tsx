@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { AnimateableText, Text } from '@/components/Typography';
 import React, { useEffect, useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -28,7 +28,7 @@ export const BubbleWithText = ({
   slide: number;
   arrowOffsetX?: number;
 }) => {
-  const { styles } = useTheme2024({ getStyle: getBubbleStyles });
+  const { styles } = useThemeTurbo({ getStyle: getBubbleStyles });
 
   return (
     <View style={styles.container}>
@@ -111,7 +111,7 @@ export const SliderBubblePortal = React.forwardRef<
     visible: boolean;
   }
 >(({ trackRef, slide, visible }, ref) => {
-  const { styles } = useTheme2024({ getStyle: getBubbleStyles });
+  const { styles } = useThemeTurbo({ getStyle: getBubbleStyles });
   const rootRef = useRef<View>(null);
   const progress = useSharedValue(slide);
   const trackX = useSharedValue(0);
@@ -252,19 +252,19 @@ const portalStyles = StyleSheet.create({
   },
 });
 
-const getBubbleStyles = createGetStyles2024(({ colors2024 }) => ({
+const getBubbleStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexGrow: 0,
     justifyContent: 'center',
     alignItems: 'center',
   },
   bubble: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 15,
     borderCurve: 'continuous',
     paddingHorizontal: 20,
     paddingVertical: 10,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderWidth: 1,
   },
   arrowWrapper: {
@@ -281,7 +281,7 @@ const getBubbleStyles = createGetStyles2024(({ colors2024 }) => ({
     borderTopWidth: 12,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    borderTopColor: colors2024['neutral-line'],
+    borderTopColor: colorsTurbo['neutral-line'],
   },
   arrowInner: {
     position: 'absolute',
@@ -294,16 +294,16 @@ const getBubbleStyles = createGetStyles2024(({ colors2024 }) => ({
     borderTopWidth: 12,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    borderTopColor: colors2024['neutral-bg-2'],
+    borderTopColor: colorsTurbo['neutral-bg-2'],
   },
 
   tokenText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   text: {
     fontSize: 20,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
 }));

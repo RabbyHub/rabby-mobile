@@ -1,12 +1,13 @@
 import type { ColorValue } from 'react-native';
-import { AppColorsVariants, ThemeColors } from '@/constant/theme';
+import { AppColorsOldVariants, ThemeColorsOld } from '@/constant/theme';
 
-export type ColorOrVariant = keyof AppColorsVariants | ColorValue;
+export type ColorOrVariant = keyof AppColorsOldVariants | ColorValue;
 export function isColorVariant(
   colorVariants: ColorOrVariant,
-): colorVariants is keyof AppColorsVariants {
+): colorVariants is keyof AppColorsOldVariants {
   return (
-    colorVariants in ThemeColors.light && colorVariants in ThemeColors.dark
+    colorVariants in ThemeColorsOld.light &&
+    colorVariants in ThemeColorsOld.dark
   );
 }
 
@@ -27,13 +28,13 @@ export function pickColorVariants(
 
   if (isOnLight) {
     if (isColorVariant(onLight)) {
-      return ThemeColors.light[input as keyof AppColorsVariants];
+      return ThemeColorsOld.light[input as keyof AppColorsOldVariants];
     }
 
     return onLight;
   } else {
     if (isColorVariant(onDark)) {
-      return ThemeColors.dark[input as keyof AppColorsVariants];
+      return ThemeColorsOld.dark[input as keyof AppColorsOldVariants];
     }
 
     return onDark;

@@ -276,12 +276,24 @@ export class TransactionHistoryService extends StoreServiceBase<
     this.preferenceService = options?.preferenceService;
 
     this.mutateStore(draft => {
-      if (!Array.isArray(draft.transactions)) draft.transactions = [];
-      if (!Array.isArray(draft.successList)) draft.successList = [];
-      if (!Array.isArray(draft.failList)) draft.failList = [];
-      if (!Array.isArray(draft.swapTxHistory)) draft.swapTxHistory = [];
-      if (!Array.isArray(draft.sendTxHistory)) draft.sendTxHistory = [];
-      if (!Array.isArray(draft.bridgeTxHistory)) draft.bridgeTxHistory = [];
+      if (!Array.isArray(draft.transactions)) {
+        draft.transactions = [];
+      }
+      if (!Array.isArray(draft.successList)) {
+        draft.successList = [];
+      }
+      if (!Array.isArray(draft.failList)) {
+        draft.failList = [];
+      }
+      if (!Array.isArray(draft.swapTxHistory)) {
+        draft.swapTxHistory = [];
+      }
+      if (!Array.isArray(draft.sendTxHistory)) {
+        draft.sendTxHistory = [];
+      }
+      if (!Array.isArray(draft.bridgeTxHistory)) {
+        draft.bridgeTxHistory = [];
+      }
       if (!Array.isArray(draft.approveSwapTxHistory)) {
         draft.approveSwapTxHistory = [];
       }
@@ -386,13 +398,17 @@ export class TransactionHistoryService extends StoreServiceBase<
 
   setSucceedList(id: string) {
     this.mutateStore(draft => {
-      if (!draft.successList.includes(id)) draft.successList.push(id);
+      if (!draft.successList.includes(id)) {
+        draft.successList.push(id);
+      }
     });
   }
 
   setFailedList(id: string) {
     this.mutateStore(draft => {
-      if (!draft.failList.includes(id)) draft.failList.push(id);
+      if (!draft.failList.includes(id)) {
+        draft.failList.push(id);
+      }
     });
   }
 
@@ -560,7 +576,9 @@ export class TransactionHistoryService extends StoreServiceBase<
               : candidate.chainId;
           return itemChainId === chainId && hashArr.includes(candidate.hash);
         });
-        if (!item) return;
+        if (!item) {
+          return;
+        }
 
         if ('fromChainId' in item) {
           item.isCanceled = Boolean(completedTx.action?.actionData?.cancelTx);
@@ -649,7 +667,9 @@ export class TransactionHistoryService extends StoreServiceBase<
       }
 
       const failIdx = draft.failList.findIndex(item => item === id);
-      if (failIdx !== -1) draft.failList.splice(failIdx, 1);
+      if (failIdx !== -1) {
+        draft.failList.splice(failIdx, 1);
+      }
     });
     return removedFromSuccess || undefined;
   }

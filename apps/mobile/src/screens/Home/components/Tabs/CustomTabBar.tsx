@@ -26,15 +26,15 @@ import {
   useSingleHomeLoading,
 } from '../../hooks/singleHome';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import i18next from 'i18next';
-import { apisTheme, useTheme2024 } from '@/hooks/theme';
+import { apisTheme, useThemeTurbo } from '@/hooks/theme';
 import { ChainListItem } from '@/components2024/SelectChainWithDistribute';
 import { EndBg, useHomeBackgroundOpacity } from '../BgComponents';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { prepareSingleAddressTokenAssetsProjection } from '@/store/tokens';
 import { shouldShowChainSelector } from './chainSelectorVisibility';
 import {
@@ -53,7 +53,7 @@ function SideChainSelector({
   onChainClick?: React.ComponentProps<typeof ChainSelector>['onChainClick'];
   chain?: string;
 }) {
-  const { styles } = useTheme2024({ getStyle: getTabItemStyle });
+  const { styles } = useThemeTurbo({ getStyle: getTabItemStyle });
   const { currentAddress } = useSingleHomeAddress();
   const { top3Chains } = useAddrTop3Chains(currentAddress);
   const { chainLength } = useAddrChainLength(currentAddress);
@@ -99,7 +99,7 @@ function SideChainSelector({
 
 const TabItem: MaterialTabBarProps<string>['TabItemComponent'] &
   object = props => {
-  const { styles } = useTheme2024({ getStyle: getTabItemStyle });
+  const { styles } = useThemeTurbo({ getStyle: getTabItemStyle });
   return (
     <MaterialTabItem
       {...props}
@@ -112,7 +112,7 @@ const TabItem: MaterialTabBarProps<string>['TabItemComponent'] &
 };
 
 const CustomMaterialTabBarContent = (props: MaterialTabBarProps<string>) => {
-  const { styles } = useTheme2024({ getStyle: getTabItemStyle });
+  const { styles } = useThemeTurbo({ getStyle: getTabItemStyle });
   const { selectedChain } = useSingleHomeChain();
   const scrollY = useCurrentTabScrollY();
   const backgroundOpacity = useHomeBackgroundOpacity();
@@ -130,7 +130,7 @@ const CustomMaterialTabBarContent = (props: MaterialTabBarProps<string>) => {
   );
 
   const chainSelectModalRef = useRef<
-    ReturnType<typeof createGlobalBottomSheetModal2024> | undefined
+    ReturnType<typeof createGlobalBottomSheetModalTurbo> | undefined
   >(undefined);
   const updateSelectedChain = useCallback((chain: ChainListItem | null) => {
     const currentAddress = apisSingleHome.getCurrentAddress();
@@ -150,12 +150,12 @@ const CustomMaterialTabBarContent = (props: MaterialTabBarProps<string>) => {
       }
 
       if (chainSelectModalRef.current) {
-        removeGlobalBottomSheetModal2024(chainSelectModalRef.current);
+        removeGlobalBottomSheetModalTurbo(chainSelectModalRef.current);
         chainSelectModalRef.current = undefined;
       }
       const currentAddress = apisSingleHome.getCurrentAddress();
-      const { isLight, colors2024 } = apisTheme.getColors2024();
-      chainSelectModalRef.current = createGlobalBottomSheetModal2024({
+      const { isLight, colorsTurbo } = apisTheme.getColorsTurbo();
+      chainSelectModalRef.current = createGlobalBottomSheetModalTurbo({
         name: MODAL_NAMES.SELECT_CHAIN_WITH_DISTRIBUTE,
         value: apisSingleHome.getSelectedChainItem() || undefined,
         bottomSheetModalProps: {
@@ -164,8 +164,8 @@ const CustomMaterialTabBarContent = (props: MaterialTabBarProps<string>) => {
           rootViewType: 'View',
           handleStyle: {
             backgroundColor: isLight
-              ? colors2024['neutral-bg-0']
-              : colors2024['neutral-bg-1'],
+              ? colorsTurbo['neutral-bg-0']
+              : colorsTurbo['neutral-bg-1'],
           },
         },
         chainList: !currentAddress
@@ -175,13 +175,13 @@ const CustomMaterialTabBarContent = (props: MaterialTabBarProps<string>) => {
         onChange: (v: ChainListItem) => {
           updateSelectedChain(v);
           if (chainSelectModalRef.current) {
-            removeGlobalBottomSheetModal2024(chainSelectModalRef.current);
+            removeGlobalBottomSheetModalTurbo(chainSelectModalRef.current);
             chainSelectModalRef.current = undefined;
           }
         },
         onClose: () => {
           if (chainSelectModalRef.current) {
-            removeGlobalBottomSheetModal2024(chainSelectModalRef.current);
+            removeGlobalBottomSheetModalTurbo(chainSelectModalRef.current);
             chainSelectModalRef.current = undefined;
           }
         },
@@ -214,7 +214,7 @@ export const DynamicCustomMaterialTabBar = (
   props: MaterialTabBarProps<string>,
 ) => <CustomMaterialTabBarContent {...props} />;
 
-const getTabItemStyle = createGetStyles2024(() => {
+const getTabItemStyle = createGetStylesTurbo(() => {
   return {
     tabBar: {
       height: 32,

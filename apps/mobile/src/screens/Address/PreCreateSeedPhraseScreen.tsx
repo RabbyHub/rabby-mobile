@@ -1,5 +1,5 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -13,15 +13,15 @@ import { apiMnemonic } from '@/core/apis';
 import { navigateDeprecated } from '@/utils/navigation';
 import { RootNames } from '@/constant/layout';
 import {
-  createGlobalBottomSheetModal,
-  removeGlobalBottomSheetModal,
-} from '@/components/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalOld,
+  removeGlobalBottomSheetModalOld,
+} from '@/components/GlobalBottomSheetModalOld';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModalOld/types';
 import { IS_IOS } from '@/core/native/utils';
 import { useNavigation } from '@react-navigation/native';
 import { Text } from '@/components/Typography';
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     walletItem: {
       marginBottom: 16,
@@ -62,13 +62,13 @@ const getStyles = (colors: AppColorsVariants) =>
   });
 
 export const PreCreateSeedPhraseScreen = () => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
   const nav = useNavigation();
 
   const handleBackupToCloud = React.useCallback(() => {
-    const id = createGlobalBottomSheetModal({
+    const id = createGlobalBottomSheetModalOld({
       name: MODAL_NAMES.SEED_PHRASE_BACKUP_TO_CLOUD,
       bottomSheetModalProps: {
         enableDynamicSizing: true,
@@ -76,7 +76,7 @@ export const PreCreateSeedPhraseScreen = () => {
       },
       onDone: isNoMnemonic => {
         setTimeout(() => {
-          removeGlobalBottomSheetModal(id);
+          removeGlobalBottomSheetModalOld(id);
         }, 0);
         if (isNoMnemonic) {
           nav.goBack();

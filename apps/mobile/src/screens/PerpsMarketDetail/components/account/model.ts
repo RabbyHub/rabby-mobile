@@ -3,8 +3,9 @@ import { simplePriceText } from '../chart/model';
 
 type PriceInput = string | number | null | undefined;
 const finiteDecimal = (value: PriceInput): BigNumber | null => {
-  if (value == null || (typeof value === 'string' && !value.trim()))
+  if (value == null || (typeof value === 'string' && !value.trim())) {
     return null;
+  }
   const number = new BigNumber(value);
   return number.isFinite() ? number : null;
 };
@@ -16,9 +17,13 @@ export function simpleLiquidationGap(
 ) {
   const liq = finiteDecimal(liquidation);
   const price = finiteDecimal(mark);
-  if (!liq || !price?.gt(0)) return '--';
+  if (!liq || !price?.gt(0)) {
+    return '--';
+  }
   const gap = BigNumber.maximum(liq, 0).minus(price).div(price).times(100);
-  if (!gap.isFinite()) return '--';
+  if (!gap.isFinite()) {
+    return '--';
+  }
   const rounded = gap.decimalPlaces(2);
   return `${rounded.gt(0) ? '+' : ''}${
     rounded.isZero() ? '0.00' : rounded.toFixed(2)
@@ -113,9 +118,13 @@ export function createAccountHeaderPresentation(
       ...snapshot.current,
       compact: isAccountHeaderCompact(scrollY, priceBottom),
     };
-    if (!active || sameAccountHeader(published, snapshot.current)) return;
+    if (!active || sameAccountHeader(published, snapshot.current)) {
+      return;
+    }
     // Quotes are not rendered in the normal header. Keep only the latest snapshot.
-    if (!snapshot.current.compact && !published.compact) return;
+    if (!snapshot.current.compact && !published.compact) {
+      return;
+    }
     published = snapshot.current;
     publish(published);
   };
@@ -126,8 +135,9 @@ export function createAccountHeaderPresentation(
       if (
         isAccountHeaderCompact(scrollY, priceBottom) !==
         snapshot.current.compact
-      )
+      ) {
         flush();
+      }
     },
     layout: (bottom: number) => {
       priceBottom = bottom;

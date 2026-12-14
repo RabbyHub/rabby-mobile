@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { View } from 'react-native';
 import ArrowSwapSVG from '@/assets2024/icons/common/arrow-swap-cc.svg';
 
@@ -9,7 +9,7 @@ interface Props {
 }
 
 export const ExchangeIcon: React.FC<Props> = ({ leftIcon, rightIcon }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.container}>
@@ -17,13 +17,13 @@ export const ExchangeIcon: React.FC<Props> = ({ leftIcon, rightIcon }) => {
       <View style={styles.rightIcon}>{rightIcon}</View>
       <ArrowSwapSVG
         style={styles.arrow}
-        color={colors2024['neutral-secondary']}
+        color={colorsTurbo['neutral-secondary']}
       />
     </View>
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     position: 'relative',
     width: 46,
@@ -38,13 +38,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   rightIcon: {
     borderWidth: 2,
-    borderColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-bg-1'],
     position: 'absolute',
     right: -2,
     bottom: -3,
     borderRadius: 40,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   arrow: {
     position: 'absolute',

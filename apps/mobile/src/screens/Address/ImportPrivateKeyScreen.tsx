@@ -1,5 +1,5 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -14,7 +14,7 @@ import { useDuplicateAddressModal } from './components/DuplicateAddressModal';
 import { useScanner } from '../Scanner/ScannerScreen';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     itemAddressWrap: {
       flexDirection: 'row',
@@ -30,7 +30,7 @@ const getStyles = (colors: AppColorsVariants) =>
   });
 
 export const ImportPrivateKeyScreen = () => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
   const [privateKey, setPrivateKey] = React.useState<string>('');

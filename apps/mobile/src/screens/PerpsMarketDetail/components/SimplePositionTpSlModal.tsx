@@ -57,7 +57,9 @@ function PositionViewport({
   }, [visible]);
 
   useEffect(() => {
-    if (!visible || Platform.OS !== 'ios') return;
+    if (!visible || Platform.OS !== 'ios') {
+      return;
+    }
     if (!inputFocused) {
       // A later password sheet owns its keyboard and layout animations.
       setKeyboardY(null);
@@ -65,10 +67,17 @@ function PositionViewport({
     }
     let currentY: number | null = null;
     const move = (nextY: number | null, event: KeyboardEvent) => {
-      if (!visibleRef.current || !inputFocusedRef.current || nextY === currentY)
+      if (
+        !visibleRef.current ||
+        !inputFocusedRef.current ||
+        nextY === currentY
+      ) {
         return;
+      }
       currentY = nextY;
-      if (event.duration) Keyboard.scheduleLayoutAnimation(event);
+      if (event.duration) {
+        Keyboard.scheduleLayoutAnimation(event);
+      }
       setKeyboardY(nextY);
     };
     const update = (event: KeyboardEvent) => {
@@ -115,15 +124,18 @@ function PositionViewport({
       pointerEvents="box-none"
       style={StyleSheet.absoluteFill}
       onLayout={() => {
-        if (Platform.OS !== 'ios') return;
+        if (Platform.OS !== 'ios') {
+          return;
+        }
         const node = hostRef.current;
         node?.measureInWindow((_x, y, _width, measuredHeight) => {
           if (
             hostRef.current !== node ||
             !visibleRef.current ||
             measuredHeight <= 0
-          )
+          ) {
             return;
+          }
           setHost(previous =>
             previous.y === y && previous.height === measuredHeight
               ? previous
@@ -198,10 +210,12 @@ export function SimplePositionTpSlModal({
       useNativeDriver: true,
     });
     animation.start(({ finished }) => {
-      if (!active || !finished || closeRequest.current.visible !== visible)
+      if (!active || !finished || closeRequest.current.visible !== visible) {
         return;
-      if (visible) closeRequest.current.onShow?.();
-      else {
+      }
+      if (visible) {
+        closeRequest.current.onShow?.();
+      } else {
         setPresent(false);
         closeRequest.current.onDismiss?.();
       }

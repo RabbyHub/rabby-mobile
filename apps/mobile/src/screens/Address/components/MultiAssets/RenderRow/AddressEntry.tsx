@@ -1,7 +1,7 @@
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { AddressItemEntry } from '../../AddressItem';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 
 export const AddressEntry = ({
   data,
@@ -25,7 +25,7 @@ export const AddressEntry = ({
   disableNavigate?: boolean;
   isShowBackupBadge?: boolean;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <AddressItemEntry
@@ -42,7 +42,7 @@ export const AddressEntry = ({
     />
   );
 };
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   root: {
     height: 78,
   },

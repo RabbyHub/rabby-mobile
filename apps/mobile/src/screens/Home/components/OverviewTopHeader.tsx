@@ -13,8 +13,8 @@ import usePrevious from 'react-use/lib/usePrevious';
 import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
 import { E2E_ID } from '@/constant/e2e';
 import { RootNames } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 import RcIconSetting from '@/assets2024/icons/common/IconSetting.svg';
 import { useUpgradeInfo } from '@/hooks/version';
@@ -200,7 +200,7 @@ export function TabsTopHeader(): JSX.Element {
 
   const { navigation } = useSafeSetNavigationOptions();
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { remoteVersion } = useUpgradeInfo();
 
   const [hideType, setHideType] = useHideBalance();
@@ -377,7 +377,7 @@ export function TabsTopHeader(): JSX.Element {
         <RcIconSetting
           width={20}
           height={20}
-          color={colors2024['neutral-title-1']}
+          color={colorsTurbo['neutral-title-1']}
         />
         {remoteVersion.couldUpgrade && <View style={styles.redDot} />}
       </View>
@@ -396,13 +396,13 @@ export function TabsTopHeader(): JSX.Element {
             onPress={handleHideTypeChange}>
             {hideType === 'HIDE' ? (
               <RcIconEyeCloseCC
-                color={colors2024['neutral-title-1']}
+                color={colorsTurbo['neutral-title-1']}
                 width={20}
                 height={20}
               />
             ) : (
               <RcIconEyeCC
-                color={colors2024['neutral-title-1']}
+                color={colorsTurbo['neutral-title-1']}
                 width={20}
                 height={20}
               />
@@ -433,8 +433,8 @@ export function TabsTopHeader(): JSX.Element {
                   styles.changePercentText,
                   {
                     color: data.isLoss
-                      ? colors2024['red-default']
-                      : colors2024['green-default'],
+                      ? colorsTurbo['red-default']
+                      : colorsTurbo['green-default'],
                   },
                 ]}>
                 {changePercent}
@@ -498,7 +498,7 @@ export function TabsTopHeader(): JSX.Element {
               <Text style={styles.displayModeText}>
                 {tokenDisplayModeLabel}
               </Text>
-              <IconPerpEdit color={colors2024['neutral-body']} />
+              <IconPerpEdit color={colorsTurbo['neutral-body']} />
             </View>
           </TouchableOpacity>
         </Animated.View>
@@ -518,11 +518,11 @@ export function TabsTopHeader(): JSX.Element {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   headerBox: {
     // ...makeDebugBorder(),
     // ...makeDevOnlyStyle({
-    //   backgroundColor: colors2024['orange-light-1'],
+    //   backgroundColor: colorsTurbo['orange-light-1'],
     // }),
     height: HOME_TOP_HEADER_SIZES.topHeaderHeight,
     flexDirection: 'row',
@@ -554,7 +554,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 4,
   },
   balanceTextBox: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
     fontSize: 18,
     lineHeight: 22,
@@ -571,7 +571,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
   },
   changeLoadingBox: {
@@ -617,21 +617,21 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 12,
     borderRadius: 8,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     // justifyContent: 'center',
     alignItems: 'center',
     display: 'flex',
     flexDirection: 'row',
     gap: 4,
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
   displayModeText: {
     fontSize: 14,
     lineHeight: 18,
     includeFontPadding: false,
     textAlignVertical: 'center',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
     // position: 'relative',
@@ -668,7 +668,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 6,
     borderRadius: 3,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['red-default'],
+    backgroundColor: colorsTurbo['red-default'],
     position: 'absolute',
     top: 0,
     right: -3,

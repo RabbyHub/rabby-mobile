@@ -1,12 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { Easing, View } from 'react-native';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import RcIconloading from '@/assets2024/icons/home/Iconloading.svg';
 import { Animated } from 'react-native';
 
 export const LoadingCircle = ({ size = 24 }: { size?: number }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const spinValue = useRef(new Animated.Value(0)).current;
 
   const spin = spinValue.interpolate({
@@ -40,7 +40,7 @@ export const LoadingCircle = ({ size = 24 }: { size?: number }) => {
   );
 };
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',

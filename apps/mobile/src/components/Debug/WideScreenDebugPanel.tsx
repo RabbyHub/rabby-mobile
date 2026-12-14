@@ -5,8 +5,8 @@ import { Button } from '@/components2024/Button';
 import { toast } from '@/components2024/Toast';
 import { Text } from '@/components/Typography';
 import { AppSwitch2024 } from '@/components/customized/Switch2024';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   mutateRandomTokenSelectorProbeToken,
   toggleTokenSelectorRenderProbeEnabled,
@@ -19,7 +19,7 @@ import { useWideScreenDebugPanelSetting } from '@/hooks/appSettings';
 
 export function WideScreenDebugPanel() {
   const shouldShow = useShouldShowWideScreenDebugPanel();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const metaText = useTokenSelectorRenderProbeMetaText();
   const { lastMutation, renderProbeEnabled } =
     useTokenSelectorRenderProbePanelState();
@@ -112,7 +112,7 @@ export function WideScreenDebugPanel() {
   );
 }
 
-const getStyle = createGetStyles2024(ctx =>
+const getStyle = createGetStylesTurbo(ctx =>
   StyleSheet.create({
     panel: {
       width: WIDE_SCREEN_DEBUG_PANEL_WIDTH,
@@ -120,47 +120,47 @@ const getStyle = createGetStyles2024(ctx =>
       flexShrink: 0,
       paddingTop: 54,
       paddingHorizontal: 16,
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
       borderLeftWidth: StyleSheet.hairlineWidth,
-      borderLeftColor: ctx.colors2024['neutral-line'],
+      borderLeftColor: ctx.colorsTurbo['neutral-line'],
     },
     eyebrow: {
       fontSize: 12,
       lineHeight: 16,
       fontWeight: '700',
       textTransform: 'uppercase',
-      color: ctx.colors2024['brand-default'],
+      color: ctx.colorsTurbo['brand-default'],
     },
     title: {
       marginTop: 6,
       fontSize: 22,
       lineHeight: 28,
       fontWeight: '900',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     description: {
       marginTop: 8,
       fontSize: 13,
       lineHeight: 18,
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
     },
     section: {
       marginTop: 18,
       paddingTop: 16,
       borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: ctx.colors2024['neutral-line'],
+      borderTopColor: ctx.colorsTurbo['neutral-line'],
     },
     sectionTitle: {
       fontSize: 16,
       lineHeight: 22,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     sectionDesc: {
       marginTop: 4,
       fontSize: 12,
       lineHeight: 17,
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
     },
     switchRow: {
       marginTop: 14,
@@ -172,20 +172,20 @@ const getStyle = createGetStyles2024(ctx =>
       flex: 1,
       fontSize: 13,
       lineHeight: 18,
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
     },
     metaBox: {
       marginTop: 14,
       padding: 12,
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       gap: 6,
     },
     metaText: {
       fontSize: 12,
       lineHeight: 16,
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
     },
     button: {
       marginTop: 14,

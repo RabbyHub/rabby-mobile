@@ -1,6 +1,6 @@
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import type { CHAINS_ENUM } from '@/types/chain';
 import { TouchableOpacity } from '@gorhom/bottom-sheet';
 import dayjs from 'dayjs';
@@ -61,7 +61,7 @@ export const GnosisMessageQueue: React.FC<{
   reload,
   onRefresh,
 }) => {
-  const themeColors = useThemeColors();
+  const themeColors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(themeColors), [themeColors]);
   const { t } = useTranslation();
 
@@ -141,7 +141,7 @@ export const GnosisMessageQueue: React.FC<{
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   container: {
     flexDirection: 'column',
     height: '100%',

@@ -9,7 +9,7 @@ import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Tip } from '@/components/Tip';
 import RcIconArrowRight from '@/assets/icons/approval/edit-arrow-right.svg';
 import IconQuestionMark from '@/assets/icons/sign/question-mark-24-cc.svg';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import ViewRawModal from '../TxComponents/ViewRawModal';
 import { CommonAction } from '../CommonAction';
 import { Card } from '../Actions/components/Card';
@@ -56,7 +56,7 @@ const Actions = ({
   }, [data]);
 
   const { t } = useTranslation();
-  const { styles: actionStyles } = useTheme2024({
+  const { styles: actionStyles } = useThemeTurbo({
     getStyle: getActionsStyle,
   });
 

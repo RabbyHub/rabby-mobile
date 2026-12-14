@@ -2,8 +2,8 @@ import React from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import EmptyData from './EmptyData';
 import { formatPercent, formatAmountValueKMB } from '../../util';
 import AddressView from './AddressView';
@@ -15,7 +15,7 @@ interface SummaryProps {
 }
 
 const Summary = ({ top10ratio, top100ratio }: SummaryProps) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   return (
     <View style={styles.summary}>
@@ -45,7 +45,7 @@ interface DetailsProps {
   }[];
 }
 const Details = ({ data }: DetailsProps) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   return (
     <View style={styles.details}>
@@ -97,7 +97,7 @@ interface HolderProps {
   isEmpty: boolean;
 }
 const Holder = ({ top10ratio, top100ratio, data, isEmpty }: HolderProps) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   if (isEmpty) {
     return (
@@ -117,7 +117,7 @@ const Holder = ({ top10ratio, top100ratio, data, isEmpty }: HolderProps) => {
 
 export default Holder;
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     position: 'relative',
     borderRadius: 16,
@@ -126,8 +126,8 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingVertical: 12,
     paddingHorizontal: 12,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   summary: {
     display: 'flex',
@@ -139,8 +139,8 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     display: 'flex',
     flexDirection: 'column',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-4'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-4'],
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 8,
@@ -151,13 +151,13 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   summaryItemTitle: {
     fontSize: 12,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   summaryItemValue: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
 
@@ -175,7 +175,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   tableHeaderItem: {
     fontSize: 12,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     flex: 1,
   },
@@ -197,7 +197,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'space-between',
     paddingVertical: 20,
     borderBottomWidth: 1,
-    borderBottomColor: colors2024['neutral-line'],
+    borderBottomColor: colorsTurbo['neutral-line'],
   },
   hideBottomBorder: {
     borderBottomWidth: 0,
@@ -205,21 +205,21 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   indexItem: {
     fontSize: 12,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     width: 60,
   },
   ratioItem: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     flex: 1,
   },
   amountItem: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     flex: 1,
   },

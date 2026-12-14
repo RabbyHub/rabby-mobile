@@ -8,8 +8,8 @@ import {
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
 import { useSafeSizes } from '@/hooks/useAppLayout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { MaxPriceImpactSelector } from '../components/MaxPriceImpactSelector';
 import { MEME_BOTTOM_BAR_SHADOW } from '../ui/bottomBarShadow';
 import { MEME_BUTTON_DISABLED_TITLE_STYLE } from '../ui/buttonStyles';
@@ -30,7 +30,7 @@ export const BuyPreviewBar = ({
   onPreview: () => void;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { safeOffBottom } = useSafeSizes();
 
   return (
@@ -62,13 +62,13 @@ export const BuyPreviewBar = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   bar: {
     flexShrink: 0,
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
     paddingHorizontal: 20,
     gap: 16,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     boxShadow: MEME_BOTTOM_BAR_SHADOW[isLight ? 'light' : 'dark'],
   },
 }));

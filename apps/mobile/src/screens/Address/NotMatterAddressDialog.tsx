@@ -1,9 +1,9 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { View, Pressable } from 'react-native';
 import { KeyringAccountWithAlias } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { AddressItemEntry } from './components/AddressItem';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import HelpIcon from '@/assets2024/icons/common/help.svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHomeAssetAccountInfo } from './components/MultiAssets/hooks';
@@ -11,8 +11,8 @@ import { useTranslation } from 'react-i18next';
 import AutoLockView from '@/components/AutoLockView';
 import { BottomSheetSectionList } from '@gorhom/bottom-sheet';
 import { TouchableOpacity } from 'react-native';
-import { createGlobalBottomSheetModal2024 } from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { createGlobalBottomSheetModalTurbo } from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { IS_IOS } from '@/core/native/utils';
 import ArrowLeftSVG from '@/components/AccountSelectModalTx/icons/nav-left-cc.svg';
 import { naviPush } from '@/utils/navigation';
@@ -31,7 +31,7 @@ export const NotMatterAddressDialog: React.FC<{
     useHomeAssetAccountInfo();
   const { bottom } = useSafeAreaInsets();
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const [isScrolling, setIsScrolling] = React.useState(false);
   const scrollTimeoutRef = React.useRef<NodeJS.Timeout>(undefined);
 
@@ -107,7 +107,7 @@ export const NotMatterAddressDialog: React.FC<{
         {section.type === 'notTop10Accounts' && (
           <TouchableOpacity
             onPress={() => {
-              const modalId = createGlobalBottomSheetModal2024({
+              const modalId = createGlobalBottomSheetModalTurbo({
                 name: MODAL_NAMES.DESCRIPTION,
                 title: t('page.addressDetail.notMatterAddressDialog.helpTitle'),
                 bottomSheetModalProps: {
@@ -181,7 +181,7 @@ export const NotMatterAddressDialog: React.FC<{
             <ArrowLeftSVG
               width={24}
               height={24}
-              color={colors2024['neutral-title-1']}
+              color={colorsTurbo['neutral-title-1']}
             />
           </Pressable>
         ) : null}
@@ -210,12 +210,12 @@ export const NotMatterAddressDialog: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ isLight, colorsTurbo }) => ({
   container: {
     flex: 1,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-1'],
   },
   backButton: {
     position: 'absolute',
@@ -251,13 +251,13 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     textAlign: 'center',
     lineHeight: 24,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     // textAlign: 'center',
   },
   horizontalLine: {
     flex: 1,
     height: 1,
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
   sectionHeader: {
     paddingVertical: 12,
@@ -269,10 +269,10 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     fontWeight: '500',
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   footer: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     padding: 16,
     borderRadius: 20,
     borderCurve: 'continuous',
@@ -285,7 +285,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     gap: 10,
   },
   footerText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,

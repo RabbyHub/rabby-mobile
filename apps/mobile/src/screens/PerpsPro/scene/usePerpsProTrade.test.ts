@@ -514,8 +514,9 @@ describe('usePerpsProTrade attached TP/SL execution integration', () => {
       enterScaleDraft(hook);
       await act(async () => hook.result.current.requestReview(side));
       const preview = hook.result.current.review;
-      if (preview?.type !== 'scaleOrder')
+      if (preview?.type !== 'scaleOrder') {
         throw new Error('Expected Scale preview');
+      }
       expect(Number(preview.cost)).toBeGreaterThan(0);
       expect(refreshed).not.toHaveBeenCalled();
       await act(async () => hook.result.current.confirmReview());
@@ -545,8 +546,9 @@ describe('usePerpsProTrade attached TP/SL execution integration', () => {
     enterScaleDraft(hook);
     await act(async () => hook.result.current.requestReview('buy'));
     const preview = hook.result.current.review;
-    if (preview?.type !== 'scaleOrder')
+    if (preview?.type !== 'scaleOrder') {
       throw new Error('Expected guest preview');
+    }
     expect(preview.cost).toBeNull();
     expect(preview.plan.orders).toHaveLength(5);
     await act(async () => hook.result.current.confirmReview());
@@ -574,18 +576,20 @@ describe('usePerpsProTrade attached TP/SL execution integration', () => {
       return {
         kind,
         legs: requestLegs.map(leg => {
-          if (kind === 'unknownOutcome')
+          if (kind === 'unknownOutcome') {
             return { ...leg, kind: 'unresolved', reason: 'transportUnknown' };
+          }
           if (
             kind === 'allRejected' ||
             (kind === 'partialAccepted' && leg.index)
-          )
+          ) {
             return {
               ...leg,
               kind: 'rejected',
               error: 'rejected',
               scope: 'leg',
             };
+          }
           return {
             ...leg,
             kind: 'accepted',
@@ -607,8 +611,9 @@ describe('usePerpsProTrade attached TP/SL execution integration', () => {
     await act(async () => hook.result.current.confirmReview());
     expect(submit).toHaveBeenCalledTimes(1);
     expect(hook.result.current.review).toBeNull();
-    if (kind === 'unknownOutcome')
+    if (kind === 'unknownOutcome') {
       expect(getOrderStatus).toHaveBeenCalledTimes(5);
+    }
     hook.rerender({ midPx: '120' });
     expect(hook.result.current.form).toEqual(
       kind === 'allRejected'
@@ -647,8 +652,11 @@ describe('usePerpsProTrade attached TP/SL execution integration', () => {
           twapDuration: '90',
           twapRandomize: true,
         });
-        if (slider) hook.result.current.setPercentage(50);
-        else hook.result.current.setAmount('200');
+        if (slider) {
+          hook.result.current.setPercentage(50);
+        } else {
+          hook.result.current.setAmount('200');
+        }
       });
       const original = hook.result.current.form;
       await act(async () => hook.result.current.requestReview('buy'));
@@ -678,8 +686,9 @@ describe('usePerpsProTrade attached TP/SL execution integration', () => {
     enterScaleDraft(hook);
     await act(async () => hook.result.current.requestReview('buy'));
     const preview = hook.result.current.review;
-    if (preview?.type !== 'scaleOrder')
+    if (preview?.type !== 'scaleOrder') {
       throw new Error('Expected Scale preview');
+    }
     let confirmation!: Promise<void>;
     await act(async () => {
       confirmation = hook.result.current.confirmReview();

@@ -71,28 +71,28 @@ jest.mock('@/components2024/Button', () => {
       ),
   };
 });
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 jest.mock('@/hooks/useSheetModal', () => ({
   useSheetModal: () => mockSheetModal,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
-    const colors2024 = new Proxy({}, { get: () => '#000000' });
+  useThemeTurbo: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
+    const colorsTurbo = new Proxy({}, { get: () => '#000000' });
     const ctx = {
-      colors2024,
+      colorsTurbo,
       isLight: true,
       safeAreaInsets: { top: 0, right: 0, bottom: 0, left: 0 },
     };
-    return { styles: getStyle(ctx), colors2024, isLight: true };
+    return { styles: getStyle(ctx), colorsTurbo, isLight: true };
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('@/constant/theme', () => ({
-  ThemeColors2024: { light: { 'neutral-bg-1': '#ffffff' } },
+  ThemeColorsTurbo: { light: { 'neutral-bg-1': '#ffffff' } },
 }));
 jest.mock('@/components/Typography', () => {
   const { Text, TextInput } = require('react-native');

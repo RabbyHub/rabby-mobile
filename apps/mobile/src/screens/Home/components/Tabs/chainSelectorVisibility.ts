@@ -13,7 +13,11 @@ export function shouldShowChainSelector(input: {
   chainLength: number;
   pending: boolean;
 }) {
-  if (!input.currentAddress) return false;
-  if (input.pending) return true;
+  if (!input.currentAddress) {
+    return false;
+  }
+  if (input.pending) {
+    return true;
+  }
   return input.chainLength > 0;
 }

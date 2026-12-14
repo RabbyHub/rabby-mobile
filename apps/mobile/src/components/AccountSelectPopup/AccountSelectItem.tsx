@@ -2,10 +2,10 @@ import { RcIconCheckedCC } from '@/assets/icons/common';
 import { Text } from '@/components/Typography';
 import { getGasTokenBalance } from '@/core/apis/transactions';
 import { KeyringAccountWithAlias } from '@/hooks/account';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
 import { formatTokenAmount } from '@/utils/number';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import { getWalletIcon } from '@/utils/walletInfo';
 import { useRequest } from 'ahooks';
 import BigNumber from 'bignumber.js';
@@ -27,7 +27,7 @@ export const AccountSelectItem = ({
   checked,
   networkId,
 }: AccountItemProps) => {
-  const themeColors = useThemeColors();
+  const themeColors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(themeColors), [themeColors]);
 
   const WalletIcon = useMemo(() => {
@@ -123,7 +123,7 @@ export const AccountSelectItem = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   container: {
     flexDirection: 'row',
     gap: 12,

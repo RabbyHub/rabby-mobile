@@ -1,8 +1,8 @@
 import { Button } from '@/components2024/Button';
 import type { Account } from '@/core/startupServices/preference';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import type { RetryUpdateType } from '@/utils/errorTxRetry';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -15,7 +15,7 @@ export interface Props {
   retryUpdateType?: RetryUpdateType;
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) =>
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) =>
   StyleSheet.create({
     wrapper: {
       flexDirection: 'row',
@@ -37,7 +37,7 @@ export const MiniFooterResendCancelGroup: React.FC<Props> = ({
   retryUpdateType = 'origin',
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 

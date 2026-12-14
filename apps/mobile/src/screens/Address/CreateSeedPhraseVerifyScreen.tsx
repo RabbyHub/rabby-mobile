@@ -1,8 +1,8 @@
 import { Button } from '@/components/Button';
 import { FooterButtonScreenContainer } from '@/components/ScreenContainer/FooterButtonScreenContainer';
-import { AppColorsVariants } from '@/constant/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import { apiMnemonic } from '@/core/apis';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { Dialog } from '@rneui/themed';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import _ from 'lodash';
@@ -13,7 +13,7 @@ import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
 import { Text } from '@/components/Typography';
 
 export const CreateSeedPhraseVerifyScreen = () => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
 
@@ -173,7 +173,7 @@ export const CreateSeedPhraseVerifyScreen = () => {
   );
 };
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     tipsWarper: {
       marginTop: 40,

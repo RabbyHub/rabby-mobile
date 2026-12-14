@@ -3,7 +3,7 @@ import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text, TextInput } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   BOTTOM_BUTTON_BOTTOM_OFFSET,
@@ -11,8 +11,8 @@ import {
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
 import { IS_ANDROID } from '@/core/native/utils';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   BottomSheetScrollView,
   BottomSheetTextInput,
@@ -68,7 +68,7 @@ export const PerpsProLeverageSheet: React.FC<{
     const inputRef = useRef<TextInput>(null);
     const scrollViewRef = useRef<BottomSheetScrollViewMethods>(null);
     const keyboard = usePerpsProSheetKeyboard({ visible, scrollViewRef });
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const { bottom } = useSafeAreaInsets();
     const safeBottomExtra =
@@ -153,7 +153,7 @@ export const PerpsProLeverageSheet: React.FC<{
         keyboardBlurBehavior="restore"
         ref={modalRef}
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg1',
         })}
         backdropComponent={PerpsProDialogBackdrop}
@@ -201,7 +201,7 @@ export const PerpsProLeverageSheet: React.FC<{
                   style={styles.stepButton}
                   testID="perps-pro-leverage-decrement">
                   <RcLeverageMinus
-                    color={colors2024['neutral-title-1']}
+                    color={colorsTurbo['neutral-title-1']}
                     width={16}
                     height={16}
                   />
@@ -257,7 +257,7 @@ export const PerpsProLeverageSheet: React.FC<{
                   style={styles.stepButton}
                   testID="perps-pro-leverage-increment">
                   <RcLeveragePlus
-                    color={colors2024['neutral-title-1']}
+                    color={colorsTurbo['neutral-title-1']}
                     width={16}
                     height={16}
                   />
@@ -317,9 +317,13 @@ export const PerpsProLeverageSheet: React.FC<{
 
 PerpsProLeverageSheet.displayName = 'PerpsProLeverageSheet';
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
-    ...getPerpsProInputDialogStyles(colors2024, safeAreaInsets.bottom, isLight),
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
+    ...getPerpsProInputDialogStyles(
+      colorsTurbo,
+      safeAreaInsets.bottom,
+      isLight,
+    ),
     sheetView: { height: '100%' },
     scrollContent: { flexGrow: 1 },
     container: {
@@ -339,7 +343,7 @@ const getStyle = createGetStyles2024(
     titleGroup: { gap: 8, alignItems: 'center' },
     maximum: {
       ...PERPS_PRO_NUMBER_STYLE,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: '400',
@@ -349,7 +353,7 @@ const getStyle = createGetStyles2024(
       alignSelf: 'center',
       alignItems: 'center',
       // Figma 86609:303158: bg-5 field with line-colored step buttons.
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
       borderRadius: 12,
       borderCurve: 'continuous',
       flexDirection: 'row',
@@ -361,7 +365,7 @@ const getStyle = createGetStyles2024(
     },
     stepButton: {
       alignItems: 'center',
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
       borderRadius: 6,
       borderCurve: 'continuous',
       height: 32,
@@ -376,7 +380,7 @@ const getStyle = createGetStyles2024(
     },
     valueInput: {
       ...PERPS_PRO_NUMBER_STYLE,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 36,
       fontWeight: '700',
@@ -416,7 +420,7 @@ const getStyle = createGetStyles2024(
         : {}),
     },
     valueSuffix: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 36,
       fontWeight: '700',

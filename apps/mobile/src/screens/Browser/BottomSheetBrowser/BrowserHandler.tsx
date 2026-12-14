@@ -4,9 +4,9 @@ import {
   useBrowser,
   useBrowserActiveTabState,
 } from '@/hooks/browser/useBrowser';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { EVENT_BROWSER_ACTION, eventBus } from '@/utils/events';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { urlUtils } from '@rabby-wallet/base-utils';
 import { useMemoizedFn } from 'ahooks';
 import React, { useMemo } from 'react';
@@ -26,7 +26,7 @@ import { HyperliquidPerpsEntry } from './HyperliquidPerpsEntry';
 import { isHyperliquidAppUrl } from './hyperliquidPerpsAccount';
 
 const BrowserHandlerContent = () => {
-  const { styles, isLight, colors2024 } = useTheme2024({
+  const { styles, isLight, colorsTurbo } = useThemeTurbo({
     getStyle,
   });
   const { t } = useTranslation();
@@ -107,7 +107,7 @@ const BrowserHandlerContent = () => {
         iosIconSource: isLight
           ? require('@/assets/icons/ios_ic_rabby_icons/ic_rabby_menu_refresh.png')
           : require('@/assets/icons/ios_ic_rabby_icons/ic_rabby_menu_refresh_dark.png'),
-        androidIcon: { color: colors2024['neutral-body'] },
+        androidIcon: { color: colorsTurbo['neutral-body'] },
         androidIconName: isLight
           ? 'ic_rabby_menu_refresh'
           : 'ic_rabby_menu_refresh_dark',
@@ -123,7 +123,7 @@ const BrowserHandlerContent = () => {
           : isLight
           ? require('@/assets/icons/ios_ic_rabby_icons/ic_rabby_menu_favorite.png')
           : require('@/assets/icons/ios_ic_rabby_icons/ic_rabby_menu_favorite_dark.png'),
-        androidIcon: { color: colors2024['neutral-body'] },
+        androidIcon: { color: colorsTurbo['neutral-body'] },
         androidIconName: activeTabState.isBookmark
           ? 'ic_rabby_menu_favorite_filled'
           : isLight
@@ -143,7 +143,7 @@ const BrowserHandlerContent = () => {
           ? require('@/assets/icons/ios_ic_rabby_icons/ic_rabby_menu_content_mode.png')
           : require('@/assets/icons/ios_ic_rabby_icons/ic_rabby_menu_content_mode_dark.png'),
 
-        androidIcon: { color: colors2024['neutral-body'] },
+        androidIcon: { color: colorsTurbo['neutral-body'] },
         androidIconName: isLight
           ? 'ic_rabby_menu_content_mode'
           : 'ic_rabby_menu_content_mode_dark',
@@ -158,7 +158,7 @@ const BrowserHandlerContent = () => {
           ? require('@/assets/icons/ios_ic_rabby_icons/ic_rabby_menu_clear_cache.png')
           : require('@/assets/icons/ios_ic_rabby_icons/ic_rabby_menu_clear_cache_dark.png'),
 
-        androidIcon: { color: colors2024['neutral-body'] },
+        androidIcon: { color: colorsTurbo['neutral-body'] },
         androidIconName: isLight
           ? 'ic_rabby_menu_clear_cache'
           : 'ic_rabby_menu_clear_cache_dark',
@@ -170,9 +170,9 @@ const BrowserHandlerContent = () => {
 
       activeTabState.isConnected && {
         title: t('page.browser.menu.disconnect'),
-        textColor: colors2024['red-dark'],
+        textColor: colorsTurbo['red-dark'],
         iosIconSource: require('@/assets/icons/ios_ic_rabby_icons/ic_rabby_menu_disconnect.png'),
-        androidIcon: { color: colors2024['neutral-body'] },
+        androidIcon: { color: colorsTurbo['neutral-body'] },
         androidIconName: 'ic_rabby_menu_disconnect',
         key: 'disconnect',
         onSelect: () => {
@@ -182,9 +182,9 @@ const BrowserHandlerContent = () => {
 
       connectedDapps?.length && {
         title: t('page.browser.menu.disconnectAll'),
-        textColor: colors2024['red-dark'],
+        textColor: colorsTurbo['red-dark'],
         iosIconSource: require('@/assets/icons/ios_ic_rabby_icons/ic_rabby_menu_disconnect_all.png'),
-        androidIcon: { color: colors2024['neutral-body'] },
+        androidIcon: { color: colorsTurbo['neutral-body'] },
         androidIconName: 'ic_rabby_menu_disconnect_all',
         key: 'disconnectAll',
         onSelect: () => {
@@ -218,7 +218,7 @@ const BrowserHandlerContent = () => {
     activeTabState.isConnected,
     activeTabState.isDapp,
     activeTabState.url,
-    colors2024,
+    colorsTurbo,
     connectedDapps?.length,
     handleAction,
     handleDisconnectAll,
@@ -254,8 +254,8 @@ const BrowserHandlerContent = () => {
                     <RcIconFavoriteCC
                       color={
                         activeTabState.isBookmark
-                          ? colors2024['orange-default']
-                          : colors2024['neutral-line']
+                          ? colorsTurbo['orange-default']
+                          : colorsTurbo['neutral-line']
                       }
                       width={24}
                       height={24}
@@ -276,7 +276,7 @@ const BrowserHandlerContent = () => {
                   <RcIconMore1CC
                     width={24}
                     height={24}
-                    color={colors2024['neutral-title-1']}
+                    color={colorsTurbo['neutral-title-1']}
                   />
                 </View>
               </DropdownMenuView>
@@ -289,7 +289,7 @@ const BrowserHandlerContent = () => {
                 <RcIconMore1CC
                   width={24}
                   height={24}
-                  color={colors2024['neutral-title-1']}
+                  color={colorsTurbo['neutral-title-1']}
                 />
               </View>
             )}
@@ -300,7 +300,7 @@ const BrowserHandlerContent = () => {
                 <RcIconClose1CC
                   width={24}
                   height={24}
-                  color={colors2024['neutral-title-1']}
+                  color={colorsTurbo['neutral-title-1']}
                 />
               </View>
             </TouchableOpacity>
@@ -318,7 +318,7 @@ const BrowserHandlerWithServices = withBrowserDappServices(
 );
 
 export const BrowserHandler = () => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { browserState } = useBrowser();
 
   return (
@@ -333,8 +333,8 @@ const HANDLE_HEIGHT = 40;
 // e.g. on the iPhone Duo cover screen
 const MIN_TOP_GAP = 10;
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => {
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => {
     const topGap = Math.max(0, MIN_TOP_GAP - safeAreaInsets.top);
 
     return {
@@ -356,8 +356,8 @@ const getStyle = createGetStyles2024(
       handleComponentContainer: {
         display: 'flex',
         backgroundColor: isLight
-          ? colors2024['neutral-bg-1']
-          : colors2024['neutral-bg-5'],
+          ? colorsTurbo['neutral-bg-1']
+          : colorsTurbo['neutral-bg-5'],
         alignItems: 'center',
         flexDirection: 'row',
         borderRadius: 19,
@@ -365,7 +365,7 @@ const getStyle = createGetStyles2024(
         gap: 8,
 
         borderWidth: StyleSheet.hairlineWidth,
-        borderColor: colors2024['neutral-contrast'],
+        borderColor: colorsTurbo['neutral-contrast'],
       },
       handleItemFirst: {
         paddingVertical: 4,
@@ -382,7 +382,7 @@ const getStyle = createGetStyles2024(
         // width: StyleSheet.hairlineWidth,
         width: 1,
         height: 20,
-        backgroundColor: colors2024['neutral-line'],
+        backgroundColor: colorsTurbo['neutral-line'],
       },
       placeholder: {
         height: HANDLE_HEIGHT + topGap,

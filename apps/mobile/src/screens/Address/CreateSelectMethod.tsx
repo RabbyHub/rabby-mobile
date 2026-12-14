@@ -12,8 +12,8 @@ import { RootNames } from '@/constant/layout';
 import { KEYRING_CLASS, KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import IcRightArrow from '@/assets2024/icons/common/IcRightArrow.svg';
 import { useTranslation } from 'react-i18next';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useSeedPhrase } from '@/hooks/useSeedPhrase';
 import { SeedPhraseGroup } from './CreateSelectOnCurrentSeed/SeedPhraseGroup';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,7 +30,7 @@ import * as SecretVault from '@/core/utils/secretVault';
 
 function MainListBlocks() {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { seedPhraseList, handleAddSeedPhraseAddress2024 } = useSeedPhrase();
   const { bottom } = useSafeAreaInsets();
   const creatingRef = useRef(false);
@@ -116,7 +116,7 @@ function MainListBlocks() {
             {t('page.nextComponent.createNewAddress.createNewSeedPhrase')}
           </Text>
           <IcRightArrow
-            color={colors2024['neutral-title-1']}
+            color={colorsTurbo['neutral-title-1']}
             width={12}
             height={12}
           />
@@ -138,18 +138,18 @@ function MainListBlocks() {
 }
 
 function CreateSelectMethod(): JSX.Element {
-  const { colors2024 } = useTheme2024({ getStyle });
+  const { colorsTurbo } = useThemeTurbo({ getStyle });
   return (
     <NormalScreenContainer
       overwriteStyle={{
-        backgroundColor: colors2024['neutral-bg-0'],
+        backgroundColor: colorsTurbo['neutral-bg-0'],
       }}>
       <MainListBlocks />
     </NormalScreenContainer>
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   titleContainer: {
     display: 'flex',
     flexWrap: 'nowrap',
@@ -161,8 +161,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   marginTop: {
     marginTop: 28,
@@ -173,11 +173,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     lineHeight: 20,
     textAlign: 'left',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     // marginRight: 4,
   },
   tipText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '400',
     fontSize: 17,
     lineHeight: 22,
@@ -198,7 +198,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     // gap: 10,
   },
   text: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '400',
     fontSize: 17,
     marginTop: 34,
@@ -225,7 +225,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   inputInner: {
@@ -238,15 +238,15 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     backgroundColor: 'transparent',
     lineHeight: 42,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
   },
   group: {
     width: '100%',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     borderRadius: 16,
     borderCurve: 'continuous',
   },

@@ -1,11 +1,11 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React, { useMemo } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Text } from '@/components/Typography';
 
 export const TestnetTag = ({ style }: { style?: StyleProp<ViewStyle> }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => {
     return getStyles(colors);
   }, [colors]);
@@ -17,7 +17,7 @@ export const TestnetTag = ({ style }: { style?: StyleProp<ViewStyle> }) => {
   );
 };
 
-export const getStyles = (colors: AppColorsVariants) =>
+export const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     container: {
       position: 'absolute',

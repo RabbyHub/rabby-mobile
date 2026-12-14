@@ -2,8 +2,8 @@ import type { DappInfo } from '@/core/services/dappService';
 import { useBrowser } from '@/hooks/browser/useBrowser';
 import { useBrowserBookmark } from '@/hooks/browser/useBrowserBookmark';
 import { useBrowserHistory } from '@/hooks/browser/useBrowserHistory';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useMemoizedFn } from 'ahooks';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +18,7 @@ export const BrowserHistoryList = ({
 }: {
   style?: StyleProp<ViewStyle>;
 }) => {
-  const { styles, isLight, colors2024 } = useTheme2024({ getStyle });
+  const { styles, isLight, colorsTurbo } = useThemeTurbo({ getStyle });
   const {
     browserHistorySectionList,
     removeBrowserHistory,
@@ -66,7 +66,7 @@ export const BrowserHistoryList = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     position: 'relative',
     height: '100%',
@@ -91,14 +91,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 20,
     fontWeight: '700',
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   subTitle: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   bottomArea: {
     paddingVertical: 6,
@@ -109,12 +109,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   bottomText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
     lineHeight: 24,
   },

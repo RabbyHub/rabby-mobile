@@ -5,8 +5,8 @@ import { RcIconTagYou } from '@/assets/icons/address';
 import { RcIconCheckedFilledCC, RcIconUncheckCC } from '@/assets/icons/common';
 import { NameAndAddress } from '@/components/NameAndAddress';
 import { useAccounts } from '@/hooks/account';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import type { SafeMessage } from '@rabby-wallet/gnosis-sdk';
 import { StyleSheet, View } from 'react-native';
@@ -21,7 +21,7 @@ interface MessageConfirmationsProps {
 export const GnosisMessageQueueConfirmations = React.memo(
   ({ confirmations, threshold, owners }: MessageConfirmationsProps) => {
     const { t } = useTranslation();
-    const themeColors = useThemeColors();
+    const themeColors = useThemeColorsOld();
     const styles = useMemo(() => getStyles(themeColors), [themeColors]);
     const { accounts: visibleAccounts } = useAccounts({
       disableAutoFetch: true,
@@ -75,7 +75,7 @@ export const GnosisMessageQueueConfirmations = React.memo(
   },
 );
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   txConfirm: {
     backgroundColor: colors['neutral-card-2'],
     borderRadius: 6,

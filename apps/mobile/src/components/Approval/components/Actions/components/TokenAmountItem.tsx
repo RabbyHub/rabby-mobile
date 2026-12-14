@@ -3,7 +3,7 @@ import LogoWithText from './LogoWithText';
 import IconEditPenSVG from '@/assets/icons/sign/edit-pen-cc.svg';
 import * as Values from './Values';
 import { StyleSheet, View } from 'react-native';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { TouchableOpacity } from 'react-native';
 import useCommonStyle from '@/components/Approval/hooks/useCommonStyle';
 import DeviceUtils from '@/core/utils/device';
@@ -28,7 +28,7 @@ export const TokenAmountItem: React.FC<Props> = ({
   const commonStyle = useCommonStyle();
   const hideTooltip = isNil(balance);
   const isExceed = hideTooltip ? false : new BigNumber(amount).gt(balance);
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   return (
     <TouchableOpacity

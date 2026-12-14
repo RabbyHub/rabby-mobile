@@ -159,7 +159,9 @@ export const PerpsOriginScreen = () => {
     hidePortfolioBreakdown();
     cancelProIntent();
     void setViewMode('simple').then(success => {
-      if (success) setInitialMode(undefined);
+      if (success) {
+        setInitialMode(undefined);
+      }
     });
   }, [cancelProIntent, hidePortfolioBreakdown, setViewMode]);
 

@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 import type { Account } from '@/core/startupServices/preference';
 import { useHandleBackPressClosable } from '@/hooks/useAppGesture';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import type {
@@ -17,7 +17,7 @@ import type {
   TransactionNavigatorParamList,
 } from '@/navigation-type';
 import useTokenList from '@/store/tokens';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useMemeHoldings } from '../data/memeHoldingsStore';
 import { toBuyExecLegs } from '../engine/execLegs';
 import { tokenKey } from '../engine/keys';
@@ -53,7 +53,7 @@ const MemeCoinBuyContent = ({
   amountUsd: number;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { safeOffHeader } = useSafeSizes();
   const columnInset = useSystemColumnInset();
 
@@ -201,7 +201,7 @@ const MemeCoinBuyContent = ({
 };
 
 export const MemeCoinBuyScreen = () => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const navigation = useNavigation();
   const route =
     useRoute<
@@ -218,10 +218,10 @@ export const MemeCoinBuyScreen = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
   },
   scroll: {
     flex: 1,
@@ -238,6 +238,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

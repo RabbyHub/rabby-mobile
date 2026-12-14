@@ -1,7 +1,7 @@
 import { AppBottomSheetModal } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSheetModal } from '@/hooks/useSheetModal';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import React, { useEffect, useMemo, useRef } from 'react';
@@ -39,7 +39,7 @@ export const MiniWaiting = ({
     return _error;
   }, [_error, ga?.category]);
 
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -119,22 +119,22 @@ export const MiniWaiting = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   sheetBg: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   handleStyle: {
     paddingTop: 10,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     height: 36,
   },
   handleIndicatorStyle: {
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     height: 6,
     width: 50,
   },
   sheet: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     borderCurve: 'continuous',

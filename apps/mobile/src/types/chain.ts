@@ -193,5 +193,4 @@ export type KnownChainEnum = (typeof CHAINS_ENUM)[keyof typeof CHAINS_ENUM];
 export type CHAINS_ENUM =
   | KnownChainEnum
   // keeps editor completion for the known names
-  // eslint-disable-next-line @typescript-eslint/ban-types
   | (string & {});

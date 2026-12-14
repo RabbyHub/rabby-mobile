@@ -161,7 +161,9 @@ export class RabbyOrmDevConsoleLogger
             preview += `${sql}`;
           }
           const emoji = EmojiLevelMap[level] || '';
-          if (emoji) preview = `${emoji} ${preview}`;
+          if (emoji) {
+            preview = `${emoji} ${preview}`;
+          }
 
           if (msg.additionalInfo?.time) {
             preview =
@@ -252,11 +254,13 @@ export class RabbyOrmDeployedConsoleLogger
     queryRunner?: QueryRunner,
   ) {
     const onlineConfig = getOnlineConfig();
-    if (!onlineConfig?.switches?.['20250820.reportSentry_slowQuery']) return;
+    if (!onlineConfig?.switches?.['20250820.reportSentry_slowQuery']) {
+      return;
+    }
 
     try {
       Sentry.captureEvent({
-        message: `Slow query detected`,
+        message: 'Slow query detected',
         level: 'warning',
         extra: {
           time,

@@ -2,11 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { RcIconLogoBlue } from '@/assets/icons/common';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
 import { Button } from '@/components2024/Button';
 import { useNavigation } from '@react-navigation/native';
 import {
-  createGetStyles2024,
+  createGetStylesTurbo,
   makeDebugBorder,
   makeProdBorder,
 } from '@/utils/styles';
@@ -93,7 +93,7 @@ function SampleRow({
     return () => clearInterval(timerRef.current);
   }, [refreshTime, animated, cachedcurrencies]);
 
-  const { styles, colors } = useTheme2024({
+  const { styles, colors } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -124,7 +124,7 @@ function HomeTickerLayoutSample({
   replayToken: number;
   tabular?: boolean;
 }) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -253,7 +253,7 @@ function HomeTickerLayoutSample({
 }
 
 function HomeTickerLayoutStressCase() {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -329,7 +329,7 @@ function HomeTickerLayoutStressCase() {
 }
 
 function DevUIAnimatedTextAndView(): JSX.Element {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -370,8 +370,8 @@ function DevUIAnimatedTextAndView(): JSX.Element {
                   step={10}
                   style={styles.slider}
                   // trackStyle={styles.sliderTrack}
-                  minimumTrackTintColor={colors2024['brand-default']}
-                  maximumTrackTintColor={colors2024['neutral-line']}
+                  minimumTrackTintColor={colorsTurbo['brand-default']}
+                  maximumTrackTintColor={colorsTurbo['neutral-line']}
                   thumbStyle={styles.thumbStyle}
                   thumbProps={() => {
                     return {
@@ -413,8 +413,8 @@ function DevUIAnimatedTextAndView(): JSX.Element {
                   step={10}
                   style={styles.slider}
                   // trackStyle={styles.sliderTrack}
-                  minimumTrackTintColor={colors2024['brand-default']}
-                  maximumTrackTintColor={colors2024['neutral-line']}
+                  minimumTrackTintColor={colorsTurbo['brand-default']}
+                  maximumTrackTintColor={colorsTurbo['neutral-line']}
                   thumbStyle={styles.thumbStyle}
                   thumbProps={() => {
                     return {
@@ -483,7 +483,7 @@ function DevUIAnimatedTextAndView(): JSX.Element {
 
 const ROW_CELL_H = 120;
 
-const getStyles = createGetStyles2024(ctx => {
+const getStyles = createGetStylesTurbo(ctx => {
   return {
     screen: {
       backgroundColor: ctx.colors['neutral-card1'],
@@ -494,7 +494,7 @@ const getStyles = createGetStyles2024(ctx => {
     areaTitle: {
       fontSize: 36,
       marginBottom: 12,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     homeTickerStressSection: {
       gap: 12,
@@ -502,18 +502,18 @@ const getStyles = createGetStyles2024(ctx => {
       padding: 12,
       borderRadius: 8,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     },
     stressTitle: {
       fontSize: 18,
       lineHeight: 24,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     stressDescription: {
       fontSize: 13,
       lineHeight: 18,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     stressButtons: {
       flexDirection: 'row',
@@ -529,7 +529,7 @@ const getStyles = createGetStyles2024(ctx => {
     homeTickerSampleLabel: {
       fontSize: 13,
       lineHeight: 18,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     homeTickerMotionStage: {
       width: '100%',
@@ -548,7 +548,7 @@ const getStyles = createGetStyles2024(ctx => {
     homeTickerText: {
       lineHeight: 42,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
     },
     homeTickerTabularText: {
@@ -557,7 +557,7 @@ const getStyles = createGetStyles2024(ctx => {
     homeTickerExpected: {
       fontSize: 12,
       lineHeight: 16,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     sliderContainer: {
       flex: 1,
@@ -584,7 +584,7 @@ const getStyles = createGetStyles2024(ctx => {
       alignItems: 'center',
       width: 14,
       height: 14,
-      backgroundColor: ctx.colors2024['blue-default'],
+      backgroundColor: ctx.colorsTurbo['blue-default'],
     },
     outerThumb: {
       width: 14,
@@ -593,7 +593,7 @@ const getStyles = createGetStyles2024(ctx => {
       borderCurve: 'continuous',
       justifyContent: 'center',
       alignItems: 'center',
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     },
     outerThumbRelative: {
       position: 'relative',
@@ -603,7 +603,7 @@ const getStyles = createGetStyles2024(ctx => {
       height: 10,
       borderRadius: 10,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['brand-default'],
+      backgroundColor: ctx.colorsTurbo['brand-default'],
     },
 
     screenScrollableView: {
@@ -644,7 +644,7 @@ const getStyles = createGetStyles2024(ctx => {
       fontSize: 40,
       lineHeight: 48,
       fontWeight: '800',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     numSamples: {
       display: 'flex',

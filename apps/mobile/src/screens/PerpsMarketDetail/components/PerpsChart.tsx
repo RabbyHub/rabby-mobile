@@ -16,8 +16,8 @@ import type {
 } from '@/components2024/TradingViewCandleChart/type';
 import type { MarketData } from '@/hooks/perps/usePerpsStore';
 import type { WsActiveAssetCtx } from '@rabby-wallet/hyperliquid-sdk';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import Reset from '@/assets2024/icons/perps/PerpsSimpleChart/reset.svg';
 import Latest from '@/assets2024/icons/perps/PerpsSimpleChart/latest.svg';
 import { PerpsSimpleChartHeader } from './chart/PerpsSimpleChartHeader';
@@ -65,7 +65,7 @@ export const PerpsChart = React.memo(function PerpsChart({
   history: readonly { time: number; side: string }[];
 }) {
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const decimals = currentAssetCtx?.pxDecimals ?? 2;
   const config = useMemo<
     Omit<SimpleChartConfig, 'style' | 'range' | 'interval'>
@@ -75,20 +75,20 @@ export const PerpsChart = React.memo(function PerpsChart({
       nativePriceAxis: Platform.OS === 'ios',
       showTradeMarkers: false,
       colors: {
-        background: colors2024['neutral-bg-1'],
-        titleOutline: colors2024['neutral-bg-1'],
+        background: colorsTurbo['neutral-bg-1'],
+        titleOutline: colorsTurbo['neutral-bg-1'],
         selectionBackground: isLight
-          ? colors2024['neutral-black']
-          : colors2024['neutral-body'],
-        selectionText: colors2024['neutral-contrast'],
-        text: colors2024['neutral-title-1'],
-        secondary: colors2024['neutral-secondary'],
-        grid: colors2024['neutral-line'],
-        entry: colors2024['neutral-foot'],
-        entryBackground: colors2024['neutral-info'],
-        entryText: colors2024['neutral-body'],
-        liquidation: colors2024['orange-default'],
-        contrast: colors2024['neutral-InvertHighlight'],
+          ? colorsTurbo['neutral-black']
+          : colorsTurbo['neutral-body'],
+        selectionText: colorsTurbo['neutral-contrast'],
+        text: colorsTurbo['neutral-title-1'],
+        secondary: colorsTurbo['neutral-secondary'],
+        grid: colorsTurbo['neutral-line'],
+        entry: colorsTurbo['neutral-foot'],
+        entryBackground: colorsTurbo['neutral-info'],
+        entryText: colorsTurbo['neutral-body'],
+        liquidation: colorsTurbo['orange-default'],
+        contrast: colorsTurbo['neutral-InvertHighlight'],
         up: SIMPLE_CHART_COLORS.up,
         down: SIMPLE_CHART_COLORS.down,
         accent: SIMPLE_CHART_COLORS.accent,
@@ -105,7 +105,7 @@ export const PerpsChart = React.memo(function PerpsChart({
         sell: t('page.perpsDetail.simpleChart.sell'),
       },
     }),
-    [colors2024, decimals, isLight, t],
+    [colorsTurbo, decimals, isLight, t],
   );
   const fills = useMemo(
     () => (config.showTradeMarkers ? projectSimpleFills(history) : EMPTY_FILLS),
@@ -125,8 +125,9 @@ export const PerpsChart = React.memo(function PerpsChart({
     if (
       next.style === chart.preference.style &&
       next.range === chart.preference.range
-    )
+    ) {
       chart.reset();
+    }
     chart.updatePreference(
       next.style !== chart.preference.style
         ? { ...chart.requestedPreference, style: next.style }
@@ -137,12 +138,15 @@ export const PerpsChart = React.memo(function PerpsChart({
     if (
       interval === chart.preference.interval &&
       chart.preference.range === null
-    )
+    ) {
       chart.reset();
+    }
     chart.updatePreference({ ...chart.preference, range: null, interval });
   });
   useEffect(() => {
-    if (!chart.active) setSheetVisible(false);
+    if (!chart.active) {
+      setSheetVisible(false);
+    }
   }, [chart.active]);
   const ctx = activeAssetCtx ?? currentAssetCtx;
   const headerQuote = useMemo(
@@ -159,7 +163,7 @@ export const PerpsChart = React.memo(function PerpsChart({
   return (
     <View style={styles.root}>
       <LinearGradient
-        colors={[colors2024['neutral-bg-1'], colors2024['neutral-bg-0']]}
+        colors={[colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-0']]}
         pointerEvents="none"
         style={styles.fade}
       />
@@ -195,7 +199,7 @@ export const PerpsChart = React.memo(function PerpsChart({
           variant="perps-simple"
           style={!chart.hasAppliedData ? styles.hidden : undefined}
           height={SIMPLE_CHART_HEIGHT}
-          backGroundColor={colors2024['neutral-bg-1']}
+          backGroundColor={colorsTurbo['neutral-bg-1']}
           onChartReady={chart.onChartReady}
           onChartLoading={chart.onChartLoading}
           onChartError={chart.onChartError}
@@ -267,14 +271,14 @@ export const PerpsChart = React.memo(function PerpsChart({
     </View>
   );
 });
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   // Keep the full 40px toolbar inside this parent's touch bounds while using
   // the surrounding whitespace; the visible 24px controls keep their position.
   root: {
     marginHorizontal: -12,
     marginBottom: -8,
     gap: 8,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   fade: {
     position: 'absolute',

@@ -93,7 +93,9 @@ export const resolveInitialPerpsProMarket = ({
       return navigationMatch;
     }
   }
-  if (requireExactMarket && navigationMarket) return null;
+  if (requireExactMarket && navigationMarket) {
+    return null;
+  }
   const navigationCandidateMatch = resolvePerpsProNavigationMarketCandidates({
     markets,
     navigationMarketCandidates,

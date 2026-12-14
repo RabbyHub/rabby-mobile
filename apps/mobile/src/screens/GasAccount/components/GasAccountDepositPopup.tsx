@@ -1,7 +1,7 @@
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetScrollView, BottomSheetView } from '@gorhom/bottom-sheet';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { GasAccountDepositSelect } from './GasAccountDepositSelect';
@@ -41,7 +41,7 @@ export const GasAccountDepositPopup: React.FC<{
     fallbackDirectSignToOpenUI,
     onWaitDepositResult,
   } = props;
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getStyles,
   });
   const disableL2Deposit = disableL2DepositProp ?? false;
@@ -86,7 +86,7 @@ export const GasAccountDepositPopup: React.FC<{
       keyboardBlurBehavior="restore"
       {...makeBottomSheetProps({
         linearGradientType: 'bg1',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}>
       {step === 'token' ? (
         <GasAccountDepositTokenForm
@@ -124,7 +124,7 @@ export const GasAccountDepositPopup: React.FC<{
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStylesTurbo(() => ({
   content: {
     margin: 0,
   },

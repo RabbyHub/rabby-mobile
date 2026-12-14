@@ -4,9 +4,9 @@ import { FlatList, View } from 'react-native';
 import { RcArrowRight3CC } from '@/assets/icons/common';
 import { RcIconBallCC, RcIconGoogle } from '@/assets/icons/dapp';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { BrowserSiteCard } from '@/screens/Browser/components/BrowserSiteCard';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import {
@@ -44,7 +44,7 @@ export function DappFirstSearchResult({
   isValidDomain?: boolean;
   style?: ViewProps['style'];
 }) {
-  const { colors2024, styles } = useTheme2024({
+  const { colorsTurbo, styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -102,7 +102,7 @@ export function DappFirstSearchResult({
                 width={16}
                 height={16}
                 style={styles.listItemArrowIcon}
-                color={colors2024['neutral-body']}
+                color={colorsTurbo['neutral-body']}
               />
             </View>
           </TouchableOpacity>
@@ -118,7 +118,7 @@ export function DappFirstSearchResult({
               }}>
               <RcIconBallCC
                 style={styles.listItemIcon}
-                color={colors2024['neutral-secondary']}
+                color={colorsTurbo['neutral-secondary']}
               />
               <View style={styles.listItemContent}>
                 <Text
@@ -133,7 +133,7 @@ export function DappFirstSearchResult({
                   width={16}
                   height={16}
                   style={styles.listItemArrowIcon}
-                  color={colors2024['neutral-body']}
+                  color={colorsTurbo['neutral-body']}
                 />
               </View>
             </TouchableOpacity>
@@ -162,7 +162,7 @@ export function BrowserSearchResult({
   isInBottomSheet?: boolean;
   showOtherResults?: boolean;
 }) {
-  const { colors2024, styles } = useTheme2024({
+  const { colorsTurbo, styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -225,17 +225,17 @@ export function BrowserSearchResult({
     />
   );
 }
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
   },
   header: {
     paddingHorizontal: 8,
     marginBottom: 12,
   },
   title: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
@@ -250,7 +250,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginBottom: 12,
   },
   firstTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     fontStyle: 'normal',
@@ -287,14 +287,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 16,
   },
   listItemText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
   },
   footer: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     paddingHorizontal: 16,
     paddingVertical: 12,
     // box-shadow: 0px -6px 40px 0px rgba(55, 56, 63, 0.12);

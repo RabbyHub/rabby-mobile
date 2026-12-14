@@ -1,6 +1,6 @@
 import { Button } from '@/components';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { useMemoizedFn } from 'ahooks';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -10,7 +10,7 @@ export interface Props {
   text: string;
 }
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     buttonStyle: {
       backgroundColor: colors['blue-default'],
@@ -32,7 +32,7 @@ export const FooterButton: React.FC<Props> = ({
     onClick();
     setLoading(true);
   }, [onClick]);
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   return (

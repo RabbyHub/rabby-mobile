@@ -2,9 +2,9 @@ import { RcIconCheckedCC } from '@/assets/icons/common';
 import LedgerSVG from '@/assets/icons/wallet/ledger.svg';
 import OneKeySvg from '@/assets/icons/wallet/onekey.svg';
 import type { Account } from '@/core/startupServices/preference';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Loading } from '@/screens/Bridge/components/BridgeSwitchBtn';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,7 +25,7 @@ interface Props {
 }
 
 export const MiniActionStatus: React.FC<Props> = ({ task, account }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { txStatus, total, currentActiveIndex: current } = task;
   const { t } = useTranslation();
 
@@ -41,7 +41,7 @@ export const MiniActionStatus: React.FC<Props> = ({ task, account }) => {
             <RcIconCheckedCC
               width={16}
               height={16}
-              color={colors2024['green-default']}
+              color={colorsTurbo['green-default']}
             />
 
             <Text style={[styles.statusText, styles.statusTextSuccess]}>
@@ -91,31 +91,31 @@ export const MiniActionStatus: React.FC<Props> = ({ task, account }) => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   statusContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     // padding: 16,
     gap: 8,
-    backgroundColor: colors2024['neutral-bg-4'],
+    backgroundColor: colorsTurbo['neutral-bg-4'],
     borderRadius: 16,
     borderCurve: 'continuous',
     height: 56,
     marginTop: 12,
   },
   statusContainerSuccess: {
-    backgroundColor: colors2024['green-light'],
+    backgroundColor: colorsTurbo['green-light'],
   },
   statusText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   statusTextSuccess: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   loadingContainer: {
     position: 'relative',

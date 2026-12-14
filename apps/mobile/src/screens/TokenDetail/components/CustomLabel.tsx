@@ -1,7 +1,7 @@
 // ((props: TabItemProps<T>) => React.ReactNode);
 import React from 'react';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { TextProps, View, ViewProps } from 'react-native';
 import { DefaultStyle } from 'react-native-reanimated/lib/typescript/hook/commonTypes';
@@ -35,10 +35,10 @@ const CustomLabel = ({
   style,
   containerStyle,
 }: CustomLabelProps) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
-  const activeColor = activeColorProp || colors2024['neutral-body'];
-  const inactiveColor = inactiveColorProp || colors2024['neutral-secondary'];
+  const activeColor = activeColorProp || colorsTurbo['neutral-body'];
+  const inactiveColor = inactiveColorProp || colorsTurbo['neutral-secondary'];
 
   const stylez = useAnimatedStyle(() => {
     return {
@@ -70,7 +70,7 @@ const CustomLabel = ({
 
 export default CustomLabel;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     position: 'relative',
     flexDirection: 'row',
@@ -89,6 +89,6 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
     textTransform: 'none',
     textAlign: 'center',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

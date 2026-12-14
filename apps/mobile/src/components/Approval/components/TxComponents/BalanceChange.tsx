@@ -16,21 +16,21 @@ import * as Values from '../Actions/components/Values';
 import RcIconAlert from '@/assets/icons/sign/tx/alert-currentcolor.svg';
 import { formatNumber, formatUsdValue } from '@/utils/number';
 import { getTokenSymbol } from '@/utils/token';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import useCommonStyle from '../../hooks/useCommonStyle';
 import { useTokenDetailSheetModalOnApprovals } from '@/components/TokenDetailPopup/hooks';
 import NoBalanceSVG from '@/assets/icons/sign/no-balance-cc.svg';
 import NFTDefaultSVG from '@/assets/nft-default.svg';
 import TouchableText from '@/components/Touchable/TouchableText';
 import type { Account } from '@/core/startupServices/preference';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
-const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo, isLight }) => ({
   tokenBalanceChange: {
     marginTop: 16,
     paddingHorizontal: 16,
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
 
     borderRadius: 8,
     borderCurve: 'continuous',
@@ -38,7 +38,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     paddingBottom: 8,
   },
   titleText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -48,7 +48,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
   usdValueDiff: {
     flex: 1,
     textAlign: 'right',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -63,7 +63,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     position: 'relative',
   },
   headline: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -88,7 +88,7 @@ const NFTBalanceChange = ({
 }) => {
   const { t } = useTranslation();
   const commonStyle = useCommonStyle();
-  const { styles, colors, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colors, colorsTurbo } = useThemeTurbo({ getStyle });
   const { hasReceives, receiveNftList, hasTransferedOut, sendNftList } =
     React.useMemo(() => {
       const sendNftList = data.send_nft_list.slice(0);
@@ -175,14 +175,14 @@ const NFTBalanceChange = ({
                   <Text
                     style={{
                       ...commonStyle.primaryText,
-                      color: colors2024['red-default'],
+                      color: colorsTurbo['red-default'],
                     }}>
                     - {item.amount}{' '}
                   </Text>
                   <Text
                     style={{
                       ...commonStyle.primaryText,
-                      color: colors2024['red-default'],
+                      color: colorsTurbo['red-default'],
                     }}>
                     {item.collection ? item.collection.name : item.name}
                   </Text>
@@ -220,7 +220,7 @@ const BalanceChange = ({
 }) => {
   const { t } = useTranslation();
   const isSuccess = data?.success;
-  const { styles, colors, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colors, colorsTurbo } = useThemeTurbo({ getStyle });
   const commonStyle = useCommonStyle();
 
   const { hasTokenChange, hasNFTChange } = useBalanceChange({
@@ -398,7 +398,7 @@ const BalanceChange = ({
                       <Text
                         style={StyleSheet.flatten({
                           ...commonStyle.primaryText,
-                          color: colors2024['red-default'],
+                          color: colorsTurbo['red-default'],
                           fontSize: 16,
                         })}>
                         - {formatAmount(token.amount)}{' '}
@@ -408,7 +408,7 @@ const BalanceChange = ({
                         style={StyleSheet.flatten([
                           {
                             ...commonStyle.primaryText,
-                            color: colors2024['red-default'],
+                            color: colorsTurbo['red-default'],
                             fontSize: 16,
                           },
                           commonStyle.clickableTokenText,
@@ -457,7 +457,7 @@ const BalanceChange = ({
                       <Text
                         style={StyleSheet.flatten({
                           ...commonStyle.primaryText,
-                          color: colors2024['green-default'],
+                          color: colorsTurbo['green-default'],
                           fontSize: 16,
                         })}>
                         + {formatAmount(token.amount)}{' '}
@@ -465,7 +465,7 @@ const BalanceChange = ({
                       <Text
                         style={StyleSheet.flatten({
                           ...commonStyle.primaryText,
-                          color: colors2024['green-default'],
+                          color: colorsTurbo['green-default'],
                           fontSize: 16,
                         })}
                         onPress={() => handleClickToken(token)}>

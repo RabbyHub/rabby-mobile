@@ -1,5 +1,5 @@
 import * as apisAutoLock from '@/core/apis/autoLock';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   BottomSheetBackdrop,
   type BottomSheetBackdropProps,
@@ -12,7 +12,7 @@ export const PerpsProDialogBackdrop = (
     pressBehavior?: 'close' | 'none';
   },
 ) => {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   return (
     <BottomSheetBackdrop
       {...props}
@@ -20,7 +20,7 @@ export const PerpsProDialogBackdrop = (
       disappearsOnIndex={-1}
       onPress={apisAutoLock.uiRefreshTimeout}
       opacity={0.3}
-      style={[props.style, { backgroundColor: colors2024['neutral-black'] }]}
+      style={[props.style, { backgroundColor: colorsTurbo['neutral-black'] }]}
     />
   );
 };

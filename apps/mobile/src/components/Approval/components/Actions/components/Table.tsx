@@ -1,11 +1,11 @@
 import { StyleSheet, View, ViewStyle } from 'react-native';
 import React, { ReactNode } from 'react';
 import IconQuestionMark from '@/assets2024/icons/common/help-cc.svg';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import { Tip } from '@/components/Tip';
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     colWrapper: {
       flexDirection: 'row',
@@ -53,7 +53,7 @@ const Col = ({
   children: ReactNode;
   style?: ViewStyle;
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyles(colors);
 
   return (
@@ -80,8 +80,8 @@ const Row = ({
   style?: ViewStyle;
   itemsCenter?: boolean;
 }) => {
-  const colors = useThemeColors();
-  const { colors2024 } = useTheme2024();
+  const colors = useThemeColorsOld();
+  const { colorsTurbo } = useThemeTurbo();
 
   const styles = getStyles(colors);
   return (
@@ -102,7 +102,7 @@ const Row = ({
             style={StyleSheet.flatten({
               marginLeft: 6,
             })}
-            color={colors2024['neutral-info']}
+            color={colorsTurbo['neutral-info']}
           />
         </Tip>
       )}

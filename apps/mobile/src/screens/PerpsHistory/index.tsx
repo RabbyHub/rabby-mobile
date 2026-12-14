@@ -1,13 +1,12 @@
-/* eslint-disable react-native/no-inline-styles */
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { IS_ANDROID } from '@/core/native/utils';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { useShallow } from 'zustand/react/shallow';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { GetNestedScreenRouteProp } from '@/navigation-type';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useRoute } from '@react-navigation/native';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +16,9 @@ import { PerpsHistoryList } from '../Perps/components/PerpsHistorySection/PerpsH
 export const PerpsHistoryScreen = () => {
   const { t } = useTranslation();
 
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
+    getStyle: getStyles,
+  });
 
   const navigation = useRabbyAppNavigation();
   const { safeOffHeader } = useSafeSizes();
@@ -68,7 +69,7 @@ export const PerpsHistoryScreen = () => {
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     flex: 1,
     height: '100%',

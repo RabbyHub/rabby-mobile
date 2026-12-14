@@ -1,8 +1,8 @@
 import RcIconEmpty from '@/assets/icons/dapp/dapp-history-empty.svg';
 import RcIconEmptyDark from '@/assets/icons/dapp/dapp-history-empty-dark.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { View } from 'react-native';
@@ -14,7 +14,7 @@ export const Empty = ({
   description: string;
   style?: StyleProp<ViewStyle>;
 }) => {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
 
   return (
     <View style={[styles.container, style]}>
@@ -24,7 +24,7 @@ export const Empty = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flex: 1,
     alignItems: 'center',
@@ -36,6 +36,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
 }));

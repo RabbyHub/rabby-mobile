@@ -9,8 +9,8 @@ import {
   WithdrawAction,
 } from '@rabby-wallet/rabby-api/dist/types';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   findTypedWithdrawAction,
   useDappAction,
@@ -45,7 +45,7 @@ const ActionButton = ({
   style,
   disabled,
 }: ActionButtonProps) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const onPressRef = useRef(onPress);
   onPressRef.current = () => {
     if (!disabled) {
@@ -91,7 +91,7 @@ export const DappActions = ({
   style?: StyleProp<ViewStyle>;
   disableAction?: boolean;
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { valid: showWithdraw, action } = useDappAction(
     findTypedWithdrawAction(data, 'withdraw'),
     chain,
@@ -247,7 +247,7 @@ export const DappActions = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     display: 'flex',
     flexDirection: 'row',
@@ -260,15 +260,15 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     height: 48,
     borderRadius: 12,
     borderCurve: 'continuous',
-    // backgroundColor: colors2024['neutral-InvertHighlight'],
+    // backgroundColor: colorsTurbo['neutral-InvertHighlight'],
     borderWidth: 1,
-    borderColor: colors2024['brand-default'],
+    borderColor: colorsTurbo['brand-default'],
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',

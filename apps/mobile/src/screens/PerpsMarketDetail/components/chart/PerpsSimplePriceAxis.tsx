@@ -55,8 +55,11 @@ export function PerpsSimplePriceAxis({
             touchId.value = -1;
             runOnJS(drag.cancel)();
             // End an active UIKit recognizer instead of returning it to failed.
-            if (wasActive) manager.end();
-            else manager.fail();
+            if (wasActive) {
+              manager.end();
+            } else {
+              manager.fail();
+            }
             return;
           }
           const touch = event.changedTouches[0];
@@ -66,7 +69,9 @@ export function PerpsSimplePriceAxis({
           runOnJS(drag.start)(touch.absoluteY);
         })
         .onTouchesMove((event, manager) => {
-          if (touchId.value === -1) return;
+          if (touchId.value === -1) {
+            return;
+          }
           if (event.numberOfTouches !== 1) {
             touchId.value = -1;
             runOnJS(drag.cancel)();
@@ -76,20 +81,26 @@ export function PerpsSimplePriceAxis({
           const touch = event.allTouches.find(
             item => item.id === touchId.value,
           );
-          if (touch) runOnJS(drag.move)(touch.absoluteY);
+          if (touch) {
+            runOnJS(drag.move)(touch.absoluteY);
+          }
         })
         .onTouchesUp((event, manager) => {
           const touch = event.changedTouches.find(
             item => item.id === touchId.value,
           );
-          if (!touch) return;
+          if (!touch) {
+            return;
+          }
           touchId.value = -1;
           runOnJS(drag.end)(touch.absoluteY);
           manager.end();
         })
         .onTouchesCancelled((_event, manager) => {
           // RNGH also cancels tracked pointers after manager.end().
-          if (touchId.value === -1) return;
+          if (touchId.value === -1) {
+            return;
+          }
           touchId.value = -1;
           runOnJS(drag.cancel)();
           manager.end();

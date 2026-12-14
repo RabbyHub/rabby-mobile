@@ -12,7 +12,7 @@ import React from 'react';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { StyleSheet } from 'react-native';
 
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
 
 const mockModalProps = jest.fn();
@@ -53,7 +53,7 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
 
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: ({
     linearGradientType,
   }: {
@@ -82,14 +82,14 @@ jest.mock('@/hooks/perps/usePerpsStore', () => ({
 let mockIsLight = true;
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const themeColors = require('@/constant/theme').ThemeColors2024;
-    const colors2024 = mockIsLight ? themeColors.light : themeColors.dark;
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const themeColors = require('@/constant/theme').ThemeColorsTurbo;
+    const colorsTurbo = mockIsLight ? themeColors.light : themeColors.dark;
     return {
-      colors2024,
+      colorsTurbo,
       isLight: mockIsLight,
       styles: getStyle({
-        colors2024,
+        colorsTurbo,
         isLight: mockIsLight,
         safeAreaInsets: { bottom: mockBottomInset },
       }),
@@ -98,7 +98,7 @@ jest.mock('@/hooks/theme', () => ({
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('react-native-safe-area-context', () => ({
@@ -136,7 +136,7 @@ import { PerpsProFundingDetailSheet } from './PerpsProFundingDetailSheet';
 describe.each(['light', 'dark'] as const)(
   'PerpsProFundingDetailSheet (%s)',
   mode => {
-    const colors = ThemeColors2024[mode];
+    const colors = ThemeColorsTurbo[mode];
     beforeEach(() => {
       mockIsLight = mode === 'light';
       jest.clearAllMocks();
@@ -245,8 +245,8 @@ describe.each(['light', 'dark'] as const)(
       mockIsLight = !mockIsLight;
       view.rerender(renderContent());
       const nextColors = mockIsLight
-        ? ThemeColors2024.light
-        : ThemeColors2024.dark;
+        ? ThemeColorsTurbo.light
+        : ThemeColorsTurbo.dark;
       const { backgroundColor, ...afterLayout } = StyleSheet.flatten(
         screen.getByTestId('perps-pro-funding-values').props.style,
       );

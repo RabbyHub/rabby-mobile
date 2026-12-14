@@ -2,8 +2,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld, makeDebugBorder } from '@/utils/styles';
 
 import { default as RcTipCC } from './icons/tip-cc.svg';
 import { makeThemeIconFromCC } from '@/hooks/makeThemeIcon';
@@ -37,7 +37,7 @@ export default function SecurityTipStubModal({
   visible?: boolean;
   onOk?: ProtectedConf['onOk'];
 }) {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
 
   const { t } = useTranslation();
 
@@ -121,7 +121,7 @@ const SIZES = {
   footer: 88,
   footerButtonHeight: 48,
 };
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   overlay: {
     width: '100%',
     flex: 1,

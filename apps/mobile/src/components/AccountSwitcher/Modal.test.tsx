@@ -41,14 +41,14 @@ jest.mock('@/hooks/storeActivity/RenderActivityBoundary', () => ({
   RenderActivityBoundary: ({ children }: { children: React.ReactNode }) =>
     children,
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {}, isLight: true }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {}, isLight: true }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 
 describe.each([

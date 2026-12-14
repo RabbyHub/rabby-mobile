@@ -9,8 +9,8 @@ import { View, ViewStyle } from 'react-native';
 import { AssetAvatar } from '@/components';
 import { Media } from '@/components/Media';
 import { IconDefaultNFT } from '@/assets/icons/nft';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { HistoryItemCateType } from './type';
 import type { TokenChangeDataItem } from '@/types/history';
 import { isNFTTokenId } from './utils';
@@ -38,7 +38,7 @@ const Avatar = ({
   size: number;
   logoStyle?: ViewStyle;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const isNft = item?.token_id?.length === 32;
   return (
     <>
@@ -77,7 +77,7 @@ export const HistoryItemTokenArea = ({
   tokenApproveData,
   isFailure,
 }: ItemIconProps) => {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
 
   const len = useMemo(() => tokenChangeData.length, [tokenChangeData]);
   if (len === 0 && tokenApproveData.length) {
@@ -160,7 +160,7 @@ export const HistoryItemTokenArea = ({
   }
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   image: {
     width: 46,
     height: 46,
@@ -168,8 +168,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   swapLogo: {
     borderWidth: 2,
     borderColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   mediaInDetail: {
     width: 58,

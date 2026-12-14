@@ -17,7 +17,9 @@ export const useApproval = (security?: { canResolve: () => boolean }) => {
   const bound = !!security || !!identity;
   const getApproval: () => Promise<Approval | null> = useCallback(async () => {
     const approval = await notificationServiceApi.getApproval();
-    if (bound && !matchesApprovalIdentity(approval, identity)) return null;
+    if (bound && !matchesApprovalIdentity(approval, identity)) {
+      return null;
+    }
     return approval;
   }, [bound, identity]);
   const { showPopup, enablePopup, closePopup } = useApprovalPopup();
@@ -29,7 +31,9 @@ export const useApproval = (security?: { canResolve: () => boolean }) => {
     forceReject = false,
     approvalId?: string,
   ) => {
-    if (security && (!identity || !security.canResolve())) return;
+    if (security && (!identity || !security.canResolve())) {
+      return;
+    }
     // handle connect
     if (!deviceConnect(data)) {
       return;
@@ -41,8 +45,9 @@ export const useApproval = (security?: { canResolve: () => boolean }) => {
       bound &&
       (!matchesApprovalIdentity(approval, identity) ||
         (security && !security.canResolve()))
-    )
+    ) {
       return;
+    }
 
     if (approval) {
       await notificationServiceApi.resolveApproval(

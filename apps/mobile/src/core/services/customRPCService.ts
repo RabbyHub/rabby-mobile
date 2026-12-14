@@ -220,7 +220,9 @@ export class CustomRPCService extends StoreServiceBase<
         timeout,
       },
     );
-    if (data?.error) throw createRpcError(data.error);
+    if (data?.error) {
+      throw createRpcError(data.error);
+    }
     return data.result;
   };
 
@@ -425,8 +427,12 @@ export class CustomRPCService extends StoreServiceBase<
         timeout,
       },
     );
-    if (data?.error) throw createRpcError(data.error);
-    if (data?.result) return data.result;
+    if (data?.error) {
+      throw createRpcError(data.error);
+    }
+    if (data?.result) {
+      return data.result;
+    }
     return data;
   };
 
@@ -435,7 +441,9 @@ export class CustomRPCService extends StoreServiceBase<
       return this.rpcStatus[chain].available;
     }
     const host = this.store.customRPC[chain]?.url;
-    if (!host) return false;
+    if (!host) {
+      return false;
+    }
     try {
       await this.request(host, 'eth_blockNumber', [], 2000);
       this.rpcStatus = {

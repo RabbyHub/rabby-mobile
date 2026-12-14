@@ -1,7 +1,7 @@
 import { Button } from '@/components2024/Button';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { RetryUpdateType } from '@/utils/errorTxRetry';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -15,10 +15,10 @@ export interface Props {
   retryUpdateType?: RetryUpdateType;
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   buttonStyle: {
     backgroundColor: 'white',
-    borderColor: colors2024['brand-default'],
+    borderColor: colorsTurbo['brand-default'],
     borderWidth: 1,
     height: 48,
     width: 173,
@@ -26,7 +26,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
   },
   buttonTitleStyle: {
-    color: colors2024['blue-default'],
+    color: colorsTurbo['blue-default'],
     fontSize: 18,
     lineHeight: 22,
   },
@@ -49,7 +49,7 @@ export const FooterResendCancelGroup: React.FC<Props> = ({
   retryUpdateType = 'origin',
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
   if (!retryUpdateType) {

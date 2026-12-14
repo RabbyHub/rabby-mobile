@@ -3,12 +3,12 @@ import { View } from 'react-native';
 import { AppBottomSheetModalTitle } from '../customized/BottomSheet';
 import { Text } from '../Text';
 import ErrorCircleSVG from '@/assets/icons/address/error-circle.svg';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { SvgProps } from 'react-native-svg';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Button } from '@/components2024/Button';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {
     height: '100%',
     position: 'relative',
@@ -20,7 +20,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   text: {
     fontSize: 17,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     lineHeight: 22,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
@@ -44,12 +44,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 240,
     borderRadius: 1000,
     borderCurve: 'continuous',
-    borderColor: colors2024['red-default'],
+    borderColor: colorsTurbo['red-default'],
     borderWidth: 4,
   },
   titleText: {
     fontSize: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     lineHeight: 24,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
@@ -75,7 +75,7 @@ export const CommonNotFoundDeviceScreen: React.FC<Props> = ({
   onFooterButton,
   DeviceLogo,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.root}>

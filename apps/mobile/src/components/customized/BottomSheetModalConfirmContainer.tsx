@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { AppBottomSheetModal, Button } from '@/components';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import {
   BottomSheetFooter,
   BottomSheetModal,
@@ -50,7 +50,7 @@ export const BottomSheetModalConfirmContainer = ({
   const sheetModalRef = useRef<BottomSheetModal>(null);
   const insets = useSafeAreaInsets();
 
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   const cancel = useCallback(() => {
@@ -70,7 +70,9 @@ export const BottomSheetModalConfirmContainer = ({
   );
 
   const cancelNode = useMemo(() => {
-    if (noCancelButton) return null;
+    if (noCancelButton) {
+      return null;
+    }
 
     return (
       <Button
@@ -149,7 +151,7 @@ export const BottomSheetModalConfirmContainer = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   sheet: {
     backgroundColor: colors['neutral-bg-1'],
   },

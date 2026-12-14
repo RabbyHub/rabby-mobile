@@ -30,10 +30,10 @@ import { APP_STORE_NAMES } from '@/core/storage/storeConstant';
 import { AccountInfoEntity } from '@/databases/entities/accountInfo';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { useAccounts } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useWhitelist } from '@/hooks/whitelist';
 import { makeAccountObject, findAccountByPriority } from '@/utils/account';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { sortWhitelistRecords } from '@/utils/whitelist';
 import { AddressItemShadowView } from '@/screens/Address/components/AddressItemShadowView';
 
@@ -69,7 +69,7 @@ type AddressBookDebugItem = {
 };
 
 function EmptyState({ title, desc }: { title: string; desc: string }) {
-  const { styles } = useTheme2024({ getStyle: getStyles, isLight: true });
+  const { styles } = useThemeTurbo({ getStyle: getStyles, isLight: true });
 
   return (
     <View style={styles.emptyCard}>
@@ -90,7 +90,7 @@ function AddressDebugCard({
   metaItems?: string[];
   showWhitelistLock?: boolean;
 }) {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -110,8 +110,8 @@ function AddressDebugCard({
                 {showWhitelistLock ? (
                   <RcIconLockCC
                     style={styles.listLockIcon}
-                    color={colors2024['brand-default']}
-                    surroundColor={colors2024['neutral-bg-1']}
+                    color={colorsTurbo['brand-default']}
+                    surroundColor={colorsTurbo['neutral-bg-1']}
                     width={22}
                     height={22}
                   />
@@ -153,7 +153,7 @@ function ScrollablePanel({
   maxHeight: number;
   children: React.ReactNode;
 }) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -172,7 +172,7 @@ function ScrollablePanel({
 }
 
 function DevDataWhitelist(): JSX.Element {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -670,15 +670,15 @@ function DevDataWhitelist(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   footerContainer: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors2024['neutral-line'],
+    borderTopColor: colorsTurbo['neutral-line'],
   },
   scrollView: {
     paddingHorizontal: 20,
@@ -689,7 +689,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     width: '100%',
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   tabSwitchItem: {
     flex: 1,
@@ -705,11 +705,11 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-card-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
   },
   sectionTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 18,
     fontWeight: '700',
     lineHeight: 22,
@@ -725,10 +725,10 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 7,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   summaryBadgeText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 18,
@@ -750,7 +750,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   helperText: {
     marginTop: 8,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
@@ -760,8 +760,8 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 18,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     overflow: 'hidden',
   },
   scrollPanelContent: {
@@ -770,7 +770,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   listCard: {
     marginTop: 10,
-    backgroundColor: colors2024['neutral-card-1'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
   },
   listCardInner: {
     padding: 14,
@@ -797,14 +797,14 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     minWidth: 0,
   },
   listTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
   },
   listAddress: {
     marginTop: 4,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 18,
@@ -821,10 +821,10 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 5,
     borderRadius: 10,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   metaBadgeText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
@@ -835,11 +835,11 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-card-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
   },
   jsonTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 20,
@@ -851,7 +851,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingBottom: 2,
   },
   jsonBody: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 18,
@@ -863,18 +863,18 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-card-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
   },
   emptyTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
   },
   emptyDesc: {
     marginTop: 8,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 20,

@@ -2,8 +2,8 @@ import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import RcCandlestick from '@/assets2024/icons/perps/PerpsProCandlestick.svg';
 import RcMarketCaret from '@/assets2024/icons/perps/PerpsProMarketCaret.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +23,7 @@ export const PerpsProMarketBar: React.FC<{
   onPress: () => void;
   onToggleKline: () => void;
 }> = React.memo(({ klineOpen, market, onPress, onToggleKline }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const changeStyle =
     market?.change24h == null
@@ -55,7 +55,7 @@ export const PerpsProMarketBar: React.FC<{
           {formatPerpsProPercent(market?.change24h)}
         </Text>
         <RcMarketCaret
-          color={colors2024['neutral-title-1']}
+          color={colorsTurbo['neutral-title-1']}
           height={18}
           width={18}
         />
@@ -71,7 +71,7 @@ export const PerpsProMarketBar: React.FC<{
           style={styles.actionIcon}
           testID="perps-pro-kline-trigger">
           <RcCandlestick
-            color={colors2024['neutral-title-1']}
+            color={colorsTurbo['neutral-title-1']}
             height={20}
             width={14}
           />
@@ -83,10 +83,10 @@ export const PerpsProMarketBar: React.FC<{
 
 PerpsProMarketBar.displayName = 'PerpsProMarketBar';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     flexDirection: 'row',
     height: PERPS_PRO_MARKET_BAR_HEIGHT,
     justifyContent: 'space-between',
@@ -103,25 +103,25 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   pair: {
     flexShrink: 1,
     minWidth: 0,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     fontWeight: '700',
     lineHeight: 22,
   },
   source: {
-    ...getPerpsProMetadataTagContainerStyle(colors2024),
+    ...getPerpsProMetadataTagContainerStyle(colorsTurbo),
     maxWidth: 52,
     overflow: 'hidden',
   },
   sourceText: {
-    ...getPerpsProMetadataTagTextStyle(colors2024),
+    ...getPerpsProMetadataTagTextStyle(colorsTurbo),
   },
   up: {
     ...PERPS_PRO_NUMBER_STYLE,
     flexShrink: 1,
     minWidth: 0,
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
@@ -131,7 +131,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     ...PERPS_PRO_NUMBER_STYLE,
     flexShrink: 1,
     minWidth: 0,
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
@@ -141,7 +141,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     ...PERPS_PRO_NUMBER_STYLE,
     flexShrink: 1,
     minWidth: 0,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',

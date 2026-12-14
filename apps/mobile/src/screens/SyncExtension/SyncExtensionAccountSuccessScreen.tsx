@@ -2,8 +2,8 @@ import { useEffect, useMemo } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 import {
   apisHomeTabIndex,
@@ -25,7 +25,7 @@ import { WalletSuccessCard } from '@/components2024/WalletSuccessCard';
 
 export const SyncExtensionAccountSuccessfulScreen = () => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { top, bottom } = useSafeAreaInsets();
   const columnInset = useSystemColumnInset();
 
@@ -196,13 +196,13 @@ export const SyncExtensionAccountSuccessfulScreen = () => {
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   keyboardAvoidingView: {
     flex: 1,
   },
   container: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     alignItems: 'center',
     paddingHorizontal: 20,
   },
@@ -214,7 +214,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     paddingHorizontal: 20,
     paddingTop: 16,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   btnContainer: {
     width: '100%',

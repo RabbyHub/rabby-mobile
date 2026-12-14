@@ -4,11 +4,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { atom, useAtom } from 'jotai';
 import type { DisplayPoolReserveInfo } from '../type';
 import RcIconWarningCircleCC from '@/assets2024/icons/common/warning-circle-cc.svg';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import ToggleCollateralOverView from '../components/actions/ToggleCollateralOverView';
 import { calculateHFAfterToggleCollateral } from '../utils/hfUtils';
 import { collateralSwitchTx, optimizedPath } from '../poolService';
@@ -77,7 +77,7 @@ export const useToggleCollateralModal = () => {
 
 function ToggleCollateralContent({}: {}) {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const [isShowToggleCollateralModal, setIsShowToggleCollateralModal] = useAtom(
     toggleCollateralModalAtom,
   );
@@ -266,16 +266,16 @@ function ToggleCollateralContent({}: {}) {
     const isIsolated = currentToggleReserve?.reserve.isIsolated;
     return {
       bgColor: isIsolated
-        ? colors2024['neutral-bg-5']
-        : colors2024['orange-light-1'],
+        ? colorsTurbo['neutral-bg-5']
+        : colorsTurbo['orange-light-1'],
       textColor: isIsolated
-        ? colors2024['neutral-foot']
-        : colors2024['orange-default'],
+        ? colorsTurbo['neutral-foot']
+        : colorsTurbo['orange-default'],
       iconColor: isIsolated
-        ? colors2024['neutral-secondary']
-        : colors2024['orange-default'],
+        ? colorsTurbo['neutral-secondary']
+        : colorsTurbo['orange-default'],
     };
-  }, [colors2024, currentToggleReserve?.reserve.isIsolated]);
+  }, [colorsTurbo, currentToggleReserve?.reserve.isIsolated]);
 
   const desc = useMemo(() => {
     if (currentToggleReserve?.reserve.isIsolated) {
@@ -442,7 +442,7 @@ function ToggleCollateralContent({}: {}) {
             <RcIconWarningCircleCC
               width={15}
               height={15}
-              color={colors2024['red-default']}
+              color={colorsTurbo['red-default']}
             />
             <Text style={styles.warningText}>
               {t('page.Lending.risk.toggleCollateralWarning')}
@@ -469,7 +469,7 @@ function ToggleCollateralContent({}: {}) {
     styles,
     errorMessage,
     t,
-    colors2024,
+    colorsTurbo,
     isChecked,
   ]);
 
@@ -491,7 +491,7 @@ function ToggleCollateralContent({}: {}) {
                 <IconCloseCC
                   width={20}
                   height={20}
-                  color={colors2024['neutral-foot']}
+                  color={colorsTurbo['neutral-foot']}
                 />
               </TouchableOpacity>
             </View>
@@ -568,7 +568,7 @@ function ToggleCollateralContent({}: {}) {
                     isError
                   }
                   type="aave"
-                  iconColor={colors2024['neutral-contrast']}
+                  iconColor={colorsTurbo['neutral-contrast']}
                   syncUnlockTime
                   account={currentAccount}
                   showHardWalletProcess
@@ -627,7 +627,7 @@ export const ToggleCollateralModal = () => {
   return <ToggleCollateralContent />;
 };
 
-const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, safeAreaInsets }) => ({
   modal: {
     width: getDimensionsSnapshot('screen').width,
     height: getDimensionsSnapshot('screen').height,
@@ -650,7 +650,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     maxWidth: 350,
     width: '100%',
     marginHorizontal: 20,
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
     paddingTop: 37,
     borderRadius: 16,
     borderCurve: 'continuous',
@@ -660,7 +660,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   title: {
     fontSize: 20,
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '900',
     textAlign: 'center',
   },
@@ -693,7 +693,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   errorMessageContainer: {
     flexDirection: 'row',
     gap: 4,
-    backgroundColor: colors2024['orange-light-1'],
+    backgroundColor: colorsTurbo['orange-light-1'],
     padding: 12,
     paddingHorizontal: 16,
     borderRadius: 6,
@@ -707,7 +707,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontWeight: '500',
     width: '100%',
     flex: 1,
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
     fontFamily: 'SF Pro Rounded',
   },
   directSignBtnTitle: {
@@ -720,7 +720,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   warningContainer: {
     flexDirection: 'row',
     gap: 8,
-    backgroundColor: colors2024['red-light-1'],
+    backgroundColor: colorsTurbo['red-light-1'],
     paddingVertical: 8,
     paddingHorizontal: 10,
     borderRadius: 8,
@@ -734,7 +734,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     lineHeight: 18,
     fontWeight: '500',
     flex: 1,
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
   },
   checkbox: {
@@ -750,7 +750,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     lineHeight: 18,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   fullWidthButton: {
     height: BOTTOM_BUTTON_SINGLE_HEIGHT,
@@ -765,7 +765,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
   },
 }));

@@ -1,9 +1,9 @@
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React from 'react';
 import { RabbySwitch, SwitchProps } from '@/components/Switch/Switch';
 
 export const AppSwitch = (props: SwitchProps) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   return (
     <RabbySwitch
       circleSize={18}

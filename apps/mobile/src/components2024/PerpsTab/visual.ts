@@ -1,4 +1,4 @@
-import type { AppColors2024Variants } from '@/constant/theme';
+import type { AppColorsTurboVariants } from '@/constant/theme';
 
 /** Figma "导航 Tab" spec (cNPc4bz8P8QBjkPk2huEml 76776:613508), shared by the
  * market selector, info and history tabs. Strip geometry stays per surface.
@@ -12,7 +12,7 @@ export const PERPS_PRO_TAB_TOKENS = {
   indicatorCapInset: 1.5,
 } as const;
 
-export const getPerpsProTabTextStyle = (colors: AppColors2024Variants) =>
+export const getPerpsProTabTextStyle = (colors: AppColorsTurboVariants) =>
   ({
     color: colors['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
@@ -30,7 +30,7 @@ export const getPerpsProTabIndicatorStyle = () =>
     height: PERPS_PRO_TAB_TOKENS.indicatorHeight,
   } as const);
 
-export const getPerpsProTabDividerColor = (colors: AppColors2024Variants) =>
+export const getPerpsProTabDividerColor = (colors: AppColorsTurboVariants) =>
   colors['neutral-bg-5'];
 
 /** Market category strips in both Simple and Pro (Figma 86609:237010). */

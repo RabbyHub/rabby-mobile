@@ -1,6 +1,6 @@
 import { AssetAvatar } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { RcIconWarningCircleCC } from '@/assets2024/icons/common';
@@ -17,7 +17,7 @@ export const DappActionHeader = ({
   title?: string;
   showQueueDesc?: boolean;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   return (
     <View style={styles.container}>
@@ -38,7 +38,7 @@ export const DappActionHeader = ({
           <RcIconWarningCircleCC
             width={18}
             height={18}
-            color={colors2024['brand-default']}
+            color={colorsTurbo['brand-default']}
           />
           <Text style={styles.description}>
             {t('page.defiDetail.dappActions.queueDescription')}
@@ -49,10 +49,10 @@ export const DappActionHeader = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     position: 'relative',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     width: '100%',
     marginBottom: 24,
   },
@@ -73,7 +73,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   title: {
     fontSize: 20,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   descriptionContainer: {
@@ -82,7 +82,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
     paddingVertical: 6,
     paddingHorizontal: 16,
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     flexDirection: 'row',
     gap: 2,
   },
@@ -90,7 +90,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     fontWeight: '400',
     lineHeight: 18,
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontFamily: 'SF Pro Rounded',
   },
 }));

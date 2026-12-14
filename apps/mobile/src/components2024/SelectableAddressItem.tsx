@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { CheckBoxRect } from './CheckBox';
@@ -24,7 +24,7 @@ export const SelectableAddressItem: React.FC<Props> = ({
   disabled,
   onPress,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <TouchableOpacity style={styles.item} onPress={onPress} activeOpacity={0.7}>
@@ -48,10 +48,10 @@ export const SelectableAddressItem: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   item: {
     padding: 12,
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
     flexDirection: 'row',
     borderRadius: 12,
     borderCurve: 'continuous',
@@ -76,7 +76,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     marginRight: 8,
     flexShrink: 1,
   },
@@ -85,6 +85,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     lineHeight: 18,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
 }));

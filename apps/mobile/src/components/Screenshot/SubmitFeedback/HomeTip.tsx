@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 
 import { View, TouchableOpacity } from 'react-native';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 
 import RcBgBug from '../icons/hometip-bg-bug.svg';
 import RcBulb from '../icons/hometip-bulb.svg';
@@ -14,12 +14,14 @@ import { IS_IOS } from '@/core/native/utils';
 import { Text } from '@/components/Typography';
 
 export function ScreenshotFeedbackHomeTip({ style }: RNViewProps) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const { viewedHomeTip, markViewedHomeTip } = useViewedHomeTip();
 
-  if (viewedHomeTip) return null;
+  if (viewedHomeTip) {
+    return null;
+  }
 
   return (
     <View style={[styles.container, style]}>
@@ -48,7 +50,7 @@ export function ScreenshotFeedbackHomeTip({ style }: RNViewProps) {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     container: {
       marginHorizontal: ScreenLayouts.homeHorizontalPadding,
@@ -63,7 +65,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       flexDirection: 'column',
       justifyContent: 'center',
 
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
     },
 
     iconBgBug: {
@@ -76,7 +78,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     closeIcon: {
       width: 16,
       height: 16,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
 
     line: {
@@ -101,7 +103,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: 700,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
 
     description: {
@@ -109,7 +111,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontSize: 14,
       fontWeight: 500,
       lineHeight: 18,
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
   };
 });

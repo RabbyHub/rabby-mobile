@@ -22,7 +22,9 @@ export const BalanceChangeWrapper: React.FC<Props> = ({
     console.log('data', data);
     console.log('balanceChange', balanceChange);
     if (!data) {
-      if (!balanceChange) return true;
+      if (!balanceChange) {
+        return true;
+      }
       if (
         balanceChange.receive_nft_list.length +
           balanceChange.receive_token_list.length +
@@ -46,7 +48,9 @@ export const BalanceChangeWrapper: React.FC<Props> = ({
       data?.permit2BatchRevokeToken ||
       data?.revokePermit2
     ) {
-      if (!preExecSuccess) return false;
+      if (!preExecSuccess) {
+        return false;
+      }
 
       if (!balanceChange) {
         return true;

@@ -8,7 +8,7 @@ import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   BOTTOM_BUTTON_TITLE_STYLE,
@@ -16,9 +16,9 @@ import {
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
 import { E2E_ID } from '@/constant/e2e';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 /**
  * Explains the "Help improve Rabby" setting. Opened from the info icon on its
@@ -28,7 +28,7 @@ export const DataAnalysisInfoPopup: React.FC<{
   visible: boolean;
   onClose(): void;
 }> = ({ visible, onClose }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
   const modalRef = useRef<AppBottomSheetModal>(null);
@@ -47,7 +47,7 @@ export const DataAnalysisInfoPopup: React.FC<{
       onDismiss={onClose}
       {...makeBottomSheetProps({
         linearGradientType: 'bg0',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}
       enableDynamicSizing>
       <BottomSheetView>
@@ -74,7 +74,7 @@ export const DataAnalysisInfoPopup: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   // The sheet handle above is 36pt tall, which puts the title 48pt from the top.
   title: {
     marginTop: 12,
@@ -83,7 +83,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 24,
     fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
   },
   desc: {
@@ -93,7 +93,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 20,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
   },
   footer: {

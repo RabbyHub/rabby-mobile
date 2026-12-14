@@ -4,8 +4,8 @@ import {
   PERPS_MARKET_TAB_LAYOUT,
 } from '@/components2024/PerpsTab/visual';
 import { RoundedFontStyles } from '@/core/utils/fonts';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 import { useAnimatedStyle, type SharedValue } from 'react-native-reanimated';
@@ -21,9 +21,9 @@ export const PerpsSearchTabLabel = ({
   text: string;
   icon?: React.ReactNode;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
-  const activeColor = colors2024['neutral-title-1'];
-  const inactiveColor = colors2024['neutral-secondary'];
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
+  const activeColor = colorsTurbo['neutral-title-1'];
+  const inactiveColor = colorsTurbo['neutral-secondary'];
   const animatedStyle = useAnimatedStyle(() => {
     const active = Math.abs(index - indexDecimal.value) < 0.5;
     return {
@@ -43,11 +43,11 @@ export const PerpsSearchTabLabel = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     height: PERPS_MARKET_TAB_LAYOUT.height,
     paddingTop: PERPS_MARKET_TAB_LAYOUT.paddingTop,
     alignItems: 'center',
   },
-  label: getPerpsProTabTextStyle(colors2024),
+  label: getPerpsProTabTextStyle(colorsTurbo),
 }));

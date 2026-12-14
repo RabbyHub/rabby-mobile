@@ -7,8 +7,8 @@ import {
   NotMatchedHolder,
   getScrollableSectionHeight,
 } from './components/Layout';
-import { createGetStyles } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
 import {
   type ContractApprovalItem,
   useApprovalsPage,
@@ -25,7 +25,7 @@ import { useFocusEffect } from '@react-navigation/native';
 const isIOS = Platform.OS === 'ios';
 
 export default function ListByContracts() {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
 
   const {
     isLoading,
@@ -174,7 +174,7 @@ export default function ListByContracts() {
   );
 }
 
-const getStyles = createGetStyles(colors => {
+const getStyles = createGetStylesOld(colors => {
   return {
     emptyHolderContainer: {
       // ...makeDebugBorder(),

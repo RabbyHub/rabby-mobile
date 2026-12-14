@@ -14,9 +14,9 @@ import {
 } from '../MiniSignTx/MiniActionStatus';
 import { AppBottomSheetModal } from '@/components';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSheetModal } from '@/hooks/useSheetModal';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 export const GlobalMiniSignTypedDataPortal: React.FC = () => {
   const state = useMiniSignTypedDataState();
@@ -35,9 +35,13 @@ export const GlobalMiniSignTypedDataPortal: React.FC = () => {
   );
 
   const actionTask = useMemo<MiniActionStatusTask | null>(() => {
-    if (!account || !isHardware) return null;
+    if (!account || !isHardware) {
+      return null;
+    }
     const total = context?.txs?.length ?? state.totalTxs ?? 0;
-    if (!total) return null;
+    if (!total) {
+      return null;
+    }
     const currentIndex = Math.min(
       Math.max(context?.currentIndex ?? state.currentTxIndex ?? 0, 0),
       total - 1,
@@ -48,7 +52,9 @@ export const GlobalMiniSignTypedDataPortal: React.FC = () => {
         : state.status === 'signing' || state.status === 'failed'
         ? 'active'
         : 'idle';
-    if (status === 'idle') return null;
+    if (status === 'idle') {
+      return null;
+    }
     let txStatus: MiniActionStatusTask['txStatus'] = 'idle';
     if (state.lastProgress === 'signed') {
       txStatus = 'signed';
@@ -84,7 +90,7 @@ export const GlobalMiniSignTypedDataPortal: React.FC = () => {
     cancelMiniSignTypedData(reason);
   }, []);
 
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -132,22 +138,22 @@ export const GlobalMiniSignTypedDataPortal: React.FC = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   sheetBg: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   handleStyle: {
     paddingTop: 10,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     height: 36,
   },
   handleIndicatorStyle: {
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     height: 6,
     width: 50,
   },
   sheet: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     borderCurve: 'continuous',

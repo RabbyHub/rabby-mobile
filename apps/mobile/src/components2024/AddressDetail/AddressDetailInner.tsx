@@ -1,10 +1,10 @@
 import React, { useCallback, useMemo } from 'react';
 import { TouchableOpacity, View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { KeyringAccountWithAlias, usePinAddresses } from '@/hooks/account';
 import { useWhitelist } from '@/hooks/whitelist';
 import { addressUtils } from '@rabby-wallet/base-utils';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { AddressInfoItem } from './AddressInfoItem';
 import { AddressAssetsItem } from './AddressAssetsItem';
 import { AddressBackupItem } from './AddressBackupItem';
@@ -40,7 +40,7 @@ const AddressDetailInnerContent: React.FC<
     onDelete,
     __IN_SHEET_MODAL__ = false,
   } = props;
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { isAddrOnWhitelist, addWhitelist, removeWhitelist } = useWhitelist();
   const inWhiteList = useMemo(
     () => isAddrOnWhitelist(account.address),
@@ -94,7 +94,7 @@ const AddressDetailInnerContent: React.FC<
             <QrcodeSVG
               width={20}
               height={20}
-              color={colors2024['neutral-body']}
+              color={colorsTurbo['neutral-body']}
             />
           </TouchableOpacity>
         </View>
@@ -165,14 +165,14 @@ export const AddressDetailInner = withWhitelistService(
   AddressDetailInnerContent,
 );
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {
     flex: 1,
     marginBottom: 56,
   },
   subTitle: {
     paddingLeft: 28,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontStyle: 'normal',
@@ -192,11 +192,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
   },
   delete: {
-    borderColor: colors2024['red-default'],
-    backgroundColor: colors2024['red-light-1'],
+    borderColor: colorsTurbo['red-default'],
+    backgroundColor: colorsTurbo['red-light-1'],
   },
   labelText: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   qrCode: {},
   qrCodeView: {

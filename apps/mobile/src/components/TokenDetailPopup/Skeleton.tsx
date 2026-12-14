@@ -1,12 +1,12 @@
 import { Skeleton } from '@rneui/themed';
 import { memo } from 'react';
 import { View } from 'react-native';
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld, makeDebugBorder } from '@/utils/styles';
 import { getHistoryItemStyles } from './HistoryItem';
 import { TOKEN_DETAIL_HISTORY_SIZES } from './layout';
 
-const getSkeletonStyles = createGetStyles(colors => {
+const getSkeletonStyles = createGetStylesOld(colors => {
   const historyItemStyles = getHistoryItemStyles(colors);
 
   return {
@@ -30,7 +30,7 @@ const getSkeletonStyles = createGetStyles(colors => {
 });
 
 export const SkeletonHistoryListOfTokenDetail = memo(() => {
-  const { styles } = useThemeStyles(getSkeletonStyles);
+  const { styles } = useThemeStylesOld(getSkeletonStyles);
 
   return (
     <View style={{}}>
@@ -78,7 +78,7 @@ export const SkeletonHistoryListOfTokenDetail = memo(() => {
 });
 
 const SIZES = TOKEN_DETAIL_HISTORY_SIZES;
-const getHeaderSkeletonStyles = createGetStyles(colors => {
+const getHeaderSkeletonStyles = createGetStylesOld(colors => {
   return {
     skeletonBg: {
       backgroundColor: colors['neutral-card2'],
@@ -141,7 +141,7 @@ const getHeaderSkeletonStyles = createGetStyles(colors => {
   };
 });
 export const SkeletonTokenDetailHeader = memo(() => {
-  const { styles } = useThemeStyles(getHeaderSkeletonStyles);
+  const { styles } = useThemeStylesOld(getHeaderSkeletonStyles);
 
   return (
     <View style={[styles.tokenDetailHeaderWrap]}>

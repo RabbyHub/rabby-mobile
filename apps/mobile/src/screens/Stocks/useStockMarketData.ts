@@ -49,7 +49,9 @@ export function useStockResource<T extends Stamped>(
   const [failure, setFailure] = useState<string>();
   const retry = useCallback(() => setRevision(v => v + 1), []);
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled) {
+      return;
+    }
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
     let backoff = 5000;
@@ -64,7 +66,9 @@ export function useStockResource<T extends Stamped>(
           request.then(clear, clear);
         }
         const data = await request;
-        if (!active) return;
+        if (!active) {
+          return;
+        }
         retryAt.delete(key);
         const previous = cache.get(key);
         if (!previous || data.server_time >= previous.data.server_time) {
@@ -76,7 +80,9 @@ export function useStockResource<T extends Stamped>(
         const delay = options.current.interval;
         wait = typeof delay === 'function' ? delay(data) : delay;
       } catch (err) {
-        if (!active) return;
+        if (!active) {
+          return;
+        }
         setFailure(key);
         const response = (
           err as { response?: { headers?: Record<string, string> } } | null
@@ -89,15 +95,23 @@ export function useStockResource<T extends Stamped>(
         wait = Math.max(backoff, retryAfter || 0);
         // The running poll owns network backoff; a reconnect can retry immediately.
         // Explicit server throttling survives reconnects and manual retries.
-        if (retryAfter > 0) retryAt.set(key, performance.now() + retryAfter);
-        else retryAt.delete(key);
+        if (retryAfter > 0) {
+          retryAt.set(key, performance.now() + retryAfter);
+        } else {
+          retryAt.delete(key);
+        }
         backoff = Math.min(backoff * 2, 120000);
       }
-      if (active && wait > 0) timer = setTimeout(run, wait);
+      if (active && wait > 0) {
+        timer = setTimeout(run, wait);
+      }
     };
     const cooldown = (retryAt.get(key) ?? 0) - performance.now();
-    if (cooldown > 0) timer = setTimeout(run, cooldown);
-    else void run();
+    if (cooldown > 0) {
+      timer = setTimeout(run, cooldown);
+    } else {
+      void run();
+    }
     return () => {
       active = false;
       clearTimeout(timer);
@@ -134,7 +148,9 @@ function sameQuote(a: Quote | undefined, b: Quote) {
 }
 export function publishQuotes(book: QuoteStore, result: Quotes) {
   const prev = book.getState();
-  if (result.server_time < prev.time) return;
+  if (result.server_time < prev.time) {
+    return;
+  }
   const rows: QuoteBook['rows'] = {};
   for (const [symbol, quote] of Object.entries(result.quotes)) {
     const previous = prev.rows[symbol];

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { PopupDetailProps } from '../../type';
 import HealthFactorText from '../HealthFactorText';
 import { formatTokenAmount } from '@/utils/number';
@@ -24,7 +24,7 @@ const RepayActionOverView: React.FC<
   afterRepayAmount,
   afterRepayUsdValue,
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { healthFactor = '0' } = userSummary;
   const { t } = useTranslation();
 
@@ -88,14 +88,14 @@ const RepayActionOverView: React.FC<
 
 export default RepayActionOverView;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     position: 'relative',
     width: '100%',
     marginTop: 24,
   },
   header: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
@@ -107,7 +107,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingTop: 20,
     paddingHorizontal: 20,
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderRadius: 16,
     borderCurve: 'continuous',
   },
@@ -118,7 +118,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     gap: 6,
   },
   title: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
@@ -133,7 +133,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   availableValue: {
     flex: 1,
     textAlign: 'right',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
     lineHeight: 22,
     fontWeight: '700',
@@ -156,7 +156,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     alignSelf: 'flex-start',
   },
   hfDesc: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
@@ -170,7 +170,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
 }));

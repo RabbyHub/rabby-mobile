@@ -4,14 +4,14 @@ import { RcIconCheckmarkCC } from '@/assets/icons/common';
 
 import { AppBottomSheetModal } from '@/components';
 import { useSheetModals } from '@/hooks/useSheetModal';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
-import { makeThemeOptions, useAppTheme, useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
+import { makeThemeOptions, useAppTheme, useThemeTurbo } from '@/hooks/theme';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { atom, useAtom } from 'jotai';
 import AutoLockView from '@/components/AutoLockView';
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
 import { useTranslation } from 'react-i18next';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { FontWeightEnum } from '@/core/utils/fonts';
 
 import { default as RcThemeSystemCC } from './icons/theme-system-cc.svg';
@@ -80,7 +80,9 @@ export default function ThemeSelectorModal({
     toggleShowSheetModal('selectThemeMode', visible || 'destroy');
   }, [visible, toggleShowSheetModal]);
 
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
+    getStyle: getStyles,
+  });
 
   const { appTheme, toggleThemeMode } = useAppTheme();
 
@@ -95,7 +97,7 @@ export default function ThemeSelectorModal({
       index={0}
       snapPoints={[safeSizes.sheetHeight]}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
         // ...__DEV__ && {
         //   createParams: {
@@ -139,13 +141,13 @@ export default function ThemeSelectorModal({
                     style={styles.icon}
                     width={20}
                     height={20}
-                    color={colors2024['neutral-title-1']}
+                    color={colorsTurbo['neutral-title-1']}
                   />
                   <Text style={styles.settingItemLabel}>{item.title}</Text>
                 </View>
                 {isSelected && (
                   <View>
-                    <RcIconCheckmarkCC color={colors2024['green-default']} />
+                    <RcIconCheckmarkCC color={colorsTurbo['green-default']} />
                   </View>
                 )}
               </TouchableView>
@@ -168,7 +170,7 @@ const SIZES = {
   containerPb: 42,
   listBottomSpace: 48,
 };
-const getStyles = createGetStyles2024(ctx => {
+const getStyles = createGetStylesTurbo(ctx => {
   return {
     container: {
       flex: 1,
@@ -186,7 +188,7 @@ const getStyles = createGetStyles2024(ctx => {
       fontSize: 20,
       fontWeight: FontWeightEnum.heavy,
       lineHeight: 24,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       textAlign: 'center',
 
       marginTop: SIZES.titleMt,
@@ -206,8 +208,8 @@ const getStyles = createGetStyles2024(ctx => {
       paddingBottom: 0,
       paddingHorizontal: 24,
       backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-1']
-        : ctx.colors2024['neutral-bg-2'],
+        ? ctx.colorsTurbo['neutral-bg-1']
+        : ctx.colorsTurbo['neutral-bg-2'],
       borderRadius: 16,
       borderCurve: 'continuous',
 
@@ -231,7 +233,7 @@ const getStyles = createGetStyles2024(ctx => {
       height: 20,
     },
     settingItemLabel: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontSize: 16,
       lineHeight: 20,
       fontFamily: 'SF Pro Rounded',

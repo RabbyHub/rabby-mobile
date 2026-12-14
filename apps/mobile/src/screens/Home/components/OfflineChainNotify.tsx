@@ -1,9 +1,9 @@
 import { openapi } from '@/core/request';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import addressBalanceStore from '@/store/balance';
 import accountStore from '@/store/account';
 import { findChainByServerID } from '@/utils/chain';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { Image, View } from 'react-native';
 import useAsync from 'react-use/lib/useAsync';
@@ -12,11 +12,11 @@ import RcIconCloseCC from '@/assets2024/icons/offlineChain/close-cc.svg';
 import { TouchableOpacity } from 'react-native';
 import dayjs from 'dayjs';
 import { useCallback, useEffect, useMemo } from 'react';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 import { useMockDataForHomeCenterArea } from '../hooks/homeCenterArea';
 import { isNonPublicProductionEnv } from '@/constant';
 import { Text } from '@/components/Typography';
@@ -132,7 +132,7 @@ const OfflineChainNotifyContent = ({
   style?: RNViewProps['style'];
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const {
     displayWillClosedChain,
     setClosedTipsChain: setClosedTipsChainForNotify,
@@ -149,7 +149,7 @@ const OfflineChainNotifyContent = ({
     if (!chainInfo || !displayWillClosedChain) {
       return;
     }
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: t('page.dashboard.offlineChain.chain', {
         chain: chainInfo.name,
@@ -181,7 +181,7 @@ const OfflineChainNotifyContent = ({
         ),
         titleStyle: styles.title,
         onPress: () => {
-          removeGlobalBottomSheetModal2024(modalId);
+          removeGlobalBottomSheetModalTurbo(modalId);
         },
       },
     });
@@ -214,7 +214,7 @@ const OfflineChainNotifyContent = ({
       <View style={styles.actions}>
         <TouchableOpacity onPress={showTips} style={styles.iconButton}>
           <RcIconTipsCC
-            color={colors2024['orange-default']}
+            color={colorsTurbo['orange-default']}
             width={16}
             height={16}
           />
@@ -224,7 +224,7 @@ const OfflineChainNotifyContent = ({
           style={[styles.iconButton, styles.closeButton]}
           onPress={handleClose}>
           <RcIconCloseCC
-            color={colors2024['orange-default']}
+            color={colorsTurbo['orange-default']}
             width={16}
             height={16}
           />
@@ -238,14 +238,14 @@ export const OfflineChainNotify = withOfflineChainService(
   OfflineChainNotifyContent,
 );
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     marginHorizontal: 15,
     paddingHorizontal: 12,
     paddingVertical: 10,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['orange-light-1'],
+    backgroundColor: colorsTurbo['orange-light-1'],
     flexDirection: 'row',
     alignItems: 'center',
   },
@@ -264,7 +264,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginLeft: 4,
   },
   text: {
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontStyle: 'normal',
@@ -292,20 +292,20 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 20,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     lineHeight: 24,
     marginTop: 5,
   },
   closeModalBtnText: {
     fontSize: 20,
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
   },
 
   tipsDesc: {
     paddingTop: 22,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontStyle: 'normal',

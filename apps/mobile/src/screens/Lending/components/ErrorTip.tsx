@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { DisplayPoolReserveInfo } from '../type';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +17,7 @@ export function ReserveErrorTip({
 }: RNViewProps & {
   reserve?: DisplayPoolReserveInfo;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const errorMessage = useMemo(() => {
@@ -55,7 +55,9 @@ export function ReserveErrorTip({
     return undefined;
   }, [reserve, t]);
 
-  if (!errorMessage) return null;
+  if (!errorMessage) {
+    return null;
+  }
 
   return (
     <View style={[styles.container, style]}>
@@ -63,7 +65,7 @@ export function ReserveErrorTip({
         <RcIconWarningCircleCC
           width={18}
           height={18}
-          color={colors2024['red-default']}
+          color={colorsTurbo['red-default']}
           style={{ marginRight: 8 }}
         />
       </View>
@@ -72,7 +74,7 @@ export function ReserveErrorTip({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     container: {
       paddingVertical: 12,
@@ -82,7 +84,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       minHeight: 42,
       borderRadius: 8,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['red-light-1'],
+      backgroundColor: colorsTurbo['red-light-1'],
     },
 
     tipItem: {
@@ -97,7 +99,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontWeight: '500',
       flex: 1,
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
     },
   };
 });

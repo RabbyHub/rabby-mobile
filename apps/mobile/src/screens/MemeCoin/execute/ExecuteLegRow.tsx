@@ -16,10 +16,10 @@ import RcIconStatusPending from '@/assets2024/memecoin/status-pending.svg';
 import RcIconStatusSuccess from '@/assets2024/memecoin/status-success.svg';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { ellipsisAddress } from '@/utils/address';
 import { formatUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { DashedDivider } from '../components/DashedDivider';
 import { FAIL_REASON_I18N_KEY } from '../engine/constants';
 import { getLegDisplayStatuses, isLegRetryable } from '../engine/displayStatus';
@@ -63,7 +63,7 @@ const LegStatus = ({
   failReason?: FailReason;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   if (status === 'hidden') {
     return null;
@@ -104,7 +104,7 @@ const LegStatus = ({
 };
 
 const MemeInfo = ({ meme }: { meme: TokenRef }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View style={styles.memeInfo}>
       <Text style={styles.symbol} numberOfLines={1}>
@@ -132,7 +132,7 @@ export const ExecuteLegRow = React.memo(function ExecuteLegRow({
   tokenLogos: Record<string, string>;
   onRetry: (key: string) => void;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   // Primitive selectors: a row re-renders only when its own status changes.
   const status = store(s => getLegDisplayStatuses(legs, s.states)[leg.key]);
   const failReason = store(s => s.states[leg.key]?.failReason);
@@ -170,7 +170,7 @@ export const ExecuteLegRow = React.memo(function ExecuteLegRow({
         <RcIconArrowCC
           width={20}
           height={20}
-          color={colors2024['neutral-secondary']}
+          color={colorsTurbo['neutral-secondary']}
         />
         <View style={[styles.side, styles.sideEnd]}>
           <AssetAvatar
@@ -198,14 +198,14 @@ export const ExecuteLegRow = React.memo(function ExecuteLegRow({
   );
 });
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   card: {
     marginBottom: 8,
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 14,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-card-1'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
   },
   topRow: {
     minHeight: 42,
@@ -234,7 +234,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   symbol: {
     flexShrink: 1,
@@ -242,14 +242,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   address: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   divider: {
     marginTop: 10,
@@ -268,15 +268,15 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '400',
   },
   colorMuted: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   colorExecuting: {
-    color: colors2024['blue-default'],
+    color: colorsTurbo['blue-default'],
   },
   colorSuccess: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   colorFailed: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
 }));

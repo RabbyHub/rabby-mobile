@@ -18,7 +18,9 @@ export const SecurityListItemTag: React.FC<Props> = ({
     useApprovalSecurityEngine();
   const handleClickRule = (id: string) => {
     const rule = rules.find(item => item.id === id);
-    if (!rule) return;
+    if (!rule) {
+      return;
+    }
     const result = engineResult;
     openRuleDrawer({
       ruleConfig: rule,
@@ -28,7 +30,9 @@ export const SecurityListItemTag: React.FC<Props> = ({
     });
   };
 
-  if (!engineResult) return null;
+  if (!engineResult) {
+    return null;
+  }
 
   return (
     <SecurityLevelTagNoText

@@ -3,11 +3,11 @@ import {
   EVENT_NAMES,
   MODAL_NAMES,
   RemoveParams,
-} from '@/components/GlobalBottomSheetModal/types';
+} from '@/components/GlobalBottomSheetModalOld/types';
 import { uniqueId } from 'lodash';
 
 import { sleep } from '@/utils/async';
-import { globalSheetModalEvents } from '@/components/GlobalBottomSheetModal/event';
+import { globalSheetModalEvents } from '@/components/GlobalBottomSheetModalOld/event';
 import { makeGlobalBottomSheetSingletonRegistry } from '@/core/utils/globalBottomSheetSingleton';
 
 const globalBottomSheetSingletonRegistry =
@@ -23,9 +23,9 @@ globalSheetModalEvents.on(EVENT_NAMES.DISMISS, id => {
 
 /**
  * @deprecated
- * @see file:///./../services2024/appWin.ts createGlobalBottomSheetModal
+ * @see file:///./../servicesTurbo/appWin.ts createGlobalBottomSheetModalOld
  */
-const createGlobalBottomSheetModal = <T extends MODAL_NAMES = MODAL_NAMES>(
+const createGlobalBottomSheetModalOld = <T extends MODAL_NAMES = MODAL_NAMES>(
   params: CreateParams<T>,
 ) => {
   const nextParams = {
@@ -38,7 +38,7 @@ const createGlobalBottomSheetModal = <T extends MODAL_NAMES = MODAL_NAMES>(
     return activeId;
   }
 
-  const id = `${nextParams.name}_${uniqueId(`gBm_`)}`;
+  const id = `${nextParams.name}_${uniqueId('gBm_')}`;
   globalBottomSheetSingletonRegistry.bindActiveId(id, nextParams);
   globalSheetModalEvents.emit(EVENT_NAMES.CREATE, id, nextParams);
 
@@ -48,7 +48,7 @@ const createGlobalBottomSheetModal = <T extends MODAL_NAMES = MODAL_NAMES>(
 /**
  * @deprecated
  */
-async function removeGlobalBottomSheetModal(
+async function removeGlobalBottomSheetModalOld(
   id?: string | null,
   params?: RemoveParams & {
     waitMaxtime?: number;
@@ -75,7 +75,7 @@ async function removeGlobalBottomSheetModal(
 /**
  * @deprecated
  */
-const globalBottomSheetModalAddListener = (
+const globalBottomSheetModalAddListenerOld = (
   eventName: EVENT_NAMES.DISMISS /*  | EVENT_NAMES.CLOSED */,
   callback: (key: string) => void,
   once?: boolean,
@@ -90,16 +90,16 @@ const globalBottomSheetModalAddListener = (
 /**
  * @deprecated
  */
-const presentGlobalBottomSheetModal = (key: string) => {
+const presentGlobalBottomSheetModalOld = (key: string) => {
   globalSheetModalEvents.emit(EVENT_NAMES.PRESENT, key);
 };
 
 /**
  * @deprecated
  */
-export const apisAppWin = {
-  createGlobalBottomSheetModal,
-  removeGlobalBottomSheetModal,
-  globalBottomSheetModalAddListener,
-  presentGlobalBottomSheetModal,
+export const apisAppWinOld = {
+  createGlobalBottomSheetModalOld,
+  removeGlobalBottomSheetModalOld,
+  globalBottomSheetModalAddListenerOld,
+  presentGlobalBottomSheetModalOld,
 };

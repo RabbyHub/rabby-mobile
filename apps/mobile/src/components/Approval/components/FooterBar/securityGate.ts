@@ -14,7 +14,11 @@ export const isApprovalProcessDisabled = ({
   disabledProcess: boolean;
 }) => {
   // An alternate gas payment method can only clear a gas-related block.
-  if (securityBlocked || hasUnprocessedSecurityResult) return true;
-  if (payGasByGasAccount) return !gasAccountCanPay;
+  if (securityBlocked || hasUnprocessedSecurityResult) {
+    return true;
+  }
+  if (payGasByGasAccount) {
+    return !gasAccountCanPay;
+  }
   return useGasLess ? false : disabledProcess;
 };

@@ -6,7 +6,7 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { Image, StyleSheet } from 'react-native';
 import { themeColorsNext2024 } from '@rabby-wallet/base-utils/src/isomorphic/theme-colors';
 import { Button } from '@/components2024/Button';
-import { createGlobalBottomSheetModal2024 } from '@/components2024/GlobalBottomSheetModal';
+import { createGlobalBottomSheetModalTurbo } from '@/components/GlobalBottomSheetModal';
 import ReceiveScreen from './Receive';
 
 let mockIsLight = false;
@@ -21,18 +21,18 @@ const mockRoute = {
 };
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: any) => {
-    const colors2024 =
+  useThemeTurbo: ({ getStyle }: any) => {
+    const colorsTurbo =
       require('@rabby-wallet/base-utils/src/isomorphic/theme-colors')
         .themeColorsNext2024[mockIsLight ? 'light' : 'dark'];
     return {
-      colors2024,
-      styles: getStyle.getStyles({ colors2024, isLight: mockIsLight }),
+      colorsTurbo,
+      styles: getStyle.getStyles({ colorsTurbo, isLight: mockIsLight }),
     };
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyles: unknown) => ({ getStyles }),
+  createGetStylesTurbo: (getStyles: unknown) => ({ getStyles }),
 }));
 jest.mock('@react-navigation/native', () => ({
   useRoute: () => mockRoute,
@@ -80,9 +80,9 @@ jest.mock('@/components/AppStatusBar', () => ({
     setNavigationOptions: jest.fn(),
   }),
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
-  createGlobalBottomSheetModal2024: jest.fn(() => 'receive-chain-sheet'),
-  removeGlobalBottomSheetModal2024: jest.fn(),
+jest.mock('@/components/GlobalBottomSheetModal', () => ({
+  createGlobalBottomSheetModalTurbo: jest.fn(() => 'receive-chain-sheet'),
+  removeGlobalBottomSheetModalTurbo: jest.fn(),
 }));
 jest.mock('@/hooks/gnosis/useGnosisNetworks', () => ({
   useGnosisNetworks: () => ({ data: undefined }),
@@ -166,7 +166,7 @@ describe('Receive chain selector contrast', () => {
       ).toBe(buttonBackground);
 
       fireEvent.press(view.getByTestId('receive-chain-button'));
-      const onChange = jest.mocked(createGlobalBottomSheetModal2024).mock
+      const onChange = jest.mocked(createGlobalBottomSheetModalTurbo).mock
         .calls[0][0].onChange;
       act(() => onChange('ETH'));
       expect(view.getByText('Ethereum')).toBeTruthy();

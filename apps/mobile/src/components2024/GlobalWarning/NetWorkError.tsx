@@ -1,7 +1,7 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import OfflinePng from '@/assets2024/images/offline.png';
 import OfflineDarkPng from '@/assets2024/images/offline-dark.png';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { View, StyleProp, ViewStyle, Image } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useEffect, useRef } from 'react';
@@ -17,7 +17,7 @@ export function NetWorkError({
   hasError,
   onRefresh,
 }: NetWorkErrorProps) {
-  const { styles, isLight } = useTheme2024({
+  const { styles, isLight } = useThemeTurbo({
     getStyle,
   });
   const { t } = useTranslation();
@@ -45,7 +45,7 @@ export function NetWorkError({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     justifyContent: 'center',
     alignItems: 'center',
@@ -58,7 +58,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     marginTop: 21,
     marginBottom: 12,
   },

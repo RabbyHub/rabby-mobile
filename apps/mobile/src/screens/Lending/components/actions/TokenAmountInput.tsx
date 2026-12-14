@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useMemo } from 'react';
 import { debounce } from 'lodash';
 import { Pressable, TouchableOpacity, View } from 'react-native';
 import { SilentTouchableView } from '@/components/Touchable/TouchableView';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { formatTokenAmountInput, splitNumberByStep } from '@/utils/number';
 import { NumericInput } from '@/components/Form/NumbericInput';
 import { AutoShrinkAmountTextInput } from '@/components/AutoShrinkAmountTextInput';
@@ -54,7 +54,7 @@ export const TokenAmountInput = ({
   onClickToken,
   tokenSelectContent,
 }: React.PropsWithChildren<RNViewProps & TokenAmountInputProps>) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const { valueText } = useMemo(() => {
     const num = Number(value);
@@ -76,10 +76,10 @@ export const TokenAmountInput = ({
         end={{ x: 1, y: 0 }}
         // eslint-disable-next-line react-native/no-inline-styles
         style={{ height: '100%' }}
-        colors={[colors2024['neutral-line'], colors2024['neutral-bg-2']]}
+        colors={[colorsTurbo['neutral-line'], colorsTurbo['neutral-bg-2']]}
       />
     );
-  }, [colors2024]);
+  }, [colorsTurbo]);
 
   const formatAmountInput = useCallback(
     (v: string) => {
@@ -166,7 +166,7 @@ export const TokenAmountInput = ({
               onChangeText={handleChangeText}
               max={tokenAmount}
               placeholder="0"
-              placeholderTextColor={colors2024['neutral-info']}
+              placeholderTextColor={colorsTurbo['neutral-info']}
               inputMode="decimal"
               keyboardType="numeric"
               numberOfLines={1}
@@ -224,12 +224,12 @@ export const TokenAmountInput = ({
 
 const PADDING = 12;
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     container: {
       borderRadius: 16,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
       height: 98,
       flexDirection: 'row',
       alignItems: 'center',
@@ -239,7 +239,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     placeholder: {
       height: 28,
       width: 1,
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
       marginHorizontal: 12,
     },
 
@@ -255,7 +255,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontWeight: '700',
       position: 'relative',
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       marginLeft: 8,
       flex: 1,
       height: 36,
@@ -276,7 +276,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     },
     // 'text-r-neutral-foot text-12 text-right max-w-full truncate'
     inlinePrizeText: {
-      color: colors2024['neutral-info'],
+      color: colorsTurbo['neutral-info'],
       fontSize: 14,
       fontWeight: '400',
       lineHeight: 18,
@@ -285,12 +285,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     maxButtonWrapper: {
       marginLeft: 12,
       padding: 4,
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
       borderRadius: 8,
       borderCurve: 'continuous',
     },
     maxButtonText: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 14,
       fontWeight: '700',
       lineHeight: 18,
@@ -299,7 +299,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     skeleton: {
       marginTop: 16,
       marginBottom: 10,
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
       height: 36,
       width: 120,
       borderRadius: 100,
@@ -311,7 +311,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       gap: 4,
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
       padding: 4,
       justifyContent: 'space-between',
     },
@@ -327,7 +327,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
     },
   };

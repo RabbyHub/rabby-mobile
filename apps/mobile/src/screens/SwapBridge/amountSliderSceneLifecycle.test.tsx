@@ -37,10 +37,10 @@ jest.mock('../Swap/components/Slider', () => ({
   SliderBubblePortal: require('react').forwardRef(() => null),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {} }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: () => () => ({}),
+  createGetStylesTurbo: () => () => ({}),
 }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,

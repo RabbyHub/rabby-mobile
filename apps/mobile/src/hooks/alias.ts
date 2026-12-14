@@ -70,7 +70,9 @@ function setName(address: string, aliasItem: AddressAliasItem) {
 
   addressAliasStore.setState(prev => {
     const prevAlias = prev.aliasesMap[addr];
-    if (prevAlias === aliasItem) return;
+    if (prevAlias === aliasItem) {
+      return;
+    }
 
     if (aliasItem) {
       prev.aliasesMap[addr] = aliasItem;
@@ -111,12 +113,16 @@ export function useAlias2(
   );
 
   const fetchAlias = useCallback(() => {
-    if (!address) return;
+    if (!address) {
+      return;
+    }
 
     const aliasItem = getContactAliasSnapshot(address, {
       keepEmptyIfNotFound: false,
     });
-    if (aliasItem) setName(address, aliasItem);
+    if (aliasItem) {
+      setName(address, aliasItem);
+    }
 
     return aliasItem?.address;
   }, [address]);

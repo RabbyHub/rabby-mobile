@@ -7,7 +7,7 @@ import React, {
 } from 'react';
 import { Text } from '@/components';
 import { RootNames } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { navigateDeprecated } from '@/utils/navigation';
 import type { Hex } from '@metamask/utils';
 import { isValidHexAddress } from '@metamask/utils';
@@ -19,21 +19,21 @@ import {
   TouchableWithoutFeedback,
   Image,
 } from 'react-native';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
 import { FooterButtonScreenContainer } from '@/components2024/ScreenContainer/FooterButtonScreenContainer';
 import { NextInput } from '@/components2024/Form/Input';
 import PasteButton from '@/components2024/PasteButton';
 import { useTranslation } from 'react-i18next';
 import { useScanner } from '@/screens/Scanner/ScannerScreen';
 import {
-  createGlobalBottomSheetModal2024,
-  globalBottomSheetModalAddListener2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  globalBottomSheetModalAddListenerTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 import {
   EVENT_NAMES,
   MODAL_NAMES,
-} from '@/components2024/GlobalBottomSheetModal/types';
+} from '@/components/GlobalBottomSheetModal/types';
 import { useFindAddressByWhitelist } from '@/screens/Send/hooks/useWhiteListAddress';
 import RcIconSwapHistory from '@/assets2024/icons/common/IconHistoryCC.svg';
 import { AppSwitch2024 } from '@/components/customized/Switch2024';
@@ -89,7 +89,7 @@ export const ScreenAddNewWhitelistAddress = ({
   newValue?: string;
 }) => {
   const { fnNavTo } = useAccountSelectModalCtx();
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const [input, setInput] = useState(newValue);
   const [isCex, setIsCex] = useState(false);
   const [aliasName, setAliasName] = useState('');
@@ -144,9 +144,9 @@ export const ScreenAddNewWhitelistAddress = ({
         } else {
           if (confirmModalIRef.current) {
             // clear last modal
-            removeGlobalBottomSheetModal2024(confirmModalIRef.current);
+            removeGlobalBottomSheetModalTurbo(confirmModalIRef.current);
           }
-          confirmModalIRef.current = createGlobalBottomSheetModal2024({
+          confirmModalIRef.current = createGlobalBottomSheetModalTurbo({
             name: MODAL_NAMES.CONFIRM_ADDRESS,
             account: {
               ...account,
@@ -160,13 +160,13 @@ export const ScreenAddNewWhitelistAddress = ({
             },
             onCancel: () => {
               confirmModalIRef.current &&
-                removeGlobalBottomSheetModal2024(confirmModalIRef.current);
+                removeGlobalBottomSheetModalTurbo(confirmModalIRef.current);
               confirmModalIRef.current = null;
             },
             onConfirm: async () => {
               Keyboard.dismiss();
               confirmModalIRef.current &&
-                removeGlobalBottomSheetModal2024(confirmModalIRef.current);
+                removeGlobalBottomSheetModalTurbo(confirmModalIRef.current);
               confirmModalIRef.current = null;
 
               if (confirmedCex) {
@@ -238,7 +238,7 @@ export const ScreenAddNewWhitelistAddress = ({
 
   const onSelectCex = useCallback(() => {
     let tmpCex = supportedSelectedCex;
-    globalBottomSheetModalAddListener2024(
+    globalBottomSheetModalAddListenerTurbo(
       EVENT_NAMES.DISMISS,
       () => {
         if (!tmpCex) {
@@ -248,26 +248,26 @@ export const ScreenAddNewWhitelistAddress = ({
       },
       true,
     );
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.SELECT_CEX,
       bottomSheetModalProps: {
         // enableContentPanningGesture: true,
         enablePanDownToClose: true,
         handleStyle: {
-          backgroundColor: colors2024['neutral-bg-2'],
+          backgroundColor: colorsTurbo['neutral-bg-2'],
         },
       },
       onSelect: item => {
         detectAddressRequestIdRef.current += 1;
         tmpCex = item;
         setCex(item);
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
       onCancel: () => {
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
     });
-  }, [colors2024, supportedSelectedCex]);
+  }, [colorsTurbo, supportedSelectedCex]);
 
   const onSwitch = useCallback(
     (bool: boolean) => {
@@ -365,7 +365,7 @@ export const ScreenAddNewWhitelistAddress = ({
           <TouchableOpacity onPress={openSendHistory} hitSlop={10}>
             <RcIconSwapHistory
               style={styles.icon}
-              color={colors2024['neutral-body']}
+              color={colorsTurbo['neutral-body']}
             />
           </TouchableOpacity>
         </View>
@@ -394,7 +394,7 @@ export const ScreenAddNewWhitelistAddress = ({
               autoFocus: true,
               ...(__DEV__ && { autoFocus: false }),
               placeholder: t('page.sendPoly.enterOrSearchAddress'),
-              placeholderTextColor: colors2024['neutral-secondary'],
+              placeholderTextColor: colorsTurbo['neutral-secondary'],
               value: input,
               blurOnSubmit: true,
               returnKeyType: 'done',
@@ -431,7 +431,7 @@ export const ScreenAddNewWhitelistAddress = ({
                   }}>
                   <RcIconScannerCC
                     style={ctx.iconStyle}
-                    color={colors2024['neutral-title-1']}
+                    color={colorsTurbo['neutral-title-1']}
                   />
                 </TouchableOpacity>
               </View>
@@ -458,7 +458,7 @@ export const ScreenAddNewWhitelistAddress = ({
               hasError={!!error}
               inputProps={{
                 placeholder: aliasNamePlaceholder,
-                placeholderTextColor: colors2024['neutral-secondary'],
+                placeholderTextColor: colorsTurbo['neutral-secondary'],
                 value: aliasName,
                 onChangeText: handleAliasNameChange,
                 multiline: false,
@@ -524,8 +524,8 @@ export const ScreenAddNewWhitelistAddress = ({
                   style={[styles.caretIcon]}
                   width={26}
                   height={26}
-                  bgColor={colors2024['neutral-line']}
-                  lineColor={colors2024['neutral-title-1']}
+                  bgColor={colorsTurbo['neutral-line']}
+                  lineColor={colorsTurbo['neutral-title-1']}
                 />
               </View>
             </TouchableView>
@@ -565,7 +565,7 @@ const SIZES = {
   bottomContentBottom: 48,
   containerPb: 20,
 };
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     // position: 'relative',
     display: 'flex',
@@ -587,14 +587,14 @@ const getStyles = createGetStyles2024(ctx => ({
     marginTop: 30,
   },
   errorMessage: {
-    color: ctx.colors2024['red-default'],
+    color: ctx.colorsTurbo['red-default'],
     fontSize: 13,
     marginTop: 12,
     marginBottom: 16,
   },
 
   textContainer: {
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     height: 140,
   },
   textArea: {
@@ -630,7 +630,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   icon: {
@@ -640,14 +640,14 @@ const getStyles = createGetStyles2024(ctx => ({
   aliasNamePlaceholder: {
     fontSize: 17,
     lineHeight: 22,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   aliasName: {
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '400',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     paddingVertical: 0,
     ...Platform.select({
@@ -658,7 +658,7 @@ const getStyles = createGetStyles2024(ctx => ({
     }),
   },
   editContainer: {
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: 1,
@@ -681,7 +681,7 @@ const getStyles = createGetStyles2024(ctx => ({
     marginTop: 32,
   },
   selectCex: {
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     borderRadius: 16,
     borderCurve: 'continuous',
     paddingVertical: 16,
@@ -701,7 +701,7 @@ const getStyles = createGetStyles2024(ctx => ({
   toSelect: {
     fontSize: 17,
     lineHeight: 22,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   cexContainer: {
@@ -713,7 +713,7 @@ const getStyles = createGetStyles2024(ctx => ({
   name: {
     fontSize: 16,
     lineHeight: 20,
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
   },

@@ -1,9 +1,9 @@
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import type { Account } from '@/core/startupServices/preference';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import type { ComponentProps } from 'react';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
@@ -48,7 +48,7 @@ export const AccountSelectorPopup: React.FC<{
 }) => {
   const modalRef = useRef<AppBottomSheetModal>(null);
 
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle: getModalStyle,
   });
 
@@ -76,7 +76,7 @@ export const AccountSelectorPopup: React.FC<{
       ref={modalRef}
       // snapPoints={snapPoints}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}
       onDismiss={onClose}
@@ -105,12 +105,12 @@ export const AccountSelectorPopup: React.FC<{
   );
 };
 
-const getModalStyle = createGetStyles2024(ctx => {
+const getModalStyle = createGetStylesTurbo(ctx => {
   return {
     handleStyle: {
       backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-0']
-        : ctx.colors2024['neutral-bg-1'],
+        ? ctx.colorsTurbo['neutral-bg-0']
+        : ctx.colorsTurbo['neutral-bg-1'],
       paddingTop: 10,
       height: 36,
     },
@@ -118,8 +118,8 @@ const getModalStyle = createGetStyles2024(ctx => {
       height: '100%',
       minHeight: 364,
       backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-0']
-        : ctx.colors2024['neutral-bg-1'],
+        ? ctx.colorsTurbo['neutral-bg-0']
+        : ctx.colorsTurbo['neutral-bg-1'],
     },
     panelContainer: {
       position: 'relative',

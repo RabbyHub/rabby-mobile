@@ -1,8 +1,8 @@
 import { NotificationService } from './notification';
 import { waitSignComponentAmounted } from '../utils/signEvent';
 
-jest.mock('./appWin', () => ({
-  apisAppWin: { globalBottomSheetModalAddListener: jest.fn() },
+jest.mock('@/core/servicesTurbo/appWin', () => ({
+  apisAppWinTurbo: { globalBottomSheetModalAddListenerTurbo: jest.fn() },
 }));
 jest.mock('@sentry/react-native', () => ({ captureException: jest.fn() }));
 

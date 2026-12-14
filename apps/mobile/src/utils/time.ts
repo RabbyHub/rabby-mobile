@@ -7,7 +7,9 @@ import { coerceInteger } from './number';
 dayjs.extend(utc);
 
 export const formatSeconds = (secs: number) => {
-  if (secs < 60) return `${secs} sec`;
+  if (secs < 60) {
+    return `${secs} sec`;
+  }
   const min = Math.floor(secs / 60);
   const s = secs - min * 60;
 
@@ -83,10 +85,18 @@ export const formatTimeReadable = (seconds: number) => {
   let timeStr = '';
   const { d, h, m, s } = getTimeSpan(seconds);
 
-  if (d) timeStr = `${d}day` + (d > 1 ? 's' : '');
-  if (h && !timeStr) timeStr = `${h}hr` + (h > 1 ? 's' : '');
-  if (m && !timeStr) timeStr = `${m}min` + (m > 1 ? 's' : '');
-  if (!timeStr) timeStr = `${s}sec` + (s > 1 ? 's' : '');
+  if (d) {
+    timeStr = `${d}day` + (d > 1 ? 's' : '');
+  }
+  if (h && !timeStr) {
+    timeStr = `${h}hr` + (h > 1 ? 's' : '');
+  }
+  if (m && !timeStr) {
+    timeStr = `${m}min` + (m > 1 ? 's' : '');
+  }
+  if (!timeStr) {
+    timeStr = `${s}sec` + (s > 1 ? 's' : '');
+  }
   return timeStr;
 };
 
@@ -100,7 +110,9 @@ export function fromNow(time: number, currTime?: number, space?: boolean) {
   let successTimeView = '';
   const spaceStr = space ? ' ' : '';
   const successTime = getTimeSpan((currTime || Date.now() / 1000) - time);
-  if (successTime.h <= 0 && successTime.m <= 0) successTime.m = 1; // At least 1 mins
+  if (successTime.h <= 0 && successTime.m <= 0) {
+    successTime.m = 1;
+  } // At least 1 mins
   const { d, h, m } = successTime;
   let str = '';
   let flag = 0;
@@ -116,7 +128,9 @@ export function fromNow(time: number, currTime?: number, space?: boolean) {
     str += `${flag > 0 ? ' ' : ''}${m}${spaceStr}${pluralUnit(m, 'min')}`;
     flag++;
   }
-  if (str) successTimeView = str;
+  if (str) {
+    successTimeView = str;
+  }
   return successTimeView;
 }
 
@@ -141,7 +155,9 @@ export function fromNowWithSecs(time: number, currTime?: number) {
   if (!d && !h && !m) {
     str += `${s}sec`;
   }
-  if (str) successTimeView = str;
+  if (str) {
+    successTimeView = str;
+  }
   return successTimeView;
 }
 
@@ -218,10 +234,10 @@ export function getLottieAnimationDurationInMS(
   },
 ): number {
   const frameCount =
-    coerceInteger(animationData['op'] || options.frameCountFallback, 0) -
-    coerceInteger(animationData['ip'], 0);
+    coerceInteger(animationData.op || options.frameCountFallback, 0) -
+    coerceInteger(animationData.ip, 0);
   const frameRate = coerceInteger(
-    animationData['fr'] || options.frameRateFallback,
+    animationData.fr || options.frameRateFallback,
     30,
   ); // Default to 30 if not specified
 

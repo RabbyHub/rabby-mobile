@@ -81,10 +81,11 @@ export function useAuthenticationModal(options: {
       success: false,
       getValidatedPassword: () => '',
     };
-    if (bioAuthRef.current.stage === BioAuthStage['authenticating'])
+    if (bioAuthRef.current.stage === BioAuthStage.authenticating) {
       return result;
+    }
 
-    setBioAuth(prev => ({ ...prev, stage: BioAuthStage['authenticating'] }));
+    setBioAuth(prev => ({ ...prev, stage: BioAuthStage.authenticating }));
 
     try {
       if (!disableValidation) {
@@ -103,7 +104,7 @@ export function useAuthenticationModal(options: {
     } finally {
       setBioAuth(prev => ({
         ...prev,
-        stage: BioAuthStage['idle'],
+        stage: BioAuthStage.idle,
         restCount: 0,
       }));
     }
@@ -121,7 +122,7 @@ export function useAuthenticationModal(options: {
   const prepareBioAuth = React.useCallback(() => {
     setBioAuth(prev => ({
       ...prev,
-      stage: BioAuthStage['prepare'],
+      stage: BioAuthStage.prepare,
       restCount: 1,
     }));
   }, [setBioAuth]);
@@ -131,7 +132,7 @@ export function useAuthenticationModal(options: {
     updateAuthType,
     disableValidation,
     prepareBioAuth,
-    isBiometricsActive: bioAuthRef.current.stage !== BioAuthStage['idle'],
+    isBiometricsActive: bioAuthRef.current.stage !== BioAuthStage.idle,
     handleAuthWithBiometrics,
   };
 }

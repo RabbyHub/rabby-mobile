@@ -1,14 +1,14 @@
 import { Image, StyleProp, StyleSheet, View, TextStyle } from 'react-native';
 import { IS_IOS } from '@/core/native/utils';
 import React from 'react';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import BackupErrorSVG from '@/assets2024/icons/common/cancel.svg';
 import BackupInfoSVG from '@/assets2024/icons/common/tip.svg';
 import BackupLockSVG from '@/assets/icons/address/backup-lock.svg';
 import BackupSuccessSVG from '@/assets/icons/address/backup-success.svg';
 import BackupUploadSVG from '@/assets/icons/address/backup-upload.svg';
 import { MaterialIndicator } from 'react-native-indicators';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 interface Props {
@@ -26,7 +26,7 @@ interface Props {
   isDown?: boolean;
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   progress: {
     position: 'absolute',
     top: -10,
@@ -54,7 +54,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   description: {
     marginTop: 36,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '700',
@@ -64,11 +64,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     position: 'relative',
   },
   errorText: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     marginTop: 28,
   },
   successText: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   statusIconDownloading: {
     transform: [{ rotate: '180deg' }],
@@ -82,7 +82,7 @@ export const BackupIcon: React.FC<Props> = ({
   descriptionStyle,
   isDown,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const CloudImageSrc = React.useMemo(() => {
     if (IS_IOS) {
@@ -137,7 +137,7 @@ export const BackupIcon: React.FC<Props> = ({
                 about spreading 'key' prop. This is a known issue with the library and React 18+.
                 Consider creating a wrapper that filters out 'key' from props. */}
             <MaterialIndicator
-              color={colors2024['brand-default']}
+              color={colorsTurbo['brand-default']}
               size={100}
               trackWidth={2.5}
               borderRadius={4}

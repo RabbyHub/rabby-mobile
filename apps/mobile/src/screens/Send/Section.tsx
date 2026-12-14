@@ -6,8 +6,8 @@ import React, {
   useState,
 } from 'react';
 import { View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   apiSendToken,
   useInputBlurOnEvents,
@@ -140,7 +140,7 @@ const BalanceHeader = React.memo(function BalanceHeader({
 }: {
   balanceIssueValueText: string;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const { balanceError, balanceWarn, showGasReserved } =
@@ -321,7 +321,9 @@ const SendAmountInputSection = React.memo(function SendAmountInputSection() {
 
   const handleTokenAmountChange = useCallback(
     (value: string) => {
-      if (directSignBtnRef.current?.isAuthInProgress()) return false;
+      if (directSignBtnRef.current?.isAuthInProgress()) {
+        return false;
+      }
       try {
         const nextValue = formatTokenAmountInput(value, currentToken?.decimals);
         if (!TOKEN_INPUT_REGEX.test(nextValue)) {
@@ -347,8 +349,12 @@ const SendAmountInputSection = React.memo(function SendAmountInputSection() {
 
   const handleUsdAmountChange = useCallback(
     (value: string) => {
-      if (directSignBtnRef.current?.isAuthInProgress()) return false;
-      if (!activeUsdPrice) return false;
+      if (directSignBtnRef.current?.isAuthInProgress()) {
+        return false;
+      }
+      if (!activeUsdPrice) {
+        return false;
+      }
 
       try {
         const nextValue = formatSpeicalAmount(value);
@@ -542,7 +548,7 @@ const SendAmountInputSection = React.memo(function SendAmountInputSection() {
 export const BalanceSection = React.memo(function BalanceSection({
   style,
 }: RNViewProps) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const initialTokenIdentityReady = useSendTokenScreenStateSelector(
     state => state.initialTokenIdentityReady,
   );
@@ -590,10 +596,10 @@ export const BalanceSection = React.memo(function BalanceSection({
   );
 });
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     sectionTitle: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 15,
       lineHeight: 18,
       fontWeight: '700',
@@ -656,7 +662,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     },
 
     issueText: {
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontWeight: '400',
@@ -676,11 +682,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       width: 8,
       height: 8,
       borderWidth: 1,
-      borderColor: colors2024['neutral-line'],
+      borderColor: colorsTurbo['neutral-line'],
       transform: [{ rotate: '45deg' }],
       borderBottomWidth: 0,
       borderRightWidth: 0,
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       borderRadius: 0,
     },
     tokenDetailBlock: {
@@ -693,7 +699,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       position: 'relative',
       justifyContent: 'center',
       borderWidth: 1,
-      borderColor: colors2024['neutral-line'],
+      borderColor: colorsTurbo['neutral-line'],
       gap: 6,
     },
 
@@ -703,7 +709,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       alignItems: 'flex-start',
     },
     tokenDetailText: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontSize: 12,
       fontWeight: '400',
       lineHeight: 16,
@@ -711,7 +717,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     },
     tokenDetailValue: {
       textAlign: 'right',
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       fontSize: 12,
       fontWeight: '400',
       lineHeight: 16,
@@ -735,7 +741,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     sliderValue: {
       width: 40,
       textAlign: 'right',
-      color: colors2024['brand-default'],
+      color: colorsTurbo['brand-default'],
       fontSize: 13,
       fontWeight: '500',
       fontFamily: 'SF Pro',
@@ -754,14 +760,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       borderCurve: 'continuous',
       justifyContent: 'center',
       alignItems: 'center',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
     },
     innerThumb: {
       width: 10,
       height: 10,
       borderRadius: 10,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['brand-default'],
+      backgroundColor: colorsTurbo['brand-default'],
     },
   };
 });

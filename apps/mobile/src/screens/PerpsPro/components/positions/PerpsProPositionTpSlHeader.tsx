@@ -1,8 +1,8 @@
 import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import RcIconBack from '@/assets/icons/header/back-cc.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -28,7 +28,7 @@ export const PerpsProPositionTpSlPageHeader: React.FC<{
   onBack: () => void;
   title: string;
 }> = React.memo(({ backButtonRef, disabled = false, onBack, title }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   return (
     <View
       style={styles.pageHeader}
@@ -43,7 +43,7 @@ export const PerpsProPositionTpSlPageHeader: React.FC<{
         style={styles.backButton}
         testID="perps-pro-position-tpsl-back">
         <RcIconBack
-          color={colors2024['neutral-title-1']}
+          color={colorsTurbo['neutral-title-1']}
           height={24}
           width={24}
         />
@@ -66,7 +66,7 @@ export const PerpsProPositionTpSlHeader: React.FC<{
   variant: 'empty' | 'main' | 'summary';
   title?: string;
 }> = React.memo(({ markPrice, market, position, variant, title }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const isLong = position.direction === 'long';
 
@@ -136,7 +136,7 @@ const Metric: React.FC<{ label: string; value: string }> = ({
   label,
   value,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View style={styles.metric}>
       <Text numberOfLines={1} style={styles.metricLabel}>
@@ -149,7 +149,7 @@ const Metric: React.FC<{ label: string; value: string }> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   pageHeader: {
     alignItems: 'center',
     height: PERPS_PRO_POSITION_TPSL_PAGE_HEADER_HEIGHT,
@@ -177,7 +177,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   pageTitle: {
     ...PERPS_PRO_DIALOG_HEAVY_TEXT_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 20,
     lineHeight: 24,
     maxWidth: 260,
@@ -195,14 +195,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   summaryHeader: { paddingHorizontal: 12 },
   mainTitle: {
     ...PERPS_PRO_DIALOG_HEAVY_TEXT_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 20,
     lineHeight: 24,
     textAlign: 'center',
     marginBottom: 24,
   },
   card: {
-    backgroundColor: resolvePerpsProDialogCardBackground(colors2024, isLight),
+    backgroundColor: resolvePerpsProDialogCardBackground(colorsTurbo, isLight),
     borderRadius: 12,
     borderCurve: 'continuous',
     paddingBottom: 8,
@@ -211,26 +211,26 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   pairRow: { alignItems: 'flex-start', flexDirection: 'row', gap: 4 },
   pair: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
   },
-  longTag: getPerpsProTintedTagContainerStyle(colors2024, 'positive'),
-  shortTag: getPerpsProTintedTagContainerStyle(colors2024, 'negative'),
-  longTagText: getPerpsProTintedTagTextStyle(colors2024, 'positive'),
-  shortTagText: getPerpsProTintedTagTextStyle(colors2024, 'negative'),
+  longTag: getPerpsProTintedTagContainerStyle(colorsTurbo, 'positive'),
+  shortTag: getPerpsProTintedTagContainerStyle(colorsTurbo, 'negative'),
+  longTagText: getPerpsProTintedTagTextStyle(colorsTurbo, 'positive'),
+  shortTagText: getPerpsProTintedTagTextStyle(colorsTurbo, 'negative'),
   metrics: { marginTop: 10 },
   metric: {
-    ...getPerpsProListRowStyles(colors2024).listRow,
+    ...getPerpsProListRowStyles(colorsTurbo).listRow,
     gap: 4,
     minWidth: 0,
   },
-  metricLabel: getPerpsProListRowStyles(colors2024).listLabel,
+  metricLabel: getPerpsProListRowStyles(colorsTurbo).listLabel,
   metricValue: {
     ...PERPS_PRO_NUMBER_STYLE,
-    ...getPerpsProListRowStyles(colors2024).listValue,
+    ...getPerpsProListRowStyles(colorsTurbo).listValue,
     flexShrink: 1,
   },
 }));

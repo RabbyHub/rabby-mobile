@@ -7,14 +7,14 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: any) => ({
+  useThemeTurbo: ({ getStyle }: any) => ({
     styles: getStyle.getStyles({
-      colors2024: { 'neutral-title-1': '#ffffff' },
+      colorsTurbo: { 'neutral-title-1': '#ffffff' },
     }),
   }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyles: unknown) => ({ getStyles }),
+  createGetStylesTurbo: (getStyles: unknown) => ({ getStyles }),
 }));
 
 // Layout contract, not a native glyph/rasterization assertion.

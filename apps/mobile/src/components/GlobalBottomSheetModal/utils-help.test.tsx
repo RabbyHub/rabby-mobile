@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { render } from '@testing-library/react-native';
 import type { BottomSheetBackgroundProps } from '@gorhom/bottom-sheet';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { makeBottomSheetProps } from './utils-help';
 import { MODAL_NAMES } from './types';
 
@@ -12,8 +12,8 @@ jest.mock('./BackgroundComponent', () => ({
 }));
 jest.mock('react-native-linear-gradient', () => 'LinearGradient');
 
-const dark = ThemeColors2024.dark;
-const light = ThemeColors2024.light;
+const dark = ThemeColorsTurbo.dark;
+const light = ThemeColorsTurbo.light;
 
 function renderBackground(
   props: ReturnType<typeof makeBottomSheetProps>,

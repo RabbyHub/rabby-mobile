@@ -1,12 +1,12 @@
 import { FormInput } from '@/components/Form/Input';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { isNumber } from 'lodash';
 import React, { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { View } from 'react-native';
 import { useCustomTestnetForm } from '../hooks/useCustomTestnetForm';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text, TextInput } from '@/components/Typography';
 
 const FormItem = ({
@@ -24,7 +24,7 @@ const FormItem = ({
   label?: string;
   __IN_BOTTOM_SHEET__?: boolean;
 }) => {
-  const { styles } = useTheme2024({ getStyle: getFormItemStyles });
+  const { styles } = useThemeTurbo({ getStyle: getFormItemStyles });
   const formInputRef = useRef<TextInput>(null);
   const val = formik.values[name];
   const value = isNumber(val) ? val.toString() : val;
@@ -92,7 +92,7 @@ const FormItem = ({
   );
 };
 
-const getFormItemStyles = createGetStyles2024(({ colors, colors2024 }) => {
+const getFormItemStyles = createGetStylesTurbo(({ colors, colorsTurbo }) => {
   return {
     borderless: { borderWidth: 0 },
     modernFormItem: { marginBottom: 24 },
@@ -101,13 +101,13 @@ const getFormItemStyles = createGetStyles2024(({ colors, colors2024 }) => {
       fontWeight: '500',
       fontSize: 16,
       lineHeight: 20,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     modernInputContainer: {
       borderWidth: 0,
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
     },
     modernInput: {
       height: 56,
@@ -115,16 +115,16 @@ const getFormItemStyles = createGetStyles2024(({ colors, colors2024 }) => {
       fontFamily: 'SF Pro Rounded',
       fontWeight: '700',
       fontSize: 16,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
-    modernInputDisabled: { color: colors2024['neutral-secondary'] },
+    modernInputDisabled: { color: colorsTurbo['neutral-secondary'] },
     modernExtra: { marginTop: 4 },
     modernError: {
       fontFamily: 'SF Pro Rounded',
       fontWeight: '400',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
     },
     input: {
       height: 52,

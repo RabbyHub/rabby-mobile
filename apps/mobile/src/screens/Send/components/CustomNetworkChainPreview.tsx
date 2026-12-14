@@ -2,8 +2,8 @@ import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import ChainIconImage from '@/components/Chain/ChainIconImage';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { findChainByServerID } from '@/utils/chain';
 
 export function CustomNetworkChainPreview({
@@ -13,7 +13,7 @@ export function CustomNetworkChainPreview({
   top3Chains?: string[];
   style?: StyleProp<ViewStyle>;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   if (!top3Chains?.length) {
     return null;
@@ -42,12 +42,12 @@ export function CustomNetworkChainPreview({
   );
 }
 
-const getStyle = createGetStyles2024(ctx => ({
+const getStyle = createGetStylesTurbo(ctx => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: ctx.colors2024['brand-light-1'],
-    borderColor: ctx.colors2024['brand-disable'],
+    backgroundColor: ctx.colorsTurbo['brand-light-1'],
+    borderColor: ctx.colorsTurbo['brand-disable'],
     borderRadius: 8,
     borderCurve: 'continuous',
     borderWidth: 1,
@@ -66,7 +66,7 @@ const getStyle = createGetStyles2024(ctx => ({
     height: 20,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     borderRadius: 20,
     borderCurve: 'continuous',
   },
@@ -75,7 +75,7 @@ const getStyle = createGetStyles2024(ctx => ({
     justifyContent: 'center',
   },
   countChain: {
-    color: ctx.colors2024['neutral-foot'],
+    color: ctx.colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',

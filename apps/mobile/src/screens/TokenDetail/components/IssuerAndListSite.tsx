@@ -2,8 +2,8 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 import IconBridgeTo from '@/assets2024/icons/search/IconBridgeTo.svg';
 import IconOrigin from '@/assets2024/icons/search/IconOrigin.svg';
@@ -37,7 +37,7 @@ const DomainUrlLink = ({
   name: string;
   logo_url?: string;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const handlePress = useCallback(() => {
     url && openExternalUrl(url);
   }, [url]);
@@ -50,7 +50,7 @@ const DomainUrlLink = ({
         style={styles.icon}
         width={12}
         height={12}
-        color={colors2024['neutral-secondary']}
+        color={colorsTurbo['neutral-secondary']}
       />
     </TouchableOpacity>
   );
@@ -65,7 +65,9 @@ const ExpandableDescription = ({
   entityLoading: boolean;
   tags?: string[];
 }) => {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
+    getStyle: getStyles,
+  });
   const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
   const [shouldTruncate, setShouldTruncate] = useState(false);
@@ -196,8 +198,8 @@ const ExpandableDescription = ({
             style={{
               ...styles.horizontalLine,
               backgroundColor: isLight
-                ? colors2024['neutral-bg-2']
-                : colors2024['neutral-line'],
+                ? colorsTurbo['neutral-bg-2']
+                : colorsTurbo['neutral-line'],
             }}
           />
           <Text style={styles.contentBottomText}>
@@ -265,7 +267,7 @@ export const IssuerAndListSite: React.FC<Props> = ({
   entityLoading,
   account,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const isBridgeDomain =
     tokenEntity?.bridge_ids && tokenEntity.bridge_ids.length > 0;
@@ -375,7 +377,7 @@ export const IssuerAndListSite: React.FC<Props> = ({
                     <RcIconRightCC
                       width={13}
                       height={13}
-                      color={colors2024['neutral-secondary']}
+                      color={colorsTurbo['neutral-secondary']}
                     />
                   </TouchableOpacity>
                 </View>
@@ -472,7 +474,7 @@ export const IssuerAndListSite: React.FC<Props> = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     // marginLeft: 0,
     marginHorizontal: 12,
@@ -487,17 +489,17 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 8,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   itemCard: {
     // marginTop: 12,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     borderRadius: 16,
     borderCurve: 'continuous',
-    // borderColor: ctx.colors2024['neutral-line'],
+    // borderColor: ctx.colorsTurbo['neutral-line'],
     // borderWidth: 1,
     marginBottom: 8,
     paddingHorizontal: 16,
@@ -510,7 +512,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   },
 
   headerTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     lineHeight: 22,
@@ -560,32 +562,32 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     marginBottom: 8,
     flex: 1,
     height: 1,
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     // marginHorizontal: 4,
   },
   itemIssuerText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
   },
   introductionText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
   },
   contentBottomText: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
   },
   itemIssuerTitle: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -597,15 +599,15 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
     gap: 6,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-1'],
     borderRadius: 8,
     borderCurve: 'continuous',
     padding: 8,
     paddingHorizontal: 10,
   },
   urlText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -627,7 +629,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     width: '100%',
   },
   moreButtonText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -645,12 +647,12 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     flexWrap: 'wrap',
   },
   tagText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 4,

@@ -1,11 +1,11 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Skeleton } from '@rneui/themed';
 import { View, ViewProps } from 'react-native';
 import { LoadingLinear } from './LoadingLinear';
 
 export const CurveLoader = ({ style, ...viewProps }: ViewProps) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View {...viewProps} style={[styles.wrapper, style]}>
       <Skeleton
@@ -19,7 +19,7 @@ export const CurveLoader = ({ style, ...viewProps }: ViewProps) => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   wrapper: {
     height: 115,
     paddingTop: 8,
@@ -28,13 +28,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 8,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   text: {
     marginTop: 20,
     fontSize: 13,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     textAlign: 'center',
   },
 }));

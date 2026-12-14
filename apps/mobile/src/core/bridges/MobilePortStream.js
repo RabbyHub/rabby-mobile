@@ -2,7 +2,6 @@ import { urlUtils } from '@rabby-wallet/base-utils';
 import { Buffer } from 'buffer';
 import { Duplex } from 'readable-stream';
 
-// eslint-disable-next-line no-empty-function
 const noop = () => {};
 
 export default class PortDuplexStream extends Duplex {

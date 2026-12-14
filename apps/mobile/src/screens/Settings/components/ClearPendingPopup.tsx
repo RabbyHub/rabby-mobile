@@ -3,13 +3,13 @@ import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { CheckBoxRect } from '@/components2024/CheckBox';
 import { FooterButtonGroup } from '@/components2024/FooterButtonGroup';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { toast } from '@/components2024/Toast';
 import { apisTransactionHistory } from '@/core/apis/transactionHistory';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import { useMyAccounts } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -22,7 +22,7 @@ export const ClearPendingPopup: React.FC<{
   onClose?(): void;
   onConfirm?(): void;
 }> = ({ visible, onClose, onConfirm }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const modalRef = useRef<AppBottomSheetModal>(null);
   const [isClearNonce, setIsClearNonce] = useState(false);
@@ -66,7 +66,7 @@ export const ClearPendingPopup: React.FC<{
       ref={modalRef}
       {...makeBottomSheetProps({
         linearGradientType: 'linear',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}
       handleStyle={styles.handleStyle}
       enableDynamicSizing
@@ -84,7 +84,7 @@ export const ClearPendingPopup: React.FC<{
               {t('page.setting.clearPendingDesc2')}
             </Text>
             <View style={styles.alert}>
-              <RcIconWarningCC color={colors2024['red-default']} />
+              <RcIconWarningCC color={colorsTurbo['red-default']} />
               <View style={styles.alertContent}>
                 <Text style={styles.alertText}>
                   {t('page.setting.clearPendingWarning')}
@@ -113,15 +113,15 @@ export const ClearPendingPopup: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   handleStyle: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   popup: {
     margin: 0,
     height: '100%',
     minHeight: 364,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopWidth: 0,
   },
   header: {
@@ -135,7 +135,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 24,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     paddingBottom: 0,
   },
   body: {
@@ -146,13 +146,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     marginBottom: 24,
   },
   alert: {
     borderRadius: 8,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['red-light-1'],
+    backgroundColor: colorsTurbo['red-light-1'],
     padding: 8,
     display: 'flex',
     flexDirection: 'row',
@@ -166,7 +166,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   checkbox: {
     display: 'flex',
@@ -180,7 +180,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flexShrink: 1,
   },
   footer: {

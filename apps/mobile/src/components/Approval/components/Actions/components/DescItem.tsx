@@ -1,9 +1,9 @@
 import { ReactNode } from 'react';
 import { View, StyleSheet } from 'react-native';
-import { useThemeColors } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 
-const getStyle = (colors: AppColorsVariants) =>
+const getStyle = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     descItem: {
       paddingRight: 0,
@@ -26,7 +26,7 @@ const getStyle = (colors: AppColorsVariants) =>
   });
 
 const DescItem = ({ children }: { children: ReactNode }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyle(colors);
 
   return (

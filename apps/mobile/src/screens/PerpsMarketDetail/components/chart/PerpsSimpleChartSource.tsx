@@ -3,8 +3,8 @@ import { Pressable, View, type TextStyle, type StyleProp } from 'react-native';
 import { Trans, useTranslation } from 'react-i18next';
 import { openExternalUrl } from '@/core/utils/linking';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 type LinkLine = {
   text: string;
@@ -24,7 +24,9 @@ function TradingViewLink({
 }) {
   const text = React.Children.toArray(children).join('');
   const index = text.indexOf('TradingView');
-  if (index < 0) return <Text style={style}>{children}</Text>;
+  if (index < 0) {
+    return <Text style={style}>{children}</Text>;
+  }
   return (
     <>
       {text.slice(0, index)}
@@ -105,7 +107,7 @@ function LinkHitArea({
 }
 
 const SourceParagraph = React.memo(function SourceParagraph() {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const [layout, setLayout] = useState<{ width: number; lines: LinkLine[] }>({
     width: 0,
     lines: [],
@@ -179,13 +181,13 @@ export const PerpsSimpleChartSource = React.memo(
     return <SourceParagraph key={i18n.resolvedLanguage || i18n.language} />;
   },
 );
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   link: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   source: {
     paddingVertical: 16,

@@ -152,7 +152,9 @@ const expectedOrderTypeFor = ({
   kind: PerpsModifyOpenOrderKind;
   triggerKind: PerpsModifyOpenOrderTriggerKind | null;
 }) => {
-  if (kind === 'limit') return ['Limit'];
+  if (kind === 'limit') {
+    return ['Limit'];
+  }
   const execution = kind === 'triggerMarket' ? 'Market' : 'Limit';
   return triggerKind === 'takeProfit'
     ? [`Take Profit ${execution}`, `Take ${execution}`]
@@ -307,7 +309,9 @@ export const buildPerpsModifyOpenOrderCommand = ({
 
 const getExchange = () => {
   const exchange = apisPerps.getPerpsSDK().exchange;
-  if (!exchange) throw new Error('Hyperliquid exchange client unavailable');
+  if (!exchange) {
+    throw new Error('Hyperliquid exchange client unavailable');
+  }
   return exchange;
 };
 

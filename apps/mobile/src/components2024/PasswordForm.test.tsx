@@ -47,13 +47,13 @@ jest.mock(
   }),
 );
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const colors2024 = new Proxy({}, { get: (_target, key) => String(key) });
-    return { styles: getStyle({ colors2024 }), colors2024 };
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const colorsTurbo = new Proxy({}, { get: (_target, key) => String(key) });
+    return { styles: getStyle({ colorsTurbo }), colorsTurbo };
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock('@/utils/makeTestIDProps', () => ({
   makeTestIDProps: (testID: string, accessibilityLabel?: string) => ({

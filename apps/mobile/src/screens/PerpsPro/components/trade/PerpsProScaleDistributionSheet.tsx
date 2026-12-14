@@ -4,9 +4,9 @@ import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useTranslation } from 'react-i18next';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { getPerpsProInputDialogStyles } from '../common/perpsProDialogVisual';
 import { PerpsProDialogBackdrop } from '../common/PerpsProDialogBackdrop';
 import { usePerpsProSheetNavigationRegistration } from '../common/perpsProSheetNavigationRegistry';
@@ -35,14 +35,17 @@ export const PerpsProScaleDistributionSheet = React.memo(
   ({ visible, onClose }: { visible: boolean; onClose: () => void }) => {
     const ref = useRef<AppBottomSheetModal>(null);
     const { t } = useTranslation();
-    const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+    const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
     usePerpsProSheetNavigationRegistration({
       active: visible,
       dismiss: onClose,
     });
     useEffect(() => {
-      if (visible) ref.current?.present();
-      else ref.current?.close();
+      if (visible) {
+        ref.current?.present();
+      } else {
+        ref.current?.close();
+      }
     }, [visible]);
     return (
       <AppBottomSheetModal
@@ -50,7 +53,7 @@ export const PerpsProScaleDistributionSheet = React.memo(
         onDismiss={onClose}
         enableDynamicSizing
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg1',
         })}
         backdropComponent={PerpsProDialogBackdrop}
@@ -75,7 +78,7 @@ export const PerpsProScaleDistributionSheet = React.memo(
                           accessible={false}
                           width={14}
                           height={14}
-                          color={colors2024['neutral-title-1']}
+                          color={colorsTurbo['neutral-title-1']}
                         />
                       )}
                       <Text style={styles.label}>
@@ -101,9 +104,13 @@ export const PerpsProScaleDistributionSheet = React.memo(
   },
 );
 PerpsProScaleDistributionSheet.displayName = 'PerpsProScaleDistributionSheet';
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
-    ...getPerpsProInputDialogStyles(colors2024, safeAreaInsets.bottom, isLight),
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
+    ...getPerpsProInputDialogStyles(
+      colorsTurbo,
+      safeAreaInsets.bottom,
+      isLight,
+    ),
     sections: { marginTop: 24, gap: 8 },
     section: { paddingHorizontal: 8, paddingVertical: 16, gap: 4 },
     heading: { flexDirection: 'row', alignItems: 'center', gap: 4 },

@@ -24,14 +24,14 @@ jest.mock('@react-navigation/native', () => ({
 jest.mock('@/hooks/theme', () => {
   const colors = new Proxy({}, { get: () => '#000000' });
   return {
-    useTheme2024: ({ getStyle }: { getStyle: (ctx: object) => object }) => ({
-      styles: getStyle({ colors2024: colors, colors }),
-      colors2024: colors,
+    useThemeTurbo: ({ getStyle }: { getStyle: (ctx: object) => object }) => ({
+      styles: getStyle({ colorsTurbo: colors, colors }),
+      colorsTurbo: colors,
     }),
   };
 });
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: mockT }),

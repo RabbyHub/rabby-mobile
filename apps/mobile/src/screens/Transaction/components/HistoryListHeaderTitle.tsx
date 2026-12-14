@@ -4,8 +4,8 @@ import { View } from 'react-native';
 import { AssetAvatar } from '@/components';
 import { ScreenHeaderAccountSwitcher } from '@/components/AccountSwitcher/OnScreenHeader';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 import type { AbstractPortfolioToken } from '@/screens/Home/types';
 
@@ -26,7 +26,7 @@ export function HistoryListHeaderTitle({
   isInTokenDetail?: boolean;
   tokenItem?: AbstractPortfolioToken;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const titleText =
     isInTokenDetail && tokenItem ? (
@@ -55,7 +55,7 @@ export function HistoryListHeaderTitle({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   titleRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -67,6 +67,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 20,
     fontWeight: '800',
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

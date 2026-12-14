@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { AddressItem as InnerAddressItem } from '@/components2024/AddressItem/AddressItem';
-import { apisTheme, useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { apisTheme, useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Card } from '@/components2024/Card';
 import {
   StyleSheet,
@@ -27,10 +27,10 @@ import { AddressItemShadowView } from '@/screens/Address/components/AddressItemS
 import Clipboard from '@react-native-clipboard/clipboard';
 import { toastCopyAddressSuccess } from '@/components/AddressViewer/CopyAddress';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { getCexWithLocalCache } from '@/databases/hooks/cex';
 import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
 import { Text } from '@/components/Typography';
@@ -107,7 +107,7 @@ export const WhiteListItemInSheetModal = ({
   sortable = false,
 }: IProps) => {
   const [cexInfo, setCexInfo] = useState<Cex | undefined>();
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const [isPressing, setIsPressing] = React.useState(false);
   const handleDragHandleTouchesDown = React.useCallback(() => {
     setIsPressing(true);
@@ -210,17 +210,17 @@ export const WhiteListItemInSheetModal = ({
     if (inWhiteList || isMyImported) {
       onPress?.();
     } else {
-      const id = createGlobalBottomSheetModal2024({
+      const id = createGlobalBottomSheetModalTurbo({
         name: MODAL_NAMES.CONFIRM_ADDRESS,
         account,
         bottomSheetModalProps: {
           enableDynamicSizing: true,
         },
         onCancel: () => {
-          removeGlobalBottomSheetModal2024(id);
+          removeGlobalBottomSheetModalTurbo(id);
         },
         onConfirm: () => {
-          removeGlobalBottomSheetModal2024(id);
+          removeGlobalBottomSheetModalTurbo(id);
           onPress?.();
         },
       });
@@ -245,8 +245,8 @@ export const WhiteListItemInSheetModal = ({
             {inWhiteList && (
               <RcIconLockCC
                 style={styles.lockIcon}
-                color={colors2024['green-default']}
-                surroundColor={colors2024['neutral-bg-1']}
+                color={colorsTurbo['green-default']}
+                surroundColor={colorsTurbo['neutral-bg-1']}
                 width={22}
                 height={22}
               />
@@ -365,7 +365,7 @@ export const WhiteListItemInSheetModal = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   root: {
     borderRadius: SIZES.itemBorderRadius,
     borderCurve: 'continuous',
@@ -373,7 +373,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     ...(IS_IOS
       ? {
           borderWidth: 1,
-          borderColor: colors2024['neutral-line'],
+          borderColor: colorsTurbo['neutral-line'],
         }
       : {}),
   },
@@ -398,14 +398,14 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     width: '100%',
   },
   rootPressing: {
-    borderColor: colors2024['brand-light-2'],
+    borderColor: colorsTurbo['brand-light-2'],
   },
   shadowView: {
     borderRadius: SIZES.itemBorderRadius,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     position: 'relative',
     width: '100%',
     ...(IS_IOS ? { borderWidth: 0 } : {}),
@@ -414,7 +414,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     flexDirection: 'row',
     justifyContent: 'space-between',
     borderWidth: 0,
-    // borderColor: colors2024['neutral-line'],
+    // borderColor: colorsTurbo['neutral-line'],
     borderRadius: SIZES.itemBorderRadius,
     borderCurve: 'continuous',
     flex: 1,
@@ -422,8 +422,8 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     backgroundColor: IS_IOS
       ? 'transparent'
       : isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     padding: 16,
     paddingRight: 24,
     height: SIZES.itemH,
@@ -459,18 +459,18 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   hideBalanceNameText: {
     maxWidth: '100%',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
   },
   itemBalanceText: {
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
   },
   itemName: {
@@ -487,18 +487,18 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
   },
   hideBalanceAddress: {
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   menuPressing: {
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   walletIcon: {
     borderRadius: 12,
@@ -510,7 +510,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     lineHeight: 24,
     textAlign: 'center',
-    color: colors2024['neutral-InvertHighlight'],
-    backgroundColor: colors2024['brand-default'],
+    color: colorsTurbo['neutral-InvertHighlight'],
+    backgroundColor: colorsTurbo['brand-default'],
   },
 }));

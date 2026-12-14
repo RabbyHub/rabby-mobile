@@ -1,12 +1,12 @@
 import { View } from 'react-native';
 import { Text } from '@/components/Typography';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 export const NoOpen = () => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   return (
     <View style={[styles.noOpenContainer]}>
       <Text ellipsizeMode="tail" numberOfLines={1} style={styles.noOpenText}>
@@ -16,11 +16,11 @@ export const NoOpen = () => {
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   noOpenContainer: {
     borderRadius: 6,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     width: 68,
     height: 28,
     alignItems: 'center',
@@ -31,7 +31,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     textAlign: 'center',
     fontSize: 12,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     lineHeight: 16,
   },

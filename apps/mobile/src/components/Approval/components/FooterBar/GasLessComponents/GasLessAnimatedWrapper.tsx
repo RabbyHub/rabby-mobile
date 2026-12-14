@@ -2,7 +2,7 @@ import React, { PropsWithChildren, useEffect, useMemo } from 'react';
 
 import { default as RcIconLogo } from '@/assets/icons/sign/tx/rabby.svg';
 
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { renderText } from '@/utils/renderNode';
 import { colord } from 'colord';
 import {
@@ -36,7 +36,7 @@ export const GasLessAnimatedWrapper = (
     isGasNotEnough?: boolean;
   }>,
 ) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   const logoXValue = useSharedValue(-30);
 

@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { PERPS_PRO_DIALOG_TOKENS } from '../common/perpsProDialogVisual';
 
 const mockOpenFieldExplanation = jest.fn();
@@ -20,15 +20,15 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const colors2024 = mockThemeMode
-      ? require('@/constant/theme').ThemeColors2024[mockThemeMode]
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const colorsTurbo = mockThemeMode
+      ? require('@/constant/theme').ThemeColorsTurbo[mockThemeMode]
       : new Proxy({}, { get: (_target, key) => String(key) });
-    return { colors2024, styles: getStyle({ colors2024 }) };
+    return { colorsTurbo, styles: getStyle({ colorsTurbo }) };
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock('../common/PerpsProDottedUnderlineText', () => {
   const ReactModule = require('react');
@@ -114,7 +114,7 @@ describe('PerpsProTradePrimitives explanations', () => {
           width: 20,
           height: 20,
           color: PERPS_PRO_DIALOG_TOKENS.actionBackground,
-          fill2: ThemeColors2024[mode]['neutral-InvertHighlight'],
+          fill2: ThemeColorsTurbo[mode]['neutral-InvertHighlight'],
         });
         fireEvent.press(screen.getByRole('checkbox'));
         expect(onPress).toHaveBeenCalledTimes(1);

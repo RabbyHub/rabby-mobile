@@ -62,9 +62,9 @@ jest.mock('@/constant/home', () => ({
   HOME_TOP_HEADER_SIZES: { headerHeight: 80 },
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: any) => {
+  useThemeTurbo: ({ getStyle }: any) => {
     const context = {
-      colors2024: new Proxy({}, { get: () => '#123456' }),
+      colorsTurbo: new Proxy({}, { get: () => '#123456' }),
       isLight: true,
       safeAreaInsets: { value: { top: 0, bottom: 0, left: 0, right: 0 } },
       winLayout: { value: { width: 390, height: 844 } },

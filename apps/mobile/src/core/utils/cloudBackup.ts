@@ -257,7 +257,9 @@ export const loginIfNeeded = async () => {
     needLogin: IS_ANDROID,
     accessToken: '',
   };
-  if (!IS_ANDROID) return result;
+  if (!IS_ANDROID) {
+    return result;
+  }
 
   // // uncomment this line to force login
   // if (__DEV__ && GoogleSignin.hasPreviousSignIn()) {
@@ -365,7 +367,9 @@ export const checkCloudBackupExists = async (
   }
 
   const mnemonic = getMnemonicByAddress(address);
-  if (!mnemonic) return false;
+  if (!mnemonic) {
+    return false;
+  }
   // Derive the index-0 address (this is the backup filename)
   const index0Address = getAddressFromMnemonic(mnemonic, 0);
   const filePath = `${REMOTE_BACKUP_WALLET_DIR}/${index0Address}`;

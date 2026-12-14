@@ -1,7 +1,7 @@
 import { RcIconCloseCC } from '@/assets/icons/common';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { splitNumberByStep } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, {
   useCallback,
   useEffect,
@@ -74,7 +74,7 @@ const PERPS_BTN_BG = 'rgba(80, 210, 193, 0.10)';
 const EXPANDED_BLOCK_HEIGHT = 156;
 
 export const PerpsAccountCard: React.FC = () => {
-  const { styles, isLight, colors2024 } = useTheme2024({ getStyle });
+  const { styles, isLight, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const portfolioValueLabel = t('page.perps.PerpsCard.portfolioValue');
   const [popupState, setPopupState] = usePerpsPopupState();
@@ -291,7 +291,7 @@ export const PerpsAccountCard: React.FC = () => {
             colors={
               isLight
                 ? ['#FEFEFE', '#FAFBFB']
-                : [colors2024['neutral-bg-1'], colors2024['neutral-bg-1']]
+                : [colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-1']]
             }
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
@@ -324,7 +324,7 @@ export const PerpsAccountCard: React.FC = () => {
                     <RcIconHistoryCC
                       width={16}
                       height={16}
-                      color={colors2024['neutral-foot']}
+                      color={colorsTurbo['neutral-foot']}
                     />
                   </TouchableOpacity>
                 </View>
@@ -374,8 +374,8 @@ export const PerpsAccountCard: React.FC = () => {
                           styles.changeText,
                           {
                             color: isChangeLoss
-                              ? colors2024['red-default']
-                              : colors2024['green-default'],
+                              ? colorsTurbo['red-default']
+                              : colorsTurbo['green-default'],
                           },
                         ]}>
                         {portfolioViewState === 'zero'
@@ -417,7 +417,7 @@ export const PerpsAccountCard: React.FC = () => {
                 <RcIconPortfolioCollapseCC
                   width={16}
                   height={16}
-                  color={colors2024['neutral-foot']}
+                  color={colorsTurbo['neutral-foot']}
                 />
               </TouchableOpacity>
             )}
@@ -509,7 +509,7 @@ export const PerpsAccountCard: React.FC = () => {
       {historyVisible && <PerpsHistorySheet onClose={closeHistory} />}
       {showLearnMore && (
         <LinearGradient
-          colors={[colors2024['neutral-bg-5'], colors2024['neutral-bg-5']]}
+          colors={[colorsTurbo['neutral-bg-5'], colorsTurbo['neutral-bg-5']]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.learnCard}>
@@ -533,7 +533,7 @@ export const PerpsAccountCard: React.FC = () => {
                 <RcIconCloseCC
                   width={20}
                   height={20}
-                  color={colors2024['neutral-secondary']}
+                  color={colorsTurbo['neutral-secondary']}
                 />
               </TouchableOpacity>
               <Text style={styles.learnTitle}>
@@ -560,7 +560,7 @@ export const PerpsAccountCard: React.FC = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   // Shadow lives on its own wrapper: `overflow: 'hidden'` (needed to clip
   // the lower strip's corners) would clip the iOS shadow if they shared a view.
   // Light mode only — the grayish blur is LIGHTER than a dark page and shows
@@ -588,7 +588,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     borderWidth: 2,
     borderColor: isLight ? '#FFFFFF' : 'rgba(255, 255, 255, 0.08)',
-    backgroundColor: isLight ? '#FEFEFE' : colors2024['neutral-bg-1'],
+    backgroundColor: isLight ? '#FEFEFE' : colorsTurbo['neutral-bg-1'],
     overflow: 'hidden',
   },
   upperSection: {
@@ -616,14 +616,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   portfolioValue: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 24,
     lineHeight: 28,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   // For AnimatedTickerText: fontSize/lineHeight come from its own props
   // (fontSizeByLength + lineHeight) — keep them out of the style.
@@ -631,7 +631,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   valueSlot: {
     marginTop: 8,
@@ -641,8 +641,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 6,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-3'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-3'],
   },
   changeRow: {
     flexDirection: 'row',
@@ -655,8 +655,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 4,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-3'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-3'],
   },
   changeText: {
     fontFamily: 'SF Pro Rounded',
@@ -669,7 +669,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '400',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
   sparklineWrap: {
     width: 140,
@@ -681,8 +681,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 8,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-3'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-3'],
   },
   collapseBtn: {
     position: 'absolute',
@@ -696,7 +696,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingTop: 16,
   },
   lowerSection: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     minHeight: 56,
     paddingHorizontal: 16,
     paddingVertical: 8,
@@ -733,22 +733,22 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   availableSkeleton: {
     marginTop: 4,
     borderRadius: 4,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-3'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-3'],
   },
   availableValue: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginTop: 2,
   },
   actionBtns: {
@@ -786,7 +786,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     marginTop: 12,
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
   },
   learnCardInner: {
     position: 'relative',
@@ -813,7 +813,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   learnDesc: {
     fontFamily: 'SF Pro Rounded',

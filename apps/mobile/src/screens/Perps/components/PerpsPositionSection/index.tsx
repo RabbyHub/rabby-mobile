@@ -1,8 +1,8 @@
 import { RootNames } from '@/constant/layout';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { perpsStore, PositionAndOpenOrder } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { sortBy } from 'lodash';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +23,7 @@ export const PerpsPositionSection: React.FC<{
   handleActionApproveStatus,
   onCloseAllPositions,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const navigation = useRabbyAppNavigation();
   const marketDataMap = perpsStore(s => s.marketDataMap);
@@ -99,7 +99,7 @@ export const PerpsPositionSection: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {},
   sectionHeader: {
     marginTop: 24,
@@ -127,7 +127,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   sectionAction: {
     display: 'flex',
@@ -140,7 +140,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'right',
   },
   sectionActionIcon: {

@@ -1,7 +1,7 @@
 import IconEmpty from '@/assets2024/images/lending/empty.png';
 import IconEmptyDark from '@/assets2024/images/lending/empty-dark.png';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, View, ViewProps } from 'react-native';
@@ -17,8 +17,8 @@ export const Empty = ({
   isShowDesc?: boolean;
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const colors = useThemeColorsOld();
+  const { styles, isLight } = useThemeTurbo({ getStyle });
 
   return (
     <View style={[styles.container, style]}>
@@ -35,7 +35,7 @@ export const Empty = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo, isLight }) => ({
   container: {
     height: '80%',
     flexDirection: 'column',
@@ -48,7 +48,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     alignItems: 'center',
   },
   title: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,

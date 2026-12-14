@@ -30,7 +30,9 @@ export async function waitTronReady() {
       return;
     }
     reactotronEvents.once('__REACTOTRON_LOADED__', ({ client }) => {
-      if (instanceRef.current) return;
+      if (instanceRef.current) {
+        return;
+      }
 
       console.debug('[debug] waitTronReady:: client ready');
       instanceRef.current = client;

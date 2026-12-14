@@ -4,8 +4,8 @@ import { StyleSheet } from 'react-native';
 
 import { IconDefaultNFT } from '@/assets/icons/nft';
 import { MEDIA_TYPE, Media } from '@/components/Media';
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 
 export default function NFTAvatar<T extends React.ComponentType<any>>({
   style,
@@ -18,7 +18,7 @@ export default function NFTAvatar<T extends React.ComponentType<any>>({
   nftImageUrl?: string;
   ViewComponent?: T;
 } & React.ComponentProps<T>) {
-  const { styles } = useThemeStyles(getStyle);
+  const { styles } = useThemeStylesOld(getStyle);
 
   nftImageUrl = nftImageUrl || '';
   const placeholder = <IconDefaultNFT width="100%" height="100%" />;
@@ -44,7 +44,7 @@ export default function NFTAvatar<T extends React.ComponentType<any>>({
   );
 }
 
-const getStyle = createGetStyles(colors => {
+const getStyle = createGetStylesOld(colors => {
   return {
     imagesView: {
       borderRadius: 4,

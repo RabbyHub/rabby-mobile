@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -36,7 +36,7 @@ const PerpsProTpSlFieldsComponent = (props: PerpsProTpSlFieldsProps) => {
     slFillRevision,
     tpFillRevision,
   } = props;
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const dismissKeyboardThen = usePerpsProDismissKeyboard();
   const [modeSheet, setModeSheet] = useState<PerpsProTpSlLegKind | null>(null);
@@ -149,7 +149,7 @@ export const PerpsProTpSlFields = React.memo(PerpsProTpSlFieldsComponent);
 
 PerpsProTpSlFields.displayName = 'PerpsProTpSlFields';
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   container: { gap: 8 },
   fields: { gap: 16, position: 'relative' },
   leg: { position: 'relative', zIndex: 1 },

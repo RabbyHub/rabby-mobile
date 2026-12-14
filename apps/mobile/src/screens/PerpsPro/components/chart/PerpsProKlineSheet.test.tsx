@@ -112,8 +112,8 @@ jest.mock('@/components2024/TradingViewCandleChart', () => {
 });
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: (options?: { getStyle: (input: object) => object }) => {
-    const colors2024 = new Proxy(
+  useThemeTurbo: (options?: { getStyle: (input: object) => object }) => {
+    const colorsTurbo = new Proxy(
       {},
       {
         get: (_target, key) =>
@@ -125,15 +125,15 @@ jest.mock('@/hooks/theme', () => ({
       },
     );
     return {
-      colors2024,
+      colorsTurbo,
       isLight: true,
-      styles: options?.getStyle({ colors2024, isLight: true }),
+      styles: options?.getStyle({ colorsTurbo, isLight: true }),
     };
   },
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('@gorhom/bottom-sheet', () => {

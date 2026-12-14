@@ -14,8 +14,8 @@ import {
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { BottomSheetTextInputProps } from '@gorhom/bottom-sheet/lib/typescript/components/bottomSheetTextInput';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   RcIconCloseCircleCC,
   RcIconEyeCC,
@@ -35,7 +35,7 @@ const INPUT_SIZES = {
   fieldNameHeight: 16,
 };
 
-const getFormInputStyles = createGetStyles2024(ctx => {
+const getFormInputStyles = createGetStylesTurbo(ctx => {
   return {
     inputContainer: {
       position: 'relative',
@@ -54,7 +54,7 @@ const getFormInputStyles = createGetStyles2024(ctx => {
     },
     fieldName: {
       fontSize: 12,
-      color: ctx.colors2024['neutral-info'],
+      color: ctx.colorsTurbo['neutral-info'],
       fontFamily: 'SF Pro Rounded',
       marginBottom: 8,
       position: 'absolute',
@@ -73,7 +73,7 @@ const getFormInputStyles = createGetStyles2024(ctx => {
       paddingRight: 0,
     },
     errorInputContainer: {
-      borderColor: ctx.colors2024['red-default'],
+      borderColor: ctx.colorsTurbo['red-default'],
     },
     input: {
       flexShrink: 1,
@@ -113,10 +113,10 @@ const getFormInputStyles = createGetStyles2024(ctx => {
       fontWeight: '400',
       fontFamily: 'SF Pro Rounded',
       textAlign: 'left',
-      color: ctx.colors2024['neutral-info'],
+      color: ctx.colorsTurbo['neutral-info'],
     },
     formFieldErrorText: {
-      color: ctx.colors2024['red-default'],
+      color: ctx.colorsTurbo['red-default'],
     },
   };
 });
@@ -185,7 +185,7 @@ const NextInputComponent = ({
   fieldErrorContainerStyle?: StyleProp<ViewStyle>;
   fieldErrorTextStyle?: StyleProp<TextStyle>;
 }) => {
-  const { styles } = useTheme2024({ getStyle: getFormInputStyles });
+  const { styles } = useThemeTurbo({ getStyle: getFormInputStyles });
 
   const JSXComponent = useMemo(() => {
     switch (asProp) {
@@ -399,7 +399,7 @@ const PasswordInput = ({
   initialPasswordVisible?: boolean;
   iconColor?: string;
 }) => {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getPasswordInputStyles,
   });
 
@@ -422,18 +422,18 @@ const PasswordInput = ({
           {passwordVisible ? (
             <RcIconEyeCC
               style={ctx.iconStyle}
-              color={props.iconColor || colors2024['neutral-title-1']}
+              color={props.iconColor || colorsTurbo['neutral-title-1']}
             />
           ) : (
             <RcIconEyeCloseCC
               style={ctx.iconStyle}
-              color={props.iconColor || colors2024['neutral-title-1']}
+              color={props.iconColor || colorsTurbo['neutral-title-1']}
             />
           )}
         </TouchableView>
       ))
     );
-  }, [props.customIcon, props.iconColor, passwordVisible, colors2024]);
+  }, [props.customIcon, props.iconColor, passwordVisible, colorsTurbo]);
 
   // Keep the prop object stable and pin the input traits. The flicker came from
   // the same traits being re-applied on every keystroke (the sheet re-rendered
@@ -446,7 +446,7 @@ const PasswordInput = ({
   const outerInputProps = props.inputProps;
   const mergedInputProps = React.useMemo(
     () => ({
-      placeholderTextColor: colors2024['neutral-info'],
+      placeholderTextColor: colorsTurbo['neutral-info'],
       ...outerInputProps,
       secureTextEntry: !passwordVisible,
       textContentType: passwordVisible
@@ -455,7 +455,7 @@ const PasswordInput = ({
       autoCorrect: false,
       spellCheck: false,
     }),
-    [colors2024, outerInputProps, passwordVisible],
+    [colorsTurbo, outerInputProps, passwordVisible],
   );
 
   return (
@@ -469,13 +469,13 @@ const PasswordInput = ({
   );
 };
 
-const getPasswordInputStyles = createGetStyles2024(ctx => {
+const getPasswordInputStyles = createGetStylesTurbo(ctx => {
   return {
     inputContainer: {
       height: 56,
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     },
   };
 });
@@ -486,7 +486,7 @@ function TextAreaInput({
 }: Omit<React.ComponentProps<typeof NextInputComponent>, 'fieldName'> & {
   ref?: Ref<TextInput>;
 }) {
-  const { styles } = useTheme2024({ getStyle: getTextAreaInputStyles });
+  const { styles } = useThemeTurbo({ getStyle: getTextAreaInputStyles });
 
   const customIconProp = useMemo(() => {
     const prop_customIcon = props.customIcon;
@@ -528,13 +528,13 @@ export const NextInput = Object.assign(NextInputComponent, {
   TextArea: TextAreaInput,
 });
 
-const getTextAreaInputStyles = createGetStyles2024(ctx => {
+const getTextAreaInputStyles = createGetStylesTurbo(ctx => {
   return {
     taContainer: {
       height: 176,
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     },
     overrideCustomIconStyle: {
       width: 'auto',

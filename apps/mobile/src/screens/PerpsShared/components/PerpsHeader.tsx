@@ -2,8 +2,8 @@ import RcHeaderBack from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import type { PerpsViewMode } from '@/core/services/perpsService';
 import { navBack } from '@/hooks/navigation';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 
@@ -49,7 +49,7 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
     showBottomDivider,
     showProNewBadge = false,
   }) => {
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
 
     return (
       <View
@@ -65,7 +65,7 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
             style={styles.backButton}
             testID="perps-header-back">
             <RcHeaderBack
-              color={colors2024['neutral-title-1']}
+              color={colorsTurbo['neutral-title-1']}
               height={24}
               width={24}
               style={styles.backIcon}
@@ -107,10 +107,10 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
 
 PerpsHeader.displayName = 'PerpsHeader';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   header: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     flexDirection: 'row',
     gap: 8,
     height: PERPS_HEADER_HEIGHT,
@@ -122,7 +122,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     backgroundColor: 'transparent',
   },
   bottomDivider: {
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     bottom: 0,
     height: 1,
     left: 0,

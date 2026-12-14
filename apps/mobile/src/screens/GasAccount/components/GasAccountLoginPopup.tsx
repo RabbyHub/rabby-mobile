@@ -1,10 +1,10 @@
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import type { Account } from '@/core/startupServices/preference';
 import { useAccounts } from '@/hooks/account';
 import { useSwitchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -22,7 +22,7 @@ import { Text } from '@/components/Typography';
 const GasAccountLoginContent: React.FC<{
   onLogin?(): void;
 }> = ({ onLogin }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { login } = useGasAccountMethods();
   const { value: gasAccountInfo } = useGasAccountInfo();
@@ -85,7 +85,7 @@ const GasAccountLoginContent: React.FC<{
 
   return (
     <LinearGradient
-      colors={[colors2024['neutral-bg-1'], colors2024['neutral-bg-3']]}
+      colors={[colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-3']]}
       locations={[0.0745, 0.2242]}
       start={{ x: 0, y: 0 }}
       style={styles.loginGradient}
@@ -123,7 +123,7 @@ export const GasAccountLoginPopup: React.FC<{
   onClose?(): void;
   onLogin?(): void;
 }> = ({ visible, onClose, onLogin }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const modalRef = useRef<AppBottomSheetModal>(null);
 
   useEffect(() => {
@@ -143,7 +143,7 @@ export const GasAccountLoginPopup: React.FC<{
       ref={modalRef}
       {...makeBottomSheetProps({
         linearGradientType: 'bg1',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}
       enableDynamicSizing
       maxDynamicContentSize={maxHeight}
@@ -155,7 +155,7 @@ export const GasAccountLoginPopup: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, colors }) => ({
   loginGradient: {
     width: '100%',
     height: '100%',
@@ -200,7 +200,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     marginBottom: 12,
   },
   listLabel: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 17,
     fontWeight: '400',

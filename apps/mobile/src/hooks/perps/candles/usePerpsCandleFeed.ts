@@ -131,7 +131,9 @@ export const usePerpsCandleFeed = ({
 
     if (identity === 'disabled') {
       // Initial preference hydration is not a resume: keep its in-flight preload.
-      if (hasStarted.current) wasInactive.current = true;
+      if (hasStarted.current) {
+        wasInactive.current = true;
+      }
       retryRef.current = () => {};
       return;
     }
@@ -182,7 +184,9 @@ export const usePerpsCandleFeed = ({
     let recoveryAttempt = 0;
     let recoveryTimer: ReturnType<typeof setTimeout> | undefined;
     const clearRecoveryTimer = () => {
-      if (recoveryTimer !== undefined) clearTimeout(recoveryTimer);
+      if (recoveryTimer !== undefined) {
+        clearTimeout(recoveryTimer);
+      }
       recoveryTimer = undefined;
     };
 
@@ -335,7 +339,9 @@ export const usePerpsCandleFeed = ({
     retryRef.current = () => {
       if (isCurrent() && !baselineLoading) {
         recoveryAttempt = 0;
-        if (simplePresentation) pendingNotBefore = Date.now();
+        if (simplePresentation) {
+          pendingNotBefore = Date.now();
+        }
         void loadBaseline();
       }
     };
@@ -445,7 +451,9 @@ export const usePerpsCandleFeed = ({
 
     const handleConnectionLoss = () => {
       clearRecoveryTimer();
-      if (simplePresentation) pendingNotBefore = Date.now();
+      if (simplePresentation) {
+        pendingNotBefore = Date.now();
+      }
       waitingForReconnect = true;
       baselineReady = false;
       baselineRequest += 1;
@@ -471,7 +479,9 @@ export const usePerpsCandleFeed = ({
       waitingForReconnect = false;
       baselineReady = false;
       baselineRequest += 1;
-      if (simplePresentation) baselineLoading = false;
+      if (simplePresentation) {
+        baselineLoading = false;
+      }
       setNonReady(
         'error',
         new Error('Perps candle WebSocket reconnect failed'),

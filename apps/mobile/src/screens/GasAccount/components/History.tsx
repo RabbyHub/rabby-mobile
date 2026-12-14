@@ -18,8 +18,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import { formatUsdValue } from '@/utils/number';
 import { Skeleton } from '@rneui/themed';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import RcIconHistoryLoading from '@/assets/icons/gas-account/IconHistoryLoading.svg';
 import { sinceTime } from '@/utils/time';
 import { useGasAccountHistory } from '../hooks';
@@ -67,7 +67,7 @@ const traceGasAccountHistory = (
 };
 
 const PendingHistorySpinner = React.memo(function PendingHistorySpinner() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const [transAnim] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -125,7 +125,7 @@ const HistoryItem = React.memo(function HistoryItem({
   source,
   onGiftIconPress,
 }: HistoryItemProps) {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   const showGiftIcon = source === 'gas_account_airdrop';
@@ -170,7 +170,7 @@ const HistoryItem = React.memo(function HistoryItem({
 });
 
 const LoadingItem = ({ borderT }: { borderT?: boolean }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <View style={[styles.historyItem, borderT && styles.borderTop]}>
@@ -192,7 +192,7 @@ export const GasAccountHistory = React.memo<GasAccountHistoryProps>(
     const historyState = useGasAccountHistory();
     const { loading, loadingMore, txList, loadMore, noMore, hasHistory } =
       historyState;
-    const { styles, isLight } = useTheme2024({ getStyle: getStyles });
+    const { styles, isLight } = useThemeTurbo({ getStyle: getStyles });
     const [isModalVisible, setIsModalVisible] = useState(false);
     const listHeightRef = useRef(0);
     const contentHeightRef = useRef(0);
@@ -547,7 +547,7 @@ export const GasAccountHistory = React.memo<GasAccountHistoryProps>(
   },
 );
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     borderRadius: 16,
     borderCurve: 'continuous',
@@ -556,10 +556,10 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 16,
   },
   containerLight: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   containerDark: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   historyItem: {
     flexDirection: 'row',
@@ -573,12 +573,12 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   pendingContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: colors2024['orange-light-1'],
+    backgroundColor: colorsTurbo['orange-light-1'],
     borderRadius: 100,
     borderCurve: 'continuous',
     padding: 10,
     borderWidth: 1,
-    borderColor: colors2024['orange-light-2'],
+    borderColor: colorsTurbo['orange-light-2'],
   },
   pendingIcon: {
     width: 16,
@@ -592,7 +592,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     lineHeight: 19.73,
     letterSpacing: 0.447,
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
   },
   externalIcon: {
     width: 12,
@@ -604,7 +604,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontStyle: 'normal',
     fontWeight: '500',
     lineHeight: 18,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   valueText: {
     fontFamily: 'SF Pro Rounded',
@@ -612,13 +612,13 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontStyle: 'normal',
     fontWeight: '700',
     lineHeight: 18,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   giftInfoHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     fontSize: 20,
     fontStyle: 'normal',
@@ -631,7 +631,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontStyle: 'normal',
     fontWeight: '700',
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   skeletonStyle: {
     height: 16,
@@ -659,7 +659,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
 
   emptyText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,

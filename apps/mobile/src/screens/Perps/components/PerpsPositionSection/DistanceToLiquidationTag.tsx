@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { TouchableOpacity, View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import RcIconArrowRightCC from '@/assets2024/icons/perps/IconArrowRightCC.svg';
 import RcIconTipsLightCC from '@/assets2024/icons/perps/IconTipsLightCC.svg';
 import { calculateDistanceToLiquidation } from './utils';
@@ -18,7 +18,7 @@ interface DistanceToLiquidationTagProps {
 export const DistanceToLiquidationTag: React.FC<
   DistanceToLiquidationTagProps
 > = ({ liquidationPrice, markPrice, onPress }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const distanceLiquidation = calculateDistanceToLiquidation(
     liquidationPrice,
@@ -30,7 +30,7 @@ export const DistanceToLiquidationTag: React.FC<
       style={[
         styles.distanceTag,
         {
-          borderColor: colors2024['neutral-line'],
+          borderColor: colorsTurbo['neutral-line'],
         },
       ]}
       onPress={onPress}
@@ -38,22 +38,22 @@ export const DistanceToLiquidationTag: React.FC<
       <RcIconTipsLightCC
         width={16}
         height={16}
-        color={colors2024['neutral-info']}
+        color={colorsTurbo['neutral-info']}
       />
       <Text
-        style={[styles.distanceText, { color: colors2024['neutral-foot'] }]}>
+        style={[styles.distanceText, { color: colorsTurbo['neutral-foot'] }]}>
         {formatPct(distanceLiquidation)}
       </Text>
       <RcIconArrowRightCC
         width={8}
         height={8}
-        color={colors2024['neutral-foot']}
+        color={colorsTurbo['neutral-foot']}
       />
     </TouchableOpacity>
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStylesTurbo(() => ({
   distanceTag: {
     flexDirection: 'row',
     gap: 4,

@@ -5,19 +5,19 @@ import { noop } from 'lodash';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Button } from '@/components2024/Button';
 import AutoLockView from '@/components/AutoLockView';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 import { useMode } from '../hooks/useMode';
 import { PairTable } from '../components/overviews/ManageEmodeOverView';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { CategorySelector } from '../components/EmodeCategory/CategorySelector';
 import WarningFillCC from '@/assets2024/icons/common/WarningFill-cc.svg';
 import { formatPercent } from '@/screens/TokenDetail/util';
@@ -30,12 +30,12 @@ import {
 } from '@/constant/layout';
 
 const DisableEmodeOverviewModal = ({ onClose }: { onClose: () => void }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const { emodeCategoryId, eModes, currentEmode } = useMode();
 
   const handleMaxLTVDescription = () => {
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: '',
       titleStyle: {
@@ -63,7 +63,7 @@ const DisableEmodeOverviewModal = ({ onClose }: { onClose: () => void }) => {
       nextButtonProps: {
         title: t('page.Lending.gotIt'),
         onPress: () => {
-          removeGlobalBottomSheetModal2024(modalId);
+          removeGlobalBottomSheetModalTurbo(modalId);
         },
         containerStyle: {
           position: 'absolute',
@@ -75,7 +75,7 @@ const DisableEmodeOverviewModal = ({ onClose }: { onClose: () => void }) => {
   };
 
   const handlePressManageEMode = useCallback(async () => {
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.MANAGE_EMODE_FULL,
       allowAndroidHarewareBack: true,
       bottomSheetModalProps: {
@@ -84,7 +84,7 @@ const DisableEmodeOverviewModal = ({ onClose }: { onClose: () => void }) => {
         snapPoints: [550],
       },
       onClose: () => {
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
     });
     onClose?.();
@@ -117,7 +117,7 @@ const DisableEmodeOverviewModal = ({ onClose }: { onClose: () => void }) => {
                 <WarningFillCC
                   width={12}
                   height={12}
-                  color={colors2024['neutral-info']}
+                  color={colorsTurbo['neutral-info']}
                 />
               </Pressable>
             </View>
@@ -149,12 +149,12 @@ const DisableEmodeOverviewModal = ({ onClose }: { onClose: () => void }) => {
 
 export default DisableEmodeOverviewModal;
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     paddingBottom: 0,
     height: '100%',
     position: 'relative',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   scrollableBlock: {
     flex: 1,
@@ -169,11 +169,11 @@ const getStyles = createGetStyles2024(ctx => ({
     fontWeight: '800',
     textAlign: 'center',
     lineHeight: 28,
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   title: {
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
@@ -184,7 +184,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 16,
     lineHeight: 24,
     paddingHorizontal: 25,
-    color: ctx.colors2024['neutral-foot'],
+    color: ctx.colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     marginTop: 8,
     textAlign: 'center',
@@ -202,7 +202,7 @@ const getStyles = createGetStyles2024(ctx => ({
     display: 'flex',
     flexDirection: 'column',
     gap: 12,
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   fullWidthButton: {
     flex: 1,
@@ -223,7 +223,7 @@ const getStyles = createGetStyles2024(ctx => ({
     gap: 4,
   },
   ltv: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 16,
     lineHeight: 22,
     fontWeight: '700',
@@ -231,7 +231,7 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   categoryContainer: {
     borderWidth: 1,
-    borderColor: ctx.colors2024['neutral-line'],
+    borderColor: ctx.colorsTurbo['neutral-line'],
     gap: 24,
     borderRadius: 16,
     borderCurve: 'continuous',

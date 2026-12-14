@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 
@@ -10,7 +10,7 @@ export const PERPS_PRO_KLINE_CHART_HEIGHT = 228;
 
 export const PerpsProKlineSkeleton: React.FC<{ overlay?: boolean }> =
   React.memo(({ overlay = false }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
 
     return (
       <View
@@ -25,10 +25,10 @@ export const PerpsProKlineSkeleton: React.FC<{ overlay?: boolean }> =
 
 PerpsProKlineSkeleton.displayName = 'PerpsProKlineSkeleton';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     height: PERPS_PRO_KLINE_CHART_HEIGHT,
     justifyContent: 'center',
     width: '100%',

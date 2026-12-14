@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 
 import * as Yup from 'yup';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld, makeDebugBorder } from '@/utils/styles';
 import { Button } from '@/components';
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
 import { FormInput } from '@/components/Form/Input';
@@ -107,7 +107,9 @@ function useSetupPasswordForm() {
     onSubmit: async (values, helpers) => {
       const errors = formik.validateFormValues();
 
-      if (getFormikErrorsCount(errors)) return;
+      if (getFormikErrorsCount(errors)) {
+        return;
+      }
 
       // Persist the card's value either way: untouched, it writes back the
       // current setting; changed, it is the user's new choice.
@@ -115,7 +117,7 @@ function useSetupPasswordForm() {
 
       const toastHide = toastWithIcon(() => (
         <ActivityIndicator style={{ marginRight: 6 }} />
-      ))(`Setting up password`, {
+      ))('Setting up password', {
         duration: 1e6,
         position: toast.positions.CENTER,
         hideOnPress: false,
@@ -171,7 +173,7 @@ function useSetupPasswordForm() {
 
 const DISABLE_SET_PASSWORD = !APP_FEATURE_SWITCH.customizePassword;
 export default function SetPasswordScreen() {
-  const { styles, colors } = useThemeStyles(getStyles);
+  const { styles, colors } = useThemeStylesOld(getStyles);
   const { t } = useTranslation();
   const { formik, shouldDisabled } = useSetupPasswordForm();
 
@@ -328,7 +330,9 @@ export default function SetPasswordScreen() {
             title={'Next'}
             onPress={async () => {
               const validationResult = formik.validateFormValues();
-              if (getFormikErrorsCount(validationResult)) return;
+              if (getFormikErrorsCount(validationResult)) {
+                return;
+              }
 
               setConfirmModalVisible(true);
             }}
@@ -344,7 +348,7 @@ export default function SetPasswordScreen() {
   );
 }
 
-const getStyles = createGetStyles(colors => {
+const getStyles = createGetStylesOld(colors => {
   return {
     container: {
       flex: 1,

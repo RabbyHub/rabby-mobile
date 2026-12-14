@@ -16,8 +16,8 @@ import type { SharedValue } from 'react-native-reanimated';
 import { Text } from '@/components/Typography';
 import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
 import { IS_ANDROID } from '@/core/native/utils';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { homeDrawerAnimateMutable } from '../../hooks/useHomeDrawerAnimate';
 import {
   DRAWER_CATEGORY_BAR_GAP,
@@ -76,7 +76,7 @@ export function HomeDrawerTabBar({
   categoryIndicatorStyle,
   categoryTabStyle,
 }: HomeDrawerTabBarProps) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   // The category strip is the same pager minus its first page, so its tabs,
   // index and position are all shifted by one.
@@ -258,7 +258,7 @@ export function HomeDrawerTabBar({
 
 const ACTION_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     height:
       DRAWER_TOP_BAR_HEIGHT +
@@ -307,14 +307,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'center',
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '700',
   },
   action: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
@@ -334,7 +334,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: '100%',
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
   // Out of the row's flow: it rests on the first slot and is moved from there.
   indicatorBar: {
@@ -344,7 +344,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: '100%',
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: isLight ? 'rgba(0, 0, 0, 1)' : colors2024['brand-default'],
+    backgroundColor: isLight
+      ? 'rgba(0, 0, 0, 1)'
+      : colorsTurbo['brand-default'],
   },
   categoryBar: {
     marginTop: DRAWER_CATEGORY_BAR_GAP,

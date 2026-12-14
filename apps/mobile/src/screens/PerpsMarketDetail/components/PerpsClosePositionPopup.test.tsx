@@ -17,17 +17,17 @@ import { Button } from '@/components2024/Button';
 import { PerpsClosePositionPopup } from './PerpsClosePositionPopup';
 
 jest.mock('@/hooks/theme', () => {
-  const colors2024 = new Proxy({}, { get: (_, key) => String(key) });
+  const colorsTurbo = new Proxy({}, { get: (_, key) => String(key) });
   return {
-    useTheme2024: ({ getStyle }: any) => ({
-      colors2024,
+    useThemeTurbo: ({ getStyle }: any) => ({
+      colorsTurbo,
       isLight: true,
-      styles: getStyle({ colors2024, safeAreaInsets: { bottom: 0 } }),
+      styles: getStyle({ colorsTurbo, safeAreaInsets: { bottom: 0 } }),
     }),
   };
 });
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -57,18 +57,15 @@ jest.mock('@/components/customized/BottomSheet', () => ({
 }));
 // Keep makeBottomSheetProps real: it creates the background component type.
 jest.mock('react-native-linear-gradient', () => require('react-native').View);
-jest.mock(
-  '@/components2024/GlobalBottomSheetModal/BackgroundComponent',
-  () => ({
-    BackgroundComponent: () => {
-      require('react').useEffect(() => {
-        mockBackgroundMount();
-        return mockBackgroundUnmount;
-      }, []);
-      return null;
-    },
-  }),
-);
+jest.mock('@/components/GlobalBottomSheetModal/BackgroundComponent', () => ({
+  BackgroundComponent: () => {
+    require('react').useEffect(() => {
+      mockBackgroundMount();
+      return mockBackgroundUnmount;
+    }, []);
+    return null;
+  },
+}));
 jest.mock('@gorhom/bottom-sheet', () => ({
   BottomSheetView: require('react-native').View,
   BottomSheetScrollView: require('react-native').ScrollView,
@@ -217,8 +214,9 @@ it('grows cards only for visible content and keeps the sheet, footer and outside
       const warning = ui.getByText(warningKey);
       expect(warning).toHaveStyle({ marginTop: 4 });
       let card = warning.parent!;
-      while (!card.findAllByProps({ testID: 'slider' }).length)
+      while (!card.findAllByProps({ testID: 'slider' }).length) {
         card = card.parent!;
+      }
       const children = card.children;
       const warningIndex = children.findIndex(
         node =>

@@ -3,7 +3,7 @@ import {
   ReactNativeViewAsMap,
   getViewComponentByAs,
 } from '@/hooks/common/useReactNativeViews';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import React, { useMemo } from 'react';
@@ -34,7 +34,7 @@ export default function NormalScreenContainer<
 >) {
   const { safeOffHeader, safeTop } = useSafeSizes();
   const columnInset = useSystemColumnInset();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   const ViewComp = useMemo(() => getViewComponentByAs(as), [as]);
 

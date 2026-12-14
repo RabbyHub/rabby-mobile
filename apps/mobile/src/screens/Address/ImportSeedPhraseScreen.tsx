@@ -1,5 +1,5 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +20,7 @@ import * as import_english from '@scure/bip39/wordlists/english';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
 import * as SecretVault from '@/core/utils/secretVault';
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     itemAddressWrap: {
       flexDirection: 'row',
@@ -36,7 +36,7 @@ const getStyles = (colors: AppColorsVariants) =>
   });
 
 export const ImportSeedPhraseScreen = () => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
   const [mnemonics, setMnemonics] = React.useState<string>('');

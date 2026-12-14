@@ -1,9 +1,9 @@
 import RcIconDisconnect from '@/assets/icons/dapp/icon-disconnect-circle.svg';
 import { TestnetChainLogo } from '@/components/Chain/TestnetChainLogo';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useMemo } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Image, useWindowDimensions, View } from 'react-native';
@@ -20,7 +20,7 @@ export const DappFavoriteItem = ({
   style?: StyleProp<ViewStyle>;
   onPress?: (dapp: DappInfo) => void;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const chain = findChain({ enum: data.chainId });
   const { width } = useWindowDimensions();
@@ -81,7 +81,7 @@ export const DappFavoriteItem = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   dappCard: {},
   container: {
     display: 'flex',
@@ -91,7 +91,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
 
   dappName: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
@@ -118,6 +118,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     right: 0,
     bottom: 0,
     borderWidth: 1.5,
-    borderColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-bg-1'],
   },
 }));

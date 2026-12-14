@@ -2,8 +2,8 @@ import React from 'react';
 import { View } from 'react-native';
 import { useSharedValue } from 'react-native-reanimated';
 import { AssetContainer } from './AssetContainer';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { BottomBtns } from './components/BottomBtns';
 import {
@@ -82,7 +82,7 @@ function SingleAddressHomeContent(): JSX.Element {
     cycleId: activationCycleId,
     reason: 'single_address_home_content_render',
   });
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const backgroundOpacity = useSharedValue(1);
   const { topHeight } = useBgSize();
   const { currentAccount } = useSingleHomeAccount();
@@ -156,10 +156,10 @@ function SingleAddressHome(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, safeAreaInsets }) => ({
   rootScreenContainer: {
     // paddingHorizontal: 16,
-    backgroundColor: colors2024['neutral-bg-gray'],
+    backgroundColor: colorsTurbo['neutral-bg-gray'],
   },
   bottomContainer: {
     width: '100%',
@@ -167,7 +167,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
       BOTTOM_BUTTON_TOP_OFFSET +
       BOTTOM_BUTTON_DOUBLE_HEIGHT +
       getBottomButtonBottomOffset(safeAreaInsets.bottom),
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     position: 'absolute',
     bottom: 0,
     left: 0,

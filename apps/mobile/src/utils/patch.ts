@@ -11,8 +11,9 @@ export function getFormikErrorsCount<
     | ReturnType<typeof useFormik<Values>>
     | ReturnType<typeof useFormik<Values>>['errors'],
 ) {
-  if (typeof errors.errors === 'object')
+  if (typeof errors.errors === 'object') {
     return Object.values(errors.errors).filter(Boolean).length;
+  }
 
   return Object.values(errors).filter(Boolean).length;
 }
@@ -24,8 +25,9 @@ export function getFormikTouchedCount<
     | ReturnType<typeof useFormik<Values>>
     | ReturnType<typeof useFormik<Values>>['touched'],
 ) {
-  if (typeof touched.touched === 'object')
+  if (typeof touched.touched === 'object') {
     return Object.values(touched.touched).filter(Boolean).length;
+  }
 
   return Object.values(touched).filter(Boolean).length;
 }

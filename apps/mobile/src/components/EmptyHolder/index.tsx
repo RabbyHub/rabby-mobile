@@ -1,5 +1,5 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React from 'react';
 import {
   Image,
@@ -45,7 +45,7 @@ export const EmptyHolder: React.FC<Props> = ({
   imgStyle,
 }) => {
   const theme = useColorScheme();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const emptySource = theme === 'light' ? Icon[type].light : Icon[type].dark;
   const styles = React.useMemo(() => getStyle(colors), [colors]);
   return (
@@ -56,7 +56,7 @@ export const EmptyHolder: React.FC<Props> = ({
   );
 };
 
-const getStyle = (colors: AppColorsVariants) =>
+const getStyle = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     container: {
       flex: 1,

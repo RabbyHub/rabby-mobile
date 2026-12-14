@@ -6,13 +6,13 @@ import LedgerSVG from '@/assets/icons/wallet/ledger.svg';
 import OneKeySVG from '@/assets/icons/wallet/onekey.svg';
 import KeystoneSVG from '@/assets/icons/wallet/keystone.svg';
 import { HardwareSVG } from '@/assets/icons/address';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { apiKeystone } from '@/core/apis';
 import { useImportKeystone } from '@/components/ConnectKeystone/useImportKeystone';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 
 const styles = StyleSheet.create({
   walletItem: {
@@ -25,7 +25,7 @@ const styles = StyleSheet.create({
 
 export const HardwareDeviceList = () => {
   const handleLedger = React.useCallback(() => {
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.CONNECT_LEDGER,
       bottomSheetModalProps: {
         enableContentPanningGesture: true,
@@ -33,7 +33,7 @@ export const HardwareDeviceList = () => {
       },
       onDone: () => {
         setTimeout(() => {
-          removeGlobalBottomSheetModal2024(id);
+          removeGlobalBottomSheetModalTurbo(id);
         }, 0);
       },
     });
@@ -48,7 +48,7 @@ export const HardwareDeviceList = () => {
       return;
     }
 
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.CONNECT_KEYSTONE,
       bottomSheetModalProps: {
         enableContentPanningGesture: true,
@@ -56,14 +56,14 @@ export const HardwareDeviceList = () => {
       },
       onDone: () => {
         setTimeout(() => {
-          removeGlobalBottomSheetModal2024(id);
+          removeGlobalBottomSheetModalTurbo(id);
         }, 0);
       },
     });
   }, [goImport]);
 
   const handleOneKey = React.useCallback(() => {
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.CONNECT_ONEKEY,
       bottomSheetModalProps: {
         enableContentPanningGesture: true,
@@ -71,7 +71,7 @@ export const HardwareDeviceList = () => {
       },
       onDone: () => {
         setTimeout(() => {
-          removeGlobalBottomSheetModal2024(id);
+          removeGlobalBottomSheetModalTurbo(id);
         }, 0);
       },
     });

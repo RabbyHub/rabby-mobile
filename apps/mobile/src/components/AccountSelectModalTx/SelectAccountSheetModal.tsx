@@ -4,10 +4,10 @@ import { AccountsPanelInSheetModal } from '@/components/AccountSelectModalTx/Acc
 import AutoLockView from '@/components/AutoLockView';
 import { IS_IOS } from '@/core/native/utils';
 import { FontWeightEnum } from '@/core/utils/fonts';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
 import { useSheetModal } from '@/hooks/useSheetModal';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Keyboard, Pressable, View } from 'react-native';
@@ -71,7 +71,7 @@ export function SheetModalSelectAccountSend({
   onVisibleChange?: (visible: boolean) => void;
   onSelectAccount?: SelectAccountSheetModalValues['cbOnSelectedAccount'];
 }) {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { height: windowHeight } = useWindowDimensions();
   const SNAPSHOTS = useMemo(() => [windowHeight - 120], [windowHeight]);
   const SHOW_IDX = SNAPSHOTS.length === 1 ? true : SNAPSHOTS.length - 1;
@@ -330,43 +330,43 @@ export function SheetModalSelectAccountSend({
     ? {
         container: {
           backgroundColor: isLight
-            ? colors2024['neutral-bg-2']
-            : colors2024['neutral-bg-1'],
+            ? colorsTurbo['neutral-bg-2']
+            : colorsTurbo['neutral-bg-1'],
         },
         handle: {
           backgroundColor: isLight
-            ? colors2024['neutral-bg-2']
-            : colors2024['neutral-bg-1'],
+            ? colorsTurbo['neutral-bg-2']
+            : colorsTurbo['neutral-bg-1'],
         },
         title: undefined,
       }
     : ['scan-qr-code'].includes(screenStates.currentScreen)
     ? {
-        // container: { backgroundColor: colors2024['neutral-bg-0'], },
-        // handle: { backgroundColor: colors2024['neutral-bg-0'], },
-        // title: { color: colors2024['neutral-title-2'] },
+        // container: { backgroundColor: colorsTurbo['neutral-bg-0'], },
+        // handle: { backgroundColor: colorsTurbo['neutral-bg-0'], },
+        // title: { color: colorsTurbo['neutral-title-2'] },
         container: {
           backgroundColor: isLight
-            ? colors2024['neutral-bg-1']
-            : colors2024['neutral-bg-0'],
+            ? colorsTurbo['neutral-bg-1']
+            : colorsTurbo['neutral-bg-0'],
         },
         handle: {
           backgroundColor: isLight
-            ? colors2024['neutral-bg-1']
-            : colors2024['neutral-bg-0'],
+            ? colorsTurbo['neutral-bg-1']
+            : colorsTurbo['neutral-bg-0'],
         },
         title: { color: undefined },
       }
     : {
         container: {
           backgroundColor: isLight
-            ? colors2024['neutral-bg-1']
-            : colors2024['neutral-bg-0'],
+            ? colorsTurbo['neutral-bg-1']
+            : colorsTurbo['neutral-bg-0'],
         },
         handle: {
           backgroundColor: isLight
-            ? colors2024['neutral-bg-1']
-            : colors2024['neutral-bg-0'],
+            ? colorsTurbo['neutral-bg-1']
+            : colorsTurbo['neutral-bg-0'],
         },
       };
 
@@ -484,7 +484,7 @@ const SIZES = {
   containerPb: 0,
   listBottomSpace: 48,
 };
-const getStyle = createGetStyles2024(ctx => {
+const getStyle = createGetStylesTurbo(ctx => {
   return {
     container: {
       flex: 1,
@@ -499,16 +499,16 @@ const getStyle = createGetStyles2024(ctx => {
       // ...makeDebugBorder('blue')
     },
     containerGrayStyle: {
-      backgroundColor: ctx.colors2024['neutral-bg-0'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-0'],
     },
     handleGrayStyle: {
-      backgroundColor: ctx.colors2024['neutral-bg-0'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-0'],
     },
     containerBlackStyle: {
-      backgroundColor: ctx.colors2024['neutral-black'],
+      backgroundColor: ctx.colorsTurbo['neutral-black'],
     },
     handleBlackStyle: {
-      backgroundColor: ctx.colors2024['neutral-black'],
+      backgroundColor: ctx.colorsTurbo['neutral-black'],
     },
     modalHeader: {
       flexDirection: 'row',
@@ -535,7 +535,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontWeight: FontWeightEnum.heavy,
       //lineHeight: 20,
       lineHeight: 24,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       textAlign: 'center',
 
       marginTop: SIZES.titleMt,

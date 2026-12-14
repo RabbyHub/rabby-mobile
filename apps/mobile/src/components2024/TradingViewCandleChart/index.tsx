@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, {
   useCallback,
   useEffect,
@@ -144,7 +144,7 @@ const TradingViewCandleChart = ({
   ref,
 }: ChartProps & { ref?: Ref<TradingViewChartRef> }) => {
   const localWebViewRef = useRef<LocalWebViewType>(null);
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const [webViewError, setWebViewError] = React.useState<string | null>(null);
   const [isChartReady, setIsChartReady] = React.useState(false);
   const explicitSurfaceStyle = useMemo(
@@ -181,54 +181,54 @@ const TradingViewCandleChart = ({
       background:
         backGroundColor ||
         (variant === 'perps-pro'
-          ? colors2024['neutral-bg-1']
+          ? colorsTurbo['neutral-bg-1']
           : isLight
-          ? colors2024['neutral-bg-1']
-          : colors2024['neutral-bg-2']),
-      text: colors2024['neutral-title-1'],
-      border: colors2024['neutral-bg-5'],
-      secondaryText: colors2024['neutral-secondary'],
+          ? colorsTurbo['neutral-bg-1']
+          : colorsTurbo['neutral-bg-2']),
+      text: colorsTurbo['neutral-title-1'],
+      border: colorsTurbo['neutral-bg-5'],
+      secondaryText: colorsTurbo['neutral-secondary'],
       greenLineColor:
         variant === 'perps-pro'
-          ? colors2024['green-default']
+          ? colorsTurbo['green-default']
           : 'rgba(42, 187, 127, 1)',
       redLineColor:
         variant === 'perps-pro'
-          ? colors2024['red-default']
+          ? colorsTurbo['red-default']
           : 'rgba(227, 73, 53, 1)',
-      highPriceLineColor: colors2024['neutral-body'],
-      lowPriceLineColor: colors2024['neutral-body'],
-      emptyPrimary: colors2024['brand-light-1'],
-      emptySecondary: colors2024['brand-light-2'],
-      emptyStroke: colors2024['brand-disable'],
+      highPriceLineColor: colorsTurbo['neutral-body'],
+      lowPriceLineColor: colorsTurbo['neutral-body'],
+      emptyPrimary: colorsTurbo['brand-light-1'],
+      emptySecondary: colorsTurbo['brand-light-2'],
+      emptyStroke: colorsTurbo['brand-disable'],
       ma: {
-        7: colors2024['orange-default'],
-        25: colors2024['red-default'],
-        99: colors2024['brand-default'],
+        7: colorsTurbo['orange-default'],
+        25: colorsTurbo['red-default'],
+        99: colorsTurbo['brand-default'],
       },
       tooltip: {
         bg:
           variant === 'perps-pro'
-            ? colors2024['neutral-bg-1']
+            ? colorsTurbo['neutral-bg-1']
             : isLight
-            ? colors2024['neutral-bg-1']
-            : colors2024['neutral-bg-2'],
-        border: colors2024['neutral-line'],
-        title: colors2024['neutral-body'],
-        value: colors2024['neutral-title-1'],
+            ? colorsTurbo['neutral-bg-1']
+            : colorsTurbo['neutral-bg-2'],
+        border: colorsTurbo['neutral-line'],
+        title: colorsTurbo['neutral-body'],
+        value: colorsTurbo['neutral-title-1'],
       },
       crosshairLabel: {
         background:
           variant === 'perps-pro' && !isLight
-            ? colors2024['neutral-body']
-            : colors2024['neutral-black'],
+            ? colorsTurbo['neutral-body']
+            : colorsTurbo['neutral-black'],
         text:
           variant === 'perps-pro'
-            ? colors2024['neutral-contrast']
-            : colors2024['neutral-InvertHighlight'],
+            ? colorsTurbo['neutral-contrast']
+            : colorsTurbo['neutral-InvertHighlight'],
       },
     }),
-    [backGroundColor, colors2024, isLight, variant],
+    [backGroundColor, colorsTurbo, isLight, variant],
   );
 
   // Chart description labels
@@ -343,7 +343,9 @@ const TradingViewCandleChart = ({
             break;
           }
           case 'PERPS_SIMPLE_EVENT':
-            if (variant === 'perps-simple') onSimpleEvent?.(message);
+            if (variant === 'perps-simple') {
+              onSimpleEvent?.(message);
+            }
             break;
           case 'ATTR_LOGO_CLICK':
             openExternalUrl('https://www.tradingview.com');
@@ -564,7 +566,9 @@ const TradingViewCandleChart = ({
 
   const sendSimpleMessage = useCallback(
     (message: SimpleChartMessage) => {
-      if (variant !== 'perps-simple' || !isChartReady) return;
+      if (variant !== 'perps-simple' || !isChartReady) {
+        return;
+      }
       localWebViewRef.current?.sendMessage?.({
         type: 'TRADINGVIEW_MESSAGE',
         data: message,
@@ -575,7 +579,9 @@ const TradingViewCandleChart = ({
 
   useImperativeHandle(ref, () => ({
     reloadSimple: () => {
-      if (variant !== 'perps-simple') return;
+      if (variant !== 'perps-simple') {
+        return;
+      }
       setWebViewError(null);
       setIsChartReady(false);
       protocolReloadAttemptedRef.current = false;
@@ -674,8 +680,9 @@ const TradingViewCandleChart = ({
           if (
             variant !== 'perps-simple' ||
             activeWebViewKey.current === webViewKey
-          )
+          ) {
             handleWebViewMessage(event);
+          }
         }}
         onError={handleWebViewError}
         backGroundColor={backGroundColor}
@@ -703,7 +710,7 @@ const TradingViewCandleChart = ({
   );
 };
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   container: {
     flex: 1,
   },

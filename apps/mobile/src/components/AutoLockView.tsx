@@ -18,7 +18,9 @@ import { perfEvents } from '@/core/utils/perf';
 const implUiRefreshTimeout = throttle(
   () => {
     const routeName = getLatestNavigationName();
-    if (routeName === RootNames.Unlock) return;
+    if (routeName === RootNames.Unlock) {
+      return;
+    }
 
     // if (__DEV__) console.debug('uiRefreshTimeout');
 

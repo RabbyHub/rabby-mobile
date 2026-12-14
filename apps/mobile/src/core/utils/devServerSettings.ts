@@ -72,7 +72,9 @@ function setDevServerStore(
       strict: true,
     });
 
-    if (!changed) return prev;
+    if (!changed) {
+      return prev;
+    }
 
     return { ...prev, ...newVal };
   });
@@ -190,7 +192,9 @@ export function useDevServerHostAvailableForLocalWebView({
   }, [scene, devUri]);
 
   useEffect(() => {
-    if (!autoDetectHost) return;
+    if (!autoDetectHost) {
+      return;
+    }
 
     detect();
   }, [autoDetectHost, detect]);

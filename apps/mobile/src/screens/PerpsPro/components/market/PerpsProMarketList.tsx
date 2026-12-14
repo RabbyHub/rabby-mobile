@@ -1,8 +1,8 @@
 import { PerpsProEmptyIllustration } from '../common/PerpsProEmptyIllustration';
 import { Text } from '@/components/Typography';
 import type { MarketDataStatus } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   BottomSheetFlatList,
   type BottomSheetFlatListMethods,
@@ -93,7 +93,7 @@ const PerpsProMarketListComponent = forwardRef<
     },
     ref,
   ) => {
-    const { isLight, styles } = useTheme2024({ getStyle });
+    const { isLight, styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const listRef = useRef<BottomSheetFlatListMethods>(null);
     const isAtTopRef = useRef(true);
@@ -227,7 +227,7 @@ PerpsProMarketListComponent.displayName = 'PerpsProMarketList';
 
 export const PerpsProMarketList = React.memo(PerpsProMarketListComponent);
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   list: {
     flex: 1,
   },
@@ -239,7 +239,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
   },
   emptyText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 20,
@@ -254,7 +254,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingTop: 128,
   },
   searchEmptyText: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '400',

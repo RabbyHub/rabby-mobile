@@ -1,5 +1,5 @@
 import { AppSwitch2024 } from '@/components/customized/Switch2024';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { DisplayPoolReserveInfo } from '../type';
 import { Tip } from '@/components';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +17,7 @@ export const CollateralSwitch: React.FC<IProps> = ({
   canBeEnabledAsCollateral,
   onValueChange,
 }) => {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   const { t } = useTranslation();
   const isEnabled = reserve.usageAsCollateralEnabledOnUser;
   const canToggle = isEnabled || canBeEnabledAsCollateral;
@@ -32,8 +32,8 @@ export const CollateralSwitch: React.FC<IProps> = ({
           disabled={true}
           barHeight={18}
           circleSize={18}
-          backgroundActive={colors2024['green-default']}
-          circleBorderActiveColor={colors2024['green-default']}
+          backgroundActive={colorsTurbo['green-default']}
+          circleBorderActiveColor={colorsTurbo['green-default']}
           onValueChange={onValueChange}
           hitSlop={HIT_SLOP}
         />
@@ -46,8 +46,8 @@ export const CollateralSwitch: React.FC<IProps> = ({
       barHeight={18}
       circleSize={18}
       disabled={!canToggle}
-      backgroundActive={colors2024['green-default']}
-      circleBorderActiveColor={colors2024['green-default']}
+      backgroundActive={colorsTurbo['green-default']}
+      circleBorderActiveColor={colorsTurbo['green-default']}
       onValueChange={onValueChange}
       hitSlop={HIT_SLOP}
     />

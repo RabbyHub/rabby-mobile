@@ -1,7 +1,7 @@
 import IconEdit from '@/assets/icons/approval/editpen.svg';
 import { Tip } from '@/components/Tip';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Result } from '@rabby-wallet/rabby-security-engine';
 import { Level } from '@rabby-wallet/rabby-security-engine/dist/rules';
 import React, { useMemo } from 'react';
@@ -11,7 +11,7 @@ import useCommonStyle from '../../hooks/useCommonStyle';
 import SecurityLevelTag from '../SecurityEngine/SecurityLevelTagNoText';
 import { Text } from '@/components/Typography';
 
-const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo }) => ({
   ruleResultWrapper: {
     display: 'flex',
     alignItems: 'center',
@@ -28,7 +28,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     width: '49%',
     alignContent: 'center',
   },
@@ -41,7 +41,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   collectList: {
     display: 'flex',
@@ -89,12 +89,14 @@ const RuleResult = ({
   onEditUserList(): void;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
   const commonStyle = useCommonStyle();
   const handleClick = () => {
-    if (!rule.result) return;
+    if (!rule.result) {
+      return;
+    }
     onSelect({
       ...rule,
       id: rule.result.id,
@@ -102,7 +104,9 @@ const RuleResult = ({
   };
 
   const translucent = useMemo(() => {
-    if (!rule.result) return false;
+    if (!rule.result) {
+      return false;
+    }
     if (rule.result.level === Level.FORBIDDEN) {
       return false;
     } else if (rule.result.level === Level.SAFE) {

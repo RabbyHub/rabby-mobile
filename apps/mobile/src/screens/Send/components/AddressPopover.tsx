@@ -2,8 +2,8 @@ import React, { useMemo } from 'react';
 import { StyleProp, View, ViewStyle } from 'react-native';
 
 import { Text } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 interface IProps {
   address: string;
@@ -11,7 +11,7 @@ interface IProps {
   loading?: boolean;
 }
 const AddressPopover = ({ address, style, loading }: IProps) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const addressSplit = useMemo(() => {
     if (!address) {
       return [];
@@ -47,7 +47,7 @@ const AddressPopover = ({ address, style, loading }: IProps) => {
 
 export default AddressPopover;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     position: 'relative',
     alignSelf: 'flex-start',
@@ -57,7 +57,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   bubble: {
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-4'],
+    backgroundColor: colorsTurbo['neutral-bg-4'],
     paddingHorizontal: 15.5,
     paddingVertical: 15,
     elevation: 5,
@@ -68,11 +68,11 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 20,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
   },
   highlightAddrPart: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 20,
@@ -86,17 +86,17 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     width: 12,
     height: 12,
     borderWidth: 1,
-    borderColor: colors2024['neutral-bg-4'],
+    borderColor: colorsTurbo['neutral-bg-4'],
     transform: [{ rotate: '45deg' }],
     borderBottomWidth: 0,
     borderRightWidth: 0,
-    backgroundColor: colors2024['neutral-bg-4'],
+    backgroundColor: colorsTurbo['neutral-bg-4'],
     borderRadius: 0,
   },
   loadingBubble: {
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-4'],
+    backgroundColor: colorsTurbo['neutral-bg-4'],
     paddingHorizontal: 15.5,
     paddingVertical: 15,
     elevation: 5,

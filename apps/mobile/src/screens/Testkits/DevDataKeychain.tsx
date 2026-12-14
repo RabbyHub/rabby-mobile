@@ -55,10 +55,10 @@ import {
   type BiometricsSystemAuthDebugMode,
 } from '@/hooks/biometrics';
 import { useAppSecurityChain } from '@/hooks/global';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { shareLocalFile } from '@/utils/shareLocalFile';
 import { logger } from '@/utils/logger';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 const TAB_OPTIONS = [
   { key: 'current', label: 'Current' },
@@ -597,7 +597,7 @@ function getReadableErrorMessage(error: unknown) {
 }
 
 function EmptyState({ title, desc }: { title: string; desc: string }) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -617,7 +617,7 @@ function EyeToggleButton({
   visible: boolean;
   onPress: () => void;
 }) {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -630,13 +630,13 @@ function EyeToggleButton({
       onPress={onPress}>
       {visible ? (
         <RcIconEyeCC
-          color={colors2024['neutral-title-1']}
+          color={colorsTurbo['neutral-title-1']}
           width={20}
           height={20}
         />
       ) : (
         <RcIconEyeCloseCC
-          color={colors2024['neutral-title-1']}
+          color={colorsTurbo['neutral-title-1']}
           width={20}
           height={20}
         />
@@ -651,7 +651,7 @@ function ScrollableStatusCard({
 }: React.PropsWithChildren<{
   maxHeight?: number;
 }>) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -699,7 +699,7 @@ function CompactStatusGrid({
   items: StatusGridItem[];
   maxColumns?: number;
 }) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -741,7 +741,7 @@ function KeychainReadResultCard({
   onTogglePasswordVisibility: () => void;
   maxHeight?: number;
 }) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -829,7 +829,7 @@ function StatusRow({
   allowHorizontalOverflow?: boolean;
   compact?: boolean;
 }) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -868,7 +868,7 @@ function ActionSheetSection({
   title: string;
   desc?: string;
 }>) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -883,7 +883,7 @@ function ActionSheetSection({
 }
 
 function SectionHelpButton({ onPress }: { onPress: () => void }) {
-  const { colors2024, styles } = useTheme2024({
+  const { colorsTurbo, styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -895,7 +895,7 @@ function SectionHelpButton({ onPress }: { onPress: () => void }) {
       activeOpacity={0.8}
       onPress={onPress}>
       <RcIconQuestionCC
-        color={colors2024['neutral-foot']}
+        color={colorsTurbo['neutral-foot']}
         width={18}
         height={18}
       />
@@ -910,7 +910,7 @@ function KeychainSummaryCard({
   title: string;
   state: DebugStateLike | null;
 }) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -983,7 +983,7 @@ function AndroidKeychainStatusCard({
   state: AndroidDebugStateLike | null;
   maxHeight?: number;
 }) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -1177,7 +1177,7 @@ function IOSKeychainStatusCard({
   state: IOSDebugStateLike | null;
   maxHeight?: number;
 }) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -1374,7 +1374,7 @@ function makeSafeKeychainDebugLogState(
 }
 
 export default function DevDataKeychain(): JSX.Element {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -2862,7 +2862,7 @@ export default function DevDataKeychain(): JSX.Element {
               onPress={() => {
                 void handleChangeVersionStorage(version, storage);
               }}
-              checkedColor={colors2024['brand-default']}
+              checkedColor={colorsTurbo['brand-default']}
               containerStyle={styles.versionRadio}
               textStyle={styles.versionRadioLabel}
             />
@@ -3565,7 +3565,7 @@ export default function DevDataKeychain(): JSX.Element {
                 onPress={() => {
                   handleChangeCurrentVersion(option.key);
                 }}
-                checkedColor={colors2024['brand-default']}
+                checkedColor={colorsTurbo['brand-default']}
                 containerStyle={styles.versionRadio}
                 textStyle={styles.versionRadioLabel}
               />
@@ -3604,7 +3604,7 @@ export default function DevDataKeychain(): JSX.Element {
                 onPress={() => {
                   void handleChangeSystemAuthDebugMock(option.key);
                 }}
-                checkedColor={colors2024['brand-default']}
+                checkedColor={colorsTurbo['brand-default']}
                 containerStyle={styles.versionRadio}
                 textStyle={styles.versionRadioLabel}
               />
@@ -4147,21 +4147,21 @@ export default function DevDataKeychain(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   footerContainer: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors2024['neutral-line'],
+    borderTopColor: colorsTurbo['neutral-line'],
   },
   tabsContainer: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   tabsHeaderContainer: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   scrollView: {
     paddingHorizontal: 20,
@@ -4172,7 +4172,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     width: '100%',
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   tabSwitchItem: {
     flex: 1,
@@ -4191,8 +4191,8 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 14,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-bg-2'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   versionSelectorOptionDisabled: {
     opacity: 0.45,
@@ -4201,14 +4201,14 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 0,
   },
   versionRadioLabel: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 15,
     fontWeight: '500',
     lineHeight: 20,
   },
   versionRadioMeta: {
     marginTop: 4,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
@@ -4223,11 +4223,11 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-card-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
   },
   sectionTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 18,
     fontWeight: '700',
     lineHeight: 22,
@@ -4259,13 +4259,13 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     gap: 4,
   },
   policyProbeTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 18,
   },
   policyProbeDesc: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
@@ -4275,10 +4275,10 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 7,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   summaryBadgeText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 18,
@@ -4310,14 +4310,14 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     marginTop: 8,
   },
   sheetSectionTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
   },
   sheetSectionDesc: {
     marginTop: 6,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
@@ -4330,14 +4330,14 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   sheetListLabel: {
     marginTop: 4,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontWeight: '700',
     lineHeight: 16,
   },
   sheetListLine: {
     marginTop: 6,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 18,
@@ -4348,8 +4348,8 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-card-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
     gap: 10,
   },
   cardHorizontalScrollContent: {
@@ -4379,11 +4379,11 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 8,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     gap: 2,
   },
   statusLabel: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
@@ -4393,7 +4393,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 14,
   },
   statusValue: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 20,
@@ -4408,7 +4408,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   plainPasswordValue: {
     marginTop: 10,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 20,
@@ -4421,14 +4421,14 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   resultText: {
     marginTop: 10,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 18,
   },
   errorText: {
     marginTop: 10,
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 18,
@@ -4439,18 +4439,18 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-card-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
     gap: 6,
   },
   emptyTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
   },
   emptyDesc: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 13,
     fontWeight: '500',
     lineHeight: 18,

@@ -3,8 +3,8 @@ import { AppSwitch, AssetAvatar } from '@/components';
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useTipsPopup } from '@/hooks/useTipsPopup';
 import { formatPercent } from '@/screens/Home/utils/price';
 import {
@@ -14,7 +14,7 @@ import {
 } from '@/utils/number';
 import { PerpsOpenOrderType } from '@/constant/perps';
 import { formatPerpsCoin } from '@/utils/perps';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   BottomSheetScrollView,
   BottomSheetTextInput,
@@ -74,7 +74,7 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
 }) => {
   const modalRef = useRef<AppBottomSheetModal>(null);
   const [loading, setLoading] = React.useState<boolean>(false);
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle: getStyle,
   });
 
@@ -121,7 +121,7 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
       ref={modalRef}
       // snapPoints={snapPoints}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}
       onDismiss={onClose}
@@ -215,7 +215,7 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
                   <RcIconInfoCC
                     width={18}
                     height={18}
-                    color={colors2024['neutral-info']}
+                    color={colorsTurbo['neutral-info']}
                   />
                 </View>
               </TouchableOpacity>
@@ -307,7 +307,7 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
                   <RcIconInfoCC
                     width={18}
                     height={18}
-                    color={colors2024['neutral-info']}
+                    color={colorsTurbo['neutral-info']}
                   />
                 </View>
               </TouchableOpacity>
@@ -370,8 +370,8 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(ctx => {
-  const { colors2024, isLight, safeAreaInsets } = ctx;
+const getStyle = createGetStylesTurbo(ctx => {
+  const { colorsTurbo, isLight, safeAreaInsets } = ctx;
   return {
     feeContainer: {
       flexDirection: 'row',
@@ -385,7 +385,7 @@ const getStyle = createGetStyles2024(ctx => {
       lineHeight: 18,
       fontWeight: '400',
       fontFamily: 'SF Pro Rounded',
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
     container: {
       height: '100%',
@@ -397,7 +397,7 @@ const getStyle = createGetStyles2024(ctx => {
       paddingHorizontal: 20,
     },
     footer: {
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
       paddingHorizontal: 16,
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
@@ -407,7 +407,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
-      color: colors2024['orange-default'],
+      color: colorsTurbo['orange-default'],
       textAlign: 'center',
       marginBottom: 12,
       paddingHorizontal: 20,
@@ -417,7 +417,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 20,
       lineHeight: 24,
       fontWeight: '800',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       marginBottom: 16,
       textAlign: 'center',
     },
@@ -425,8 +425,8 @@ const getStyle = createGetStyles2024(ctx => {
       borderRadius: 16,
       borderCurve: 'continuous',
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       marginBottom: 12,
     },
     listItemContainer: {
@@ -447,7 +447,7 @@ const getStyle = createGetStyles2024(ctx => {
     },
     listSub: {
       padding: 12,
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
       borderRadius: 6,
       borderCurve: 'continuous',
       marginTop: 12,
@@ -464,7 +464,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
     listItemMain: {
       flex: 1,
@@ -479,10 +479,10 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
     labelInfo: {
-      color: colors2024['neutral-info'],
+      color: colorsTurbo['neutral-info'],
     },
     value: {
       marginLeft: 6,
@@ -490,14 +490,14 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '700',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     quote: {
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '700',
-      color: colors2024['neutral-info'],
+      color: colorsTurbo['neutral-info'],
     },
     coinContainer: {
       display: 'flex',
@@ -511,7 +511,7 @@ const getStyle = createGetStyles2024(ctx => {
     tagContainer: {
       paddingVertical: 2,
       paddingHorizontal: 6,
-      backgroundColor: colors2024['brand-light-1'],
+      backgroundColor: colorsTurbo['brand-light-1'],
       borderRadius: 4,
       borderCurve: 'continuous',
     },
@@ -526,7 +526,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 12,
       lineHeight: 16,
       fontWeight: '500',
-      color: colors2024['brand-default'],
+      color: colorsTurbo['brand-default'],
     },
   };
 });

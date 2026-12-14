@@ -30,7 +30,9 @@ export function sortMigrationByUTC0DateVer(a: string, b: string) {
 }
 
 export function isUsedDateVer(dateVer: string, curDateVer: string) {
-  if (!curDateVer) return false;
+  if (!curDateVer) {
+    return false;
+  }
 
   try {
     const curDateResult = enforceDate(curDateVer);
@@ -45,7 +47,9 @@ export function isUsedDateVer(dateVer: string, curDateVer: string) {
 
     // TODO: robust change
     const verDateResult = enforceDate(dateVer);
-    if (verDateResult.error) return true;
+    if (verDateResult.error) {
+      return true;
+    }
 
     return (
       verDateResult.dateValue.getTime() <= curDateResult.dateValue.getTime()

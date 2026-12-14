@@ -34,13 +34,13 @@ import RcUserAvatarLight from '@/assets/icons/feedback/user-avatar.svg';
 import RcUserAvatarDark from '@/assets/icons/feedback/user-avatar-dark.svg';
 import { Text, TextInput } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { toast } from '@/components2024/Toast';
 import { makeDeviceUUID } from '@/core/apis/device';
 import { openapi } from '@/core/request';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSheetModal } from '@/hooks/useSheetModal';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type { ClientFeedbackMessage } from '@rabby-wallet/rabby-api/dist/types';
 import { useCreation, useInfiniteScroll, useRequest } from 'ahooks';
 import { sortBy, uniqBy } from 'lodash';
@@ -61,7 +61,7 @@ import AutoLockView from '../../AutoLockView';
 import { ShareAddressCheckbox } from '../SubmitFeedback/ShareAddressCheckbox';
 import { AppBottomSheetModal } from '../../customized/BottomSheet';
 import { BottomSheetHandlableView } from '../../customized/BottomSheetHandle';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 
 const SHEET_HEIGHT = 652;
 const ONE_MB = 1024 * 1024;
@@ -297,7 +297,7 @@ function hasUploadedFeedbackMediaUrls(urls?: UploadedFeedbackMediaUrls | null) {
 
 export const FeedbackHistoryBottomSheet: React.FC = () => {
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
 
   const { sheetModalRef, toggleShowSheetModal } = useSheetModal();
   const {
@@ -698,7 +698,7 @@ export const FeedbackHistoryBottomSheet: React.FC = () => {
     <>
       <AppBottomSheetModal
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: isLight ? 'bg1' : 'bg1',
         })}
         ref={sheetModalRef}
@@ -736,7 +736,7 @@ export const FeedbackHistoryBottomSheet: React.FC = () => {
                 {loadingMore ? (
                   <ActivityIndicator
                     style={styles.historyLoadingIndicator}
-                    color={colors2024['brand-default']}
+                    color={colorsTurbo['brand-default']}
                   />
                 ) : null}
 
@@ -793,7 +793,7 @@ export const FeedbackHistoryBottomSheet: React.FC = () => {
 const Avatar: React.FC<{
   isUser?: boolean;
 }> = ({ isUser }) => {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
   if (isUser) {
     return isLight ? (
       <RcUserAvatarLight style={styles.avatar} />
@@ -815,7 +815,7 @@ function FeedbackMessageItem({
   message: ClientFeedbackMessage;
   onPreviewMedia: (media: FeedbackPreviewMedia) => void;
 }) {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
   const isSupport = message.sender === 'ops';
 
   return (
@@ -918,7 +918,7 @@ function ReplyComposer({
   includeAddress: boolean;
   onIncludeAddressChange: (includeAddress: boolean) => void;
 }) {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const selectedMediaUri = selectedMedia?.uri;
   const isSelectedVideo = isVideoMedia(selectedMedia);
@@ -1052,8 +1052,8 @@ function ReplyComposer({
   );
 }
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, safeAreaInsets, isLight }) => ({
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, safeAreaInsets, isLight }) => ({
     mainContainer: {
       height: '100%',
       maxHeight: SHEET_HEIGHT,
@@ -1072,7 +1072,7 @@ const getStyle = createGetStyles2024(
       fontStyle: 'normal',
       fontWeight: '800',
       lineHeight: 24,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     messageList: {
       flex: 1,
@@ -1106,7 +1106,7 @@ const getStyle = createGetStyles2024(
       flexShrink: 0,
     },
     userAvatar: {
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
     },
     messageBubble: {
       borderRadius: 12,
@@ -1116,19 +1116,19 @@ const getStyle = createGetStyles2024(
       flex: 1,
     },
     userBubble: {
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
     },
     supportBubble: {
       backgroundColor: isLight
-        ? colors2024['brand-light-1']
-        : colors2024['brand-light-2'],
+        ? colorsTurbo['brand-light-1']
+        : colorsTurbo['brand-light-2'],
     },
     messageText: {
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     userMessageText: {
       // fontWeight: FontWeightEnum.bold,
@@ -1148,9 +1148,9 @@ const getStyle = createGetStyles2024(
       height: 80,
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
       borderWidth: 1,
-      borderColor: colors2024['neutral-line'],
+      borderColor: colorsTurbo['neutral-line'],
     },
     videoPlayBadge: {
       position: 'absolute',
@@ -1164,7 +1164,7 @@ const getStyle = createGetStyles2024(
       justifyContent: 'center',
       backgroundColor: 'rgba(0, 0, 0, 0.40)',
       borderWidth: 1,
-      borderColor: ThemeColors2024.light['neutral-bg-1'],
+      borderColor: ThemeColorsTurbo.light['neutral-bg-1'],
     },
     videoPlayTriangle: {
       width: 0,
@@ -1175,7 +1175,7 @@ const getStyle = createGetStyles2024(
       borderLeftWidth: 7,
       borderTopColor: 'transparent',
       borderBottomColor: 'transparent',
-      borderLeftColor: ThemeColors2024.light['neutral-bg-1'],
+      borderLeftColor: ThemeColorsTurbo.light['neutral-bg-1'],
     },
     imageWithText: {
       marginTop: 7,
@@ -1191,7 +1191,7 @@ const getStyle = createGetStyles2024(
     replyDivider: {
       height: 1,
       marginTop: 12,
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
       opacity: 0.5,
     },
     replyIncludeAddress: {
@@ -1199,7 +1199,7 @@ const getStyle = createGetStyles2024(
       paddingBottom: 12,
     },
     replyIncludeAddressText: {
-      color: colors2024['neutral-info'],
+      color: colorsTurbo['neutral-info'],
     },
     replyInput: {
       // height: 42,
@@ -1209,11 +1209,11 @@ const getStyle = createGetStyles2024(
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '400',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       marginBottom: 12,
     },
     replyInputPlaceholder: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     mediaPlaceholderContainer: {
       display: 'flex',
@@ -1229,7 +1229,7 @@ const getStyle = createGetStyles2024(
       alignSelf: 'flex-start',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
     },
     mediaPreviewContainer: {
       position: 'relative',
@@ -1239,11 +1239,11 @@ const getStyle = createGetStyles2024(
       width: 80,
       height: 80,
       borderWidth: 1,
-      borderColor: colors2024['neutral-line'],
+      borderColor: colorsTurbo['neutral-line'],
       borderRadius: 12,
       borderCurve: 'continuous',
       overflow: 'hidden',
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
     },
     removeMediaButton: {
       position: 'absolute',
@@ -1274,7 +1274,7 @@ const getStyle = createGetStyles2024(
       lineHeight: 16,
       fontWeight: '500',
       textAlign: 'center',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     replySubmitButtonContainer: {
       width: 80,
@@ -1303,7 +1303,7 @@ const getStyle = createGetStyles2024(
       fontSize: 14,
       lineHeight: 16,
       fontWeight: '500',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
   }),
 );

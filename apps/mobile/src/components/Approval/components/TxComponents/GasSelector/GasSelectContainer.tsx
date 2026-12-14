@@ -11,11 +11,11 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { Skeleton } from '@rneui/themed';
 import { calcGasEstimated } from '@/utils/time';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text, RNGHTextInput as TextInput } from '@/components/Typography';
 import { IS_ANDROID } from '@/core/native/utils';
 
@@ -25,7 +25,7 @@ export interface GasSelectorResponse extends GasLevel {
   maxPriorityFee: number;
 }
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   cardBody: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -33,7 +33,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   card: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 8,
     borderCurve: 'continuous',
     borderColor: 'transparent',
@@ -42,13 +42,13 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingBottom: 12,
   },
   cardActive: {
-    backgroundColor: colors2024['brand-light-1'],
-    borderColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-light-1'],
+    borderColor: colorsTurbo['brand-default'],
     shadowColor: 'transparent',
   },
   cardItem: {},
   cardItemTitle: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontSize: 12,
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
@@ -57,7 +57,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   cardItemText: {
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     fontSize: 12,
     fontWeight: '700',
@@ -84,7 +84,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
     marginTop: 0,
   },
@@ -126,13 +126,15 @@ export const GasSelectContainer = ({
   isLoadingGas?: boolean;
   customGasEstimated?: number;
 }) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyles,
   });
   const { t } = useTranslation();
   const customerInputRef = useRef<TextInput>(null);
   const handlePanelSelection = (e, item) => {
-    if (disabled) return;
+    if (disabled) {
+      return;
+    }
     return panelSelection(e, item);
   };
 

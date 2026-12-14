@@ -17,17 +17,17 @@ const DIRS = {
 export class AppScreenshotFS {
   #initializationPromise?: Promise<void>;
   static getScreenshotDir() {
-    return DIRS['SCREEN_SHOT_TMP'];
+    return DIRS.SCREEN_SHOT_TMP;
   }
 
   static async ensureScreenshotDir() {
-    await RNFS.mkdir(DIRS['SCREEN_SHOT_TMP'], {
+    await RNFS.mkdir(DIRS.SCREEN_SHOT_TMP, {
       NSURLIsExcludedFromBackupKey: false,
     });
   }
 
   static makeScreenshotFilePath(imageType = 'jpeg') {
-    return `${DIRS['SCREEN_SHOT_TMP']}/screenshot-${
+    return `${DIRS.SCREEN_SHOT_TMP}/screenshot-${
       APP_IDS.forScreenshot
     }-${Date.now()}.${AppScreenshotFS.normalizeContentType(imageType).ext}`;
   }
@@ -218,7 +218,9 @@ export class AppScreenshotFS {
 
   static async uriToBase64(input: string) {
     const pathInfo = await AppScreenshotFS.uriToPath(input);
-    if (!pathInfo) return null;
+    if (!pathInfo) {
+      return null;
+    }
 
     switch (pathInfo.type) {
       case 'fs':
@@ -237,7 +239,9 @@ export class AppScreenshotFS {
     const pathInfo = await AppScreenshotFS.uriToPath(input, {
       fallbackAsBase64: true,
     });
-    if (!pathInfo) return null;
+    if (!pathInfo) {
+      return null;
+    }
 
     const fileType = AppScreenshotFS.resolveImageContentType(input);
     let cleanupPath = '';
@@ -290,7 +294,9 @@ export class AppScreenshotFS {
     const pathInfo = await AppScreenshotFS.uriToPath(input, {
       fallbackAsBase64: options?.fallbackAsBase64,
     });
-    if (!pathInfo) return null;
+    if (!pathInfo) {
+      return null;
+    }
 
     const targetPath = AppScreenshotFS.makeScreenshotFilePath(
       options?.imageType || 'jpeg',

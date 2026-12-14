@@ -1,8 +1,8 @@
 import React, { useEffect, useMemo } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { createGetStyles2024, makeTriangleStyle } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo, makeTriangleStyle } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   useFocusedApprovalOnApprovals,
   type ContractApprovalItem,
@@ -27,7 +27,7 @@ function RightTouchableView({
   children,
   ...props
 }: React.ComponentProps<typeof TouchableOpacity>) {
-  const { styles } = useTheme2024({ getStyle: getCardStyles });
+  const { styles } = useThemeTurbo({ getStyle: getCardStyles });
 
   return (
     <TouchableOpacity
@@ -44,7 +44,7 @@ function CardProto({
 }: {
   contract: ContractApprovalItem;
 } & RNViewProps) {
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getCardStyles,
   });
   const { t } = useTranslation();
@@ -107,7 +107,7 @@ function CardProto({
             logo={contract.logo_url}
             chain={contract.chain}
             chainIconPosition="br"
-            logoStyle={{ backgroundColor: colors2024['neutral-foot'] }}
+            logoStyle={{ backgroundColor: colorsTurbo['neutral-foot'] }}
           />
 
           <View style={styles.addrContractWrapper}>
@@ -134,7 +134,7 @@ function CardProto({
           <RcIconRightEntryMiniCC
             width={14}
             height={14}
-            color={colors2024['neutral-foot']}
+            color={colorsTurbo['neutral-foot']}
           />
         </RightTouchableView>
       </View>
@@ -145,7 +145,7 @@ function CardProto({
             <RcIconWarning
               width={11}
               height={11}
-              color={colors2024['red-default']}
+              color={colorsTurbo['red-default']}
               style={{ marginRight: 3 }}
             />
             <Text style={styles.riskyTipText}>{contract.risk_alert}</Text>
@@ -158,8 +158,8 @@ function CardProto({
   );
 }
 
-export const getCardStyles = createGetStyles2024(ctx => {
-  const { colors2024, isLight } = ctx;
+export const getCardStyles = createGetStylesTurbo(ctx => {
+  const { colorsTurbo, isLight } = ctx;
   const selectableStyles = getSelectableContainerStyle.getStyles(ctx);
 
   return {
@@ -167,8 +167,8 @@ export const getCardStyles = createGetStyles2024(ctx => {
       borderRadius: 16,
       borderCurve: 'continuous',
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       flexDirection: 'column',
       justifyContent: 'center',
       paddingVertical: 14,
@@ -179,9 +179,9 @@ export const getCardStyles = createGetStyles2024(ctx => {
       borderColor: 'transparent',
     },
     riskContainer: {
-      backgroundColor: colors2024['red-light-1'],
-      borderColor: colors2024['red-light-2'],
-      shadowColor: colors2024['red-default'],
+      backgroundColor: colorsTurbo['red-light-1'],
+      borderColor: colorsTurbo['red-light-2'],
+      shadowColor: colorsTurbo['red-default'],
       shadowOffset: {
         width: 0,
         height: 4,
@@ -228,7 +228,7 @@ export const getCardStyles = createGetStyles2024(ctx => {
       paddingVertical: 7,
       paddingHorizontal: 12,
       textAlign: 'center',
-      backgroundColor: colors2024['red-light-2'],
+      backgroundColor: colorsTurbo['red-light-2'],
       position: 'relative',
       flex: 1,
       marginTop: 6,
@@ -240,14 +240,14 @@ export const getCardStyles = createGetStyles2024(ctx => {
       ...makeTriangleStyle({
         dir: 'up',
         size: 6,
-        color: colors2024['red-light-2'],
+        color: colorsTurbo['red-light-2'],
       }),
       borderTopWidth: 0,
       borderLeftWidth: 6,
       borderRightWidth: 6,
     },
     riskyTipText: {
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
       fontSize: 12,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
@@ -259,10 +259,10 @@ export const getCardStyles = createGetStyles2024(ctx => {
       justifyContent: 'flex-start',
     },
     highlightText: {
-      color: colors2024['brand-default'],
+      color: colorsTurbo['brand-default'],
     },
     contractName: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
@@ -276,7 +276,7 @@ export const getCardStyles = createGetStyles2024(ctx => {
     },
     entryText: {
       marginRight: 2,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '700',

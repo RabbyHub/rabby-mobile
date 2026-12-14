@@ -23,8 +23,8 @@ import Animated, {
   AnimatedStyle,
   Extrapolation,
 } from 'react-native-reanimated';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useMeasureLayoutForHomeGuidanceMultipleTabs } from '@/components2024/Animations/HomeGuidanceMultipleTabs';
 import {
   CHAIN_SELECTOR_SLOT_WIDTH,
@@ -45,10 +45,10 @@ import {
   useTop3Chains,
 } from '../useChainInfo';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { ChainListItem } from '@/components2024/SelectChainWithDistribute';
 import { useTranslation } from 'react-i18next';
 import {
@@ -96,7 +96,7 @@ const Indicator = ({
   onRightPress,
   handleMeasureSecondaryIndicator,
 }: IndicatorProps) => {
-  const { styles, reanimatedStyles } = useTheme2024({
+  const { styles, reanimatedStyles } = useThemeTurbo({
     getStyle: indicatorStyles,
   });
   const rStyles = {
@@ -215,10 +215,10 @@ const leftHitSlopBottom = 0;
 const rightHitSlopTop = 0;
 const rightHitSlopBottom = 0;
 
-const indicatorStyles = createGetStyles2024(
+const indicatorStyles = createGetStylesTurbo(
   {
     reanimatedStyles: {
-      leftBackground: ({ colors2024, winLayout }) => {
+      leftBackground: ({ colorsTurbo, winLayout }) => {
         'worklet';
         const winWidth = Math.floor(winLayout.value.width);
         const indicatorWidth = getHomeTabIndicatorWidth(winWidth);
@@ -230,11 +230,11 @@ const indicatorStyles = createGetStyles2024(
           width: indicatorWidth,
           height: indicatorHeight,
           borderRadius: 12,
-          backgroundColor: colors2024['neutral-line'],
+          backgroundColor: colorsTurbo['neutral-line'],
           zIndex: 98,
         };
       },
-      rightBackground: ({ colors2024, winLayout }) => {
+      rightBackground: ({ colorsTurbo, winLayout }) => {
         'worklet';
         const winWidth = Math.floor(winLayout.value.width);
         const indicatorWidth = getHomeTabIndicatorWidth(winWidth);
@@ -246,13 +246,13 @@ const indicatorStyles = createGetStyles2024(
           width: indicatorWidth,
           height: indicatorHeight,
           borderRadius: 12,
-          backgroundColor: colors2024['neutral-line'],
+          backgroundColor: colorsTurbo['neutral-line'],
           zIndex: 98,
         };
       },
     },
   },
-  ({ isLight, colors2024, windowWidth }) => {
+  ({ isLight, colorsTurbo, windowWidth }) => {
     // Prefer the reactive width only when it is strictly narrower than the
     // native window: that is the Duo outer screen (382pt content column inside
     // a 466pt window). Every other platform keeps the window width.
@@ -273,7 +273,7 @@ const indicatorStyles = createGetStyles2024(
         height: indicatorHeight,
         backgroundColor: isLight
           ? 'rgba(0, 0, 0, 1)'
-          : colors2024['brand-default'],
+          : colorsTurbo['brand-default'],
         position: 'absolute',
         borderRadius: 12,
         top: indicatorMarginTop + indicatorHitPaddingY,
@@ -287,7 +287,7 @@ const indicatorStyles = createGetStyles2024(
         marginBottom: -indicatorHitPaddingY,
       },
       indicatorBgBox: {
-        backgroundColor: colors2024['neutral-bg-1'],
+        backgroundColor: colorsTurbo['neutral-bg-1'],
       },
       // Same box as the drawn bar: the container insets it 20pt from the right
       // edge, and the bar itself is not offset by the pressable's hit padding.
@@ -318,7 +318,9 @@ const indicatorStyles = createGetStyles2024(
   },
 );
 function SideChainSelector() {
-  const { styles, isLight, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, isLight, colorsTurbo } = useThemeTurbo({
+    getStyle: getStyles,
+  });
   // Cold start: show the selector's loading state until the aggregate balance
   // load settles, instead of an empty pill that only fills in seconds later
   // (QA 1157).
@@ -327,7 +329,7 @@ function SideChainSelector() {
   const chainStatsLoading = useChainStatsLoading();
 
   const chainSelectModalRef = useRef<
-    ReturnType<typeof createGlobalBottomSheetModal2024> | undefined
+    ReturnType<typeof createGlobalBottomSheetModalTurbo> | undefined
   >(undefined);
   const { t } = useTranslation();
   const selectedChainItem = useSelectedChainItem();
@@ -339,10 +341,10 @@ function SideChainSelector() {
       }
 
       if (chainSelectModalRef.current) {
-        removeGlobalBottomSheetModal2024(chainSelectModalRef.current);
+        removeGlobalBottomSheetModalTurbo(chainSelectModalRef.current);
         chainSelectModalRef.current = undefined;
       }
-      chainSelectModalRef.current = createGlobalBottomSheetModal2024({
+      chainSelectModalRef.current = createGlobalBottomSheetModalTurbo({
         name: MODAL_NAMES.SELECT_CHAIN_WITH_DISTRIBUTE,
         value: getSelectChainItem(),
         bottomSheetModalProps: {
@@ -351,8 +353,8 @@ function SideChainSelector() {
           rootViewType: 'View',
           handleStyle: {
             backgroundColor: isLight
-              ? colors2024['neutral-bg-0']
-              : colors2024['neutral-bg-1'],
+              ? colorsTurbo['neutral-bg-0']
+              : colorsTurbo['neutral-bg-1'],
           },
         },
         chainList: getComputedChainInfo().chainAssets,
@@ -360,19 +362,19 @@ function SideChainSelector() {
         onChange: (v: ChainListItem) => {
           setSelectChainItem(v);
           if (chainSelectModalRef.current) {
-            removeGlobalBottomSheetModal2024(chainSelectModalRef.current);
+            removeGlobalBottomSheetModalTurbo(chainSelectModalRef.current);
             chainSelectModalRef.current = undefined;
           }
         },
         onClose: () => {
           if (chainSelectModalRef.current) {
-            removeGlobalBottomSheetModal2024(chainSelectModalRef.current);
+            removeGlobalBottomSheetModalTurbo(chainSelectModalRef.current);
             chainSelectModalRef.current = undefined;
           }
         },
       });
     },
-    [colors2024, isLight, t],
+    [colorsTurbo, isLight, t],
   );
 
   const top3Chains = useTop3Chains();
@@ -506,7 +508,7 @@ function AssetsTabBar({
 }: {
   indexDecimal: Animated.SharedValue<number>;
 }) {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { width: winWidth } = useWindowDimensions();
 
   // The strip belongs to the assets pages: it rides in from the right at the
@@ -569,7 +571,7 @@ function AssetsTabBar({
 export const HomeCustomMaterialTabBar = ({}: Partial<
   Pick<MaterialTabBarProps, 'indexDecimal'>
 >) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const rawIndexDecimal = apisHomeTabIndex.svTabIndexDecimal;
   const { tabsOpacity } = useHomeDrawerOpacityStyle();
 
@@ -813,7 +815,7 @@ export const HomeCustomMaterialTabBar = ({}: Partial<
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStylesTurbo(() => ({
   container: {
     position: 'absolute',
     top: HOME_TOP_HEADER_SIZES.headerHeight,
@@ -823,7 +825,7 @@ const getStyles = createGetStyles2024(() => ({
     maxHeight: HOME_TOP_HEADER_SIZES.tabItemLineHeight,
     zIndex: 10,
     // ...makeDevOnlyStyle({
-    //   backgroundColor: colors2024['neutral-foot'],
+    //   backgroundColor: colorsTurbo['neutral-foot'],
     // }),
     // ...makeDebugBorder('green'),
   },
@@ -855,7 +857,7 @@ const getStyles = createGetStyles2024(() => ({
     justifyContent: 'space-between',
     alignItems: 'center',
     // ...makeDevOnlyStyle({
-    //   backgroundColor: colors2024['red-light-1'],
+    //   backgroundColor: colorsTurbo['red-light-1'],
     // }),
     // height: HOME_TOP_HEADER_SIZES.tabItemLineHeight,
   },

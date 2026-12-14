@@ -107,7 +107,9 @@ function sortTokenOrNFTApprovalsSpenderList(
   approval.list = approval.list.sort((a: Tmp, b: Tmp) => {
     const risk_comparison =
       SAFE_LEVEL_MAP[b.risk_level] - SAFE_LEVEL_MAP[a.risk_level];
-    if (risk_comparison !== 0) return risk_comparison;
+    if (risk_comparison !== 0) {
+      return risk_comparison;
+    }
 
     return (
       b.value - a.value ||
@@ -221,7 +223,7 @@ export function useApprovalsPageOnTop(options: {
       setSearchKw('');
       setSearching(false);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+
     [],
   );
 
@@ -618,17 +620,24 @@ export function useApprovalsPageOnTop(options: {
     isLoading,
     loadApprovals,
     contractEmptyStatus: useMemo(() => {
-      if (!sortedContractList.length) return 'none' as const;
+      if (!sortedContractList.length) {
+        return 'none' as const;
+      }
 
-      if (!displaySortedContractList.length) return 'no-matched' as const;
+      if (!displaySortedContractList.length) {
+        return 'no-matched' as const;
+      }
 
       return false;
     }, [sortedContractList, displaySortedContractList]),
     assetEmptyStatus: useMemo(() => {
-      if (!sortedTokenApprovals.length && !sortedNftApprovals.length)
+      if (!sortedTokenApprovals.length && !sortedNftApprovals.length) {
         return 'none' as const;
+      }
 
-      if (!displaySortedAssetApprovalList.length) return 'no-matched' as const;
+      if (!displaySortedAssetApprovalList.length) {
+        return 'no-matched' as const;
+      }
 
       return false;
     }, [
@@ -728,8 +737,9 @@ export function useFocusedApprovalOnApprovals() {
         }));
         startFocusApprovalRevokes('contract', options.contractItem);
       } else if (options.contractItemToBlur) {
-        if (options.isConfirmSelected)
+        if (options.isConfirmSelected) {
           confirmSelectedRevoke('contract', options.contractItemToBlur);
+        }
         setFocusedApproval(prev => ({ ...prev, contract: null }));
         // `onDismiss` fires after the modal unmounted: never dismiss again here.
       }
@@ -756,8 +766,9 @@ export function useFocusedApprovalOnApprovals() {
         setFocusedApproval(prev => ({ ...prev, asset: options.assetItem }));
         startFocusApprovalRevokes('assets', options.assetItem);
       } else if (options.assetItemToBlur) {
-        if (options.isConfirmSelected)
+        if (options.isConfirmSelected) {
           confirmSelectedRevoke('assets', options.assetItemToBlur);
+        }
         setFocusedApproval(prev => ({ ...prev, asset: null }));
         // Same as `toggleFocusedContractItem`: no second dismiss.
       }
@@ -995,7 +1006,9 @@ export function useRevokeContractSpenders() {
       nextSelectAll: boolean,
       pickTarget: RevokePickTarget,
     ) => {
-      if (!targetApproval) return;
+      if (!targetApproval) {
+        return;
+      }
 
       toggleSelectContractSpender(
         {
@@ -1051,7 +1064,9 @@ export function useRevokeAssetSpenders() {
             spender,
           );
 
-          if (isToggledSingle) nextSelect = !assetRevokeMap[revokeSpenderKey];
+          if (isToggledSingle) {
+            nextSelect = !assetRevokeMap[revokeSpenderKey];
+          }
 
           if (!nextSelect) {
             delete assetRevokeMap[revokeSpenderKey];
@@ -1084,7 +1099,9 @@ export function useRevokeAssetSpenders() {
       nextSelectAll: boolean,
       pickTarget: RevokePickTarget,
     ) => {
-      if (!targetApproval) return;
+      if (!targetApproval) {
+        return;
+      }
 
       toggleSelectAssetSpender(
         {

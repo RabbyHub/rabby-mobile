@@ -1,8 +1,8 @@
 import React from 'react';
 import { bizNumberUtils } from '@rabby-wallet/biz-utils';
 
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import { useThemeColorsOld, useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld, makeDebugBorder } from '@/utils/styles';
 import { View } from 'react-native';
 
 import RcPlusCC from '../icons/plus-cc.svg';
@@ -26,7 +26,7 @@ function CalcButton({
 } & Omit<React.ComponentProps<typeof TouchableView>, 'ref'>) {
   const IconCom = isMinus ? RcMinusCC : RcPlusCC;
 
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   return (
     <TouchableView {...props} disabled={disabled}>
@@ -48,7 +48,7 @@ export function NFTAmountInput({
   value?: number | string;
   onChange?: (value: number) => void;
 }) {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
   const { t } = useTranslation();
   const valueNum = bizNumberUtils.coerceInteger(value);
   const handleInc = React.useCallback(() => {
@@ -114,7 +114,7 @@ export function NFTAmountInput({
   );
 }
 
-const getStyles = createGetStyles(colors => {
+const getStyles = createGetStylesOld(colors => {
   return {
     inputAmountWrapper: {
       flexDirection: 'row',

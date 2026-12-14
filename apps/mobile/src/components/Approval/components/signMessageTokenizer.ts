@@ -88,7 +88,9 @@ const appendTextToken = (
   tokens: SignMessageHighlightToken[],
   value: string,
 ) => {
-  if (!value) return;
+  if (!value) {
+    return;
+  }
   const previous = tokens[tokens.length - 1];
   if (previous?.type === 'text') {
     previous.value += value;

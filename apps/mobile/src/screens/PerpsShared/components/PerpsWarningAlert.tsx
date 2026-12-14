@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View, type LayoutChangeEvent } from 'react-native';
 
@@ -31,7 +31,7 @@ export const PerpsWarningAlert: React.FC<{
   onLayout,
   topSpacing = 0,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const testID =
     warning === 'region' ? 'perps-region-alert' : 'perps-low-volume-alert';
@@ -54,14 +54,14 @@ export const PerpsWarningAlert: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 2,
     padding: 12,
-    backgroundColor: colors2024['orange-light-1'],
+    backgroundColor: colorsTurbo['orange-light-1'],
     borderRadius: 6,
     borderCurve: 'continuous',
     marginHorizontal: PERPS_WARNING_ALERT_HORIZONTAL_MARGIN,
@@ -80,6 +80,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
     fontWeight: '400',
     minWidth: 0,
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
   },
 }));

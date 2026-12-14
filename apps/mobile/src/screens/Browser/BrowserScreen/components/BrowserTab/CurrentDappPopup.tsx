@@ -6,11 +6,11 @@ import { AppBottomSheetModal } from '@/components';
 import AutoLockView from '@/components/AutoLockView';
 import { AccountSelector } from '@/components2024/AccountSelector';
 import { ChainSelector } from '@/components2024/ChainSelector';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { CHAINS_ENUM } from '@/types/chain';
 import { useTranslation } from 'react-i18next';
 import { apisDapp } from '@/core/apis';
@@ -32,7 +32,7 @@ export function CurrentDappPopup({
   account,
   origin,
 }: Props) {
-  const { colors2024, styles, isLight } = useTheme2024({
+  const { colorsTurbo, styles, isLight } = useThemeTurbo({
     getStyle,
   });
 
@@ -56,7 +56,7 @@ export function CurrentDappPopup({
         onClose?.();
       }}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}>
       <AutoLockView style={styles.container}>
@@ -124,7 +124,7 @@ export function CurrentDappPopup({
                 .catch(console.error);
               onClose?.();
             }}>
-            <RcIconDisconnectCC color={colors2024['red-default']} />
+            <RcIconDisconnectCC color={colorsTurbo['red-default']} />
             <Text style={styles.buttonText}>
               {t('page.browser.CurrentPopup.disconnect')}
             </Text>
@@ -134,14 +134,14 @@ export function CurrentDappPopup({
     </AppBottomSheetModal>
   );
 }
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   handleStyle: {
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
   },
   container: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-1'],
     height: '100%',
     display: 'flex',
     flexDirection: 'column',
@@ -154,7 +154,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 20,
     fontWeight: '800',
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
   },
   dappIcon: {
@@ -170,8 +170,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     marginHorizontal: 16,
   },
   connectCard: {
@@ -179,7 +179,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     position: 'relative',
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderStyle: 'solid',
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'center',
@@ -191,7 +191,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 18,
     lineHeight: 22,
     textAlign: 'center',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   row: {
@@ -208,7 +208,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   rowValue: {
     flexShrink: 1,
@@ -217,12 +217,12 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingHorizontal: 20,
     paddingTop: 20,
     paddingBottom: 48,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   button: {
     borderRadius: 16,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['red-light-1'],
+    backgroundColor: colorsTurbo['red-light-1'],
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'center',
@@ -235,6 +235,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '700',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
 }));

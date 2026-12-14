@@ -24,7 +24,9 @@ export class SQLiteRenameTablesAddress1737013742818
     Promise.all(
       dbTables.map(async tableName => {
         const tableExists = await checkIfTableExists(queryRunner, tableName);
-        if (!tableExists) return;
+        if (!tableExists) {
+          return;
+        }
 
         await queryRunner.query(`
         ALTER TABLE '${APP_DB_PREFIX}${tableName}' RENAME COLUMN 'address' TO 'owner_addr';
@@ -37,7 +39,9 @@ export class SQLiteRenameTablesAddress1737013742818
     Promise.all(
       dbTables.map(async tableName => {
         const tableExists = await checkIfTableExists(queryRunner, tableName);
-        if (!tableExists) return;
+        if (!tableExists) {
+          return;
+        }
 
         await queryRunner.query(`
         ALTER TABLE '${APP_DB_PREFIX}${tableName}' RENAME COLUMN 'owner_addr' TO 'address';

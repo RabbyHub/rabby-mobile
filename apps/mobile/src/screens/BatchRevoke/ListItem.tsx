@@ -1,8 +1,8 @@
 import { View } from 'react-native';
 import { AssetApprovalSpenderWithStatus } from './useBatchRevokeTask';
 import { ListItemAsset } from './ListItemAsset';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { ListItemSpender } from './ListItemSpender';
 import { ListItemStatus } from './ListItemStatus';
 import React from 'react';
@@ -13,7 +13,7 @@ export const ListItem: React.FC<{
   isPaused: boolean;
   onStillRevoke: (record: AssetApprovalSpenderWithStatus) => void;
 }> = ({ item, isPaused, onStillRevoke }) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -36,7 +36,7 @@ export const ListItem: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   const CELL_WIDTH = getCellWidths();
 
   return {
@@ -61,7 +61,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontSize: 14,
       fontWeight: '400',
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
   };
 });

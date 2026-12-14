@@ -11,7 +11,7 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { runOnJS } from 'react-native-reanimated';
 import { getTimeZone } from 'react-native-localize';
 import { useTranslation } from 'react-i18next';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import NoticeIcon from '@/assets2024/icons/stocks/notice-calendar.svg';
 import {
   buildLocalWeek,
@@ -59,7 +59,7 @@ export function MarketSessionsSheet({
   useEffect(() => {
     wasObserved.current = !!observation;
   }, [observation]);
-  if (observation)
+  if (observation) {
     return (
       <MarketHoursContent
         active={props.active}
@@ -71,6 +71,7 @@ export function MarketSessionsSheet({
         offsetMinutesAt={observation.offsetMinutesAt}
       />
     );
+  }
   return <LiveMarketHours {...props} revalidate={wasObserved.current} />;
 }
 
@@ -82,7 +83,9 @@ function LiveMarketHours({
   const resource = useStockSessionsResource(active, market?.session_start_at);
   const { retry } = resource;
   useEffect(() => {
-    if (revalidate) retry();
+    if (revalidate) {
+      retry();
+    }
   }, [revalidate, retry]);
   const [, tick] = useState(0);
   useEffect(() => {
@@ -121,7 +124,7 @@ function MarketHoursContent({
   midnights?: readonly number[];
   offsetMinutesAt?: (seconds: number) => number;
 }) {
-  const { colors2024: c, isLight } = useTheme2024(),
+  const { colorsTurbo: c, isLight } = useThemeTurbo(),
     { t, i18n } = useTranslation();
   const { enabled, setInspecting } = useContext(StockChartInteractionContext);
   const data = resource.data;
@@ -141,8 +144,9 @@ function MarketHoursContent({
     for (const candidate of days) {
       const sessions = new Set<Session>();
       for (const { session } of candidate.segments) {
-        if (session !== 'closed' && session !== 'unknown')
+        if (session !== 'closed' && session !== 'unknown') {
           sessions.add(session);
+        }
       }
       if (sessions.size > sessionCount) {
         referenceDay = candidate;
@@ -220,7 +224,9 @@ function MarketHoursContent({
         .shouldCancelWhenOutside(false)
         .onTouchesDown((event, manager) => {
           const touch = event.changedTouches[0];
-          if (!touch) return;
+          if (!touch) {
+            return;
+          }
           // Claim this region on the UI thread before the sheet can pan.
           // Ownership lasts until release, even when the finger leaves it.
           manager.activate();
@@ -230,7 +236,7 @@ function MarketHoursContent({
         .onFinalize(() => runOnJS(endInspection)()),
     [active, enabled, complete, beginInspection, inspect, endInspection],
   );
-  if (!data)
+  if (!data) {
     return (
       <View
         style={{
@@ -247,6 +253,7 @@ function MarketHoursContent({
         )}
       </View>
     );
+  }
   const marketIsNewer = market && market.server_time > data.server_time;
   const current = marketIsNewer ? market : data.current;
   const notices = marketIsNewer ? market.notices : data.notices;
@@ -299,18 +306,24 @@ function MarketHoursContent({
       label = date.format(event * 1000);
     }
     let text = n.name ?? t('page.stocks.' + n.type);
-    if (n.type === 'circuit_breaker') text = t('page.stocks.circuit_breaker');
-    if (n.type === 'early_close')
+    if (n.type === 'circuit_breaker') {
+      text = t('page.stocks.circuit_breaker');
+    }
+    if (n.type === 'early_close') {
       text =
         t('page.stocks.early_close') +
         (event != null ? ' ' + time.format(event * 1000) : '');
-    if (n.type === 'dst' && n.dst_shift)
+    }
+    if (n.type === 'dst' && n.dst_shift) {
       text = t(
         'page.stocks.' +
           (n.dst_shift === 'earlier' ? 'dstEarlier' : 'dstLater'),
       );
+    }
     const message = label + ' · ' + text;
-    if (n.type === 'dst' || n.reopen_at == null) return message;
+    if (n.type === 'dst' || n.reopen_at == null) {
+      return message;
+    }
     const reopenZone = offset(n.reopen_at);
     const reopenTime =
       when(n.reopen_at) + (reopenZone === offset(now) ? '' : ' ' + reopenZone);

@@ -10,7 +10,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { Animated, Pressable, StyleSheet } from 'react-native';
 
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 
 jest.mock('@/components/Typography', () => ({
@@ -32,14 +32,14 @@ jest.mock('@/assets2024/icons/bridge/IconFailedCC.svg', () => {
 });
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const colors2024 = new Proxy({}, { get: (_target, key) => String(key) });
-    return { colors2024, styles: getStyle({ colors2024 }) };
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const colorsTurbo = new Proxy({}, { get: (_target, key) => String(key) });
+    return { colorsTurbo, styles: getStyle({ colorsTurbo }) };
   },
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('react-i18next', () => ({
@@ -132,11 +132,11 @@ describe('PerpsProHistoryRowView Trade, Transaction and Funding', () => {
   );
 
   it('keeps history cards distinct from the page surface in both themes', () => {
-    expect(ThemeColors2024.light['neutral-card-1']).not.toBe(
-      ThemeColors2024.light['neutral-bg-0'],
+    expect(ThemeColorsTurbo.light['neutral-card-1']).not.toBe(
+      ThemeColorsTurbo.light['neutral-bg-0'],
     );
-    expect(ThemeColors2024.dark['neutral-card-1']).not.toBe(
-      ThemeColors2024.dark['neutral-bg-0'],
+    expect(ThemeColorsTurbo.dark['neutral-card-1']).not.toBe(
+      ThemeColorsTurbo.dark['neutral-bg-0'],
     );
   });
 

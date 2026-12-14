@@ -3,9 +3,9 @@ import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 
 import { Button } from '@/components';
 import { TrackedModal } from '@/components/Modal/TrackedModal';
-import { useThemeStyles } from '@/hooks/theme';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 const LAYOUTS = {
@@ -15,7 +15,7 @@ const LAYOUTS = {
   buttonHeight: 48,
 };
 
-const getConfirmSetPasswordModalStyles = createGetStyles(colors => {
+const getConfirmSetPasswordModalStyles = createGetStylesOld(colors => {
   return {
     modal: {
       // box-shadow: 0px 10px 20px 0px rgba(0, 0, 0, 0.10);
@@ -122,7 +122,7 @@ export function ConfirmSetPasswordModal({
   modalStyle?: StyleProp<ViewStyle>;
   overlayStyle?: StyleProp<ViewStyle>;
 }>) {
-  const { styles } = useThemeStyles(getConfirmSetPasswordModalStyles);
+  const { styles } = useThemeStylesOld(getConfirmSetPasswordModalStyles);
   const { t } = useTranslation();
 
   return (

@@ -1,6 +1,6 @@
 import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
 import {
   ActivityIndicator,
   ScrollView,
@@ -378,7 +378,7 @@ export function RefreshPlaceholderIOS({
   animatedIndicatorStyle?: StyleProp<AnimatedStyle<StyleProp<ViewStyle>>>;
   __PICK_MANUAL__?: boolean;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   if (IS_ANDROID) {
     return null;
@@ -404,7 +404,7 @@ export function RefreshPlaceholderIOS({
   );
 }
 
-const getStyle = createGetStyles2024(ctx => {
+const getStyle = createGetStylesTurbo(ctx => {
   return {
     scrollTopPlaceholder: {
       width: '100%',

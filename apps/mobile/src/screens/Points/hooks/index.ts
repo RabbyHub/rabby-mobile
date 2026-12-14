@@ -117,7 +117,9 @@ function schedulePointsFetch() {
 }
 
 function requestPointsFetch(key: string) {
-  if (!key) return;
+  if (!key) {
+    return;
+  }
   if (pointsFetchState.activeKey === key) {
     return pointsFetchState.inFlightPromise;
   }

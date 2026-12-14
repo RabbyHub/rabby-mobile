@@ -1,5 +1,5 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React from 'react';
 import {
   KeyboardAvoidingView,
@@ -16,7 +16,7 @@ import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { FooterButtonGroup } from '../FooterButton/FooterButtonGroup';
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     root: {
       height: '100%',
@@ -92,7 +92,7 @@ export const FooterButtonScreenContainer: React.FC<Props> = ({
 }) => {
   const { safeOffHeader } = useSafeSizes();
   const columnInset = useSystemColumnInset();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   return (

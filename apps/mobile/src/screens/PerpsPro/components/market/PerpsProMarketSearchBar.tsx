@@ -3,8 +3,8 @@ import RcNextCloseCircleDark from '@/assets/icons/common/next-close-circle-dark.
 import RcNextCloseCircle from '@/assets/icons/common/next-close-circle.svg';
 import RcNextSearchCC from '@/assets/icons/common/next-search-cc.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { PerpsProBottomSheetTextInput } from '../common/PerpsProBottomSheetTextInput';
 import React, {
   forwardRef,
@@ -48,7 +48,7 @@ const PerpsProMarketSearchBarComponent = forwardRef<
   PerpsProMarketSearchBarHandle,
   PerpsProMarketSearchBarProps
 >(({ onChangeText, onFocusChange, placeholder, style, value }, ref) => {
-  const { colors2024, isLight, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, isLight, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const nativeInputRef =
     useRef<React.ElementRef<typeof PerpsProNativeSearchInput>>(null);
@@ -144,7 +144,7 @@ const PerpsProMarketSearchBarComponent = forwardRef<
         ]}
         testID="perps-pro-market-search-input-container">
         <RcNextSearchCC
-          color={colors2024['neutral-secondary']}
+          color={colorsTurbo['neutral-secondary']}
           height={20}
           style={isResting ? styles.hiddenInputContent : undefined}
           width={20}
@@ -212,7 +212,7 @@ const PerpsProMarketSearchBarComponent = forwardRef<
             testID="perps-pro-market-search-focus-mask">
             <View pointerEvents="none" style={styles.restingContent}>
               <RcNextSearchCC
-                color={colors2024['neutral-secondary']}
+                color={colorsTurbo['neutral-secondary']}
                 height={20}
                 width={20}
               />
@@ -244,7 +244,7 @@ export const PerpsProMarketSearchBar = React.memo(
   PerpsProMarketSearchBarComponent,
 );
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -254,8 +254,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   inputContainer: {
     alignItems: 'center',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-5']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-5']
+      : colorsTurbo['neutral-bg-2'],
     borderRadius: 12,
     borderCurve: 'continuous',
     flex: 1,
@@ -279,7 +279,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   input: {
     bottom: 0,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
@@ -295,7 +295,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     top: 0,
   },
   activePlaceholder: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '500',
@@ -312,7 +312,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'center',
   },
   placeholder: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '500',
@@ -327,7 +327,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     minWidth: 49,
   },
   cancelText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '500',

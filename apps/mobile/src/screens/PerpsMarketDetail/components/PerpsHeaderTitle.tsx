@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useImperativeHandle, useMemo, useState } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 
@@ -55,7 +55,7 @@ export const PerpsHeaderTitle = React.memo(
     },
     ref,
   ) {
-    const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+    const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
 
     const { t } = useTranslation();
     const accountLabel = useMemo(
@@ -99,7 +99,7 @@ export const PerpsHeaderTitle = React.memo(
         ]}>
         <View style={styles.headerInner}>
           <View style={styles.headerLeft}>
-            <HeaderBackPressable tintColor={colors2024['neutral-title-1']} />
+            <HeaderBackPressable tintColor={colorsTurbo['neutral-title-1']} />
             <AssetAvatar logo={logoUrl} logoStyle={styles.icon} size={26} />
             <TouchableOpacity onPress={onSelectCoin} style={styles.touchable}>
               <Text style={styles.text} numberOfLines={1}>
@@ -112,7 +112,7 @@ export const PerpsHeaderTitle = React.memo(
                   styles.addressCaretIcon,
                   popupIsOpen && styles.reverseCaret,
                 ]}
-                color={colors2024['neutral-bg-4']}
+                color={colorsTurbo['neutral-bg-4']}
               />
             </TouchableOpacity>
             {!compact && (
@@ -147,14 +147,14 @@ export const PerpsHeaderTitle = React.memo(
 
 const HEADER_HEIGHT = 56;
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   headerOuter: {
     height: HEADER_HEIGHT,
     paddingLeft: 12,
     paddingRight: 16,
     justifyContent: 'center',
     // Figma 88081:166461: the status bar and title share the chart's bg-1.
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   headerInner: {
     flexDirection: 'row',
@@ -181,7 +181,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     fontSize: 17,
     lineHeight: 22,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flexShrink: 1,
   },
   icon: {
@@ -201,6 +201,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     fontSize: 18,
     lineHeight: 22,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

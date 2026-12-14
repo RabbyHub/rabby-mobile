@@ -1,6 +1,6 @@
 import { PillsSwitch } from '@/components2024/PillsSwitch';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
@@ -23,7 +23,7 @@ import { Text } from '@/components/Typography';
 const INITIAL_ACTIVE_TAB = 'tab';
 
 export function BrowserManage(): JSX.Element {
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle,
   });
 
@@ -153,17 +153,17 @@ export function BrowserManage(): JSX.Element {
             <ReactIconHome
               width={44}
               height={44}
-              color={colors2024['neutral-title-1']}
-              backgroundColor={colors2024['neutral-bg-5']}
+              color={colorsTurbo['neutral-title-1']}
+              backgroundColor={colorsTurbo['neutral-bg-5']}
             />
           </TouchableOpacity>
           <TouchableOpacity onPress={handleNewTab}>
             <RcIconAddPlusCircle
               width={44}
               height={44}
-              color={colors2024['neutral-foot']}
-              borderColor={colors2024['neutral-line']}
-              backgroundColor={colors2024['neutral-bg-1']}
+              color={colorsTurbo['neutral-foot']}
+              borderColor={colorsTurbo['neutral-line']}
+              backgroundColor={colorsTurbo['neutral-bg-1']}
             />
           </TouchableOpacity>
 
@@ -201,17 +201,17 @@ export function BrowserManage(): JSX.Element {
             <ReactIconHome
               width={44}
               height={44}
-              color={colors2024['neutral-title-1']}
-              backgroundColor={colors2024['neutral-bg-5']}
+              color={colorsTurbo['neutral-title-1']}
+              backgroundColor={colorsTurbo['neutral-bg-5']}
             />
           </TouchableOpacity>
           <TouchableOpacity onPress={handleNewTab}>
             <RcIconAddPlusCircle
               width={44}
               height={44}
-              color={colors2024['neutral-foot']}
-              borderColor={colors2024['neutral-line']}
-              backgroundColor={colors2024['neutral-bg-1']}
+              color={colorsTurbo['neutral-foot']}
+              borderColor={colorsTurbo['neutral-line']}
+              backgroundColor={colorsTurbo['neutral-bg-1']}
             />
           </TouchableOpacity>
           <DropDownMenuView
@@ -247,17 +247,17 @@ export function BrowserManage(): JSX.Element {
             <ReactIconHome
               width={44}
               height={44}
-              color={colors2024['neutral-title-1']}
-              backgroundColor={colors2024['neutral-bg-5']}
+              color={colorsTurbo['neutral-title-1']}
+              backgroundColor={colorsTurbo['neutral-bg-5']}
             />
           </TouchableOpacity>
           <TouchableOpacity onPress={handleNewTab}>
             <RcIconAddPlusCircle
               width={44}
               height={44}
-              color={colors2024['neutral-foot']}
-              borderColor={colors2024['neutral-line']}
-              backgroundColor={colors2024['neutral-bg-1']}
+              color={colorsTurbo['neutral-foot']}
+              borderColor={colorsTurbo['neutral-line']}
+              backgroundColor={colorsTurbo['neutral-bg-1']}
             />
           </TouchableOpacity>
           <TouchableOpacity
@@ -308,11 +308,11 @@ export function BrowserManage(): JSX.Element {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   page: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-1'],
     display: 'flex',
     flexDirection: 'column',
     height: '100%',
@@ -338,7 +338,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
 
   navbar: {
     height: 32,
-    backgroundColor: colors2024['neutral-bg-4'],
+    backgroundColor: colorsTurbo['neutral-bg-4'],
     width: 'auto',
   },
   navbarItem: {
@@ -351,7 +351,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     // minWidth: '20%',
   },
   navbarItemActive: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
 
   navbarItemText: {
@@ -359,10 +359,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   navbarItemTextActive: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 
   navbarRight: { width: 24, flexShrink: 0 },
@@ -390,13 +390,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderColor: isLight ? 'rgba(0, 0, 0, 0.06)' : 'rgba(255, 255, 255, 0.06)',
   },
   bottomText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
     lineHeight: 24,
   },

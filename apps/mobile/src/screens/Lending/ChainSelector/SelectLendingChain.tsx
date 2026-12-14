@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, Pressable, View } from 'react-native';
 import { RcNextSearchCC } from '@/assets/icons/common';
-import { useTheme2024, useGetBinaryMode } from '@/hooks/theme';
+import { useThemeTurbo, useGetBinaryMode } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 import { useShallow } from 'zustand/react/shallow';
 
 import AutoLockView from '@/components/AutoLockView';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetHandlableView } from '@/components/customized/BottomSheetHandle';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { NextSearchBar } from '@/components2024/SearchBar';
@@ -58,7 +58,7 @@ const FOOTER_COMPONENT_HEIGHT = 32;
 export default function SelectLendingChain({ value, onChange }: IProps) {
   const { t } = useTranslation();
   const [canSearch, setCanSearch] = useState(false);
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const [search, setSearch] = useState('');
   const mainnetList = useMainnetChainList();
   const { finalSceneCurrentAccount } = useSceneAccountInfo({
@@ -172,8 +172,8 @@ export default function SelectLendingChain({ value, onChange }: IProps) {
       style={{
         ...styles.container,
         backgroundColor: isDark
-          ? colors2024['neutral-bg-1']
-          : colors2024['neutral-bg-0'],
+          ? colorsTurbo['neutral-bg-1']
+          : colorsTurbo['neutral-bg-0'],
       }}>
       <BottomSheetHandlableView>
         {!canSearch && (
@@ -185,7 +185,7 @@ export default function SelectLendingChain({ value, onChange }: IProps) {
             </View>
             <Pressable onPress={handleToggleSearch} style={styles.iconSearch}>
               <RcNextSearchCC
-                color={colors2024['neutral-secondary']}
+                color={colorsTurbo['neutral-secondary']}
                 width={20}
                 height={20}
               />
@@ -248,7 +248,7 @@ export default function SelectLendingChain({ value, onChange }: IProps) {
 
 const RADIUS_VALUE = 24;
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     height: '100%',
     paddingHorizontal: 16,
@@ -258,7 +258,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flex: 1,
   },
   titleText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 20,
     fontWeight: '800',
     fontFamily: 'SF Pro Rounded',

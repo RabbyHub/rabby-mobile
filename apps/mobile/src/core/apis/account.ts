@@ -474,7 +474,9 @@ export function filterOutTopAccounts<
   if (gatherSameAddress) {
     for (const item of sortedAccounts) {
       const lowerAddress = item.address.toLowerCase();
-      if (topRecords.size >= topCount) break;
+      if (topRecords.size >= topCount) {
+        break;
+      }
 
       topRecords.add(lowerAddress);
     }
@@ -495,7 +497,9 @@ export function filterOutTopAccounts<
     ret.restAccounts = sortedAccounts.slice(topCount);
     ret.topAccounts.forEach(item => {
       const addr = item.address.toLowerCase();
-      if (!topRecords.has(addr)) ret.topAddresses.push(addr);
+      if (!topRecords.has(addr)) {
+        ret.topAddresses.push(addr);
+      }
       topRecords.add(addr);
       return addr;
     });

@@ -1,8 +1,8 @@
 import React, { useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { TouchableOpacity, View } from 'react-native';
 import EmptySummaryCard from '../../EmptySummaryCard';
 import { useLendingSummary } from '../../hooks';
@@ -19,7 +19,7 @@ import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address'
 import { Text } from '@/components/Typography';
 
 const EmptyItem = () => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const { displayPoolReserves, getTargetReserve, iUserSummary } =
     useLendingSummary();
@@ -59,10 +59,10 @@ const EmptyItem = () => {
         popup: 'supply',
         reserve,
         userSummary,
-        colors2024,
+        colorsTurbo,
       });
     },
-    [colors2024, getTargetReserve, iUserSummary],
+    [colorsTurbo, getTargetReserve, iUserSummary],
   );
 
   if (!filterReserves?.length) {
@@ -123,7 +123,7 @@ const EmptyItem = () => {
 
 export default EmptyItem;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     position: 'relative',
     gap: 12,
@@ -131,13 +131,13 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
     marginBottom: 120,
     marginTop: 12,
-    //backgroundColor: colors2024['neutral-bg-1'],
+    //backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   listContainer: {
     paddingHorizontal: 12,
     paddingTop: 14,
     paddingBottom: 4,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderRadius: 14,
     borderCurve: 'continuous',
   },
@@ -152,20 +152,20 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     flex: 1,
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   headerApy: {
     width: 60,
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'right',
   },
   headerTvl: {
     width: 100,
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'right',
   },
   item: {
@@ -188,7 +188,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   tvl: {
@@ -197,7 +197,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
     fontWeight: '500',
     textAlign: 'right',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   apy: {
@@ -205,7 +205,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '500',
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'right',
   },

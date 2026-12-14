@@ -1,9 +1,9 @@
 import RcIconRabby from '@/assets2024/icons/common/rabby-wallet.svg';
 import RcIconHyper from '@/assets2024/icons/perps/IconHyper.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useShowTipsPopup } from '@/hooks/useTipsPopup';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   getRabbyFillFeeRate,
   type PerpsFillFeeSnapshot,
@@ -28,7 +28,7 @@ type UseShowPerpsTradeFeeExplanationOptions = {
 export const PerpsTradeFeeExplanationContent: React.FC<
   PerpsTradeFeeExplanationContentProps
 > = ({ rabbyFeeRate, isLiquidation, variant = 'default' }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const feeBoldStyle = variant === 'pro' ? styles.feeBoldPro : styles.feeBold;
 
@@ -101,9 +101,9 @@ export const useShowPerpsTradeFeeExplanation = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   feeDesc: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '400',
@@ -112,27 +112,27 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     textAlign: 'center',
   },
   feeBold: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
   },
   feeBoldPro: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
   },
   feeTable: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 12,
     borderCurve: 'continuous',
     overflow: 'hidden',
   },
   feeRow: {
     alignItems: 'center',
-    borderBottomColor: colors2024['neutral-line'],
+    borderBottomColor: colorsTurbo['neutral-line'],
     borderBottomWidth: 0.5,
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -146,14 +146,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 8,
   },
   feeRowLabel: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 18,
   },
   feeRowValue: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',

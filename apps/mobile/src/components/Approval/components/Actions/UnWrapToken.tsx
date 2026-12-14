@@ -64,7 +64,9 @@ const UnWrapToken = ({
 
   const handleClickRule = (id: string) => {
     const rule = rules.find(item => item.id === id);
-    if (!rule) return;
+    if (!rule) {
+      return;
+    }
     const result = engineResultMap[id];
     openRuleDrawer({
       ruleConfig: rule,

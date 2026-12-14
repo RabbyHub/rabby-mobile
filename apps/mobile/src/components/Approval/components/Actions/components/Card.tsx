@@ -1,4 +1,4 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import React from 'react';
 import {
   StyleProp,
@@ -9,15 +9,15 @@ import {
 } from 'react-native';
 import { Divide } from './Divide';
 import RcIconArrowRight from '@/assets/icons/approval/edit-arrow-right.svg';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
-const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) =>
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo, isLight }) =>
   StyleSheet.create({
     card: {
       borderRadius: 16,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
       borderColor: isLight ? colors['neutral-card-1'] : 'transparent',
       borderWidth: 1,
       borderStyle: 'solid',
@@ -67,7 +67,7 @@ const CardInner: React.FC<CardProps> = ({
   children,
   style,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={StyleSheet.flatten([styles.card, style])}>
@@ -104,7 +104,7 @@ export const CardTitle: React.FC<
     hasAction: boolean;
   }
 > = ({ headline, actionText, onAction, hasAction }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.cardTitle}>

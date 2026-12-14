@@ -1,10 +1,9 @@
-/* eslint-disable @typescript-eslint/no-shadow */
 import { View } from 'react-native';
 // import { useOpenDappView } from '../hooks/useDappView';
 import type { CHAINS_ENUM } from '@/constant/chains';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { DappCard } from '../DappCard';
 import { DappSearchCardList } from './DappSearchCardList';
@@ -40,7 +39,7 @@ export const DappSearchSection: React.FC<Props> = ({
   searchText,
   onEmptyPress,
 }) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -94,7 +93,7 @@ export const DappSearchSection: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     marginTop: 16,
     flex: 1,

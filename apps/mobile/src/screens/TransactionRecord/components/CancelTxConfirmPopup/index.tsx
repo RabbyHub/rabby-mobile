@@ -4,11 +4,11 @@ import { AppBottomSheetModal } from '@/components';
 import AutoLockView from '@/components/AutoLockView';
 import { Tip } from '@/components/Tip';
 import { FooterButtonGroup } from '@/components2024/FooterButtonGroup';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { CANCEL_TX_TYPE } from '@/constant';
 import type { TransactionHistoryItem } from '@/core/services/transactionHistory';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +23,7 @@ export const CancelTxConfirmPopupContent = ({
   onClose?(): void;
   onConfirm?(): void;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -38,7 +38,7 @@ export const CancelTxConfirmPopupContent = ({
           {t('page.activities.signedTx.CancelTxConfirmPopup.desc')}
         </Text>
         <View style={styles.alert}>
-          <RcIconWarningCC color={colors2024['red-default']} />
+          <RcIconWarningCC color={colorsTurbo['red-default']} />
           <View style={styles.alertContent}>
             <Text style={styles.alertText}>
               {t('page.activities.signedTx.CancelTxConfirmPopup.warning')}
@@ -64,7 +64,7 @@ export const CancelTxConfirmPopup = ({
   onClose?(): void;
   onConfirm?(): void;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const modalRef = useRef<AppBottomSheetModal>(null);
 
   useEffect(() => {
@@ -86,7 +86,7 @@ export const CancelTxConfirmPopup = ({
       ref={modalRef}
       {...makeBottomSheetProps({
         linearGradientType: 'bg1',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}
       enableDynamicSizing
       maxDynamicContentSize={maxHeight}>
@@ -97,7 +97,7 @@ export const CancelTxConfirmPopup = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   popup: {
     margin: 0,
     height: '100%',
@@ -113,7 +113,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 24,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     paddingBottom: 0,
   },
   body: {
@@ -124,13 +124,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     marginBottom: 24,
   },
   alert: {
     borderRadius: 8,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['red-light-1'],
+    backgroundColor: colorsTurbo['red-light-1'],
     padding: 8,
     display: 'flex',
     flexDirection: 'row',
@@ -143,7 +143,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   footer: {
     paddingTop: 30,

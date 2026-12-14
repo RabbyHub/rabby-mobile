@@ -19,8 +19,8 @@ import {
 import { ListItem } from './ListItem';
 import { ListHeader } from './ListHeader';
 import { useBatchRevokeTask } from './useBatchRevokeTask';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
 import {
   EVENT_PAY_GAS_BY_GAS_ACCOUNT_AND_NOT_CAN_PAY,
@@ -28,7 +28,7 @@ import {
 } from '@/utils/events';
 
 const ItemSeparatorComponent = () => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyle,
   });
 
@@ -42,7 +42,7 @@ export const BatchRevokeScreen = () => {
       GetNestedScreenRouteProp<'TransactionNavigatorParamList', 'BatchRevoke'>
     >();
   const params = route.params;
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getStyle,
   });
 
@@ -84,10 +84,10 @@ export const BatchRevokeScreen = () => {
             buttonStyle: {
               borderRadius: 16,
               borderCurve: 'continuous',
-              backgroundColor: colors2024['green-light-1'],
+              backgroundColor: colorsTurbo['green-light-1'],
             },
             titleStyle: {
-              color: colors2024['green-default'],
+              color: colorsTurbo['green-default'],
             },
           },
         } as FooterButtonContainer2024Props;
@@ -100,10 +100,10 @@ export const BatchRevokeScreen = () => {
             buttonStyle: {
               borderRadius: 16,
               borderCurve: 'continuous',
-              backgroundColor: colors2024['red-light-1'],
+              backgroundColor: colorsTurbo['red-light-1'],
             },
             titleStyle: {
-              color: colors2024['red-default'],
+              color: colorsTurbo['red-default'],
             },
           },
         } as FooterButtonContainer2024Props;
@@ -135,7 +135,7 @@ export const BatchRevokeScreen = () => {
           },
         } as FooterButtonContainer2024Props;
     }
-  }, [colors2024, navigation, t, task]);
+  }, [colorsTurbo, navigation, t, task]);
 
   const [accountDepositVisible, setAccountDepositVisible] =
     React.useState(false);
@@ -253,12 +253,12 @@ export const BatchRevokeScreen = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {
     paddingVertical: 16,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     marginHorizontal: 16,
     marginBottom: 40,
   },

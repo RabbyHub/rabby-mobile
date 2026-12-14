@@ -1,5 +1,5 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React, { ReactNode } from 'react';
 import {
   ViewStyle,
@@ -28,7 +28,7 @@ export const Card = (props: CardProps) => {
     Component = onPress || onLongPress ? Pressable : View,
   } = props;
 
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyle(colors);
 
   return (
@@ -45,7 +45,7 @@ export const Card = (props: CardProps) => {
   );
 };
 
-const getStyle = (colors: AppColorsVariants) =>
+const getStyle = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     container: {
       backgroundColor: 'white',

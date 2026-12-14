@@ -9,10 +9,10 @@ import { PillsSwitch } from '@/components2024/PillSwitch';
 import { Radio } from '@/components2024/Radio';
 import { NextSearchBar } from '@/components2024/SearchBar';
 import { E2E_ID } from '@/constant/e2e';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import AnimatedTickerText from '@/components/Animated/AnimatedTickerText';
 import { useSharedValue } from 'react-native-reanimated';
 import { GasLessAnimatedWrapper } from '@/components/Approval/components/FooterBar/GasLessComponents';
@@ -101,7 +101,7 @@ function Section({
 }: React.PropsWithChildren<{
   title: string;
 }>) {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <View style={styles.section}>
@@ -112,7 +112,7 @@ function Section({
 }
 
 function GasLessButtonShowCase() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const [gasLess, setGasLess] = useState(false);
   // The wrapper's animation values never reset, so remount it for every replay.
   const [runId, setRunId] = useState(0);
@@ -148,7 +148,7 @@ function GasLessButtonShowCase() {
 }
 
 function TickerGlyphCell({ glyph }: { glyph: string }) {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const value = useSharedValue(glyph);
 
   useEffect(() => {
@@ -178,7 +178,7 @@ function TickerGlyphCell({ glyph }: { glyph: string }) {
 }
 
 function AnimatedTickerTextShowCase() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const value = useSharedValue(TICKER_SAMPLE_VALUES[0]);
 
   useEffect(() => {
@@ -222,7 +222,7 @@ function AnimatedTickerTextShowCase() {
 }
 
 function DevUIComponents2024ShowCase(): JSX.Element {
-  const { styles, colors, colors2024 } = useTheme2024({
+  const { styles, colors, colorsTurbo } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -335,7 +335,7 @@ function DevUIComponents2024ShowCase(): JSX.Element {
             onPress={() => {
               setSelectedRadio('alpha');
             }}
-            checkedColor={colors2024['brand-default']}
+            checkedColor={colorsTurbo['brand-default']}
             textStyle={styles.radioLabel}
             {...makeTestIDProps(E2E_ID.playground.components2024RadioAlpha)}
           />
@@ -345,7 +345,7 @@ function DevUIComponents2024ShowCase(): JSX.Element {
             onPress={() => {
               setSelectedRadio('beta');
             }}
-            checkedColor={colors2024['brand-default']}
+            checkedColor={colorsTurbo['brand-default']}
             textStyle={styles.radioLabel}
             {...makeTestIDProps(E2E_ID.playground.components2024RadioBeta)}
           />
@@ -408,7 +408,7 @@ function DevUIComponents2024ShowCase(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx =>
+const getStyles = createGetStylesTurbo(ctx =>
   StyleSheet.create({
     screen: {
       backgroundColor: ctx.colors['neutral-card1'],
@@ -423,23 +423,23 @@ const getStyles = createGetStyles2024(ctx =>
     },
     areaTitle: {
       fontSize: 36,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     summaryText: {
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
       fontSize: 14,
       lineHeight: 20,
       marginTop: -8,
     },
     section: {
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
       borderRadius: 16,
       borderCurve: 'continuous',
       padding: 16,
       gap: 12,
     },
     sectionTitle: {
-      color: ctx.colors2024['brand-default'],
+      color: ctx.colorsTurbo['brand-default'],
       fontSize: 22,
       fontWeight: '700',
     },
@@ -453,7 +453,7 @@ const getStyles = createGetStyles2024(ctx =>
       minWidth: 150,
     },
     stateText: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontSize: 15,
       lineHeight: 20,
     },
@@ -464,13 +464,13 @@ const getStyles = createGetStyles2024(ctx =>
       paddingVertical: 4,
     },
     checkboxLabel: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontSize: 16,
       lineHeight: 20,
       flexShrink: 1,
     },
     radioLabel: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontSize: 16,
       fontWeight: '500',
     },
@@ -484,12 +484,12 @@ const getStyles = createGetStyles2024(ctx =>
       paddingVertical: 10,
       borderRadius: 10,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     },
     tickerText: {
       lineHeight: 42,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
     },
     gasLessButton: {
@@ -500,7 +500,7 @@ const getStyles = createGetStyles2024(ctx =>
       lineHeight: 22,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
-      color: ctx.colors2024['neutral-InvertHighlight'],
+      color: ctx.colorsTurbo['neutral-InvertHighlight'],
     },
     tickerGlyphGrid: {
       flexDirection: 'row',
@@ -513,8 +513,8 @@ const getStyles = createGetStyles2024(ctx =>
       borderRadius: 8,
       borderCurve: 'continuous',
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: ctx.colors2024['neutral-line'],
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      borderColor: ctx.colorsTurbo['neutral-line'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       alignItems: 'center',
       justifyContent: 'center',
       gap: 4,
@@ -526,7 +526,7 @@ const getStyles = createGetStyles2024(ctx =>
     tickerGlyphLabel: {
       fontSize: 11,
       lineHeight: 14,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
   }),
 );

@@ -8,7 +8,7 @@ import React, {
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { StockText } from '@/screens/Stocks/visual';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import type { StockHoursProps } from './contracts';
 import { stockHoursPreference } from './preference.regression';
 import {
@@ -67,7 +67,7 @@ function Action({
   onPress: () => void;
   selected?: boolean;
 }) {
-  const { colors2024: c } = useTheme2024();
+  const { colorsTurbo: c } = useThemeTurbo();
   return (
     <Pressable
       onPress={onPress}
@@ -161,7 +161,7 @@ function Controls({
     choose(null);
     restore();
   }
-  if (!selection || picking)
+  if (!selection || picking) {
     return (
       <View style={styles.panel}>
         <StockText weight="bold">选择验证目标</StockText>
@@ -174,6 +174,7 @@ function Controls({
         </View>
       </View>
     );
+  }
   const { scenario, point, delta, zone, recovered } = selection;
   const step = scenario.points[point]!;
   const now = step.time + delta;
@@ -212,8 +213,11 @@ function Controls({
           <Action
             label="上一步"
             onPress={() => {
-              if (step.before && delta >= 0) go(point, delta === 1 ? 0 : -1);
-              else go(point - 1, 0);
+              if (step.before && delta >= 0) {
+                go(point, delta === 1 ? 0 : -1);
+              } else {
+                go(point - 1, 0);
+              }
             }}
           />
         ) : null}
@@ -221,8 +225,11 @@ function Controls({
           <Action
             label="下一步"
             onPress={() => {
-              if (delta < 0) go(point, 0);
-              else go(point + 1, scenario.points[point + 1]!.before ? -1 : 0);
+              if (delta < 0) {
+                go(point, 0);
+              } else {
+                go(point + 1, scenario.points[point + 1]!.before ? -1 : 0);
+              }
             }}
           />
         )}
@@ -310,7 +317,9 @@ export function withStockHours(Screen: ComponentType<StockHoursProps>) {
     const [selection, choose] = useState<Selection | null>(null);
     const selected = enabled && focused ? selection : null;
     useEffect(() => {
-      if (!enabled || !focused) choose(null);
+      if (!enabled || !focused) {
+        choose(null);
+      }
     }, [enabled, focused]);
     const recover = useCallback(
       () => choose(s => s && { ...s, recovered: true }),
@@ -328,7 +337,9 @@ export function withStockHours(Screen: ComponentType<StockHoursProps>) {
     );
     const zone = selected?.zone;
     const observation = useMemo(() => {
-      if (!frame || now === undefined || !zone) return undefined;
+      if (!frame || now === undefined || !zone) {
+        return undefined;
+      }
       return {
         ...frame,
         now,
@@ -338,7 +349,9 @@ export function withStockHours(Screen: ComponentType<StockHoursProps>) {
         offsetMinutesAt: (seconds: number) => offsetMinutes(seconds, zone),
       };
     }, [frame, now, zone, recover]);
-    if (!enabled || !focused) return <Screen />;
+    if (!enabled || !focused) {
+      return <Screen />;
+    }
     return (
       <Screen
         observation={observation}

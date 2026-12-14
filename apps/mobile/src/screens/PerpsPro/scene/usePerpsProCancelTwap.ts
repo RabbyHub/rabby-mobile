@@ -52,11 +52,15 @@ export const usePerpsProCancelTwap = (
     setCommand(null);
   }, [accountIdentity, active]);
   const close = useCallback(() => {
-    if (!busy.current) setCommand(null);
+    if (!busy.current) {
+      setCommand(null);
+    }
   }, []);
   const request = useCallback(
     async (order: PerpsTwapRecord) => {
-      if (busy.current || !live.current) return;
+      if (busy.current || !live.current) {
+        return;
+      }
       const prepared = buildPerpsProCancelTwapCommand(
         order,
         getPerpsAccountRuntimeContext(),
@@ -73,8 +77,9 @@ export const usePerpsProCancelTwap = (
       try {
         // Password UI belongs to the app host, below native Modals. Complete
         // unlock before presenting this scene's End confirmation.
-        if (!(await ensureWalletUnlockedForAction()) || !isCurrentScene())
+        if (!(await ensureWalletUnlockedForAction()) || !isCurrentScene()) {
           return;
+        }
         const data = getPerpsTwapAccount(prepared.account.address);
         const accountRuntime = getPerpsAccountRuntimeContext();
         const runtime = getPerpsRuntimeSnapshot();
@@ -97,11 +102,12 @@ export const usePerpsProCancelTwap = (
           showToast(t('page.perps.pro.twap.errors.contextChanged'), 'error');
         }
       } catch (error) {
-        if (isCurrentScene() && !isPerpsActionUserCancelled(error))
+        if (isCurrentScene() && !isPerpsActionUserCancelled(error)) {
           showToast(
             error instanceof Error ? error.message : String(error),
             'error',
           );
+        }
       } finally {
         busy.current = false;
       }
@@ -109,7 +115,9 @@ export const usePerpsProCancelTwap = (
     [t],
   );
   const confirm = useCallback(async () => {
-    if (!command || busy.current || !live.current) return;
+    if (!command || busy.current || !live.current) {
+      return;
+    }
     const frozen = command;
     const account = perpsStore.getState().currentPerpsAccount;
     if (!account || !isSamePerpsActionAccount(account, frozen.account)) {
@@ -143,8 +151,9 @@ export const usePerpsProCancelTwap = (
       }
       await ensurePerpsActionApproval(account, { builderFee: false });
       const exchange = apisPerps.getPerpsSDK().exchange;
-      if (!exchange)
+      if (!exchange) {
         throw new Error(t('page.perps.pro.twap.errors.contextChanged'));
+      }
       const result = await executePerpsProCancelTwap(frozen, {
         getContext,
         submit: (params, options) =>
@@ -170,9 +179,11 @@ export const usePerpsProCancelTwap = (
           frozen.account,
         )
       ) {
-        if (result.kind === 'requestFailed') showToast(result.error, 'error');
-        else if (result.kind === 'contextChanged')
+        if (result.kind === 'requestFailed') {
+          showToast(result.error, 'error');
+        } else if (result.kind === 'contextChanged') {
           showToast(t('page.perps.pro.twap.errors.contextChanged'), 'error');
+        }
       }
     } catch (error) {
       if (
@@ -182,11 +193,12 @@ export const usePerpsProCancelTwap = (
           frozen.account,
         ) &&
         !isPerpsActionUserCancelled(error)
-      )
+      ) {
         showToast(
           error instanceof Error ? error.message : String(error),
           'error',
         );
+      }
     } finally {
       busy.current = false;
       if (mounted.current) {

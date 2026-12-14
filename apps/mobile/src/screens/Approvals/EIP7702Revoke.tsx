@@ -9,8 +9,8 @@ import {
   SelectionCheckbox,
   getScrollableSectionHeight,
 } from './components/Layout';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useApprovalsPage } from './useApprovalsPage';
 import { Tabs } from 'react-native-collapsible-tab-view';
 import { useFocusEffect } from '@react-navigation/native';
@@ -43,7 +43,7 @@ function EIP7702Header({
   isSupportedAccount: boolean;
   onPressSupportedChains: () => void;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -54,7 +54,7 @@ function EIP7702Header({
             <RcIconWarningCC
               width={18}
               height={18}
-              color={colors2024['orange-default']}
+              color={colorsTurbo['orange-default']}
             />
             <Text style={styles.warningTitleText}>
               {t('page.approvals.eip7702.unsupportedTitle')}
@@ -99,7 +99,7 @@ function EIP7702Header({
           <RcArrowRight2CC
             width={12}
             height={12}
-            color={colors2024['neutral-foot']}
+            color={colorsTurbo['neutral-foot']}
             style={styles.supportedChainsArrow}
           />
         </TouchableOpacity>
@@ -109,7 +109,7 @@ function EIP7702Header({
 }
 
 function EIP7702Row({ item }: { item: EIP7702Delegated }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { selectedRows, toggleSelectedRow, isSupportedAccount } =
     useEIP7702Approvals();
 
@@ -184,13 +184,13 @@ function EIP7702Row({ item }: { item: EIP7702Delegated }) {
             <RcIconJumpCC
               width={14}
               height={14}
-              color={colors2024['neutral-foot']}
+              color={colorsTurbo['neutral-foot']}
             />
           </TouchableOpacity>
           <View pointerEvents={isSupportedAccount ? 'auto' : 'none'}>
             <CopyAddressIcon
               address={item.delegatedAddress}
-              color={colors2024['neutral-foot']}
+              color={colorsTurbo['neutral-foot']}
               style={styles.actionButton}
               icon={ctx => (
                 <RcIconCopyRegularCC
@@ -209,7 +209,7 @@ function EIP7702Row({ item }: { item: EIP7702Delegated }) {
 }
 
 export default function EIP7702RevokeList() {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { isLoading, data, refresh, isSupportedAccount, supportedChains } =
     useEIP7702Approvals();
   const {
@@ -340,7 +340,7 @@ export default function EIP7702RevokeList() {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     emptyHolderContainer: {
       height: getScrollableSectionHeight(),
@@ -372,7 +372,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       paddingVertical: 12,
       borderRadius: 6,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['orange-light-1'],
+      backgroundColor: colorsTurbo['orange-light-1'],
       gap: 4,
     },
     warningTitleRow: {
@@ -385,7 +385,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       lineHeight: 18,
       fontFamily: 'SF Pro Rounded',
       fontWeight: '700',
-      color: colors2024['orange-default'],
+      color: colorsTurbo['orange-default'],
       flexShrink: 1,
     },
     warningText: {
@@ -393,7 +393,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       lineHeight: 18,
       fontFamily: 'SF Pro Rounded',
       fontWeight: '400',
-      color: colors2024['orange-default'],
+      color: colorsTurbo['orange-default'],
     },
     disabledContent: {
       opacity: 0.5,
@@ -410,7 +410,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       lineHeight: 18,
       fontFamily: 'SF Pro Rounded',
       fontWeight: '400',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     supportedChainsButton: {
       height: 32,
@@ -418,7 +418,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       paddingHorizontal: 6,
       borderRadius: 6,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
@@ -435,9 +435,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     supportedChainIcon: {
       borderRadius: 6,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       borderWidth: 1.5,
-      borderColor: colors2024['neutral-bg-1'],
+      borderColor: colorsTurbo['neutral-bg-1'],
     },
     supportedChainIconOverlap: {
       marginLeft: -2,
@@ -447,13 +447,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       lineHeight: 18,
       fontFamily: 'SF Pro Rounded',
       fontWeight: '500',
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
     supportedChainsArrow: {
       transform: [{ scaleY: -1 }],
     },
     card: {
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       borderRadius: 16,
       borderCurve: 'continuous',
       paddingLeft: 12,
@@ -462,7 +462,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       width: '100%',
     },
     cardSelected: {
-      backgroundColor: colors2024['brand-light-1'],
+      backgroundColor: colorsTurbo['brand-light-1'],
     },
     cardRow: {
       flexDirection: 'row',
@@ -483,21 +483,21 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     chainIcon: {
       borderRadius: 46,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
     },
     chainIconFallback: {
       width: 24,
       height: 24,
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
     },
     addressText: {
       fontSize: 16,
       lineHeight: 20,
       fontFamily: 'SF Pro Rounded',
       fontWeight: '700',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       flexShrink: 1,
     },
     actionButton: {

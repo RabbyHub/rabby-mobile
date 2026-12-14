@@ -10,19 +10,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 
 import {
-  ThemeColors,
-  ThemeColors2024,
-  AppColorsVariants,
+  ThemeColorsOld,
+  ThemeColorsTurbo,
+  AppColorsOldVariants,
   AppThemeScheme,
   AppColorSchemes,
-  AppColors2024Variants,
+  AppColorsTurboVariants,
 } from '@/constant/theme';
 import {
   appJsonStore,
   MMKVStorageStrategy,
   zustandByMMKV,
 } from '@/core/storage/mmkv';
-import { createGetStyles, createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesOld, createGetStylesTurbo } from '@/utils/styles';
 import { devLog } from '@/utils/logger';
 import { useThemeMode } from '@rneui/themed';
 import { TFunction } from 'i18next';
@@ -172,7 +172,9 @@ export const useAppTheme = (options?: { isAppTop?: boolean }) => {
   );
 
   React.useEffect(() => {
-    if (!options?.isAppTop) return;
+    if (!options?.isAppTop) {
+      return;
+    }
 
     return applyAppThemeToAppearance(appTheme);
   }, [options?.isAppTop, appTheme]);
@@ -181,13 +183,17 @@ export const useAppTheme = (options?: { isAppTop?: boolean }) => {
 
   const setRneuiMode = useMemoizedFn(rneui_setMode);
   React.useEffect(() => {
-    if (!options?.isAppTop) return;
+    if (!options?.isAppTop) {
+      return;
+    }
 
     setRneuiMode(binaryTheme === 'dark' ? 'dark' : 'light');
   }, [options?.isAppTop, setRneuiMode, binaryTheme]);
 
   React.useEffect(() => {
-    if (!options?.isAppTop) return;
+    if (!options?.isAppTop) {
+      return;
+    }
 
     // will only triggered on `useColorScheme()`/`Appearance.getColorScheme()` equals to null (means 'system')
     const subp = Appearance.addChangeListener(
@@ -208,18 +214,17 @@ export const useAppTheme = (options?: { isAppTop?: boolean }) => {
   };
 };
 
-export const useThemeColors = (): AppColorsVariants => {
+export const useThemeColorsOld = (): AppColorsOldVariants => {
   const binaryTheme = useGetBinaryMode();
 
-  return ThemeColors[binaryTheme];
+  return ThemeColorsOld[binaryTheme];
 };
 
-export function useThemeStyles<T extends ReturnType<typeof createGetStyles>>(
-  _getStyle: T,
-  opts?: { isLight?: boolean },
-) {
+export function useThemeStylesOld<
+  T extends ReturnType<typeof createGetStylesOld>,
+>(_getStyle: T, opts?: { isLight?: boolean }) {
   const appThemeMode = useGetBinaryMode();
-  const colors = ThemeColors[appThemeMode] as AppColorsVariants;
+  const colors = ThemeColorsOld[appThemeMode] as AppColorsOldVariants;
 
   const isLight =
     typeof opts?.isLight === 'boolean'
@@ -247,20 +252,20 @@ const makeNoop = () => () => void 0;
 
 export const apisTheme = {
   getBinaryMode,
-  getColors2024,
+  getColorsTurbo,
 };
 
-export function getColors2024(
+export function getColorsTurbo(
   appThemeMode: ReturnType<typeof getBinaryMode> = getBinaryMode(),
 ) {
-  const classicalColors = ThemeColors[appThemeMode] as AppColorsVariants;
-  const colors2024 = ThemeColors2024[appThemeMode] as AppColors2024Variants;
+  const classicalColors = ThemeColorsOld[appThemeMode] as AppColorsOldVariants;
+  const colorsTurbo = ThemeColorsTurbo[appThemeMode] as AppColorsTurboVariants;
 
   return {
     isLight: appThemeMode !== 'dark',
     classicalColors,
     colors: classicalColors,
-    colors2024,
+    colorsTurbo,
   };
 }
 
@@ -283,12 +288,12 @@ export function useStyleSafeAreaInsets() {
   return { safeAreaInsets };
 }
 
-function emptyGetStyles2024() {
-  return createGetStyles2024();
+function emptyGetStylesTurbo() {
+  return createGetStylesTurbo();
 }
-const DefaultMakeStyles2024 = emptyGetStyles2024();
-export function useTheme2024<
-  T extends ReturnType<typeof createGetStyles2024>,
+const DefaultMakeStylesTurbo = emptyGetStylesTurbo();
+export function useThemeTurbo<
+  T extends ReturnType<typeof createGetStylesTurbo>,
 >(opts?: { getStyle?: T; isLight?: boolean }) {
   const appThemeMode = useGetBinaryMode();
   const { safeAreaInsets } = useStyleSafeAreaInsets();
@@ -299,15 +304,16 @@ export function useTheme2024<
    */
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   const { currentLanguage: language } = useAppLanguage();
-  const { getStyle: makeStyles = DefaultMakeStyles2024 } = opts || {};
+  const { getStyle: makeStyles = DefaultMakeStylesTurbo } = opts || {};
   const getStyles = useMemoizedFn(
-    makeStyles.getStyles || DefaultMakeStyles2024.getStyles,
+    makeStyles.getStyles || DefaultMakeStylesTurbo.getStyles,
   );
   const getReanimatedStyles =
-    makeStyles.getReanimatedStyles || DefaultMakeStyles2024.getReanimatedStyles;
+    makeStyles.getReanimatedStyles ||
+    DefaultMakeStylesTurbo.getReanimatedStyles;
 
-  const classicalColors = ThemeColors[appThemeMode] as AppColorsVariants;
-  const colors2024 = ThemeColors2024[appThemeMode] as AppColors2024Variants;
+  const classicalColors = ThemeColorsOld[appThemeMode] as AppColorsOldVariants;
+  const colorsTurbo = ThemeColorsTurbo[appThemeMode] as AppColorsTurboVariants;
 
   const isLight =
     typeof opts?.isLight === 'boolean'
@@ -323,7 +329,7 @@ export function useTheme2024<
     return {
       styles: getStyles?.({
         colors: classicalColors,
-        colors2024,
+        colorsTurbo,
         classicalColors,
         isLight,
         safeAreaInsets,
@@ -333,7 +339,7 @@ export function useTheme2024<
       }) as T extends void ? void : ReturnType<T['getStyles']>,
     };
   }, [
-    colors2024,
+    colorsTurbo,
     classicalColors,
     getStyles,
     isLight,
@@ -354,7 +360,7 @@ export function useTheme2024<
         acc[key] = () => {
           'worklet';
           return workletFn({
-            colors2024,
+            colorsTurbo,
             isLight,
             safeAreaInsets: svsLayout.insets,
             winLayout: svsLayout.winLayout,
@@ -365,14 +371,14 @@ export function useTheme2024<
       },
       {} as { [P in keyof Fns]: () => ReturnType<Fns[P] & object> },
     );
-  }, [colors2024, isLight, getReanimatedStyles]);
+  }, [colorsTurbo, isLight, getReanimatedStyles]);
 
   return {
     ...cs,
     reanimatedStyles,
     colors: classicalColors,
     classicalColors,
-    colors2024,
+    colorsTurbo,
     appThemeMode,
     isLight,
     windowWidth,
@@ -381,19 +387,19 @@ export function useTheme2024<
   };
 }
 
-export function getTheme2024<
-  T extends ReturnType<typeof createGetStyles2024>,
+export function getThemeTurbo<
+  T extends ReturnType<typeof createGetStylesTurbo>,
 >(opts?: { getStyle?: T; isLight?: boolean }) {
   const appThemeMode = getBinaryMode();
   const safeAreaInsets = svsLayout.insets.value;
   const { width: windowWidth, height: windowHeight } =
     getDimensionsSnapshot('window');
   const language = getAppLanguage();
-  const { getStyle: makeStyles = DefaultMakeStyles2024 } = opts || {};
-  const getStyles = makeStyles.getStyles || DefaultMakeStyles2024.getStyles;
+  const { getStyle: makeStyles = DefaultMakeStylesTurbo } = opts || {};
+  const getStyles = makeStyles.getStyles || DefaultMakeStylesTurbo.getStyles;
 
-  const classicalColors = ThemeColors[appThemeMode] as AppColorsVariants;
-  const colors2024 = ThemeColors2024[appThemeMode] as AppColors2024Variants;
+  const classicalColors = ThemeColorsOld[appThemeMode] as AppColorsOldVariants;
+  const colorsTurbo = ThemeColorsTurbo[appThemeMode] as AppColorsTurboVariants;
 
   const isLight =
     typeof opts?.isLight === 'boolean'
@@ -402,7 +408,7 @@ export function getTheme2024<
 
   const styles = getStyles?.({
     colors: classicalColors,
-    colors2024,
+    colorsTurbo,
     classicalColors,
     isLight,
     safeAreaInsets,
@@ -415,7 +421,7 @@ export function getTheme2024<
     ...styles,
     colors: classicalColors,
     classicalColors,
-    colors2024,
+    colorsTurbo,
     appThemeMode,
     isLight,
     windowWidth,

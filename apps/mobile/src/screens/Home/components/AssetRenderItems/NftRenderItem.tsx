@@ -1,7 +1,7 @@
 import FastImage from 'react-native-fast-image';
 import { getCHAIN_ID_LIST } from '@/constant/chains';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { StyleSheet, TouchableOpacity, View, ViewStyle } from 'react-native';
 import { IconDefaultNFT } from '@/assets/icons/nft';
 import { Media } from '@/components/Media';
@@ -45,7 +45,7 @@ export const NftRow = memo(
     account?: KeyringAccountWithAlias;
     onPress: () => void;
   }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const isCollection = 'nft_list' in item && !!item.nft_list.length;
 
     const chain = getCHAIN_ID_LIST().get(item.chain);
@@ -135,7 +135,7 @@ export const NftRow = memo(
   },
 );
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   wrpper: {
     display: 'flex',
     flexDirection: 'row',
@@ -145,8 +145,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 12,
     height: ASSETS_ITEM_HEIGHT_NEW,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     borderRadius: 16,
     paddingLeft: 12,
     paddingRight: 16,
@@ -186,7 +186,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     marginRight: 8,
     maxWidth: 200,
@@ -195,7 +195,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   imagesView: {

@@ -1,5 +1,9 @@
 import { RcIconGasAccountHeaderRight } from '@/assets/icons/gas-account';
-import { useGetBinaryMode, useTheme2024, useThemeColors } from '@/hooks/theme';
+import {
+  useGetBinaryMode,
+  useThemeTurbo,
+  useThemeColorsOld,
+} from '@/hooks/theme';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +15,7 @@ import {
   useGasAccountLoginVisible,
   useGasAccountSign,
 } from '../hooks/atom';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   RcIconSwitchCC,
   RcIconWithdrawCC,
@@ -23,8 +27,8 @@ import { MODAL_GATE_IDS } from '@/utils/modalGate';
 export const GasAccountHeader: React.FC<{ showWithdraw: () => void }> = ({
   showWithdraw: openWithdrawPopup,
 }) => {
-  const color = useThemeColors();
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const color = useThemeColorsOld();
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const columnInset = useSystemColumnInset();
   const { t } = useTranslation();
   const [visible, setVisible] = useState(false);
@@ -86,7 +90,7 @@ export const GasAccountHeader: React.FC<{ showWithdraw: () => void }> = ({
                 onPress={handleWithdraw}
                 hitSlop={10}>
                 <RcIconWithdrawCC
-                  color={colors2024['neutral-body']}
+                  color={colorsTurbo['neutral-body']}
                   style={styles.optionIcon}
                 />
                 <Text style={styles.text}>{t('page.gasAccount.withdraw')}</Text>
@@ -98,7 +102,7 @@ export const GasAccountHeader: React.FC<{ showWithdraw: () => void }> = ({
                 onPress={handleSwitch}
                 hitSlop={10}>
                 <RcIconSwitchCC
-                  color={colors2024['neutral-body']}
+                  color={colorsTurbo['neutral-body']}
                   style={styles.optionIcon}
                 />
                 <Text style={styles.text}>
@@ -122,7 +126,7 @@ export const GasAccountHeader: React.FC<{ showWithdraw: () => void }> = ({
   return null;
 };
 
-const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colors, colorsTurbo }) => ({
   container: {
     justifyContent: 'center',
     alignItems: 'center',
@@ -165,7 +169,7 @@ const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
     height: 16,
   },
   text: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,

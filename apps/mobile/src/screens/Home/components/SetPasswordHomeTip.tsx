@@ -5,13 +5,13 @@ import { useTranslation } from 'react-i18next';
 import RcIconSetPasswordArrowCC from '@/assets2024/icons/home/IconSetPasswordArrowCC.svg';
 import { Text } from '@/components/Typography';
 import { ITEM_LAYOUT_PADDING_HORIZONTAL } from '@/constant/home';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 const ARROW_SIZE = 26;
 
 export function SetPasswordHomeTip({ onPress }: { onPress: () => void }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -30,7 +30,7 @@ export function SetPasswordHomeTip({ onPress }: { onPress: () => void }) {
           </Text>
         </View>
         <RcIconSetPasswordArrowCC
-          color={colors2024['neutral-body']}
+          color={colorsTurbo['neutral-body']}
           width={ARROW_SIZE}
           height={ARROW_SIZE}
         />
@@ -39,7 +39,7 @@ export function SetPasswordHomeTip({ onPress }: { onPress: () => void }) {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   wrapper: {
     paddingHorizontal: ITEM_LAYOUT_PADDING_HORIZONTAL,
   },
@@ -51,21 +51,21 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     padding: 12,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
   content: {
     flex: 1,
     gap: 2,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
   },
   desc: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '400',

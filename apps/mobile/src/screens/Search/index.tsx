@@ -1,8 +1,8 @@
 import React, { useEffect, useRef } from 'react';
 import { Keyboard, TouchableOpacity, View } from 'react-native';
 
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { RcNextLeftCC } from '@/assets/icons/common';
@@ -22,7 +22,9 @@ import { useDebounce } from 'ahooks';
 
 function SearchScreen(): JSX.Element {
   const { navigation } = useSafeSetNavigationOptions();
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
+    getStyle: getStyles,
+  });
   const { searchState, setSearchState } = useSearch();
   const debouncedSearchValue = useDebounce(searchState, { wait: 600 });
 
@@ -36,8 +38,8 @@ function SearchScreen(): JSX.Element {
       start: { x: 0.5, y: 0.64 },
       end: { x: 0.5, y: 1 },
       colors: isLight
-        ? [colors2024['neutral-bg-1'], colors2024['neutral-bg-0']]
-        : [colors2024['neutral-bg-1'], colors2024['neutral-bg-1']],
+        ? [colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-0']]
+        : [colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-1']],
       styles: {
         position: 'absolute',
         top: -insets.top,
@@ -46,7 +48,7 @@ function SearchScreen(): JSX.Element {
         bottom: 0,
       } as LinearGradientProps['style'],
     }),
-    [colors2024, insets.top, isLight],
+    [colorsTurbo, insets.top, isLight],
   );
 
   const { resultTokens, searched, loading, handleSearch } =
@@ -89,7 +91,7 @@ function SearchScreen(): JSX.Element {
             setSearchState('');
             Keyboard.dismiss();
           }}>
-          <RcNextLeftCC color={colors2024['neutral-title-1']} />
+          <RcNextLeftCC color={colorsTurbo['neutral-title-1']} />
         </TouchableOpacity>
         <NextSearchBar
           ref={inputRef}
@@ -120,11 +122,11 @@ function SearchScreen(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   rootScreenContainer: {
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-0']
-      : ctx.colors2024['neutral-bg-1'],
+      ? ctx.colorsTurbo['neutral-bg-0']
+      : ctx.colorsTurbo['neutral-bg-1'],
   },
   safeView: {
     flex: 1,

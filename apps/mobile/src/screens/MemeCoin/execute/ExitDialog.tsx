@@ -9,9 +9,9 @@ import {
   BOTTOM_BUTTON_DOUBLE_HEIGHT,
   BOTTOM_BUTTON_GAP,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 /** Android back and a tap on the mask both mean Continue. */
 export const ExitDialog = ({
@@ -24,7 +24,7 @@ export const ExitDialog = ({
   onStop: () => void;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <TrackedModal
@@ -72,7 +72,7 @@ export const ExitDialog = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   mask: {
     flex: 1,
     alignItems: 'center',
@@ -86,7 +86,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 12,
     borderCurve: 'continuous',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   title: {
     marginTop: 16,
@@ -95,7 +95,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 22,
     fontWeight: '700',
     textAlign: 'center',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   bullets: {
     alignSelf: 'stretch',
@@ -113,7 +113,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginHorizontal: 10,
     borderRadius: 2,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-body'],
+    backgroundColor: colorsTurbo['neutral-body'],
   },
   bulletText: {
     flex: 1,
@@ -121,7 +121,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '400',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   buttons: {
     alignSelf: 'stretch',

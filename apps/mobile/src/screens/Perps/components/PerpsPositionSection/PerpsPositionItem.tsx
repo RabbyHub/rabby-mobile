@@ -1,8 +1,8 @@
 import { AssetAvatar } from '@/components';
 import { MarketData, PositionAndOpenOrder } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatUsdValue, splitNumberByStep } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useMemo } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { DistanceToLiquidationTag } from './DistanceToLiquidationTag';
@@ -21,7 +21,7 @@ export const PerpsPositionItem: React.FC<{
   openOrders: OpenOrder[];
   onShowRiskPopup: (coin: string) => void;
 }> = ({ item, marketData, onPress, openOrders, onShowRiskPopup }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const {
     coin,
@@ -102,8 +102,8 @@ export const PerpsPositionItem: React.FC<{
                 {
                   backgroundColor:
                     side === 'Long'
-                      ? colors2024['green-light-1']
-                      : colors2024['red-light-1'],
+                      ? colorsTurbo['green-light-1']
+                      : colorsTurbo['red-light-1'],
                 },
               ]}>
               <Text
@@ -173,11 +173,11 @@ export const PerpsPositionItem: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   card: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     borderRadius: 14,
     borderCurve: 'continuous',
     // paddingHorizontal: 14,
@@ -222,14 +222,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   crossText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   crossTag: {
     borderRadius: 4,
@@ -238,7 +238,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 18,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
   },
   tagRow: {
     flexDirection: 'row',
@@ -260,10 +260,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '500',
   },
   longText: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   shortText: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   distanceTag: {
     flexDirection: 'row',
@@ -296,10 +296,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
   },
   pnlPctUp: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   pnlPctDown: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   rightSection: {
     alignItems: 'flex-end',
@@ -310,7 +310,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   pnlText: {
     fontFamily: 'SF Pro Rounded',
@@ -319,10 +319,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '500',
   },
   pnlTextUp: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   pnlTextDown: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   tpSlSection: {
     flexDirection: 'row',
@@ -330,27 +330,27 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingTop: 10,
     borderTopWidth: 0.5,
     paddingHorizontal: 14,
-    borderTopColor: colors2024['neutral-bg-5'],
+    borderTopColor: colorsTurbo['neutral-bg-5'],
   },
   tpSlText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   tpSlPrice: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   tpSlSeparator: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
     marginHorizontal: 4,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
 }));

@@ -1,24 +1,24 @@
 import type { CHAINS_ENUM } from '@/constant/chains';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type { SelectSortedChainProps } from '@/components2024/SelectChainWithSummary';
 import { useFindChain } from '@/hooks/useFindChain';
 import React, { useCallback } from 'react';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import type { MODAL_ID } from '@/components2024/GlobalBottomSheetModal/types';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import type { MODAL_ID } from '@/components/GlobalBottomSheetModal/types';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { useTranslation } from 'react-i18next';
 import type { Account } from '@/core/startupServices/preference';
 import { ChainSelector } from '@/screens/Home/components/AssetRenderItems/SectionHeaders';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     chainSelector: {
-      backgroundColor: colors2024['brand-light-1'],
-      borderColor: colors2024['brand-disable'],
+      backgroundColor: colorsTurbo['brand-light-1'],
+      borderColor: colorsTurbo['brand-disable'],
       borderRadius: 8,
       borderCurve: 'continuous',
       borderWidth: 1,
@@ -41,7 +41,7 @@ export function InnerModalChainInfo({
     account?: Account | null;
   }
 >) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const chainItem = useFindChain({
     enum: chainEnum,
@@ -51,7 +51,7 @@ export function InnerModalChainInfo({
 
   const removeChainModal = React.useCallback(() => {
     if (modalRef.current) {
-      removeGlobalBottomSheetModal2024(modalRef.current);
+      removeGlobalBottomSheetModalTurbo(modalRef.current);
     }
   }, []);
 
@@ -60,7 +60,7 @@ export function InnerModalChainInfo({
     if (!account) {
       return;
     }
-    modalRef.current = createGlobalBottomSheetModal2024({
+    modalRef.current = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.SELECT_CHAIN_WITH_SUMMARY,
       account,
       value: chainEnum,

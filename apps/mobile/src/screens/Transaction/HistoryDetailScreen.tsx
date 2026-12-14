@@ -2,7 +2,7 @@
 import RcIconScamTips from '@/assets2024/icons/history/IconScamTips.svg';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { KeyringAccountWithAlias, useAccounts } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import React, { useCallback, useMemo } from 'react';
 import { ScrollView, TouchableOpacity, View } from 'react-native';
 
@@ -16,7 +16,7 @@ import { findAccountByPriority } from '@/utils/account';
 import { ellipsisAddress } from '@/utils/address';
 import { getChain } from '@/utils/chain';
 import { formatAmount } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { makeHistoryDetailColors } from './components/detailColors';
 import { formatIntlTimestamp } from '@/utils/time';
 import { openTxExternalUrl } from '@/utils/transaction';
@@ -47,7 +47,7 @@ function HistoryDetailScreen(): JSX.Element {
   const status = useMemo(() => data.tx?.status ?? 1, [data]);
 
   const isScam = data.is_scam;
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
 
   const { chainItem, touchable } = useMemo(() => {
     const info =
@@ -446,7 +446,7 @@ function HistoryDetailScreen(): JSX.Element {
                 <RcIconJumpCC
                   width={14}
                   height={14}
-                  color={colors2024['neutral-foot']}
+                  color={colorsTurbo['neutral-foot']}
                 />
               </TouchableOpacity>
             </View>
@@ -483,8 +483,8 @@ function HistoryDetailScreen(): JSX.Element {
 
 const PADDING_HORIZONTAL = 16;
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
     container: { height: '100%', paddingTop: 24 },
     scrollView: {
       // height: '100%',
@@ -499,7 +499,7 @@ const getStyle = createGetStyles2024(
       marginTop: 12,
       borderRadius: 16,
       borderCurve: 'continuous',
-      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
+      backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo }).card,
       paddingTop: 12,
       paddingBottom: 4,
     },
@@ -508,7 +508,7 @@ const getStyle = createGetStyles2024(
       paddingHorizontal: 16,
     },
     detailContainerTitle: {
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       lineHeight: 20,
@@ -521,7 +521,7 @@ const getStyle = createGetStyles2024(
     extraItem: {
       flexDirection: 'row',
       padding: 12,
-      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 })
+      backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo })
         .cardInner,
       borderRadius: 12,
       borderCurve: 'continuous',
@@ -539,7 +539,7 @@ const getStyle = createGetStyles2024(
       alignItems: 'flex-start',
     },
     itemTitleText: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
@@ -547,7 +547,7 @@ const getStyle = createGetStyles2024(
       maxWidth: '45%',
     },
     itemContentText: {
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
@@ -562,7 +562,7 @@ const getStyle = createGetStyles2024(
     scamContainer: {
       borderRadius: 6,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
       paddingHorizontal: 16,
       paddingVertical: 6,
       flexDirection: 'row',
@@ -575,17 +575,17 @@ const getStyle = createGetStyles2024(
       fontWeight: '700',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
     },
     scamTipsText: {
       fontFamily: 'SF Pro Rounded',
       fontWeight: '400',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
     statuItemText: {
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,

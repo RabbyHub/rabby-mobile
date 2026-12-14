@@ -38,19 +38,19 @@ jest.mock('@/core/utils/linking', () => ({
 }));
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const { ThemeColors2024 } = require('@rabby-wallet/base-utils');
-    const colors2024 = ThemeColors2024[mockIsLight ? 'light' : 'dark'];
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const { ThemeColorsTurbo } = require('@/constant/theme');
+    const colorsTurbo = ThemeColorsTurbo[mockIsLight ? 'light' : 'dark'];
     return {
-      colors2024,
+      colorsTurbo,
       isLight: mockIsLight,
-      styles: getStyle({ colors2024 }),
+      styles: getStyle({ colorsTurbo }),
     };
   },
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('react-i18next', () => ({

@@ -1,4 +1,4 @@
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React from 'react';
 import type {
   NativeSyntheticEvent,
@@ -23,7 +23,7 @@ export const AddressInput: React.FC<Props> = ({
   aliasName,
   onChange,
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(
     () =>
       StyleSheet.create({

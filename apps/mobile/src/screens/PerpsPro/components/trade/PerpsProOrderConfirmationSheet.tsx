@@ -4,10 +4,10 @@ import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { IS_IOS } from '@/core/native/utils';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import React, { useEffect, useRef } from 'react';
 import { Pressable, View } from 'react-native';
@@ -65,7 +65,7 @@ export const PerpsProOrderConfirmationSheet: React.FC<{
     skipConfirmation,
   }) => {
     const modalRef = useRef<AppBottomSheetModal>(null);
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     usePerpsProSheetNavigationRegistration({
       active: !!command,
@@ -74,18 +74,25 @@ export const PerpsProOrderConfirmationSheet: React.FC<{
     });
 
     useEffect(() => {
-      if (command) modalRef.current?.present();
-      else modalRef.current?.close();
+      if (command) {
+        modalRef.current?.present();
+      } else {
+        modalRef.current?.close();
+      }
     }, [command]);
 
-    if (!command || !market) return null;
+    if (!command || !market) {
+      return null;
+    }
     const attachedCommand =
       command.type === 'openOrderWithAttachedTpSl' ? command : null;
     const parent: PerpsProOpenOrderCommand = attachedCommand
       ? attachedCommand.parent
       : (command as PerpsProOpenOrderCommand);
     const reviewFacts = attachedCommand?.reviewFacts ?? parent.reviewFacts;
-    if (!reviewFacts || market.marketKey !== parent.marketKey) return null;
+    if (!reviewFacts || market.marketKey !== parent.marketKey) {
+      return null;
+    }
 
     const execution = parent.execution;
     const isConditional =
@@ -113,7 +120,7 @@ export const PerpsProOrderConfirmationSheet: React.FC<{
     return (
       <AppBottomSheetModal
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg0',
         })}
         backdropComponent={PerpsProDialogBackdrop}
@@ -276,7 +283,7 @@ export const PerpsProOrderConfirmationSheet: React.FC<{
               style={styles.checkboxRow}>
               <PerpsProCheckboxIcon
                 checked={skipConfirmation}
-                checkColor={colors2024['neutral-InvertHighlight']}
+                checkColor={colorsTurbo['neutral-InvertHighlight']}
               />
               <Text style={styles.checkboxText}>
                 {t('page.perps.pro.trade.skipConfirmation')}
@@ -310,7 +317,7 @@ const DetailRow: React.FC<{ label: string; value: string }> = ({
   label,
   value,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View style={styles.detailRow}>
       <Text style={styles.detailLabel}>{label}</Text>
@@ -323,9 +330,9 @@ const DetailRow: React.FC<{ label: string; value: string }> = ({
 
 PerpsProOrderConfirmationSheet.displayName = 'PerpsProOrderConfirmationSheet';
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
-    ...getPerpsProDialogStyles(colors2024, safeAreaInsets.bottom, isLight),
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
+    ...getPerpsProDialogStyles(colorsTurbo, safeAreaInsets.bottom, isLight),
     container: {
       paddingHorizontal: 16,
       paddingTop: 8,
@@ -339,49 +346,55 @@ const getStyle = createGetStyles2024(
     },
     symbol: {
       ...PERPS_PRO_DIALOG_HEAVY_TEXT_STYLE,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 20,
       lineHeight: 24,
       maxWidth: 160,
     },
     marketTag: {
-      ...getPerpsProMetadataTagContainerStyle(colors2024),
-      ...getPerpsProMetadataTagTextStyle(colors2024),
+      ...getPerpsProMetadataTagContainerStyle(colorsTurbo),
+      ...getPerpsProMetadataTagTextStyle(colorsTurbo),
       maxWidth: 100,
       ...(IS_IOS ? { overflow: 'hidden' as const } : {}),
     },
     buyDirection: {
-      ...getPerpsProTintedTagTextStyle(colors2024, 'positive'),
+      ...getPerpsProTintedTagTextStyle(colorsTurbo, 'positive'),
       fontWeight: '700',
     },
     sellDirection: {
-      ...getPerpsProTintedTagTextStyle(colors2024, 'negative'),
+      ...getPerpsProTintedTagTextStyle(colorsTurbo, 'negative'),
       fontWeight: '700',
     },
     details: {
-      backgroundColor: resolvePerpsProDialogCardBackground(colors2024, isLight),
+      backgroundColor: resolvePerpsProDialogCardBackground(
+        colorsTurbo,
+        isLight,
+      ),
       borderRadius: 12,
       borderCurve: 'continuous',
       ...PERPS_PRO_DIALOG_LIST_CARD_PADDING,
       marginTop: 24,
     },
     tpSlDetails: {
-      backgroundColor: resolvePerpsProDialogCardBackground(colors2024, isLight),
+      backgroundColor: resolvePerpsProDialogCardBackground(
+        colorsTurbo,
+        isLight,
+      ),
       borderRadius: 12,
       borderCurve: 'continuous',
       ...PERPS_PRO_DIALOG_LIST_CARD_PADDING,
       marginTop: 8,
     },
-    detailRow: getPerpsProListRowStyles(colors2024).listRow,
-    detailLabel: getPerpsProListRowStyles(colors2024).listLabel,
+    detailRow: getPerpsProListRowStyles(colorsTurbo).listRow,
+    detailLabel: getPerpsProListRowStyles(colorsTurbo).listLabel,
     detailValue: {
       ...PERPS_PRO_NUMBER_STYLE,
-      ...getPerpsProListRowStyles(colors2024).listValue,
+      ...getPerpsProListRowStyles(colorsTurbo).listValue,
       flexShrink: 1,
       marginLeft: 12,
       textAlign: 'right',
     },
-    ...getPerpsProDialogCheckboxStyles(colors2024),
+    ...getPerpsProDialogCheckboxStyles(colorsTurbo),
     footer: getPerpsProConfirmationFooterStyle(safeAreaInsets.bottom),
   }),
 );

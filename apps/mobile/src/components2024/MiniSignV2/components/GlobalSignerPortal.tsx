@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 
 import { View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { MiniWaiting } from '@/components/Approval/components/MiniSignTx/MiniWaiting';
 import { useSignatureStore } from '@/components2024/MiniSignV2/state/useSignatureStore';
 import {
@@ -63,7 +63,7 @@ const SignerPortalItem: React.FC = () => {
   const instance = useSignatureInstance();
   const state = useSignatureStore();
   const { config, ctx, status, error } = state;
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getSheetStyles,
   });
   const handleRetry = useCallback(() => {
@@ -154,7 +154,7 @@ const SignerPortalItem: React.FC = () => {
         handleStyle={[
           styles.handleStyle,
           showCheckSecurity && {
-            backgroundColor: colors2024['neutral-bg-0'],
+            backgroundColor: colorsTurbo['neutral-bg-0'],
           },
         ]}
         handleIndicatorStyle={styles.handleIndicatorStyle}
@@ -227,7 +227,7 @@ export const GlobalSignerPortal: React.FC = () => {
   );
 };
 
-const getSheetStyles = createGetStyles2024(({ colors2024 }) => ({
+const getSheetStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   overlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.6)',
@@ -262,32 +262,32 @@ const getSheetStyles = createGetStyles2024(({ colors2024 }) => ({
     zIndex: -9999,
   },
   sheetBg: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   handleStyle: {
     paddingTop: 10,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     height: 36,
   },
   handleIndicatorStyle: {
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     height: 6,
     width: 50,
   },
   sheet: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     borderCurve: 'continuous',
   },
 
   simulateChangeContainer: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     marginBottom: 16,
     gap: 16,
   },
   balanceChangeContainer: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     marginTop: 0,
     marginBottom: 16,
     paddingVertical: 16,

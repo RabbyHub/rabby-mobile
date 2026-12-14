@@ -1,7 +1,7 @@
 import RcIconFailed from '@/assets2024/icons/bridge/IconFailedCC.svg';
 import RcIconPending from '@/assets2024/icons/bridge/IconPendingCC.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { PERPS_PRO_FONT_FAMILY } from '@/screens/PerpsPro/components/common/perpsProVisual';
 import {
   formatPerpsProSignedDecimal,
@@ -10,7 +10,7 @@ import {
 import React from 'react';
 import { Animated, Easing, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 import type { PerpsProTransactionHistoryRow } from '../../types';
 import { PerpsProHistoryRowLayout } from '../PerpsProHistoryRowPrimitives';
@@ -19,7 +19,7 @@ const PerpsProTransactionStatus: React.FC<{
   active: boolean;
   status: 'failed' | 'pending';
 }> = ({ active, status }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const rotation = React.useRef(new Animated.Value(0)).current;
   React.useEffect(() => {
@@ -40,8 +40,8 @@ const PerpsProTransactionStatus: React.FC<{
   }, [active, rotation, status]);
   const color =
     status === 'pending'
-      ? colors2024['orange-default']
-      : colors2024['red-default'];
+      ? colorsTurbo['orange-default']
+      : colorsTurbo['red-default'];
   const icon =
     status === 'pending' ? (
       <Animated.View
@@ -109,7 +109,7 @@ export const PerpsProTransactionHistoryRowView: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   status: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -117,14 +117,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginLeft: 12,
   },
   pending: {
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
     fontFamily: PERPS_PRO_FONT_FAMILY,
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
   },
   failed: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: PERPS_PRO_FONT_FAMILY,
     fontSize: 12,
     fontWeight: '500',

@@ -4,8 +4,8 @@ import { View, ViewStyle } from 'react-native';
 import { Card } from '@/components';
 
 import { PortfolioHeader } from '../components/PortfolioDetail';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { formatAmount } from '@/utils/number';
 import { formatAssetNetworth } from '@/utils/math';
 import { IProtocolPortfolio } from '@/store/protocols';
@@ -22,7 +22,7 @@ export default React.memo(
     style?: ViewStyle;
   }) => {
     const portfolio = data._originPortfolio;
-    const { styles } = useTheme2024({ getStyle: getStyles });
+    const { styles } = useThemeTurbo({ getStyle: getStyles });
 
     return (
       <Card style={style}>
@@ -56,10 +56,10 @@ export default React.memo(
   },
 );
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   poolContainer: {
     paddingHorizontal: 8,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     paddingTop: 8,
     paddingBottom: 6,
     borderRadius: 8,
@@ -72,7 +72,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   nameText: {
     fontSize: 12,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   header: {
@@ -89,14 +89,14 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     flex: 1,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   contentText: {
     fontSize: 14,
     flex: 1,
     fontWeight: '700',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
   },
   amountText: {
@@ -104,7 +104,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 12,
     fontWeight: 500,
     lineHeight: 16,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   amountTextContainer: {
     display: 'flex',

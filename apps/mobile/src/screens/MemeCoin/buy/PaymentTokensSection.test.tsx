@@ -4,7 +4,7 @@ import type { PaymentAsset } from '../engine/types';
 import { PaymentTokensSection } from './PaymentTokensSection';
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {}, isLight: true }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {}, isLight: true }),
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -13,7 +13,7 @@ jest.mock('@/components/Typography', () => ({
   Text: jest.requireActual('react-native').Text,
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('@/utils/number', () => ({
   formatUsdValue: (usd: number) => `$${usd.toFixed(2)}`,

@@ -1,8 +1,8 @@
 import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import { PerpsProCheckboxIcon } from '../common/PerpsProCheckboxIcon';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import {
   Platform,
@@ -37,7 +37,7 @@ export const PerpsProTradeSelect: React.FC<{
   textStyle?: StyleProp<TextStyle>;
 }> = React.memo(
   ({ disabled, label, onPress, showCaret = true, style, textStyle }) => {
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     return (
       <Pressable
         accessibilityRole="button"
@@ -52,7 +52,7 @@ export const PerpsProTradeSelect: React.FC<{
         {showCaret ? (
           <View style={styles.caret}>
             <PerpsProSelectCaret
-              color={colors2024['neutral-secondary']}
+              color={colorsTurbo['neutral-secondary']}
               testID="perps-pro-trade-select-caret"
             />
           </View>
@@ -82,7 +82,7 @@ export const PerpsProTradeSummaryRow: React.FC<{
     value,
     valueTestID,
   }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const openFieldExplanation = usePerpsProFieldExplanation();
     const ValueContainer = onPressValue ? Pressable : View;
     return (
@@ -129,7 +129,7 @@ export const PerpsProTradeCheckbox: React.FC<{
   onPress?: () => void;
 }> = React.memo(
   ({ checked = false, disabled, explanationKey, label, onPress }) => {
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const openFieldExplanation = usePerpsProFieldExplanation();
     return (
       <View style={styles.checkboxRow}>
@@ -144,7 +144,7 @@ export const PerpsProTradeCheckbox: React.FC<{
           testID={`perps-pro-trade-checkbox-${label}`}>
           <PerpsProCheckboxIcon
             checked={checked}
-            checkColor={colors2024['neutral-InvertHighlight']}
+            checkColor={colorsTurbo['neutral-InvertHighlight']}
             testID="perps-pro-trade-checkbox-icon"
           />
         </Pressable>
@@ -173,7 +173,7 @@ export const PerpsProTradeButton: React.FC<{
   side: 'buy' | 'sell';
   subtitle?: string;
 }> = React.memo(({ disabled, label, onPress, side, subtitle }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <Pressable
       accessibilityRole="button"
@@ -203,11 +203,11 @@ export const PerpsProTradeButton: React.FC<{
 
 PerpsProTradeButton.displayName = 'PerpsProTradeButton';
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   select: {
     alignItems: 'center',
     backgroundColor: resolvePerpsProFieldBackground({
-      darkBackground: colors2024['neutral-bg-5'],
+      darkBackground: colorsTurbo['neutral-bg-5'],
       isLight,
     }),
     borderRadius: 6,
@@ -218,7 +218,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingHorizontal: 8,
   },
   selectText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flex: 1,
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
@@ -240,7 +240,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'space-between',
   },
   summaryLabel: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     flexShrink: 1,
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
@@ -248,7 +248,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   summaryValue: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flexShrink: 1,
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
@@ -273,7 +273,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 20,
   },
   checkboxLabel: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     flexShrink: 1,
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
@@ -294,13 +294,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingHorizontal: 4,
   },
   buyButton: {
-    backgroundColor: colors2024['green-default'],
+    backgroundColor: colorsTurbo['green-default'],
   },
   sellButton: {
-    backgroundColor: colors2024['red-default'],
+    backgroundColor: colorsTurbo['red-default'],
   },
   tradeButtonText: {
-    color: colors2024['neutral-title-2'],
+    color: colorsTurbo['neutral-title-2'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
@@ -308,7 +308,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   tradeButtonSubtitle: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 10,
     fontWeight: '400',

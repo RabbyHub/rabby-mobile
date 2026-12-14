@@ -2,9 +2,9 @@ import RcIconRight from '@/assets/icons/dapp/icon-right.svg';
 import RcIconStarFull from '@/assets/icons/dapp/icon-star-full.svg';
 import { RootNames } from '@/constant/layout';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { naviPush } from '@/utils/navigation';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useMemoizedFn } from 'ahooks';
 import React, { useMemo } from 'react';
 import type { StyleProp, ViewStyle } from 'react-native';
@@ -23,7 +23,7 @@ export const DappFavoriteSection = ({
   style?: StyleProp<ViewStyle>;
   onPress?: (dapp: DappInfo) => void;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const handlePressAll = useMemoizedFn(() => {
     naviPush(RootNames.StackDapps, {
@@ -74,7 +74,7 @@ export const DappFavoriteSection = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     marginBottom: 30,
     paddingHorizontal: 4,
@@ -97,7 +97,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 20,
     fontWeight: '700',
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   headerExtra: {
     display: 'flex',
@@ -110,7 +110,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 20,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   list: {
     display: 'flex',

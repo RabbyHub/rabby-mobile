@@ -11,7 +11,7 @@ import {
 // Android drawable invalidation itself requires the real-device comparison.
 jest.mock('@/hooks/theme', () => ({
   useGetBinaryMode: () => 'light',
-  useThemeColors: () => ({
+  useThemeColorsOld: () => ({
     'blue-default': '#7084ff',
     'blue-disable': '#dbe0ff',
     'neutral-title2': '#ffffff',
@@ -19,7 +19,7 @@ jest.mock('@/hooks/theme', () => ({
   }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyles: unknown) => ({ getStyles }),
+  createGetStylesTurbo: (getStyles: unknown) => ({ getStyles }),
 }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,

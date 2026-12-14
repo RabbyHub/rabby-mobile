@@ -8,15 +8,15 @@ import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   BOTTOM_BUTTON_BOTTOM_OFFSET,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
 import { IS_ANDROID } from '@/core/native/utils';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useRegisterBlockingModal } from '@/utils/modalGate';
 import {
   BottomSheetScrollView,
@@ -86,7 +86,7 @@ export const PerpsProBasicOrderEditSheet: React.FC<{
     visible: visible && !coveredByReview,
     scrollViewRef,
   });
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const dismissKeyboardThen = usePerpsProDismissKeyboard();
   const initialPrice = editor.order.executionPrice || '';
@@ -111,8 +111,11 @@ export const PerpsProBasicOrderEditSheet: React.FC<{
   useRegisterBlockingModal(MODAL_ID, visible);
 
   useEffect(() => {
-    if (visible) modalRef.current?.present();
-    else modalRef.current?.close();
+    if (visible) {
+      modalRef.current?.present();
+    } else {
+      modalRef.current?.close();
+    }
   }, [visible]);
 
   const untouchedAmount = getOpenOrderEditDisplayAmount({
@@ -181,7 +184,7 @@ export const PerpsProBasicOrderEditSheet: React.FC<{
     <AppBottomSheetModal
       ref={modalRef}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: 'bg0',
       })}
       android_keyboardInputMode="adjustPan"
@@ -311,9 +314,9 @@ export const PerpsProBasicOrderEditSheet: React.FC<{
 
 PerpsProBasicOrderEditSheet.displayName = 'PerpsProBasicOrderEditSheet';
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
-    ...getPerpsProDialogStyles(colors2024, safeAreaInsets.bottom, isLight),
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
+    ...getPerpsProDialogStyles(colorsTurbo, safeAreaInsets.bottom, isLight),
     container: {
       height:
         CONTENT_HEIGHT +
@@ -324,7 +327,10 @@ const getStyle = createGetStyles2024(
       position: 'relative',
     },
     form: {
-      backgroundColor: resolvePerpsProDialogCardBackground(colors2024, isLight),
+      backgroundColor: resolvePerpsProDialogCardBackground(
+        colorsTurbo,
+        isLight,
+      ),
       borderRadius: 12,
       borderCurve: 'continuous',
       gap: 12,
@@ -338,7 +344,7 @@ const getStyle = createGetStyles2024(
     conversion: {
       paddingLeft: 12,
       ...PERPS_PRO_NUMBER_STYLE,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 12,
       lineHeight: 16,

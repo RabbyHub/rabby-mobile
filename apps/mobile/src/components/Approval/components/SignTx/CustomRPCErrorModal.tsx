@@ -1,7 +1,7 @@
 import RcIconCloseCC from '@/assets/icons/common/icon-close-cc.svg';
 import { Button } from '@/components';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { Dialog } from '@rneui/themed';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +18,7 @@ export const CustomRPCErrorModal = ({
   onConfirm?(): void;
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   return (
@@ -62,7 +62,7 @@ export const CustomRPCErrorModal = ({
   );
 };
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     dialog: {
       borderRadius: 16,

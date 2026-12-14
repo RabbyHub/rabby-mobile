@@ -7,29 +7,29 @@ import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
 import { toast } from '@/components2024/Toast';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import {
   BOTTOM_BUTTON_GAP,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useRemovedTokens } from '@/hooks/useRemovedTokens';
 import type { ITokenItem } from '@/store/tokens';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 
 // This Figma confirmation variant uses 56px buttons and 19px extra bottom space.
 const CONFIRM_BUTTON_HEIGHT = 56;
 
 export function createRemoveTokenConfirmPopup(token: ITokenItem) {
-  const modalId = createGlobalBottomSheetModal2024({
+  const modalId = createGlobalBottomSheetModalTurbo({
     name: MODAL_NAMES.REMOVE_TOKEN_CONFIRM,
     token,
     onCancel: () =>
-      removeGlobalBottomSheetModal2024(modalId, { waitForDismiss: true }),
+      removeGlobalBottomSheetModalTurbo(modalId, { waitForDismiss: true }),
     bottomSheetModalProps: {
       enableDynamicSizing: true,
       enablePanDownToClose: true,
@@ -47,7 +47,7 @@ export function RemoveTokenConfirmPopup({
   onCancel: () => void;
 }) {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const addRemovedToken = useRemovedTokens(state => state.addRemovedToken);
   const [removing, setRemoving] = useState(false);
 
@@ -111,7 +111,7 @@ export function RemoveTokenConfirmPopup({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, safeAreaInsets }) => ({
   content: {
     paddingHorizontal: 20,
     paddingTop: 20,
@@ -119,7 +119,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   },
   title: {
     textAlign: 'center',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '800',
     fontSize: 20,
@@ -127,7 +127,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   },
   description: {
     marginTop: 17,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
     fontSize: 14,
@@ -139,8 +139,8 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     paddingHorizontal: 11,
     flexDirection: 'row',
     alignItems: 'center',
@@ -149,7 +149,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   chainIcon: { right: -1, bottom: -1 },
   symbol: {
     flex: 1,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
     fontSize: 17,

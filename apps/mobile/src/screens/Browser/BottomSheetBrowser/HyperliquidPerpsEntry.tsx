@@ -11,10 +11,10 @@ import {
   navigateToPerpsHome,
   navigateToPreferredPerps,
 } from '@/hooks/perps/navigation/navigateToPreferredPerps';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useDapps } from '@/hooks/useDapps';
 import { navigationRef, naviPush } from '@/utils/navigation';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +33,7 @@ const PERPS_NAVIGATION = { push: naviPush };
 const SOURCE = 'browser-hyperliquid-entry';
 
 export const HyperliquidPerpsEntry = () => {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { activeTabId, setPartialBrowserState } = useBrowser();
   const { dapps } = useDapps();
@@ -156,8 +156,8 @@ export const HyperliquidPerpsEntry = () => {
               blurAmount={5}
               reducedTransparencyFallbackColor={
                 isLight
-                  ? colors2024['neutral-bg-1']
-                  : colors2024['neutral-bg-2']
+                  ? colorsTurbo['neutral-bg-1']
+                  : colorsTurbo['neutral-bg-2']
               }
             />
             <View style={styles.tint} />
@@ -170,7 +170,7 @@ export const HyperliquidPerpsEntry = () => {
           width={14}
           height={14}
           strokeWidth={7 / 6}
-          color={colors2024['neutral-body']}
+          color={colorsTurbo['neutral-body']}
         />
       </View>
     </TouchableOpacity>
@@ -180,13 +180,13 @@ export const HyperliquidPerpsEntry = () => {
 // Figma: a translucent tint over a 4.5px backdrop blur. The tint alone is
 // see-through (dark neutral-bg-5 is 50% alpha), so it is only used on top of
 // the iOS BlurView; Android has no blur and uses opaque colors instead.
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => {
   const tint = isLight
-    ? colord(colors2024['neutral-bg-1']).alpha(0.6).toRgbString()
-    : colors2024['neutral-bg-5'];
+    ? colord(colorsTurbo['neutral-bg-1']).alpha(0.6).toRgbString()
+    : colorsTurbo['neutral-bg-5'];
   const androidBackground = isLight
-    ? colors2024['neutral-bg-1']
-    : colors2024['neutral-bg-2'];
+    ? colorsTurbo['neutral-bg-1']
+    : colorsTurbo['neutral-bg-2'];
 
   return {
     container: {
@@ -201,7 +201,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       overflow: 'hidden',
       backgroundColor: IS_IOS ? 'transparent' : androidBackground,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: colors2024['neutral-contrast'],
+      borderColor: colorsTurbo['neutral-contrast'],
     },
     tint: {
       ...StyleSheet.absoluteFillObject,
@@ -212,7 +212,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
     },
   };
 });

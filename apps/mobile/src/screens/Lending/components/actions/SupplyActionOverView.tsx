@@ -1,17 +1,17 @@
 import React, { useMemo } from 'react';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { Pressable, View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { PopupDetailProps } from '../../type';
 import { isHFEmpty } from '../../utils';
 import WarningFillCC from '@/assets2024/icons/common/WarningFill-cc.svg';
 import HealthFactorText from '../HealthFactorText';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { useTranslation } from 'react-i18next';
 import { formatNetworth } from '@/utils/math';
 import IsolatedTag from '../IsolatedTag';
@@ -30,7 +30,7 @@ const SupplyActionOverView: React.FC<
     afterAvailable?: string;
   }
 > = ({ reserve, userSummary, afterHF, afterAvailable }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { availableBorrowsUSD = '0', healthFactor = '0' } = userSummary;
   const { t } = useTranslation();
 
@@ -54,7 +54,7 @@ const SupplyActionOverView: React.FC<
   }, [reserve, userSummary]);
 
   const handleSupplyDescription = () => {
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: t('page.Lending.modalDesc.availableToBorrow'),
       titleStyle: {
@@ -81,7 +81,7 @@ const SupplyActionOverView: React.FC<
       nextButtonProps: {
         title: t('page.Lending.gotIt'),
         onPress: () => {
-          removeGlobalBottomSheetModal2024(modalId);
+          removeGlobalBottomSheetModalTurbo(modalId);
         },
         containerStyle: {
           position: 'absolute',
@@ -112,7 +112,7 @@ const SupplyActionOverView: React.FC<
               <WarningFillCC
                 width={12}
                 height={12}
-                color={colors2024['neutral-info']}
+                color={colorsTurbo['neutral-info']}
               />
             </Pressable>
           </View>
@@ -180,14 +180,14 @@ const SupplyActionOverView: React.FC<
 
 export default SupplyActionOverView;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     position: 'relative',
     width: '100%',
     marginTop: 24,
   },
   header: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
@@ -199,7 +199,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingTop: 20,
     paddingHorizontal: 20,
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderRadius: 16,
     borderCurve: 'continuous',
   },
@@ -210,7 +210,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     gap: 6,
   },
   title: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
@@ -233,7 +233,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   availableValue: {
     textAlign: 'right',
     flex: 1,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
     lineHeight: 22,
     fontWeight: '700',
@@ -242,20 +242,20 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   collateralizationValue: {
     textAlign: 'right',
     flex: 1,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
   },
   enabled: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   unavailable: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   apy: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
     lineHeight: 22,
     fontWeight: '700',
@@ -281,7 +281,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     alignSelf: 'flex-start',
   },
   hfDesc: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
@@ -295,7 +295,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
 }));

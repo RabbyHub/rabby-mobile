@@ -481,7 +481,9 @@ export const usePerpsProPositionTpSl = (
 
   const cancelAllOrders = useCallback(
     async (orders: readonly PerpsPositionTpSlOrderViewModel[]) => {
-      if (!editor || pendingRef.current || cancelingOids.length > 0) return;
+      if (!editor || pendingRef.current || cancelingOids.length > 0) {
+        return;
+      }
       const editorSession = editorSessionRef.current;
       const requestedOids = new Set(
         orders
@@ -517,7 +519,9 @@ export const usePerpsProPositionTpSl = (
         showToast(t('page.perps.pro.positionTpsl.contextChanged'), 'error');
         return;
       }
-      if (!targets.length) return;
+      if (!targets.length) {
+        return;
+      }
       // Freeze the click's eligible set. Approval must never expand its scope.
       requestedOids.clear();
       targets.forEach(order => requestedOids.add(order.oid));
@@ -528,13 +532,17 @@ export const usePerpsProPositionTpSl = (
       setCancelAllOids(targetOids);
       try {
         await ensurePerpsActionApproval(editor.account, { builderFee: false });
-        if (editorSessionRef.current !== editorSession) return;
+        if (editorSessionRef.current !== editorSession) {
+          return;
+        }
         const liveTargets = getTargets();
         if (!liveTargets) {
           showToast(t('page.perps.pro.positionTpsl.contextChanged'), 'error');
           return;
         }
-        if (!liveTargets.length) return;
+        if (!liveTargets.length) {
+          return;
+        }
         setCancelAllOids(liveTargets.map(order => order.oid));
         const command = buildPerpsCancelOrdersCommand(
           editor.account,
@@ -544,13 +552,17 @@ export const usePerpsProPositionTpSl = (
           })),
         );
         const result = await executePerpsCancelOrders(command);
-        if (editorSessionRef.current !== editorSession) return;
+        if (editorSessionRef.current !== editorSession) {
+          return;
+        }
         if (result.kind === 'staleContext') {
           showToast(t('page.perps.pro.positionTpsl.contextChanged'), 'error');
           setEditor(null);
           return;
         }
-        if (result.failureReason === 'userCancelled') return;
+        if (result.failureReason === 'userCancelled') {
+          return;
+        }
         const successful = result.items.filter(
           item => item.status === 'success',
         );
@@ -589,8 +601,9 @@ export const usePerpsProPositionTpSl = (
         if (
           (message && (await judgeIsUserAgentIsExpired(message))) ||
           judgeIsBuilderFeeNeedApprove(message)
-        )
+        ) {
           return;
+        }
         if (editorSessionRef.current === editorSession) {
           showToast(t('page.perps.pro.positionTpsl.cancelFailed'), 'error');
         }
@@ -598,15 +611,19 @@ export const usePerpsProPositionTpSl = (
         if (
           editorSessionRef.current !== editorSession ||
           isPerpsActionUserCancelled(error)
-        )
+        ) {
           return;
+        }
         const message = error instanceof Error ? error.message : String(error);
         if (
           (await judgeIsUserAgentIsExpired(message)) ||
           judgeIsBuilderFeeNeedApprove(message)
-        )
+        ) {
           return;
-        if (editorSessionRef.current !== editorSession) return;
+        }
+        if (editorSessionRef.current !== editorSession) {
+          return;
+        }
         showToast(
           t(
             message === 'Perps account changed'

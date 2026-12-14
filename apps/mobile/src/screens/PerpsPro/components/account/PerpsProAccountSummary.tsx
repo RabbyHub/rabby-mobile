@@ -1,8 +1,8 @@
 import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useShowPerpsPortfolioBreakdown } from '@/screens/PerpsShared/components/PerpsPortfolioBreakdownExplanation';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +29,7 @@ interface PerpsProAccountSummaryProps {
 
 export const PerpsProAccountSummary: React.FC<PerpsProAccountSummaryProps> =
   React.memo(({ account, onDeposit, onSwap, onTransfer, onWithdraw }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const { showPortfolioBreakdown } = useShowPerpsPortfolioBreakdown();
     const pnl = Number(account.unrealizedPnl);
@@ -120,10 +120,10 @@ export const PerpsProAccountSummary: React.FC<PerpsProAccountSummaryProps> =
 
 PerpsProAccountSummary.displayName = 'PerpsProAccountSummary';
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     backgroundColor:
-      colors2024[isLight === false ? 'neutral-bg-3' : 'neutral-bg-1'],
+      colorsTurbo[isLight === false ? 'neutral-bg-3' : 'neutral-bg-1'],
     borderRadius: 14,
     borderCurve: 'continuous',
     gap: 8,
@@ -147,7 +147,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'flex-end',
   },
   label: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -155,7 +155,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   primaryValue: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
@@ -163,7 +163,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   value: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
@@ -171,7 +171,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   positiveValue: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
@@ -179,7 +179,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   negativeValue: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
@@ -191,7 +191,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   action: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderRadius: 8,
     borderCurve: 'continuous',
     flex: 1,
@@ -199,14 +199,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'center',
   },
   actionText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 18,
   },
   divider: {
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     height: 1,
     marginTop: 8,
   },

@@ -1,8 +1,8 @@
 import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import RcArrowRight2CC from '@/assets2024/icons/copyTrading/IconRrightArrowCC.svg';
 import RcIconSearchCC from '@/assets2024/icons/perps/IconSearchCC.svg';
 import { naviPush } from '@/utils/navigation';
@@ -12,7 +12,7 @@ import { PerpsCategoryConfig } from '../../constants/perpsCategories';
 export const PerpsCategorySectionHeader: React.FC<{
   cfg: PerpsCategoryConfig;
 }> = ({ cfg }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const handlePress = () => {
     naviPush(RootNames.StackTransaction, {
@@ -48,21 +48,21 @@ export const PerpsCategorySectionHeader: React.FC<{
         <RcArrowRight2CC
           width={16}
           height={16}
-          color={colors2024['neutral-title-1']}
+          color={colorsTurbo['neutral-title-1']}
         />
       </TouchableOpacity>
       <TouchableOpacity hitSlop={8} onPress={handleSearchPress}>
         <RcIconSearchCC
           width={18}
           height={18}
-          color={colors2024['neutral-foot']}
+          color={colorsTurbo['neutral-foot']}
         />
       </TouchableOpacity>
     </View>
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   row: {
     marginTop: 30,
     marginBottom: 12,
@@ -80,6 +80,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

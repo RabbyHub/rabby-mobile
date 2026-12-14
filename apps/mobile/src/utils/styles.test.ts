@@ -1,15 +1,19 @@
 import { Platform, StyleSheet, type TextStyle } from 'react-native';
-import { ThemeColors, ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsOld, ThemeColorsTurbo } from '@/constant/theme';
 import { getRoundedFontStyle } from '@/core/utils/fonts';
-import { createGetStyles, createGetStyles2024, mutateStyles } from './styles';
+import {
+  createGetStylesOld,
+  createGetStylesTurbo,
+  mutateStyles,
+} from './styles';
 
 // Unit coverage of the real style factory and mapper together. React Native's
 // preset is the platform/StyleSheet boundary; there are no internal mocks.
 const platform = Platform.OS === 'ios' ? 'ios' : 'android';
 const context = {
-  colors: ThemeColors.light,
-  classicalColors: ThemeColors.light,
-  colors2024: ThemeColors2024.light,
+  colors: ThemeColorsOld.light,
+  classicalColors: ThemeColorsOld.light,
+  colorsTurbo: ThemeColorsTurbo.light,
   isLight: true,
   safeAreaInsets: { top: 0, bottom: 0, left: 0, right: 0 },
 };
@@ -82,8 +86,8 @@ describe('theme font normalization', () => {
       ...getRoundedFontStyle('900', platform),
       color: '#123456',
     };
-    const classical = createGetStyles(logicalStyles)(ThemeColors.light);
-    const current = createGetStyles2024(logicalStyles).getStyles(context);
+    const classical = createGetStylesOld(logicalStyles)(ThemeColorsOld.light);
+    const current = createGetStylesTurbo(logicalStyles).getStyles(context);
     expect(StyleSheet.flatten(classical.title)).toEqual(expected);
     expect(StyleSheet.flatten(current.title)).toEqual(expected);
   });
@@ -94,7 +98,7 @@ describe('theme font normalization', () => {
       evaluations += 1;
       return { ...getRoundedFontStyle('500', platform), opacity: 0.5 };
     };
-    const factory = createGetStyles2024(
+    const factory = createGetStylesTurbo(
       { reanimatedStyles: { label: animatedStyle } },
       () => ({ title: { fontFamily: 'SF Pro Rounded', fontWeight: '900' } }),
     );

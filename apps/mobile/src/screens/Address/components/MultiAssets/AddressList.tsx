@@ -5,11 +5,11 @@ import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 
 import { AddressEntry } from './RenderRow/AddressEntry';
 import { Card } from '@/components2024/Card';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import RightArrowSVG from '@/assets2024/icons/common/right-cc.svg';
 import { useTranslation } from 'react-i18next';
 import { useHomeAssetAccountInfo } from './hooks';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import WalletSVG from '@/assets2024/icons/common/wallet-cc.svg';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { NotMatterAddressDialog } from '../../NotMatterAddressDialog';
@@ -41,7 +41,7 @@ const AddressList = ({
   onMoreAddressListPress,
   variant,
 }: AddressListProps) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   const { myTop10Accounts, myTop10Records, notMatteredAccounts } =
@@ -233,7 +233,7 @@ const AddressList = ({
                 <RightArrowSVG
                   width={12}
                   height={12}
-                  color={colors2024['neutral-secondary']}
+                  color={colorsTurbo['neutral-secondary']}
                   style={styles.arrowIcon}
                 />
               </View>
@@ -245,7 +245,7 @@ const AddressList = ({
             <WalletSVG
               width={20}
               height={20}
-              color={colors2024['neutral-secondary']}
+              color={colorsTurbo['neutral-secondary']}
             />
             <Text style={styles.footerCardText}>
               {t('page.addressDetail.addressListScreen.addAddress')}
@@ -258,7 +258,7 @@ const AddressList = ({
     [
       notMatteredAccounts,
       notMatterAvatarList,
-      colors2024,
+      colorsTurbo,
       onAddAddressPress,
       styles,
       t,
@@ -290,7 +290,7 @@ export const AddressListModal = ({
 }: AddressListProps & {
   subTitle?: string;
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const [moreAddressList, setMoreAddressList] = useState(false);
 
@@ -319,12 +319,12 @@ export const AddressListModal = ({
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     flex: 1,
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-0']
-      : ctx.colors2024['neutral-bg-1'],
+      ? ctx.colorsTurbo['neutral-bg-0']
+      : ctx.colorsTurbo['neutral-bg-1'],
   },
   title: {
     marginTop: 20,
@@ -333,7 +333,7 @@ const getStyles = createGetStyles2024(ctx => ({
     lineHeight: 24,
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
   },
   subTitle: {
     marginTop: 7,
@@ -342,13 +342,13 @@ const getStyles = createGetStyles2024(ctx => ({
     lineHeight: 20,
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
   },
   footerGap: {
     height: 70,
   },
   footerCard: {
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     marginTop: 24,
     marginBottom: 22,
     padding: 16,
@@ -363,7 +363,7 @@ const getStyles = createGetStyles2024(ctx => ({
     gap: 10,
   },
   footerCardText: {
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,
@@ -378,8 +378,8 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   list: {
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-0']
-      : ctx.colors2024['neutral-bg-1'],
+      ? ctx.colorsTurbo['neutral-bg-0']
+      : ctx.colorsTurbo['neutral-bg-1'],
     paddingHorizontal: 16,
   },
   moreWalletsContainer: {
@@ -393,7 +393,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontWeight: '500',
     lineHeight: 18,
     fontFamily: 'SF Pro Rounded',
-    color: ctx.colors2024['neutral-info'],
+    color: ctx.colorsTurbo['neutral-info'],
     // textAlign: 'center',
   },
   moreWalletsButton: {
@@ -410,7 +410,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontWeight: '500',
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
   },
   arrowIcon: {
     transform: [{ rotate: '0deg' }],
@@ -431,7 +431,7 @@ const getStyles = createGetStyles2024(ctx => ({
   stackedIcon: {
     position: 'absolute',
     borderWidth: 2,
-    borderColor: ctx.colors2024['neutral-bg-1'],
+    borderColor: ctx.colorsTurbo['neutral-bg-1'],
     borderRadius: 10,
     borderCurve: 'continuous',
   },
@@ -439,6 +439,6 @@ const getStyles = createGetStyles2024(ctx => ({
     // width: 100,
     flex: 1,
     height: 1,
-    backgroundColor: ctx.colors2024['neutral-line'],
+    backgroundColor: ctx.colorsTurbo['neutral-line'],
   },
 }));

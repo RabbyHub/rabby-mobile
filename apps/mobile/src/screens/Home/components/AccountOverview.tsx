@@ -1,7 +1,7 @@
 import React from 'react';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { StyleProp, TextStyle, View } from 'react-native';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
@@ -17,7 +17,7 @@ export const AccountOverview = ({
   logoSize?: number;
   textStyle?: StyleProp<TextStyle>;
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   return (
     <View style={styles.accountBox}>
       <View style={styles.relative}>
@@ -45,7 +45,7 @@ export const AccountOverview = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   accountBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -64,7 +64,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     flexShrink: 1,
     flex: 1,
     minWidth: 0,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,

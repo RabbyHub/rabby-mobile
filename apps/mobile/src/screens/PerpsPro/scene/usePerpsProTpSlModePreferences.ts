@@ -52,8 +52,12 @@ export const createPerpsProTpSlModePreferencesController = (
     listeners.forEach(listener => listener());
   };
   const hydrate = () => {
-    if (snapshot.hydrated) return Promise.resolve();
-    if (hydratePromise) return hydratePromise;
+    if (snapshot.hydrated) {
+      return Promise.resolve();
+    }
+    if (hydratePromise) {
+      return hydratePromise;
+    }
     const generationsAtStart = new Map(writeGenerations);
     hydratePromise = dependencies
       .getPreferences()

@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ViewStyle, StyleProp } from 'react-native';
 import { View, Pressable } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { WrapperDappActionsMemoItem } from '../../components/ProtocolMoreItem';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import type { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
@@ -60,7 +60,7 @@ export const FullDefiRenderItem = ({
   defaultExpand,
 }: Props) => {
   const [isExpand, setIsExpand] = useState(defaultExpand ?? false);
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const isFromAppChain = useMemo(() => {
     return isAppChain(data?.chain || '');
   }, [data?.chain]);
@@ -269,7 +269,7 @@ export const FullDefiRenderItem = ({
                   <JumpIconCC
                     width={14}
                     height={14}
-                    color={colors2024['neutral-secondary']}
+                    color={colorsTurbo['neutral-secondary']}
                   />
                 </Pressable>
               </View>
@@ -296,7 +296,7 @@ export const FullDefiRenderItem = ({
             </View>
             <View style={styles.expandIcon}>
               <RcExpandCC
-                color={colors2024['neutral-title-1']}
+                color={colorsTurbo['neutral-title-1']}
                 style={{
                   transform: [{ rotate: `${isExpand ? 180 : 0}deg` }],
                 }}
@@ -347,9 +347,9 @@ export const FullDefiRenderItem = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ isLight, colorsTurbo }) => ({
   projectHeaderNetWorth: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
@@ -390,7 +390,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   },
   chainLogo: {
     borderWidth: 1.5,
-    borderColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-bg-1'],
   },
   tokenInfo: {
     flexDirection: 'column',
@@ -405,7 +405,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   },
   tokenSymbol: {
     flexShrink: 1,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
@@ -418,8 +418,8 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     justifyContent: 'flex-start',
     alignItems: 'flex-start',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-3'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-3'],
     marginHorizontal: 12,
     borderRadius: 16,
     borderCurve: 'continuous',
@@ -429,7 +429,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   portfoliosContainer: {
     width: '100%',
     marginTop: 12,
-    borderTopColor: colors2024['neutral-line'],
+    borderTopColor: colorsTurbo['neutral-line'],
     borderTopWidth: 1,
     paddingHorizontal: 12,
     paddingTop: 12,
@@ -449,10 +449,10 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     borderRadius: 4,
     borderCurve: 'continuous',
     paddingHorizontal: 4,
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   protocolActionsItem: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontSize: 12,
     fontWeight: 500,
     lineHeight: 16,

@@ -20,12 +20,12 @@ import { useRoute } from '@react-navigation/native';
 import RcIconSwapHistory from '@/assets2024/icons/common/IconHistoryCC.svg';
 import RcIconHistoryPendingBlue from '@/assets2024/icons/bridge/IconHistoryPendingBlue.svg';
 import RcIconHistoryPendingYellow from '@/assets2024/icons/bridge/IconHistoryPendingYellow.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useBridgeHistoryPendingStore } from '../hooks/historyPending';
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   container: {
     flexDirection: 'row',
     gap: 20,
@@ -55,7 +55,7 @@ export const BridgeHeader = ({
 }: {
   isForMultipleAddress?: boolean;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const clearBridgeHistoryRedDot = useClearBridgeHistoryRedDot();
   const route = useRoute();
   const { finalSceneCurrentAccount: account } = useSceneAccountInfo({
@@ -129,7 +129,7 @@ export const BridgeHeader = ({
               )}
             </Animated.View>
           ) : (
-            <RcIconSwapHistory color={colors2024['neutral-body']} />
+            <RcIconSwapHistory color={colorsTurbo['neutral-body']} />
           )}
         </TouchableOpacity>
       </View>

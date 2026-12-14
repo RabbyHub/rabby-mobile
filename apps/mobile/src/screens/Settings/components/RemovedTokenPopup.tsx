@@ -18,14 +18,14 @@ import { useRefreshAutoLockPanResponder } from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { RootNames } from '@/constant/layout';
 import { getFallbackAccountSnapshot } from '@/core/serviceApi/preference';
 import { openapi } from '@/core/request';
 import { useRemovedTokens } from '@/hooks/useRemovedTokens';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import type { IManageToken } from '@/types/assets';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { navigateDeprecated } from '@/utils/navigation';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
 
@@ -41,7 +41,7 @@ function TokenSeparator() {
 }
 
 export function RemovedTokenPopup({ onClose }: { onClose(): void }) {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
   const { height } = useWindowDimensions();
@@ -56,15 +56,15 @@ export function RemovedTokenPopup({ onClose }: { onClose(): void }) {
   );
   const cardColors = useMemo(() => {
     if (!isLight) {
-      const color = colors2024['neutral-bg-2'];
+      const color = colorsTurbo['neutral-bg-2'];
       return [color, color];
     }
-    const color = colors2024['neutral-bg-1'];
+    const color = colorsTurbo['neutral-bg-1'];
     return [
       colord(color).alpha(0.9).toRgbString(),
       colord(color).alpha(0.54).toRgbString(),
     ];
-  }, [colors2024, isLight]);
+  }, [colorsTurbo, isLight]);
 
   useEffect(() => {
     modalRef.current?.present();
@@ -127,7 +127,7 @@ export function RemovedTokenPopup({ onClose }: { onClose(): void }) {
         }
       }}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}
       handleIndicatorStyle={styles.handleIndicator}
@@ -203,8 +203,8 @@ export function RemovedTokenPopup({ onClose }: { onClose(): void }) {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
-  handleIndicator: { backgroundColor: colors2024['neutral-sheet-handle'] },
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
+  handleIndicator: { backgroundColor: colorsTurbo['neutral-sheet-handle'] },
   content: { paddingHorizontal: 20, paddingTop: 12 },
   header: { marginBottom: 16 },
   title: {
@@ -213,7 +213,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 20,
     lineHeight: 24,
     textAlign: 'center',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginBottom: 16,
   },
   description: {
@@ -221,7 +221,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   cardShadow: {
     borderRadius: TOKEN_CARD_RADIUS,
@@ -241,7 +241,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: TOKEN_CARD_RADIUS,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024[isLight ? 'neutral-bg-1' : 'neutral-bg-5'],
+    borderColor: colorsTurbo[isLight ? 'neutral-bg-1' : 'neutral-bg-5'],
     paddingHorizontal: 11,
     flexDirection: 'row',
     alignItems: 'center',
@@ -250,7 +250,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   skeleton: {
     borderRadius: TOKEN_CARD_RADIUS,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-4'],
+    backgroundColor: colorsTurbo['neutral-bg-4'],
   },
   chainIcon: { right: -1, bottom: -1 },
   symbol: {
@@ -259,6 +259,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

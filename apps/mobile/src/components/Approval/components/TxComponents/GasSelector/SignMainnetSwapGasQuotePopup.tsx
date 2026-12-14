@@ -7,9 +7,9 @@ import { GasLevel } from '@rabby-wallet/rabby-api/dist/types';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { getGasLevelI18nKey } from '@/utils/trans';
 import { calcMaxPriorityFee } from '@/utils/transaction';
 import RcIconRefreshCC from '@/assets2024/icons/bridge/IconRefreshCC.svg';
@@ -89,7 +89,7 @@ const GasMethodTab = ({
   IconComponent: React.FC<SvgProps>;
   title: React.ReactNode;
 }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
 
   return (
     <TouchableOpacity
@@ -104,7 +104,7 @@ const GasMethodTab = ({
         width={16}
         height={16}
         color={
-          active ? colors2024['brand-default'] : colors2024['neutral-foot']
+          active ? colorsTurbo['brand-default'] : colorsTurbo['neutral-foot']
         }
       />
       <Text style={active ? styles.activeText : styles.inactiveText}>
@@ -146,7 +146,7 @@ export const SignMainnetSwapGasQuotePopup = ({
   autoOpenSignal = 0,
 }: SignMainnetSwapGasQuotePopupProps) => {
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const sheetRef = useRef<BottomSheetModal>(null);
   const lastHandledAutoOpenSignalRef = useRef(0);
   const [tempoTokenSheetVisible, setTempoTokenSheetVisible] =
@@ -328,8 +328,8 @@ export const SignMainnetSwapGasQuotePopup = ({
             size={24}
             color={
               gas.level === 'slow'
-                ? colors2024['neutral-body']
-                : colors2024['neutral-title-1']
+                ? colorsTurbo['neutral-body']
+                : colorsTurbo['neutral-title-1']
             }
           />
           {isCustom ? (
@@ -360,7 +360,7 @@ export const SignMainnetSwapGasQuotePopup = ({
             <IconGasCustomRightArrowCC
               width={14}
               height={14}
-              color={colors2024['neutral-foot']}
+              color={colorsTurbo['neutral-foot']}
             />
           </View>
         ) : (
@@ -381,7 +381,7 @@ export const SignMainnetSwapGasQuotePopup = ({
         onDismiss={handleDismiss}
         enableDismissOnClose
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: isLight ? 'bg0' : 'bg1',
         })}>
         <BottomSheetScrollView
@@ -445,7 +445,7 @@ export const SignMainnetSwapGasQuotePopup = ({
                   <IconGasCustomRightArrowCC
                     width={14}
                     height={14}
-                    color={colors2024['neutral-foot']}
+                    color={colorsTurbo['neutral-foot']}
                   />
                 </View>
               </TouchableOpacity>
@@ -472,7 +472,7 @@ export const SignMainnetSwapGasQuotePopup = ({
                   <RcIconRefreshCC
                     width={20}
                     height={20}
-                    color={colors2024['neutral-body']}
+                    color={colorsTurbo['neutral-body']}
                   />
                 </TouchableOpacity>
               </View>
@@ -499,7 +499,7 @@ export const SignMainnetSwapGasQuotePopup = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ isLight, colorsTurbo }) => ({
   sheetContent: {
     flex: 1,
   },
@@ -524,7 +524,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     lineHeight: 24,
     fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   gasMethodTabs: {
     flexDirection: 'row',
@@ -533,8 +533,8 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     borderRadius: 8,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   gasHeaderItem: {
     flexDirection: 'row',
@@ -547,7 +547,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     gap: 4,
   },
   gasHeaderItemActive: {
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   gasHeaderItemInactive: {
     backgroundColor: 'transparent',
@@ -556,13 +556,13 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     opacity: 0.5,
   },
   activeText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontSize: 14,
     fontWeight: '400',
     fontFamily: 'SF Pro',
   },
   inactiveText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 14,
     fontWeight: '400',
     fontFamily: 'SF Pro',
@@ -575,8 +575,8 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     borderRadius: 6,
     borderCurve: 'continuous',
     borderWidth: 0.5,
-    borderColor: colors2024['neutral-line'],
-    backgroundColor: colors2024['neutral-bg-2'],
+    borderColor: colorsTurbo['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     paddingVertical: 9,
     paddingHorizontal: 12,
   },
@@ -586,7 +586,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   tempoTokenLabel: {
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   tempoTokenValue: {
     flexDirection: 'row',
@@ -598,13 +598,13 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     maxWidth: 72,
   },
   tempoTokenAmount: {
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     maxWidth: 88,
   },
   gasCardsRow: {
@@ -625,14 +625,14 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     gap: 12,
   },
   gasCardActive: {
-    borderColor: colors2024['brand-default'],
-    backgroundColor: colors2024['brand-light-1'],
+    borderColor: colorsTurbo['brand-default'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   gasCardInactive: {
     borderColor: 'transparent',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   gasCardDisabled: {
     opacity: 0.5,
@@ -642,7 +642,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     lineHeight: 22,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
   },
   gasCardUsd: {
@@ -650,24 +650,24 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     lineHeight: 22,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
   },
   gasCardUsdNotEnough: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   gasCardLevel: {
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     textAlign: 'center',
   },
   gasCardGwei: {
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
   },
@@ -698,7 +698,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     lineHeight: 16,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
   },
   quotesSection: {
@@ -725,7 +725,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   quotesSubtitle: {
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     marginHorizontal: 4,
   },

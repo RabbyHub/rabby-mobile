@@ -70,7 +70,9 @@ const WEBVIEW_DOCUMENT_END_BUILTIN_SCRIPT_IDS = [
 
 const apiInitializedRef: RefLikeObject<boolean> = { current: false };
 const doInitializeApis = async () => {
-  if (apiInitializedRef.current) return;
+  if (apiInitializedRef.current) {
+    return;
+  }
   apiInitializedRef.current = true;
 
   try {
@@ -266,8 +268,12 @@ function schedulePostRenderBootstrapWarmups(reason: string) {
 export function useBootstrapApp({ rabbitCode }: { rabbitCode: string }) {
   const startedLoadRef = React.useRef(false);
   React.useEffect(() => {
-    if (!rabbitCode) return;
-    if (startedLoadRef.current) return;
+    if (!rabbitCode) {
+      return;
+    }
+    if (startedLoadRef.current) {
+      return;
+    }
     startedLoadRef.current = true;
 
     const bootstrapTraceCookie = nextAndroidTraceCookie();

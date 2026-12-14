@@ -12,8 +12,8 @@ import dayjs from 'dayjs';
 import { Skeleton } from '@rneui/themed';
 import LinearGradient from 'react-native-linear-gradient';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 import { RcIconCheckedFilledCC } from '@/assets/icons/common';
 import { BackupData } from '@/core/utils/cloudBackup';
@@ -25,7 +25,7 @@ import { ellipsisAddress } from '@/utils/address';
 import { CheckBoxRect } from '@/components2024/CheckBox';
 import { Text } from '@/components/Typography';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   rootImported: {
     opacity: 0.5,
     borderColor: 'transparent',
@@ -43,20 +43,20 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
   },
   time: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontSize: 14,
     lineHeight: 18,
     fontFamily: 'SF Pro Rounded',
   },
   bodyTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 20,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
     lineHeight: 24,
   },
   bodyDesc: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     marginTop: 6,
     lineHeight: 14,
@@ -64,12 +64,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   footer: {
     padding: 16,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors2024['neutral-line'],
+    borderTopColor: colorsTurbo['neutral-line'],
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
   itemBalance: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 14,
   },
   itemAddress: {
@@ -84,7 +84,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: '100%',
   },
   importedText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 14,
     marginLeft: 6,
   },
@@ -123,7 +123,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   itemBalanceText: {
     fontSize: 17,
     lineHeight: 22,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '500',
   },
   itemName: {
@@ -149,7 +149,7 @@ export const BackupItem: React.FC<BackupItemProps> = ({
   index,
   style,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const [balance, setBalance] = React.useState<number>();
   const createdAtStr = React.useMemo(
     () => dayjs(Number(item.createdAt)).format('YYYY/MM/DD HH:mm'),
@@ -218,7 +218,7 @@ export const BackupItem: React.FC<BackupItemProps> = ({
 };
 
 export const BackupItemSkeleton = () => {
-  const { styles } = useTheme2024({ getStyle: getSkeletonStyle });
+  const { styles } = useThemeTurbo({ getStyle: getSkeletonStyle });
 
   return (
     <Card style={styles.card}>
@@ -256,7 +256,7 @@ export const BackupItemSkeleton = () => {
   );
 };
 
-const getSkeletonStyle = createGetStyles2024(ctx => ({
+const getSkeletonStyle = createGetStylesTurbo(ctx => ({
   card: {
     marginBottom: 12,
     display: 'flex',

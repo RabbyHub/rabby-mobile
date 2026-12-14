@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import ChainItem from './ChainItem';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import type { ChainListItem } from './index';
@@ -20,7 +20,7 @@ export default function MixedFlatChainList({
     | ((event: NativeSyntheticEvent<NativeScrollEvent>) => void)
     | undefined;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <BottomSheetFlatList<ChainListItem>
@@ -48,7 +48,7 @@ export default function MixedFlatChainList({
 
 const RADIUS_VALUE = 24;
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   sectionFirst: {
     borderTopLeftRadius: RADIUS_VALUE,
     borderTopRightRadius: RADIUS_VALUE,

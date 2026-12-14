@@ -21,8 +21,9 @@ export function createStockKlineResource(
         range === '1d' ? 120000 : 300000,
         async () => {
           const data = await read(symbol, range);
-          if (data.symbol !== symbol || data.range !== range)
+          if (data.symbol !== symbol || data.range !== range) {
             throw new Error('Unexpected stock chart');
+          }
           return data;
         },
         force,

@@ -2,8 +2,8 @@ import React, { useCallback, useRef, useState } from 'react';
 import type { Ref } from 'react';
 import { Keyboard, View } from 'react-native';
 
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   SCREENSHOT_FEEDBACK_MAX_LENGTH,
   useFeedbackOnScreenshot,
@@ -27,7 +27,7 @@ export const ScreenshotFeedbackInput = ({
   // }, [feedbackText]);
   const valueOverLimit = value.length > SCREENSHOT_FEEDBACK_MAX_LENGTH - 1;
 
-  const { styles } = useTheme2024({ getStyle: getStyle });
+  const { styles } = useThemeTurbo({ getStyle: getStyle });
   const { t } = useTranslation();
 
   const inputRef = useRef<any>(null);
@@ -85,11 +85,11 @@ export const ScreenshotFeedbackInputSizes = {
   },
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     container: {
       position: 'relative',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       display: 'flex',
       flexDirection: 'row',
       alignItems: 'center',
@@ -99,7 +99,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       width: '100%',
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
       overflow: 'hidden',
     },
     inputArea: {
@@ -111,7 +111,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     divider: {
       height: 1,
       width: '100%',
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
       opacity: 0.5,
     },
     input: {
@@ -124,28 +124,28 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       padding: 0,
       fontSize: 16,
       justifyContent: 'flex-start',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       // ...makeDebugBorder(),
     },
 
     inputPlaceholder: {
       fontFamily: 'SF Pro Rounded',
       fontWeight: '500',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     inputTextLenIndicator: {
       position: 'absolute',
       bottom: 12,
       right: 12,
       backgroundColor: 'transparent',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontSize: 15,
       fontStyle: 'normal',
       fontWeight: 400,
       lineHeight: 22,
     },
     inputTextOverLimit: {
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
     },
   };
 });

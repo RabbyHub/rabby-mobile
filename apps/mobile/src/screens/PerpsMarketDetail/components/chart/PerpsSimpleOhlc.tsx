@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 import { useFittingFontSize } from '@/components/AutoShrinkAmountTextSizing';
 import type { CandleStick } from '@/components2024/TradingViewCandleChart/type';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { simplePriceText } from './model';
 
 /** Equal columns and one measured size for the loaded data, not each pointer move. */
@@ -19,7 +19,7 @@ export const PerpsSimpleOhlc = React.memo(function PerpsSimpleOhlc({
   measureText: string;
 }) {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { fittingFontSize, setInputWidth, handleMeasureTextLayout } =
     useFittingFontSize({
       style: styles.value,
@@ -63,7 +63,7 @@ export const PerpsSimpleOhlc = React.memo(function PerpsSimpleOhlc({
     </View>
   );
 });
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   row: { flexDirection: 'row', gap: 8 },
   field: { flex: 1, minWidth: 0, gap: 2 },
   measure: { position: 'absolute', width: 10000, opacity: 0 },
@@ -72,7 +72,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   value: {
     fontFamily: 'SF Pro Rounded',
@@ -80,6 +80,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
     fontVariant: ['tabular-nums'],
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

@@ -3,14 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { AppBottomSheetModalTitle } from '../customized/BottomSheet';
 import { Text } from '../Text';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { QRCodeScanner } from '../QRCodeScanner/QRCodeScanner';
 import { Code } from 'react-native-vision-camera';
 import { URDecoder } from '@ngraveio/bc-ur';
 import { apiKeystone } from '@/core/apis';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {
     height: '100%',
     position: 'relative',
@@ -22,7 +22,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   text: {
     fontSize: 17,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     lineHeight: 22,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
@@ -43,7 +43,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   titleText: {
     fontSize: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     lineHeight: 24,
     fontFamily: 'SF Pro Rounded',
   },
@@ -53,7 +53,7 @@ export const ScanDeviceScreen: React.FC<{ onScanFinish: () => void }> = ({
   onScanFinish,
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const decoder = React.useRef(new URDecoder());
   const [progress, setProgress] = React.useState(0);
   const [errorMessage, setErrorMessage] = React.useState('');

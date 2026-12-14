@@ -2,17 +2,17 @@ import React, { useMemo } from 'react';
 import { useMemoizedFn } from 'ahooks';
 import { useTranslation } from 'react-i18next';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import type { SelectSortedChainProps } from '@/components2024/SelectChainWithSummary';
 import type { CHAINS_ENUM, Chain } from '@/constant/chains';
 import { useWindowDimensions } from '@/core/dimensions';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { ChainSelector } from '@/screens/Home/components/AssetRenderItems/SectionHeaders';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 // SelectChainWithSummary without balances: handle 36, top padding 10,
 // title 24 + 34, list footer 32, and 68 + 8 per chain row
@@ -34,7 +34,7 @@ export const MemeChainFilter = ({
   account?: SelectSortedChainProps['account'];
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { height: windowHeight } = useWindowDimensions();
   const chains = useMemo(
     () =>
@@ -51,7 +51,7 @@ export const MemeChainFilter = ({
   // the Swap chain selector, narrowed to the meme chains in the backend's order
   const openSelector = useMemoizedFn(() => {
     let picked: CHAINS_ENUM | undefined;
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.SELECT_CHAIN_WITH_SUMMARY,
       account,
       value: value ? findChainByServerID(value)?.enum : undefined,
@@ -60,14 +60,14 @@ export const MemeChainFilter = ({
       hideBalance: true,
       hideTestnetTab: true,
       titleText: t('page.swap.selectChainModalTitle'),
-      onClose: () => removeGlobalBottomSheetModal2024(modalId),
+      onClose: () => removeGlobalBottomSheetModalTurbo(modalId),
       onChange: chain => {
         if (picked) {
           return;
         }
         picked = chain;
         // the list is replaced on a switch: let the sheet finish closing first
-        removeGlobalBottomSheetModal2024(modalId, { waitForDismiss: true });
+        removeGlobalBottomSheetModalTurbo(modalId, { waitForDismiss: true });
       },
       bottomSheetModalProps: {
         // fit the few meme chains instead of the default 80%
@@ -112,7 +112,7 @@ export const MemeChainFilter = ({
   );
 };
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   selector: {
     height: 26,
     paddingVertical: 4,

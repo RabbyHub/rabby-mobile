@@ -1,6 +1,6 @@
 import { getRoundedFontStyle } from '@/core/utils/fonts';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { PerpsProDottedUnderlineText } from '@/screens/PerpsPro/components/common/PerpsProDottedUnderlineText';
 import {
   getPerpsProMetadataTagContainerStyle,
@@ -14,7 +14,7 @@ import {
 } from '@/screens/PerpsPro/components/common/perpsProListVisual';
 import { PERPS_PRO_FONT_FAMILY } from '@/screens/PerpsPro/components/common/perpsProVisual';
 import { formatPerpsProTime } from '@/screens/PerpsPro/utils/format';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 
@@ -53,7 +53,7 @@ export const PerpsProHistoryRowLayout: React.FC<{
   title,
   trailing,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const valueStyles = {
     info: styles.infoValue,
     negative: styles.negativeValue,
@@ -139,9 +139,9 @@ const value = (color: string) => ({
 });
 
 // Figma 86313:138628; My trades cards drop the Trade card shadow.
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   row: {
-    ...getPerpsProInfoCardStyle(colors2024, isLight),
+    ...getPerpsProInfoCardStyle(colorsTurbo, isLight),
     gap: 10,
     marginHorizontal: 12,
   },
@@ -161,7 +161,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     minWidth: 0,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flexShrink: 1,
     fontFamily: PERPS_PRO_FONT_FAMILY,
     fontSize: 16,
@@ -169,14 +169,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 20,
   },
   buySideTag: {
-    ...getPerpsProSolidSideTagContainerStyle(colors2024, 'positive'),
+    ...getPerpsProSolidSideTagContainerStyle(colorsTurbo, 'positive'),
   },
   sellSideTag: {
-    ...getPerpsProSolidSideTagContainerStyle(colors2024, 'negative'),
+    ...getPerpsProSolidSideTagContainerStyle(colorsTurbo, 'negative'),
   },
-  sideText: getPerpsProSolidSideTagTextStyle(colors2024),
-  sourceTag: getPerpsProMetadataTagContainerStyle(colors2024),
-  sourceText: getPerpsProMetadataTagTextStyle(colors2024),
+  sideText: getPerpsProSolidSideTagTextStyle(colorsTurbo),
+  sourceTag: getPerpsProMetadataTagContainerStyle(colorsTurbo),
+  sourceText: getPerpsProMetadataTagTextStyle(colorsTurbo),
   timeRow: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -184,7 +184,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginLeft: 12,
   },
   time: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: PERPS_PRO_FONT_FAMILY,
     fontSize: 12,
     lineHeight: 16,
@@ -195,24 +195,24 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 4,
   },
   badge: {
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderRadius: 4,
     borderCurve: 'continuous',
     paddingHorizontal: 4,
     paddingVertical: 1,
   },
   badgeText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: PERPS_PRO_FONT_FAMILY,
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
   },
   details: {},
-  detailRow: getPerpsProListRowStyles(colors2024).listRow,
-  label: getPerpsProListRowStyles(colors2024).listLabel,
-  neutralValue: value(colors2024['neutral-title-1']),
-  positiveValue: value(colors2024['green-default']),
-  negativeValue: value(colors2024['red-default']),
-  infoValue: value(colors2024['neutral-info']),
+  detailRow: getPerpsProListRowStyles(colorsTurbo).listRow,
+  label: getPerpsProListRowStyles(colorsTurbo).listLabel,
+  neutralValue: value(colorsTurbo['neutral-title-1']),
+  positiveValue: value(colorsTurbo['green-default']),
+  negativeValue: value(colorsTurbo['red-default']),
+  infoValue: value(colorsTurbo['neutral-info']),
 }));

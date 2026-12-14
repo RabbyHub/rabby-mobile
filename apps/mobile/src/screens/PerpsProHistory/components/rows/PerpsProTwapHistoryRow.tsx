@@ -16,7 +16,9 @@ export const PerpsProTwapHistoryRowView = React.memo(
   }) => {
     const [detail, setDetail] = useState(false);
     useEffect(() => {
-      if (!active) setDetail(false);
+      if (!active) {
+        setDetail(false);
+      }
     }, [active]);
     return (
       <>

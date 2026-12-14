@@ -1,9 +1,9 @@
 import { RcIconCloseCC } from '@/assets/icons/common';
 import type { Tab } from '@/core/services/browserService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { getViewShotUri } from '@/utils/browser';
 
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { urlUtils } from '@rabby-wallet/base-utils';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { TouchableOpacity, View } from 'react-native';
@@ -27,7 +27,7 @@ export const BrowserTabCard: React.FC<Props> = ({
   style,
   containerStyle,
 }) => {
-  const { colors2024, styles } = useTheme2024({
+  const { colorsTurbo, styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -54,7 +54,7 @@ export const BrowserTabCard: React.FC<Props> = ({
               <RcIconCloseCC
                 width={16}
                 height={16}
-                color={colors2024['neutral-secondary']}
+                color={colorsTurbo['neutral-secondary']}
               />
             </TouchableOpacity>
           ) : null}
@@ -75,12 +75,12 @@ export const BrowserTabCard: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   card: {
     position: 'relative',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderRadius: 14,
     borderCurve: 'continuous',
   },
@@ -92,7 +92,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     elevation: 2,
   },
   cardHeader: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     position: 'relative',
     textAlign: 'center',
     borderTopLeftRadius: 14,
@@ -104,7 +104,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flex: 0,
   },
   cardTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -136,6 +136,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
 
   active: {
-    borderColor: colors2024['brand-default'],
+    borderColor: colorsTurbo['brand-default'],
   },
 }));

@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, TouchableOpacity } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import WarningIcon from '@/assets2024/icons/common/warning-circle-cc.svg';
 import { isNarrowScreenWidth } from '@/constant/layout';
 import { AutoFitText, AutoFitTextMeasure } from '@/components/AutoFitText';
@@ -37,7 +37,7 @@ function getChipMetrics(
   // A chip may sit on one line only while it stays a minor part of the row;
   // past this it wraps to two lines so the label keeps its own width.
   const oneLineCap = rowWidth > 0 ? Math.round(rowWidth * 0.4) : undefined;
-  // `useTheme2024` hands the factory the resolved tag (`ru-RU`), so match on
+  // `useThemeTurbo` hands the factory the resolved tag (`ru-RU`), so match on
   // the primary subtag instead of duplicating every regional variant.
   const languagePrefix = (language ?? '').split('-')[0].toLowerCase();
   const tight = narrow || !isEnglish;
@@ -60,7 +60,7 @@ interface BackupBadgeProps {
 }
 
 export const BackupBadge: React.FC<BackupBadgeProps> = ({ onPress }) => {
-  const { styles, colors2024, windowWidth, language } = useTheme2024({
+  const { styles, colorsTurbo, windowWidth, language } = useThemeTurbo({
     getStyle,
   });
   const isEnglishChip = /^en(-|$)/i.test(language ?? '');
@@ -114,7 +114,7 @@ export const BackupBadge: React.FC<BackupBadgeProps> = ({ onPress }) => {
       <WarningIcon
         width={tight ? 16 : 18}
         height={tight ? 16 : 18}
-        color={colors2024['orange-default']}
+        color={colorsTurbo['orange-default']}
       />
       <AutoFitText
         i18nKey="backupReminder.badge"
@@ -132,8 +132,8 @@ export const BackupBadge: React.FC<BackupBadgeProps> = ({ onPress }) => {
   return content;
 };
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, windowWidth, language }) => {
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, windowWidth, language }) => {
     const isEnglish = /^en(-|$)/i.test(language ?? '');
     // Only the 375pt tier needs the tighter chip; wider screens keep the
     // original padding so their look does not change. See
@@ -156,7 +156,7 @@ const getStyle = createGetStyles2024(
         flexGrow: 0,
         maxWidth,
         gap: compress ? 2 : tight ? 3 : 4,
-        backgroundColor: colors2024['orange-light-1'],
+        backgroundColor: colorsTurbo['orange-light-1'],
         paddingHorizontal: compress ? 2 : tight ? 4 : 6,
         paddingVertical: 4,
         borderRadius: 8,
@@ -173,7 +173,7 @@ const getStyle = createGetStyles2024(
         lineHeight: 18,
         fontWeight: '700',
         fontFamily: 'SF Pro Rounded',
-        color: colors2024['orange-default'],
+        color: colorsTurbo['orange-default'],
         flexShrink: 1,
       },
     };

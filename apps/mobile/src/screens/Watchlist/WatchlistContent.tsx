@@ -3,9 +3,9 @@ import { useAtom, useSetAtom } from 'jotai';
 import { FlatList, View } from 'react-native';
 
 import { RootNames } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { navigateDeprecated } from '@/utils/navigation';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { tokenItemToITokenItem } from '@/utils/token';
 import { useFocusEffect } from '@react-navigation/native';
 import type { TokenDetailWithPriceCurve } from '@rabby-wallet/rabby-api/dist/types';
@@ -39,7 +39,7 @@ function WatchlistSkeleton() {
 }
 
 export function WatchlistContent() {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const setRealtimePrice = useSetAtom(watchlistRealtimePriceAtom);
   const clearCurrentListRealtimePrice = useCallback(() => {
     setRealtimePrice({});
@@ -180,7 +180,7 @@ export function WatchlistContent() {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   listContent: {
     flexGrow: 1,
     paddingHorizontal: 16,
@@ -192,7 +192,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   stickyHeader: {
     paddingBottom: 4,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   firstItemPadding: {
     paddingTop: 8,

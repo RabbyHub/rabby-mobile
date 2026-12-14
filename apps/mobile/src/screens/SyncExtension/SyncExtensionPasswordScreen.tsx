@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useScanner } from '../Scanner/ScannerScreen';
 import { FooterButtonScreenContainer } from '@/components2024/ScreenContainer/FooterButtonScreenContainer';
 import { Keyboard, TouchableWithoutFeedback, View } from 'react-native';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 import {
   apisHomeTabIndex,
@@ -54,7 +54,7 @@ export const SyncExtensionPasswordScreen = ({
   regressionScenario,
 }: SyncExtensionPasswordRegressionScenarioProps) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { text, clear } = useScanner();
   const [password, setPassword] = useState(regressionScenario?.password || '');
   const navigation = useRabbyAppNavigation();
@@ -356,13 +356,13 @@ export const SyncExtensionPasswordScreen = ({
                       borderColor: 'transparent',
                     },
               )}
-              iconColor={colors2024['neutral-title-1']}
+              iconColor={colorsTurbo['neutral-title-1']}
               inputProps={{
                 value: password,
                 secureTextEntry: true,
                 inputMode: 'text',
                 returnKeyType: 'done',
-                placeholderTextColor: colors2024['neutral-foot'],
+                placeholderTextColor: colorsTurbo['neutral-foot'],
                 onChangeText: v => {
                   setPassword(v);
                   setError('');
@@ -420,9 +420,9 @@ export const SyncExtensionPasswordScreen = ({
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   screen: {
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   container: {
     display: 'flex',
@@ -439,7 +439,7 @@ const getStyles = createGetStyles2024(ctx => ({
     borderCurve: 'continuous',
   },
   fieldName: {
-    color: ctx.colors2024['neutral-info'],
+    color: ctx.colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontStyle: 'normal',
@@ -466,7 +466,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 14,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
   },
   valueView: {
     width: '50%',

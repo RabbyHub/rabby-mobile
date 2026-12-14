@@ -19,8 +19,8 @@ import { default as RcIconGasBlurCC } from '@/assets/icons/sign/tx/gas-blur-cc.s
 import { default as RcIconGasAccountBlurCC } from '@/assets/icons/sign/tx/gas-account-blur-cc.svg';
 import { default as RcIconGasAccountActive } from '@/assets/icons/sign/tx/gas-account-active.svg';
 import { Tip } from '@/components';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { DirectSignGasInfoUI } from '@/screens/Bridge/components/DirectSignGasInfoUI';
 import { getGasLevelI18nKey } from '@/utils/trans';
 import { calcMaxPriorityFee } from '@/utils/transaction';
@@ -179,7 +179,7 @@ export const SignMainnetHeaderContent = ({
   gasFeeLabel?: React.ReactNode;
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const [gasAccountTipVisible, setGasAccountTipVisible] = useState(false);
   const [customVisible, setCustomVisible] = useState(false);
   const [showMoreOpen, setShowMoreOpen] = useState(false);
@@ -220,7 +220,7 @@ export const SignMainnetHeaderContent = ({
     nativeTokenInsufficient: !!nativeTokenInsufficient,
   });
   const summaryValueColor = isSummaryNotEnough
-    ? colors2024['red-default']
+    ? colorsTurbo['red-default']
     : textColor;
   const showCustomFixedModeTag =
     !!fixedMode &&
@@ -900,7 +900,7 @@ const GasMethodShortcut = ({
   gasMethod: 'native' | 'gasAccount';
   onChangeGasMethod: (value: 'native' | 'gasAccount') => void;
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   return (
     <View
@@ -942,7 +942,7 @@ const GasMethod = (props: {
   BlurComponent: React.FC<SvgProps>;
 }) => {
   const { active, onChange, ActiveComponent, BlurComponent } = props;
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   return (
     <TouchableOpacity
       style={{
@@ -973,7 +973,7 @@ const GasMethod = (props: {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   tipPopover: {
     height: 'auto',
   },
@@ -984,6 +984,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   tipText: {
     fontSize: 13,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

@@ -13,15 +13,15 @@ jest.mock('react-i18next', () => ({
 }));
 jest.mock('@/hooks/theme', () => ({
   useGetBinaryMode: () => 'light',
-  useThemeColors: () => ({
+  useThemeColorsOld: () => ({
     'blue-default': '#7084ff',
     'neutral-title2': '#ffffff',
     'neutral-title-1': '#192945',
   }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles: (getStyle: unknown) => getStyle,
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesOld: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,

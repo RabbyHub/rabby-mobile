@@ -46,10 +46,14 @@ const consumeBase = (
   let levelsUsed = 0;
 
   for (const level of levels) {
-    if (remaining.lte(0)) break;
+    if (remaining.lte(0)) {
+      break;
+    }
     const price = positive(level.px);
     const size = positive(level.sz);
-    if (!price || !size) return { error: 'invalidLevel' as const };
+    if (!price || !size) {
+      return { error: 'invalidLevel' as const };
+    }
     const fillSize = BigNumber.min(remaining, size);
     filledBase = filledBase.plus(fillSize);
     quoteAmount = quoteAmount.plus(fillSize.multipliedBy(price));
@@ -74,10 +78,14 @@ const resolveBaseFromQuote = (
   let baseSize = new BigNumber(0);
 
   for (const level of levels) {
-    if (remaining.lte(0)) break;
+    if (remaining.lte(0)) {
+      break;
+    }
     const price = positive(level.px);
     const size = positive(level.sz);
-    if (!price || !size) return { error: 'invalidLevel' as const };
+    if (!price || !size) {
+      return { error: 'invalidLevel' as const };
+    }
     const availableQuote = price.multipliedBy(size);
     const consumedQuote = BigNumber.min(remaining, availableQuote);
     baseSize = baseSize.plus(consumedQuote.dividedBy(price));
@@ -108,7 +116,9 @@ export const estimatePerpsProMarketFill = ({
   status: 'error' | 'idle' | 'loading' | 'ready' | 'stale';
   szDecimals: number;
 }): PerpsProMarketFillEstimateResult => {
-  if (status === 'stale') return { error: 'bookStale', ok: false };
+  if (status === 'stale') {
+    return { error: 'bookStale', ok: false };
+  }
   if (status !== 'ready' || !book || !sessionKey) {
     return { error: 'bookUnavailable', ok: false };
   }
@@ -119,7 +129,9 @@ export const estimatePerpsProMarketFill = ({
     return { error: 'invalidAmount', ok: false };
   }
   const amountValue = positive(amount);
-  if (!amountValue) return { error: 'invalidAmount', ok: false };
+  if (!amountValue) {
+    return { error: 'invalidAmount', ok: false };
+  }
 
   const levels = side === 'buy' ? book.levels[1] : book.levels[0];
   if (!Array.isArray(levels) || levels.length === 0) {
@@ -130,7 +142,9 @@ export const estimatePerpsProMarketFill = ({
     amountUnit === 'base'
       ? { baseSize: amountValue }
       : resolveBaseFromQuote(levels, amountValue);
-  if ('error' in rawBase) return { error: rawBase.error, ok: false };
+  if ('error' in rawBase) {
+    return { error: rawBase.error, ok: false };
+  }
 
   const normalizedBase = rawBase.baseSize.decimalPlaces(
     szDecimals,
@@ -141,7 +155,9 @@ export const estimatePerpsProMarketFill = ({
   }
 
   const consumed = consumeBase(levels, normalizedBase);
-  if ('error' in consumed) return { error: consumed.error, ok: false };
+  if ('error' in consumed) {
+    return { error: consumed.error, ok: false };
+  }
 
   return {
     estimate: {

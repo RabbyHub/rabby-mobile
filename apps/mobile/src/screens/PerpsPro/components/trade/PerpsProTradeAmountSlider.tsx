@@ -3,8 +3,8 @@ import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import RcAmountSliderThumb from '@/assets2024/icons/perps/PerpsProTradeAmountSliderThumb.svg';
 import { Text } from '@/components/Typography';
 import { PerpsGestureSlider as Slider } from '@/components/perps/PerpsGestureSlider';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useMemo, useState } from 'react';
 import { Keyboard, View, type ViewStyle } from 'react-native';
 import Animated, {
@@ -58,7 +58,7 @@ export const PerpsProTradeAmountSlider: React.FC<{
   onChange?: (value: number) => void;
   value?: number;
 }> = React.memo(({ draggingContainerStyle, onChange, value = 0 }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const [dragging, setDragging] = useState(false);
   const points = useMemo(() => [...TRADE_SLIDER_POINTS], []);
   // The gesture mirrors its UI-thread position here, so the artwork moves in
@@ -140,10 +140,10 @@ export const PerpsProTradeAmountSlider: React.FC<{
           testID="perps-pro-trade-amount-slider-thumb-position">
           <RcAmountSliderThumb
             accessible={false}
-            fill={colors2024['neutral-bg-1']}
+            fill={colorsTurbo['neutral-bg-1']}
             height={TRADE_SLIDER_THUMB_SIZE}
             pointerEvents="none"
-            stroke={colors2024['neutral-title-1']}
+            stroke={colorsTurbo['neutral-title-1']}
             testID="perps-pro-trade-amount-slider-thumb"
             width={TRADE_SLIDER_THUMB_SIZE}
           />
@@ -194,7 +194,7 @@ export const PerpsProTradeAmountSlider: React.FC<{
 
 PerpsProTradeAmountSlider.displayName = 'PerpsProTradeAmountSlider';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     height: TRADE_SLIDER_HEIGHT,
     marginVertical: (TRADE_SLIDER_LAYOUT_HEIGHT - TRADE_SLIDER_HEIGHT) / 2,
@@ -214,7 +214,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: TRADE_SLIDER_TRACK_HEIGHT,
   },
   trackBase: {
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderRadius: TRADE_SLIDER_TRACK_HEIGHT / 2,
     borderCurve: 'continuous',
     height: TRADE_SLIDER_TRACK_HEIGHT,
@@ -226,7 +226,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     zIndex: 1,
   },
   activeTrack: {
-    backgroundColor: colors2024['neutral-title-1'],
+    backgroundColor: colorsTurbo['neutral-title-1'],
     height: TRADE_SLIDER_TRACK_HEIGHT,
     width: '100%',
   },
@@ -242,8 +242,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     position: 'absolute',
   },
   point: {
-    backgroundColor: colors2024['neutral-bg-1'],
-    borderColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-line'],
     borderRadius: TRADE_SLIDER_POINT_SIZE / 2,
     borderCurve: 'continuous',
     borderWidth: TRADE_SLIDER_POINT_BORDER,
@@ -251,7 +251,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: TRADE_SLIDER_POINT_SIZE,
   },
   activePoint: {
-    borderColor: colors2024['neutral-title-1'],
+    borderColor: colorsTurbo['neutral-title-1'],
     left: -TRADE_SLIDER_POINT_BORDER,
     position: 'absolute',
     top: -TRADE_SLIDER_POINT_BORDER,
@@ -284,7 +284,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   tooltip: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-title-1'],
+    backgroundColor: colorsTurbo['neutral-title-1'],
     borderRadius: 4,
     borderCurve: 'continuous',
     height: 20,
@@ -300,7 +300,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   tooltipText: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-bg-1'],
+    color: colorsTurbo['neutral-bg-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 10,
     lineHeight: 12,

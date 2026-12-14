@@ -4,8 +4,8 @@ import {
   RcIconWithdrawCC,
 } from '@/assets2024/icons/perps';
 import { AccountHistoryItem } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { sinceTime } from '@/utils/time';
 import React, { memo, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -26,7 +26,7 @@ const PerpsHistoryAccountItemComponent: React.FC<HistoryAccountItemProps> = ({
 }) => {
   const { time, type, status, usdValue, destinationDex } = data;
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const spinValue = useRef(new Animated.Value(0)).current;
   const isRealDeposit = type === 'deposit' || type === 'receive';
   const isTransfer = type === 'transfer';
@@ -51,8 +51,8 @@ const PerpsHistoryAccountItemComponent: React.FC<HistoryAccountItemProps> = ({
     if (isTransfer) {
       return (
         <RcIconTransferCC
-          color={colors2024['neutral-body']}
-          bgColor={colors2024['neutral-bg-5']}
+          color={colorsTurbo['neutral-body']}
+          bgColor={colorsTurbo['neutral-bg-5']}
           width={46}
           height={46}
         />
@@ -61,8 +61,8 @@ const PerpsHistoryAccountItemComponent: React.FC<HistoryAccountItemProps> = ({
     if (isRealDeposit) {
       return (
         <RcIconDepositCC
-          color={colors2024['neutral-body']}
-          bgColor={colors2024['neutral-bg-5']}
+          color={colorsTurbo['neutral-body']}
+          bgColor={colorsTurbo['neutral-bg-5']}
           width={46}
           height={46}
         />
@@ -70,8 +70,8 @@ const PerpsHistoryAccountItemComponent: React.FC<HistoryAccountItemProps> = ({
     }
     return (
       <RcIconWithdrawCC
-        color={colors2024['neutral-body']}
-        bgColor={colors2024['neutral-bg-5']}
+        color={colorsTurbo['neutral-body']}
+        bgColor={colorsTurbo['neutral-bg-5']}
         width={46}
         height={46}
       />
@@ -153,15 +153,15 @@ const PerpsHistoryAccountItemComponent: React.FC<HistoryAccountItemProps> = ({
 
 export const PerpsHistoryAccountItem = memo(PerpsHistoryAccountItemComponent);
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   card: {
     borderRadius: 16,
     borderCurve: 'continuous',
     paddingVertical: 14,
     paddingHorizontal: 12,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     display: 'flex',
     flexDirection: 'row',
     alignItems: 'center',
@@ -191,7 +191,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '500',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   pendingContainer: {
     display: 'flex',
@@ -204,14 +204,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
   },
   completedStatus: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   amount: {
     fontFamily: 'SF Pro Rounded',
@@ -220,16 +220,16 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
   },
   greenText: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   redText: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   timeText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

@@ -15,8 +15,8 @@ import { useTranslation } from 'react-i18next';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { BottomSheetHandlableView } from '@/components/customized/BottomSheetHandle';
 import { Text } from '@/components/Typography';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useHideTipsPopup, useIsTipsPopupVisible } from '@/hooks/useTipsPopup';
 import { usePerpsProSheetNavigationRegistration } from '@/screens/PerpsPro/components/common/perpsProSheetNavigationRegistry';
 import {
@@ -24,7 +24,7 @@ import {
   PERPS_PRO_SHEET_CORNER_RADIUS,
   getPerpsProFontStyle,
 } from '@/screens/PerpsPro/components/common/perpsProVisual';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 import { PerpsProHistoryContentView } from './components/PerpsProHistoryContent';
 import { PERPS_PRO_HISTORY_FEE_TIPS_OWNER } from './constants';
@@ -68,7 +68,7 @@ export const PerpsProHistorySheetHost = forwardRef<
   const isFocused = useIsFocused();
   const { height: windowHeight } = useWindowDimensions();
   const { top: topInset } = useSafeAreaInsets();
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const hideFeeTipsPopup = useHideTipsPopup(PERPS_PRO_HISTORY_FEE_TIPS_OWNER);
   const isFeeTipsPopupVisible = useIsTipsPopupVisible(
@@ -183,7 +183,7 @@ export const PerpsProHistorySheetHost = forwardRef<
   return (
     <AppBottomSheetModal
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: 'bg0',
       })}
       backdropProps={{ pressBehavior: 'close' }}
@@ -226,7 +226,7 @@ export const PerpsProHistorySheetHost = forwardRef<
 
 PerpsProHistorySheetHost.displayName = 'PerpsProHistorySheetHost';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   modal: {
     borderTopLeftRadius: PERPS_PRO_SHEET_CORNER_RADIUS,
     borderTopRightRadius: PERPS_PRO_SHEET_CORNER_RADIUS,
@@ -234,26 +234,26 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     overflow: 'hidden',
   },
   background: {
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
     borderTopLeftRadius: PERPS_PRO_SHEET_CORNER_RADIUS,
     borderTopRightRadius: PERPS_PRO_SHEET_CORNER_RADIUS,
     borderCurve: 'continuous',
   },
   handle: {
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
     height: 36,
     paddingBottom: 20,
     paddingTop: 10,
   },
   handleIndicator: {
-    backgroundColor: colors2024['neutral-sheet-handle'],
+    backgroundColor: colorsTurbo['neutral-sheet-handle'],
     borderRadius: 3,
     borderCurve: 'continuous',
     height: 6,
     width: 50,
   },
   content: {
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
     flex: 1,
   },
   titleDragRegion: {
@@ -264,7 +264,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingTop: 12,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: PERPS_PRO_FONT_FAMILY,
     fontSize: 20,
     lineHeight: 24,

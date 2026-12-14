@@ -2,10 +2,10 @@ import React, { useCallback } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatPercentageKMB } from '@/utils/formatPercentageKMB';
 import { ellipsisAddress } from '@/utils/address';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { formatMemePnlUsd, isFlatMemePnl } from '../ui/formatBalance';
 import { SelectedBadge } from './SelectedBadge';
 
@@ -37,7 +37,7 @@ export const MemeTokenRow = React.memo(function MemeTokenRow({
   selected,
   onPress,
 }: Props) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const handlePress = useCallback(() => onPress(itemKey), [onPress, itemKey]);
 
   return (
@@ -79,7 +79,7 @@ export const MemeTokenRow = React.memo(function MemeTokenRow({
   );
 });
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   row: {
     height: MEME_ROW_HEIGHT,
     marginBottom: 8,
@@ -91,10 +91,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     borderWidth: 2,
     borderColor: 'transparent',
-    backgroundColor: colors2024[isLight ? 'neutral-card-1' : 'neutral-bg-2'],
+    backgroundColor: colorsTurbo[isLight ? 'neutral-card-1' : 'neutral-bg-2'],
   },
   rowSelected: {
-    borderColor: colors2024['brand-disable'],
+    borderColor: colorsTurbo['brand-disable'],
   },
   middle: {
     flex: 1,
@@ -108,14 +108,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   address: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   right: {
     marginLeft: 8,
@@ -127,27 +127,27 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 17,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   changeUp: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   changeDown: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   changeNone: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
 }));

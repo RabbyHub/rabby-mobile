@@ -65,8 +65,9 @@ export function stockDirectoryStorage(host: string, lang: string) {
               Array.isArray(item.siblings) &&
               Number.isFinite(item.capTime),
           )
-        )
+        ) {
           return data;
+        }
       } catch {
         /* A missing cache must not prevent fetching a fresh list. */
       }

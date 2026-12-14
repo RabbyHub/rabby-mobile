@@ -27,10 +27,14 @@ import { ObjectMirror } from '@/utils/type';
 type SpendersHost = ApprovalItem['list'][number];
 
 export function formatTimeFromNow(time?: Date | number) {
-  if (!time) return '';
+  if (!time) {
+    return '';
+  }
 
   const obj = dayjs(time);
-  if (!obj.isValid()) return '';
+  if (!obj.isValid()) {
+    return '';
+  }
 
   dayjs.updateLocale('en', {
     relativeTime: {
@@ -226,7 +230,9 @@ export function parseApprovalSpenderSelection<T extends TParseMaps>(
       ...curAllSelectedMap,
     },
   };
-  if (!approval) return preset;
+  if (!approval) {
+    return preset;
+  }
 
   approval.list.reduce(
     (
@@ -277,7 +283,9 @@ export function querySelectedContractSpender(
   approval: ContractApprovalItem,
   contract?: ContractApprovalItem['list'][number] | null,
 ) {
-  if (!contract) return null;
+  if (!contract) {
+    return null;
+  }
   const key = encodeApprovalSpenderKey(approval, contract, true);
   return key && assetRevokeMap[key]
     ? { spenderKey: key, spender: assetRevokeMap[key] }
@@ -288,7 +296,9 @@ export function querySelectedAssetSpender(
   assetRevokeMap: Record<string, ApprovalSpenderItemToBeRevoked>,
   spender?: approvalUtils.AssetApprovalSpender | null,
 ) {
-  if (!spender || !spender.$assetContract || !spender.$assetToken) return null;
+  if (!spender || !spender.$assetContract || !spender.$assetToken) {
+    return null;
+  }
   const key = encodeApprovalSpenderKey(
     spender.$assetContract,
     spender.$assetToken,
@@ -302,8 +312,12 @@ export function querySelectedAssetSpender(
 export function getAbiType<
   T extends SpendersHost = ApprovalItem['list'][number],
 >(spenderHost: T) {
-  if ('is_erc721' in spenderHost && spenderHost.is_erc721) return 'ERC721';
-  if ('is_erc1155' in spenderHost && spenderHost.is_erc1155) return 'ERC1155';
+  if ('is_erc721' in spenderHost && spenderHost.is_erc721) {
+    return 'ERC721';
+  }
+  if ('is_erc1155' in spenderHost && spenderHost.is_erc1155) {
+    return 'ERC1155';
+  }
 
   return '';
 }
@@ -421,7 +435,9 @@ export function sortContractListAsTable(
 ) {
   const checkResult = checkCompareContractItem(a, b);
   // descending to keep risk-first-return-value
-  if (checkResult.shouldEarlyReturn) return -checkResult.comparison;
+  if (checkResult.shouldEarlyReturn) {
+    return -checkResult.comparison;
+  }
 
   return (
     // descending order by client total risk score
@@ -490,7 +506,9 @@ export function openScanLinkFromChainItem(
   scanLink: Chain['scanLink'] | null | undefined,
   address: string,
 ) {
-  if (!scanLink) return;
+  if (!scanLink) {
+    return;
+  }
 
   openExternalUrl(getAddressScanLink(scanLink, address));
 }

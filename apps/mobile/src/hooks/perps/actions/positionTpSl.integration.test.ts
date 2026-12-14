@@ -107,8 +107,9 @@ const exchangeSession = (
     resolveDex: () => '',
     cancelOrder: async (_coin, oid) => {
       requests.push({ type: 'cancel', oid });
-      if (options.cancelFailure === oid)
+      if (options.cancelFailure === oid) {
         return response([{ error: 'Cancel rejected' }]);
+      }
       remoteOrders = remoteOrders.filter(item => item.oid !== oid);
       return response(['success']);
     },
@@ -116,9 +117,12 @@ const exchangeSession = (
       requests.push({ type: 'create', params });
       const statuses = (['tp', 'sl'] as const).flatMap<unknown>(kind => {
         const trigger = kind === 'tp' ? params.tpTriggerPx : params.slTriggerPx;
-        if (!trigger) return [];
-        if (options.createFailure === kind)
+        if (!trigger) {
+          return [];
+        }
+        if (options.createFailure === kind) {
           return [{ error: 'Create rejected' }];
+        }
         const oid = nextOid++;
         remoteOrders.push(order(oid, kind === 'tp', trigger, options.short));
         return [{ resting: { oid } }];
@@ -129,7 +133,9 @@ const exchangeSession = (
       throw new Error('Full Position must not call partial placement');
     },
     refresh: async () => {
-      if (options.refreshFailure) throw new Error('Refresh unavailable');
+      if (options.refreshFailure) {
+        throw new Error('Refresh unavailable');
+      }
       perpsStore.setState({ openOrders: [...remoteOrders] });
     },
   };
@@ -286,21 +292,25 @@ describe('Full-position TP/SL command and live projection integration', () => {
       const command = session.command([
         { kind: 'takeProfit', replaceOid: 7, triggerPrice: '115' },
       ]);
-      if (change === 'duplicate')
+      if (change === 'duplicate') {
         perpsStore.setState({
           openOrders: [order(7, true, '110'), order(9, true, '112')],
         });
-      if (change === 'account')
+      }
+      if (change === 'account') {
         perpsStore.setState({ currentPerpsAccount: null });
-      if (change === 'closed' || change === 'reversed')
+      }
+      if (change === 'closed' || change === 'reversed') {
         perpsStore.setState({
           currentClearinghouseState: {
             ...perpsStore.getState().currentClearinghouseState!,
             assetPositions: change === 'closed' ? [] : [position(true)],
           },
         });
-      if (change === 'replaced')
+      }
+      if (change === 'replaced') {
         perpsStore.setState({ openOrders: [order(9, true, '112')] });
+      }
       expect(
         await action.executePerpsPositionTpSl(command, session.dependencies),
       ).toMatchObject({ kind: 'staleContext' });

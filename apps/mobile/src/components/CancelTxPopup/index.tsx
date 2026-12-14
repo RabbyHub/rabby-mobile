@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 import { RcIconRightCC } from '@/assets/icons/common';
 import { CANCEL_TX_TYPE } from '@/constant';
-import type { AppColorsVariants } from '@/constant/theme';
+import type { AppColorsOldVariants } from '@/constant/theme';
 import type { TransactionHistoryItem } from '@/core/services/transactionHistory';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -23,7 +23,7 @@ export const CancelTxPopup = ({
 }) => {
   const { t } = useTranslation();
 
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const options = useMemo(
@@ -91,7 +91,7 @@ export const CancelTxPopup = ({
   );
 };
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     title: {
       color: colors['neutral-title1'],

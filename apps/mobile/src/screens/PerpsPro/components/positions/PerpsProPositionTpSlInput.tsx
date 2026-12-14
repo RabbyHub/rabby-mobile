@@ -1,8 +1,8 @@
 import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import { Text, TextInput } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useLayoutEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -67,7 +67,7 @@ export const PerpsProPositionTpSlInput: React.FC<{
     unit,
     value,
   }) => {
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const inputRef = React.useRef<TextInput>(null);
     useLayoutEffect(() => {
       if (IS_ANDROID && inputRef.current) {
@@ -226,7 +226,7 @@ export const PerpsProPositionTpSlInput: React.FC<{
             <RcSelectCaret
               width={16}
               height={16}
-              color={colors2024['neutral-secondary']}
+              color={colorsTurbo['neutral-secondary']}
               testID={`${testID}-caret`}
             />
           </Pressable>
@@ -238,10 +238,10 @@ export const PerpsProPositionTpSlInput: React.FC<{
 
 PerpsProPositionTpSlInput.displayName = 'PerpsProPositionTpSlInput';
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   field: {
     alignItems: 'center',
-    backgroundColor: resolvePerpsProDialogFieldBackground(colors2024, isLight),
+    backgroundColor: resolvePerpsProDialogFieldBackground(colorsTurbo, isLight),
     borderRadius: PERPS_PRO_DIALOG_FIELD_RADIUS,
     borderCurve: 'continuous',
     borderColor: 'transparent',
@@ -255,7 +255,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingHorizontal: 11,
   },
   modeField: { paddingRight: 7 },
-  invalidField: { borderColor: colors2024['red-default'] },
+  invalidField: { borderColor: colorsTurbo['red-default'] },
   inputArea: {
     flex: 1,
     height: PERPS_PRO_DIALOG_FIELD.height,
@@ -263,7 +263,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     position: 'relative',
   },
   floatingLabel: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: FLOATING_LABEL_FONT_SIZE,
     fontWeight: '500',
@@ -274,7 +274,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     top: PERPS_PRO_DIALOG_FIELD.labelTop,
   },
   centeredPlaceholder: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: PLACEHOLDER_FONT_SIZE,
     fontWeight: '400',
@@ -287,7 +287,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   formattedValue: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -299,7 +299,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   input: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -315,7 +315,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   hiddenInput: { color: IS_ANDROID ? 'rgba(255,255,255,0)' : 'transparent' },
   inputWithNegative: { paddingLeft: 9 },
   negativePrefix: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -331,5 +331,5 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: PERPS_PRO_DIALOG_FIELD.height,
     justifyContent: 'flex-end',
   },
-  unit: getPerpsProDialogFieldUnitStyle(colors2024),
+  unit: getPerpsProDialogFieldUnitStyle(colorsTurbo),
 }));

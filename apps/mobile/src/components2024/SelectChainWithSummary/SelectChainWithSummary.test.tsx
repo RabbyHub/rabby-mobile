@@ -42,12 +42,12 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (k: string) => k }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: any) => fn,
+  createGetStylesTurbo: (fn: any) => fn,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle?: (ctx: any) => any } = {}) => ({
-    styles: getStyle ? getStyle({ colors2024: {}, isLight: true }) : {},
-    colors2024: {},
+  useThemeTurbo: ({ getStyle }: { getStyle?: (ctx: any) => any } = {}) => ({
+    styles: getStyle ? getStyle({ colorsTurbo: {}, isLight: true }) : {},
+    colorsTurbo: {},
     isLight: true,
   }),
   useGetBinaryMode: () => 'light',

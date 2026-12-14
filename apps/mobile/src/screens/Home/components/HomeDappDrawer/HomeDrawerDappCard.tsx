@@ -5,9 +5,9 @@ import { TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/Typography';
 import hotDappList from '@/constant/hot-dapp.json';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 const hotDappIconMap = new Map(
   hotDappList.map(item => [item.origin, item.logo] as const),
@@ -34,7 +34,7 @@ export const HomeDrawerDappCard = React.memo(function HomeDrawerDappCard({
   description,
   onPress,
 }: HomeDrawerDappCardProps) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const pressStartRef = useRef({ x: 0, y: 0 });
   const icon = hotDappIconMap.get(dapp.origin) || dapp.icon;
 
@@ -79,7 +79,7 @@ export const HomeDrawerDappCard = React.memo(function HomeDrawerDappCard({
   );
 });
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   card: {
     minHeight: 70,
     padding: 12,
@@ -89,8 +89,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   icon: {
     width: 46,
@@ -108,13 +108,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   description: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

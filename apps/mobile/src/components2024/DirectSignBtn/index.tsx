@@ -4,8 +4,8 @@ import AuthButton from '../AuthButton';
 import { isHardWareAccountAccountSupportMiniApproval } from '@/utils/account';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Pressable, View } from 'react-native';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import { Loading } from '@/screens/Bridge/components/BridgeSwitchBtn';
 import LedgerSVG from '@/assets/icons/wallet/ledger.svg';
@@ -64,7 +64,7 @@ export const DirectSignBtn = React.forwardRef<DirectSignBtnMethods, Props>(
     } = props;
     const { t } = useTranslation();
 
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const [riskChecked, setRiskChecked] = useState(false);
 
     const authIsInProgressRef = useRef(false);
@@ -194,31 +194,31 @@ export const DirectSignBtn = React.forwardRef<DirectSignBtnMethods, Props>(
   },
 );
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   statusContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     // padding: 16,
     gap: 8,
-    backgroundColor: colors2024['neutral-bg-4'],
+    backgroundColor: colorsTurbo['neutral-bg-4'],
     borderRadius: 16,
     borderCurve: 'continuous',
     height: 52,
     marginTop: 12,
   },
   statusContainerSuccess: {
-    backgroundColor: colors2024['green-light'],
+    backgroundColor: colorsTurbo['green-light'],
   },
   statusText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   statusTextSuccess: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   loadingContainer: {
     position: 'relative',
@@ -239,6 +239,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 12,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

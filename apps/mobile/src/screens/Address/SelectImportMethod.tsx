@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, ScrollView, Pressable, StyleSheet, Image } from 'react-native';
 
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { Text } from '@/components/Typography';
 import { Card } from '@/components2024/Card';
@@ -11,10 +11,10 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamsList } from '@/navigation-type';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { useTranslation } from 'react-i18next';
 import { E2E_ID } from '@/constant/e2e';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
@@ -41,7 +41,7 @@ type SelectImportMethodProps = NativeStackScreenProps<
 >;
 
 function SelectImportMethod(): JSX.Element {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const navigation = useNavigation<SelectImportMethodProps['navigation']>();
 
@@ -56,7 +56,7 @@ function SelectImportMethod(): JSX.Element {
   }, [navigation]);
 
   const handleTips = React.useCallback(() => {
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       bottomSheetModalProps: {
         enableDismissOnClose: true,
@@ -78,7 +78,7 @@ function SelectImportMethod(): JSX.Element {
         ),
         titleStyle: StyleSheet.flatten([styles.modalNextButtonText]),
         onPress: () => {
-          removeGlobalBottomSheetModal2024(modalId);
+          removeGlobalBottomSheetModalTurbo(modalId);
         },
       },
     });
@@ -112,7 +112,7 @@ function SelectImportMethod(): JSX.Element {
               <RightArrowSVG
                 width={12}
                 height={12}
-                color={colors2024['neutral-title-1']}
+                color={colorsTurbo['neutral-title-1']}
               />
             </View>
           </Card>
@@ -134,7 +134,7 @@ function SelectImportMethod(): JSX.Element {
               <RightArrowSVG
                 width={12}
                 height={12}
-                color={colors2024['neutral-title-1']}
+                color={colorsTurbo['neutral-title-1']}
               />
             </View>
           </Card>
@@ -148,7 +148,7 @@ function SelectImportMethod(): JSX.Element {
           <HelpSVG
             width={20}
             height={20}
-            color={colors2024['neutral-secondary']}
+            color={colorsTurbo['neutral-secondary']}
           />
         </Pressable>
       </View>
@@ -156,9 +156,9 @@ function SelectImportMethod(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   wrapper: {
-    backgroundColor: ctx.colors2024['neutral-bg-0'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-0'],
   },
   container: {
     flex: 1,
@@ -177,7 +177,7 @@ const getStyles = createGetStyles2024(ctx => ({
     borderRadius: 20,
     borderCurve: 'continuous',
     marginBottom: 12,
-    backgroundColor: ctx.colors2024['neutral-card-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-card-1'],
     borderWidth: 0,
     shadowColor: 'rgba(55, 56, 63, 0.02)',
     shadowOffset: { width: 0, height: 14 },
@@ -194,7 +194,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 18,
     fontWeight: '700',
     lineHeight: 22,
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
   },
   iconRow: {
     flexDirection: 'row',
@@ -212,7 +212,7 @@ const getStyles = createGetStyles2024(ctx => ({
     height: 26,
     borderRadius: 100,
     borderCurve: 'continuous',
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -229,7 +229,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 16,
     fontWeight: '400',
     lineHeight: 20,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
   },
   modalNextButtonText: {
     fontFamily: 'SF Pro Rounded',
@@ -237,8 +237,8 @@ const getStyles = createGetStyles2024(ctx => ({
     fontWeight: '700',
     lineHeight: 24,
     textAlign: 'center',
-    backgroundColor: ctx.colors2024['brand-default'],
-    color: ctx.colors2024['neutral-InvertHighlight'],
+    backgroundColor: ctx.colorsTurbo['brand-default'],
+    color: ctx.colorsTurbo['neutral-InvertHighlight'],
   },
 }));
 

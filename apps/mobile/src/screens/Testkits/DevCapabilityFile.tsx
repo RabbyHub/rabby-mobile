@@ -46,9 +46,9 @@ import {
   type NativeFileCapabilitySnapshot,
 } from '@/core/native/fileCapability';
 import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { PillsSwitch } from '@/components2024/PillSwitch';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { RootNames } from '@/constant/layout';
 
 const TAB_OPTIONS = [
@@ -476,7 +476,7 @@ function DevCapabilityFile() {
   >();
   const routeTabKey = route.params?.tab;
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -1548,12 +1548,12 @@ function DevCapabilityFile() {
       const tone = toneForState(value);
       const valueColor =
         tone === 'success'
-          ? colors2024['green-default']
+          ? colorsTurbo['green-default']
           : tone === 'warning'
-          ? colors2024['orange-default']
+          ? colorsTurbo['orange-default']
           : tone === 'danger'
-          ? colors2024['red-default']
-          : colors2024['neutral-title-1'];
+          ? colorsTurbo['red-default']
+          : colorsTurbo['neutral-title-1'];
 
       return (
         <View key={`${label}-${value}`} style={styles.statusRow}>
@@ -1568,7 +1568,7 @@ function DevCapabilityFile() {
       );
     },
     [
-      colors2024,
+      colorsTurbo,
       styles.statusHint,
       styles.statusLabel,
       styles.statusLabelBlock,
@@ -2695,13 +2695,13 @@ function DevCapabilityFile() {
   );
 }
 
-const getStyles = createGetStyles2024(ctx =>
+const getStyles = createGetStylesTurbo(ctx =>
   StyleSheet.create({
     screen: {
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     },
     footerContainer: {
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
       paddingTop: 12,
     },
     scrollContent: {
@@ -2714,12 +2714,12 @@ const getStyles = createGetStyles2024(ctx =>
       fontSize: 34,
       lineHeight: 40,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     pageDesc: {
       fontSize: 15,
       lineHeight: 22,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
       marginTop: 6,
     },
     tabSwitcher: {
@@ -2732,14 +2732,14 @@ const getStyles = createGetStyles2024(ctx =>
     summaryCard: {
       borderRadius: 20,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       padding: 16,
       gap: 14,
     },
     sectionCard: {
       borderRadius: 20,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       padding: 16,
       gap: 12,
     },
@@ -2747,7 +2747,7 @@ const getStyles = createGetStyles2024(ctx =>
       fontSize: 18,
       lineHeight: 22,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     summaryGrid: {
       flexDirection: 'row',
@@ -2757,7 +2757,7 @@ const getStyles = createGetStyles2024(ctx =>
     summaryBadge: {
       borderRadius: 999,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-5'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-5'],
       paddingHorizontal: 12,
       paddingVertical: 8,
       maxWidth: '100%',
@@ -2766,7 +2766,7 @@ const getStyles = createGetStyles2024(ctx =>
       fontSize: 12,
       lineHeight: 16,
       fontWeight: '500',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     statusRow: {
       flexDirection: 'row',
@@ -2776,7 +2776,7 @@ const getStyles = createGetStyles2024(ctx =>
       gap: 12,
       borderRadius: 14,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-5'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-5'],
       paddingHorizontal: 14,
       paddingVertical: 12,
     },
@@ -2789,12 +2789,12 @@ const getStyles = createGetStyles2024(ctx =>
       fontSize: 15,
       lineHeight: 18,
       fontWeight: '500',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     statusHint: {
       fontSize: 12,
       lineHeight: 16,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     statusValue: {
       flex: 1,
@@ -2808,12 +2808,12 @@ const getStyles = createGetStyles2024(ctx =>
     noteText: {
       fontSize: 13,
       lineHeight: 19,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     emptyCard: {
       borderRadius: 20,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       padding: 20,
       gap: 8,
     },
@@ -2821,12 +2821,12 @@ const getStyles = createGetStyles2024(ctx =>
       fontSize: 18,
       lineHeight: 22,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     emptyDesc: {
       fontSize: 14,
       lineHeight: 20,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     actionsRow: {
       flexDirection: 'row',
@@ -2848,7 +2848,7 @@ const getStyles = createGetStyles2024(ctx =>
     jsonCard: {
       borderRadius: 20,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       padding: 16,
       gap: 12,
     },
@@ -2856,7 +2856,7 @@ const getStyles = createGetStyles2024(ctx =>
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     jsonScrollArea: {
       maxHeight: '100%',
@@ -2867,7 +2867,7 @@ const getStyles = createGetStyles2024(ctx =>
     jsonBody: {
       fontSize: 12,
       lineHeight: 18,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: 'Menlo',
     },
     sheetContainer: {
@@ -2910,7 +2910,7 @@ const getStyles = createGetStyles2024(ctx =>
     fileCard: {
       borderRadius: 16,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-5'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-5'],
       padding: 14,
       gap: 8,
     },
@@ -2925,18 +2925,18 @@ const getStyles = createGetStyles2024(ctx =>
       fontSize: 15,
       lineHeight: 18,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     fileScope: {
       fontSize: 12,
       lineHeight: 16,
       fontWeight: '500',
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     filePath: {
       fontSize: 13,
       lineHeight: 18,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     fileMetaRow: {
       flexDirection: 'row',
@@ -2947,7 +2947,7 @@ const getStyles = createGetStyles2024(ctx =>
     fileMetaText: {
       fontSize: 12,
       lineHeight: 16,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     mediaListItem: {
       flexDirection: 'row',
@@ -2955,7 +2955,7 @@ const getStyles = createGetStyles2024(ctx =>
       gap: 12,
       borderRadius: 16,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-5'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-5'],
       padding: 12,
     },
     mediaListThumb: {
@@ -2963,14 +2963,14 @@ const getStyles = createGetStyles2024(ctx =>
       height: 56,
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-4'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-4'],
     },
     mediaListThumbPlaceholder: {
       width: 56,
       height: 56,
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-4'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-4'],
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -2978,7 +2978,7 @@ const getStyles = createGetStyles2024(ctx =>
       fontSize: 11,
       lineHeight: 14,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     mediaListMeta: {
       flex: 1,
@@ -2988,18 +2988,18 @@ const getStyles = createGetStyles2024(ctx =>
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     mediaListInfo: {
       fontSize: 12,
       lineHeight: 16,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     mediaPreviewCard: {
       marginTop: 2,
       borderRadius: 18,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-5'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-5'],
       padding: 14,
       gap: 8,
     },
@@ -3007,12 +3007,12 @@ const getStyles = createGetStyles2024(ctx =>
       fontSize: 15,
       lineHeight: 20,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     mediaPreviewMeta: {
       fontSize: 12,
       lineHeight: 16,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     mediaPreviewSurface: {
       marginTop: 4,
@@ -3020,14 +3020,14 @@ const getStyles = createGetStyles2024(ctx =>
       justifyContent: 'center',
       borderRadius: 16,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       padding: 10,
       overflow: 'hidden',
     },
     mediaPreviewImage: {
       borderRadius: 12,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-4'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-4'],
     },
     loadMoreButton: {
       marginTop: 12,

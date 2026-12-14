@@ -14,8 +14,8 @@ import RcUnFoldCC from '@/assets2024/icons/common/unfold.svg';
 import RcTipCC from '@/assets2024/icons/common/warning-circle-cc.svg';
 import RcNextRightCC from '@/assets/icons/common/arrow-right-cc.svg';
 import { AssetAvatar } from '@/components/AssetAvatar';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeTriangleStyle } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo, makeTriangleStyle } from '@/utils/styles';
 import { MenuAction } from '@/components2024/ContextMenuView/ContextMenuView';
 import { ASSETS_SECTION_HEADER } from '@/constant/layout';
 import { getTokenSymbol } from '@/utils/token';
@@ -79,20 +79,20 @@ export const TokenRowV2 = memo(
     account?: KeyringAccountWithAlias;
     scene?: 'default' | 'portfolio'; // portfolio 适用于展示用户拥有的资产，比如资产页、用户持有 token 的选择器
   }) => {
-    const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+    const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
     const showAccount = !!account;
     const percentColor = useMemo(() => {
       if (
         !data?.price_24h_change ||
         Math.abs(Number(data.price_24h_change)) < 0.00001
       ) {
-        return colors2024['neutral-secondary'];
+        return colorsTurbo['neutral-secondary'];
       }
       if (Number(data.price_24h_change) > 0) {
-        return colors2024['green-default'];
+        return colorsTurbo['green-default'];
       }
-      return colors2024['red-default'];
-    }, [colors2024, data.price_24h_change]);
+      return colorsTurbo['red-default'];
+    }, [colorsTurbo, data.price_24h_change]);
 
     const mediaStyle = useMemo(
       () => StyleSheet.flatten([styles.tokenRowLogo, logoStyle]),
@@ -247,7 +247,7 @@ export const ExternalTokenRow = memo(
     afterNode?: ReactNode;
     rightInfoMode?: 'priceChange' | 'balance';
   }) => {
-    const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+    const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
     const mediaStyle = useMemo(
       () => StyleSheet.flatten([styles.tokenRowLogo, logoStyle]),
@@ -315,8 +315,8 @@ export const ExternalTokenRow = memo(
                   style={styles.tips}
                   color={
                     notVerified
-                      ? colors2024['red-default']
-                      : colors2024['orange-default']
+                      ? colorsTurbo['red-default']
+                      : colorsTurbo['orange-default']
                   }
                 />
               </View>
@@ -328,10 +328,10 @@ export const ExternalTokenRow = memo(
                 style={styles.tips}
                 color={
                   notVerified
-                    ? colors2024['red-default']
+                    ? colorsTurbo['red-default']
                     : isSuspicious
-                    ? colors2024['orange-default']
-                    : colors2024['neutral-title-1']
+                    ? colorsTurbo['orange-default']
+                    : colorsTurbo['neutral-title-1']
                 }
               />
             </View>
@@ -351,7 +351,7 @@ export const ExternalTokenRow = memo(
       styles.rightSection,
       styles.tips,
       isGasToken,
-      colors2024,
+      colorsTurbo,
       onPressBottomRow,
       onPressToken,
     ]);
@@ -508,7 +508,7 @@ export const TokenRowSectionHeader = memo(
     buttonStyle?: ViewStyle;
     onPressFold?(): void;
   }) => {
-    const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+    const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
     const { t } = useTranslation();
 
     return (
@@ -526,12 +526,12 @@ export const TokenRowSectionHeader = memo(
               {fold ? (
                 <RcUnFoldCC
                   style={styles.arrow}
-                  color={colors2024['neutral-secondary']}
+                  color={colorsTurbo['neutral-secondary']}
                 />
               ) : (
                 <RcFoldCC
                   style={styles.arrow}
-                  color={colors2024['neutral-secondary']}
+                  color={colorsTurbo['neutral-secondary']}
                 />
               )}
             </TouchableOpacity>
@@ -563,7 +563,7 @@ export const TokenRowSectionLpTokenHeader = memo(
     buttonStyle?: ViewStyle;
     onPressFold?(): void;
   }) => {
-    const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+    const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
     const { t } = useTranslation();
 
     return (
@@ -581,12 +581,12 @@ export const TokenRowSectionLpTokenHeader = memo(
               {fold ? (
                 <RcUnFoldCC
                   style={styles.arrow}
-                  color={colors2024['neutral-secondary']}
+                  color={colorsTurbo['neutral-secondary']}
                 />
               ) : (
                 <RcFoldCC
                   style={styles.arrow}
-                  color={colors2024['neutral-secondary']}
+                  color={colorsTurbo['neutral-secondary']}
                 />
               )}
             </TouchableOpacity>
@@ -606,7 +606,7 @@ export const TokenRowSectionLpTokenHeader = memo(
 
 const TOKEN_ROW_BORDER_RADIUS = 14;
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   tokenRowWrap: {
     // height: ASSETS_ITEM_HEIGHT_NEW,
     width: '100%',
@@ -615,8 +615,8 @@ const getStyles = createGetStyles2024(ctx => ({
     alignItems: 'center',
     justifyContent: 'space-between',
     backgroundColor: ctx.isLight
-      ? colord(ctx.colors2024['neutral-bg-1']).alpha(0.9).toRgbString()
-      : ctx.colors2024['neutral-bg-2'],
+      ? colord(ctx.colorsTurbo['neutral-bg-1']).alpha(0.9).toRgbString()
+      : ctx.colorsTurbo['neutral-bg-2'],
     borderRadius: TOKEN_ROW_BORDER_RADIUS,
     borderCurve: 'continuous',
     overflow: 'hidden',
@@ -634,13 +634,13 @@ const getStyles = createGetStyles2024(ctx => ({
     borderCurve: 'continuous',
     borderWidth: 1,
     borderColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-1']
-      : ctx.colors2024['neutral-bg-5'],
+      ? ctx.colorsTurbo['neutral-bg-1']
+      : ctx.colorsTurbo['neutral-bg-5'],
   },
   tokenSectionHeader: {
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-0']
-      : ctx.colors2024['neutral-bg-1'],
+      ? ctx.colorsTurbo['neutral-bg-0']
+      : ctx.colorsTurbo['neutral-bg-1'],
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -657,8 +657,8 @@ const getStyles = createGetStyles2024(ctx => ({
   chainLogo: {
     borderWidth: 1.5,
     borderColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-1']
-      : ctx.colors2024['neutral-bg-2'],
+      ? ctx.colorsTurbo['neutral-bg-1']
+      : ctx.colorsTurbo['neutral-bg-2'],
   },
   serachTokenRowTokenWrap: {
     flexShrink: 1,
@@ -694,7 +694,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 13,
   },
   tokenSymbol: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
@@ -708,7 +708,7 @@ const getStyles = createGetStyles2024(ctx => ({
     justifyContent: 'flex-start',
   },
   exchangeLogos: {
-    backgroundColor: ctx.colors2024['neutral-bg-5'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-5'],
     paddingHorizontal: 0,
     paddingVertical: 2,
     borderRadius: 12,
@@ -741,8 +741,8 @@ const getStyles = createGetStyles2024(ctx => ({
     width: '100%',
     padding: 8,
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-2']
-      : ctx.colors2024['neutral-bg-1'],
+      ? ctx.colorsTurbo['neutral-bg-2']
+      : ctx.colorsTurbo['neutral-bg-1'],
     borderRadius: 8,
     borderCurve: 'continuous',
     // marginTop: 12,
@@ -756,8 +756,8 @@ const getStyles = createGetStyles2024(ctx => ({
       dir: 'up',
       size: 6.5,
       color: ctx.isLight
-        ? ctx.colors2024['neutral-bg-2']
-        : ctx.colors2024['neutral-bg-1'],
+        ? ctx.colorsTurbo['neutral-bg-2']
+        : ctx.colorsTurbo['neutral-bg-1'],
       backgroundColor: 'transparent',
     }),
   },
@@ -786,7 +786,7 @@ const getStyles = createGetStyles2024(ctx => ({
   tokenFdv: {
     fontSize: 13,
     fontWeight: '500',
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     lineHeight: 18,
   },
@@ -797,7 +797,7 @@ const getStyles = createGetStyles2024(ctx => ({
   tokenFdvSeparator: {
     fontSize: 14,
     fontWeight: '500',
-    color: ctx.colors2024['neutral-line'],
+    color: ctx.colorsTurbo['neutral-line'],
     fontFamily: 'SF Pro Rounded',
     lineHeight: 18,
   },
@@ -819,7 +819,7 @@ const getStyles = createGetStyles2024(ctx => ({
   gasBadgeText: {
     fontSize: 12,
     lineHeight: 16,
-    color: ctx.colors2024['brand-default'],
+    color: ctx.colorsTurbo['brand-default'],
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
   },
@@ -829,7 +829,7 @@ const getStyles = createGetStyles2024(ctx => ({
     marginTop: 2,
     borderRadius: 6,
     borderCurve: 'continuous',
-    backgroundColor: ctx.colors2024['brand-light-1'],
+    backgroundColor: ctx.colorsTurbo['brand-light-1'],
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
@@ -848,18 +848,18 @@ const getStyles = createGetStyles2024(ctx => ({
     borderCurve: 'continuous',
     display: 'flex',
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-1']
-      : ctx.colors2024['neutral-bg-2'],
+      ? ctx.colorsTurbo['neutral-bg-1']
+      : ctx.colorsTurbo['neutral-bg-2'],
   },
   actionText: {
     fontSize: 16,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: ctx.colors2024['neutral-body'],
+    color: ctx.colorsTurbo['neutral-body'],
   },
   amountStr: {
     marginTop: 2,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontSize: 13,
     lineHeight: 18,
     fontFamily: 'SF Pro Rounded',
@@ -873,14 +873,14 @@ const getStyles = createGetStyles2024(ctx => ({
   tokenRowAmount: {
     marginBottom: 2,
     textAlign: 'right',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
   },
   searchAmountStr: {
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontSize: 13,
     lineHeight: 18,
     fontWeight: '500',
@@ -895,21 +895,21 @@ const getStyles = createGetStyles2024(ctx => ({
     gap: 4,
   },
   caValue: {
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontSize: 13,
     lineHeight: 18,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
   },
   caValueText: {
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
   },
   exclude: {
-    color: ctx.colors2024['neutral-info'],
+    color: ctx.colorsTurbo['neutral-info'],
   },
   tokenRowUsdValue: {
     textAlign: 'right',
-    color: ctx.colors2024['neutral-foot'],
+    color: ctx.colorsTurbo['neutral-foot'],
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '500',
@@ -920,7 +920,7 @@ const getStyles = createGetStyles2024(ctx => ({
     height: 14,
   },
   price: {
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontSize: 13,
     lineHeight: 18,
     fontWeight: '500',
@@ -941,17 +941,17 @@ const getStyles = createGetStyles2024(ctx => ({
     fontWeight: '500',
     fontSize: 13,
     lineHeight: 18,
-    color: ctx.colors2024['green-default'],
+    color: ctx.colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
   },
   changeTextPositive: {
-    color: ctx.colors2024['red-default'],
+    color: ctx.colorsTurbo['red-default'],
   },
   innerChainStyle: {
     borderColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-1']
-      : ctx.colors2024['neutral-bg-2'],
+      ? ctx.colorsTurbo['neutral-bg-1']
+      : ctx.colorsTurbo['neutral-bg-2'],
     borderWidth: 1.7,
   },
 }));

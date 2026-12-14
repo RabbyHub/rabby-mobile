@@ -16,9 +16,13 @@ import {
   TouchableOpacity,
 } from 'react-native';
 
-import { useThemeColors, useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
+import {
+  useThemeColorsOld,
+  useGetBinaryMode,
+  useThemeTurbo,
+} from '@/hooks/theme';
 import { renderText } from '@/utils/renderNode';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 export type ButtonProps = TouchableOpacityProps &
   TouchableNativeFeedbackProps & {
@@ -74,7 +78,7 @@ export const Button = ({
   ...rest
 }: ButtonProps) => {
   const isLight = useGetBinaryMode() === 'light';
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const isClearType = useMemo(() => type === 'clear', [type]);
 
   const { currentColor, bgColor } = useMemo(() => {
@@ -368,7 +372,7 @@ export function MiniButton({
   title?: string;
   textStyle?: StyleProp<TextStyle>;
 }) {
-  const { styles } = useTheme2024({ getStyle: getMiniButtonStyle });
+  const { styles } = useThemeTurbo({ getStyle: getMiniButtonStyle });
 
   return (
     <TouchableOpacity {...props} style={[styles.miniBtnView, props.style]}>
@@ -377,17 +381,17 @@ export function MiniButton({
   );
 }
 
-const getMiniButtonStyle = createGetStyles2024(({ colors, colors2024 }) => {
+const getMiniButtonStyle = createGetStylesTurbo(({ colors, colorsTurbo }) => {
   return {
     miniBtnView: {
       paddingVertical: 4,
       paddingHorizontal: 8,
-      backgroundColor: colors2024['brand-light-2'],
+      backgroundColor: colorsTurbo['brand-light-2'],
       borderRadius: 4,
       borderCurve: 'continuous',
     },
     miniBtnTextView: {
-      color: colors2024['brand-default'],
+      color: colorsTurbo['brand-default'],
       fontSize: 18,
       lineHeight: 22,
       fontWeight: '700',

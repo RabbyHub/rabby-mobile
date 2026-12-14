@@ -1,6 +1,6 @@
 import { CHAINS_ENUM, Chain } from '@/constant/chains';
-import type { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import type { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { useMemo } from 'react';
 import { FlatList, StyleSheet, View } from 'react-native';
 import { SelectChainItem } from './SelectChainItem';
@@ -14,7 +14,7 @@ export const SelectChainList = ({
   onChange?(value: CHAINS_ENUM): void;
   data: Chain[];
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   return (
@@ -31,13 +31,13 @@ export const SelectChainList = ({
 };
 
 const Divider = () => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   return <View style={styles.divider} />;
 };
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     list: {
       paddingHorizontal: 16,

@@ -81,9 +81,13 @@ function getBackupReminderKey(
 async function getBasePublicKeyForAccount(
   account: KeyringAccount | null | undefined,
 ): Promise<string | null> {
-  if (!account?.address) return null;
+  if (!account?.address) {
+    return null;
+  }
   // Only HD keyring accounts have seed phrases that need backup
-  if (account.type !== KEYRING_TYPE.HdKeyring) return null;
+  if (account.type !== KEYRING_TYPE.HdKeyring) {
+    return null;
+  }
   const publicKey = getBackupReminderKey(account);
   if (publicKey) {
     return publicKey;
@@ -103,7 +107,9 @@ async function getBasePublicKeyForAccount(
  * @returns Whether the seed phrase needs backup reminder
  */
 function getBackupReminderSnapshot(basePublicKey: string | null): boolean {
-  if (!basePublicKey) return false;
+  if (!basePublicKey) {
+    return false;
+  }
   return getNeedsBackupReminderSnapshot(basePublicKey);
 }
 
@@ -215,7 +221,9 @@ export async function setAccountNeedsBackupReminder(
   needsReminder: boolean,
 ) {
   const basePublicKey = await getBasePublicKeyForAccount(account);
-  if (!basePublicKey) return;
+  if (!basePublicKey) {
+    return;
+  }
   await setNeedsBackupReminder(basePublicKey, needsReminder);
 }
 
@@ -225,7 +233,9 @@ export async function setAccountNeedsBackupReminder(
  */
 export async function clearAccountBackupReminder(account: KeyringAccount) {
   const basePublicKey = await getBasePublicKeyForAccount(account);
-  if (!basePublicKey) return;
+  if (!basePublicKey) {
+    return;
+  }
   await clearNeedsBackupReminder(basePublicKey);
 }
 

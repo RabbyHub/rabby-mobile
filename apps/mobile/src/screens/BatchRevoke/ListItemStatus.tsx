@@ -9,35 +9,35 @@ import { CellText } from './Cell';
 import { CircleSpinner } from '@/components2024/CircleSpinner/CircleSpinner';
 import { TouchableOpacity } from 'react-native';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 
 export const ListItemStatus: React.FC<{
   data: AssetApprovalSpenderWithStatus;
   isPaused: boolean;
   onStillRevoke: () => void;
 }> = ({ data, isPaused, onStillRevoke }) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle: getStyle,
   });
   const { t } = useTranslation();
 
   const handlePressErrorReason = React.useCallback(() => {
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.BATCH_REVOKE_ERROR_REASON,
       bottomSheetModalProps: {
         enableDynamicSizing: true,
       },
       onCancel: () => {
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
       onStillRevoke: () => {
         onStillRevoke();
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
       failedCode:
         data.$status?.status === 'fail' ? data.$status.failedCode : undefined,
@@ -82,7 +82,7 @@ export const ListItemStatus: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   success: {
     gap: 2,
     flexDirection: 'row',

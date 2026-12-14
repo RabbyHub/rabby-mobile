@@ -1,11 +1,11 @@
 import React from 'react';
 import { Platform } from 'react-native';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 export function HistoryHeaderTitle({ children }: React.PropsWithChildren) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <Text style={styles.title} numberOfLines={1}>
       {children}
@@ -13,9 +13,9 @@ export function HistoryHeaderTitle({ children }: React.PropsWithChildren) {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '800',
     fontSize: 20,
     fontFamily: 'SF Pro Rounded',

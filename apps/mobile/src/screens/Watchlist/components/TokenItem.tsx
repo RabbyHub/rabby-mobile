@@ -10,9 +10,9 @@ import {
 import { TokenDetailWithPriceCurve } from '@rabby-wallet/rabby-api/dist/types';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { Tip } from '@/components/Tip';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { watchlistRealtimePriceAtom } from '../atom';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import { ellipsisOverflowedText } from '@/utils/text';
 import { formatUsdValueKMB } from '../../Home/utils/price';
@@ -38,7 +38,7 @@ const PercentChangeBadge = ({
   isClosed?: boolean;
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const isZeroChange = useMemo(() => {
     return percent === 0;
   }, [percent]);
@@ -55,12 +55,12 @@ const PercentChangeBadge = ({
           styles.trendContainer,
           {
             backgroundColor: isClosed
-              ? colors2024['neutral-bg-5']
+              ? colorsTurbo['neutral-bg-5']
               : isZeroChange
-              ? colors2024['neutral-bg-5']
+              ? colorsTurbo['neutral-bg-5']
               : isPositive
-              ? colors2024['green-default']
-              : colors2024['red-default'],
+              ? colorsTurbo['green-default']
+              : colorsTurbo['red-default'],
           },
         ]}>
         <Text
@@ -69,10 +69,10 @@ const PercentChangeBadge = ({
             {
               fontSize: getPercentSize(percentStr),
               color: isClosed
-                ? colors2024['neutral-secondary']
+                ? colorsTurbo['neutral-secondary']
                 : isZeroChange
-                ? colors2024['neutral-secondary']
-                : colors2024['neutral-InvertHighlight'],
+                ? colorsTurbo['neutral-secondary']
+                : colorsTurbo['neutral-InvertHighlight'],
             },
           ])}>
           {percentStr}
@@ -84,7 +84,7 @@ const PercentChangeBadge = ({
             <RcIconWarningCircleCC
               width={12}
               height={12}
-              color={colors2024['neutral-info']}
+              color={colorsTurbo['neutral-info']}
             />
           </Tip>
         ) : null}
@@ -109,7 +109,7 @@ const TokenListItemComponent = ({
   onPress,
   style,
 }: TokenListItemProps) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const uuid = `${item.chain}:${item.id}`;
   const realtimePrice = useAtomValue(
     React.useMemo(
@@ -217,10 +217,10 @@ const TokenListItemComponent = ({
 export const TokenListItem = React.memo(TokenListItemComponent);
 
 export const TokenItemSkeleton = () => {
-  const { colors2024, styles } = useTheme2024({ getStyle: getStyles });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle: getStyles });
   return (
     <LinearGradient
-      colors={[colors2024['neutral-bg-5'], 'transparent']}
+      colors={[colorsTurbo['neutral-bg-5'], 'transparent']}
       start={{ x: 0, y: 0 }}
       end={{ x: 1, y: 0 }}
       style={styles.skeletonContainer}>
@@ -229,7 +229,7 @@ export const TokenItemSkeleton = () => {
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   tokenItem: {
     paddingVertical: 10,
     paddingHorizontal: 4,
@@ -262,7 +262,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   rwaName: {
     fontSize: 13,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     lineHeight: 18,
     flexShrink: 1,
@@ -270,14 +270,14 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   tokenFdv: {
     fontSize: 13,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     lineHeight: 18,
   },
   tokenName: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     lineHeight: 20,
     flexShrink: 1,
@@ -286,8 +286,8 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   chainLogo: {
     borderWidth: 1.5,
     borderColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   tokenRightSection: {
     flexDirection: 'column',
@@ -304,14 +304,14 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '500',
     fontSize: 17,
     lineHeight: 22,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   changeText: {
     fontWeight: '700',
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
     //width: '100%',
@@ -354,7 +354,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   tokenFdvSeparator: {
     fontSize: 13,
     fontWeight: '500',
-    color: colors2024['neutral-line'],
+    color: colorsTurbo['neutral-line'],
     fontFamily: 'SF Pro Rounded',
     lineHeight: 18,
   },

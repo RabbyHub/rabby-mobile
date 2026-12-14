@@ -13,14 +13,14 @@ import { BottomSheetHandlableView } from '@/components/customized/BottomSheetHan
 import { BOTTOM_SHEET_EXTRA } from '@/constant/browser';
 import { useBrowser } from '@/hooks/browser/useBrowser';
 import { useBrowserHistoryCount } from '@/hooks/browser/useBrowserHistory';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import {
   EVENT_SHOW_BROWSER,
   EVENT_SHOW_BROWSER_MANAGE,
   eventBus,
 } from '@/utils/events';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, {
   useCallback,
   useEffect,
@@ -93,7 +93,7 @@ export const BottomSheetBrowser = () => {
   const { safeOffScreenTop } = useSafeSizes();
   const { browserState, setPartialBrowserState, onHideBrowser, terminateTabs } =
     useBrowser();
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -256,7 +256,7 @@ export const BrowserManagePopup = () => {
   const { safeOffScreenTop } = useSafeSizes();
 
   const { browserState, setPartialBrowserState } = useBrowser();
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
 
   const snapPoints = useMemo(() => {
     return [safeOffScreenTop - 40];
@@ -336,7 +336,7 @@ export const BrowserFavoritePopup = () => {
   const { safeOffScreenTop } = useSafeSizes();
 
   const { browserState, setPartialBrowserState, openTab } = useBrowser();
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
 
   const snapPoints = useMemo(() => {
     return [safeOffScreenTop - 40];
@@ -411,7 +411,7 @@ export const BrowserFavoritePopup = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => {
   return {
     hidden: {
       display: 'none',
@@ -438,19 +438,19 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       height: 6,
       borderRadius: 105,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
     },
 
     handleStyle: {
       backgroundColor: isLight
-        ? colors2024['neutral-bg-0']
-        : colors2024['neutral-bg-1'],
+        ? colorsTurbo['neutral-bg-0']
+        : colorsTurbo['neutral-bg-1'],
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
       borderCurve: 'continuous',
     },
     handleIndicatorStyle: {
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
       height: 6,
       width: 50,
     },
@@ -463,7 +463,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
     },
     handleComponentContainer: {
       display: 'flex',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       alignItems: 'center',
       flexDirection: 'row',
       paddingVertical: 4,
@@ -473,7 +473,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       gap: 8,
     },
     placeholder: {
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       height: '100%',
     },
 

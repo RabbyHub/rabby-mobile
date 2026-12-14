@@ -4,12 +4,12 @@ import ChainIconImage from '@/components/Chain/ChainIconImage';
 import { Text } from '@/components/Typography';
 import { toast } from '@/components2024/Toast';
 import type { TransactionGroup } from '@/core/services/transactionHistory';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { TransactionPendingDetail } from '@/screens/TransactionRecord/components/TransactionPendingDetail';
 import { ellipsisAddress } from '@/utils/address';
 import type { findChain } from '@/utils/chain';
 import { formatAmount } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { makeHistoryDetailColors } from '../../detailColors';
 import { formatIntlTimestamp } from '@/utils/time';
 import { openTxExternalUrl } from '@/utils/transaction';
@@ -34,7 +34,7 @@ export const ActionDetailItem = ({
   label,
   children,
 }: ActionDetailItemProps) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.detailItem}>
@@ -48,7 +48,7 @@ export const ActionDetailText = ({
   children,
   ...props
 }: React.ComponentProps<typeof Text>) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <Text {...props} style={[styles.itemContentText, props.style]}>
@@ -71,7 +71,7 @@ export const ActionDetailSection = ({
   children,
 }: Props) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const handleOpenTxId = useMemoizedFn(() => {
     const tx = data.maxGasTx?.hash;
@@ -156,7 +156,7 @@ export const ActionDetailSection = ({
           <RcIconJumpCC
             width={14}
             height={14}
-            color={colors2024['neutral-foot']}
+            color={colorsTurbo['neutral-foot']}
           />
         </TouchableOpacity>
       </ActionDetailItem>
@@ -164,7 +164,7 @@ export const ActionDetailSection = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   detailContainer: {
     width: '100%',
     marginTop: 12,
@@ -172,7 +172,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     paddingTop: 12,
     paddingBottom: 4,
-    backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
+    backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo }).card,
     marginBottom: 16,
   },
   detailContainerHeader: {
@@ -180,7 +180,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingHorizontal: 16,
   },
   detailContainerTitle: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
@@ -195,7 +195,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'flex-start',
   },
   itemTitleText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -203,7 +203,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     maxWidth: '45%',
   },
   itemContentText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,

@@ -48,7 +48,7 @@ import { whitelistServiceApi } from '@/core/serviceApi/whitelist';
 import { openapi, testOpenapi } from '@/core/request';
 import { View } from 'react-native';
 import useAsyncRetry from 'react-use/lib/useAsyncRetry';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { getStyles } from './SignTx/style';
 import { toast } from '@/components2024/Toast';
 import { adjustV } from '@/utils/gnosis';
@@ -119,8 +119,8 @@ export const SignTypedData = ({
   const [footerShowShadow, setFooterShowShadow] = useState(false);
   const apiApprovalSecurityEngine = useApprovalSecurityEngine();
   const { currentTx } = apiApprovalSecurityEngine;
-  const { colors2024 } = useTheme2024();
-  const styles = useMemo(() => getStyles(colors2024), [colors2024]);
+  const { colorsTurbo } = useThemeTurbo();
+  const styles = useMemo(() => getStyles(colorsTurbo), [colorsTurbo]);
   const site = getDappSnapshot(params.session.origin);
 
   const isGnosisAccount = currentAccount?.type === KEYRING_TYPE.GnosisKeyring;
@@ -231,7 +231,9 @@ export const SignTypedData = ({
   const currentChainId = requestChainId || chain?.id;
 
   const messageTokens = useMemo<SignMessageHighlightToken[]>(() => {
-    if (!parsedMessage) return [];
+    if (!parsedMessage) {
+      return [];
+    }
     if (isSignTypedDataV1) {
       const fields = (Array.isArray(data[0]) ? data[0] : []) as Array<{
         name: string;
@@ -314,7 +316,9 @@ export const SignTypedData = ({
         user_addr: currentAccount.address,
         origin: session.origin,
       });
-      if (!response) throw new Error('Missing typed-data parse response');
+      if (!response) {
+        throw new Error('Missing typed-data parse response');
+      }
       if (isNonPublicProductionEnv) {
         await maybeCaptureApprovalParse(signTypedData, response).catch(
           () => {},
@@ -441,8 +445,12 @@ export const SignTypedData = ({
       await invokeEnterPassphrase(currentAccount.address);
     }
 
-    if (!security.canSubmit()) return;
-    if (!(await getApproval()) || !security.canSubmit()) return;
+    if (!security.canSubmit()) {
+      return;
+    }
+    if (!(await getApproval()) || !security.canSubmit()) {
+      return;
+    }
     if (isGnosisAccount) {
       setDrawerVisible(true);
       return;
@@ -526,7 +534,9 @@ export const SignTypedData = ({
     if (currentChainId) {
       data.chainId = currentChainId.toString();
     }
-    if (!currentAccount) throw new Error('No current account found');
+    if (!currentAccount) {
+      throw new Error('No current account found');
+    }
     let chainServerId: string | undefined;
     if (data.chainId) {
       chainServerId = findChain({
@@ -586,7 +596,9 @@ export const SignTypedData = ({
   };
 
   const handleIgnoreAllRules = () => {
-    if (!security.ready) return;
+    if (!security.ready) {
+      return;
+    }
     apiApprovalSecurityEngine.processAllRules([
       ...currentTx.processedRules,
       ...security.pendingRuleKeys,
@@ -635,13 +647,17 @@ export const SignTypedData = ({
   };
 
   const handleGnosisConfirm = async (account: Account) => {
-    if (!safeInfo) return;
+    if (!safeInfo) {
+      return;
+    }
     setGnosisFooterBarVisible(true);
     setCurrentGnosisAdmin(account);
   };
 
   const handleGnosisSign = async () => {
-    if (!security.canSubmit()) return;
+    if (!security.canSubmit()) {
+      return;
+    }
     const account = currentGnosisAdmin;
     const signTypedData = rawMessage;
     if (!safeInfo || !account || !signTypedData) {
@@ -669,8 +685,12 @@ export const SignTypedData = ({
       );
     }
 
-    if (!security.canSubmit()) return;
-    if (!(await getApproval()) || !security.canSubmit()) return;
+    if (!security.canSubmit()) {
+      return;
+    }
+    if (!(await getApproval()) || !security.canSubmit()) {
+      return;
+    }
     const typedData = generateTypedData({
       safeAddress: safeInfo.address,
       safeVersion: safeInfo.version,
@@ -721,7 +741,9 @@ export const SignTypedData = ({
     let cancelled = false;
     setPreparedActions(null);
     setPreparationError(false);
-    if (loading || error || parsedResponse?.requestKey !== requestKey) return;
+    if (loading || error || parsedResponse?.requestKey !== requestKey) {
+      return;
+    }
     const prepare = async () => {
       const sender = isSignTypedDataV1 ? params.data[1] : params.data[0];
       if (!typedDataActionData) {
@@ -732,8 +754,9 @@ export const SignTypedData = ({
       const actionsToParse = multi
         ? (typedDataActionData.action!.data as MultiAction)
         : [typedDataActionData.action];
-      if (!actionsToParse.length)
+      if (!actionsToParse.length) {
         throw new Error('Empty typed-data action batch');
+      }
       const actions = await Promise.all(
         actionsToParse.map(async action => {
           const data = parseAction({
@@ -746,23 +769,27 @@ export const SignTypedData = ({
               typedDataActionData.pre_exec_result?.pre_exec_version,
             gasUsed: typedDataActionData.pre_exec_result?.gas.gas_used,
           });
-          if (!data.contractId)
+          if (!data.contractId) {
             data.contractId =
               typedDataActionData.contract_call_data?.contract.id;
+          }
           const requireData = await getRequireData(data);
           const ctx = await getSecurityEngineContext({ data, requireData });
           return { data, requireData, ctx };
         }),
       );
-      if (!cancelled)
+      if (!cancelled) {
         setPreparedActions({
           requestKey,
           type: multi ? 'multi' : 'single',
           actions,
         });
+      }
     };
     prepare().catch(() => {
-      if (!cancelled) setPreparationError(true);
+      if (!cancelled) {
+        setPreparationError(true);
+      }
     });
     return () => {
       cancelled = true;
@@ -932,8 +959,9 @@ export const SignTypedData = ({
             if (
               !security.canSubmit() ||
               sameMessageState.requestKey !== requestKey
-            )
+            ) {
               return;
+            }
             setSameMessageState({
               visible: false,
             });

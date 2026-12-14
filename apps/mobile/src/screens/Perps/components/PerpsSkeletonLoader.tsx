@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Skeleton } from '@rneui/themed';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -29,7 +29,7 @@ export const PerpsSkeletonGradient = () => {
 };
 
 export const PerpsPositionSkeletonLoader: React.FC = () => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   return (
@@ -68,7 +68,7 @@ export const PerpsPositionSkeletonLoader: React.FC = () => {
 };
 
 export const PerpsSkeletonLoader: React.FC = () => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <View style={styles.container}>
@@ -216,7 +216,7 @@ export const PerpsSkeletonLoader: React.FC = () => {
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     flex: 1,
     paddingHorizontal: 16,
@@ -228,7 +228,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
   },
   accountCard: {
-    backgroundColor: colors2024['neutral-card-1'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
     borderRadius: 12,
     borderCurve: 'continuous',
     height: 106,
@@ -275,7 +275,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
   },
   marketItem: {
-    backgroundColor: colors2024['neutral-card-1'],
+    backgroundColor: colorsTurbo['neutral-card-1'],
     borderRadius: 12,
     borderCurve: 'continuous',
     padding: 12,
@@ -316,13 +316,13 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   list: {
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
 }));

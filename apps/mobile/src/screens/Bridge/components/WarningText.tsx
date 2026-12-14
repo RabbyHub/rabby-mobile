@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { ReactNode } from 'react';
 import { TextProps, View, ViewProps } from 'react-native';
 import { Text } from '@/components/Typography';
@@ -17,7 +17,7 @@ export const WarningText = ({
   triangleStyle?: ViewProps['style'];
   textStyle?: TextProps['style'];
 }>) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
   return (
@@ -45,7 +45,7 @@ export const WarningText = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     display: 'flex',
     flexDirection: 'row',
@@ -58,7 +58,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     position: 'relative',
     marginTop: 10,
     minHeight: 36,
-    backgroundColor: colors2024['orange-light-1'],
+    backgroundColor: colorsTurbo['orange-light-1'],
   },
   tipTriangle: {
     position: 'absolute',
@@ -76,7 +76,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRightColor: 'transparent',
     borderTopColor: 'transparent',
     alignItems: 'center',
-    borderBottomColor: colors2024['orange-light-1'],
+    borderBottomColor: colorsTurbo['orange-light-1'],
   },
   text: {
     fontFamily: 'SF Pro Rounded',
@@ -84,6 +84,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontStyle: 'normal',
     fontWeight: '500',
     lineHeight: 18,
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
   },
 }));

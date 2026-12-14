@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, {
   useCallback,
   useEffect,
@@ -68,7 +68,7 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   onTabChange?: (tab: T) => void;
   renderTabContent: (tab: T) => React.ReactNode;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { width } = useWindowDimensions();
   const containerRef = useRef<any>(null);
   const [isSwipingPager, setIsSwipingPager] = useState(false);
@@ -352,7 +352,7 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   );
 }
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   androidContent: {
     flex: 1,
     overflow: 'hidden',

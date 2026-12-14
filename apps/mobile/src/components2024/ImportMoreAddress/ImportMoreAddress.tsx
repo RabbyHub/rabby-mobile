@@ -18,7 +18,7 @@ import {
   apiOneKey,
   apiTrezor,
 } from '@/core/apis';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { replace } from '@/utils/navigation';
 
 import { toast } from '@/components2024/Toast';
@@ -27,16 +27,16 @@ import { getAccountBalance } from '@/components/HDSetting/util';
 import { ledgerErrorHandler, LEDGER_ERROR_CODES } from '@/hooks/ledger/error';
 import { activeAndPersistAccountsByMnemonics } from '@/core/apis/mnemonic';
 
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { KeyringAccountWithAlias, useAccounts } from '@/hooks/account';
 import { AccountListView, ViewAccount } from './AccountListView';
 import { LoadingSkeleton } from './LoadingSkeleton';
 import SettingSVG from '@/assets2024/icons/common/setting-cc.svg';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { Button } from '../Button';
 import { resetNavigationOnTopOfHome } from '@/hooks/navigation';
 import i18next from 'i18next';
@@ -147,7 +147,7 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
     params.type,
   );
   const [accounts, setAccounts] = React.useState<ViewAccount[]>([]);
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const [setting, setSetting] = useAtom(settingAtom);
   const getAliasByAddress = useGetAliasByAddress();
 
@@ -288,14 +288,18 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
           errMessage = t('page.newAddress.ledger.error.lockedOrNoEthApp');
         } else if (errorCode === LEDGER_ERROR_CODES.UNKNOWN) {
           errMessage = t('page.newAddress.ledger.error.unknown');
-          if (__DEV__) exitRef.current = true;
+          if (__DEV__) {
+            exitRef.current = true;
+          }
         }
         if (errMessage) {
           toast.show(errMessage);
         }
       }
 
-      if (isAborted) return;
+      if (isAborted) {
+        return;
+      }
 
       setLoading(false);
 
@@ -518,12 +522,12 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
   }, []);
 
   const handleSetting = React.useCallback(() => {
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: settingModalName!,
       brand: params.brandName,
       onDone: () => {
         handleSettingChange();
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
       ...(params.type === KEYRING_TYPE.KeystoneKeyring
         ? {
@@ -558,7 +562,7 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
         style={styles.settingButton}
         hitSlop={20}
         onPress={handleSetting}>
-        <SettingSVG color={colors2024['neutral-secondary']} />
+        <SettingSVG color={colorsTurbo['neutral-secondary']} />
       </TouchableOpacity>
       <View style={styles.info}>
         <Text style={styles.title}>
@@ -599,11 +603,11 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {
     height: '100%',
     position: 'relative',
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
   },
   info: {
     padding: 20,
@@ -614,7 +618,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginTop: 25,
   },
   title: {
@@ -622,7 +626,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginTop: 5,
   },
   loading: {
@@ -634,7 +638,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
     lineHeight: 22,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   settingButton: {
     position: 'absolute',
@@ -647,7 +651,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     paddingHorizontal: 20,
     paddingTop: 16,
     paddingBottom: 35,

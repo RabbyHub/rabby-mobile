@@ -1,7 +1,7 @@
 import React, { useLayoutEffect, useMemo, useState } from 'react';
 import { AddressItem as InnerAddressItem } from '@/components2024/AddressItem/AddressItem';
-import { apisTheme, useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { apisTheme, useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Card } from '@/components2024/Card';
 import {
   StyleSheet,
@@ -48,7 +48,7 @@ export const RecentUsedItem = ({
   onPress,
 }: IProps) => {
   const [cexInfo, setCexInfo] = useState<Cex | undefined>();
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const showCexInfo = useMemo(() => {
     return cexInfo?.id && cexInfo.is_deposit;
@@ -144,8 +144,8 @@ export const RecentUsedItem = ({
                   {inWhiteList && (
                     <RcIconLockCC
                       style={styles.lockIcon}
-                      color={colors2024['brand-default']}
-                      surroundColor={colors2024['neutral-bg-1']}
+                      color={colorsTurbo['brand-default']}
+                      surroundColor={colorsTurbo['neutral-bg-1']}
                       width={22}
                       height={22}
                     />
@@ -188,18 +188,18 @@ export const RecentUsedItem = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   shadow: {
     borderRadius: SELECT_ACCOUNT_ADDRESS_ITEM_RADIUS,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   root: {
     overflow: 'hidden',
     borderRadius: SELECT_ACCOUNT_ADDRESS_ITEM_RADIUS,
     borderCurve: 'continuous',
     height: 78,
-    // backgroundColor: colors2024['neutral-bg-1'],
+    // backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   card: {
     flexDirection: 'row',
@@ -209,7 +209,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
     flex: 1,
     flexGrow: 1,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     padding: 16,
   },
   rootItem: {
@@ -245,13 +245,13 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   itemBalanceText: {
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
   },
@@ -264,7 +264,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   walletIcon: {

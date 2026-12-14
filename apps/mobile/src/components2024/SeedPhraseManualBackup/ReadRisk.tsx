@@ -1,21 +1,21 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import TouchableView from '@/components/Touchable/TouchableView';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { AppBottomSheetModalTitle } from '@/components/customized/BottomSheet';
 import { Button } from '../Button';
 import { CheckBoxRect } from '@/components2024/CheckBox';
 import { BottomSheetHandlableView } from '@/components/customized/BottomSheetHandle';
 import { Text } from '@/components/Typography';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   tipsWarper: {
     marginTop: 20,
   },
   tipsText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '400',
     fontSize: 17,
     marginTop: 0,
@@ -23,7 +23,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
   },
   listText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '500',
     fontSize: 16,
     lineHeight: 20,
@@ -35,7 +35,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 20,
     lineHeight: 24,
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   dotItem: {
     marginLeft: 8,
@@ -55,7 +55,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   listItem: {
     // gap: 4,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     paddingHorizontal: 12,
     justifyContent: 'space-between',
     paddingVertical: 16,
@@ -88,12 +88,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   agreementText: {
     fontSize: 14,
     lineHeight: 20,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   userAgreementTouchText: {
     fontSize: 14,
-    color: colors2024['blue-default'],
+    color: colorsTurbo['blue-default'],
   },
   userAgreementTouchable: {
     padding: 0,
@@ -104,7 +104,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     position: 'relative',
     display: 'flex',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   container: {
     paddingBottom: 0,
@@ -128,7 +128,7 @@ interface Props {
 }
 
 export const ReadRisk: React.FC<Props> = ({ onConfirm }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const [checked, setChecked] = useState(true);
 

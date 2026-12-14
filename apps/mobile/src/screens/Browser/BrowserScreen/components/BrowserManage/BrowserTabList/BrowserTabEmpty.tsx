@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 import RcIconEmpty from '@/assets/icons/dapp/dapp-history-empty.svg';
@@ -10,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 
 export const BrowserTabEmpty = () => {
-  const { styles, isLight, colors2024 } = useTheme2024({ getStyle });
+  const { styles, isLight, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -32,7 +32,7 @@ export const BrowserTabEmpty = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   empty: {
     display: 'flex',
     flexDirection: 'column',
@@ -54,7 +54,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 20,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
   },
   emptyText: {
@@ -62,7 +62,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
   },
 }));

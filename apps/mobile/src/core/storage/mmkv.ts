@@ -43,7 +43,9 @@ export function getJsonValueStringCompat(
   options?: MMKVConfiguration,
 ): string | null {
   const raw = mmkv.getString(key);
-  if (!raw) return null;
+  if (!raw) {
+    return null;
+  }
 
   try {
     return unwrapDuplicatedJsonString(raw);
@@ -423,7 +425,9 @@ export function removeLegacyMMKVStorageByKey(key: `@${string}`) {
 
 // iife process
 (async function ensureMmkvFilesNotBackupable() {
-  if (!IS_IOS) return;
+  if (!IS_IOS) {
+    return;
+  }
 
   walkThroughMMKVFiles(
     ({ fileBaseName, filePath, fileExist, crcFilePath, crcFileExist }) => {

@@ -8,7 +8,7 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ colors2024: {}, styles: {} }),
+  useThemeTurbo: () => ({ colorsTurbo: {}, styles: {} }),
 }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,

@@ -93,10 +93,14 @@ export function useStockChartFrame(
     key: string,
     { width, height }: LayoutChangeEvent['nativeEvent']['layout'],
   ) {
-    if (width <= 0 || height <= 0) return;
+    if (width <= 0 || height <= 0) {
+      return;
+    }
     setSizes(current => {
       const cached = current.get(key);
-      if (cached?.width === width && cached.height === height) return current;
+      if (cached?.width === width && cached.height === height) {
+        return current;
+      }
       const next = new Map(current);
       // Keep the visible measurements through eviction as well as recent ranges.
       if (next.size >= 128) {
@@ -119,7 +123,9 @@ export function useStockChartFrame(
         (sizes.get(owner + ':tick:' + text)?.width ?? 0) + 1 > maxTickWidth,
     );
   const displayLabels = useMemo(() => {
-    if (!scale || !useCompact) return labels;
+    if (!scale || !useCompact) {
+      return labels;
+    }
     // Only abbreviate if the compact labels still express the exact ticks.
     const compact = new Intl.NumberFormat(language, {
       notation: 'compact',
@@ -141,12 +147,13 @@ export function useStockChartFrame(
     current: false,
   }));
   const priceKey = owner + ':price:' + containerWidth + ':' + price;
-  if (price && containerWidth > 0)
+  if (price && containerWidth > 0) {
     measurements.push({
       key: priceKey,
       text: price,
       current: true,
     });
+  }
   const ready = measurements.every(m => sizes.has(m.key));
   let frame = data ? previous : undefined;
   if (data && range === requested && ready && containerWidth > 0) {

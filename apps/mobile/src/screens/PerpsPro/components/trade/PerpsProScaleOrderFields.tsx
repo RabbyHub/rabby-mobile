@@ -2,8 +2,8 @@ import React, { useCallback } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text, type TextInput } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import AscendingIcon from '@/assets2024/icons/perps/PerpsProScaleAscending.svg';
 import DescendingIcon from '@/assets2024/icons/perps/PerpsProScaleDescending.svg';
 import SelectedRadio from '@/assets2024/icons/perps/PerpsProScaleRadioSelected.svg';
@@ -32,7 +32,7 @@ export const PerpsProScaleOrderFields = React.memo(
     onTif: () => void;
   }) => {
     const { t } = useTranslation();
-    const { styles, colors2024 } = useTheme2024({ getStyle });
+    const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
     const { form, market } = controller;
     const decimals = market?.marketData.szDecimals ?? 0;
     const normalize = useCallback(
@@ -95,7 +95,7 @@ export const PerpsProScaleOrderFields = React.memo(
               style={styles.tif}>
               <Text style={styles.secondary}>TIF</Text>
               <Text style={styles.label}>{form.tif.toUpperCase()}</Text>
-              <PerpsProSelectCaret color={colors2024['neutral-secondary']} />
+              <PerpsProSelectCaret color={colorsTurbo['neutral-secondary']} />
             </Pressable>
           </View>
           <View style={styles.choices}>
@@ -125,13 +125,13 @@ export const PerpsProScaleOrderFields = React.memo(
                       width={20}
                       height={20}
                       color={
-                        colors2024[
+                        colorsTurbo[
                           form.scaleDistribution === distribution
                             ? 'neutral-title-1'
                             : 'neutral-line'
                         ]
                       }
-                      fill={colors2024['neutral-bg-1']}
+                      fill={colorsTurbo['neutral-bg-1']}
                     />
                     {distribution === 'flat' ? (
                       <Text style={styles.label}>
@@ -141,7 +141,7 @@ export const PerpsProScaleOrderFields = React.memo(
                       <Icon
                         width={14}
                         height={14}
-                        color={colors2024['neutral-title-1']}
+                        color={colorsTurbo['neutral-title-1']}
                       />
                     )}
                   </Pressable>
@@ -156,7 +156,7 @@ export const PerpsProScaleOrderFields = React.memo(
 );
 PerpsProScaleOrderFields.displayName = 'PerpsProScaleOrderFields';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   distribution: { gap: 8, marginTop: 8 },
   row: {
     flexDirection: 'row',
@@ -171,18 +171,18 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   secondary: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   label: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

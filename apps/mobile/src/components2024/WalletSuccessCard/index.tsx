@@ -11,8 +11,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import Lottie, { AnimationObject } from 'lottie-react-native';
 import { Text } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { AddressCard } from '../AddressCard';
 import DefaultAnimation from '@/assets2024/animations/animation-create-success.min.json';
@@ -53,7 +53,7 @@ export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
   autoPlay = true,
   animationConfig = DEFAULT_ANIMATION_CONFIG,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const animationKey = React.useMemo(
     () => `${title}|${addresses.map(item => item.address).join(',')}`,
     [addresses, title],
@@ -228,7 +228,7 @@ export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     alignItems: 'center',
     width: '100%',
@@ -250,7 +250,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     // Match the baseline Heavy (800), not Rounded Black (QA 1388).
     ...RoundedFontStyles.heavy,
     fontSize: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
   },
   addressWrapper: {

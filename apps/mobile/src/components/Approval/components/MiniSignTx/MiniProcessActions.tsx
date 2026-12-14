@@ -1,6 +1,6 @@
 import { Tip } from '@/components/Tip';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -10,15 +10,15 @@ import { Button } from '@/components2024/Button';
 import { useGetMiniSigningTypedData } from '@/hooks/useMiniApprovalDirectSignTypedData';
 import useDebounce from 'react-use/lib/useDebounce';
 
-const getStyles2024 = createGetStyles2024(({ colors2024 }) => ({
+const getStylesTurbo = createGetStylesTurbo(({ colorsTurbo }) => ({
   button: {
     height: 56,
-    borderColor: colors2024['brand-default'],
+    borderColor: colorsTurbo['brand-default'],
     borderWidth: 1,
   },
   buttonText: {
-    // color: colors2024['neutral-InvertHighlight'],
-    color: colors2024['brand-default'],
+    // color: colorsTurbo['neutral-InvertHighlight'],
+    color: colorsTurbo['brand-default'],
     fontSize: 18,
     lineHeight: 22,
     fontFamily: 'SF Pro Rounded',
@@ -55,9 +55,9 @@ export const MiniProcessActions: React.FC<Props> = ({
   loading,
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
-  const { styles } = useTheme2024({ getStyle: getStyles2024 });
+  const { styles } = useThemeTurbo({ getStyle: getStylesTurbo });
 
   const buttonIsPrimary = isPrimary || gasLess;
   const buttonText = submitText ?? t('page.signFooterBar.startSigning');

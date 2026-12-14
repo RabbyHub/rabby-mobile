@@ -14,8 +14,8 @@ import {
   coerceFloat,
   formatSpeicalAmount,
 } from '@/utils/number';
-import { createGetStyles } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { TextInput } from '@/components/Typography';
 
 type BottomSheetTextInputProps = React.ComponentProps<
@@ -54,7 +54,7 @@ function correctInputToNumber<T extends number | string>(
   return numericValue;
 }
 
-const getInputStyles = createGetStyles(colors => {
+const getInputStyles = createGetStylesOld(colors => {
   return {
     input: {
       color: colors['neutral-title1'],
@@ -73,7 +73,7 @@ export const NumericInput = ({
   ref,
   ...props
 }: NumericInputProps & { ref?: Ref<TextInput> }) => {
-  const { styles } = useThemeStyles(getInputStyles);
+  const { styles } = useThemeStylesOld(getInputStyles);
   const Input = TextInputComponent;
   const [internalValue, setInternalValue] = useState(
     correctInputToNumber(value, { min, max }).toString(),

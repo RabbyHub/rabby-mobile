@@ -5,8 +5,8 @@ import { Card } from '@/components';
 
 import { PortfolioHeader } from '../components/PortfolioDetail';
 import { IProtocolPortfolio } from '@/store/protocols';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 
 export default React.memo(
@@ -19,7 +19,7 @@ export default React.memo(
     data: IProtocolPortfolio;
     style?: ViewStyle;
   }) => {
-    const colors = useThemeColors();
+    const colors = useThemeColorsOld();
     const styles = getStyle(colors);
 
     return (
@@ -31,7 +31,7 @@ export default React.memo(
   },
 );
 
-const getStyle = (colors: AppColorsVariants) =>
+const getStyle = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     unsupported: {
       marginTop: 10,

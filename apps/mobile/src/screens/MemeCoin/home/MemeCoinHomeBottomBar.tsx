@@ -12,8 +12,8 @@ import {
 } from '@/constant/layout';
 import { IS_IOS } from '@/core/native/utils';
 import { useSafeSizes } from '@/hooks/useAppLayout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { MaxPriceImpactSelector } from '../components/MaxPriceImpactSelector';
 import { MEME_BOTTOM_BAR_SHADOW } from '../ui/bottomBarShadow';
 import type { MaxPriceImpactPct } from '../ui/helpers';
@@ -68,7 +68,7 @@ const ActionRow = ({
   onCancel: () => void;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View style={styles.actionRow}>
       <Button
@@ -125,7 +125,7 @@ export const MemeCoinHomeBottomBar = ({
   onCancelSelection: () => void;
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { safeOffBottom } = useSafeSizes();
   const keyboardVisible = useKeyboardVisible();
   const paddingBottom = keyboardVisible
@@ -190,7 +190,7 @@ export const MemeCoinHomeBottomBar = ({
           <RcNextSearchCC
             width={20}
             height={20}
-            color={colors2024['neutral-foot']}
+            color={colorsTurbo['neutral-foot']}
           />
         </TouchableOpacity>
       </View>
@@ -200,13 +200,13 @@ export const MemeCoinHomeBottomBar = ({
   return <View style={[styles.bar, { paddingBottom }]}>{content}</View>;
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   bar: {
     flexShrink: 0,
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
     paddingHorizontal: 20,
     gap: 16,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     boxShadow: MEME_BOTTOM_BAR_SHADOW[isLight ? 'light' : 'dark'],
   },
   actionRow: {
@@ -238,6 +238,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
 }));

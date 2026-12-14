@@ -3,10 +3,10 @@ import CheckSVG from '@/assets/icons/assets/check.svg';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 
 import { CheckBox, CheckBoxProps } from '@rneui/themed';
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 
-const getStyles = createGetStyles(colors => {
+const getStyles = createGetStylesOld(colors => {
   return StyleSheet.create({
     icon: {
       backgroundColor: colors['blue-default'],
@@ -29,7 +29,7 @@ export const Radio: React.FC<
     iconStyle?: StyleProp<ViewStyle>;
   }
 > = ({ children, iconStyle, ...props }) => {
-  const { colors, styles } = useThemeStyles(getStyles);
+  const { colors, styles } = useThemeStylesOld(getStyles);
 
   const getIcon = React.useCallback(
     (bgColor: string) => {

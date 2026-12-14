@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useDappsHome } from '@/hooks/useDappsHome';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 import { useMemoizedFn } from 'ahooks';
 import { DappCardList } from '../components/DappCardList';
@@ -24,7 +24,7 @@ import { withBrowserDappServices } from '@/hooks/browser/browserServiceDependenc
  */
 export function FavoriteDappsHeaderTitle() {
   const { favoriteApps } = useDappsHome();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return <Text style={styles.title}>Favorites（{favoriteApps.length}）</Text>;
 }
@@ -33,7 +33,7 @@ function FavoriteDappsScreenContent(): JSX.Element {
   const { favoriteApps, setBrowserHistory, updateFavorite } = useDappsHome();
   const { openUrlAsDapp } = useDappWebViewScreen();
 
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle,
   });
 
@@ -64,7 +64,7 @@ function FavoriteDappsScreenContent(): JSX.Element {
 
   return (
     <LinearGradient
-      colors={[colors2024['neutral-bg-1'], colors2024['neutral-bg-3']]}
+      colors={[colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-3']]}
       start={{ x: 0, y: 0.0728 }}
       end={{ x: 0, y: 0.1614 }}>
       <NormalScreenContainer overwriteStyle={styles.page}>
@@ -82,7 +82,7 @@ export const FavoriteDappsScreen = withBrowserDappServices(
   FavoriteDappsScreenContent,
 );
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   page: {
     backgroundColor: 'transparent',
   },
@@ -91,6 +91,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 20,
     fontWeight: '800',
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

@@ -14,12 +14,12 @@ import type {
 } from 'react-native';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   FullDefiRenderItem,
   TokenRowSectionHeader,
 } from '@/screens/Home/components/AssetRenderItems';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { EmptyAssets } from '@/screens/Home/components/AssetRenderItems/EmptyAssets';
 import { DefiItemLoader } from '@/screens/Home/components/Skeleton';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -131,7 +131,7 @@ const getProtocolListItemId = (item: ProtocolListItem) => {
 
 export const ProtocolList = () => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const regressionScenario = useRegressionScenario<'Home'>();
   const regressionScenarioActive = regressionScenario.active;
   const regressionScenarioId = regressionScenario.active
@@ -780,7 +780,7 @@ export const ProtocolList = () => {
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStylesTurbo(() => ({
   container: {
     flex: 1,
     // marginTop: HOME_TOP_HEADER_SIZES.scrollableListTopOffset,

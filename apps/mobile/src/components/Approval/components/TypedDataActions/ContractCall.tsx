@@ -18,7 +18,7 @@ import { StyleSheet, View } from 'react-native';
 import { Tip } from '@/components/Tip';
 import useCommonStyle from '../../hooks/useCommonStyle';
 import { SubTable, SubCol, SubRow } from '../Actions/components/SubTable';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 const { isSameAddress } = addressUtils;
 
@@ -35,7 +35,7 @@ const ContractCall = ({
   engineResults: Result[];
 }) => {
   const { t } = useTranslation();
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
 
   const operation = useMemo(() => {
     if (raw.primaryType) {
@@ -184,7 +184,7 @@ const ContractCall = ({
                     height: 16,
                     marginLeft: 6,
                   })}
-                  color={colors2024['neutral-info']}
+                  color={colorsTurbo['neutral-info']}
                 />
               </Tip>
             </View>

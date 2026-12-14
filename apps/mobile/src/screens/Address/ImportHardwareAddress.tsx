@@ -1,17 +1,17 @@
 import React, { useCallback } from 'react';
 import { View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Card } from '@/components2024/Card';
 import { ListItem } from '@/components2024/ListItem/ListItem';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { KEYRING_CLASS, KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { useImportKeystone } from '@/components/ConnectKeystone/useImportKeystone';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 import { apiKeystone, apiTrezor } from '@/core/apis';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { keyringServiceApi } from '@/core/serviceApi/keyring';
@@ -25,9 +25,9 @@ import { useShowImportMoreAddressPopup } from '@/hooks/useShowImportMoreAddressP
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { toast } from '@/components2024/Toast';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   root: {
     paddingHorizontal: 24,
@@ -45,7 +45,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
 }));
 
 export function ImportHardwareAddressScreen(): JSX.Element {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const [hasAccounts, setHasAccounts] = React.useState(false);
 
   const initAccounts = useCallback(async () => {
@@ -64,7 +64,7 @@ export function ImportHardwareAddressScreen(): JSX.Element {
   );
 
   const handleLedger = React.useCallback(() => {
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.CONNECT_LEDGER,
       bottomSheetModalProps: {
         enableContentPanningGesture: true,
@@ -72,7 +72,7 @@ export function ImportHardwareAddressScreen(): JSX.Element {
       },
       onDone: () => {
         setTimeout(() => {
-          removeGlobalBottomSheetModal2024(id);
+          removeGlobalBottomSheetModalTurbo(id);
         }, 0);
       },
     });
@@ -87,7 +87,7 @@ export function ImportHardwareAddressScreen(): JSX.Element {
       return;
     }
 
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.CONNECT_KEYSTONE,
       bottomSheetModalProps: {
         enableContentPanningGesture: true,
@@ -95,14 +95,14 @@ export function ImportHardwareAddressScreen(): JSX.Element {
       },
       onDone: () => {
         setTimeout(() => {
-          removeGlobalBottomSheetModal2024(id);
+          removeGlobalBottomSheetModalTurbo(id);
         }, 0);
       },
     });
   }, [goImport]);
 
   const handleOneKey = React.useCallback(() => {
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.CONNECT_ONEKEY,
       bottomSheetModalProps: {
         enableContentPanningGesture: true,
@@ -110,7 +110,7 @@ export function ImportHardwareAddressScreen(): JSX.Element {
       },
       onDone: () => {
         setTimeout(() => {
-          removeGlobalBottomSheetModal2024(id);
+          removeGlobalBottomSheetModalTurbo(id);
         }, 0);
       },
     });

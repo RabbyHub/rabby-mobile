@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { formatAmountValueKMB } from '../util';
 import { Text } from '@/components/Typography';
 import { Skeleton } from '@rneui/themed';
@@ -17,7 +17,7 @@ const BalanceOverview: React.FC<Props> = ({
   amount,
   status = 'ready',
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <View style={styles.container}>
@@ -57,7 +57,7 @@ const BalanceOverview: React.FC<Props> = ({
 
 export default BalanceOverview;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     display: 'flex',
     flexDirection: 'column',
@@ -66,19 +66,19 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   skeleton: {
     borderRadius: 4,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
   },
   amount: {
     fontSize: 38,
     lineHeight: 42,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   usdValue: {
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
   },

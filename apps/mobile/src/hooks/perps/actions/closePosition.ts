@@ -250,12 +250,16 @@ const defaultDependencies: ClosePositionDependencies = {
   getLiveSignedSize,
   limitClose: async params => {
     const exchange = apisPerps.getPerpsSDK().exchange;
-    if (!exchange) throw new Error('Hyperliquid exchange client unavailable');
+    if (!exchange) {
+      throw new Error('Hyperliquid exchange client unavailable');
+    }
     return exchange.limitOrderOpen(params);
   },
   marketClose: async params => {
     const exchange = apisPerps.getPerpsSDK().exchange;
-    if (!exchange) throw new Error('Hyperliquid exchange client unavailable');
+    if (!exchange) {
+      throw new Error('Hyperliquid exchange client unavailable');
+    }
     return exchange.marketOrderClose(params);
   },
   refreshClearinghouse: dex => fetchClearinghouseStateHttp(dex),
@@ -268,7 +272,9 @@ const isPositionSnapshotCurrent = (
   signedSize: string | null,
 ) => {
   const live = decimal(signedSize);
-  if (!live || live.isZero()) return false;
+  if (!live || live.isZero()) {
+    return false;
+  }
   const direction = live.gt(0) ? 'long' : 'short';
   return (
     direction === command.direction &&
@@ -387,7 +393,9 @@ export const executePerpsClosePosition = async (
     ) {
       return { confirmed, kind: 'staleContext' };
     }
-    if (!confirmed) throw new Error('Missing Hyperliquid close order status');
+    if (!confirmed) {
+      throw new Error('Missing Hyperliquid close order status');
+    }
     const kind = confirmed.acceptance;
     let refreshError: string | undefined;
     try {

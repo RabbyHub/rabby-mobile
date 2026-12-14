@@ -9,12 +9,12 @@ import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { useMyAccounts } from '@/hooks/account';
 import { useSwitchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
 import { resetNavigationTo, useRabbyAppNavigation } from '@/hooks/navigation';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useFindChain } from '@/hooks/useFindChain';
 import { findAccountByPriority } from '@/utils/account';
 import { findChain } from '@/utils/chain';
 import { intToHex } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import type { GasLevel } from '@rabby-wallet/rabby-api/dist/types';
@@ -34,7 +34,7 @@ const ClearPendingAlertDetail = ({
   data: TransactionGroup[];
   onClearPending?: (data: TransactionGroup[]) => void;
 }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const chainId = data?.[0]?.chainId;
   const chain = useFindChain({ id: chainId });
   const chainName = chain?.name || 'Unknown';
@@ -47,7 +47,7 @@ const ClearPendingAlertDetail = ({
   return (
     <View style={styles.card}>
       <RcIconWarningCC
-        color={colors2024['orange-default']}
+        color={colorsTurbo['orange-default']}
         width={18}
         height={18}
       />
@@ -87,7 +87,7 @@ const SkipNonceAlertDetail = ({
     address: string;
   }) => void;
 }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
 
   const chain = useFindChain({ id: data.chainId });
   const nonce = data.nonce;
@@ -96,7 +96,7 @@ const SkipNonceAlertDetail = ({
   return (
     <View style={styles.card}>
       <RcIconWarningCC
-        color={colors2024['orange-default']}
+        color={colorsTurbo['orange-default']}
         width={18}
         height={18}
       />
@@ -130,7 +130,7 @@ export const TransactionAlert = ({
 }: {
   pendingTxs?: TransactionGroup[];
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const navigation = useRabbyAppNavigation();
   const { switchSceneSigningAccount } = useSwitchSceneCurrentAccount();
@@ -338,7 +338,7 @@ export const TransactionAlert = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     list: {
       paddingHorizontal: 16,
@@ -354,14 +354,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       gap: 8,
       borderRadius: 8,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['orange-light-1'],
+      backgroundColor: colorsTurbo['orange-light-1'],
     },
     cardText: {
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
-      color: colors2024['orange-default'],
+      color: colorsTurbo['orange-default'],
       flex: 1,
     },
     link: {
@@ -372,7 +372,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
-      color: colors2024['brand-default'],
+      color: colorsTurbo['brand-default'],
       textDecorationLine: 'underline',
     },
   };

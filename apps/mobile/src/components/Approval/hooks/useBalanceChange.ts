@@ -17,7 +17,9 @@ export default function useBalanceChange({
 }: {
   balance_change?: ExplainTxResponse['balance_change'] | null;
 }) {
-  if (!balance_change) return getDefaultValues();
+  if (!balance_change) {
+    return getDefaultValues();
+  }
 
   // eslint-disable-next-line react-hooks/rules-of-hooks
   return useMemo(() => {

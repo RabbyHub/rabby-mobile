@@ -8,7 +8,7 @@ import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { PERPS_PRO_INPUT_COLOR_PROPS } from '../../PerpsPro/components/common/perpsProInputVisual';
 
 let mockIsLight = true;
@@ -24,7 +24,7 @@ jest.mock('@/components/Chain/ChainIconImage', () => () => null);
 jest.mock('@/components/Tip', () => ({ Tip: () => null }));
 jest.mock('@/components2024/Button', () => ({ Button: () => null }));
 jest.mock('@/components2024/AuthButton', () => () => null);
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 jest.mock('@/components/customized/BottomSheet', () => {
@@ -52,16 +52,16 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
-    const colors2024 =
-      require('@/constant/theme').ThemeColors2024[
+  useThemeTurbo: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
+    const colorsTurbo =
+      require('@/constant/theme').ThemeColorsTurbo[
         mockIsLight ? 'light' : 'dark'
       ];
     return {
-      colors2024,
+      colorsTurbo,
       isLight: mockIsLight,
       styles: getStyle({
-        colors2024,
+        colorsTurbo,
         isLight: mockIsLight,
         safeAreaInsets: { bottom: 0 },
       }),
@@ -69,7 +69,7 @@ jest.mock('@/hooks/theme', () => ({
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (factory: unknown) => factory,
+  createGetStylesTurbo: (factory: unknown) => factory,
 }));
 jest.mock('@/utils/number', () => ({
   formatPerpsUsdValue: String,
@@ -216,7 +216,7 @@ describe.each([
         expect(originalProps.cursorColor).toBeUndefined();
         expect(originalProps.selectionColor).toBeUndefined();
         expect(originalProps.placeholderTextColor).toBe(
-          ThemeColors2024[theme]['neutral-info'],
+          ThemeColorsTurbo[theme]['neutral-info'],
         );
 
         view.rerender(

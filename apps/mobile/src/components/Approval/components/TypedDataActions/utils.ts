@@ -119,8 +119,12 @@ export function normalizeTypeData(
     );
     const decoded = decodeSingle(type, encoded);
     if (type === 'bool') {
-      if (decoded === 0n) return false;
-      if (decoded === 1n) return true;
+      if (decoded === 0n) {
+        return false;
+      }
+      if (decoded === 1n) {
+        return true;
+      }
     }
     if (
       type.startsWith('uint') ||
@@ -158,7 +162,9 @@ export function normalizeTypeData(
   ): any => {
     try {
       if (types[type] !== undefined) {
-        if (value === null || value === undefined) return value;
+        if (value === null || value === undefined) {
+          return value;
+        }
         return normalizeStruct(value, type, path);
       }
       const arrayMatch = ARRAY_TYPE_REG.exec(type);
@@ -203,7 +209,9 @@ export function normalizeTypeData(
       type: String(data.primaryType),
     };
     try {
-      if (hash(typedData) !== originalHash) failures.push(digestFailure);
+      if (hash(typedData) !== originalHash) {
+        failures.push(digestFailure);
+      }
     } catch (error) {
       failures.push({ ...digestFailure, error });
     }

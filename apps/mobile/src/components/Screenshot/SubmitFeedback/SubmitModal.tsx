@@ -10,8 +10,8 @@ import {
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import { useTranslation } from 'react-i18next';
 
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   toggleFeedbackHistoryVisible,
   useSubmitFeedbackOnScreenshot,
@@ -38,7 +38,7 @@ function SwitchTextLine({
   checked: boolean;
   onChange: (value: boolean) => void;
 } & RNViewProps) {
-  const { styles } = useTheme2024({ getStyle: getSwitchLineStyle });
+  const { styles } = useThemeTurbo({ getStyle: getSwitchLineStyle });
   const { t } = useTranslation();
 
   const IconComp = checked
@@ -60,7 +60,7 @@ function SwitchTextLine({
   );
 }
 
-const getSwitchLineStyle = createGetStyles2024(ctx => {
+const getSwitchLineStyle = createGetStylesTurbo(ctx => {
   return {
     switchArea: {
       width: '100%',
@@ -79,7 +79,7 @@ const getSwitchLineStyle = createGetStyles2024(ctx => {
       height: 24,
     },
     skipText: {
-      color: ctx.isLight ? '#9A9CA9' : ctx.colors2024['neutral-info'],
+      color: ctx.isLight ? '#9A9CA9' : ctx.colorsTurbo['neutral-info'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 12,
       fontStyle: 'normal',
@@ -101,7 +101,7 @@ function wrapOnPress(handler?: (evt: GestureResponderEvent) => void) {
 }
 
 export function ScreenshotFeedbackSubmitModal() {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getModalStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getModalStyle });
   const { t } = useTranslation();
 
   const {
@@ -203,7 +203,7 @@ export function ScreenshotFeedbackSubmitModal() {
                     <RcIconWarningCircleCC
                       width={18}
                       height={18}
-                      color={colors2024['neutral-foot']}
+                      color={colorsTurbo['neutral-foot']}
                     />
                     <Text style={styles.alertText}>
                       {t('component.screenshotModal.alertText')}
@@ -303,7 +303,7 @@ const SIZES = {
 // ) {
 //   return (imageWrapperW - editIconWrapperW) / 2;
 // }
-const getModalStyle = createGetStyles2024(({ isLight, colors2024 }) => {
+const getModalStyle = createGetStylesTurbo(({ isLight, colorsTurbo }) => {
   const winLayout = getDimensionsSnapshot('window');
   const modalWidth = winLayout.width - SIZES.MODAL_MASK_H_PADDING * 2;
 
@@ -343,7 +343,7 @@ const getModalStyle = createGetStyles2024(({ isLight, colors2024 }) => {
       flexShrink: 1,
       paddingTop: SIZES.MODAL_V_PADDING,
       paddingBottom: SIZES.MODAL_V_PADDING,
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       borderRadius: 20,
       borderCurve: 'continuous',
       position: 'relative',
@@ -369,8 +369,8 @@ const getModalStyle = createGetStyles2024(({ isLight, colors2024 }) => {
       width: 30,
       height: 30,
       color: isLight
-        ? colors2024['neutral-black']
-        : colors2024['neutral-InvertHighlight'],
+        ? colorsTurbo['neutral-black']
+        : colorsTurbo['neutral-InvertHighlight'],
     },
     titleWrapper: {
       justifyContent: 'center',
@@ -382,7 +382,7 @@ const getModalStyle = createGetStyles2024(({ isLight, colors2024 }) => {
       fontFamily: 'SF Pro Rounded',
       lineHeight: 24,
       fontWeight: FontWeightEnum.heavy,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     imageWrapper: {
       position: 'relative',
@@ -395,7 +395,7 @@ const getModalStyle = createGetStyles2024(({ isLight, colors2024 }) => {
       borderCurve: 'continuous',
       borderWidth: 1,
       borderStyle: 'solid',
-      borderColor: colors2024['neutral-line'],
+      borderColor: colorsTurbo['neutral-line'],
       marginTop: 16,
       marginBottom: 12,
       overflow: 'hidden',
@@ -439,13 +439,13 @@ const getModalStyle = createGetStyles2024(({ isLight, colors2024 }) => {
       height: 48,
     },
     cancelButtonContainer: {
-      // backgroundColor: colors2024['neutral-bg-5'],
+      // backgroundColor: colorsTurbo['neutral-bg-5'],
     },
     cancelButtonTitle: {
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
     },
     cancelButtonStyle: {
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
       borderWidth: 0,
     },
     submitButtonContainer: {},
@@ -462,7 +462,7 @@ const getModalStyle = createGetStyles2024(({ isLight, colors2024 }) => {
       padding: 12,
       borderRadius: 8,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
     },
     alertText: {
       flex: 1,
@@ -470,7 +470,7 @@ const getModalStyle = createGetStyles2024(({ isLight, colors2024 }) => {
       fontSize: 12,
       lineHeight: 16,
       fontWeight: '500',
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
   };
 });

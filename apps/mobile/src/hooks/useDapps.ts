@@ -54,7 +54,9 @@ export function replaceDappStoreFieldSnapshot<K extends keyof DappStore>(
     strict: true,
   });
 
-  if (!changed) return prev;
+  if (!changed) {
+    return prev;
+  }
 
   return {
     ...prev,

@@ -24,20 +24,25 @@ export function seriesPoints(
   const points: PricePoint[] = [];
   for (const [time, value] of raw) {
     const price = Number(value);
-    if (!value || !Number.isFinite(price)) continue;
-    if (domain) offset = time - domain[0];
-    else {
+    if (!value || !Number.isFinite(price)) {
+      continue;
+    }
+    if (domain) {
+      offset = time - domain[0];
+    } else {
       const day = daily ? '' : tradingDate.format(time * 1000);
-      if (points.length)
+      if (points.length) {
         offset += !daily && day === lastDay ? time - previousTime : interval;
+      }
       lastDay = day;
     }
     points.push({ time, price, displayPrice: value, x: offset });
     previousTime = time;
   }
   const span = domain ? domain[1] - domain[0] : offset;
-  for (const pt of points)
+  for (const pt of points) {
     pt.x = span > 0 ? Math.max(0, Math.min(1, pt.x / span)) : 0;
+  }
   return points;
 }
 export function sparkPoints(
@@ -45,8 +50,9 @@ export function sparkPoints(
   livePrice?: string | null,
   updatedAt?: number | null,
 ) {
-  if (spark.session_open_at == null || spark.session_close_at == null)
+  if (spark.session_open_at == null || spark.session_close_at == null) {
     return [];
+  }
   const open = spark.session_open_at;
   const raw = spark.points.map<[number, string]>((p, i) => [
     open + i * spark.interval,
@@ -59,8 +65,9 @@ export function sparkPoints(
     updatedAt != null &&
     updatedAt >= raw[raw.length - 1][0] &&
     updatedAt <= spark.session_close_at
-  )
+  ) {
     raw[raw.length - 1][1] = livePrice;
+  }
   return seriesPoints(raw, spark.interval, [open, spark.session_close_at]);
 }
 export function detailPoints(line: Kline, quote?: Quote) {
@@ -88,8 +95,11 @@ export function detailPoints(line: Kline, quote?: Quote) {
     if (line.range === '1d' || line.range === '1w') {
       const trade: [number, string] = [quote.updated_at, quote.price];
       // A quote can enter the next bucket before the refreshed kline arrives.
-      if (quote.updated_at >= last[0] + line.interval) raw.push(trade);
-      else raw[raw.length - 1] = trade;
+      if (quote.updated_at >= last[0] + line.interval) {
+        raw.push(trade);
+      } else {
+        raw[raw.length - 1] = trade;
+      }
     } else if (
       line.range === '1m' &&
       quote.updated_at >= last[0] + line.interval
@@ -109,23 +119,30 @@ export function detailPoints(line: Kline, quote?: Quote) {
     domain,
     line.range === '1y' || line.range === '6m',
   );
-  if (tradeTime !== undefined) points[points.length - 1].tradeTime = tradeTime;
+  if (tradeTime !== undefined) {
+    points[points.length - 1].tradeTime = tradeTime;
+  }
   return points;
 }
 export function formatPercent(value: number | null | undefined) {
-  if (value == null || !Number.isFinite(value)) return '—';
+  if (value == null || !Number.isFinite(value)) {
+    return '—';
+  }
   return (value > 0 ? '+' : '') + (value * 100).toFixed(2) + '%';
 }
 export function formatCap(value: number | null) {
-  if (value == null) return '—';
+  if (value == null) {
+    return '—';
+  }
   for (const [threshold, suffix] of [
     [1e12, 'T'],
     [1e9, 'B'],
     [1e6, 'M'],
     [1e3, 'K'],
   ] as const) {
-    if (value >= threshold)
+    if (value >= threshold) {
       return '$' + Number((value / threshold).toFixed(2)) + suffix;
+    }
   }
   return '$' + value;
 }

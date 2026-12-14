@@ -1,9 +1,9 @@
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useTipsPopup } from '@/hooks/useTipsPopup';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import React, {
   useCallback,
@@ -72,7 +72,7 @@ export const GlobalTipsPopup: React.FC<{}> = ({}) => {
     bottomPadding,
     enablePanDownToClose,
   } = presentation;
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getStyle,
   });
   // BottomSheetView 5.2.8 only composes the first two entries of a style array.
@@ -109,7 +109,7 @@ export const GlobalTipsPopup: React.FC<{}> = ({}) => {
         ref={modalRef}
         // snapPoints={snapPoints}
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: bgType || 'bg1',
         })}
         onAnimate={handleAnimate}
@@ -145,10 +145,10 @@ export const GlobalTipsPopup: React.FC<{}> = ({}) => {
   );
 };
 
-const getStyle = createGetStyles2024(ctx => {
+const getStyle = createGetStylesTurbo(ctx => {
   return {
     container: {
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
       paddingBottom: 56,
       paddingHorizontal: 20,
       display: 'flex',
@@ -156,7 +156,7 @@ const getStyle = createGetStyles2024(ctx => {
     },
 
     containerBg0: {
-      backgroundColor: ctx.colors2024['neutral-bg-0'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-0'],
     },
 
     title: {
@@ -164,7 +164,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 20,
       lineHeight: 24,
       fontWeight: '800',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       marginTop: 12,
       marginBottom: 8,
       textAlign: 'center',
@@ -180,7 +180,7 @@ const getStyle = createGetStyles2024(ctx => {
       lineHeight: 20,
       fontWeight: '400',
       fontFamily: 'SF Pro Rounded',
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
       textAlign: 'center',
     },
   };

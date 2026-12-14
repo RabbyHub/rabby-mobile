@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { formatAssetUsdValue } from '@/utils/number';
 import { ellipsisAddress } from '@/utils/address';
 import { isNumber } from 'lodash';
@@ -25,7 +25,7 @@ export interface Props {
 }
 
 const ImportedBadge: React.FC = () => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.badge}>
@@ -68,16 +68,16 @@ export const AccountListItem: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   badge: {
     paddingHorizontal: 6,
     paddingVertical: 4,
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     borderRadius: 4,
     borderCurve: 'continuous',
   },
   badgeText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontWeight: '700',
     fontSize: 12,
     lineHeight: 16,

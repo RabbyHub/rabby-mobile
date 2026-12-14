@@ -5,14 +5,14 @@ import { useTranslation } from 'react-i18next';
 import RcRemovedToken from '@/assets/icons/settings/removed-token.svg';
 import RcArrowRight from '@/assets2024/icons/common/token-header-remove-arrow.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useRemovedTokens } from '@/hooks/useRemovedTokens';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Block } from '../Block';
 import { RemovedTokenPopup } from './RemovedTokenPopup';
 
 export function RemovedTokenSettingItem() {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const count = useRemovedTokens(state => state.removedTokens.length);
   const [visible, setVisible] = useState(false);
@@ -32,7 +32,7 @@ export function RemovedTokenSettingItem() {
       <Block.Item
         icon={
           <View style={styles.icon}>
-            <RcRemovedToken color={colors2024['brand-default']} />
+            <RcRemovedToken color={colorsTurbo['brand-default']} />
           </View>
         }
         rightNode={
@@ -41,7 +41,7 @@ export function RemovedTokenSettingItem() {
             <RcArrowRight
               width={16}
               height={16}
-              color={colors2024['neutral-secondary']}
+              color={colorsTurbo['neutral-secondary']}
             />
           </View>
         }
@@ -53,7 +53,7 @@ export function RemovedTokenSettingItem() {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   icon: { marginRight: 12 },
   right: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   label: {
@@ -61,13 +61,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   count: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

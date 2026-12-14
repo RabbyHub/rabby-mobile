@@ -4,8 +4,8 @@ import { getTokenIcon } from '@/utils/tokenIcon';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { CHAINS_ENUM } from '@/types/chain';
 import { useFindChain } from '@/hooks/useFindChain';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 
 const TokenIcon = ({
   tokenSymbol,
@@ -22,7 +22,7 @@ const TokenIcon = ({
   const chainInfo = useFindChain({
     enum: chain || CHAINS_ENUM.ETH,
   });
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <AssetAvatar
@@ -37,10 +37,10 @@ const TokenIcon = ({
     />
   );
 };
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   innerChainStyle: {
     borderWidth: 1,
-    borderColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-bg-1'],
   },
 }));
 

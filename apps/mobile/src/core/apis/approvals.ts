@@ -33,11 +33,15 @@ export async function approveToken({
   isBuild?: boolean;
   account: Account;
 }) {
-  if (!account) throw new Error(t('background.error.noCurrentAccount'));
+  if (!account) {
+    throw new Error(t('background.error.noCurrentAccount'));
+  }
   const chainId = findChain({
     serverId: chainServerId,
   })?.id;
-  if (!chainId) throw new Error(t('background.error.invalidChainId'));
+  if (!chainId) {
+    throw new Error(t('background.error.invalidChainId'));
+  }
   let tx: any = {
     from: account.address,
     to: id,
@@ -221,11 +225,15 @@ export async function revokeNFTApprove(
   $ctx?: any,
   isBuild = false,
 ) {
-  if (!account) throw new Error(t('background.error.noCurrentAccount'));
+  if (!account) {
+    throw new Error(t('background.error.noCurrentAccount'));
+  }
   const chainId = findChain({
     serverId: chainServerId,
   })?.id;
-  if (!chainId) throw new Error(t('background.error.invalidChainId'));
+  if (!chainId) {
+    throw new Error(t('background.error.invalidChainId'));
+  }
   if (abi === 'ERC721') {
     if (isApprovedForAll) {
       return await sendRequest(
@@ -376,7 +384,9 @@ export async function revoke({
           try {
             const { chainServerId, permit2ContractId } =
               permit2Utils.decodePermit2GroupKey(permit2Key);
-            if (!permit2ContractId) return;
+            if (!permit2ContractId) {
+              return;
+            }
             if (chainServerId !== item.chainServerId) {
               console.warn(`chainServerId ${chainServerId} not match`, item);
               return;
@@ -390,7 +400,9 @@ export async function revoke({
             });
           } catch (error) {
             abortRevoke.abort();
-            if (__DEV__) console.error(error);
+            if (__DEV__) {
+              console.error(error);
+            }
             console.error('batch revoke permit2 error', item);
           }
         },
@@ -416,7 +428,9 @@ export async function revoke({
         }
       } catch (error) {
         abortRevoke.abort();
-        if (__DEV__) console.error(error);
+        if (__DEV__) {
+          console.error(error);
+        }
         console.error('revoke error', e);
       }
     }),

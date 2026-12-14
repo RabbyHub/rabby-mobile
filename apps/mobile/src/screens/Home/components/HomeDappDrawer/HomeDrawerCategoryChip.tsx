@@ -5,8 +5,8 @@ import type { SharedValue } from 'react-native-reanimated';
 
 import RcIconFavoriteChipCC from '@/assets2024/icons/home/favorite-chip-cc.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { DRAWER_CATEGORY_CHIP_HEIGHT } from './constants';
 
 type HomeDrawerCategoryChipProps = {
@@ -32,7 +32,7 @@ export const HomeDrawerCategoryChip = React.memo(
     indexDecimal,
     label,
   }: HomeDrawerCategoryChipProps) {
-    const { styles, colors2024 } = useTheme2024({ getStyle });
+    const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
     const selectedStyle = useAnimatedStyle(
       () => ({
@@ -69,14 +69,14 @@ export const HomeDrawerCategoryChip = React.memo(
               <RcIconFavoriteChipCC
                 width={16}
                 height={18}
-                color={colors2024['orange-default']}
+                color={colorsTurbo['orange-default']}
               />
             </Animated.View>
             <Animated.View style={[styles.overlay, unselectedStyle]}>
               <RcIconFavoriteChipCC
                 width={16}
                 height={18}
-                color={colors2024['neutral-info']}
+                color={colorsTurbo['neutral-info']}
               />
             </Animated.View>
           </View>
@@ -86,7 +86,7 @@ export const HomeDrawerCategoryChip = React.memo(
   },
 );
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   chip: {
     height: DRAWER_CATEGORY_CHIP_HEIGHT,
     paddingHorizontal: 12,
@@ -97,7 +97,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     ...StyleSheet.absoluteFillObject,
     borderRadius: 8,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
@@ -109,13 +109,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   label: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

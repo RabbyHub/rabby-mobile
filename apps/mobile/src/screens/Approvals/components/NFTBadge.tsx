@@ -1,7 +1,7 @@
 import React from 'react';
-import { useThemeStyles } from '@/hooks/theme';
+import { useThemeStylesOld } from '@/hooks/theme';
 
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 
 import { NFTBadgeType } from '../utils';
 import { Text } from '@/components/Typography';
@@ -12,7 +12,7 @@ export default function ApprovalNFTBadge({
 }: RNViewProps & {
   type: NFTBadgeType;
 }) {
-  const { styles } = useThemeStyles(getNFTBadgeStyle);
+  const { styles } = useThemeStylesOld(getNFTBadgeStyle);
 
   return (
     <Text
@@ -24,7 +24,7 @@ export default function ApprovalNFTBadge({
   );
 }
 
-const getNFTBadgeStyle = createGetStyles(colors => {
+const getNFTBadgeStyle = createGetStylesOld(colors => {
   return {
     nftTypeBadge: {
       borderRadius: 2,

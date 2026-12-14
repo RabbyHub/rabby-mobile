@@ -9,11 +9,11 @@ import ImageAsterLight from '@/assets2024/icons/perps/aster-invite-light.png';
 import { AppBottomSheetModal } from '@/components';
 import AutoLockView from '@/components/AutoLockView';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { IS_ANDROID } from '@/core/native/utils';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { useUnmount } from 'ahooks';
 import { Trans, useTranslation } from 'react-i18next';
@@ -36,7 +36,7 @@ export const AsterPerpsInvitePopup: React.FC<Props> = ({
   footer,
   type = 'aster',
 }) => {
-  const { colors2024, styles, isLight } = useTheme2024({
+  const { colorsTurbo, styles, isLight } = useThemeTurbo({
     getStyle,
   });
 
@@ -77,7 +77,7 @@ export const AsterPerpsInvitePopup: React.FC<Props> = ({
         }
       }}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         // linearGradientType: isLight ? 'bg0' : 'bg1',
         linearGradientType: 'bg1',
       })}>
@@ -135,14 +135,14 @@ export const AsterPerpsInvitePopup: React.FC<Props> = ({
     </AppBottomSheetModal>
   );
 };
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   handleStyle: {
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
   },
   container: {
     // backgroundColor: isLight
-    //   ? colors2024['neutral-bg-0']
-    //   : colors2024['neutral-bg-1'],
+    //   ? colorsTurbo['neutral-bg-0']
+    //   : colorsTurbo['neutral-bg-1'],
     // height: '100%',
     display: 'flex',
     flexDirection: 'column',
@@ -155,7 +155,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 20,
     fontWeight: '800',
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
   },
   image: {
@@ -177,9 +177,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     // backgroundColor: isLight
-    //   ? colors2024['neutral-bg-1']
-    //   : colors2024['neutral-bg-2'],
-    backgroundColor: colors2024['neutral-bg-2'],
+    //   ? colorsTurbo['neutral-bg-1']
+    //   : colorsTurbo['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     paddingTop: 12,
     paddingBottom: 20,
     paddingHorizontal: 11,
@@ -195,7 +195,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '400',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     textAlign: 'center',
   },
   strong: {
@@ -203,7 +203,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   footer: {
     paddingHorizontal: 20,

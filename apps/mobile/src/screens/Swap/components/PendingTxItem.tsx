@@ -13,12 +13,12 @@ import { swapServiceApi } from '@/core/serviceApi/swap';
 import { HistoryItemEntity } from '@/databases/entities/historyItem';
 import { ensureHistoryListItemFromDb } from '@/utils/historyDisplay';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { TxStatusItem } from '@/screens/Transaction/components/TxStatusItem';
 import { findChain } from '@/utils/chain';
 import { naviPush } from '@/utils/navigation';
 import { formatTokenAmount } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import React, { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -36,7 +36,7 @@ export const PendingTxDivider = ({
 }: {
   placement?: 'top' | 'bottom';
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <View
@@ -68,7 +68,7 @@ export const PendingTxItem = ({
   showHeaderDivider?: boolean;
   showFooterDivider?: boolean;
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   const chainItem = React.useMemo(
@@ -342,7 +342,7 @@ export const ApprovePendingTxItem = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -359,7 +359,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     width: 14,
     height: 14,
     borderWidth: 1,
-    borderColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-bg-1'],
   },
   leftIcon: {
     position: 'absolute',
@@ -370,13 +370,13 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   rightIcon: {
     borderWidth: 2,
-    borderColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-bg-1'],
     position: 'absolute',
     right: -2,
     bottom: -3,
     borderRadius: 40,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   arrow: {
     position: 'absolute',
@@ -406,7 +406,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   dottedLine: {
     flex: 1,
     borderBottomWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     opacity: 0.5,
   },
   dot: {
@@ -415,7 +415,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 2,
     borderCurve: 'continuous',
     marginHorizontal: 16,
-    backgroundColor: colors2024['neutral-info'],
+    backgroundColor: colorsTurbo['neutral-info'],
   },
   mainContainer: {
     gap: 2,
@@ -434,7 +434,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     minWidth: 0,
   },
   subTitleText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     lineHeight: 16,
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
@@ -447,14 +447,14 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     gap: 4,
   },
   arrowText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
   },
   titleText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 15,
     lineHeight: 18,
@@ -481,7 +481,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     gap: 6,
   },
   statusText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,

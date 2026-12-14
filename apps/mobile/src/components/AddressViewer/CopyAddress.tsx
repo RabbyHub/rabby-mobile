@@ -12,8 +12,8 @@ import RNHelpers from '@/core/native/RNHelpers';
 import { SvgProps } from 'react-native-svg';
 
 import RcIconCopyCC from '@/assets2024/icons/address/mcopy.svg';
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import { toast } from '@/components2024/Toast';
 import i18next from 'i18next';
 import { Text } from '@/components/Typography';
@@ -55,13 +55,15 @@ export const CopyAddressIcon = ({
   titleStyle,
   icon,
 }: Props & { ref?: Ref<CopyAddressIconType> }) => {
-  const { colors } = useThemeStyles(getStyles);
+  const { colors } = useThemeStylesOld(getStyles);
 
   const onToastSuccess = useCallback<Props['onToastSuccess'] & object>(
     ({ address }) => {
-      if (propOnToastSucess) propOnToastSucess({ address });
-      else if (sensitive) toast.success(i18next.t('global.copied'));
-      else {
+      if (propOnToastSucess) {
+        propOnToastSucess({ address });
+      } else if (sensitive) {
+        toast.success(i18next.t('global.copied'));
+      } else {
         toastCopyAddressSuccess(address);
       }
     },
@@ -70,7 +72,9 @@ export const CopyAddressIcon = ({
 
   const handleCopyAddress = useCallback<CopyHandler>(
     async (evt?) => {
-      if (!address) return null;
+      if (!address) {
+        return null;
+      }
 
       evt?.stopPropagation();
       if (sensitive) {
@@ -96,7 +100,9 @@ export const CopyAddressIcon = ({
     const iconColor = color || colors['neutral-foot'];
     const defaultNode = <RcIconCopyCC color={iconColor} style={style} />;
 
-    if (!icon) return defaultNode;
+    if (!icon) {
+      return defaultNode;
+    }
 
     if (typeof icon === 'function') {
       return icon({
@@ -158,7 +164,7 @@ export function toastCopyAddressSuccess(
   });
 }
 
-const getStyles = createGetStyles(colors => {
+const getStyles = createGetStylesOld(colors => {
   return {
     container: {},
   };

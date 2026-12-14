@@ -1,8 +1,8 @@
 import React from 'react';
 import { ScrollView, Text } from 'react-native';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { balanceAccountsStore } from '@/store/balance';
 import tokenListStore from '@/store/tokens';
@@ -16,7 +16,7 @@ import { listInjectedStorePins } from '@/devtools/screenRegistry/storeInjection'
  * Never registered in a shipping build path.
  */
 function DevScreenInjectionProbe(props: Record<string, unknown>) {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   // Re-render every 2s so a pinned store value can be confirmed to survive the
   // app's own producers writing it back.
   const [, forceTick] = React.useState(0);
@@ -76,13 +76,13 @@ function DevScreenInjectionProbe(props: Record<string, unknown>) {
 
 export default DevScreenInjectionProbe;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 16,
   },
   body: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 12,
     marginTop: 12,
   },

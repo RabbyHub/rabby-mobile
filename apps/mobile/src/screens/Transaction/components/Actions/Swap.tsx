@@ -1,8 +1,8 @@
 /* eslint-disable react-native/no-inline-styles */
 import { RcIconRightCC } from '@/assets/icons/common';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { makeHistoryDetailColors } from '../detailColors';
 import { HistoryDetailArrow } from '../HistoryDetailArrow';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
@@ -64,7 +64,7 @@ interface Props {
 }
 
 export const Swap: React.FC<Props> = ({ data, isSingleAddress, account }) => {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
 
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
@@ -371,29 +371,29 @@ export const Swap: React.FC<Props> = ({ data, isSingleAddress, account }) => {
   );
 };
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
     scrollView: {
       paddingHorizontal: 16,
     },
     ghostButton: {
-      backgroundColor: colors2024['neutral-bg-2'],
-      borderColor: colors2024['neutral-info'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
+      borderColor: colorsTurbo['neutral-info'],
     },
     primaryButton: {
-      backgroundColor: colors2024['neutral-bg-2'],
-      borderColor: colors2024['brand-default'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
+      borderColor: colorsTurbo['brand-default'],
     },
     primaryTitle: {
-      color: colors2024['brand-default'],
+      color: colorsTurbo['brand-default'],
     },
     ghostTitle: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     iconSwitchArrow: {
       backgroundColor: !isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       borderRadius: 200,
       borderCurve: 'continuous',
       width: 45,
@@ -407,7 +407,7 @@ const getStyle = createGetStyles2024(
       marginTop: -22,
     },
     tokenAmountTextList: {
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 18,
       lineHeight: 22,
@@ -421,7 +421,7 @@ const getStyle = createGetStyles2024(
       flexDirection: 'column',
     },
     isSendTextColor: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     isFailBox: {
       opacity: 0.3,
@@ -436,8 +436,8 @@ const getStyle = createGetStyles2024(
       borderRadius: 16,
       borderCurve: 'continuous',
       backgroundColor: !isLight
-        ? colors2024['neutral-bg-2']
-        : colors2024['neutral-bg-1'],
+        ? colorsTurbo['neutral-bg-2']
+        : colorsTurbo['neutral-bg-1'],
       flex: 1,
       height: 110,
       gap: 10,
@@ -449,15 +449,15 @@ const getStyle = createGetStyles2024(
       borderRadius: 16,
       borderCurve: 'continuous',
       backgroundColor: !isLight
-        ? colors2024['neutral-bg-2']
-        : colors2024['neutral-bg-1'],
+        ? colorsTurbo['neutral-bg-2']
+        : colorsTurbo['neutral-bg-1'],
       flex: 1,
       height: 110,
     },
     singleBox: {
       width: '100%',
       // height: 92,
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       justifyContent: 'space-between',
       alignContent: 'center',
       borderRadius: 16,
@@ -466,14 +466,14 @@ const getStyle = createGetStyles2024(
       flexDirection: 'row',
     },
     tokenAmountText: {
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 20,
       lineHeight: 24,
       fontWeight: '700',
     },
     usdValue: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
@@ -486,13 +486,13 @@ const getStyle = createGetStyles2024(
       flexDirection: 'column',
       position: 'relative',
 
-      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
+      backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo }).card,
       borderRadius: 16,
       borderCurve: 'continuous',
       padding: 16,
     },
     swapTitle: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
@@ -518,7 +518,7 @@ const getStyle = createGetStyles2024(
     },
 
     tokenPriceText: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
@@ -536,17 +536,17 @@ const getStyle = createGetStyles2024(
       paddingTop: 12,
       paddingHorizontal: 20,
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
-      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).footer,
+      backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo }).footer,
     },
     itemAddressText: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '400',
     },
     itemContentText: {
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
@@ -559,7 +559,7 @@ const getStyle = createGetStyles2024(
       width: 20,
       height: 20,
       borderWidth: 1,
-      borderColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
+      borderColor: makeHistoryDetailColors({ isLight, colorsTurbo }).card,
       borderRadius: 1000,
       borderCurve: 'continuous',
     },

@@ -1,8 +1,8 @@
 import dappList from '@/constant/hot-dapp.json';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useDapps } from '@/hooks/useDapps';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FlatListProps } from 'react-native';
@@ -78,7 +78,7 @@ export const DappList: React.FC<{
   isActive = false,
   onDappPress,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const lang = useTranslation().i18n.language;
   const { dapps } = useDapps();
   const hotDappInfoList = useMemo(
@@ -171,7 +171,7 @@ export const DappList: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   list: {},
   listContentContainer: {
     flexGrow: 1,

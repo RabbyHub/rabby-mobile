@@ -1,5 +1,5 @@
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { AppColors2024Variants, ThemeColors2024 } from '@/constant/theme';
+import { AppColorsTurboVariants, ThemeColorsTurbo } from '@/constant/theme';
 import type {
   BottomSheetBackgroundProps,
   BottomSheetModalProps,
@@ -18,7 +18,7 @@ export function makeBottomSheetProps({
   createParams?: Partial<CreateParams>;
   linearGradientType?: (CreateParams['bottomSheetModalProps'] &
     object)['linearGradientType'];
-  colors: AppColors2024Variants;
+  colors: AppColorsTurboVariants;
 }): Partial<React.ComponentProps<typeof AppBottomSheetModal>> {
   const inputProps = createParams?.bottomSheetModalProps;
   const linearGradientType =
@@ -92,7 +92,7 @@ export function makeBottomSheetProps({
   }
 }
 
-const LIGHT_DOCUMENT_BG = ThemeColors2024.light['neutral-bg-1'];
+const LIGHT_DOCUMENT_BG = ThemeColorsTurbo.light['neutral-bg-1'];
 
 const LightDocumentBackground: React.FC<BottomSheetBackgroundProps> = ({
   style,
@@ -121,14 +121,14 @@ function getLightDocumentModalProps(
     ]),
     handleIndicatorStyle: StyleSheet.flatten([
       baseProps.handleIndicatorStyle,
-      { backgroundColor: ThemeColors2024.light['neutral-line'] },
+      { backgroundColor: ThemeColorsTurbo.light['neutral-line'] },
     ]),
     backgroundComponent: LightDocumentBackground,
   };
 }
 
 function getRemoveTokenConfirmModalProps(
-  colors2024: AppColors2024Variants,
+  colorsTurbo: AppColorsTurboVariants,
 ): Pick<
   BottomSheetModalProps,
   'handleStyle' | 'handleIndicatorStyle' | 'backgroundComponent'
@@ -142,12 +142,12 @@ function getRemoveTokenConfirmModalProps(
     handleIndicatorStyle: {
       width: 50,
       height: 6,
-      backgroundColor: colors2024['neutral-sheet-handle'],
+      backgroundColor: colorsTurbo['neutral-sheet-handle'],
     },
     backgroundComponent: props => (
       <LinearGradient
         style={props.style}
-        colors={[colors2024['neutral-bg-1'], colors2024['neutral-bg-3']]}
+        colors={[colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-3']]}
         locations={[0.07453, 0.22418]}
       />
     ),

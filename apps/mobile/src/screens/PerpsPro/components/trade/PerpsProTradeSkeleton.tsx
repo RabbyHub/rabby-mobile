@@ -1,7 +1,7 @@
 import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import RcIconAvailableAdd from '@/assets2024/icons/perps/PerpsProAvailableAdd.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -21,7 +21,7 @@ export const PerpsProTradeSkeleton: React.FC<{
   marginMode?: 'cross' | 'isolated';
   quoteAsset: string;
 }> = React.memo(({ leverage = 1, marginMode = 'isolated', quoteAsset }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -61,7 +61,7 @@ export const PerpsProTradeSkeleton: React.FC<{
           label={t('page.perps.pro.trade.available')}
           trailing={
             <RcIconAvailableAdd
-              color={colors2024['neutral-title-1']}
+              color={colorsTurbo['neutral-title-1']}
               height={16}
               testID="perps-pro-trade-available-add"
               width={16}
@@ -114,7 +114,7 @@ export const PerpsProTradeSkeleton: React.FC<{
 
 PerpsProTradeSkeleton.displayName = 'PerpsProTradeSkeleton';
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   container: {
     gap: 16,
     minHeight: PERPS_PRO_MAIN_COLUMN_HEIGHT,

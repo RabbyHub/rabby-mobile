@@ -15,13 +15,13 @@ jest.mock('@/components2024/CustomSkeleton', () => {
 });
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => ({
-    styles: getStyle({ colors2024: { 'neutral-info': '#c5c5cf' } }),
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => ({
+    styles: getStyle({ colorsTurbo: { 'neutral-info': '#c5c5cf' } }),
   }),
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 import { PerpsProMarketPair } from './PerpsProMarketPair';

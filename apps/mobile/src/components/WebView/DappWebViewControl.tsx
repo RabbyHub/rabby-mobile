@@ -19,7 +19,7 @@ import { stringUtils, urlUtils } from '@rabby-wallet/base-utils';
 import { Text } from '../Text';
 
 import { ScreenLayouts } from '@/constant/layout';
-import { useThemeStyles } from '@/hooks/theme';
+import { useThemeStylesOld } from '@/hooks/theme';
 
 import { RcIconMore } from './icons';
 import { devLog } from '@/utils/logger';
@@ -34,7 +34,7 @@ import { canoicalizeDappUrl } from '@rabby-wallet/base-utils/dist/isomorphic/url
 import { BottomNavControl, BottomNavControlCbCtx } from './Widgets';
 import { formatDappOriginToShow } from '@/utils/url';
 import { APP_UA_PARIALS } from '@/constant';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import AutoLockView from '../AutoLockView';
 import { RefreshAutoLockBottomSheetBackdrop } from '../patches/refreshAutoLockUI';
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
@@ -133,7 +133,7 @@ function useDefaultNodes({
   webviewState: WebViewState;
   webviewActions: ReturnType<typeof useWebViewControl>['webviewActions'];
 }) {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
   const defaultHeaderLeft = useMemo(() => {
     return (
       <View style={[styles.touchableHeadWrapper]}>
@@ -199,7 +199,7 @@ const DappWebViewControl = ({
   style,
   onSelfClose,
 }: DappWebViewControlProps & { ref?: Ref<DappWebViewControlType> }) => {
-  const { styles, colors } = useThemeStyles(getStyles);
+  const { styles, colors } = useThemeStylesOld(getStyles);
 
   const {
     webviewRef,
@@ -455,7 +455,7 @@ const DappWebViewControl = ({
   );
 };
 
-const getStyles = createGetStyles(colors =>
+const getStyles = createGetStylesOld(colors =>
   StyleSheet.create({
     dappWebViewControl: {
       position: 'relative',

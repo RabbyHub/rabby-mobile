@@ -8,8 +8,8 @@ import RCIconRabbyWhite from '@/assets2024/icons/bridge/FeeRabbyWallet.svg';
 import ImgMetaMask from '@/assets/icons/swap/metamask.png';
 import ImgPhantom from '@/assets/icons/swap/phantom.png';
 import ImgRabbyWallet from '@/assets/icons/swap/rabby-wallet.png';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 // import { Button } from '@components2024/swap';
 import { Button } from '@/components2024/Button';
 import { AppBottomSheetModal } from '../customized/BottomSheet';
@@ -69,7 +69,7 @@ export const CompareFee = ({
   dexName?: string;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { sheetModalRef } = useSheetModal();
   const sheetVisibleRef = useRef(false);
   const { onHardwareBackHandler } = useHandleBackPressClosable(
@@ -201,7 +201,7 @@ function SwapAggregatorFee({
   dexName?: string;
   feeDexDesc?: string;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { width } = useWindowDimensions();
   if (dexName && feeDexDesc && DEX?.[dexName]?.logo) {
     return (
@@ -218,9 +218,9 @@ function SwapAggregatorFee({
   return null;
 }
 
-const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, colors }) => ({
   sheetBg: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   contentContainer: {
     flex: 1,
@@ -228,7 +228,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     paddingVertical: 20,
     paddingHorizontal: 20,
     paddingTop: 24,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   iconContainer: {
     width: 70,
@@ -245,7 +245,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     fontSize: 20,
     fontWeight: '700',
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginVertical: 12,
   },
   description: {
@@ -254,14 +254,14 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
     lineHeight: 22,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   highlightText: {
     color: colors['neutral-body'],
     fontWeight: '700',
   },
   header: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     flexDirection: 'row',
     justifyContent: 'space-between',
     width: '100%',
@@ -271,15 +271,15 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     borderTopRightRadius: 32,
     borderCurve: 'continuous',
     borderWidth: 0.5,
-    // borderBottomColor: colors2024['neutral-line'],
-    borderColor: colors2024['neutral-line'],
+    // borderBottomColor: colorsTurbo['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     marginTop: 20,
     height: 52,
     alignItems: 'center',
     // marginBottom: 8,
   },
   headerText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontSize: 17,
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
@@ -289,7 +289,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   listContainer: {
     width: '100%',
     borderWidth: 0.5,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderTopWidth: 0,
     borderTopLeftRadius: 0,
     borderTopRightRadius: 0,
@@ -321,7 +321,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     marginRight: 8,
   },
   itemText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 16,
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',

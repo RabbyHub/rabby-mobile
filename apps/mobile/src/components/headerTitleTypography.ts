@@ -75,7 +75,7 @@ export type HeaderTitleTypographyInput = {
  * - every other case returns `undefined`, which is the 20pt/one-line baseline.
  *
  * The function is synchronous and side-effect free: callers pass the live
- * window width and language from `useTheme2024`, so the first render already
+ * window width and language from `useThemeTurbo`, so the first render already
  * uses the final metrics (no measuring pass, no visible size change).
  */
 export function resolveHeaderTitleLanguageStyle({

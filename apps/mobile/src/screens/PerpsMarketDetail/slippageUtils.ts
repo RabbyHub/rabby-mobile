@@ -40,7 +40,9 @@ export const computeMarketSlippage = (
   for (const lvl of levels) {
     const px = Number(lvl.px);
     const sz = Number(lvl.sz);
-    if (!px || !sz || sz <= 0) continue;
+    if (!px || !sz || sz <= 0) {
+      continue;
+    }
     const take = Math.min(remaining, sz);
     cost = cost.plus(new BigNumber(px).times(take));
     remaining -= take;

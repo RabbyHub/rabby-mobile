@@ -1,13 +1,13 @@
 import { Button } from '@/components/Button';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
-import { AppColorsVariants } from '@/constant/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import { apisSafe } from '@/core/apis/safe';
 import {
   KeyringAccountWithAlias as Account,
   useAccounts,
 } from '@/hooks/account';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import type { BasicSafeInfo, SafeMessage } from '@rabby-wallet/gnosis-sdk';
@@ -47,7 +47,7 @@ export const GnosisDrawer = ({
   const { accounts } = useAccounts({
     disableAutoFetch: true,
   });
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const sortOwners = async () => {
     const owners = safeInfo.owners;
@@ -214,7 +214,7 @@ export const GnosisDrawer = ({
   );
 };
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     gnosisDrawerContainer: {
       height: '100%',

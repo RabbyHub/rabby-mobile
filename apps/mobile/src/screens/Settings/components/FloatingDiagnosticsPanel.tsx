@@ -9,8 +9,8 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 
-import { createGetStyles } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { useAutoLockCountDown } from './LockAbout';
 import { colord } from 'colord';
 import { NEED_DEVSETTINGBLOCKS } from '@/constant';
@@ -204,7 +204,7 @@ function useKeyringUnlockStatus() {
 }
 
 function FloatingUnlockStatusBar() {
-  const { styles } = useThemeStyles(getFloatingDiagnosticsPanelStyles);
+  const { styles } = useThemeStylesOld(getFloatingDiagnosticsPanelStyles);
   const isUnlocked = useKeyringUnlockStatus();
 
   const positionLeft = useSharedValue(
@@ -286,7 +286,7 @@ function FloatingDiagnosticsPanelContent({
 }: {
   floatingView: FloatingDiagnosticsPanelState;
 }) {
-  const { styles } = useThemeStyles(getFloatingDiagnosticsPanelStyles);
+  const { styles } = useThemeStylesOld(getFloatingDiagnosticsPanelStyles);
   const { devNeedCountdown, countdownTextStyles, countdownTextProps } =
     useAutoLockCountDown();
   const { collapsed, toggleCollapsed, showAutoLockCountdown } = floatingView;
@@ -596,7 +596,7 @@ function FloatingDiagnosticsPanelContent({
   );
 }
 
-const getFloatingDiagnosticsPanelStyles = createGetStyles(colors => {
+const getFloatingDiagnosticsPanelStyles = createGetStylesOld(colors => {
   return {
     portal: {
       position: 'absolute',

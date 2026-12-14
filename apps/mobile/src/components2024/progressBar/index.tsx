@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { ReactNode } from 'react';
 import { StyleSheet, View, PressableProps } from 'react-native';
 import { Text } from '@/components/Typography';
@@ -12,7 +12,7 @@ interface ProgressBarProps extends PressableProps {
 export const ProgressBar = (props: ProgressBarProps) => {
   const { amount, currentCount } = props;
 
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <View style={StyleSheet.flatten([styles.container])}>
@@ -37,7 +37,7 @@ export const ProgressBar = (props: ProgressBarProps) => {
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     width: '100%',
     display: 'flex',
@@ -50,7 +50,7 @@ const getStyles = createGetStyles2024(ctx => ({
     marginLeft: 12,
   },
   text: {
-    color: ctx.colors2024['brand-default'],
+    color: ctx.colorsTurbo['brand-default'],
     fontWeight: '700',
     fontSize: 12,
     fontFamily: 'SF Pro Rounded',
@@ -65,12 +65,12 @@ const getStyles = createGetStyles2024(ctx => ({
     marginRight: 8,
   },
   currentBlock: {
-    backgroundColor: ctx.colors2024['brand-light-4'],
+    backgroundColor: ctx.colorsTurbo['brand-light-4'],
   },
   hasDoneBlock: {
-    backgroundColor: ctx.colors2024['brand-default'],
+    backgroundColor: ctx.colorsTurbo['brand-default'],
   },
   todoBlock: {
-    backgroundColor: ctx.colors2024['neutral-bg-4'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-4'],
   },
 }));

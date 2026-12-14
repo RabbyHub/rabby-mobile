@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { Platform, TouchableOpacity, View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   apiSendToken,
   SendTokenEvents,
@@ -12,7 +12,7 @@ import {
   useSendTokenScreenStateShallowSelector,
 } from '../hooks/useSendToken';
 import {
-  createGetStyles2024,
+  createGetStylesTurbo,
   makeDebugBorder,
   makeDevOnlyStyle,
 } from '@/utils/styles';
@@ -46,7 +46,7 @@ import {
 
 function BottomArea() {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const canSubmit = useSendTokenCanSubmit();
   const to = useSendTokenFormValuesSelector(values => values.to);
 
@@ -118,7 +118,9 @@ function BottomArea() {
   const txsCalcLength = useSignatureStore(state => state.ctx?.txsCalc?.length);
   const debouncedCalcCount = useDebouncedValue(txsCalcLength, 300);
   useEffect(() => {
-    if (!debouncedCalcCount) return;
+    if (!debouncedCalcCount) {
+      return;
+    }
     if (debouncedCalcCount > 0) {
       onGasInfoDebouncedLoaded();
     }
@@ -354,8 +356,8 @@ const SIZES = {
   // height: 220,
 };
 
-const getStyle = createGetStyles2024(
-  ({ safeAreaInsets, isLight, colors, colors2024 }) => {
+const getStyle = createGetStylesTurbo(
+  ({ safeAreaInsets, isLight, colors, colorsTurbo }) => {
     return {
       bottomDockArea: {
         bottom: 0,
@@ -367,7 +369,7 @@ const getStyle = createGetStyles2024(
         backgroundColor: resolveBgColorByType('bg1', {
           isLight: isLight ?? true,
           colors,
-          colors2024,
+          colorsTurbo,
         }),
         // ...makeDebugBorder(),
         // ...makeDevOnlyStyle({

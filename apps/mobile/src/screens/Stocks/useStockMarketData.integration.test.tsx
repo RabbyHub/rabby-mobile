@@ -66,7 +66,9 @@ it('keeps the selected share class chart and prefers its own contract over the p
     .mocked(openapi.request.get)
     .mockImplementation(async (path, config) => {
       const { symbol, range, lang } = config?.params;
-      if (path.endsWith('/detail') && symbol === 'GOOG') await siblingReady;
+      if (path.endsWith('/detail') && symbol === 'GOOG') {
+        await siblingReady;
+      }
       return {
         data: path.endsWith('/detail')
           ? {

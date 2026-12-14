@@ -7,8 +7,8 @@ import { ellipsisAddress, getAddressScanLink } from '@/utils/address';
 import { openExternalUrl } from '@/core/utils/linking';
 import { getTokenSymbol } from '@/utils/token';
 import { AssetAvatar, Button } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { RcIconExternalLinkCC } from '@/assets/icons/common';
 import RcIconWaring from '@/assets2024/icons/swap/waring.svg';
 import { Text } from '@/components/Typography';
@@ -39,7 +39,7 @@ export const LowCreditModal: React.FC<LowCreditModalProps> = ({
   onCancel,
   token,
 }) => {
-  const { styles, colors } = useTheme2024({ getStyle: getStyles });
+  const { styles, colors } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   const openTokenAddress = () => {
@@ -109,7 +109,7 @@ export const LowCreditModal: React.FC<LowCreditModalProps> = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, colors }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, colors }) => ({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.60)',
@@ -125,7 +125,7 @@ const getStyles = createGetStyles2024(({ colors2024, colors }) => ({
     padding: 20,
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
   iconContainer: {
     marginBottom: 12,
@@ -135,7 +135,7 @@ const getStyles = createGetStyles2024(({ colors2024, colors }) => ({
     fontSize: 18,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     marginTop: 4,
     marginBottom: 4,
@@ -146,11 +146,11 @@ const getStyles = createGetStyles2024(({ colors2024, colors }) => ({
   },
   addressText: {
     fontSize: 14,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   externalIcon: {
     marginLeft: 8,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   titleWrapper: {
     flexDirection: 'row',
@@ -164,7 +164,7 @@ const getStyles = createGetStyles2024(({ colors2024, colors }) => ({
     fontSize: 18,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
   },
   desc: {
@@ -176,7 +176,7 @@ const getStyles = createGetStyles2024(({ colors2024, colors }) => ({
     textAlign: 'center',
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   containerStyle: {
     width: '100%',

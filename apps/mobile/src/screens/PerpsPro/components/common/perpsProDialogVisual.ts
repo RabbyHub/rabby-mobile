@@ -1,5 +1,5 @@
 import { RoundedFontStyles } from '@/core/utils/fonts';
-import type { AppColors2024Variants } from '@/constant/theme';
+import type { AppColorsTurboVariants } from '@/constant/theme';
 import { colord } from 'colord';
 import {
   BOTTOM_BUTTON_TITLE_STYLE,
@@ -39,13 +39,13 @@ const DISABLED_ACTION_BACKGROUND = colord(
 // bg-0 and bg-1 resolve to the same Dark color. Preserve the Light design
 // binding while Dark cards use bg-3 (Figma 87900:97324).
 export const resolvePerpsProDialogCardBackground = (
-  colors: AppColors2024Variants,
+  colors: AppColorsTurboVariants,
   isLight: boolean | undefined,
 ) => colors[isLight === false ? 'neutral-bg-3' : 'neutral-bg-1'];
 
 /** September dialog geometry; legacy Pro sheets keep their existing defaults. */
 export const getPerpsProDialogStyles = (
-  colors: AppColors2024Variants,
+  colors: AppColorsTurboVariants,
   bottomInset: number,
   isLight: boolean | undefined,
 ) =>
@@ -122,7 +122,7 @@ export const getPerpsProDialogStyles = (
 
 /** Input dialogs (Figma 86313:146099, 86609:303153) sit on a bg-1 sheet. */
 export const getPerpsProInputDialogStyles = (
-  colors: AppColors2024Variants,
+  colors: AppColorsTurboVariants,
   bottomInset: number,
   isLight: boolean | undefined,
 ) => {
@@ -138,7 +138,9 @@ export const getPerpsProInputDialogStyles = (
 };
 
 /** Shared primary action, opted in only by approved Pro dialogs. */
-export const getPerpsProDialogActionStyles = (_colors: AppColors2024Variants) =>
+export const getPerpsProDialogActionStyles = (
+  _colors: AppColorsTurboVariants,
+) =>
   ({
     button: {
       borderRadius: 12,
@@ -161,7 +163,7 @@ export const getPerpsProDialogActionStyles = (_colors: AppColors2024Variants) =>
 
 /** Recessed fields inside the raised cards of the approved order dialogs. */
 export const resolvePerpsProDialogFieldBackground = (
-  colors: AppColors2024Variants,
+  colors: AppColorsTurboVariants,
   isLight: boolean | undefined,
 ) => colors[isLight === false ? 'neutral-bg-5' : 'neutral-bg-0'];
 
@@ -191,7 +193,7 @@ export const PERPS_PRO_DIALOG_FIELD = getDialogFieldLayout(56);
 export const PERPS_PRO_DIALOG_FIELD_RADIUS = 8;
 
 export const getPerpsProDialogFieldUnitStyle = (
-  colors: AppColors2024Variants,
+  colors: AppColorsTurboVariants,
 ) =>
   ({
     color: colors['neutral-title-1'],
@@ -202,7 +204,7 @@ export const getPerpsProDialogFieldUnitStyle = (
   } as const);
 
 export const getPerpsProDialogCheckboxStyles = (
-  colors: AppColors2024Variants,
+  colors: AppColorsTurboVariants,
 ) =>
   ({
     checkboxRow: {

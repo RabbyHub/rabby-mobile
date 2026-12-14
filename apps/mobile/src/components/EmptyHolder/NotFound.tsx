@@ -7,8 +7,8 @@ import {
 } from 'react-native';
 
 import { RcIconNotMatchedCC } from '@/assets/icons/common';
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import { useMemo } from 'react';
 import { Text } from '@/components/Typography';
 
@@ -26,7 +26,7 @@ export function NotFoundHolder({
   textStyle?: StyleProp<TextStyle>;
   colorVariant?: 'body' | 'foot';
 }) {
-  const { colors, styles } = useThemeStyles(getNotMatchedHolderStyle);
+  const { colors, styles } = useThemeStylesOld(getNotMatchedHolderStyle);
 
   const { iconColor, textColor } = useMemo(() => {
     const res = (() => {
@@ -70,7 +70,7 @@ export function NotFoundHolder({
     </View>
   );
 }
-const getNotMatchedHolderStyle = createGetStyles(colors => {
+const getNotMatchedHolderStyle = createGetStylesOld(colors => {
   return {
     container: {
       flex: 1,

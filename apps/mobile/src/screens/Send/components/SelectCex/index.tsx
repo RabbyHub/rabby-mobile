@@ -2,8 +2,8 @@ import React from 'react';
 import { View } from 'react-native';
 
 import { Text } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { ProjectItem } from '@rabby-wallet/rabby-api/dist/types';
 import { CexItem } from './CexItem';
 import { useCexSupportList } from '@/hooks/useCexSupportList';
@@ -16,7 +16,7 @@ export interface ISelectCexPorps {
   onSelect?: (item: ProjectItem) => void;
 }
 const SelectCex = ({ onSelect }: ISelectCexPorps) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { list } = useCexSupportList();
   const { t } = useTranslation();
 
@@ -54,9 +54,9 @@ const Footer = () => <View style={{ height: 120 }} />;
 
 export default SelectCex;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   modalTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '800',
@@ -67,7 +67,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   screen: {
     paddingHorizontal: 20,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     flex: 1,
     height: '100%',
   },

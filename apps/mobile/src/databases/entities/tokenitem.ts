@@ -251,7 +251,7 @@ export class TokenItemEntity extends EntityAddressAssetBase {
         owner_addr,
         id: Not(EMPTY_TOKEN_ITEM_ID),
       })
-      .andWhere(`tokenitem.amount > :amount`, { amount: 0 });
+      .andWhere('tokenitem.amount > :amount', { amount: 0 });
 
     return (await queryBuilder.getMany()).map(i => ({
       ...i,
@@ -269,21 +269,21 @@ export class TokenItemEntity extends EntityAddressAssetBase {
           owner_addr,
           id: Not(EMPTY_TOKEN_ITEM_ID),
         })
-        .andWhere(`tokenitem.amount > :amount`, { amount: 0 })
+        .andWhere('tokenitem.amount > :amount', { amount: 0 })
         .andWhere(
-          `(tokenitem.is_core IS NULL OR tokenitem.is_core != :is_core)`,
+          '(tokenitem.is_core IS NULL OR tokenitem.is_core != :is_core)',
           {
             is_core: true,
           },
         )
         .andWhere(
-          `(tokenitem.is_verified IS NULL OR tokenitem.is_verified != :is_verified)`,
+          '(tokenitem.is_verified IS NULL OR tokenitem.is_verified != :is_verified)',
           {
             is_verified: false,
           },
         )
         .andWhere(
-          `(tokenitem.is_suspicious IS NULL OR tokenitem.is_suspicious != :is_suspicious)`,
+          '(tokenitem.is_suspicious IS NULL OR tokenitem.is_suspicious != :is_suspicious)',
           {
             is_suspicious: true,
           },
@@ -353,7 +353,7 @@ export class TokenItemEntity extends EntityAddressAssetBase {
         id: Not(EMPTY_TOKEN_ITEM_ID),
         // amount: Raw(alias => `${alias} > 0`),
       })
-      .andWhere(`tokenitem.amount > :amount`, { amount: 0 })
+      .andWhere('tokenitem.amount > :amount', { amount: 0 })
       .getMany();
 
     return (
@@ -513,7 +513,7 @@ export class TokenItemEntity extends EntityAddressAssetBase {
         id: Not(EMPTY_TOKEN_ITEM_ID),
         // amount: Raw(alias => `${alias} > 0`),
       })
-      .andWhere(`tokenitem.amount > :amount`, { amount: 0 });
+      .andWhere('tokenitem.amount > :amount', { amount: 0 });
 
     if (addresses) {
       queryBuilder.andWhere({ owner_addr: In(addresses) });
@@ -607,7 +607,7 @@ export class TokenItemEntity extends EntityAddressAssetBase {
         id: Not(EMPTY_TOKEN_ITEM_ID),
         // amount: Raw(alias => `${alias} > 0`),
       })
-      .andWhere(`tokenitem.amount > :amount`, { amount: 0 })
+      .andWhere('tokenitem.amount > :amount', { amount: 0 })
       .select([
         // TODO: which need customized sqlite drivers
         // `"tokenitem"."raw_amount" / pow(10, tokenitem.decimals) AS tokenitme_token_amount`,
@@ -936,7 +936,7 @@ export class TokenItemEntity extends EntityAddressAssetBase {
               'tokenitem.id',
               `SUM(${correctBadRealOnSql('tokenitem.amount')}) as total_amount`,
             ])
-            .where(`tokenitem.owner_addr IN (:...owner_addr)`, {
+            .where('tokenitem.owner_addr IN (:...owner_addr)', {
               owner_addr: ownerBatch,
             })
             .andWhere(`(${whereConditions.join(' OR ')})`, params)

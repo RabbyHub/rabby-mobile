@@ -45,17 +45,17 @@ jest.mock('@/hooks/useTipsPopup', () => ({
   useTipsPopup: () => ({ showTipsPopup: mockTips }),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: any) => {
-    const colors2024 = new Proxy({}, { get: (_, key) => String(key) });
+  useThemeTurbo: ({ getStyle }: any) => {
+    const colorsTurbo = new Proxy({}, { get: (_, key) => String(key) });
     return {
-      colors2024,
+      colorsTurbo,
       isLight: true,
-      styles: getStyle({ colors2024, isLight: true }),
+      styles: getStyle({ colorsTurbo, isLight: true }),
     };
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('react-i18next', () => {
   const { Trans } = jest.requireActual('react-i18next');
@@ -236,7 +236,7 @@ it.each(['cross', 'isolated'] as const)(
         name: 'page.perpsDetail.simpleAccount.margin',
       }),
     ).toHaveLength(type === 'isolated' ? 1 : 0);
-    if (type === 'isolated')
+    if (type === 'isolated') {
       await act(async () =>
         fireEvent.press(
           ui.getByRole('button', {
@@ -244,6 +244,7 @@ it.each(['cross', 'isolated'] as const)(
           }),
         ),
       );
+    }
   },
 );
 

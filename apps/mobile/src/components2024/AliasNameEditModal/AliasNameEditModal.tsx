@@ -1,10 +1,10 @@
 import DeviceUtils from '@/core/utils/device';
 import { TrackedModal } from '@/components/Modal/TrackedModal';
 import { useAlias } from '@/hooks/alias';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
 import { ellipsisAddress } from '@/utils/address';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import {
   KeyboardAvoidingView,
@@ -20,7 +20,7 @@ import {
 import { Text } from '@/components/Typography';
 
 export const AliasNameEditModal: React.FC = () => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const {
     visible,
     account,
@@ -112,7 +112,7 @@ export const AliasNameEditModal: React.FC = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {},
   overlay: {
     flex: 1,
@@ -123,7 +123,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   container: {
     width: DeviceUtils.getDeviceWidth() - 40,
-    backgroundColor: colors2024['neutral-bg-3'],
+    backgroundColor: colorsTurbo['neutral-bg-3'],
     borderRadius: 20,
     borderCurve: 'continuous',
   },
@@ -137,7 +137,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 20,
     textAlign: 'center',
     alignItems: 'center',
-    borderTopColor: colors2024['neutral-line'],
+    borderTopColor: colorsTurbo['neutral-line'],
     borderTopWidth: 1,
   },
   buttonText: {
@@ -146,9 +146,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
   },
   buttonConfirmText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   buttonCancelText: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
 }));

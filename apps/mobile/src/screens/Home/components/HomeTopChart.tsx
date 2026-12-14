@@ -1,10 +1,10 @@
 import { LineChart } from 'react-native-wagmi-charts';
 import * as d3Shape from 'd3-shape';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { type CurvePoint, warmupCurveForAddress } from '@/hooks/useCurve';
 import { E2E_ID } from '@/constant/e2e';
 import Animated, {
@@ -90,7 +90,7 @@ export const HomeTopChart = memo(function Chart({
   isNoAssets: boolean;
   pathColor: string;
 }) {
-  const { styles, colors } = useTheme2024({ getStyle });
+  const { styles, colors } = useThemeTurbo({ getStyle });
   const { isFoldChart: fold } = useHomeFoldChart();
 
   const { currentAddress } = useSingleHomeAddress();
@@ -261,7 +261,7 @@ const ChartHeader = memo(function ChartHeader({
   selectData,
   balance,
 }: IHeaderProps) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { currentIndex } = LineChart.useChart();
   const [isInitialized, setIsInitialized] = useState(false);
   const { currency } = useCurrency();
@@ -367,9 +367,9 @@ const ChartHeader = memo(function ChartHeader({
 
   const arrowStrokeProps = useAnimatedProps(() => {
     return {
-      stroke: colors2024['neutral-secondary'],
+      stroke: colorsTurbo['neutral-secondary'],
     };
-  }, [isLoss, data, currentIndex, colors2024]);
+  }, [isLoss, data, currentIndex, colorsTurbo]);
 
   const lossStyleProps = useAnimatedStyle(() => {
     // 如果还没初始化，使用默认样式
@@ -378,13 +378,13 @@ const ChartHeader = memo(function ChartHeader({
         return {
           ...styles.changePercent,
           display: loading ? 'none' : 'flex',
-          color: colors2024['neutral-secondary'],
-          stroke: colors2024['neutral-secondary'],
+          color: colorsTurbo['neutral-secondary'],
+          stroke: colorsTurbo['neutral-secondary'],
         };
       }
       const _color = isLoss
-        ? colors2024['red-default']
-        : colors2024['green-default'];
+        ? colorsTurbo['red-default']
+        : colorsTurbo['green-default'];
       return {
         ...styles.changePercent,
         display: loading ? 'none' : 'flex',
@@ -397,14 +397,14 @@ const ChartHeader = memo(function ChartHeader({
       return {
         ...styles.changePercent,
         display: loading ? 'none' : 'flex',
-        color: colors2024['neutral-secondary'],
-        stroke: colors2024['neutral-secondary'],
+        color: colorsTurbo['neutral-secondary'],
+        stroke: colorsTurbo['neutral-secondary'],
       };
     }
     if (data?.[currentIndex?.value]) {
       const _color = data?.[currentIndex?.value]?.isLoss
-        ? colors2024['red-default']
-        : colors2024['green-default'];
+        ? colorsTurbo['red-default']
+        : colorsTurbo['green-default'];
       return {
         ...styles.changePercent,
         display: loading ? 'none' : 'flex',
@@ -413,15 +413,15 @@ const ChartHeader = memo(function ChartHeader({
       };
     }
     const _color = isLoss
-      ? colors2024['red-default']
-      : colors2024['green-default'];
+      ? colorsTurbo['red-default']
+      : colorsTurbo['green-default'];
     return {
       ...styles.changePercent,
       display: loading ? 'none' : 'flex',
       color: _color,
       stroke: _color,
     };
-  }, [isLoss, data, currentIndex, colors2024, styles, loading, isInitialized]);
+  }, [isLoss, data, currentIndex, colorsTurbo, styles, loading, isInitialized]);
 
   const percentChangeAnimatedProps = useAnimatedProps(() => {
     return {
@@ -500,7 +500,7 @@ const ChartHeader = memo(function ChartHeader({
     </View>
   );
 });
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   skeleton: {
     marginTop: 7,
     marginLeft: 8,
@@ -508,15 +508,15 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 8,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   skeletonChange: {
     borderRadius: 8,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   charHeader: {
     //alignItems: 'center',
@@ -546,7 +546,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     // textAlign: 'center',
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   changePercent: {
@@ -555,14 +555,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginLeft: 0,
     marginRight: 4,
     fontWeight: '700',
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
   },
   changeTime: {
     fontSize: 14,
     fontWeight: '700',
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   container: {

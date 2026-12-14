@@ -1,6 +1,6 @@
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -71,7 +71,9 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
   const tracedReadyRef = useRef(false);
   const { t } = useTranslation();
 
-  const { styles, isLight, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, isLight, colorsTurbo } = useThemeTurbo({
+    getStyle: getStyles,
+  });
   const { bottom } = useSafeAreaInsets();
 
   const navigation = useRabbyAppNavigation();
@@ -395,7 +397,7 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     flex: 1,
     height: '100%',
@@ -423,7 +425,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     // paddingBottom: 10,
   },
   footer: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
     paddingHorizontal: 12,
     paddingBottom: 36,
@@ -439,7 +441,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 50,
     borderRadius: 25,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -459,11 +461,11 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     flex: 1,
   },
   longBtn: {
-    backgroundColor: colors2024['green-default'],
+    backgroundColor: colorsTurbo['green-default'],
     height: BOTTOM_BUTTON_DOUBLE_HEIGHT,
   },
   shortBtn: {
-    backgroundColor: colors2024['red-default'],
+    backgroundColor: colorsTurbo['red-default'],
     height: BOTTOM_BUTTON_DOUBLE_HEIGHT,
   },
   openPositionBtn: {

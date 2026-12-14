@@ -12,15 +12,15 @@ import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   BOTTOM_BUTTON_BOTTOM_OFFSET,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
 import { IS_ANDROID } from '@/core/native/utils';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useRegisterBlockingModal } from '@/utils/modalGate';
 import {
   BottomSheetScrollView,
@@ -108,7 +108,7 @@ export const PerpsProConditionalOrderEditSheet: React.FC<{
       visible: visible && !coveredByReview,
       scrollViewRef,
     });
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const openFieldExplanation = usePerpsProFieldExplanation();
     const dismissKeyboardThen = usePerpsProDismissKeyboard();
@@ -157,13 +157,18 @@ export const PerpsProConditionalOrderEditSheet: React.FC<{
     useRegisterBlockingModal(MODAL_ID, visible);
 
     useEffect(() => {
-      if (visible) modalRef.current?.present();
-      else modalRef.current?.close();
+      if (visible) {
+        modalRef.current?.present();
+      } else {
+        modalRef.current?.close();
+      }
     }, [visible]);
 
     const sliderBaseSize = useMemo(() => {
       const size = new BigNumber(sliderSizeBasis || Number.NaN);
-      if (!size.isFinite() || !size.gt(0) || percent <= 0) return null;
+      if (!size.isFinite() || !size.gt(0) || percent <= 0) {
+        return null;
+      }
       const normalized = size
         .multipliedBy(percent)
         .dividedBy(100)
@@ -244,7 +249,9 @@ export const PerpsProConditionalOrderEditSheet: React.FC<{
         (isTriggerLimit && !limitValue.eq(initialLimit)));
 
     const beginManualAmount = () => {
-      if (amountSource === 'manual') return;
+      if (amountSource === 'manual') {
+        return;
+      }
       setAmountSource('manual');
       setManualAmount('');
     };
@@ -253,7 +260,7 @@ export const PerpsProConditionalOrderEditSheet: React.FC<{
       <AppBottomSheetModal
         ref={modalRef}
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg0',
         })}
         android_keyboardInputMode="adjustPan"
@@ -475,7 +482,9 @@ export const PerpsProConditionalOrderEditSheet: React.FC<{
                   height={BOTTOM_BUTTON_SINGLE_HEIGHT}
                   onPress={() =>
                     dismissKeyboardThen(() => {
-                      if (!baseSize) return;
+                      if (!baseSize) {
+                        return;
+                      }
                       onReview({
                         baseSize,
                         limitPrice: isTriggerLimit ? limitPrice : null,
@@ -500,9 +509,9 @@ export const PerpsProConditionalOrderEditSheet: React.FC<{
 PerpsProConditionalOrderEditSheet.displayName =
   'PerpsProConditionalOrderEditSheet';
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
-    ...getPerpsProDialogStyles(colors2024, safeAreaInsets.bottom, isLight),
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
+    ...getPerpsProDialogStyles(colorsTurbo, safeAreaInsets.bottom, isLight),
     container: {
       height:
         CONTENT_HEIGHT +
@@ -514,11 +523,14 @@ const getStyle = createGetStyles2024(
     },
     // Figma 86609:346291: 30pt summary rows, 12pt insets and 8pt card padding.
     entryRow: {
-      ...getPerpsProListRowStyles(colors2024).listRow,
+      ...getPerpsProListRowStyles(colorsTurbo).listRow,
       paddingHorizontal: 12,
     },
     card: {
-      backgroundColor: resolvePerpsProDialogCardBackground(colors2024, isLight),
+      backgroundColor: resolvePerpsProDialogCardBackground(
+        colorsTurbo,
+        isLight,
+      ),
       borderRadius: 12,
       borderCurve: 'continuous',
       paddingVertical: 8,
@@ -536,12 +548,12 @@ const getStyle = createGetStyles2024(
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: resolvePerpsProDialogFieldBackground(
-        colors2024,
+        colorsTurbo,
         isLight,
       ),
     },
     executionTypeText: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontWeight: '500',
@@ -551,23 +563,23 @@ const getStyle = createGetStyles2024(
     // Keeps the 329pt order-dialog rail of Figma 86609:346330.
     slider: { paddingHorizontal: 4 },
     summary: { marginTop: 8, paddingHorizontal: 12 },
-    summaryRow: getPerpsProListRowStyles(colors2024).listRow,
-    summaryLabel: getPerpsProListRowStyles(colors2024).listLabel,
+    summaryRow: getPerpsProListRowStyles(colorsTurbo).listRow,
+    summaryLabel: getPerpsProListRowStyles(colorsTurbo).listLabel,
     summaryValue: {
       ...PERPS_PRO_NUMBER_STYLE,
-      ...getPerpsProListRowStyles(colors2024).listValue,
+      ...getPerpsProListRowStyles(colorsTurbo).listValue,
       maxWidth: '64%',
       textAlign: 'right',
     },
     positiveValue: {
       ...PERPS_PRO_NUMBER_STYLE,
-      ...getPerpsProListRowStyles(colors2024).listValue,
-      color: colors2024['green-default'],
+      ...getPerpsProListRowStyles(colorsTurbo).listValue,
+      color: colorsTurbo['green-default'],
     },
     negativeValue: {
       ...PERPS_PRO_NUMBER_STYLE,
-      ...getPerpsProListRowStyles(colors2024).listValue,
-      color: colors2024['red-default'],
+      ...getPerpsProListRowStyles(colorsTurbo).listValue,
+      color: colorsTurbo['red-default'],
     },
     footer: {
       left: 20,

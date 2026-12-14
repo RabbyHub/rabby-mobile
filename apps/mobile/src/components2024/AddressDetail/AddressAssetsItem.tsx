@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { formatAssetUsdValue } from '@/utils/number';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
@@ -8,7 +8,7 @@ import { LedgerHDPathTypeLabel, useAccountsInfo } from '@/hooks/useAccountInfo';
 import { useAddressSource } from '@/hooks/useAddressSource';
 import { GnosisSafeInfoBar } from './GnosisSafeInfoBar';
 import { SeedPhraseBar } from './SeedPhraseBar';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Card } from '../Card';
 import { Item } from './Item';
 
@@ -20,7 +20,7 @@ interface AddressInfoProps {
 
 export const AddressAssetsItem: React.FC<AddressInfoProps> = props => {
   const { account, active, onCancel } = props;
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const useValue = useMemo(() => {
@@ -93,7 +93,7 @@ export const AddressAssetsItem: React.FC<AddressInfoProps> = props => {
   );
 };
 
-const getStyle = createGetStyles2024(({}) => ({
+const getStyle = createGetStylesTurbo(({}) => ({
   card: {
     gap: 24,
     marginHorizontal: 16,

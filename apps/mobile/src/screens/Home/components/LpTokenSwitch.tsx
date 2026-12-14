@@ -1,7 +1,7 @@
 import React from 'react';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { View } from 'react-native';
 import { AppSwitch2024 } from '@/components/customized/Switch2024';
 import { Text } from '@/components/Typography';
@@ -11,15 +11,15 @@ const LpTokenSwitch: React.FC<{
   onValueChange?: (value: boolean) => void;
   size?: number;
 }> = ({ isEnabled, onValueChange, size = 18 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   return (
     <View style={styles.container}>
       <AppSwitch2024
         value={isEnabled}
         barHeight={size}
         circleSize={size}
-        backgroundActive={colors2024['green-default']}
-        circleBorderActiveColor={colors2024['green-default']}
+        backgroundActive={colorsTurbo['green-default']}
+        circleBorderActiveColor={colorsTurbo['green-default']}
         onValueChange={onValueChange}
       />
       <Text style={styles.text}>LP-Token</Text>
@@ -29,7 +29,7 @@ const LpTokenSwitch: React.FC<{
 
 export default LpTokenSwitch;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexShrink: 0,
     justifyContent: 'flex-end',
@@ -40,7 +40,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   text: {
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
 }));

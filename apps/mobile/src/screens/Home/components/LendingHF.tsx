@@ -1,10 +1,10 @@
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { apisLending, useLendingHF } from '@/screens/Lending/hooks';
 import { getHealthStatusColor } from '@/screens/Lending/utils';
 import { formatNum } from '@/utils/math';
 import { formatUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useEffect } from 'react';
 import { Text } from '@/components/Typography';
 import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
@@ -26,7 +26,7 @@ const NetWorthBadge: React.FC<{ netWorth: string; isHidden: boolean }> = ({
   netWorth,
   isHidden,
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const netWorthNumber = Number(netWorth);
   if (!Number.isFinite(netWorthNumber) || netWorthNumber < 0.01) {
     return null;
@@ -39,7 +39,7 @@ const NetWorthBadge: React.FC<{ netWorth: string; isHidden: boolean }> = ({
 };
 
 export const LendingHF: React.FC<{}> = () => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { lendingHf } = useLendingHF();
   const [hideType] = useHideBalance();
   const isHidden = hideType === BALANCE_HIDE_TYPE.HIDE;
@@ -88,7 +88,7 @@ export const LendingHF: React.FC<{}> = () => {
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   text: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
@@ -100,6 +100,6 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

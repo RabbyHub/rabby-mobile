@@ -1,7 +1,7 @@
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -42,7 +42,7 @@ export const PerpsProOpenOrdersControls: React.FC<{
     onSetCategory,
     onToggleHideOtherSymbols,
   }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
 
     return (
@@ -103,7 +103,7 @@ export const PerpsProOpenOrdersControls: React.FC<{
 
 PerpsProOpenOrdersControls.displayName = 'PerpsProOpenOrdersControls';
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   // Image review spacing: 8pt below the tab divider, 4pt to the chips and
   // 8pt to the first card.
   controls: {
@@ -135,8 +135,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
     backgroundColor:
       isLight === false
-        ? colors2024['neutral-bg-2']
-        : ThemeColors2024.dark['neutral-bg-0'],
+        ? colorsTurbo['neutral-bg-2']
+        : ThemeColorsTurbo.dark['neutral-bg-0'],
     borderRadius: 8,
     borderCurve: 'continuous',
     height: PERPS_PRO_OPEN_ORDERS_CATEGORY_HEIGHT,
@@ -144,7 +144,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingHorizontal: 12,
   },
   text: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -152,7 +152,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   activeText: {
     // Dark keeps the Light selected copy on the bg-2 chip (Figma 87900:97310).
-    color: ThemeColors2024.dark['neutral-title-1'],
+    color: ThemeColorsTurbo.dark['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
@@ -162,14 +162,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontWeight: '400',
   },
   activeCount: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
-    color: ThemeColors2024.dark['neutral-foot'],
+    color: ThemeColorsTurbo.dark['neutral-foot'],
     fontWeight: '400',
   },
 }));

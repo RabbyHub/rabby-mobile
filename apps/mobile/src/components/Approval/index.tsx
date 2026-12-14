@@ -8,7 +8,7 @@ import {
 import { IExtractFromPromise } from '@/utils/type';
 import React from 'react';
 import { View } from 'react-native';
-import { removeGlobalBottomSheetModal } from '../GlobalBottomSheetModal';
+import { removeGlobalBottomSheetModalOld } from '../GlobalBottomSheetModalOld';
 import { ApprovalComponent } from './components';
 import { useOpenedActiveDappState } from '@/screens/Dapps/hooks/useDappView';
 import { isNonPublicProductionEnv } from '@/constant';
@@ -60,7 +60,7 @@ const ApprovalContent = () => {
       setApproval(null);
       const _approval = await getApproval();
       if (!_approval) {
-        removeGlobalBottomSheetModal(winId);
+        removeGlobalBottomSheetModalOld(winId);
         return null;
       }
       setApproval(_approval);

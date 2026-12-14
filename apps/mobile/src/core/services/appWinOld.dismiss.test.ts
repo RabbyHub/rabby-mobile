@@ -1,6 +1,6 @@
-import { apisAppWin } from './appWin';
-import { globalSheetModalEvents } from '@/components/GlobalBottomSheetModal/event';
-import { EVENT_NAMES } from '@/components/GlobalBottomSheetModal/types';
+import { apisAppWinOld } from './appWinOld';
+import { globalSheetModalEvents } from '@/components/GlobalBottomSheetModalOld/event';
+import { EVENT_NAMES } from '@/components/GlobalBottomSheetModalOld/types';
 
 // Unit coverage for the real service and EventEmitter; no modal close promise
 // is mocked. The component suite separately connects this to the actual host.
@@ -11,8 +11,8 @@ describe('legacy modal-specific close completion', () => {
 
   it('keeps waiting when an unrelated modal closes first', async () => {
     const settled = jest.fn();
-    const completion = apisAppWin
-      .removeGlobalBottomSheetModal('AUTHENTICATION_target')
+    const completion = apisAppWinOld
+      .removeGlobalBottomSheetModalOld('AUTHENTICATION_target')
       .then(settled);
     globalSheetModalEvents.emit(EVENT_NAMES.CLOSED, 'DESCRIPTION_other');
     await Promise.resolve();
@@ -32,7 +32,7 @@ describe('legacy modal-specific close completion', () => {
     globalSheetModalEvents.on(EVENT_NAMES.REMOVE, onRemove);
     try {
       await expect(
-        apisAppWin.removeGlobalBottomSheetModal('AUTHENTICATION_sync'),
+        apisAppWinOld.removeGlobalBottomSheetModalOld('AUTHENTICATION_sync'),
       ).resolves.toBe('AUTHENTICATION_sync');
       expect(globalSheetModalEvents.listenerCount(EVENT_NAMES.CLOSED)).toBe(0);
     } finally {

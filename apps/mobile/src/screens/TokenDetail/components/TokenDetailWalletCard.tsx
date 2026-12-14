@@ -4,7 +4,7 @@ import {
   WalletPin,
 } from '@/components2024/AddressItem/AddressItem';
 import { KeyringAccountWithAlias, usePinAddresses } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useCurveDataByAddress } from '@/hooks/useCurve';
 import { apisSingleHome } from '@/screens/Home/hooks/singleHome';
 import { addressUtils } from '@rabby-wallet/base-utils';
@@ -12,7 +12,7 @@ import React, { useCallback, useMemo } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { trigger } from 'react-native-haptic-feedback';
 import { Text } from '@/components/Typography';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 
 interface Props {
@@ -20,7 +20,7 @@ interface Props {
 }
 
 export const TokenDetailWalletCard = ({ account }: Props) => {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { pinAddresses } = usePinAddresses({
     disableAutoFetch: true,
@@ -71,9 +71,9 @@ export const TokenDetailWalletCard = ({ account }: Props) => {
                         {
                           color: !isZeroPercentChange
                             ? isLoss
-                              ? colors2024['red-default']
-                              : colors2024['green-default']
-                            : colors2024['neutral-secondary'],
+                              ? colorsTurbo['red-default']
+                              : colorsTurbo['green-default']
+                            : colorsTurbo['neutral-secondary'],
                         },
                       ]}>
                       {isZeroPercentChange ? '' : isLoss ? '-' : '+'}
@@ -87,9 +87,9 @@ export const TokenDetailWalletCard = ({ account }: Props) => {
         </AddressItem>
         <ArrowCircleCC
           style={styles.arrow}
-          color={colors2024['neutral-body']}
+          color={colorsTurbo['neutral-body']}
           backgroundColor={
-            isLight ? colors2024['neutral-bg-5'] : colors2024['neutral-bg-2']
+            isLight ? colorsTurbo['neutral-bg-5'] : colorsTurbo['neutral-bg-2']
           }
         />
         {isPinned ? <WalletPin style={styles.pin} /> : null}
@@ -98,7 +98,7 @@ export const TokenDetailWalletCard = ({ account }: Props) => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     gap: 8,
     marginTop: 24,
@@ -109,7 +109,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   card: {
     height: 70,
@@ -117,8 +117,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     overflow: 'hidden',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     padding: 12,
     paddingRight: 54,
     position: 'relative',
@@ -138,7 +138,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   balanceRow: {
     flexDirection: 'row',
@@ -150,7 +150,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   percent: {
     fontFamily: 'SF Pro Rounded',

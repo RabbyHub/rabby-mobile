@@ -29,7 +29,7 @@ import useAsync from 'react-use/lib/useAsync';
 import { Skeleton } from '@rneui/themed';
 import RuleDrawer from './SecurityEngine/RuleDrawer';
 import Actions from './TextActions';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { getStyles } from './SignTx/style';
 import { useEnterPassphraseModal } from '@/hooks/useEnterPassphraseModal';
 import { getTimeSpan } from '@/utils/time';
@@ -104,8 +104,8 @@ export const SignText = ({
     preparedSignature: '',
   });
 
-  const { colors2024 } = useTheme2024();
-  const styles = useMemo(() => getStyles(colors2024), [colors2024]);
+  const { colorsTurbo } = useThemeTurbo();
+  const styles = useMemo(() => getStyles(colorsTurbo), [colorsTurbo]);
   const chain = useMemo(
     () => (chainId ? findChain({ id: chainId }) || undefined : undefined),
     [chainId],
@@ -124,12 +124,15 @@ export const SignText = ({
     const enableResults = engineResults.filter(result => {
       return result.enable && !currentTx.processedRules.includes(result.id);
     });
-    if (enableResults.some(result => result.level === Level.FORBIDDEN))
+    if (enableResults.some(result => result.level === Level.FORBIDDEN)) {
       return Level.FORBIDDEN;
-    if (enableResults.some(result => result.level === Level.DANGER))
+    }
+    if (enableResults.some(result => result.level === Level.DANGER)) {
       return Level.DANGER;
-    if (enableResults.some(result => result.level === Level.WARNING))
+    }
+    if (enableResults.some(result => result.level === Level.WARNING)) {
       return Level.WARNING;
+    }
     return undefined;
   }, [engineResults, currentTx]);
 
@@ -145,7 +148,9 @@ export const SignText = ({
         (result.level === Level.DANGER || result.level === Level.WARNING) &&
         !processedRules.includes(result.id),
     );
-    if (hasForbidden) return true;
+    if (hasForbidden) {
+      return true;
+    }
     if (needProcess.length > 0) {
       return !hasSafe;
     } else {
@@ -206,7 +211,9 @@ export const SignText = ({
       await invokeEnterPassphrase(currentAccount.address);
     }
 
-    if (!(await getApproval())) return;
+    if (!(await getApproval())) {
+      return;
+    }
 
     if (currentAccount?.type && WaitingSignComponent[currentAccount?.type]) {
       resolveApproval({
@@ -316,7 +323,9 @@ export const SignText = ({
   };
 
   const handleGnosisConfirm = async (account: Account) => {
-    if (!safeInfo) return;
+    if (!safeInfo) {
+      return;
+    }
     setGnosisFooterBarVisible(true);
     setCurrentGnosisAdmin(account);
   };
@@ -354,7 +363,9 @@ export const SignText = ({
       chainId: BigInt(chainId!),
       data: signText,
     });
-    if (!(await getApproval())) return;
+    if (!(await getApproval())) {
+      return;
+    }
 
     if (WaitingSignComponent[account.type]) {
       const signingOperationId = createSigningOperationId();
@@ -458,9 +469,7 @@ export const SignText = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useEffect(() => {}, []);
 
   return (
     <SignMessageTagProvider style={styles.wrapper}>

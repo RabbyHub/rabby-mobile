@@ -2,18 +2,18 @@ import RcIconArrowRight from '@/assets/icons/approval/edit-arrow-right.svg';
 import { TestnetChainLogo } from '@/components/Chain/TestnetChainLogo';
 import type { Chain, CHAINS_ENUM } from '@/constant/chains';
 import type { Account } from '@/core/startupServices/preference';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { findChainByEnum } from '@/utils/chain';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '../GlobalBottomSheetModal';
-import { MODAL_NAMES } from '../GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 
 // import { TestnetChainLogo } from '../Chain/TestnetChainLogo';
 import { Text } from '@/components/Typography';
@@ -54,7 +54,7 @@ export const ChainSelector = ({
   needAllAddresses,
   account,
 }: ChainSelectorProps) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
   const chainInfo = React.useMemo(() => {
@@ -67,11 +67,11 @@ export const ChainSelector = ({
     if (!account) {
       return;
     }
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.SELECT_CHAIN_WITH_SUMMARY,
       value: value,
       onClose: () => {
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
         onClose?.();
       },
       supportChains,
@@ -88,7 +88,7 @@ export const ChainSelector = ({
         rootViewType: 'View',
       },
       onChange: chain => {
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
         onChange?.(chain);
       },
     });
@@ -125,7 +125,7 @@ export const ChainSelector = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   chainIcon: {
     width: 24,
     height: 24,
@@ -139,14 +139,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 4,
     borderRadius: 8,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     gap: 6,
   },
   chainText: {
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   buttonIcon: {

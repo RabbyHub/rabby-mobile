@@ -2,15 +2,15 @@ import React, { useCallback } from 'react';
 
 import { useTranslation } from 'react-i18next';
 
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Button } from '@/components2024/Button';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import AutoLockView from '@/components/AutoLockView';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 import { Text } from '@/components/Typography';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
@@ -19,11 +19,11 @@ import {
 } from '@/constant/layout';
 
 export const ManageEmodeModal = ({ onClose }: { onClose: () => void }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   const handlePressManageEMode = useCallback(() => {
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.MANAGE_EMODE_FULL,
       allowAndroidHarewareBack: true,
       bottomSheetModalProps: {
@@ -31,7 +31,7 @@ export const ManageEmodeModal = ({ onClose }: { onClose: () => void }) => {
         enableContentPanningGesture: true,
       },
       onClose: () => {
-        removeGlobalBottomSheetModal2024(id);
+        removeGlobalBottomSheetModalTurbo(id);
       },
     });
     onClose?.();
@@ -56,17 +56,17 @@ export const ManageEmodeModal = ({ onClose }: { onClose: () => void }) => {
     </AutoLockView>
   );
 };
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     paddingHorizontal: 25,
     height: '100%',
     position: 'relative',
     display: 'flex',
     alignItems: 'center',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   title: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 20,
     fontWeight: '700',
     lineHeight: 24,
@@ -76,7 +76,7 @@ const getStyles = createGetStyles2024(ctx => ({
   description: {
     fontSize: 16,
     lineHeight: 24,
-    color: ctx.colors2024['neutral-foot'],
+    color: ctx.colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     marginTop: 8,
     paddingHorizontal: 20,

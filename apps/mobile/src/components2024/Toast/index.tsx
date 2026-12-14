@@ -17,14 +17,14 @@ import {
 } from '@/assets/icons/common';
 import IconError from '@/assets2024/icons/common/cancel.svg';
 import React from 'react';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { Dots } from '@/components/Approval/components/Popup/Dots';
 import {
-  createGetStyles2024,
+  createGetStylesTurbo,
   makeDebugBorder,
   makeDevOnlyStyle,
 } from '@/utils/styles';
-import { getTheme2024 } from '@/hooks/theme';
+import { getThemeTurbo } from '@/hooks/theme';
 import { makeThemeIcon2024FromCC } from '@/hooks/makeThemeIcon';
 import { IS_IOS } from '@/core/native/utils';
 
@@ -48,7 +48,7 @@ const config: ToastOptions = {
     overflow: 'visible',
     // ...makeDebugBorder(),
   },
-  backgroundColor: ThemeColors2024.light['neutral-black'],
+  backgroundColor: ThemeColorsTurbo.light['neutral-black'],
 };
 
 type ToastRenderCtxBase = {
@@ -92,7 +92,7 @@ const show = (
   message: React.ReactNode | ((ctx: ToastRenderCtxBase) => React.ReactNode),
   { standalone = false, ...extraConfig }: Partial<ManagedOptions> = {},
 ) => {
-  const styles = getTheme2024({ getStyle });
+  const styles = getThemeTurbo({ getStyle });
   const msgNode =
     typeof message === 'function' ? (
       message({
@@ -124,7 +124,7 @@ export const toastWithIcon =
     message?: string | ((ctx: ToastRenderCtxWithIcon) => React.ReactNode),
     extraConfig?: Partial<ManagedOptions>,
   ) => {
-    const styles = getTheme2024({ getStyle });
+    const styles = getThemeTurbo({ getStyle });
     const iconNode = <Icon width={16} height={16} style={styles.icon} />;
     const msgNode =
       typeof message === 'function' ? (
@@ -155,8 +155,8 @@ export const toastWithIcon =
   };
 
 const IconInfo = makeThemeIcon2024FromCC(RcIconInfoCC, ctx => ({
-  onLight: ctx.colors2024['neutral-info'],
-  onDark: ctx.colors2024['neutral-info'],
+  onLight: ctx.colorsTurbo['neutral-info'],
+  onDark: ctx.colorsTurbo['neutral-info'],
 }));
 
 const info = toastWithIcon(IconInfo);
@@ -178,7 +178,7 @@ export const toastLoading = (msg?: string, options?: ToastLoadingOptions) => {
     containerStyle,
     ...toastOptions
   } = options || {};
-  const styles = getTheme2024({ getStyle });
+  const styles = getThemeTurbo({ getStyle });
   clearManagedToasts();
   const toastInst = showManagedToast(
     <View style={blockInteraction && styles.loadingOverlay}>
@@ -218,7 +218,7 @@ export const toastIndicator = (
       style={{
         marginRight: 6,
       }}
-      color={ThemeColors2024.light['neutral-title-2']}
+      color={ThemeColorsTurbo.light['neutral-title-2']}
     />
   ))(msg, {
     duration: 100000,
@@ -246,7 +246,7 @@ export const toastLoadingSuccess = (
       }}>
       <IconToastSuccess width={50} height={50} />
       {msg ? (
-        <Text style={{ color: ThemeColors2024.light['neutral-title-2'] }}>
+        <Text style={{ color: ThemeColorsTurbo.light['neutral-title-2'] }}>
           {msg}
         </Text>
       ) : null}
@@ -267,7 +267,7 @@ export const toastWithDotAnimation = (
   message?: string | ((ctx: ToastRenderCtxBase) => React.ReactNode),
   _config?: Partial<ManagedOptions>,
 ) => {
-  const styles = getTheme2024({ getStyle });
+  const styles = getThemeTurbo({ getStyle });
   const msgNode =
     typeof message === 'function' ? (
       message({
@@ -293,7 +293,7 @@ export const toastWithDotAnimation = (
   return () => Toast.hide(toastInst);
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     containerInner: {
       flexDirection: 'row',
@@ -308,12 +308,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     },
     icon: {
       marginRight: 6,
-      color: ThemeColors2024.light['neutral-InvertHighlight'],
+      color: ThemeColorsTurbo.light['neutral-InvertHighlight'],
     },
     text: {
       // ...makeDebugBorder(),
       flexShrink: 1,
-      color: ThemeColors2024.light['neutral-InvertHighlight'],
+      color: ThemeColorsTurbo.light['neutral-InvertHighlight'],
       fontSize: 15,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
@@ -344,12 +344,12 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       alignItems: 'center',
       borderRadius: 8,
       borderCurve: 'continuous',
-      backgroundColor: ThemeColors2024.light['neutral-black'],
+      backgroundColor: ThemeColorsTurbo.light['neutral-black'],
       paddingVertical: 18,
       paddingHorizontal: 12,
     },
     loadingText: {
-      color: ThemeColors2024.light['neutral-title-2'],
+      color: ThemeColorsTurbo.light['neutral-title-2'],
       textAlign: 'center',
       fontSize: 15,
       fontWeight: '700',

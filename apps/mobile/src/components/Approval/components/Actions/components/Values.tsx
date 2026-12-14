@@ -36,7 +36,7 @@ import { useWhitelist } from '@/hooks/whitelist';
 import { keyringServiceApi } from '@/core/serviceApi/keyring';
 import { useApprovalSecurityEngine } from '../../../hooks/useApprovalSecurityEngine';
 import useCommonStyle from '@/components/Approval/hooks/useCommonStyle';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { useTokenDetailSheetModalOnApprovals } from '@/components/TokenDetailPopup/hooks';
 import IconArrowRight from '@/assets/icons/approval/edit-arrow-right.svg';
 import { useFindChain } from '@/hooks/useFindChain';
@@ -119,7 +119,9 @@ const TimeSpan = ({
 }) => {
   const timeSpan = useMemo(() => {
     const from = value;
-    if (!from) return '-';
+    if (!from) {
+      return '-';
+    }
     const { d, h, m } = getTimeSpan(Math.floor(to / 1000) - from);
     if (d > 0) {
       return `${d} day${d > 1 ? 's' : ''} ago`;
@@ -147,7 +149,9 @@ const TimeSpanFuture = ({
   showMinutes?: boolean;
 }) => {
   const timeSpan = useMemo(() => {
-    if (!to) return '-';
+    if (!to) {
+      return '-';
+    }
     const { d, h, m } = getTimeSpan(to - from);
     if (showMinutes) {
       return formatTimeSpanToMinutes({ d, h, m });
@@ -333,7 +337,7 @@ const Address = ({
   style?: TextStyle;
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   return (
     <View
@@ -375,9 +379,11 @@ const AddressWithCopy = ({
   ref?: any;
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const handleClickContractId = () => {
-    if (!chain) return;
+    if (!chain) {
+      return;
+    }
     // openInTab(chain.scanLink.replace(/tx\/_s_/, `address/${address}`), false);
   };
   const handleCopyContractAddress = () => {
@@ -427,7 +433,9 @@ const DisplayChain = ({
     serverId: chainServerId,
   });
   const commonStyle = useCommonStyle();
-  if (!chain) return null;
+  if (!chain) {
+    return null;
+  }
   return (
     <View style={commonStyle.rowFlexCenterItem}>
       <Text style={textStyle}>on {chain.name} </Text>
@@ -519,7 +527,9 @@ const KnownAddress = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [address]);
 
-  if (!hasAddress) return null;
+  if (!hasAddress) {
+    return null;
+  }
 
   return (
     <Text style={textStyle}>

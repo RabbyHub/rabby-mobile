@@ -1,6 +1,6 @@
 import { useAccounts } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,7 +10,7 @@ import { Button } from '../Button';
 import { Card } from '../Card';
 import { Text } from '@/components/Typography';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   root: {
     alignItems: 'center',
     marginTop: 30,
@@ -32,7 +32,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 24,
     fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginBottom: 19,
     textAlign: 'center',
     paddingHorizontal: 50,
@@ -42,7 +42,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 22,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     marginBottom: 27,
     textAlign: 'center',
   },
@@ -77,7 +77,7 @@ const ItemSeparatorComponent = () => <View style={{ height: 12 }} />;
 const ListFooterComponent = () => <View style={{ height: 196 }} />;
 
 export const NoLongerSupports = ({ onDone }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { accounts } = useAccounts({
     disableAutoFetch: true,
   });

@@ -1,7 +1,7 @@
 import { Pressable, StyleProp, View, ViewStyle } from 'react-native';
 import RcIconFavorite from '@/assets2024/icons/home/favorite.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 export const Favorite = ({
   favorite,
@@ -12,7 +12,7 @@ export const Favorite = ({
   handlePressFavorite: () => void;
   style?: StyleProp<ViewStyle>;
 }) => {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   return (
     <Pressable
       style={style}
@@ -25,7 +25,7 @@ export const Favorite = ({
         width={22}
         height={21}
         color={
-          favorite ? colors2024['orange-default'] : colors2024['neutral-line']
+          favorite ? colorsTurbo['orange-default'] : colorsTurbo['neutral-line']
         }
       />
     </Pressable>
@@ -33,21 +33,21 @@ export const Favorite = ({
 };
 
 export const FavoriteTag = ({ style }: { style?: StyleProp<ViewStyle> }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   return (
     <View style={[styles.favoriteTag, style]}>
       <RcIconFavorite
         width={13}
         height={12}
-        color={colors2024['orange-default']}
+        color={colorsTurbo['orange-default']}
       />
     </View>
   );
 };
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     favoriteTag: {
-      backgroundColor: colors2024['orange-light-1'],
+      backgroundColor: colorsTurbo['orange-light-1'],
       width: 34.6,
       height: 18,
       justifyContent: 'center',

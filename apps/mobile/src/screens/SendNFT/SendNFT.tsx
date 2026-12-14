@@ -6,7 +6,7 @@ import Animated from 'react-native-reanimated';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
 import { RootNames } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { StackActions, useRoute } from '@react-navigation/native';
 import { GetNestedScreenRouteProp } from '@/navigation-type';
 import { NFTSection } from './Section';
@@ -25,7 +25,7 @@ import { useRabbyAppNavigation } from '@/hooks/navigation';
 import BottomArea from './components/BottomArea';
 import { findChain } from '@/utils/chain';
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { ShowMoreOnSendNFT } from './components/ShowMoreOnSendNFT';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { withWhitelistService } from '@/hooks/whitelistServiceDependencies';
@@ -58,7 +58,7 @@ function markSendNFTRenderPerf(
 markSendNFTPerf('module_loaded');
 
 const SendNFTScreenBody = React.memo(function SendNFTScreenBody() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { scrollViewRef, scrollViewStyle } = useSendNFTInternalShallowSelector(
     ctx => ({
       scrollViewRef: ctx.scrollViewRef,
@@ -188,10 +188,14 @@ function SendNFT() {
   const [isBlockedReceiver, setIsBlockedReceiver] = React.useState(false);
   React.useEffect(() => {
     const to = formValues.to;
-    if (!to) return;
+    if (!to) {
+      return;
+    }
     let disposed = false;
     hasBlockedAddress([to]).then(isBlocked => {
-      if (!disposed && isBlocked) setIsBlockedReceiver(true);
+      if (!disposed && isBlocked) {
+        setIsBlockedReceiver(true);
+      }
     });
     return () => {
       disposed = true;
@@ -319,12 +323,12 @@ function SendNFT() {
 
 export default withWhitelistService(SendNFT);
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   sendNFTScreen: {
     width: '100%',
     height: '100%',
     flexDirection: 'column',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     justifyContent: 'space-between',
   },
   mainContent: {

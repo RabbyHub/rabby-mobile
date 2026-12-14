@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text } from '@/components';
 import { RootNames } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { navigateDeprecated } from '@/utils/navigation';
 import { isValidAddress } from '@ethereumjs/util';
 import {
@@ -12,7 +12,7 @@ import {
   StyleSheet,
 } from 'react-native';
 import {
-  createGetStyles2024,
+  createGetStylesTurbo,
   makeDebugBorder,
   makeDevOnlyStyle,
 } from '@/utils/styles';
@@ -61,7 +61,7 @@ const ScreenPanelEnterAddress = ({
   newValue?: string;
 }) => {
   const { fnNavTo, cbOnSelectedAccount } = useAccountSelectModalCtx();
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const [input, _setInput] = React.useState('');
   const addressInputRef = React.useRef<TextInputRef>(null);
   // Errors from confirming; name-lookup errors come from `isNameNotFound`.
@@ -111,7 +111,9 @@ const ScreenPanelEnterAddress = ({
       const lowerFilterText = input?.toLowerCase() || '';
 
       const filterAccount = (account: Account) => {
-        if (!lowerFilterText) return true;
+        if (!lowerFilterText) {
+          return true;
+        }
 
         const address = account.address.toLowerCase();
         const brandName = account.brandName?.toLowerCase() || '';
@@ -125,7 +127,9 @@ const ScreenPanelEnterAddress = ({
       };
 
       sortedAccounts.forEach(account => {
-        if (!filterAccount(account)) return;
+        if (!filterAccount(account)) {
+          return;
+        }
 
         if (account.type === KEYRING_TYPE.WatchAddressKeyring) {
           ret.watchAccounts.push(account);
@@ -250,7 +254,7 @@ const ScreenPanelEnterAddress = ({
               )}
               inputProps={{
                 placeholder: t('page.sendPoly.enterOrSearchAddress'),
-                placeholderTextColor: colors2024['neutral-secondary'],
+                placeholderTextColor: colorsTurbo['neutral-secondary'],
                 value: input,
                 blurOnSubmit: true,
                 autoFocus: true,
@@ -281,7 +285,7 @@ const ScreenPanelEnterAddress = ({
                     }}>
                     <RcIconScannerCC
                       style={ctx.iconStyle}
-                      color={colors2024['neutral-title-1']}
+                      color={colorsTurbo['neutral-title-1']}
                     />
                   </TouchableOpacity>
                 </View>
@@ -399,7 +403,7 @@ const SIZES = {
   containerPb: 20,
   itemH: 78,
 };
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     // position: 'relative',
     display: 'flex',
@@ -420,13 +424,13 @@ const getStyles = createGetStyles2024(ctx => ({
     position: 'relative',
   },
   errorMessage: {
-    color: ctx.colors2024['red-default'],
+    color: ctx.colorsTurbo['red-default'],
     fontSize: 13,
     marginBottom: 16,
   },
 
   textContainer: {
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     paddingTop: 8,
     position: 'relative',
     height: 140,
@@ -463,7 +467,7 @@ const getStyles = createGetStyles2024(ctx => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     display: 'flex',
-    backgroundColor: ctx.colors2024['brand-light-1'],
+    backgroundColor: ctx.colorsTurbo['brand-light-1'],
   },
 
   afterInput: {
@@ -480,7 +484,7 @@ const getStyles = createGetStyles2024(ctx => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     // overflow: 'hidden',
-    color: ctx.colors2024['brand-default'],
+    color: ctx.colorsTurbo['brand-default'],
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
   },
@@ -498,7 +502,7 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   ensText: {
     fontSize: 13,
-    color: ctx.colors2024['neutral-body'],
+    color: ctx.colorsTurbo['neutral-body'],
   },
 
   bottomContent: {
@@ -534,7 +538,7 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   accountsDividerPart: {
     height: 1,
-    backgroundColor: ctx.colors2024['neutral-line'],
+    backgroundColor: ctx.colorsTurbo['neutral-line'],
     // ...makeDebugBorder(),
     width: '100%',
     flexShrink: 1,
@@ -545,10 +549,10 @@ const getStyles = createGetStyles2024(ctx => ({
   //   left: 0,
   //   right: 0,
   //   height: 1,
-  //   backgroundColor: ctx.colors2024['neutral-line'],
+  //   backgroundColor: ctx.colorsTurbo['neutral-line'],
   // },
   accountsDividerText: {
-    color: ctx.colors2024['neutral-info'],
+    color: ctx.colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',

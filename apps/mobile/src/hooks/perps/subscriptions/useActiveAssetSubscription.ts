@@ -60,7 +60,9 @@ export const useActiveAssetSubscription = (
 
   const seedCurrentContext = useMemoizedFn(() => {
     setActiveAssetCtx(null);
-    if (trackContextFreshness) setDisplayContext(null);
+    if (trackContextFreshness) {
+      setDisplayContext(null);
+    }
     const address = perpsStore.getState().currentPerpsAccount?.address;
     setActiveAssetData(
       address ? readActiveAssetDataFromCache(coinRef.current, address) : null,
@@ -78,8 +80,9 @@ export const useActiveAssetSubscription = (
     const sdk = apisPerps.getPerpsSDK();
     if (trackContextFreshness) {
       const invalidate = () => {
-        if (subscription === contextSubscription.current)
+        if (subscription === contextSubscription.current) {
           setDisplayContext(null);
+        }
       };
       sdk.ws.on('close', invalidate);
       sdk.ws.on('reconnecting', invalidate);
@@ -145,8 +148,9 @@ export const useActiveAssetSubscription = (
     const subscription = AppState.addEventListener(
       'change',
       (nextAppState: AppStateStatus) => {
-        if (trackContextFreshness && nextAppState !== 'active')
+        if (trackContextFreshness && nextAppState !== 'active') {
           setDisplayContext(null);
+        }
         if (
           enabled &&
           appStateRef.match(/inactive|background/) &&

@@ -102,7 +102,9 @@ export async function waitForI18nInitialized() {
 export const I18N_NS = 'translations';
 
 export function addResourceBundle(locale: SupportedLang) {
-  if (i18n.hasResourceBundle(locale, I18N_NS)) return;
+  if (i18n.hasResourceBundle(locale, I18N_NS)) {
+    return;
+  }
   const bundle = locales[locale];
 
   i18n.addResourceBundle(locale, I18N_NS, bundle);

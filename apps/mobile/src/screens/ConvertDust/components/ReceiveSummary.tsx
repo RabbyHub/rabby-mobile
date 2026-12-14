@@ -4,9 +4,9 @@ import { TouchableOpacity, View } from 'react-native';
 import RcCaretDownSmallCC from '@/assets2024/icons/convertDust/polygon-cc.svg';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatAmount, formatUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { Chain } from '@/types/chain';
@@ -24,7 +24,7 @@ function SettingRow({
   disabled?: boolean;
   onPress?: () => void;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   return (
     <TouchableOpacity
@@ -35,7 +35,7 @@ function SettingRow({
       <Text style={styles.settingLabel}>{label}</Text>
       <View style={styles.settingValueWrap}>
         <Text style={styles.settingValue}>{value}</Text>
-        <RcCaretDownSmallCC color={colors2024['neutral-title-1']} />
+        <RcCaretDownSmallCC color={colorsTurbo['neutral-title-1']} />
       </View>
     </TouchableOpacity>
   );
@@ -58,7 +58,7 @@ export function ReceiveSummary({
   onOpenGasLimit: () => void;
   onOpenPriceImpact: () => void;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const receiveTokenSymbol = receiveToken
     ? getTokenSymbol(receiveToken) || 'Unknown'
@@ -158,12 +158,12 @@ export function ReceiveSummary({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   receiveCard: {
     marginTop: 8,
     borderRadius: 16,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     padding: 16,
     justifyContent: 'center',
   },
@@ -183,10 +183,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   receiveChainBadge: {
     borderWidth: 1.5,
-    borderColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-bg-1'],
   },
   receiveSymbol: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
@@ -196,25 +196,25 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'flex-end',
   },
   receiveHint: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
   },
   receiveValue: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 24,
     fontWeight: '800',
     lineHeight: 32,
   },
   receiveValueConverting: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   progressDivider: {
     height: 1,
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
   progressRow: {
     flexDirection: 'row',
@@ -222,7 +222,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'space-between',
   },
   progressLabel: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -240,17 +240,17 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   progressChainBadge: {
     borderWidth: 1,
-    borderColor: colors2024['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-bg-1'],
   },
   progressArrow: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 18,
   },
   progressCount: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -268,7 +268,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'space-between',
   },
   settingLabel: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 13,
     fontWeight: '400',
@@ -280,7 +280,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 4,
   },
   settingValue: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 13,
     fontWeight: '500',

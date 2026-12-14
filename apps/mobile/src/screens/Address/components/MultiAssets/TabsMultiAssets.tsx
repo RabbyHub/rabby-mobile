@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { InteractionManager, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
 import { perfEvents } from '@/core/utils/perf';
@@ -171,7 +171,7 @@ function HomeTabsSwipeLock() {
 }
 
 export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const isScreenFocused = useIsFocused();
 
   const handleTabChange = useCallback(
@@ -250,7 +250,7 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStylesTurbo(() => ({
   container: {
     position: 'relative',
     flex: 1,

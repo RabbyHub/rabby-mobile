@@ -1,5 +1,5 @@
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import { intToHex } from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
 import type { BasicSafeInfo } from '@rabby-wallet/gnosis-sdk';
 import React, { useMemo, useState } from 'react';
@@ -32,7 +32,7 @@ export const SafeNonceSelector = ({
 }: SafeNonceSelectorProps) => {
   const { t } = useTranslation();
   const [isShowOptionList, setIsShowOptionList] = useState(false);
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const [isFocused, setIsFocused] = useState(false);
 
@@ -114,7 +114,7 @@ export const SafeNonceSelector = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   wrapper: {
     backgroundColor: colors['neutral-card-1'],
     paddingTop: 16,

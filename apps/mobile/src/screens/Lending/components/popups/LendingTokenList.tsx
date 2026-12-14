@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import PagerView from 'react-native-pager-view';
@@ -8,7 +8,7 @@ import { Text } from '@/components/Typography';
 import {
   GlobalModalViewProps,
   MODAL_NAMES,
-} from '@/components2024/GlobalBottomSheetModal/types';
+} from '@/components/GlobalBottomSheetModal/types';
 import { LendingSupplyListContent } from './SupplyList';
 import { LendingBorrowListContent } from './BorrowList';
 
@@ -22,7 +22,7 @@ const LendingTokenList: React.FC<
     onBeforeSwapNavigate?: () => void;
   }
 > = ({ initialTab = 'supply', onBeforeSwapNavigate }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const pagerRef = useRef<PagerView>(null);
   const initialIndex = initialTab === 'borrow' ? 1 : 0;
@@ -91,16 +91,16 @@ const LendingTokenList: React.FC<
 
 export default LendingTokenList;
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     flex: 1,
     width: '100%',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     paddingTop: 12,
   },
   tabBar: {
     marginHorizontal: 16,
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderRadius: 10,
     borderCurve: 'continuous',
     padding: 4,
@@ -119,18 +119,18 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   tabItemActive: {
     backgroundColor: isLight
       ? '#131416'
-      : colors2024['neutral-InvertHighlight'],
+      : colorsTurbo['neutral-InvertHighlight'],
   },
   tabText: {
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   tabTextActive: {
     fontWeight: '700',
-    color: colors2024['neutral-contrast'],
+    color: colorsTurbo['neutral-contrast'],
   },
   pagerContainer: {
     flex: 1,

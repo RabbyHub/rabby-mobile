@@ -4,17 +4,17 @@ import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import { scheduleStartupTask } from '@/core/utils/startupScheduler';
 import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   refreshMemeHoldings,
   useMemeHoldings,
 } from '@/screens/MemeCoin/data/memeHoldingsStore';
 import { formatMemeBalanceUsd } from '@/screens/MemeCoin/ui/formatBalance';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BALANCE_HIDE_TYPE, useHideBalance } from '../hooks/useHideBalance';
 
 export const MemeCoinBalance: React.FC = () => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   // the account the Memecoin page opens with
   const { finalSceneCurrentAccount: account } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
@@ -55,13 +55,13 @@ export const MemeCoinBalance: React.FC = () => {
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   value: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   skeleton: {
     borderRadius: 8,

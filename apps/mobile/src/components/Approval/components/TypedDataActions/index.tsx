@@ -31,7 +31,7 @@ import IconQuestionMark from '@/assets/icons/sign/question-mark-24-cc.svg';
 import type { Chain } from '@/constant/chains';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Tip } from '@/components';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
 import CoboSafeCreate from './CoboSafeCreate';
 import CoboSafeModificationDelegatedAddress from './CoboSafeModificationDelegatedAddress';
 import CoboSafeModificationRule from './CoboSafeModificationRule';
@@ -85,9 +85,9 @@ const ActionItem = ({
   origin: string;
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getMessageStyles(colors), [colors]);
-  const { styles: actionStyles } = useTheme2024({ getStyle: getActionsStyle });
+  const { styles: actionStyles } = useThemeTurbo({ getStyle: getActionsStyle });
 
   const commonStyle = useCommonStyle();
 
@@ -344,7 +344,7 @@ const Actions = ({
   approvalViewportHeight: number;
 }) => {
   const { t } = useTranslation();
-  const { styles: actionStyles } = useTheme2024({ getStyle: getActionsStyle });
+  const { styles: actionStyles } = useThemeTurbo({ getStyle: getActionsStyle });
 
   const isMultiAction = useMemo(() => {
     return !!multiAction;

@@ -15,9 +15,9 @@ import {
 } from '../hooks';
 
 import { AssetAvatar } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatTokenAmount, formatUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
 import { useSwapBottomModalTips } from '../hooks/tip';
@@ -77,7 +77,7 @@ export const DexQuoteItem = (
     onSelect,
   } = props;
 
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const { sortIncludeGasFee } = useSwapSettings();
@@ -320,7 +320,7 @@ export const DexQuoteItem = (
                 <ImgLockCC
                   width={16}
                   height={16}
-                  color={colors2024['neutral-foot']}
+                  color={colorsTurbo['neutral-foot']}
                 />
               </TouchableOpacity>
             )}
@@ -356,14 +356,14 @@ export const DexQuoteItem = (
           style={[
             styles.feeSection,
             gasFeeTooHigh && {
-              backgroundColor: colors2024['red-light'],
+              backgroundColor: colorsTurbo['red-light'],
             },
           ]}>
           {!inSufficient && preExecResult?.gasUsd ? (
             <Text
               style={[
                 styles.gasUsd,
-                gasFeeTooHigh && { color: colors2024['red-default'] },
+                gasFeeTooHigh && { color: colorsTurbo['red-default'] },
               ]}>
               Gas: {preExecResult.gasUsd}
             </Text>
@@ -396,7 +396,7 @@ export const DexQuoteItem = (
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   dexContainer: {
     position: 'relative',
     flexDirection: 'column',
@@ -412,8 +412,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   card: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     shadowColor: 'rgba(0, 0, 0, 0.03)',
     shadowOpacity: 1,
     shadowRadius: 14.4,
@@ -421,8 +421,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     elevation: 2,
   },
   active: {
-    backgroundColor: colors2024['brand-light-1'],
-    borderColor: colors2024['brand-light-2'],
+    backgroundColor: colorsTurbo['brand-light-1'],
+    borderColor: colorsTurbo['brand-light-2'],
   },
   insufficient: {
     opacity: 0.5,
@@ -463,10 +463,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 22,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   bestInlineTag: {
-    backgroundColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-default'],
     borderRadius: 4,
     borderCurve: 'continuous',
     paddingHorizontal: 4,
@@ -480,7 +480,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 16,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
   },
   bestInlineTagCompact: {
     height: 'auto',
@@ -491,12 +491,12 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     lineHeight: 18,
   },
   middleDefaultText: {
     width: 'auto',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -516,7 +516,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 4,
   },
   gasUsd: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontSize: 14,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
@@ -530,7 +530,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'flex-end',
   },
   receivedTokenUsd: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
@@ -546,19 +546,19 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     paddingHorizontal: 6,
     paddingVertical: 1,
-    backgroundColor: colors2024['red-light-1'],
+    backgroundColor: colorsTurbo['red-light-1'],
   },
   diffBadgeText: {
     fontSize: 12,
     lineHeight: 16,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   bestDiffBadge: {
-    backgroundColor: colors2024['green-light-1'],
+    backgroundColor: colorsTurbo['green-light-1'],
   },
   bestDiffBadgeText: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
 }));

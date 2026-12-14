@@ -4,9 +4,9 @@ import {
 } from '@/components/AddressViewer/CopyAddress';
 import { ALIAS_ADDRESS } from '@/constant/gas';
 import { getAliasName } from '@/core/apis/contact';
-import { useThemeStyles } from '@/hooks/theme';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { ellipsisAddress } from '@/utils/address';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import React, { useMemo } from 'react';
 import { StyleProp, TextStyle, View, ViewStyle } from 'react-native';
 import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
@@ -31,7 +31,7 @@ export const NameAndAddress = ({
     return /^0x[a-zA-Z0-9]{40}/.test(address);
   }, [address]);
 
-  const { styles } = useThemeStyles(getNameAndAddressStyle);
+  const { styles } = useThemeStylesOld(getNameAndAddressStyle);
 
   const aliasName = useMemo(() => {
     return (
@@ -80,7 +80,7 @@ export const NameAndAddress = ({
   );
 };
 
-const getNameAndAddressStyle = createGetStyles(colors => {
+const getNameAndAddressStyle = createGetStylesOld(colors => {
   return {
     lineContainer: {
       flexDirection: 'row',

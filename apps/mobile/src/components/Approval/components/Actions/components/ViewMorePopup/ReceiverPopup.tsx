@@ -6,7 +6,7 @@ import * as Values from '../Values';
 import LogoWithText from '../LogoWithText';
 import { ellipsisTokenSymbol, getTokenSymbol } from '@/utils/token';
 import { getStyle } from '../getStyle';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import useCommonStyle from '@/components/Approval/hooks/useCommonStyle';
 import DescItem from '../DescItem';
 import { ALIAS_ADDRESS } from '@/constant/gas';
@@ -24,7 +24,7 @@ export interface ReceiverPopupProps extends Props {
 
 export const ReceiverPopup: React.FC<Props> = ({ data }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyle(colors);
   const commonStyle = useCommonStyle();
 
@@ -41,7 +41,9 @@ export const ReceiverPopup: React.FC<Props> = ({ data }) => {
   }, [data, t]);
 
   const contractOnCurrentChain = useMemo(() => {
-    if (!data.contract || !data.contract[data.chain.serverId]) return null;
+    if (!data.contract || !data.contract[data.chain.serverId]) {
+      return null;
+    }
     return data.contract[data.chain.serverId];
   }, [data]);
 
@@ -53,8 +55,12 @@ export const ReceiverPopup: React.FC<Props> = ({ data }) => {
         return null;
       }
     }
-    if (data.cex) return data.cex.bornAt;
-    if (data.eoa) return data.eoa.bornAt;
+    if (data.cex) {
+      return data.cex.bornAt;
+    }
+    if (data.eoa) {
+      return data.eoa.bornAt;
+    }
     return null;
   }, [data, contractOnCurrentChain]);
 

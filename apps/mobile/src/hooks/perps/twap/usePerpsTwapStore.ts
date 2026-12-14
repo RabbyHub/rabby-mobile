@@ -56,7 +56,9 @@ export const addPerpsTwapFills = (
   user: string,
   incoming: readonly PerpsTwapFill[],
 ) => {
-  if (!incoming.length) return;
+  if (!incoming.length) {
+    return;
+  }
   const grouped = new Map<string, PerpsTwapFill[]>();
   for (const fill of incoming) {
     const key = `${fill.coin}:${fill.twapId}`;
@@ -70,7 +72,9 @@ export const addPerpsTwapFills = (
       const previous = current.fills[key] ?? EMPTY_FILLS;
       const next = mergePerpsTwapFills(previous, values);
       if (next !== previous) {
-        if (!fills) fills = { ...current.fills };
+        if (!fills) {
+          fills = { ...current.fills };
+        }
         fills[key] = next;
       }
     }
@@ -115,7 +119,9 @@ export const withPerpsTwapSourceState = (
   error: string | null = null,
 ): PerpsTwapAccountData => {
   const previous = account.sources[source];
-  if (previous.ready === ready && previous.error === error) return account;
+  if (previous.ready === ready && previous.error === error) {
+    return account;
+  }
   const next = error ? { ready, error } : ready ? READY : LOADING;
   return { ...account, sources: { ...account.sources, [source]: next } };
 };

@@ -12,8 +12,8 @@ import Animated, {
 
 import { AnimateableText, Text } from '@/components/Typography';
 import { TouchableOpacity } from 'react-native-gesture-handler';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { splitNumberByStep } from '@/utils/number';
 import {
   formatPortfolioTooltipTime,
@@ -78,7 +78,7 @@ const PortfolioTooltip = ({
   valueTexts: string[];
   chartWidth: number;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { currentIndex, currentX, currentY, isActive } = LineChart.useChart();
   const bubbleWidth = useSharedValue(0);
   const bubbleHeight = useSharedValue(0);
@@ -165,7 +165,7 @@ const SparklineChart = ({
 }: {
   points: { timestamp: number; value: number }[];
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const drawProgress = useSharedValue(0);
   useEffect(() => {
     drawProgress.value = withTiming(1, {
@@ -268,7 +268,7 @@ const ExpandedChartBody = ({
   valueTexts: string[];
   cursorLineColor: string;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const plotWidth = Math.max(width - CURSOR_INSET * 2, 0);
   const handleTap = useChartTapCursor({
@@ -351,7 +351,7 @@ export const PerpsPortfolioChart: React.FC<PerpsPortfolioChartProps> = ({
   expanded,
   width,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const [period, setPeriod] = useState<PortfolioPeriodKey>('day');
 
   // No period memory: every expand starts back at 1D.
@@ -407,7 +407,7 @@ export const PerpsPortfolioChart: React.FC<PerpsPortfolioChartProps> = ({
           isEmpty={isEmpty}
           timeTexts={timeTexts}
           valueTexts={valueTexts}
-          cursorLineColor={colors2024['neutral-line']}
+          cursorLineColor={colorsTurbo['neutral-line']}
         />
       </LineChart.Provider>
       <View style={styles.tabRow}>
@@ -429,7 +429,7 @@ export const PerpsPortfolioChart: React.FC<PerpsPortfolioChartProps> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   chartClip: {
     overflow: 'hidden',
   },
@@ -447,7 +447,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   tabTextActive: {
     fontWeight: '700',

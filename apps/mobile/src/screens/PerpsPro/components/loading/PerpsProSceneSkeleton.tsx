@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useMemo } from 'react';
 import { View, type ViewStyle } from 'react-native';
 
@@ -8,7 +8,7 @@ import { PERPS_PRO_TRADE_AMOUNT_FIELD_HEIGHT } from '../../model/layout';
 import { PerpsProSkeletonBlock } from './PerpsProSkeletonBlock';
 
 export const PerpsProMarketBarSkeleton: React.FC = React.memo(() => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View
@@ -35,7 +35,7 @@ export const PerpsProSceneSkeleton: React.FC<{
   orderBookWidth: number;
   tradeWidth: number;
 }> = React.memo(({ gap, orderBookWidth, tradeWidth }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const columnsStyle = useMemo<ViewStyle>(() => ({ gap }), [gap]);
   const orderBookStyle = useMemo<ViewStyle>(
     () => ({ width: orderBookWidth }),
@@ -146,10 +146,10 @@ export const PerpsProSceneSkeleton: React.FC<{
 
 PerpsProSceneSkeleton.displayName = 'PerpsProSceneSkeleton';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   marketBar: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     flexDirection: 'row',
     height: 40,
     justifyContent: 'space-between',

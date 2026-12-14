@@ -24,14 +24,15 @@ export function poll<TData>(
   const unwatch = () => (active = false);
 
   const watch = async () => {
-    let data: TData | void = undefined;
-    if (emitOnBegin) data = await fn({ unpoll: unwatch });
+    const data = emitOnBegin ? await fn({ unpoll: unwatch }) : undefined;
 
     const initialWait = (await initialWaitTime?.(data)) ?? interval;
     await sleep(initialWait);
 
     const poll = async () => {
-      if (!active) return;
+      if (!active) {
+        return;
+      }
       await fn({ unpoll: unwatch });
       await sleep(interval);
       poll();

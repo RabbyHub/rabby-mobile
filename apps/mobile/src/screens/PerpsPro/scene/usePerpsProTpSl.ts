@@ -153,7 +153,9 @@ export const usePerpsProTpSl = ({
       side: 'buy' | 'sell',
     ): PerpsProTpSlDirectionPreview => {
       const facts = previewFacts[side];
-      if (!facts) return emptyPreview;
+      if (!facts) {
+        return emptyPreview;
+      }
       return {
         sl: previewPerpsProTpSlLeg({
           ...facts,

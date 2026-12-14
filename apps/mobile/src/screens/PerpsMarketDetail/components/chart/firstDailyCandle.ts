@@ -15,9 +15,13 @@ const SUCCESS_TTL = 5 * 60_000;
 export function loadFirstDailyCandle(coin: string): Promise<FirstDay | null> {
   const now = Date.now();
   const cached = entries.get(coin);
-  if (cached && now < cached.expiresAt) return cached.promise;
+  if (cached && now < cached.expiresAt) {
+    return cached.promise;
+  }
   entries.delete(coin);
-  if (entries.size >= MAX_ENTRIES) entries.delete(entries.keys().next().value!);
+  if (entries.size >= MAX_ENTRIES) {
+    entries.delete(entries.keys().next().value!);
+  }
   const entry: Entry = {
     expiresAt: now + PENDING_TTL,
     promise: Promise.resolve(null),
@@ -28,7 +32,9 @@ export function loadFirstDailyCandle(coin: string): Promise<FirstDay | null> {
       // A zero-volume backfilled day is valid. Do not substitute the first trade
       // or the first candle in the chart's capped minute/weekly snapshot.
       const first = parsePerpsCandles(response)[0];
-      if (first) entry.expiresAt = Date.now() + SUCCESS_TTL;
+      if (first) {
+        entry.expiresAt = Date.now() + SUCCESS_TTL;
+      }
       return first ? { time: first.time / 1000, open: first.open } : null;
     })
     .catch(() => null);

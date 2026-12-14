@@ -29,16 +29,16 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (factory: unknown) => factory,
+  createGetStylesTurbo: (factory: unknown) => factory,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
-    const colors2024 = {
+  useThemeTurbo: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
+    const colorsTurbo = {
       'neutral-bg-0': '#f6f7f7',
       'neutral-bg-1': '#fff',
       'neutral-info': '#c5c5cf',
     };
-    return { colors2024, styles: getStyle({ colors2024, isLight: true }) };
+    return { colorsTurbo, styles: getStyle({ colorsTurbo, isLight: true }) };
   },
 }));
 jest.mock(

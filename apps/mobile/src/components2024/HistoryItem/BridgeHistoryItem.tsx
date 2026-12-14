@@ -3,8 +3,8 @@ import { Image, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 import { AssetAvatar } from '@/components/AssetAvatar';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { findChain } from '@/utils/chain';
 import { formatTokenAmount } from '@/utils/number';
 import { getTokenSymbol } from '@/utils/token';
@@ -28,7 +28,7 @@ export function BridgeHistoryItem({
   onPress,
   enabled = true,
 }: Props) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const status = useBridgeStatus(
     { address: '', history: data, local },
@@ -133,7 +133,7 @@ export function BridgeHistoryItem({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   card: {
     height: 74,
     borderRadius: 16,
@@ -145,8 +145,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
     gap: 12,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
   },
   content: { flex: 1, gap: 2, minWidth: 0 },
   row: {
@@ -162,7 +162,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '500',
     fontSize: 17,
     lineHeight: 22,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   amount: {
     flexShrink: 1,
@@ -170,33 +170,33 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '500',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     textAlign: 'right',
   },
   sent: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   received: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   route: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 0 },
   chain: { width: 14, height: 14, borderRadius: 4, borderCurve: 'continuous' },
   routeArrow: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontSize: 14,
     lineHeight: 18,
   },
-  divider: { color: colors2024['neutral-secondary'], fontSize: 12 },
+  divider: { color: colorsTurbo['neutral-secondary'], fontSize: 12 },
   aggregator: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     maxWidth: 65,
   },
   refund: {
@@ -208,13 +208,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderTopRightRadius: 4,
     borderBottomLeftRadius: 4,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
   refundText: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
     fontSize: 10,
     lineHeight: 14,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

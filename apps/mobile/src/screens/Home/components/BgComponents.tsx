@@ -7,8 +7,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 import { useBgSize } from '../hooks/useBgSize';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useHomeFoldChart, useSingleHomeIsDecrease } from '../hooks/singleHome';
 
 const HomeBackgroundOpacityContext = createContext<SharedValue<number> | null>(
@@ -32,7 +32,7 @@ export const useHomeBackgroundOpacity = () => {
 
 export const TopBg = ({ isDecrease }: { isDecrease?: boolean }) => {
   const { layouts, bgFullHeight } = useBgSize();
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const opacity = useHomeBackgroundOpacity();
   const opacityStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
@@ -67,7 +67,7 @@ export const TopBg = ({ isDecrease }: { isDecrease?: boolean }) => {
 };
 
 export const CenterBg = () => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { layouts, bgFullHeight } = useBgSize();
   const { isFoldChart: fold } = useHomeFoldChart();
   const { isDecrease } = useSingleHomeIsDecrease();
@@ -108,7 +108,7 @@ export const CenterBg = () => {
 };
 
 export const EndBg = () => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { layouts, bgFullHeight } = useBgSize();
   const { isFoldChart } = useHomeFoldChart();
   const { isDecrease } = useSingleHomeIsDecrease();
@@ -140,7 +140,7 @@ export const EndBg = () => {
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStylesTurbo(() => ({
   topWrapper: {
     position: 'absolute',
     top: 0,

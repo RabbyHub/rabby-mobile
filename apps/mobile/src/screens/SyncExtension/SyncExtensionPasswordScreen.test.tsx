@@ -25,10 +25,10 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {} }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (factory: unknown) => factory,
+  createGetStylesTurbo: (factory: unknown) => factory,
 }));
 jest.mock('@/hooks/navigation', () => ({
   useRabbyAppNavigation: () => mockNavigation,

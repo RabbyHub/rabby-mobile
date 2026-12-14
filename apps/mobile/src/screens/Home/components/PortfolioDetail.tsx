@@ -5,7 +5,7 @@ import LinearGradient from 'react-native-linear-gradient';
 import groupBy from 'lodash/groupBy';
 import { RcIconInfoCC } from '@/assets/icons/common';
 import { AssetAvatar, Tip } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatAssetNetworth } from '@/utils/math';
 import { getTokenSymbol } from '@/utils/token';
 import {
@@ -14,7 +14,7 @@ import {
   NftCollection,
 } from '@rabby-wallet/rabby-api/dist/types';
 import { formatAmount, formatAssetUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { IProtocolPortfolio } from '@/store/protocols';
 import { Text } from '@/components/Typography';
 
@@ -26,7 +26,7 @@ export const PortfolioHeader = ({
   name: string;
   showDescription?: boolean;
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <View style={styles.portfolioHeader}>
@@ -76,7 +76,7 @@ export const TokenList = ({
   };
   headerStyle?: StyleProp<ViewStyle>;
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   const headers = useMemo(() => {
     return [name, 'Amount'];
@@ -237,7 +237,9 @@ type SupplementsProps = {
 };
 
 export const Supplements = ({ data, style }: SupplementsProps) => {
-  const { styles, colors2024, colors } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo, colors } = useThemeTurbo({
+    getStyle: getStyles,
+  });
 
   const list = useMemo(
     () => data?.filter((x): x is SupplementType => !!x),
@@ -247,9 +249,9 @@ export const Supplements = ({ data, style }: SupplementsProps) => {
   const linearColors = useMemo(() => {
     return [
       colord(colors['blue-default']).alpha(0.1).toRgbString(),
-      colord(colors2024['neutral-title-2']).alpha(0).toRgbString(),
+      colord(colorsTurbo['neutral-title-2']).alpha(0).toRgbString(),
     ];
-  }, [colors, colors2024]);
+  }, [colors, colorsTurbo]);
 
   return list?.length ? (
     <LinearGradient
@@ -267,7 +269,7 @@ export const Supplements = ({ data, style }: SupplementsProps) => {
   ) : null;
 };
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   portfolioHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -286,12 +288,12 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 4,
     paddingVertical: 2,
     height: 20,
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
   portfolioTypeText: {
     fontSize: 12,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     lineHeight: 16,
   },
@@ -300,7 +302,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 13,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     maxWidth: 160,
     flexShrink: 1,
   },
@@ -308,7 +310,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'right',
     lineHeight: 18,
   },
@@ -321,7 +323,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
 
   // tokenlist
   tokenList: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 8,
     borderCurve: 'continuous',
     overflow: 'hidden',
@@ -355,7 +357,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     textTransform: 'capitalize',
   },
@@ -365,10 +367,10 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   tokenAmountText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontSize: 12,
     fontWeight: 500,
     lineHeight: 16,
@@ -377,7 +379,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 12,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     lineHeight: 16,
   },
   tokenListSymbol: {
@@ -386,7 +388,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     flexShrink: 1,
   },
   tokenTextHightlight: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   tokenListSymbolText: {
     paddingLeft: 4,
@@ -394,7 +396,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flexShrink: 1,
   },
   alignRight: {
@@ -431,7 +433,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 16,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   fieldContent: {
     marginLeft: 8,
@@ -439,7 +441,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 16,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   nftIcon: {
     borderRadius: 4,
@@ -457,13 +459,13 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     height: 42,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',

@@ -37,10 +37,10 @@ jest.mock('@react-native-community/blur', () => ({
   BlurView: require('react-native').View,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (theme: object) => object }) => {
+  useThemeTurbo: ({ getStyle }: { getStyle: (theme: object) => object }) => {
     const theme = {
       isLight: mockIsLight,
-      colors2024: {
+      colorsTurbo: {
         'neutral-black': '#000000',
         'neutral-bg-2': '#232428',
         'neutral-bg-5': 'rgba(47, 49, 53, 0.5)',
@@ -50,7 +50,7 @@ jest.mock('@/hooks/theme', () => ({
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -84,18 +84,18 @@ jest.mock(
     setIsFoldMultiChart: jest.fn(),
   }),
 );
-jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
-  createGlobalBottomSheetModal2024: (params: any) => {
+jest.mock('@/components/GlobalBottomSheetModal', () => ({
+  createGlobalBottomSheetModalTurbo: (params: any) => {
     mockModalParams = params;
     return `wallets-${++mockModalSequence}`;
   },
-  removeGlobalBottomSheetModal2024: (...args: any[]) =>
+  removeGlobalBottomSheetModalTurbo: (...args: any[]) =>
     mockRemoveModal(...args),
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal/types', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/types', () => ({
   MODAL_NAMES: {},
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal/apiGlobalModal', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/apiGlobalModal', () => ({
   apiGlobalModal: { showAddSelectMethodModal: () => mockShowAddWallet() },
 }));
 jest.mock('@/hooks/navigation', () => ({
@@ -194,9 +194,15 @@ describe('wallet sheet to add-wallet navigation', () => {
       if (reason !== 'backdrop') {
         act(() => previous.onAddAddressPress());
       }
-      if (reason === 'blur') mockIsFocused = false;
-      if (reason === 'unmount') view.unmount();
-      if (reason === 'new-sheet') act(() => mockWalletsPress());
+      if (reason === 'blur') {
+        mockIsFocused = false;
+      }
+      if (reason === 'unmount') {
+        view.unmount();
+      }
+      if (reason === 'new-sheet') {
+        act(() => mockWalletsPress());
+      }
       act(() => previous.bottomSheetModalProps.onDismiss?.());
       expect(mockShowAddWallet).not.toHaveBeenCalled();
     },

@@ -5,7 +5,9 @@ import { useCallback, useMemo } from 'react';
 
 // todo move to single file
 function isSameAccount(account: Account, saccount?: Account) {
-  if (!saccount) return false;
+  if (!saccount) {
+    return false;
+  }
 
   return (
     saccount?.address === account.address &&

@@ -1,7 +1,7 @@
 import type { Tab } from '@/core/services/browserService';
 import { useBrowser } from '@/hooks/browser/useBrowser';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
 import { useMemoizedFn, useMount } from 'ahooks';
 import { useTranslation } from 'react-i18next';
 import type { ListRenderItem } from 'react-native';
@@ -14,7 +14,7 @@ import type { BottomSheetFlatListMethods } from '@gorhom/bottom-sheet';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 
 export const BrowserTabList = ({ style }: {} & RNViewProps) => {
-  const { colors2024, styles, isLight } = useTheme2024({
+  const { colorsTurbo, styles, isLight } = useThemeTurbo({
     getStyle,
   });
   const {
@@ -101,7 +101,7 @@ export const BrowserTabList = ({ style }: {} & RNViewProps) => {
 
 const ItemSeparatorComponent = () => <View style={{ height: 12 }} />;
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     gap: 12,
     position: 'relative',

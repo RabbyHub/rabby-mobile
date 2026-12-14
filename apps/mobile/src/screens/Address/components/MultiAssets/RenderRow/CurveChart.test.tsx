@@ -50,12 +50,12 @@ const mockTickerUnmount = jest.fn();
 const includingHidden = { includeHiddenElements: true };
 const mockLightTheme = {
   isLight: true,
-  colors2024: { 'neutral-title-1': '#192945' },
+  colorsTurbo: { 'neutral-title-1': '#192945' },
   colors: {},
 };
 const mockDarkTheme = {
   isLight: false,
-  colors2024: { 'neutral-title-1': '#F7FAFC' },
+  colorsTurbo: { 'neutral-title-1': '#F7FAFC' },
   colors: {},
 };
 const mockThemeContext = React.createContext(mockLightTheme);
@@ -115,7 +115,7 @@ jest.mock('@/assets2024/icons/home/IconSmallArrowCC.svg', () => ({
   default: require('react-native').View,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (theme: object) => object }) => {
+  useThemeTurbo: ({ getStyle }: { getStyle: (theme: object) => object }) => {
     const ReactModule = require('react');
     const theme = ReactModule.useContext(mockThemeContext);
     const styles = ReactModule.useMemo(
@@ -126,7 +126,7 @@ jest.mock('@/hooks/theme', () => ({
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('@/hooks/useCurrency', () => ({
   useCurrency: () => require('zustand').useStore(mockCurrencyStore),

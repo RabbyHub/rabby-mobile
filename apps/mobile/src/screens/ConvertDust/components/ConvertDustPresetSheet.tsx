@@ -2,8 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { useTranslation } from 'react-i18next';
 
@@ -28,7 +28,7 @@ export function ConvertDustPresetSheet({
   onConfirm: (value: string) => void;
 }) {
   const modalRef = React.useRef<AppBottomSheetModal>(null);
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const [draftValue, setDraftValue] = useState(value);
   const { t } = useTranslation();
 
@@ -95,9 +95,9 @@ export function ConvertDustPresetSheet({
   );
 }
 
-export const getStyle = createGetStyles2024(({ colors2024 }) => ({
+export const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   sheetBackground: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   sheet: {
     borderTopLeftRadius: 32,
@@ -105,21 +105,21 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
   },
   sheetHandle: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   sheetHandleIndicator: {
     width: 50,
     height: 6,
     borderRadius: 100,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
   presetSheet: {
     paddingTop: 20,
     paddingHorizontal: 19,
   },
   presetSheetTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     fontWeight: '800',
@@ -127,7 +127,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     textAlign: 'center',
   },
   stopSheetDesc: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -147,23 +147,23 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderWidth: 1,
     borderColor: 'transparent',
   },
   presetOptionActive: {
-    backgroundColor: colors2024['brand-light-1'],
-    borderColor: colors2024['brand-light-2'],
+    backgroundColor: colorsTurbo['brand-light-1'],
+    borderColor: colorsTurbo['brand-light-2'],
   },
   presetOptionText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 18,
   },
   presetOptionTextActive: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   presetActions: {
     flexDirection: 'row',
@@ -179,13 +179,13 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
   },
   presetCancelButton: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   presetConfirmButton: {
-    backgroundColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-default'],
   },
   stopButton: {
-    backgroundColor: colors2024['red-default'],
+    backgroundColor: colorsTurbo['red-default'],
   },
   presetActionText: {
     fontFamily: 'SF Pro Rounded',
@@ -194,9 +194,9 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 22,
   },
   presetCancelText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   presetConfirmText: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
   },
 }));

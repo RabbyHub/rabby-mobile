@@ -1,6 +1,6 @@
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import {
   InputAccessoryView,
@@ -170,7 +170,7 @@ const AccessoryBarView = ({
   width,
   testIDPrefix = 'keyboard-accessory',
 }: Omit<KeyboardAccessoryBarProps, 'nativeID'>) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   // Done always dismisses the keyboard; scenes add their own bookkeeping on top.
   const handleDone = () => {
@@ -209,9 +209,9 @@ const AccessoryBarView = ({
 const stylesOverlay = StyleSheet.create({
   androidShadow: { position: 'absolute', top: -SHADOW_TOP, left: 0 },
 });
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   shadow: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopLeftRadius: TOP_RADIUS,
     borderTopRightRadius: TOP_RADIUS,
     borderBottomLeftRadius: 0,
@@ -228,7 +228,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
       : {}),
   },
   bar: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     height: KEYBOARD_ACCESSORY_BAR_HEIGHT,
     borderTopLeftRadius: TOP_RADIUS,
     borderTopRightRadius: TOP_RADIUS,
@@ -251,7 +251,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingTop: 14,
   },
   doneText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,

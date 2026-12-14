@@ -90,7 +90,9 @@ export function createSafeNetworkSync<Keyring extends SafeNetworkKeyring>(
       })();
       const pending = state.persistence;
       const clear = () => {
-        if (state.persistence === pending) state.persistence = undefined;
+        if (state.persistence === pending) {
+          state.persistence = undefined;
+        }
       };
       void pending.then(clear, clear);
     }
@@ -99,11 +101,15 @@ export function createSafeNetworkSync<Keyring extends SafeNetworkKeyring>(
 
   function scan(keyring: Keyring, address: string, state: SyncState) {
     const previous = state.scans.get(address);
-    if (previous) return previous;
+    if (previous) {
+      return previous;
+    }
 
     const pending = (async () => {
       const networks = readNetworks(keyring, address);
-      if (!networks) return undefined;
+      if (!networks) {
+        return undefined;
+      }
       const known = new Set(networks);
       const supported = new Set(dependencies.getSupportedNetworks());
       const retained = Array.from(known).filter(network =>
@@ -123,10 +129,14 @@ export function createSafeNetworkSync<Keyring extends SafeNetworkKeyring>(
           }),
         ),
       );
-      if ((await dependencies.getKeyring()) !== keyring) return undefined;
+      if ((await dependencies.getKeyring()) !== keyring) {
+        return undefined;
+      }
       const current = readNetworks(keyring, address);
       // Do not overwrite an account removed or reimported during the scan.
-      if (current !== networks) return current;
+      if (current !== networks) {
+        return current;
+      }
       const next = retained.concat(
         candidates.filter((_, index) => deployed[index]),
       );
@@ -146,15 +156,21 @@ export function createSafeNetworkSync<Keyring extends SafeNetworkKeyring>(
 
   async function syncAddress(address: string) {
     const keyring = await dependencies.getKeyring();
-    if (!keyring) return undefined;
+    if (!keyring) {
+      return undefined;
+    }
     address = address.toLowerCase();
     const state = getState(keyring);
     const previous = state.syncs.get(address);
-    if (previous) return previous;
+    if (previous) {
+      return previous;
+    }
     const pending = (async () => {
       await scan(keyring, address, state);
       await persist(keyring, state);
-      if ((await dependencies.getKeyring()) !== keyring) return undefined;
+      if ((await dependencies.getKeyring()) !== keyring) {
+        return undefined;
+      }
       return readNetworks(keyring, address);
     })();
     state.syncs.set(address, pending);
@@ -162,15 +178,21 @@ export function createSafeNetworkSync<Keyring extends SafeNetworkKeyring>(
       return await pending;
     } finally {
       state.syncs.delete(address);
-      if (!state.all) state.scans.delete(address);
+      if (!state.all) {
+        state.scans.delete(address);
+      }
     }
   }
 
   async function syncAll() {
     const keyring = await dependencies.getKeyring();
-    if (!keyring) return;
+    if (!keyring) {
+      return;
+    }
     const state = getState(keyring);
-    if (state.all) return state.all;
+    if (state.all) {
+      return state.all;
+    }
     state.all = (async () => {
       const results = await Promise.allSettled(
         Array.from(
@@ -179,7 +201,9 @@ export function createSafeNetworkSync<Keyring extends SafeNetworkKeyring>(
       );
       await persist(keyring, state);
       const failure = results.find(result => result.status === 'rejected');
-      if (failure?.status === 'rejected') throw failure.reason;
+      if (failure?.status === 'rejected') {
+        throw failure.reason;
+      }
     })();
     try {
       await state.all;

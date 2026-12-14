@@ -1,16 +1,16 @@
 import { FooterButton } from '@/components/FooterButton/FooterButton';
 import { useApproval } from '@/hooks/useApproval';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
-import { useThemeStyles } from '@/hooks/theme';
+import { useThemeStylesOld } from '@/hooks/theme';
 import ImgWarning from '@/assets/icons/swap/warn.svg';
 import { Text } from '@/components/Typography';
 
 export const EIP7702Warning = () => {
   const [, , rejectApproval] = useApproval();
   const { t } = useTranslation();
-  const { styles } = useThemeStyles(getStyle);
+  const { styles } = useThemeStylesOld(getStyle);
   const onCancel = () => {
     rejectApproval('User rejected the request.');
   };
@@ -27,7 +27,7 @@ export const EIP7702Warning = () => {
   );
 };
 
-const getStyle = createGetStyles(colors => {
+const getStyle = createGetStylesOld(colors => {
   return {
     root: {
       height: '100%',

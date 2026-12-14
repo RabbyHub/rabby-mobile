@@ -68,7 +68,9 @@ const raw = (coin = 'BTC', interval = '30m', close = '105'): Candle => ({
 });
 const settle = async () => {
   await act(async () => {
-    for (let i = 0; i < 12; i++) await Promise.resolve();
+    for (let i = 0; i < 12; i++) {
+      await Promise.resolve();
+    }
   });
 };
 
@@ -120,13 +122,15 @@ describe('Simple chart real preference/API/feed/controller integration', () => {
     fetchCandles = async (coin, interval) => [raw(coin, interval)];
     jest.spyOn(global, 'fetch').mockImplementation(async (_url, init) => {
       const request = JSON.parse(String(init?.body));
-      if (request.type === 'allPerpMetas')
+      if (request.type === 'allPerpMetas') {
         return {
           ok: true,
           json: async () => [{ universe: [], marginTables: [] }],
         } as unknown as Response;
-      if (request.type !== 'candleSnapshot')
+      }
+      if (request.type !== 'candleSnapshot') {
         throw new Error(`Unexpected network request: ${request.type}`);
+      }
       const { coin, interval } = request.req;
       requests.push({ coin, interval });
       const candles = await fetchCandles(coin, interval);
@@ -167,7 +171,7 @@ describe('Simple chart real preference/API/feed/controller integration', () => {
     hook.result.current.chartRef.current = {
       sendSimpleMessage: message => {
         messages.push(message);
-        if (message.action === 'replace')
+        if (message.action === 'replace') {
           void Promise.resolve().then(() =>
             hook.result.current.onSimpleEvent({
               type: 'PERPS_SIMPLE_EVENT',
@@ -177,6 +181,7 @@ describe('Simple chart real preference/API/feed/controller integration', () => {
               referencePrice: message.config.range === '1W' ? 90 : null,
             }),
           );
+        }
       },
     } as TradingViewChartRef;
     act(() => hook.result.current.onChartReady());
@@ -233,8 +238,11 @@ describe('Simple chart real preference/API/feed/controller integration', () => {
       });
       expect(messages.map(m => m.action)).toEqual(['reset', 'latest']);
       act(() => {
-        if (order === 'viewport-first') hook.result.current.onChartLoading();
-        else hook.result.current.onChartError();
+        if (order === 'viewport-first') {
+          hook.result.current.onChartLoading();
+        } else {
+          hook.result.current.onChartError();
+        }
       });
       expect(hook.result.current.resetVisible).toBe(false);
       expect(hook.result.current.latestVisible).toBe(false);
@@ -367,7 +375,9 @@ describe('Simple chart real preference/API/feed/controller integration', () => {
         return {
           remove: () => {
             const i = listeners.indexOf(listener);
-            if (i >= 0) listeners.splice(i, 1);
+            if (i >= 0) {
+              listeners.splice(i, 1);
+            }
           },
         };
       });

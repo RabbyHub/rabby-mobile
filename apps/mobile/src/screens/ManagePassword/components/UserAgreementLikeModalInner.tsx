@@ -1,17 +1,17 @@
 import React from 'react';
 import { View } from 'react-native';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld, makeDebugBorder } from '@/utils/styles';
 
 // import FooterComponentForUpgrade from './FooterComponentForUpgrade';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 
 import {
-  createGlobalBottomSheetModal,
-  removeGlobalBottomSheetModal,
-} from '@/components/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalOld,
+  removeGlobalBottomSheetModalOld,
+} from '@/components/GlobalBottomSheetModalOld';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModalOld/types';
 
 import AutoLockView from '@/components/AutoLockView';
 import WebView from 'react-native-webview';
@@ -21,12 +21,12 @@ import { checkShouldStartLoadingWithRequestForTrustedContent } from '@/component
 export function useShowUserAgreementLikeModal() {
   const openedModalIdRef = React.useRef<string>('');
   const viewTermsOfUse = React.useCallback(() => {
-    openedModalIdRef.current = createGlobalBottomSheetModal({
+    openedModalIdRef.current = createGlobalBottomSheetModalOld({
       name: MODAL_NAMES.TIP_TERM_OF_USE,
       title: '',
       bottomSheetModalProps: {
         onDismiss: () => {
-          removeGlobalBottomSheetModal(openedModalIdRef.current);
+          removeGlobalBottomSheetModalOld(openedModalIdRef.current);
           openedModalIdRef.current = '';
         },
       },
@@ -35,12 +35,12 @@ export function useShowUserAgreementLikeModal() {
 
   const openedModal2IdRef = React.useRef<string>('');
   const viewPrivacyPolicy = React.useCallback(() => {
-    openedModal2IdRef.current = createGlobalBottomSheetModal({
+    openedModal2IdRef.current = createGlobalBottomSheetModalOld({
       name: MODAL_NAMES.TIP_PRIVACY_POLICY,
       title: '',
       bottomSheetModalProps: {
         onDismiss: () => {
-          removeGlobalBottomSheetModal(openedModal2IdRef.current);
+          removeGlobalBottomSheetModalOld(openedModal2IdRef.current);
           openedModal2IdRef.current = '';
         },
       },
@@ -78,7 +78,7 @@ p {
 `;
 
 export function UserAgreementLikeModalInner({ uri }: { uri: string }) {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
 
   const { safeOffBottom } = useSafeSizes();
 
@@ -105,7 +105,9 @@ export function UserAgreementLikeModalInner({ uri }: { uri: string }) {
             source={{ uri }}
             onShouldStartLoadWithRequest={nativeEvent => {
               // always allow first time loading
-              if (!nativeEvent.canGoBack) return true;
+              if (!nativeEvent.canGoBack) {
+                return true;
+              }
               return checkShouldStartLoadingWithRequestForTrustedContent(
                 nativeEvent,
               );
@@ -128,7 +130,7 @@ export function TipTermOfUseModalInner() {
   );
 }
 
-const getStyles = createGetStyles(colors => {
+const getStyles = createGetStylesOld(colors => {
   return {
     container: {
       flexDirection: 'column',

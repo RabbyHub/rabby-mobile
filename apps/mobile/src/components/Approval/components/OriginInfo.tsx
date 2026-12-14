@@ -8,11 +8,11 @@ import { useApprovalSecurityEngine } from '../hooks/useApprovalSecurityEngine';
 import { dappServiceApi, getDappSnapshot } from '@/core/serviceApi/dapp';
 import { Image, View } from 'react-native';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import type { DappInfo } from '@/core/services/dappService';
 import { Tip } from '@/components';
 import { TestnetChainLogo } from '@/components/Chain/TestnetChainLogo';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 interface Props {
@@ -23,7 +23,7 @@ interface Props {
   inDappAction?: boolean;
 }
 
-const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo }) => ({
   dappIcon: {
     width: 24,
     height: 24,
@@ -41,7 +41,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     alignSelf: 'stretch',
   },
   originText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
@@ -90,7 +90,7 @@ export const OriginInfo: React.FC<Props> = ({
   const [connectedSite, setConnectedSite] = React.useState<DappInfo | null>(
     null,
   );
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const currentChain = useMemo(() => {
     if (chain) {

@@ -1,6 +1,6 @@
 import React, { memo, useMemo } from 'react';
 import { Pressable, View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { StockChart } from './StockChart';
 import {
   changeColor,
@@ -43,7 +43,7 @@ export const StockRow = memo(function StockRow({
   visible: boolean;
   onOpen: (item: StockListItem) => void;
 }) {
-  const { colors2024: c, isLight } = useTheme2024();
+  const { colorsTurbo: c, isLight } = useThemeTurbo();
   const currentQuote = useStockQuote(book, item.symbol, asOf, active);
   const full = 'sparkline' in item ? item : undefined;
   const quote = online

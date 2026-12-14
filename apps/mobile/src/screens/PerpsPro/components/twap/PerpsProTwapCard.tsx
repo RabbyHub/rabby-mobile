@@ -5,8 +5,8 @@ import { useShallow } from 'zustand/react/shallow';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 import RcRight from '@/assets2024/icons/common/right-cc.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import type { PerpsTwapRecord } from '@/hooks/perps/twap/types';
 import { getPerpsTwapSummary } from '@/hooks/perps/twap/twapReconciliation';
@@ -27,7 +27,9 @@ export const usePerpsProTwapMarket = (coin: string, needsPrice: boolean) =>
   perpsStore(
     useShallow(state => {
       const market = state.marketDataMap[coin];
-      if (!market) return null;
+      if (!market) {
+        return null;
+      }
       const descriptor = buildPerpsProMarketDescriptor(market);
       return {
         displayBase: descriptor.displayBase,
@@ -64,7 +66,7 @@ export const PerpsProTwapValue = React.memo(
     fullWidth?: boolean;
     right?: boolean;
   }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const [availableWidth, setAvailableWidth] = useState(0);
     const [measured, setMeasured] = useState({ text: '', width: 0 });
     const fontSize = resolvePerpsProFittedFontSize({
@@ -123,7 +125,7 @@ export const PerpsProTwapCard = React.memo(
     variant?: 'openOrder' | 'runningDetail' | 'historyRow' | 'historyDetail';
     active?: boolean;
   }) => {
-    const { styles, colors2024 } = useTheme2024({ getStyle });
+    const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const historyRow = variant === 'historyRow';
     const history = historyRow || variant === 'historyDetail';
@@ -145,20 +147,20 @@ export const PerpsProTwapCard = React.memo(
     const decimals = base ? market?.szDecimals ?? 8 : 2;
     const tone =
       summary.status === 'filled' || summary.status === 'working'
-        ? colors2024['green-default']
+        ? colorsTurbo['green-default']
         : summary.status === 'expired'
-        ? colors2024['red-default']
-        : colors2024['neutral-foot'];
+        ? colorsTurbo['red-default']
+        : colorsTurbo['neutral-foot'];
     const statusBackground =
       summary.status === 'filled' || summary.status === 'working'
-        ? colors2024['green-light-1']
+        ? colorsTurbo['green-light-1']
         : summary.status === 'expired'
-        ? colors2024['red-light-1']
-        : colors2024['neutral-bg-5'];
+        ? colorsTurbo['red-light-1']
+        : colorsTurbo['neutral-bg-5'];
     const sideBackground =
-      colors2024[order.state.side === 'B' ? 'green-light-1' : 'red-light-1'];
+      colorsTurbo[order.state.side === 'B' ? 'green-light-1' : 'red-light-1'];
     const sideColor =
-      colors2024[order.state.side === 'B' ? 'green-default' : 'red-default'];
+      colorsTurbo[order.state.side === 'B' ? 'green-default' : 'red-default'];
     const elapsed =
       summary.actualSeconds ??
       Math.max(0, Math.floor((now - order.state.timestamp) / 1000));
@@ -227,7 +229,7 @@ export const PerpsProTwapCard = React.memo(
                     styles.progressText,
                     {
                       color:
-                        colors2024[
+                        colorsTurbo[
                           summary.percentage === 0
                             ? 'neutral-secondary'
                             : summary.percentage === 100
@@ -264,7 +266,7 @@ export const PerpsProTwapCard = React.memo(
                 <RcRight
                   width={12}
                   height={12}
-                  color={colors2024['neutral-body']}
+                  color={colorsTurbo['neutral-body']}
                   accessible={false}
                 />
               </View>
@@ -380,16 +382,16 @@ const PerpsProTwapElapsed = ({
     />
   );
 };
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   card: {
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024[isLight ? 'neutral-bg-1' : 'neutral-bg-3'],
+    backgroundColor: colorsTurbo[isLight ? 'neutral-bg-1' : 'neutral-bg-3'],
     padding: 12,
     marginHorizontal: 12,
     marginBottom: 12,
   },
-  openOrderCard: getPerpsProInfoCardStyle(colors2024, isLight),
+  openOrderCard: getPerpsProInfoCardStyle(colorsTurbo, isLight),
   heading: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -402,7 +404,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 18,
     borderRadius: 9,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -417,12 +419,12 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flexShrink: 1,
   },
   source: {
-    ...getPerpsProMetadataTagContainerStyle(colors2024),
-    ...getPerpsProMetadataTagTextStyle(colors2024),
+    ...getPerpsProMetadataTagContainerStyle(colorsTurbo),
+    ...getPerpsProMetadataTagTextStyle(colorsTurbo),
     overflow: 'hidden',
   },
   side: {
@@ -432,7 +434,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 4,
     borderCurve: 'continuous',
     overflow: 'hidden',
-    ...getPerpsProSolidSideTagTextStyle(colors2024),
+    ...getPerpsProSolidSideTagTextStyle(colorsTurbo),
     textAlign: 'center',
   },
   status: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -457,8 +459,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexWrap: 'wrap',
   },
   tag: {
-    ...getPerpsProMetadataTagContainerStyle(colors2024),
-    ...getPerpsProMetadataTagTextStyle(colors2024),
+    ...getPerpsProMetadataTagContainerStyle(colorsTurbo),
+    ...getPerpsProMetadataTagTextStyle(colorsTurbo),
     overflow: 'hidden',
   },
   progressText: {
@@ -473,21 +475,21 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     height: 2,
     width: 32,
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     overflow: 'hidden',
   },
   progressFilled: {
     borderRadius: 1,
     borderCurve: 'continuous',
     height: 2,
-    backgroundColor: colors2024['neutral-secondary'],
+    backgroundColor: colorsTurbo['neutral-secondary'],
   },
   time: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 8, marginTop: 12 },
   cell: { width: '50%', gap: 6, minWidth: 0 },
@@ -496,7 +498,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 13,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   cellValue: {
     ...PERPS_PRO_NUMBER_STYLE,
@@ -504,7 +506,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   actions: { flexDirection: 'row', gap: 8, marginTop: 16 },
   action: {
@@ -514,20 +516,20 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
   },
   actionText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 13,
     lineHeight: 16,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
   },
   reason: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 13,
     lineHeight: 18,
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     marginTop: 12,
   },
 }));

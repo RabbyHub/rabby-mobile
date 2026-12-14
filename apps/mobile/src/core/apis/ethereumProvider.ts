@@ -108,7 +108,9 @@ export class EthereumProvider extends EventEmitter {
       case 'personal_sign':
         return new Promise((resolve, reject) => {
           void bindNotificationEvent('resolve', data => {
-            if (data.uiRequestComponent) return;
+            if (data.uiRequestComponent) {
+              return;
+            }
             resolve(data);
           }).catch(reject);
           void bindNotificationEvent('reject', err => {

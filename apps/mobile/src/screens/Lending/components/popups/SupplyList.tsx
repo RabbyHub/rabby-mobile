@@ -1,8 +1,8 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeTriangleStyle } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo, makeTriangleStyle } from '@/utils/styles';
 import {
   useLendingIsLoading,
   useLendingRemoteData,
@@ -52,7 +52,7 @@ type LendingSupplyListContentProps = {
 export const LendingSupplyListContent: React.FC<
   LendingSupplyListContentProps
 > = ({ hideHeader = false, onBeforeSwapNavigate }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const { reserves } = useLendingRemoteData();
   const { loading } = useLendingIsLoading();
@@ -210,7 +210,7 @@ export const LendingSupplyListContent: React.FC<
           <RcIconWarningCircleCC
             width={14}
             height={14}
-            color={colors2024['orange-default']}
+            color={colorsTurbo['orange-default']}
           />
 
           <Text style={styles.availableCardTitle}>
@@ -220,7 +220,7 @@ export const LendingSupplyListContent: React.FC<
       </View>
     );
   }, [
-    colors2024,
+    colorsTurbo,
     isInIsolationMode,
     loading,
     styles.availableCard,
@@ -240,11 +240,11 @@ export const LendingSupplyListContent: React.FC<
         popup: 'supply',
         reserve,
         userSummary,
-        colors2024,
+        colorsTurbo,
         onBeforeSwapNavigate,
       });
     },
-    [colors2024, getTargetReserve, iUserSummary, onBeforeSwapNavigate],
+    [colorsTurbo, getTargetReserve, iUserSummary, onBeforeSwapNavigate],
   );
 
   const ListHeaderComponent = useCallback(() => {
@@ -433,7 +433,7 @@ export const LendingSupplyListContent: React.FC<
             }}
             placeholder={t('component.TokenSelector.searchPlaceHolder2')}
             returnKeyType="search"
-            placeholderTextColor={colors2024['neutral-secondary']}
+            placeholderTextColor={colorsTurbo['neutral-secondary']}
             onFocus={handleInputFocus}
             onBlur={handleInputBlur}
             onCancel={() => {
@@ -469,8 +469,8 @@ export const LendingSupplyListContent: React.FC<
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
-  const wrapperTokenCardBgColor = colord(colors2024['neutral-line'])
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
+  const wrapperTokenCardBgColor = colord(colorsTurbo['neutral-line'])
     .alpha(0.3)
     .toRgbString();
 
@@ -479,7 +479,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       flex: 1,
       paddingHorizontal: 16,
       width: '100%',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
     },
     titleContainer: {
       paddingTop: 12,
@@ -490,7 +490,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       lineHeight: 24,
       fontWeight: '800',
       textAlign: 'center',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       marginBottom: 12,
     },
@@ -540,7 +540,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontSize: 17,
       lineHeight: 22,
       fontWeight: '500',
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
       fontFamily: 'SF Pro Rounded',
     },
     right: {
@@ -554,7 +554,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       lineHeight: 18,
       fontWeight: '500',
       textAlign: 'left',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
     },
     symbolContainer: {
@@ -566,7 +566,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontSize: 12,
       lineHeight: 16,
       fontWeight: '500',
-      color: colors2024['neutral-info'],
+      color: colorsTurbo['neutral-info'],
       fontFamily: 'SF Pro Rounded',
       maxWidth: '100%',
     },
@@ -574,7 +574,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       maxWidth: 80,
       overflow: 'hidden',
@@ -592,14 +592,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     loading: {
       width: 124,
       marginTop: 16,
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
       marginBottom: 2,
       marginLeft: 8,
     },
     headerToken: {
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     headerTokenContainer: {
       flex: 1,
@@ -612,7 +612,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     headerTvl: {
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       width: 80,
       flex: 0,
       textAlign: 'left',
@@ -621,7 +621,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     headerApy: {
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       width: 80,
       paddingRight: 4,
       textAlign: 'right',
@@ -636,24 +636,24 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       zIndex: 1,
     },
     sectionHeader: {
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       marginTop: 8,
       marginBottom: 8,
       paddingHorizontal: 0,
       paddingLeft: 0,
     },
     buttonHeader: {
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
     },
     //headerContainer: {
     //  backgroundColor: isLight
-    //    ? colors2024['neutral-bg-0']
-    //    : colors2024['neutral-bg-1'],
+    //    ? colorsTurbo['neutral-bg-0']
+    //    : colorsTurbo['neutral-bg-1'],
     //},
     availableCard: {
       paddingHorizontal: 16,
       paddingVertical: 12,
-      backgroundColor: colors2024['orange-light-1'],
+      backgroundColor: colorsTurbo['orange-light-1'],
       borderRadius: 6,
       borderCurve: 'continuous',
       marginTop: 0,
@@ -669,7 +669,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '400',
-      color: colors2024['orange-default'],
+      color: colorsTurbo['orange-default'],
       fontFamily: 'SF Pro Rounded',
     },
   };

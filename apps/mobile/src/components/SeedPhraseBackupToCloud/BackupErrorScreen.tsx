@@ -1,11 +1,11 @@
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeStylesOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { FooterButtonScreenContainer } from '../ScreenContainer/FooterButtonScreenContainer';
 import { BackupIcon } from './BackupIcon';
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   root: {
     height: 328,
     paddingTop: 52,
@@ -22,7 +22,7 @@ export const BackupErrorScreen: React.FC<Props> = ({
   onConfirm,
   errorMessage,
 }) => {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
   const { t } = useTranslation();
 
   return (

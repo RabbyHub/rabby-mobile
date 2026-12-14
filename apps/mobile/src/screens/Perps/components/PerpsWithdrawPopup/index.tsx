@@ -6,7 +6,7 @@ import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Button } from '@/components2024/Button';
 import ChainIconImage from '@/components/Chain/ChainIconImage';
 import ArrowDownSVG from '@/assets/icons/common/arrow-down-cc.svg';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import {
   ARB_USDC_TOKEN_ITEM,
   HYPE_EVM_BRIDGE_ADDRESS,
@@ -19,11 +19,11 @@ import {
 import { apisPerps } from '@/core/apis';
 import { usePerpsAccount } from '@/hooks/perps/usePerpsAccount';
 import { AccountSummary, perpsStore } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Tip } from '@/components/Tip';
 import { useUsdInput } from '@/hooks/useUsdInput';
 import { formatPerpsUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import { ITokenItem } from '@/store/tokens';
 import { BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
@@ -91,7 +91,7 @@ export const PerpsWithdrawPopup: React.FC<{
   const inputRef = useRef<React.ElementRef<typeof BottomSheetTextInput>>(null);
   const keyboard = usePerpsProKeyboardInput(inputRef, { enabled: !!visible });
 
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle: getStyle,
   });
 
@@ -289,7 +289,7 @@ export const PerpsWithdrawPopup: React.FC<{
       <AppBottomSheetModal
         ref={modalRef}
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg1',
         })}
         onDismiss={onClose}
@@ -327,7 +327,7 @@ export const PerpsWithdrawPopup: React.FC<{
                   width={16}
                   height={16}
                   style={styles.icon}
-                  color={colors2024['neutral-body']}
+                  color={colorsTurbo['neutral-body']}
                 />
               </View>
             </TouchableOpacity>
@@ -358,7 +358,7 @@ export const PerpsWithdrawPopup: React.FC<{
                         setActivationTipVisible(true);
                       }}>
                       <RcIconInfoCC
-                        color={colors2024['neutral-secondary']}
+                        color={colorsTurbo['neutral-secondary']}
                         width={16}
                         height={16}
                       />
@@ -391,7 +391,7 @@ export const PerpsWithdrawPopup: React.FC<{
                       ? styles.inputError
                       : null,
                   ]}
-                  placeholderTextColor={colors2024['neutral-info']}
+                  placeholderTextColor={colorsTurbo['neutral-info']}
                   placeholder="0"
                 />
                 <PerpsProInputAccessory
@@ -486,7 +486,7 @@ export const PerpsWithdrawPopup: React.FC<{
                       : t('page.perps.PerpsWithdrawPopup.feeTip')}
                   </Text>
                   <RcIconInfoCC
-                    color={colors2024['neutral-secondary']}
+                    color={colorsTurbo['neutral-secondary']}
                     width={18}
                     height={18}
                   />
@@ -533,10 +533,10 @@ export const PerpsWithdrawPopup: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(ctx => {
+const getStyle = createGetStylesTurbo(ctx => {
   return {
     container: {
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
       paddingBottom: getBottomButtonBottomOffset(ctx.safeAreaInsets.bottom),
       paddingHorizontal: 20,
       paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
@@ -550,7 +550,7 @@ const getStyle = createGetStyles2024(ctx => {
       marginBottom: 30,
       paddingHorizontal: 16,
       paddingVertical: 16,
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
@@ -560,7 +560,7 @@ const getStyle = createGetStyles2024(ctx => {
       alignItems: 'center',
     },
     chainName: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: '700',
@@ -579,7 +579,7 @@ const getStyle = createGetStyles2024(ctx => {
       borderCurve: 'continuous',
       backgroundColor: ctx.isLight
         ? 'rgba(0, 0, 0, 0.1)'
-        : ctx.colors2024['neutral-line'],
+        : ctx.colorsTurbo['neutral-line'],
     },
     formItem: {
       flexShrink: 0,
@@ -595,14 +595,14 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
     },
     formItemDesc: {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
     },
     inputContainer: {
@@ -611,7 +611,7 @@ const getStyle = createGetStyles2024(ctx => {
       borderCurve: 'continuous',
       paddingVertical: 20,
       paddingHorizontal: 20,
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       flexDirection: 'row',
       alignItems: 'center',
       gap: 12,
@@ -623,7 +623,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 28,
       lineHeight: 36,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       flex: 1,
       paddingLeft: 0,
       minHeight: 52,
@@ -631,7 +631,7 @@ const getStyle = createGetStyles2024(ctx => {
       paddingBottom: 0,
     },
     inputError: {
-      color: ctx.colors2024['red-default'],
+      color: ctx.colorsTurbo['red-default'],
     },
     errorContainer: {
       marginTop: 8,
@@ -642,7 +642,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '400',
-      color: ctx.colors2024['red-default'],
+      color: ctx.colorsTurbo['red-default'],
       flexShrink: 0,
     },
     title: {
@@ -650,7 +650,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 20,
       lineHeight: 24,
       fontWeight: '800',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       marginBottom: 24,
       textAlign: 'center',
     },
@@ -671,7 +671,7 @@ const getStyle = createGetStyles2024(ctx => {
       lineHeight: 18,
       fontWeight: '400',
       fontFamily: 'SF Pro Rounded',
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     availableRow: {
       flexDirection: 'row',
@@ -681,7 +681,7 @@ const getStyle = createGetStyles2024(ctx => {
     divider: {
       width: 1,
       height: 28,
-      backgroundColor: ctx.colors2024['neutral-line'],
+      backgroundColor: ctx.colorsTurbo['neutral-line'],
     },
     maxButtonWrapper: {
       padding: 4,
@@ -701,7 +701,7 @@ const getStyle = createGetStyles2024(ctx => {
       flexDirection: 'row',
       alignItems: 'center',
       padding: 4,
-      backgroundColor: ctx.colors2024['neutral-line'],
+      backgroundColor: ctx.colorsTurbo['neutral-line'],
       borderRadius: 100,
       borderCurve: 'continuous',
       gap: 2,
@@ -710,7 +710,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
     },
     inputWrapper: {
@@ -721,7 +721,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 13,
       lineHeight: 16,
       fontWeight: '400',
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
       marginTop: -4,
     },
     quickAmountRow: {
@@ -734,7 +734,7 @@ const getStyle = createGetStyles2024(ctx => {
       height: 40,
       borderRadius: 8,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-5'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-5'],
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -743,7 +743,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
     },
   };
 });

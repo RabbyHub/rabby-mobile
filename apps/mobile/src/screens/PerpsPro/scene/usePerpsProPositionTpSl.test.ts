@@ -519,9 +519,11 @@ describe('usePerpsProPositionTpSl', () => {
       const deferred = new Promise(resolve => {
         finish = resolve;
       });
-      if (phase === 'approval')
+      if (phase === 'approval') {
         mockEnsureApproval.mockReturnValueOnce(deferred);
-      else mockExecuteCancel.mockReturnValueOnce(deferred);
+      } else {
+        mockExecuteCancel.mockReturnValueOnce(deferred);
+      }
       const hook = renderHook(
         ({ identity }) => usePerpsProPositionTpSl(identity, 'base'),
         {
@@ -560,8 +562,9 @@ describe('usePerpsProPositionTpSl', () => {
       expect(hook.result.current.cancelAllOids).toEqual([7]);
       expect(hook.result.current.confirmedCancelledOids).toEqual([]);
       expect(mockShowToast).not.toHaveBeenCalled();
-      if (phase === 'approval')
+      if (phase === 'approval') {
         expect(mockExecuteCancel).not.toHaveBeenCalled();
+      }
       // Finish without a second request: its target has since disappeared.
       mockGetState().openOrders = [];
       await act(async () => {
@@ -693,11 +696,12 @@ describe('usePerpsProPositionTpSl', () => {
     expect(hook.result.current.editor === null).toBe(result.mutated);
     expect(hook.result.current.pending).toBe(false);
     expect(hook.result.current.settlement).toBeNull();
-    if (result.mutated)
+    if (result.mutated) {
       expect(mockShowToast).toHaveBeenCalledWith(
         'page.perps.pro.positionTpsl.replaceFailedAfterCancel',
         'error',
       );
+    }
     if (result.userCancelled && !result.mutated) {
       expect(hook.result.current.review).not.toBeNull();
       expect(mockShowToast).not.toHaveBeenCalled();

@@ -10,7 +10,7 @@ import { Chain } from '@/constant/chains';
 import { useApprovalSecurityEngine } from '../hooks/useApprovalSecurityEngine';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { View } from 'react-native';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import useCommonStyle from '../hooks/useCommonStyle';
 import { SubTable, SubCol, SubRow } from './Actions/components/SubTable';
 import { AddressMemoRow } from './Actions/components/AddressMemoRow';
@@ -50,7 +50,7 @@ export const CommonAction = ({
     userData: { contractWhitelist },
     init,
   } = useApprovalSecurityEngine();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const commonStyle = useCommonStyle();
 
   const isInWhitelist = useMemo(() => {
@@ -80,7 +80,9 @@ export const CommonAction = ({
     : undefined;
 
   const hasReceiver = useMemo(() => {
-    if (!actionData.receiver || !actionData.from) return false;
+    if (!actionData.receiver || !actionData.from) {
+      return false;
+    }
     return !isSameAddress(actionData.receiver, actionData.from);
   }, [actionData]);
 

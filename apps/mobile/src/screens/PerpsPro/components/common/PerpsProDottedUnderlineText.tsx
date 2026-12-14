@@ -1,6 +1,6 @@
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useCallback, useMemo, useState } from 'react';
 import {
   PixelRatio,
@@ -119,7 +119,7 @@ export const PerpsProDottedUnderlineText: React.FC<
   style,
   testID,
 }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const [underlineGeometries, setUnderlineGeometries] = useState<
     readonly PerpsProDottedUnderlineGeometry[]
   >([]);
@@ -129,7 +129,7 @@ export const PerpsProDottedUnderlineText: React.FC<
       ? flattenedTextStyle.fontSize
       : PERPS_PRO_DOTTED_UNDERLINE_DEFAULT_FONT_SIZE;
   const textColor =
-    flattenedTextStyle?.color ?? colors2024['neutral-secondary'];
+    flattenedTextStyle?.color ?? colorsTurbo['neutral-secondary'];
   const handleTextLayout = useCallback(
     (event: TextLayoutEvent) => {
       const { lines } = event.nativeEvent;
@@ -249,7 +249,7 @@ export const PerpsProDottedUnderlineText: React.FC<
   );
 };
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   container: {
     alignItems: 'flex-start',
     alignSelf: 'flex-start',

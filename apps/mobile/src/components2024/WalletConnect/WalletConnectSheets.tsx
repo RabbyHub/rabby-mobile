@@ -22,12 +22,12 @@ import { RcIconLogoBlueAutoSize } from '@/assets/icons/common';
 import { RcIconWarningCircleCC } from '@/assets2024/icons/common';
 import { CHAINS_ENUM, type Chain } from '@/constant/chains';
 import { SecurityEngineLevel } from '@/constant/security';
-import { AppColors2024Variants } from '@/constant/theme';
+import { AppColorsTurboVariants } from '@/constant/theme';
 import { apiSecurityEngine } from '@/core/apis';
 import { openapi } from '@/core/request';
 import { useAccounts } from '@/hooks/account';
 import { useSecurityEngine } from '@/hooks/securityEngine';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
 import i18n from '@/utils/i18n';
 import {
@@ -36,7 +36,7 @@ import {
 } from '@/core/walletconnect/accountSelection';
 import type { WalletConnectProposalViewModel } from '@/core/walletconnect/types';
 import type { Account } from '@/types/account';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
 
 const RuleDesc = [
@@ -77,7 +77,7 @@ const RuleDesc = [
   },
 ];
 
-const createSecurityLevelTipColor = (colors: AppColors2024Variants) => ({
+const createSecurityLevelTipColor = (colors: AppColorsTurboVariants) => ({
   [Level.FORBIDDEN]: {
     bg: '#EFCFCF',
     text: '#AF160E',
@@ -123,7 +123,7 @@ function getWalletConnectBlockText(
 
 export function WalletConnectPairingLoading() {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const ringRotationValue = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
@@ -200,7 +200,7 @@ export function WalletConnectConnectSheet({
   onReject: () => Promise<void>;
 }) {
   const { t } = useTranslation();
-  const { styles, colors, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colors, colorsTurbo } = useThemeTurbo({ getStyle });
   const { accounts } = useAccounts();
   const origin = useMemo(() => getProposalOrigin(proposal), [proposal]);
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(() =>
@@ -234,8 +234,8 @@ export function WalletConnectConnectSheet({
   const dappIcon = proposal.proposer.icons?.[0] || '';
   const walletConnectBlockText = getWalletConnectBlockText(proposal, t);
   const SecurityLevelTipColor = useMemo(
-    () => createSecurityLevelTipColor(colors2024),
-    [colors2024],
+    () => createSecurityLevelTipColor(colorsTurbo),
+    [colorsTurbo],
   );
 
   useEffect(() => {
@@ -761,12 +761,12 @@ export function WalletConnectConnectSheet({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   loadingContainer: {
     flex: 1,
     alignItems: 'center',
     paddingTop: 50,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   loadingIllustration: {
     width: 105,
@@ -789,10 +789,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors2024['neutral-card-2'],
+    backgroundColor: colorsTurbo['neutral-card-2'],
   },
   loadingTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     fontWeight: '800',
@@ -803,8 +803,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: '100%',
     flexDirection: 'column',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-1'],
     display: 'flex',
   },
   scroll: {
@@ -820,7 +820,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '800',
     fontSize: 17,
     lineHeight: 22,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   chainSelector: {},
@@ -833,8 +833,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     marginHorizontal: 16,
   },
   connectCard: {
@@ -843,7 +843,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     position: 'relative',
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderStyle: 'solid',
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
   dappIcon: {
     width: 44,
@@ -857,7 +857,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 18,
     lineHeight: 22,
     textAlign: 'center',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   ruleList: {
@@ -887,7 +887,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   securityTipIcon: {
     marginRight: 4,
@@ -895,7 +895,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   footerContainer: {
     paddingTop: 16,
     paddingBottom: 56,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   footer: {
     display: 'flex',
@@ -921,7 +921,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   button: {
     width: '50%',

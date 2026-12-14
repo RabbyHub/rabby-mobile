@@ -1,6 +1,6 @@
 import { MarketData } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -22,7 +22,7 @@ export const AssetPriceInfo = ({
   quoteAsset,
 }: AssetPriceInfoProps) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const markPrice = useMemo(() => {
     return Number(activeAssetCtx?.markPx || currentAssetCtx?.markPx || 0);
   }, [activeAssetCtx, currentAssetCtx]);
@@ -37,7 +37,7 @@ export const AssetPriceInfo = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   section: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -50,7 +50,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 16,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   name: {
     marginLeft: 4,
@@ -58,14 +58,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 18,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   quote: {
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   icon: {
     width: 24,
@@ -74,9 +74,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
   },
   positive: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   negative: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
 }));

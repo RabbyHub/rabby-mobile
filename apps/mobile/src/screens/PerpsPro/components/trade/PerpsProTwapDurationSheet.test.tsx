@@ -47,7 +47,7 @@ jest.mock('@/components2024/Button', () => ({
       title,
     ),
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 jest.mock('../common/PerpsProDialogBackdrop', () => ({
@@ -57,12 +57,12 @@ jest.mock('../common/perpsProSheetNavigationRegistry', () => ({
   usePerpsProSheetNavigationRegistration: () => {},
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
-    const colors2024 = new Proxy({}, { get: (_, key) => String(key) });
+  useThemeTurbo: ({ getStyle }: { getStyle: (ctx: object) => object }) => {
+    const colorsTurbo = new Proxy({}, { get: (_, key) => String(key) });
     return {
-      colors2024,
+      colorsTurbo,
       styles: getStyle({
-        colors2024,
+        colorsTurbo,
         isLight: true,
         safeAreaInsets: { bottom: 0 },
       }),
@@ -70,7 +70,7 @@ jest.mock('@/hooks/theme', () => ({
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (factory: unknown) => factory,
+  createGetStylesTurbo: (factory: unknown) => factory,
 }));
 
 it.each([

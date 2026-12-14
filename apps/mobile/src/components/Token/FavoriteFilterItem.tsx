@@ -1,7 +1,7 @@
 import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import RcIconFavorite from '@/assets2024/icons/home/favorite.svg';
 
 export type FavoriteFilterType = 'all' | 'favorite';
@@ -12,7 +12,7 @@ interface FavoriteFilterItemProps {
   style?: any;
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     container: {
       flexDirection: 'row',
@@ -28,22 +28,22 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
       borderWidth: 1,
       borderColor: 'transparent',
     },
     filterButtonActive: {
-      backgroundColor: colors2024['brand-light-1'],
-      borderColor: colors2024['brand-disable'],
+      backgroundColor: colorsTurbo['brand-light-1'],
+      borderColor: colorsTurbo['brand-disable'],
     },
     filterButtonText: {
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       fontSize: 14,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',
     },
     filterButtonTextActive: {
-      color: colors2024['brand-default'],
+      color: colorsTurbo['brand-default'],
     },
     favoriteIcon: {
       width: 18,
@@ -57,7 +57,7 @@ export default function FavoriteFilterItem({
   onChange,
   style,
 }: FavoriteFilterItemProps) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   return (
     <View style={[styles.container, style]}>
@@ -71,7 +71,7 @@ export default function FavoriteFilterItem({
           width={18}
           height={18}
           style={styles.favoriteIcon}
-          color={colors2024['orange-default']}
+          color={colorsTurbo['orange-default']}
         />
       </TouchableOpacity>
     </View>

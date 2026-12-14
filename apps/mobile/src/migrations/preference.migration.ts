@@ -117,7 +117,9 @@ export const preferenceServiceMigration =
               key => {
                 setting[key]?.forEach(item => {
                   const k = makeManageTokenKey(item);
-                  if (!sets[key].has(k)) sets[key].add(k);
+                  if (!sets[key].has(k)) {
+                    sets[key].add(k);
+                  }
                 });
 
                 ctx._trimLegacyData(() => {
@@ -130,7 +132,9 @@ export const preferenceServiceMigration =
               key => {
                 setting[key]?.forEach(item => {
                   const k = makeDefiOrTokenKey(item);
-                  if (!sets[key].has(k)) sets[key].add(k);
+                  if (!sets[key].has(k)) {
+                    sets[key].add(k);
+                  }
                 });
 
                 ctx._trimLegacyData(() => {

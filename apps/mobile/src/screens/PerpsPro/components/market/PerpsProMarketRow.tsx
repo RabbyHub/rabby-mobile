@@ -3,8 +3,8 @@ import RcFavoriteStar from '@/assets2024/icons/perps/PerpsProFavoriteStar.svg';
 import RcFavoriteStarInactive from '@/assets2024/icons/perps/PerpsProFavoriteStarInactive.svg';
 import { Text } from '@/components/Typography';
 import { IS_IOS } from '@/core/native/utils';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useCallback, useEffect, useRef } from 'react';
 import { Pressable, TouchableOpacity, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -43,7 +43,7 @@ const PerpsProMarketRowComponent: React.FC<PerpsProMarketRowProps> = ({
   onToggleFavorite,
   selected,
 }) => {
-  const { colors2024, isLight, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, isLight, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   // A live volume reorder may rebind this physical row between press-in and
   // press. Never dispatch an action for the newly bound market in that case.
@@ -215,14 +215,14 @@ const PerpsProMarketRowComponent: React.FC<PerpsProMarketRowProps> = ({
         <View pointerEvents="none" style={styles.starGlyph}>
           {favorite ? (
             <RcFavoriteStar
-              color={colors2024['orange-default']}
+              color={colorsTurbo['orange-default']}
               height={13.5}
               style={styles.favoriteStar}
               width={13.6}
             />
           ) : (
             <RcFavoriteStarInactive
-              color={colors2024['neutral-line']}
+              color={colorsTurbo['neutral-line']}
               height={12.9}
               style={styles.inactiveStar}
               width={13}
@@ -249,7 +249,7 @@ export const PerpsProMarketRow = React.memo(
 
 PerpsProMarketRow.displayName = 'PerpsProMarketRow';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   marketRow: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -280,7 +280,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     top: 1.9,
   },
   logo: {
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
     borderRadius: 16,
     borderCurve: 'continuous',
     height: 32,
@@ -313,7 +313,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     minWidth: 0,
   },
   marketName: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flexShrink: 1,
     fontFamily: 'SF Pro Rounded',
     fontSize: 15,
@@ -321,8 +321,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 20,
   },
   sourceTag: {
-    ...getPerpsProMetadataTagContainerStyle(colors2024),
-    ...getPerpsProMetadataTagTextStyle(colors2024),
+    ...getPerpsProMetadataTagContainerStyle(colorsTurbo),
+    ...getPerpsProMetadataTagTextStyle(colorsTurbo),
     maxWidth: 52,
     ...(IS_IOS ? { overflow: 'hidden' as const } : {}),
   },
@@ -334,7 +334,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     minWidth: 0,
   },
   fullNameText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     flexShrink: 1,
     fontFamily: 'SF Pro Rounded',
     fontSize: 13,
@@ -343,7 +343,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   volumeText: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     flexShrink: 0,
     fontFamily: 'SF Pro Rounded',
     fontSize: 13,
@@ -351,14 +351,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 16,
   },
   marketMetaDivider: {
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     flexShrink: 0,
     height: 12,
     width: 1,
   },
   marketPrice: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginLeft: 8,
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
@@ -367,7 +367,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   changeUp: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     flexShrink: 0,
     marginLeft: 20,
     fontFamily: 'SF Pro Rounded',
@@ -377,7 +377,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   changeDown: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     flexShrink: 0,
     marginLeft: 20,
     fontFamily: 'SF Pro Rounded',
@@ -387,7 +387,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   changeMuted: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     flexShrink: 0,
     marginLeft: 20,
     fontFamily: 'SF Pro Rounded',

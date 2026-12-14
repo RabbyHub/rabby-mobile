@@ -2,8 +2,8 @@ import React from 'react';
 import { StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import RcIconJumpCC from '@/assets2024/icons/history/IconJumpCC.svg';
 import HelpIconCC from '@/assets2024/icons/common/help-cc.svg';
 import ChainIconImage from '@/components/Chain/ChainIconImage';
@@ -13,10 +13,10 @@ import { openTxExternalUrl } from '@/utils/transaction';
 import { useTranslation } from 'react-i18next';
 import { TokenEntityDetail } from '@rabby-wallet/rabby-api/dist/types';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { ellipsisOverflowedText } from '@/utils/text';
 import { formatUsdValueKMB } from '@/screens/Home/utils/price';
 import RcIconCopy from '@/assets2024/icons/tokenDetail/copy.svg';
@@ -35,7 +35,7 @@ export const TokenChainAndContract: React.FC<Props> = ({
   token,
   tokenEntity,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   const { isContractToken, tokenAddress, chainItem } = React.useMemo(() => {
@@ -117,7 +117,7 @@ export const TokenChainAndContract: React.FC<Props> = ({
                 }}>
                 <RcIconJumpCC
                   style={styles.icon}
-                  color={colors2024['neutral-foot']}
+                  color={colorsTurbo['neutral-foot']}
                 />
               </CustomTouchableOpacity>
             </View>
@@ -134,7 +134,7 @@ export const TokenChainAndContract: React.FC<Props> = ({
               <View>
                 <RcIconCopy
                   style={styles.icon}
-                  color={colors2024['neutral-foot']}
+                  color={colorsTurbo['neutral-foot']}
                 />
               </View>
             </CustomTouchableOpacity>
@@ -147,7 +147,7 @@ export const TokenChainAndContract: React.FC<Props> = ({
               <CustomTouchableOpacity
                 as="RNGHTouchableOpacity"
                 onPress={() => {
-                  const modalId = createGlobalBottomSheetModal2024({
+                  const modalId = createGlobalBottomSheetModalTurbo({
                     name: MODAL_NAMES.DESCRIPTION,
                     title: t('page.tokenDetail.fdvTitle'),
                     bottomSheetModalProps: {
@@ -170,7 +170,7 @@ export const TokenChainAndContract: React.FC<Props> = ({
                         styles.modalNextButtonText,
                       ]),
                       onPress: () => {
-                        removeGlobalBottomSheetModal2024(modalId);
+                        removeGlobalBottomSheetModalTurbo(modalId);
                       },
                     },
                   });
@@ -178,7 +178,7 @@ export const TokenChainAndContract: React.FC<Props> = ({
                 <HelpIconCC
                   width={20}
                   height={20}
-                  color={colors2024['neutral-info']}
+                  color={colorsTurbo['neutral-info']}
                 />
               </CustomTouchableOpacity>
             </View>
@@ -197,7 +197,7 @@ export const TokenChainAndContract: React.FC<Props> = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     // marginLeft: 0,
     marginHorizontal: 12,
@@ -214,16 +214,16 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     lineHeight: 24,
     textAlign: 'center',
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
   },
   itemCard: {
     // marginTop: 12,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     borderRadius: 16,
     borderCurve: 'continuous',
-    // borderColor: ctx.colors2024['neutral-line'],
+    // borderColor: ctx.colorsTurbo['neutral-line'],
     // borderWidth: 1,
     paddingHorizontal: 16,
     // paddingVertical: 12,
@@ -235,7 +235,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   },
 
   headerTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     lineHeight: 22,
@@ -275,14 +275,14 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 4,
   },
   titleTexet: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
   },
   contentText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -297,8 +297,8 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   bgContainer: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-1'],
     borderRadius: 8,
     borderCurve: 'continuous',
     paddingHorizontal: 10,

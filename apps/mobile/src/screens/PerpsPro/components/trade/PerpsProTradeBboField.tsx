@@ -1,6 +1,6 @@
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
@@ -15,7 +15,7 @@ export const PerpsProTradeBboField: React.FC<{
   onPressToggle: () => void;
   strategyLabel: string;
 }> = React.memo(({ onPressStrategy, onPressToggle, strategyLabel }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.container} testID="perps-pro-trade-bbo-field">
@@ -33,7 +33,7 @@ export const PerpsProTradeBboField: React.FC<{
           {strategyLabel}
         </Text>
         <PerpsProSelectCaret
-          color={colors2024['neutral-secondary']}
+          color={colorsTurbo['neutral-secondary']}
           testID="perps-pro-trade-bbo-caret"
         />
       </Pressable>
@@ -53,7 +53,7 @@ export const PerpsProTradeBboField: React.FC<{
 
 PerpsProTradeBboField.displayName = 'PerpsProTradeBboField';
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -64,7 +64,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
     alignSelf: 'stretch',
     backgroundColor: resolvePerpsProFieldBackground({
-      darkBackground: colors2024['neutral-bg-5'],
+      darkBackground: colorsTurbo['neutral-bg-5'],
       isLight,
     }),
     borderRadius: 6,
@@ -77,7 +77,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingVertical: 4,
   },
   strategyText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flex: 1,
     fontSize: 14,
     lineHeight: 18,
@@ -88,10 +88,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
     alignSelf: 'stretch',
     backgroundColor: resolvePerpsProFieldBackground({
-      darkBackground: colors2024['neutral-bg-5'],
+      darkBackground: colorsTurbo['neutral-bg-5'],
       isLight,
     }),
-    borderColor: colors2024['neutral-title-1'],
+    borderColor: colorsTurbo['neutral-title-1'],
     borderRadius: 8,
     borderCurve: 'continuous',
     borderWidth: 1,
@@ -102,7 +102,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: 60,
   },
   bboText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 14,
     lineHeight: 18,
     textAlign: 'center',

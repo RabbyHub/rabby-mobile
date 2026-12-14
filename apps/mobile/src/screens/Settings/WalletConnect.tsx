@@ -12,8 +12,8 @@ import {
   parseWalletConnectUri,
 } from '@/core/walletconnect';
 import { getWalletConnectErrorMessage } from '@/core/walletconnect/error';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 
 function getFirstScannedValue(codes: Code[]) {
@@ -29,7 +29,7 @@ function isPotentialWalletConnectUri(value: string) {
 
 export default function WalletConnectScreen() {
   const { width } = useWindowDimensions();
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const navigation = useNavigation();
   const lastScannedValueRef = useRef('');
   // `useWindowDimensions()` already reports the 382pt foldable content column,
@@ -114,10 +114,10 @@ export default function WalletConnectScreen() {
   );
 }
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   screen: {
     flex: 1,
-    backgroundColor: ctx.colors2024['neutral-black'],
+    backgroundColor: ctx.colorsTurbo['neutral-black'],
   },
   content: {
     minHeight: '100%',
@@ -148,7 +148,7 @@ const getStyles = createGetStyles2024(ctx => ({
     position: 'absolute',
     width: 48,
     height: 48,
-    borderColor: ctx.colors2024['brand-default'],
+    borderColor: ctx.colorsTurbo['brand-default'],
   },
   cornerTopLeft: {
     top: 0,

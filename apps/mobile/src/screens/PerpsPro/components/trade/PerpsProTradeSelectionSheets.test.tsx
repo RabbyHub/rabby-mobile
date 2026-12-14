@@ -40,7 +40,7 @@ import {
 import React from 'react';
 import { StyleSheet } from 'react-native';
 
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { PERPS_PRO_DIALOG_TOKENS } from '../common/perpsProDialogVisual';
 
 jest.mock('@/assets2024/icons/perps/PerpsProOptionCheck.svg', () => {
@@ -76,21 +76,21 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
 
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 
 let mockIsLight = true;
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const themeColors = require('@/constant/theme').ThemeColors2024;
-    const colors2024 = mockIsLight ? themeColors.light : themeColors.dark;
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const themeColors = require('@/constant/theme').ThemeColorsTurbo;
+    const colorsTurbo = mockIsLight ? themeColors.light : themeColors.dark;
     return {
-      colors2024,
+      colorsTurbo,
       isLight: mockIsLight,
       styles: getStyle({
-        colors2024,
+        colorsTurbo,
         isLight: mockIsLight,
         safeAreaInsets: { bottom: 0 },
       }),
@@ -99,7 +99,7 @@ jest.mock('@/hooks/theme', () => ({
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('@gorhom/bottom-sheet', () => ({
@@ -150,7 +150,7 @@ import { PerpsProTpSlModeSheet } from './PerpsProTpSlModeSheet';
 describe.each(['light', 'dark'] as const)(
   'Perps Pro trade selection sheets (%s)',
   mode => {
-    const colors = ThemeColors2024[mode];
+    const colors = ThemeColorsTurbo[mode];
     const expectOptionSurfaces = () => {
       const sheetBackground = StyleSheet.flatten(
         screen.getByTestId('selection-sheet').props.backgroundStyle,

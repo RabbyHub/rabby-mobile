@@ -9,9 +9,9 @@ import { Alert, FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import RNFS from '@rabby-wallet/react-native-fs';
 
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
 import { useNavigation } from '@react-navigation/native';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { Button } from '@/components2024/Button';
 import { formatTimeReadable } from '@/utils/time';
@@ -45,7 +45,7 @@ const workerThreadState = zCreate<{ running: boolean }>(() => ({
 
 function DevWorker() {
   const ACK_LIMIT = 5;
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   const threadRunning = workerThreadState(s => s.running);
   const [ackMsgs, setAckMsgs] = useState<WorkerSendDict['ack'][]>([]);
@@ -300,7 +300,7 @@ function DevWorker() {
               <View style={{ marginTop: 6 }}>
                 <Text
                   style={{
-                    color: colors2024['neutral-title-1'],
+                    color: colorsTurbo['neutral-title-1'],
                     fontSize: 14,
                     marginTop: 4,
                   }}>
@@ -317,7 +317,7 @@ function DevWorker() {
 }
 
 function DevPerf(): JSX.Element {
-  const { styles, colors2024, colors } = useTheme2024({
+  const { styles, colorsTurbo, colors } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -340,7 +340,7 @@ function DevPerf(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx =>
+const getStyles = createGetStylesTurbo(ctx =>
   StyleSheet.create({
     screen: {
       backgroundColor: 'black',
@@ -351,7 +351,7 @@ const getStyles = createGetStyles2024(ctx =>
     areaTitle: {
       fontSize: 36,
       marginBottom: 12,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     screenScrollableView: {
       minHeight: '100%',
@@ -371,7 +371,7 @@ const getStyles = createGetStyles2024(ctx =>
       paddingBottom: 12,
       borderTopWidth: 2,
       borderStyle: 'dotted',
-      borderTopColor: ctx.colors2024['neutral-foot'],
+      borderTopColor: ctx.colorsTurbo['neutral-foot'],
     },
     secondarySectionHeader: {
       flexDirection: 'row',
@@ -380,7 +380,7 @@ const getStyles = createGetStyles2024(ctx =>
       marginBottom: 12,
     },
     secondarySectionTitle: {
-      color: ctx.colors2024['blue-default'],
+      color: ctx.colorsTurbo['blue-default'],
       textAlign: 'left',
       fontSize: 24,
     },
@@ -396,7 +396,7 @@ const getStyles = createGetStyles2024(ctx =>
     },
     switchLabel: {
       fontSize: 16,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     rowWrapper: {
       flexDirection: 'row',
@@ -406,11 +406,11 @@ const getStyles = createGetStyles2024(ctx =>
     },
     rowFieldLabel: {
       fontSize: 16,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     label: {
       fontSize: 16,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     labelIcon: { width: 24, height: 24 },
     propertyDesc: {
@@ -422,7 +422,7 @@ const getStyles = createGetStyles2024(ctx =>
       justifyContent: 'flex-start',
     },
     propertyType: {
-      color: ctx.colors2024['blue-default'],
+      color: ctx.colorsTurbo['blue-default'],
       fontSize: 16,
     },
   }),

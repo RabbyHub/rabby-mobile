@@ -35,7 +35,9 @@ export function useStockDetail(
     void resource.load(symbol, sessionKey, lang, true);
   }, [resource, symbol, sessionKey, lang]);
   useEffect(() => {
-    if (!active) return;
+    if (!active) {
+      return;
+    }
     if (snapshot.error) {
       const timer = setTimeout(
         retry,
@@ -92,8 +94,9 @@ export function useStockDetail(
       !candle?.is_live ||
       !regularQuote?.updated_at ||
       !candle.points.length
-    )
+    ) {
       return;
+    }
     const bucket = candle.points[candle.points.length - 1][0];
     const bucketKey = [
       symbol,

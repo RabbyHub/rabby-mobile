@@ -12,12 +12,16 @@ const cache = new LRUCache<string, Promise<boolean>>({
 const isBlockedAddress = (address: string) => {
   const key = address.toLowerCase();
   const cached = cache.get(key);
-  if (cached) return cached;
+  if (cached) {
+    return cached;
+  }
   const pending = openapi.isBlockedAddress(key).then(res => !!res.is_blocked);
   cache.set(key, pending);
   // Never keep a failure: the next check must ask the API again.
   pending.catch(() => {
-    if (cache.peek(key) === pending) cache.delete(key);
+    if (cache.peek(key) === pending) {
+      cache.delete(key);
+    }
   });
   return pending;
 };

@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 
-import { useThemeStyles } from '@/hooks/theme';
+import { useThemeStylesOld } from '@/hooks/theme';
 import { useUpgradeInfo } from '@/hooks/version';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import { createGetStylesOld, makeDebugBorder } from '@/utils/styles';
 
 import FooterComponentForUpgrade from './FooterComponentForUpgrade';
 import { useSafeSizes } from '@/hooks/useAppLayout';
@@ -23,7 +23,7 @@ import { Text } from '@/components/Typography';
 // `;
 
 export function TipUpgradeModalInner() {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useThemeStylesOld(getStyles);
 
   const { remoteVersion } = useUpgradeInfo();
 
@@ -49,7 +49,7 @@ export function TipUpgradeModalInner() {
   );
 }
 
-const getStyles = createGetStyles(colors => {
+const getStyles = createGetStylesOld(colors => {
   return {
     container: {
       flexDirection: 'column',

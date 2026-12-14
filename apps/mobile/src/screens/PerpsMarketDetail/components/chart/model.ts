@@ -15,8 +15,9 @@ export function simplePriceChange(price: number | null, reference: number) {
     !Number.isFinite(price) ||
     !Number.isFinite(reference) ||
     reference <= 0
-  )
+  ) {
     return null;
+  }
   const delta = price - reference;
   return { delta, percent: delta / reference };
 }
@@ -25,7 +26,9 @@ export function simplePriceText(
   price: number | null | undefined,
   decimals: number,
 ) {
-  if (price == null || !Number.isFinite(price) || price < 0) return '—';
+  if (price == null || !Number.isFinite(price) || price < 0) {
+    return '—';
+  }
   return price.toLocaleString('en-US', {
     minimumFractionDigits: decimals,
     maximumFractionDigits: decimals,

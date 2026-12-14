@@ -2,8 +2,8 @@ import React, { useCallback, useMemo } from 'react';
 import { View } from 'react-native';
 import * as Yup from 'yup';
 import { useTranslation } from 'react-i18next';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { NextInput } from '@/components2024/Form/Input';
 import { Button } from '@/components2024/Button';
 import {
@@ -113,7 +113,7 @@ export const PasswordForm: React.FC<PasswordFormProps> = ({
 }) => {
   const [showPasswordFallback, setShowPasswordFallback] = React.useState(false);
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const {
     computed: { defaultTypeLabel, couldSetupBiometrics, isFaceID },
@@ -268,7 +268,7 @@ export const PasswordForm: React.FC<PasswordFormProps> = ({
               inputMode: 'text',
               returnKeyType: 'done',
               placeholder: '',
-              placeholderTextColor: colors2024['neutral-foot'],
+              placeholderTextColor: colorsTurbo['neutral-foot'],
               ...makeTestIDProps(E2E_ID.onboarding.setPasswordConfirmInput),
               onChangeText(text) {
                 formik.setFieldValue('confirmPassword', text, true);
@@ -359,13 +359,13 @@ export const PasswordForm: React.FC<PasswordFormProps> = ({
           isBiometricMode ? (
             isFaceID ? (
               <RcIconKeychainFaceIdCC
-                color={colors2024['neutral-InvertHighlight']}
+                color={colorsTurbo['neutral-InvertHighlight']}
                 width={22}
                 height={22}
               />
             ) : (
               <RcIconKeychainFingerprintCC
-                color={colors2024['neutral-InvertHighlight']}
+                color={colorsTurbo['neutral-InvertHighlight']}
                 width={22}
                 height={22}
               />
@@ -390,7 +390,7 @@ export const PasswordForm: React.FC<PasswordFormProps> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     width: '100%',
     flex: 1,
@@ -403,7 +403,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingBottom: 9,
   },
   topTipText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '500',
     fontSize: 18,
     marginBottom: 24,
@@ -416,7 +416,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   inputStyle: {
     borderWidth: 0,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 12,
     borderCurve: 'continuous',
   },
@@ -431,7 +431,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   valueView: {
     width: '50%',

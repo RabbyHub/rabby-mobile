@@ -13,7 +13,7 @@ import { View } from 'react-native';
 // import { Table, Col, Row } from '../Actions/components/Table';
 // import LogoWithText from '../Actions/components/LogoWithText';
 // import * as Values from '../Actions/components/Values';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { formatAssetUsdValue } from '@/utils/number';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
 // import useCommonStyle from '../../hooks/useCommonStyle';
@@ -25,7 +25,7 @@ import { Media } from '@/components/Media';
 import { useTokenDetailSheetModalOnApprovals } from '@/components/TokenDetailPopup/hooks';
 import { RootNames } from '@/constant/layout';
 import { naviPush } from '@/utils/navigation';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { makeHistoryDetailColors } from '../../detailColors';
 import { useMemoizedFn } from 'ahooks';
 import { TouchableOpacity } from 'react-native-gesture-handler';
@@ -44,7 +44,7 @@ const NFTBalanceChange = ({
   isSingleAddress?: boolean;
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const handleGotoDetail = useMemoizedFn((nft: TransferingNFTItem) => {
     naviPush(RootNames.NftDetail, {
@@ -185,7 +185,7 @@ export const BalanceChange = ({
 }) => {
   const { t } = useTranslation();
   const isSuccess = data?.success;
-  const { styles, colors } = useTheme2024({ getStyle });
+  const { styles, colors } = useThemeTurbo({ getStyle });
   // const commonStyle = useCommonStyle();
 
   const { hasTokenChange, hasNFTChange } = useBalanceChange({
@@ -321,13 +321,13 @@ export const BalanceChange = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => {
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo, isLight }) => {
   return {
     tokenBalanceChange: {
       paddingVertical: 16,
       paddingLeft: 16,
       paddingRight: 12,
-      backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
+      backgroundColor: makeHistoryDetailColors({ isLight, colorsTurbo }).card,
       borderRadius: 16,
       borderCurve: 'continuous',
     },
@@ -366,7 +366,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => {
     },
 
     titleText: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       lineHeight: 20,
@@ -374,7 +374,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => {
     },
 
     changeText: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 20,
       lineHeight: 24,
@@ -384,11 +384,11 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => {
     },
 
     changeTextPositive: {
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
     },
 
     usdValue: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       lineHeight: 20,
@@ -423,7 +423,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => {
       width: 14,
       height: 14,
       borderWidth: 1,
-      borderColor: makeHistoryDetailColors({ isLight, colors2024 }).card,
+      borderColor: makeHistoryDetailColors({ isLight, colorsTurbo }).card,
       borderRadius: 1000,
       borderCurve: 'continuous',
     },

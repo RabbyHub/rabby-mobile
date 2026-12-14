@@ -4,9 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { Keyboard, View } from 'react-native';
 
 import AutoLockView from '@/components/AutoLockView';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
-import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
+import { useGetBinaryMode, useThemeTurbo } from '@/hooks/theme';
 import { BottomSheetHandlableView } from '@/components/customized/BottomSheetHandle';
 
 import CategoryItem from './CategoryItem';
@@ -31,7 +31,7 @@ interface IProps {
 }
 const FOOTER_COMPONENT_HEIGHT = 32;
 export default function SelectCategoryModal({ value, onChange }: IProps) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { iUserSummary } = useLendingISummary();
   const formattedPoolReserves = useFormattedPoolReservesAndIncentivesAtom();
@@ -85,8 +85,8 @@ export default function SelectCategoryModal({ value, onChange }: IProps) {
       style={{
         ...styles.container,
         backgroundColor: isDark
-          ? colors2024['neutral-bg-1']
-          : colors2024['neutral-bg-0'],
+          ? colorsTurbo['neutral-bg-1']
+          : colorsTurbo['neutral-bg-0'],
       }}>
       <BottomSheetHandlableView>
         <View style={{ ...styles.titleView, ...styles.titleViewWithText }}>
@@ -138,13 +138,13 @@ export default function SelectCategoryModal({ value, onChange }: IProps) {
 
 const RADIUS_VALUE = 24;
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     height: '100%',
     paddingHorizontal: 16,
   },
   titleText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 20,
     fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
@@ -195,7 +195,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
 }));

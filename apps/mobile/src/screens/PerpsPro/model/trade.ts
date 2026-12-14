@@ -191,8 +191,12 @@ export const resolvePerpsProDisplayAmount = ({
   price: string | null;
 }) => {
   const base = decimal(baseAmount);
-  if (!base || base.lt(0)) return null;
-  if (amountUnit === 'base') return base.toFixed();
+  if (!base || base.lt(0)) {
+    return null;
+  }
+  if (amountUnit === 'base') {
+    return base.toFixed();
+  }
   const quotePrice = decimal(price);
   return quotePrice?.gt(0) ? base.multipliedBy(quotePrice).toFixed() : null;
 };
@@ -230,7 +234,9 @@ export const getPerpsProTradeExecutionPrice = ({
   if (form.orderType === 'market' || form.orderType === 'twap') {
     return marketPrice;
   }
-  if (form.orderType === 'scale') return null;
+  if (form.orderType === 'scale') {
+    return null;
+  }
   if (form.orderType === 'limit') {
     return form.bboEnabled ? bboPrice : form.limitPrice;
   }
@@ -250,8 +256,9 @@ export const getPerpsProAmountInputDecimals = ({
 export const isPerpsProTradeCombinationSupported = (
   form: PerpsProTradeFormState,
 ) => {
-  if (form.orderType === 'twap')
+  if (form.orderType === 'twap') {
     return !form.attachedTpSl.enabled && !form.bboEnabled;
+  }
   if (form.orderType === 'scale') {
     return (
       !form.attachedTpSl.enabled &&

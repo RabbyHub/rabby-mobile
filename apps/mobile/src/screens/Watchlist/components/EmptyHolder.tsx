@@ -1,15 +1,15 @@
 import IconEmptyWatchlist from '@/assets2024/images/watchlist/empty-watchlist.png';
 import IconEmptyWatchlistDark from '@/assets2024/images/watchlist/empty-watchlist-dark.png';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View, ViewProps, Image } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 
 export const EmptyWatchlist = ({ style }: { style?: ViewProps['style'] }) => {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   // Match the page container's top inset so the list centers this group on the full page.
   const { safeOffHeader } = useSafeSizes();
@@ -32,7 +32,7 @@ export const EmptyWatchlist = ({ style }: { style?: ViewProps['style'] }) => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   img: {
     width: 163,
     height: 126,
@@ -50,7 +50,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
   },
   title: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
@@ -61,7 +61,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 40,
     height: 0,
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
   emptyText: {
     flexDirection: 'row',

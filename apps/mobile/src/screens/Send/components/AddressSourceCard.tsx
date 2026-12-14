@@ -1,7 +1,7 @@
 import React, { useMemo } from 'react';
 import { AddressItem as InnerAddressItem } from '@/components2024/AddressItem/AddressItem';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Card } from '@/components2024/Card';
 import {
   StyleSheet,
@@ -50,7 +50,9 @@ const AddressSource = ({
   setEditingAlias,
   allowEditAlias,
 }: IProps) => {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
+    getStyle: getStyles,
+  });
   const { whitelist } = useWhitelist();
   const { t } = useTranslation();
   const editAliasName = useAliasNameEditModal();
@@ -100,8 +102,8 @@ const AddressSource = ({
                 {inWhiteList && (
                   <RcIconLockCC
                     style={styles.lockIcon}
-                    color={colors2024['brand-default']}
-                    surroundColor={colors2024['neutral-bg-1']}
+                    color={colorsTurbo['brand-default']}
+                    surroundColor={colorsTurbo['neutral-bg-1']}
                     width={22}
                     height={22}
                   />
@@ -133,7 +135,7 @@ const AddressSource = ({
                       }}
                       style={styles.editButton}>
                       <EditSVG
-                        color={colors2024['neutral-body']}
+                        color={colorsTurbo['neutral-body']}
                         width={11}
                         height={11}
                       />
@@ -176,11 +178,11 @@ const AddressSource = ({
 
 export default AddressSource;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   shadowView: {
     // borderRadius: 20,
     borderWidth: 0,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   card: {
     flexDirection: 'row',
@@ -189,7 +191,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 20,
     borderCurve: 'continuous',
     padding: 16,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   rootItem: {
     flexDirection: 'row',
@@ -228,7 +230,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   itemType: {
@@ -250,7 +252,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   walletIcon: {
@@ -268,7 +270,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   loaderList: {
     gap: 4,
@@ -276,19 +278,19 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     marginLeft: 11,
   },
   loading: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 8,
     borderCurve: 'continuous',
   },
   loadingSquare: {
-    backgroundColor: colors2024['neutral-bg-4'],
+    backgroundColor: colorsTurbo['neutral-bg-4'],
     borderRadius: 12,
     borderCurve: 'continuous',
   },
   editButton: {
     padding: 4.5,
     marginLeft: 6,
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     borderRadius: 30,
     borderCurve: 'continuous',
   },

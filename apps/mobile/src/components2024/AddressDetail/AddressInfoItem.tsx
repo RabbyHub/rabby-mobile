@@ -1,12 +1,12 @@
 import React, { useCallback, useState } from 'react';
 import { TextLayoutEvent, TouchableOpacity, View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { RcIconCopyCC } from '@/assets/icons/common';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { Text } from '@/components';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { toastCopyAddressSuccess } from '@/components/AddressViewer/CopyAddress';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { AddressItem } from '../AddressItem/AddressItem';
 import { useAliasNameEditModal } from '../AliasNameEditModal/useAliasNameEditModal';
 import EditSVG from '@/assets2024/icons/common/edit-cc.svg';
@@ -18,7 +18,7 @@ interface AddressInfoProps {
 
 export const AddressInfoItem: React.FC<AddressInfoProps> = props => {
   const { account } = props;
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const editAliasName = useAliasNameEditModal();
   const [addressTextLayout, setAddressTextLayout] = useState<{
     lastLineWidth: number;
@@ -47,7 +47,7 @@ export const AddressInfoItem: React.FC<AddressInfoProps> = props => {
               }}>
               <WalletName style={styles.addressName} />
               <EditSVG
-                color={colors2024['neutral-body']}
+                color={colorsTurbo['neutral-body']}
                 width={20}
                 height={20}
                 style={styles.editButton}
@@ -81,7 +81,7 @@ export const AddressInfoItem: React.FC<AddressInfoProps> = props => {
                       }
                     : styles.textCopyIconHidden,
                 ]}
-                color={colors2024['neutral-secondary']}
+                color={colorsTurbo['neutral-secondary']}
                 height={17}
                 width={17}
               />
@@ -93,7 +93,7 @@ export const AddressInfoItem: React.FC<AddressInfoProps> = props => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   addressInfoView: {
     padding: 20,
     paddingTop: 13,
@@ -107,7 +107,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flex: 1,
   },
   addressName: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 18,
     paddingRight: 20,
   },
@@ -121,7 +121,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
     lineHeight: 20,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   textCopyIcon: {
     position: 'absolute',

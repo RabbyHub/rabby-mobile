@@ -2,15 +2,15 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { Keyboard, TouchableOpacity, View } from 'react-native';
 // import { RcIconSwapHistory } from '@/assets/icons/swap';
 import RcIconSwapHistory from '@/assets2024/icons/common/IconHistoryCC.svg';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
-import { createGetStyles, createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesOld, createGetStylesTurbo } from '@/utils/styles';
 import PendingTx from '@/screens/Bridge/components/PendingTx';
 import { AccountHistoryItem } from '@/hooks/perps/usePerpsStore';
 import { WsFill } from '@rabby-wallet/hyperliquid-sdk';
 import { RootNames } from '@/constant/layout';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 
-const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     gap: 20,
@@ -25,7 +25,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
     height: 6,
     borderRadius: 3,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['green-default'],
+    backgroundColor: colorsTurbo['green-default'],
     position: 'absolute',
     top: 0,
     right: 0,
@@ -39,7 +39,7 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
 export const PerpHistoryHeader: React.FC<{
   localLoadingHistory: AccountHistoryItem[];
 }> = ({ localLoadingHistory }) => {
-  const { styles, colors, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colors, colorsTurbo } = useThemeTurbo({ getStyle });
   const navigation = useRabbyAppNavigation();
   const loadingNumber = useMemo(
     () => localLoadingHistory.filter(item => item.status === 'pending').length,
@@ -59,7 +59,7 @@ export const PerpHistoryHeader: React.FC<{
           <PendingTx number={loadingNumber} onClick={openHistory} />
         ) : (
           <TouchableOpacity onPress={openHistory} style={styles.iconContainer}>
-            <RcIconSwapHistory color={colors2024['neutral-title-1']} />
+            <RcIconSwapHistory color={colorsTurbo['neutral-title-1']} />
           </TouchableOpacity>
         )}
       </View>

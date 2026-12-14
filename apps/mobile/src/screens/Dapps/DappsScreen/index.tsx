@@ -4,9 +4,9 @@ import { NextSearchBar } from '@/components2024/SearchBar';
 import { toast } from '@/components2024/Toast';
 import { RootNames, ScreenLayouts } from '@/constant/layout';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useDappsHome } from '@/hooks/useDappsHome';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 import { useNavigation } from '@react-navigation/native';
 import { useMemoizedFn } from 'ahooks';
@@ -38,7 +38,7 @@ function DappsScreenContent(): JSX.Element {
   } = useDappsHome();
   const { openUrlAsDapp } = useDappWebViewScreen();
 
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle,
   });
 
@@ -98,7 +98,7 @@ function DappsScreenContent(): JSX.Element {
         Keyboard.dismiss();
       }}>
       <LinearGradient
-        colors={[colors2024['neutral-bg-1'], colors2024['neutral-bg-3']]}
+        colors={[colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-bg-3']]}
         start={{ x: 0, y: 0.1185 }}
         end={{ x: 0, y: 0.5235 }}>
         <NormalScreenContainer noHeader overwriteStyle={styles.page}>
@@ -116,7 +116,7 @@ function DappsScreenContent(): JSX.Element {
                 }
                 Keyboard.dismiss();
               }}>
-              <RcNextLeftCC color={colors2024['neutral-title-1']} />
+              <RcNextLeftCC color={colorsTurbo['neutral-title-1']} />
             </TouchableOpacity>
             <NextSearchBar
               style={styles.searchBar}
@@ -210,7 +210,7 @@ function DappsScreenContent(): JSX.Element {
 
 export const DappsScreen = withBrowserDappServices(DappsScreenContent);
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   page: {
     backgroundColor: 'transparent',
   },

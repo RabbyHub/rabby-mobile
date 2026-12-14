@@ -7,8 +7,8 @@ import {
   NotMatchedHolder,
   getScrollableSectionHeight,
 } from './components/Layout';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   type AssetApprovalItem,
   useApprovalsPage,
@@ -26,7 +26,7 @@ import { IOS_SWIPABLE_LEFT_OFFSET } from './layout';
 const isIOS = Platform.OS === 'ios';
 
 export default function ListByAssets() {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const {
     isLoading,
@@ -179,7 +179,7 @@ export default function ListByAssets() {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors, colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colors, colorsTurbo }) => {
   return {
     emptyHolderContainer: {
       height: getScrollableSectionHeight(),

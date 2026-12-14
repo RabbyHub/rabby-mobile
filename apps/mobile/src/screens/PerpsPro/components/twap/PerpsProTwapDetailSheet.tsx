@@ -8,9 +8,9 @@ import { useTranslation } from 'react-i18next';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import AutoLockView from '@/components/AutoLockView';
 import { Text } from '@/components/Typography';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
 import type { PerpsTwapFill, PerpsTwapRecord } from '@/hooks/perps/twap/types';
 import {
@@ -42,7 +42,7 @@ export const PerpsProTwapDetailSheet = React.memo(
     history?: boolean;
   }) => {
     const { t } = useTranslation();
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const { height } = useWindowDimensions();
     const insets = useSafeAreaInsets();
     const modal = useRef<AppBottomSheetModal>(null);
@@ -83,12 +83,16 @@ export const PerpsProTwapDetailSheet = React.memo(
       setLoad('loading');
       loadPerpsTwapFills(initial.state.user, loadOrder.current, () => valid)
         .then(result => {
-          if (!valid) return;
+          if (!valid) {
+            return;
+          }
           addPerpsTwapFills(initial.state.user, result.fills);
           setLoad(result.complete ? 'complete' : 'partial');
         })
         .catch(() => {
-          if (valid) setLoad('error');
+          if (valid) {
+            setLoad('error');
+          }
         });
       return () => {
         valid = false;
@@ -108,11 +112,11 @@ export const PerpsProTwapDetailSheet = React.memo(
                   styles.side,
                   {
                     color:
-                      colors2024[
+                      colorsTurbo[
                         item.side === 'B' ? 'green-default' : 'red-default'
                       ],
                     backgroundColor:
-                      colors2024[
+                      colorsTurbo[
                         item.side === 'B' ? 'green-light-1' : 'red-light-1'
                       ],
                   },
@@ -168,7 +172,7 @@ export const PerpsProTwapDetailSheet = React.memo(
         market?.quoteAsset,
         market?.szDecimals,
         styles,
-        colors2024,
+        colorsTurbo,
         t,
         history,
       ],
@@ -261,7 +265,7 @@ export const PerpsProTwapDetailSheet = React.memo(
         ]}
         enableDynamicSizing={false}
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg0',
         })}
         backdropComponent={PerpsProDialogBackdrop}
@@ -281,7 +285,7 @@ export const PerpsProTwapDetailSheet = React.memo(
                 <RcBack
                   width={24}
                   height={24}
-                  color={colors2024['neutral-title-1']}
+                  color={colorsTurbo['neutral-title-1']}
                   style={styles.backIcon}
                 />
               </Pressable>
@@ -311,9 +315,9 @@ export const PerpsProTwapDetailSheet = React.memo(
   },
 );
 PerpsProTwapDetailSheet.displayName = 'PerpsProTwapDetailSheet';
-const getStyle = createGetStyles2024(
-  ({ colors2024, safeAreaInsets, isLight }) => ({
-    ...getPerpsProDialogStyles(colors2024, safeAreaInsets.bottom, isLight),
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, safeAreaInsets, isLight }) => ({
+    ...getPerpsProDialogStyles(colorsTurbo, safeAreaInsets.bottom, isLight),
     body: { flex: 1, paddingTop: 8 },
     titleRow: { justifyContent: 'center', minHeight: 24 },
     back: { position: 'absolute', left: 20, zIndex: 1 },
@@ -325,7 +329,7 @@ const getStyle = createGetStyles2024(
       borderRadius: 12,
       borderCurve: 'continuous',
       overflow: 'hidden',
-      backgroundColor: colors2024[isLight ? 'neutral-bg-1' : 'neutral-bg-3'],
+      backgroundColor: colorsTurbo[isLight ? 'neutral-bg-1' : 'neutral-bg-3'],
       marginBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
     },
     list: { paddingBottom: 8 },
@@ -334,7 +338,7 @@ const getStyle = createGetStyles2024(
     },
     historyTradesSection: {
       marginHorizontal: 12,
-      backgroundColor: colors2024[isLight ? 'neutral-bg-1' : 'neutral-bg-3'],
+      backgroundColor: colorsTurbo[isLight ? 'neutral-bg-1' : 'neutral-bg-3'],
     },
     historyTradesTop: {
       borderTopLeftRadius: 12,
@@ -349,14 +353,14 @@ const getStyle = createGetStyles2024(
     },
     historyFill: {
       paddingHorizontal: 12,
-      backgroundColor: colors2024[isLight ? 'neutral-bg-1' : 'neutral-bg-3'],
+      backgroundColor: colorsTurbo[isLight ? 'neutral-bg-1' : 'neutral-bg-3'],
     },
     trades: {
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       marginHorizontal: 12,
       marginTop: 12,
       marginBottom: 12,
@@ -368,7 +372,7 @@ const getStyle = createGetStyles2024(
       marginHorizontal: 12,
       marginVertical: 10,
       height: 1,
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
     },
     fillHeading: {
       flexDirection: 'row',
@@ -392,7 +396,7 @@ const getStyle = createGetStyles2024(
       fontWeight: '400',
       fontSize: 12,
       lineHeight: 16,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     fillValues: { flexDirection: 'row', gap: 8 },
     third: { flex: 1, minWidth: 0 },
@@ -401,7 +405,7 @@ const getStyle = createGetStyles2024(
       fontFamily: 'SF Pro Rounded',
       fontSize: 13,
       lineHeight: 18,
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
       textAlign: 'center',
     },
   }),

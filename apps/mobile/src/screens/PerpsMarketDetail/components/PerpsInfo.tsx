@@ -1,10 +1,10 @@
 import RcIconInfoCC from '@/assets2024/icons/perps/IconInfoCC.svg';
 import { RcIconLong } from '@/assets2024/icons/perps';
 import { MarketData } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useTipsPopup } from '@/hooks/useTipsPopup';
 import { formatPercent, formatUsdValueKMB } from '@/screens/Home/utils/price';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import BigNumber from 'bignumber.js';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +16,7 @@ export const PerpsInfo: React.FC<{
   market?: MarketData;
   activeAssetCtx: WsActiveAssetCtx['ctx'] | null;
 }> = ({ market, activeAssetCtx }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { showTipsPopup } = useTipsPopup();
 
@@ -58,7 +58,7 @@ export const PerpsInfo: React.FC<{
               <RcIconInfoCC
                 width={18}
                 height={18}
-                color={colors2024['neutral-info']}
+                color={colorsTurbo['neutral-info']}
               />
             </View>
           </TouchableOpacity>
@@ -90,7 +90,7 @@ export const PerpsInfo: React.FC<{
               <RcIconInfoCC
                 width={18}
                 height={18}
-                color={colors2024['neutral-info']}
+                color={colorsTurbo['neutral-info']}
               />
             </View>
           </TouchableOpacity>
@@ -108,7 +108,7 @@ export const PerpsInfo: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   section: {
     // marginBottom: 30,
   },
@@ -121,15 +121,15 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   list: {
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-3'],
-    // backgroundColor: colors2024['neutral-bg-3'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-3'],
+    // backgroundColor: colorsTurbo['neutral-bg-3'],
   },
   listItem: {
     display: 'flex',
@@ -151,13 +151,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   value: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

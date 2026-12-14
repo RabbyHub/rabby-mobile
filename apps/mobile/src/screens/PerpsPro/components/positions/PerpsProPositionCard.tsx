@@ -2,8 +2,8 @@ import RcIconEdit from '@/assets2024/icons/perps/PerpsProEdit.svg';
 import RcManageMargin from '@/assets2024/icons/perps/PerpsProAvailableAdd.svg';
 import RcIconSwitchUnit from '@/assets2024/icons/perps/PerpsProPositionUnitSwitch.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import {
   Pressable,
@@ -218,7 +218,7 @@ const FittedMetricValue: React.FC<
   textStyle,
   value,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const [containerWidth, setContainerWidth] = React.useState(0);
   const [measured, setMeasured] = React.useState({ text: '', width: 0 });
   const availableWidth = containerWidth - reservedWidth;
@@ -283,7 +283,7 @@ const LiquidationDistanceValue = React.forwardRef<
     value: string;
   }
 >(({ showManageMargin, textStyle, value }, ref) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const [geometry, setGeometry] = React.useState<MarginValueGeometry>({
     columnX: 0,
     valueWidth: 0,
@@ -324,7 +324,7 @@ const PositionAction: React.FC<{
   onPress?: () => void;
   testID?: string;
 }> = ({ label, onPress, testID }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const disabled = !onPress;
   return (
     <GesturePressable
@@ -365,7 +365,7 @@ export const PerpsProPositionCard: React.FC<{
     onPressMarket,
     position,
   }) => {
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const openFieldExplanation = usePerpsProFieldExplanation();
     const market = usePerpsProPositionMark(position.coin);
@@ -613,7 +613,7 @@ export const PerpsProPositionCard: React.FC<{
                 </Text>
                 <View pointerEvents="none" style={styles.unitSwitch}>
                   <RcIconSwitchUnit
-                    color={colors2024['neutral-secondary']}
+                    color={colorsTurbo['neutral-secondary']}
                     height={16}
                     testID={`perps-pro-position-unit-icon-${position.key}`}
                     width={16}
@@ -658,7 +658,7 @@ export const PerpsProPositionCard: React.FC<{
                     style={styles.marginButton}
                     testID={`perps-pro-position-manage-margin-${position.key}`}>
                     <RcManageMargin
-                      color={colors2024['neutral-title-1']}
+                      color={colorsTurbo['neutral-title-1']}
                       height={16}
                       width={16}
                     />
@@ -874,7 +874,7 @@ export const PerpsProPositionCard: React.FC<{
                 ) : null}
                 <View pointerEvents="none" style={styles.editIcon}>
                   <RcIconEdit
-                    color={colors2024['neutral-secondary']}
+                    color={colorsTurbo['neutral-secondary']}
                     height={16}
                     width={16}
                   />
@@ -914,9 +914,9 @@ PerpsProPositionCard.displayName = 'PerpsProPositionCard';
 // Labels use 12/16; values keep their existing sizes and natural digits.
 const METRIC_VALUE_GAP = 6;
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   row: {
-    ...getPerpsProInfoCardStyle(colors2024, isLight),
+    ...getPerpsProInfoCardStyle(colorsTurbo, isLight),
     gap: 8,
     marginBottom: 12,
     marginHorizontal: 12,
@@ -928,15 +928,15 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 4,
   },
   longSide: {
-    ...getPerpsProSolidSideTagContainerStyle(colors2024, 'positive'),
+    ...getPerpsProSolidSideTagContainerStyle(colorsTurbo, 'positive'),
   },
   shortSide: {
-    ...getPerpsProSolidSideTagContainerStyle(colors2024, 'negative'),
+    ...getPerpsProSolidSideTagContainerStyle(colorsTurbo, 'negative'),
   },
-  longSideText: getPerpsProSolidSideTagTextStyle(colors2024),
-  shortSideText: getPerpsProSolidSideTagTextStyle(colors2024),
+  longSideText: getPerpsProSolidSideTagTextStyle(colorsTurbo),
+  shortSideText: getPerpsProSolidSideTagTextStyle(colorsTurbo),
   coin: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
@@ -945,25 +945,25 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   marketButton: { flexShrink: 1, maxWidth: 140 },
   longTag: {
-    ...getPerpsProTintedTagContainerStyle(colors2024, 'positive'),
+    ...getPerpsProTintedTagContainerStyle(colorsTurbo, 'positive'),
     justifyContent: 'center',
   },
   shortTag: {
-    ...getPerpsProTintedTagContainerStyle(colors2024, 'negative'),
+    ...getPerpsProTintedTagContainerStyle(colorsTurbo, 'negative'),
     justifyContent: 'center',
   },
-  longText: getPerpsProTintedTagTextStyle(colors2024, 'positive'),
-  shortText: getPerpsProTintedTagTextStyle(colors2024, 'negative'),
+  longText: getPerpsProTintedTagTextStyle(colorsTurbo, 'positive'),
+  shortText: getPerpsProTintedTagTextStyle(colorsTurbo, 'negative'),
   modeTag: {
-    ...getPerpsProMetadataTagContainerStyle(colors2024),
+    ...getPerpsProMetadataTagContainerStyle(colorsTurbo),
     justifyContent: 'center',
   },
-  modeText: getPerpsProMetadataTagTextStyle(colors2024),
+  modeText: getPerpsProMetadataTagTextStyle(colorsTurbo),
   sourceTag: {
-    ...getPerpsProMetadataTagContainerStyle(colors2024),
+    ...getPerpsProMetadataTagContainerStyle(colorsTurbo),
     justifyContent: 'center',
   },
-  sourceText: getPerpsProMetadataTagTextStyle(colors2024),
+  sourceText: getPerpsProMetadataTagTextStyle(colorsTurbo),
   metrics: { gap: 8 },
   pnlRow: {
     flexDirection: 'row',
@@ -980,21 +980,21 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignSelf: 'flex-end',
   },
   label: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
   },
   pnlLabel: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '400',
     lineHeight: 16,
   },
   emphasizedValue: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
@@ -1002,7 +1002,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginTop: 4,
   },
   positiveValue: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
@@ -1010,7 +1010,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginTop: 4,
   },
   negativeValue: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
@@ -1081,7 +1081,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   fittedValueContainer: { alignSelf: 'stretch' },
   rightFittedValue: { alignItems: 'flex-end' },
   value: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: METRIC_VALUE_FONT_SIZE,
     fontWeight: '700',
@@ -1097,7 +1097,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   marginValue: {
     flexShrink: 1,
     minWidth: 0,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: METRIC_VALUE_FONT_SIZE,
     fontWeight: '700',
@@ -1127,7 +1127,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 4,
   },
   tpslTitle: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
@@ -1142,21 +1142,21 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     minWidth: 0,
   },
   takeProfit: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
   },
   stopLoss: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
   },
   partialTpSlCount: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
@@ -1164,7 +1164,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginLeft: 8,
   },
   separator: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
@@ -1185,7 +1185,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   action: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderRadius: 6,
     borderCurve: 'continuous',
     flex: 1,
@@ -1198,7 +1198,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     opacity: 0.8,
   },
   actionText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',
@@ -1208,7 +1208,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     textAlign: 'center',
   },
   disabledActionText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',

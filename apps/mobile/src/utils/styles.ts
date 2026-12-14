@@ -1,4 +1,4 @@
-import { AppColorsVariants, AppColors2024Variants } from '@/constant/theme';
+import { AppColorsOldVariants, AppColorsTurboVariants } from '@/constant/theme';
 import { FontNames, getRoundedFontStyle } from '@/core/utils/fonts';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import {
@@ -13,34 +13,34 @@ import { EdgeInsets } from 'react-native-safe-area-context';
 type StyleType = ViewStyle | TextStyle | ImageStyle;
 type NamedStyles<T> = { [P in keyof T]: StyleType };
 
-type CreateStylesOptions = {
+type CreateStylesOldOptions = {
   isLight: boolean;
   /**
    * @description safe area inset value
    */
   safeAreaInsets: EdgeInsets;
 };
-export const createGetStyles =
+export const createGetStylesOld =
   <T extends NamedStyles<any>>(
-    styles: (colors: AppColorsVariants, ctx?: CreateStylesOptions) => T,
+    styles: (colors: AppColorsOldVariants, ctx?: CreateStylesOldOptions) => T,
   ) =>
-  (colors: AppColorsVariants, ctx?: CreateStylesOptions) =>
+  (colors: AppColorsOldVariants, ctx?: CreateStylesOldOptions) =>
     StyleSheet.create(mutateStyles(styles(colors, ctx)));
 
-type CreateStyles2024Options = {
+type CreateStylesTurboOptions = {
   isLight?: boolean;
   /**
    * @description same as classicalColors
    */
-  classicalColors: AppColorsVariants;
+  classicalColors: AppColorsOldVariants;
   /**
    * @description same as classicalColors
    */
-  colors: AppColorsVariants;
+  colors: AppColorsOldVariants;
   /**
    * @description same as colors
    */
-  colors2024: AppColors2024Variants;
+  colorsTurbo: AppColorsTurboVariants;
   /**
    * @description safe area inset value
    */
@@ -48,7 +48,7 @@ type CreateStyles2024Options = {
   /**
    * Live window size in dp.
    *
-   * Filled by `useTheme2024` / `getTheme2024`; direct `getStyles(ctx)` callers
+   * Filled by `useThemeTurbo` / `getThemeTurbo`; direct `getStyles(ctx)` callers
    * (tests, one-off builders) may omit them and get a `Dimensions` snapshot.
    */
   windowWidth?: number;
@@ -56,66 +56,68 @@ type CreateStyles2024Options = {
   /**
    * Resolved app language (e.g. `en-US`).
    *
-   * Filled by `useTheme2024` / `getTheme2024`; omitted values stay undefined
+   * Filled by `useThemeTurbo` / `getThemeTurbo`; omitted values stay undefined
    * for direct callers so a factory can fall back to its own default.
    */
   language?: string;
 };
-type CreateStyles2024WithReanimatedOptions = Pick<
-  CreateStyles2024Options,
-  'isLight' | 'colors2024'
+type CreateStylesTurboWithReanimatedOptions = Pick<
+  CreateStylesTurboOptions,
+  'isLight' | 'colorsTurbo'
 > & {
   safeAreaInsets: SharedValue<EdgeInsets>;
   winLayout: SharedValue<ScaledSize>;
   scrLayout: SharedValue<ScaledSize>;
 };
 
-function emptyGetStyles2024() {
+function emptyGetStylesTurbo() {
   return {
-    getStyles: (_ctx: CreateStyles2024Options) => StyleSheet.create({}),
+    getStyles: (_ctx: CreateStylesTurboOptions) => StyleSheet.create({}),
     getReanimatedStyles: {} as Record<
       string,
-      (ctx: CreateStyles2024WithReanimatedOptions) => StyleType
+      (ctx: CreateStylesTurboWithReanimatedOptions) => StyleType
     >,
   };
 }
 
-const DefaultGetStyles = emptyGetStyles2024().getStyles;
+const DefaultGetStyles = emptyGetStylesTurbo().getStyles;
 
-export function createGetStyles2024<T extends NamedStyles<any>>(
-  styles?: (ctx: CreateStyles2024Options) => T,
+export function createGetStylesTurbo<T extends NamedStyles<any>>(
+  styles?: (ctx: CreateStylesTurboOptions) => T,
 ): {
-  getStyles: (ctx: CreateStyles2024Options) => T;
+  getStyles: (ctx: CreateStylesTurboOptions) => T;
   getReanimatedStyles: Record<
     string,
-    (ctx: CreateStyles2024WithReanimatedOptions) => StyleType
+    (ctx: CreateStylesTurboWithReanimatedOptions) => StyleType
   >;
 };
-export function createGetStyles2024<
+export function createGetStylesTurbo<
   R extends NamedStyles<any>,
   T extends NamedStyles<any>,
 >(
   input: {
     reanimatedStyles?: {
-      [P in keyof R]: (ctx: CreateStyles2024WithReanimatedOptions) => R[P];
+      [P in keyof R]: (ctx: CreateStylesTurboWithReanimatedOptions) => R[P];
     };
     styles?: T;
   },
-  styles: (ctx: CreateStyles2024Options) => T,
+  styles: (ctx: CreateStylesTurboOptions) => T,
 ): {
-  getStyles: (ctx: CreateStyles2024Options) => T;
+  getStyles: (ctx: CreateStylesTurboOptions) => T;
   getReanimatedStyles: {
-    [P in keyof R]: (ctx: CreateStyles2024WithReanimatedOptions) => R[P];
+    [P in keyof R]: (ctx: CreateStylesTurboWithReanimatedOptions) => R[P];
   };
 };
-export function createGetStyles2024(...args: any[]) {
-  let styles: (ctx: CreateStyles2024Options) => NamedStyles<any> = args[0];
+export function createGetStylesTurbo(...args: any[]) {
+  let styles: (ctx: CreateStylesTurboOptions) => NamedStyles<any> = args[0];
   let input:
     | {
         reanimatedStyles?: {
-          [P in keyof any]: (ctx: CreateStyles2024WithReanimatedOptions) => any;
+          [P in keyof any]: (
+            ctx: CreateStylesTurboWithReanimatedOptions,
+          ) => any;
         };
-        styles?: (ctx: CreateStyles2024Options) => NamedStyles<any>;
+        styles?: (ctx: CreateStylesTurboOptions) => NamedStyles<any>;
       }
     | undefined;
   if (args.length === 2) {
@@ -125,11 +127,11 @@ export function createGetStyles2024(...args: any[]) {
 
   const stylesFn = input?.styles || styles || DefaultGetStyles;
 
-  const getStyles = (ctx: CreateStyles2024Options) => {
+  const getStyles = (ctx: CreateStylesTurboOptions) => {
     // Keep direct callers working: fill the layout snapshot while leaving an
     // explicitly supplied value untouched.
     const { width, height } = getDimensionsSnapshot('window');
-    const withLayout: CreateStyles2024Options = {
+    const withLayout: CreateStylesTurboOptions = {
       ...ctx,
       windowWidth: ctx.windowWidth ?? width,
       windowHeight: ctx.windowHeight ?? height,
@@ -198,7 +200,9 @@ export function makeTriangleStyle(
 
 export function makeDevOnlyStyle<T extends any = ViewStyle>(input: T): T | {} {
   'worklet';
-  if (!__DEV__) return {};
+  if (!__DEV__) {
+    return {};
+  }
 
   return input;
 }
@@ -223,11 +227,15 @@ export function mutateStyles<T extends NamedStyles<any>>(input: T): T {
     input = JSON.parse(JSON.stringify(input));
     // if (IS_IOS) return input;
     Object.keys(input).forEach(key => {
-      const debugSymbol = input[key]?.['__DEBUG_FONT_STYLE__'];
-      delete input[key]['__DEBUG_FONT_STYLE__'];
+      const debugKey = '__DEBUG_FONT_STYLE__';
+      const style = input[key] as Record<string, any>;
+      const debugSymbol = style?.[debugKey];
+      delete style[debugKey];
 
       const tInput = input[key] as TextStyle;
-      if (!tInput?.fontFamily) return;
+      if (!tInput?.fontFamily) {
+        return;
+      }
 
       const lcFontFamily = tInput?.fontFamily?.toLowerCase();
       const fontWeight = tInput?.fontWeight;

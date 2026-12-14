@@ -1,8 +1,8 @@
 import React from 'react';
 import { View, ScrollView } from 'react-native';
 
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { Card } from '@/components2024/Card';
@@ -23,7 +23,7 @@ type MoreImportMethodsProps = NativeStackScreenProps<
 >;
 
 function MoreImportMethods(): JSX.Element {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const navigation = useNavigation<MoreImportMethodsProps['navigation']>();
 
@@ -91,12 +91,12 @@ function MoreImportMethods(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   wrapper: {
     display: 'flex',
     alignItems: 'center',
     position: 'relative',
-    backgroundColor: ctx.colors2024['neutral-bg-0'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-0'],
   },
   scrollView: {
     width: '100%',
@@ -118,7 +118,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontWeight: '500',
     lineHeight: 20,
     textAlign: 'left',
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     paddingHorizontal: 8,
   },
   cardItem: {
@@ -130,7 +130,7 @@ const getStyles = createGetStyles2024(ctx => ({
     justifyContent: 'flex-start',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: ctx.colors2024['neutral-card-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-card-1'],
     borderWidth: 0,
     shadowColor: 'rgba(55, 56, 63, 0.02)',
     shadowOffset: { width: 0, height: 14 },
@@ -146,7 +146,7 @@ const getStyles = createGetStyles2024(ctx => ({
     lineHeight: 22,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
   },
 }));
 

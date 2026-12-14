@@ -4,8 +4,8 @@ import RcIconUSDE from '@/assets2024/icons/perps/IconUSDE.svg';
 import RcIconUSDH from '@/assets2024/icons/perps/IconUSDH.svg';
 import RcIconUSDT from '@/assets2024/icons/perps/IconUSDT.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -28,7 +28,7 @@ export const PerpsProAccountAssetRow: React.FC<{
   onSwap: (coin: PerpsAccountAssetRow['coin']) => void;
   onTransfer: (asset: PerpsAccountAssetRow) => void;
 }> = React.memo(({ asset, onSwap, onTransfer }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const AssetIcon = ASSET_ICONS[asset.coin];
   const ledgerLabel =
@@ -91,7 +91,7 @@ export const PerpsProAccountAssetRow: React.FC<{
 
 PerpsProAccountAssetRow.displayName = 'PerpsProAccountAssetRow';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   assetRow: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -120,21 +120,21 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 4,
   },
   coin: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '700',
     lineHeight: 20,
   },
   ledgerTag: {
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderRadius: 4,
     borderCurve: 'continuous',
     paddingHorizontal: 4,
     paddingVertical: 1,
   },
   ledgerTagText: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 10,
     fontWeight: '500',
@@ -148,7 +148,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   total: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -156,7 +156,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   usdValue: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '400',
@@ -168,7 +168,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   assetAction: {
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderRadius: 6,
     borderCurve: 'continuous',
     height: 30,
@@ -176,7 +176,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 68,
   },
   assetActionText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '700',

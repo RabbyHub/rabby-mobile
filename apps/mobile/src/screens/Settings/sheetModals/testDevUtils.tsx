@@ -1,7 +1,7 @@
 import { RcArrowRightCC } from '@/assets/icons/common';
 import TouchableView from '@/components/Touchable/TouchableView';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { type E2ETestID, makeTestIDProps } from '@/utils/makeTestIDProps';
 import { View } from 'react-native';
 import { Text } from '@/components/Typography';
@@ -37,7 +37,7 @@ export function GeneralTestItem({
     afterPress?: (ctx: PressResult) => void;
   }
 >) {
-  const { styles, colors } = useTheme2024({ getStyle });
+  const { styles, colors } = useThemeTurbo({ getStyle });
 
   const rightNode =
     typeof item.rightNode === 'function' ? item.rightNode() : item.rightNode;
@@ -76,7 +76,7 @@ const SIZES = {
   ITEM_GAP: 12,
 };
 
-const getStyle = createGetStyles2024(ctx => {
+const getStyle = createGetStylesTurbo(ctx => {
   return {
     settingItem: {
       width: '100%',

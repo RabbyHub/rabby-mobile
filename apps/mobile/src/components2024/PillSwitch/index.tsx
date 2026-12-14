@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import {
   StyleSheet,
@@ -42,7 +42,7 @@ export function PillsSwitch<T extends readonly Option[] | Option[]>({
   testID,
   accessibilityLabel,
 }: PillsSwitchProps<T>) {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   return (
     <View
       style={[styles.container, containerStyle]}
@@ -83,7 +83,7 @@ export function PillsSwitch<T extends readonly Option[] | Option[]>({
   );
 }
 
-const getStyles = createGetStyles2024(({ colors }) => ({
+const getStyles = createGetStylesTurbo(({ colors }) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',

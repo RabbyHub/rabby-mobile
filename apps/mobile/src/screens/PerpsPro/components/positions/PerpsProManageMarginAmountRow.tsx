@@ -7,8 +7,8 @@ import {
 } from '../common/perpsProDialogVisual';
 import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import { Text, TextInput } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import React, {
   useCallback,
@@ -67,7 +67,7 @@ export const PerpsProManageMarginAmountRow = React.memo(
       forwardedRef,
     ) => {
       const inputRef = useRef<TextInput>(null);
-      const { styles } = useTheme2024({ getStyle });
+      const { styles } = useThemeTurbo({ getStyle });
       const { t } = useTranslation();
       useImperativeHandle(forwardedRef, () => inputRef.current!);
 
@@ -167,7 +167,7 @@ export const PerpsProManageMarginAmountRow = React.memo(
 
 PerpsProManageMarginAmountRow.displayName = 'PerpsProManageMarginAmountRow';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   amountRow: {
     alignItems: 'flex-start',
     flexDirection: 'row',
@@ -209,7 +209,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   unit: {
     ...PERPS_PRO_DIALOG_HEAVY_TEXT_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 36,
     lineHeight: 42,
   },
@@ -226,7 +226,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   amountInput: {
     ...PERPS_PRO_NUMBER_STYLE,
     ...PERPS_PRO_DIALOG_HEAVY_TEXT_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 36,
     height: 42,
     lineHeight: 42,

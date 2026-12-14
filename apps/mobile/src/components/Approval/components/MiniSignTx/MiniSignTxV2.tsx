@@ -7,7 +7,7 @@ import {
   getMiniSignGaslessDisplay,
 } from '@/components2024/MiniSignV2/state/gasPaymentState';
 import BalanceChange from '../TxComponents/BalanceChange';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BalanceChangeLoading } from './BalanceChangeLoanding';
 import type { GasSelectorResponse } from '../TxComponents/GasSelector/GasSelectorHeader';
 import { GasSelectorHeader } from '../TxComponents/GasSelector/GasSelectorHeader';
@@ -34,7 +34,7 @@ import { checkGasAndNonce } from '@/utils/transaction';
 import _, { noop } from 'lodash';
 import { openapi } from '@/core/request';
 import { normalizeTxParams } from '../SignTx/util';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useMiniSignFixedMode } from '@/hooks/miniSignGasStore';
 import BigNumber from 'bignumber.js';
 import { toast as toast2024 } from '@/components2024/Toast';
@@ -80,7 +80,7 @@ const MiniSignTxV2 = ({
   stateOverride?: SignatureFlowState;
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle: getSheetStyles,
   });
 
@@ -737,13 +737,13 @@ const MiniSignTxV2 = ({
               status === 'error' &&
               ctx.gasPaymentPending ? (
                 <View>
-                  <Text style={{ color: colors2024['red-default'] }}>
+                  <Text style={{ color: colorsTurbo['red-default'] }}>
                     {t('page.signTx.failToFetchGasCost')}
                   </Text>
                   <Text
                     accessibilityRole="button"
                     onPress={handleRetry}
-                    style={{ color: colors2024['brand-default'] }}>
+                    style={{ color: colorsTurbo['brand-default'] }}>
                     {t('global.refresh')}
                   </Text>
                 </View>
@@ -820,9 +820,9 @@ const MiniSignTxV2 = ({
   );
 };
 
-const getSheetStyles = createGetStyles2024(({ colors2024 }) => ({
+const getSheetStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   wrapper: {
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
     height: getDimensionsSnapshot('screen').height * 0.85,
   },
   approvalTx: {
@@ -830,33 +830,33 @@ const getSheetStyles = createGetStyles2024(({ colors2024 }) => ({
     flex: 1,
   },
   sheetBg: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   handleStyle: {
     paddingTop: 10,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     height: 36,
   },
   handleIndicatorStyle: {
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     height: 6,
     width: 50,
   },
   sheet: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     borderCurve: 'continuous',
   },
 
   simulateChangeContainer: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     marginBottom: 16,
     gap: 16,
   },
   balanceChangeScrollContainer: {
     maxHeight: getDimensionsSnapshot('screen').height * 0.45,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     marginTop: 0,
     marginBottom: 16,
     paddingVertical: 16,
@@ -866,7 +866,7 @@ const getSheetStyles = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
   },
   balanceChangeContainer: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     margin: 0,
     padding: 0,
     borderRadius: 0,

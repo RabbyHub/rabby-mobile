@@ -13,10 +13,10 @@ import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { BOTTOM_BUTTON_SINGLE_HEIGHT } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useRegisterBlockingModal } from '@/utils/modalGate';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import BigNumber from 'bignumber.js';
@@ -99,19 +99,20 @@ export const PerpsProPositionTpSlConfirmationSheet: React.FC<{
       position: PerpsPositionViewModel;
       skipConfirmation: boolean;
     } | null>(null);
-    if (review)
+    if (review) {
       retainedDetails.current = {
         amountUnit,
         market,
         position,
         skipConfirmation,
       };
+    }
     const displayedDetails = retainedDetails.current;
     const displayedReview = review ?? retainedReview;
     const closing = !review;
     const interactionLocked = pending || closing;
     const modalRef = useRef<AppBottomSheetModal>(null);
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const openFieldExplanation = usePerpsProFieldExplanation();
     const renderBackdrop = useCallback(
@@ -137,26 +138,33 @@ export const PerpsProPositionTpSlConfirmationSheet: React.FC<{
       }
     }, [onPresented, review]);
     useEffect(() => {
-      if (review) modalRef.current?.present();
-      else modalRef.current?.close();
+      if (review) {
+        modalRef.current?.present();
+      } else {
+        modalRef.current?.close();
+      }
     }, [review]);
     const handleDismiss = useCallback(() => {
       setRetainedReview(null);
       retainedDetails.current = null;
       // Programmatic close has already updated the controller. A native
       // backdrop/pan dismissal still needs to close its current review.
-      if (review === displayedReview && review) onClose();
+      if (review === displayedReview && review) {
+        onClose();
+      }
       onDismissed?.();
     }, [displayedReview, onClose, onDismissed, review]);
 
-    if (!displayedReview || !displayedDetails) return null;
+    if (!displayedReview || !displayedDetails) {
+      return null;
+    }
     const isPosition = displayedReview.command.scope === 'position';
 
     return (
       <AppBottomSheetModal
         ref={modalRef}
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg0',
         })}
         backdropComponent={renderBackdrop}
@@ -279,7 +287,7 @@ export const PerpsProPositionTpSlConfirmationSheet: React.FC<{
               testID="perps-pro-position-tpsl-skip-confirmation">
               <PerpsProCheckboxIcon
                 checked={displayedDetails.skipConfirmation}
-                checkColor={colors2024['neutral-InvertHighlight']}
+                checkColor={colorsTurbo['neutral-InvertHighlight']}
               />
               <Text style={styles.checkboxText}>
                 {t('page.perps.pro.positionTpsl.skipConfirmation')}
@@ -318,7 +326,7 @@ const DetailRow: React.FC<{
   tone?: 'negative' | 'neutral' | 'positive';
   value: string;
 }> = ({ label, tone = 'neutral', value }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View style={styles.detailRow}>
       {typeof label === 'string' ? (
@@ -340,21 +348,21 @@ const DetailRow: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, safeAreaInsets, isLight }) => {
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, safeAreaInsets, isLight }) => {
     const dialog = getPerpsProDialogStyles(
-      colors2024,
+      colorsTurbo,
       safeAreaInsets.bottom,
       isLight,
     );
-    const rows = getPerpsProListRowStyles(colors2024);
+    const rows = getPerpsProListRowStyles(colorsTurbo);
     return {
       ...dialog,
       // Figma 86609:333458: 12pt content inset and 12pt card insets.
       container: { paddingHorizontal: 12, paddingTop: 8 },
       summary: {
         backgroundColor: resolvePerpsProDialogCardBackground(
-          colors2024,
+          colorsTurbo,
           isLight,
         ),
         borderRadius: 12,
@@ -365,7 +373,7 @@ const getStyle = createGetStyles2024(
       },
       leg: {
         backgroundColor: resolvePerpsProDialogCardBackground(
-          colors2024,
+          colorsTurbo,
           isLight,
         ),
         borderRadius: 12,
@@ -385,13 +393,13 @@ const getStyle = createGetStyles2024(
       },
       positiveValue: {
         ...rows.listValue,
-        color: colors2024['green-default'],
+        color: colorsTurbo['green-default'],
       },
       negativeValue: {
         ...rows.listValue,
-        color: colors2024['red-default'],
+        color: colorsTurbo['red-default'],
       },
-      ...getPerpsProDialogCheckboxStyles(colors2024),
+      ...getPerpsProDialogCheckboxStyles(colorsTurbo),
       footer: getPerpsProConfirmationFooterStyle(safeAreaInsets.bottom),
     };
   },

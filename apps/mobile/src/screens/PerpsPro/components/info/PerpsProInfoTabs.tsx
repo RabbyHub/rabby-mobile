@@ -2,8 +2,8 @@ import RcIconHistory from '@/assets2024/icons/perps/IconHistoryCC.svg';
 import RcIconPending from '@/assets2024/icons/home/pending.svg';
 import { AnimatedText, Text } from '@/components/Typography';
 import type { PerpsProInfoTab } from '@/core/services/perpsService';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import {
   Animated,
@@ -180,7 +180,7 @@ const PerpsProInfoTabLabelProbe: React.FC<{
 PerpsProInfoTabLabelProbe.displayName = 'PerpsProInfoTabLabelProbe';
 
 const PerpsProPendingHistoryIcon: React.FC<{ count: number }> = ({ count }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const rotation = React.useRef(new Animated.Value(0)).current;
   React.useEffect(() => {
     const animation = Animated.loop(
@@ -225,11 +225,11 @@ export const PerpsProInfoTabs: React.FC<PerpsProInfoTabsProps> = React.memo(
     pendingFundingCount,
     positionsCount,
   }) => {
-    const { colors2024, isLight, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, isLight, styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const gradientColors = React.useMemo(
-      () => getPerpsProInfoTabsGradientColors(colors2024),
-      [colors2024],
+      () => getPerpsProInfoTabsGradientColors(colorsTurbo),
+      [colorsTurbo],
     );
     const [tabFrames, setTabFrames] = React.useState<
       Partial<Record<PerpsProInfoTab, PerpsProTabIndicatorLayout>>
@@ -351,8 +351,8 @@ export const PerpsProInfoTabs: React.FC<PerpsProInfoTabsProps> = React.memo(
               style={styles.tab}
               testID={`perps-pro-info-tab-${tab}`}>
               <PerpsProInfoTabLabel
-                activeColor={colors2024['neutral-title-1']}
-                inactiveColor={colors2024['neutral-secondary']}
+                activeColor={colorsTurbo['neutral-title-1']}
+                inactiveColor={colorsTurbo['neutral-secondary']}
                 index={index}
                 label={labels[tab]}
                 position={indicatorPosition}
@@ -383,8 +383,8 @@ export const PerpsProInfoTabs: React.FC<PerpsProInfoTabsProps> = React.memo(
             <RcIconHistory
               color={
                 historyEnabled
-                  ? colors2024['neutral-title-1']
-                  : colors2024['neutral-foot']
+                  ? colorsTurbo['neutral-title-1']
+                  : colorsTurbo['neutral-foot']
               }
               height={24}
               width={24}
@@ -398,7 +398,7 @@ export const PerpsProInfoTabs: React.FC<PerpsProInfoTabsProps> = React.memo(
 
 PerpsProInfoTabs.displayName = 'PerpsProInfoTabs';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -411,7 +411,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   // Dark keeps the divider 2pt above the 44pt strip bottom.
   // Paint it as a sibling so the indicator shares the strip's box.
   divider: {
-    backgroundColor: getPerpsProTabDividerColor(colors2024),
+    backgroundColor: getPerpsProTabDividerColor(colorsTurbo),
     bottom: INFO_TAB_DIVIDER_BOTTOM,
     height: 1,
     left: 0,
@@ -427,7 +427,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingTop: 12,
     position: 'relative',
   },
-  text: getPerpsProTabTextStyle(colors2024),
+  text: getPerpsProTabTextStyle(colorsTurbo),
   indicator: {
     ...getPerpsProTabIndicatorStyle(),
     bottom: PERPS_PRO_TAB_TOKENS.indicatorBottom + INFO_TAB_DIVIDER_BOTTOM,
@@ -449,7 +449,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   pendingCount: {
     width: '100%',
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 10,
     fontWeight: '700',

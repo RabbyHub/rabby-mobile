@@ -15,7 +15,7 @@ import {
   View,
 } from 'react-native';
 import * as Sentry from '@sentry/react-native';
-import { useAppTheme, useThemeColors } from '@/hooks/theme';
+import { useAppTheme, useThemeColorsOld } from '@/hooks/theme';
 
 import { navigationRef } from '@/utils/navigation';
 import { RootNames } from './constant/layout';
@@ -28,8 +28,8 @@ import { analytics } from './utils/analytics/ga4';
 
 import { AppStatusBar } from './components/AppStatusBar';
 import AutoLockView from './components/AutoLockView';
-import { GlobalBottomSheetModal } from './components/GlobalBottomSheetModal/GlobalBottomSheetModal';
-import { GlobalBottomSheetModal2024 } from './components2024/GlobalBottomSheetModal/GlobalBottomSheetModal';
+import { GlobalBottomSheetModalOld } from './components/GlobalBottomSheetModalOld/GlobalBottomSheetModal';
+import { GlobalBottomSheetModalTurbo } from './components/GlobalBottomSheetModal/GlobalBottomSheetModal';
 import { useAppUnlocked } from './hooks/useLock';
 import { resolveWalletEntryDestination } from './core/utils/walletEntryState';
 
@@ -442,7 +442,7 @@ export default function AppNavigation() {
   const { binaryTheme: colorScheme } = useAppTheme({ isAppTop: true });
   const { t } = useTranslation();
 
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   React.useEffect(
     () =>
@@ -533,8 +533,8 @@ export default function AppNavigation() {
     <AutoLockView.ForAppNav
       style={{ flex: 1, backgroundColor: colors['neutral-bg-2'] }}>
       <AppStatusBar />
-      <GlobalBottomSheetModal />
-      <GlobalBottomSheetModal2024 />
+      <GlobalBottomSheetModalOld />
+      <GlobalBottomSheetModalTurbo />
       {/* <GlobalAccountSwitcherStub /> */}
       <View style={appNavigationStyles.layout}>
         <View style={appNavigationStyles.mainPane}>
@@ -978,7 +978,7 @@ const RootNavigatorSlot =
 
 function AccountNavigator() {
   const { mergeScreenOptions } = useStackScreenConfig();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   return (
     <AccountStack.Navigator

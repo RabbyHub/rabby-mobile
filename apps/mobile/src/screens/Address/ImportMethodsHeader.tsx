@@ -9,9 +9,9 @@ import {
 import { resolveHeaderTitleLanguageStyle } from '@/components/headerTitleTypography';
 import { HeaderBackButton } from '@/hooks/navigation';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 // Native nav-bar content height, matching the other custom headers in this
 // navigator.
@@ -40,7 +40,7 @@ export const ImportMethodsHeader = ({
   /** Exact language tag -> typography override; decided by the navigator. */
   textStylesByLanguage?: Partial<Record<string, HeaderTitleLanguageStyle>>;
 } = {}) => {
-  const { styles, colors2024, windowWidth, language } = useTheme2024({
+  const { styles, colorsTurbo, windowWidth, language } = useThemeTurbo({
     getStyle,
   });
   const headerTop = useCustomHeaderTop();
@@ -72,7 +72,7 @@ export const ImportMethodsHeader = ({
         <View style={styles.backSlot}>
           <HeaderBackButton
             style={styles.backButtonTouch}
-            tintColor={colors2024['neutral-title-1']}
+            tintColor={colorsTurbo['neutral-title-1']}
           />
         </View>
         <View style={styles.center}>
@@ -91,9 +91,9 @@ export const ImportMethodsHeader = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   outer: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   row: {
     height: HEADER_CONTENT_HEIGHT,
@@ -128,6 +128,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexShrink: 0,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

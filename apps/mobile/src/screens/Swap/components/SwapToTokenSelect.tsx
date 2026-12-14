@@ -24,8 +24,8 @@ import {
 import { openapi } from '@/core/request';
 import { useTranslation } from 'react-i18next';
 import { RcIconSwapBottomArrow } from '@/assets/icons/swap';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { AssetAvatar } from '@/components';
 import { ellipsisOverflowedText } from '@/utils/text';
 import type { Account } from '@/core/startupServices/preference';
@@ -296,7 +296,7 @@ const SwapToTokenSelect = ({
   }, [accountInScreen]);
 
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   useFocusEffect(
     useCallback(() => {
@@ -426,13 +426,13 @@ const SwapToTokenSelect = ({
     </>
   );
 };
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   wrapper: {
     borderRadius: 100,
     borderCurve: 'continuous',
-    // TODO: backgroundColor: colors2024['neutral-card-2'],
-    backgroundColor: colors2024['neutral-line'],
-    // backgroundColor: colors2024['neutral-bg-2'],
+    // TODO: backgroundColor: colorsTurbo['neutral-card-2'],
+    backgroundColor: colorsTurbo['neutral-line'],
+    // backgroundColor: colorsTurbo['neutral-bg-2'],
 
     // paddingLeft: 16,
     // paddingRight: 12,
@@ -445,7 +445,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   bridgeWrapper: {
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     padding: 4,
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -455,8 +455,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 8,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     padding: 8,
     paddingRight: 12,
     flexDirection: 'row',
@@ -475,7 +475,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   headerBox: {
     flexDirection: 'row',
@@ -484,8 +484,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingHorizontal: 24,
     paddingBottom: 8,
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-1'],
   },
   headerBoxNoPb: {
     paddingBottom: 0,
@@ -494,7 +494,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 17,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   selectText: {
     paddingLeft: 12,
@@ -502,7 +502,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 20,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));
 

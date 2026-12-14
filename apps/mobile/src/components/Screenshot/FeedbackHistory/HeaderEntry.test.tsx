@@ -46,14 +46,14 @@ jest.mock('react-i18next', () => ({
 }));
 jest.mock('@/core/native/utils', () => ({ IS_IOS: true, IS_ANDROID: false }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({
+  useThemeTurbo: ({
     getStyle,
   }: {
     getStyle: { getStyles: (context: object) => object };
   }) => ({
-    // Evaluate the production style factory, including createGetStyles2024.
+    // Evaluate the production style factory, including createGetStylesTurbo.
     styles: getStyle.getStyles({
-      colors2024: {
+      colorsTurbo: {
         'neutral-title-1': '#192945',
         'red-default': '#ff453a',
       },

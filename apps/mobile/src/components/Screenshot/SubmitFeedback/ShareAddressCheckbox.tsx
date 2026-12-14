@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import RcCheckboxRoundCheckedCC from '@/assets2024/icons/common/checkbox-round-checked-cc.svg';
 import RcCheckboxRoundEmptyCC from '@/assets2024/icons/common/checkbox-round-empty-cc.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useScreenshotFeedbackIncludeAddress } from '../hooks';
 
 export const SHARE_ADDRESS_CHECKBOX_TEST_ID =
@@ -35,7 +35,7 @@ export function ShareAddressCheckbox({
   textStyle,
   testID = SHARE_ADDRESS_CHECKBOX_TEST_ID,
 }: ShareAddressCheckboxProps) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const handlePress = useCallback(() => {
@@ -55,13 +55,13 @@ export function ShareAddressCheckbox({
         <RcCheckboxRoundCheckedCC
           width={ICON_SIZE}
           height={ICON_SIZE}
-          color={colors2024['green-default']}
+          color={colorsTurbo['green-default']}
         />
       ) : (
         <RcCheckboxRoundEmptyCC
           width={ICON_SIZE}
           height={ICON_SIZE}
-          color={colors2024['neutral-info']}
+          color={colorsTurbo['neutral-info']}
         />
       )}
       <Text style={[styles.text, textStyle]}>
@@ -85,7 +85,7 @@ export function ScreenshotFeedbackShareAddressCheckbox({ style }: RNViewProps) {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -99,6 +99,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

@@ -3,11 +3,11 @@ import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
 import { toggleAllowNotifyAccountsChangedSync } from '@/core/serviceApi/preference';
 import { useBrowser } from '@/hooks/browser/useBrowser';
 import { useBrowserHistory } from '@/hooks/browser/useBrowserHistory';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { useSyncDappsInfo } from '@/hooks/useSyncDappsInfo';
 import { isGoogle } from '@/utils/browser';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { urlUtils } from '@rabby-wallet/base-utils';
 import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -21,7 +21,7 @@ import { withBrowserDappServices } from '@/hooks/browser/browserServiceDependenc
 type BrowserScreenProps = { style?: StyleProp<ViewStyle> };
 
 function BrowserScreenContent({ style }: BrowserScreenProps) {
-  const { styles: stylesScreen } = useTheme2024({
+  const { styles: stylesScreen } = useThemeTurbo({
     getStyle: getScreenStyle,
   });
 
@@ -261,11 +261,11 @@ export function BrowserScreen(props: BrowserScreenProps) {
   return <BrowserScreenWithServices {...props} />;
 }
 
-const getScreenStyle = createGetStyles2024(({ colors2024 }) => {
+const getScreenStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     container: {
       height: '100%',
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       position: 'relative',
     },
     containerDefaultPadding: {
@@ -273,7 +273,7 @@ const getScreenStyle = createGetStyles2024(({ colors2024 }) => {
       paddingBottom: IS_ANDROID ? 0 : 0,
     },
     __TEST_TEXT__: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 16,
       fontFamily: 'SF Pro',
     },

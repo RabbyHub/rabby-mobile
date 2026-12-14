@@ -261,9 +261,12 @@ describe('usePerpsProHistoryController', () => {
         mockAccountGeneration++;
         hook.rerender({ active: true });
       }
-      if (transition === 'hidden') hook.rerender({ active: false });
-      if (transition === 'tab')
+      if (transition === 'hidden') {
+        hook.rerender({ active: false });
+      }
+      if (transition === 'tab') {
         act(() => hook.result.current.setActiveTab('orders'));
+      }
       await act(async () => {
         mockTwapHistory = { ready: true, error: 'late failure' };
         finish();

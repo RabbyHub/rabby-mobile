@@ -15,8 +15,8 @@ import type { TokenSelectInst } from './TokenSelect';
 import TokenSelect from './TokenSelect';
 import SwapToTokenSelect from './SwapToTokenSelect';
 import LinearGradient from 'react-native-linear-gradient';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import RcIconWalletCC from '@/assets2024/icons/swap/wallet-cc.svg';
@@ -79,7 +79,7 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
   } = props;
   const { t } = useTranslation();
 
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
 
   const isFrom = type === 'from';
 
@@ -137,10 +137,10 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
         end={{ x: 1, y: 0 }}
         // eslint-disable-next-line react-native/no-inline-styles
         style={{ height: '100%' }}
-        colors={[colors2024['neutral-line'], colors2024['neutral-bg-2']]}
+        colors={[colorsTurbo['neutral-line'], colorsTurbo['neutral-bg-2']]}
       />
     );
-  }, [colors2024]);
+  }, [colorsTurbo]);
 
   return (
     <Pressable style={styles.container} onPress={handleTokenModalOpen}>
@@ -166,8 +166,8 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
                 style={styles.sliderInner}
                 minimumValue={0}
                 maximumValue={100}
-                minimumTrackTintColor={colors2024['brand-default']}
-                maximumTrackTintColor={colors2024['neutral-line']}
+                minimumTrackTintColor={colorsTurbo['brand-default']}
+                maximumTrackTintColor={colorsTurbo['neutral-line']}
                 step={1}
                 thumbStyle={styles.thumbStyle}
                 thumbProps={{
@@ -243,7 +243,7 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
               placeholder="0"
               value={value}
               scrollEnabled={false}
-              placeholderTextColor={colors2024['neutral-info']}
+              placeholderTextColor={colorsTurbo['neutral-info']}
               onChangeText={onInputChange}
               style={[
                 styles.input,
@@ -274,8 +274,8 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
             height={16}
             color={
               inSufficient
-                ? colors2024['red-default']
-                : colors2024['neutral-foot']
+                ? colorsTurbo['red-default']
+                : colorsTurbo['neutral-foot']
             }
           />
           <Text
@@ -309,7 +309,7 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
 
 export const SwapTokenItem = React.memo(SwapTokenItemInner);
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     paddingHorizontal: 16,
     paddingVertical: 16,
@@ -322,7 +322,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'space-between',
   },
   subTitle: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontWeight: '500',
@@ -346,14 +346,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   sliderValue: {
     width: 40,
     textAlign: 'right',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontSize: 13,
     fontWeight: '500',
     fontFamily: 'SF Pro',
   },
   input: {
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 28,
     fontWeight: '700',
     paddingLeft: 0,
@@ -369,7 +369,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
 
   inSufficient: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
 
   inputContainer: {
@@ -393,7 +393,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderLeftWidth: 1,
     width: 0,
     height: 27,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
 
   bottom: {
@@ -411,7 +411,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 12,
     fontWeight: '400',
     maxWidth: 200,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   usdValueContainer: {
@@ -422,20 +422,20 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   usdValue: {
     fontSize: 14,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
   },
   skeleton: {
     overflow: 'hidden',
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     height: 36,
     width: 138,
     borderRadius: 100,
   },
 
   skeleton2: {
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     height: 18,
     width: 38,
     borderRadius: 100,
@@ -446,17 +446,17 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   innerThumb: {
     width: 10,
     height: 10,
     borderRadius: 10,
-    backgroundColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-default'],
   },
 
   insufficient: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
 
   thumbStyle: {

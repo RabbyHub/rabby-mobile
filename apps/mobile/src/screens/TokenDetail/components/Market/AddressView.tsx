@@ -4,8 +4,8 @@ import Clipboard from '@react-native-clipboard/clipboard';
 import { trigger } from 'react-native-haptic-feedback';
 
 import { toastCopyAddressSuccess } from '@/components/AddressViewer/CopyAddress';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { shortEllipsisAddress } from '@/utils/address';
 
 import RcIconCopy from '@/assets2024/singleHome/copy.svg';
@@ -15,7 +15,7 @@ interface IProps {
   address: string;
 }
 const AddressView = ({ address }: IProps) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   const handleCopyAddress = useCallback(
     evt => {
@@ -45,7 +45,7 @@ const AddressView = ({ address }: IProps) => {
 
 export default AddressView;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     position: 'relative',
     flexDirection: 'row',
@@ -56,7 +56,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   addressItem: {
     fontSize: 12,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   copy: {

@@ -7,7 +7,7 @@ import { Chain } from '@/constant/chains';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { useApprovalSecurityEngine } from '@/components/Approval/hooks/useApprovalSecurityEngine';
 import { getStyle } from '../getStyle';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import useCommonStyle from '@/components/Approval/hooks/useCommonStyle';
 import { Text } from '@/components/Typography';
 
@@ -39,7 +39,7 @@ export const ContractPopup: React.FC<Props> = ({ data }) => {
   const { userData } = useApprovalSecurityEngine();
   const { contractBlacklist, contractWhitelist } = userData;
   const commonStyle = useCommonStyle();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyle(colors);
 
   const { isInBlackList, isInWhiteList } = useMemo(() => {

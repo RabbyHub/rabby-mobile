@@ -1,11 +1,11 @@
 function loadLegacyAppWinModule() {
   jest.resetModules();
 
-  const appWinModule = require('./appWin') as typeof import('./appWin');
+  const appWinModule = require('./appWinOld') as typeof import('./appWinOld');
   const eventModule =
-    require('@/components/GlobalBottomSheetModal/event') as typeof import('@/components/GlobalBottomSheetModal/event');
+    require('@/components/GlobalBottomSheetModalOld/event') as typeof import('@/components/GlobalBottomSheetModalOld/event');
   const typesModule =
-    require('@/components/GlobalBottomSheetModal/types') as typeof import('@/components/GlobalBottomSheetModal/types');
+    require('@/components/GlobalBottomSheetModalOld/types') as typeof import('@/components/GlobalBottomSheetModalOld/types');
 
   return {
     ...appWinModule,
@@ -14,13 +14,13 @@ function loadLegacyAppWinModule() {
   };
 }
 
-describe('legacy apisAppWin global bottom sheet singleton', () => {
+describe('legacy apisAppWinOld global bottom sheet singleton', () => {
   afterEach(() => {
     jest.resetModules();
   });
 
   it('reuses the active modal id by modal name by default', () => {
-    const { apisAppWin, EVENT_NAMES, MODAL_NAMES, globalSheetModalEvents } =
+    const { apisAppWinOld, EVENT_NAMES, MODAL_NAMES, globalSheetModalEvents } =
       loadLegacyAppWinModule();
     const createdIds: string[] = [];
     const presentedIds: string[] = [];
@@ -32,10 +32,10 @@ describe('legacy apisAppWin global bottom sheet singleton', () => {
       presentedIds.push(id);
     });
 
-    const firstId = apisAppWin.createGlobalBottomSheetModal({
+    const firstId = apisAppWinOld.createGlobalBottomSheetModalOld({
       name: MODAL_NAMES.TIP_PRIVACY_POLICY,
     });
-    const secondId = apisAppWin.createGlobalBottomSheetModal({
+    const secondId = apisAppWinOld.createGlobalBottomSheetModalOld({
       name: MODAL_NAMES.TIP_PRIVACY_POLICY,
     });
 
@@ -45,14 +45,14 @@ describe('legacy apisAppWin global bottom sheet singleton', () => {
   });
 
   it('creates a new singleton instance after the previous one is dismissed', () => {
-    const { apisAppWin, EVENT_NAMES, MODAL_NAMES, globalSheetModalEvents } =
+    const { apisAppWinOld, EVENT_NAMES, MODAL_NAMES, globalSheetModalEvents } =
       loadLegacyAppWinModule();
 
-    const firstId = apisAppWin.createGlobalBottomSheetModal({
+    const firstId = apisAppWinOld.createGlobalBottomSheetModalOld({
       name: MODAL_NAMES.TIP_TERM_OF_USE,
     });
     globalSheetModalEvents.emit(EVENT_NAMES.DISMISS, firstId);
-    const secondId = apisAppWin.createGlobalBottomSheetModal({
+    const secondId = apisAppWinOld.createGlobalBottomSheetModalOld({
       name: MODAL_NAMES.TIP_TERM_OF_USE,
     });
 
@@ -60,7 +60,7 @@ describe('legacy apisAppWin global bottom sheet singleton', () => {
   });
 
   it('allows explicit multiple instances for the same modal name', () => {
-    const { apisAppWin, EVENT_NAMES, MODAL_NAMES, globalSheetModalEvents } =
+    const { apisAppWinOld, EVENT_NAMES, MODAL_NAMES, globalSheetModalEvents } =
       loadLegacyAppWinModule();
     const createdIds: string[] = [];
 
@@ -68,11 +68,11 @@ describe('legacy apisAppWin global bottom sheet singleton', () => {
       createdIds.push(id);
     });
 
-    const firstId = apisAppWin.createGlobalBottomSheetModal({
+    const firstId = apisAppWinOld.createGlobalBottomSheetModalOld({
       name: MODAL_NAMES.TIP_PRIVACY_POLICY,
       allowMultipleInstances: true,
     });
-    const secondId = apisAppWin.createGlobalBottomSheetModal({
+    const secondId = apisAppWinOld.createGlobalBottomSheetModalOld({
       name: MODAL_NAMES.TIP_PRIVACY_POLICY,
       allowMultipleInstances: true,
     });
@@ -83,7 +83,7 @@ describe('legacy apisAppWin global bottom sheet singleton', () => {
 
   it('separates approval modals by approvalComponent', () => {
     const {
-      apisAppWin,
+      apisAppWinOld,
       APPROVAL_MODAL_NAMES,
       EVENT_NAMES,
       MODAL_NAMES,
@@ -99,15 +99,15 @@ describe('legacy apisAppWin global bottom sheet singleton', () => {
       presentedIds.push(id);
     });
 
-    const signTxId = apisAppWin.createGlobalBottomSheetModal({
+    const signTxId = apisAppWinOld.createGlobalBottomSheetModalOld({
       name: MODAL_NAMES.APPROVAL,
       approvalComponent: APPROVAL_MODAL_NAMES.SignTx,
     });
-    const sameSignTxId = apisAppWin.createGlobalBottomSheetModal({
+    const sameSignTxId = apisAppWinOld.createGlobalBottomSheetModalOld({
       name: MODAL_NAMES.APPROVAL,
       approvalComponent: APPROVAL_MODAL_NAMES.SignTx,
     });
-    const waitingId = apisAppWin.createGlobalBottomSheetModal({
+    const waitingId = apisAppWinOld.createGlobalBottomSheetModalOld({
       name: MODAL_NAMES.APPROVAL,
       approvalComponent: APPROVAL_MODAL_NAMES.PrivatekeyWaiting,
     });

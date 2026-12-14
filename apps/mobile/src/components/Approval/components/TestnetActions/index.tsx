@@ -1,6 +1,6 @@
 import type { Chain } from '@/constant/chains';
-import type { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import type { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
@@ -60,7 +60,7 @@ export const TestnetActions = ({
   account: Account;
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => {
     return {
       ...getActionsStyle(colors),
@@ -191,7 +191,7 @@ export const TestnetActions = ({
   );
 };
 
-export const getActionsStyle = (colors: AppColorsVariants) =>
+export const getActionsStyle = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     signTitle: {
       flexDirection: 'row',

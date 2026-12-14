@@ -116,7 +116,9 @@ export const navigateToSimpleMarketDetail = async ({
   prepareNavigator?: () => Promise<void>;
 }) => {
   const market = canonicalMarket.trim();
-  if (!market) return false;
+  if (!market) {
+    return false;
+  }
   try {
     await prepareNavigator();
     navigation.push(RootNames.StackTransaction, {

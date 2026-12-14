@@ -1,4 +1,4 @@
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 // Figma 84558:89226 (candles), 84558:88337 (interval sheet).
 export const SIMPLE_CHART_COLORS = {
   accent: '#23C0B0',
@@ -8,5 +8,5 @@ export const SIMPLE_CHART_COLORS = {
   selected: 'rgba(80,210,193,0.1)',
   selectedBorder: 'rgba(35,192,176,0.4)',
   buttonText: '#040601',
-  buttonShadow: ThemeColors2024.dark['brand-default'],
+  buttonShadow: ThemeColorsTurbo.dark['brand-default'],
 } as const;

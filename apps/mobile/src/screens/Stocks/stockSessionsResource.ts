@@ -46,7 +46,9 @@ export function createStockSessionsResource(
       };
     },
     load(context: string, force = false): Promise<void> {
-      if (pending) return pending;
+      if (pending) {
+        return pending;
+      }
       if (
         now() < snapshot.retryAt ||
         (!force &&
@@ -54,8 +56,9 @@ export function createStockSessionsResource(
           snapshot.data &&
           snapshot.context === context &&
           now() - snapshot.checkedAt < STOCK_SESSIONS_MAX_AGE)
-      )
+      ) {
         return Promise.resolve();
+      }
       const flight = Promise.resolve()
         .then(read)
         .then(
@@ -90,7 +93,9 @@ export function createStockSessionsResource(
           },
         )
         .finally(() => {
-          if (pending === flight) pending = null;
+          if (pending === flight) {
+            pending = null;
+          }
         });
       pending = flight;
       return flight;

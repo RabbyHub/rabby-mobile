@@ -3,8 +3,8 @@ import { View, Pressable } from 'react-native';
 
 import { CandlePeriod } from '@/components2024/TradingViewCandleChart/type';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 
@@ -13,7 +13,7 @@ interface Props {
   onSelect: (value: CandlePeriod) => void;
 }
 const TimePanel = ({ currentInterval, onSelect }: Props) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   const TIME_INTERVALS = useMemo(
@@ -75,7 +75,7 @@ const TimePanel = ({ currentInterval, onSelect }: Props) => {
 
 export default TimePanel;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     position: 'relative',
     flexDirection: 'row',
@@ -98,11 +98,11 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     width: '100%',
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   activeText: {
-    backgroundColor: colors2024['neutral-line'],
-    color: colors2024['neutral-body'],
+    backgroundColor: colorsTurbo['neutral-line'],
+    color: colorsTurbo['neutral-body'],
     height: 24,
     lineHeight: 24,
     borderRadius: 6,

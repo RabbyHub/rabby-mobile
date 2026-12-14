@@ -18,8 +18,8 @@ import { isHexString } from 'ethereumjs-util';
 import React, { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { WaitingSignComponent } from '../map';
-import type { AppColors2024Variants } from '@/constant/theme';
-import { useTheme2024 } from '@/hooks/theme';
+import type { AppColorsTurboVariants } from '@/constant/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useEnterPassphraseModal } from '@/hooks/useEnterPassphraseModal';
 import { useFindChain } from '@/hooks/useFindChain';
 import i18n from '@/utils/i18n';
@@ -210,8 +210,8 @@ export const SignTestnetTx = ({
 }: SignTxProps) => {
   const { isGnosis } = params;
   const currentAccount = params.isGnosis ? params.account! : $account;
-  const { colors2024 } = useTheme2024();
-  const styles = React.useMemo(() => getStyles(colors2024), [colors2024]);
+  const { colorsTurbo } = useThemeTurbo();
+  const styles = React.useMemo(() => getStyles(colorsTurbo), [colorsTurbo]);
   const site = getDappSnapshot(origin || '');
 
   const {
@@ -823,10 +823,10 @@ export const SignTestnetTx = ({
   );
 };
 
-export const getStyles = (colors2024: AppColors2024Variants) =>
+export const getStyles = (colorsTurbo: AppColorsTurboVariants) =>
   StyleSheet.create({
     wrapper: {
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       height: '100%',
       position: 'relative',
     },

@@ -1,7 +1,7 @@
 import { KeyringAccountWithAlias } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { ellipsisAddress } from '@/utils/address';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { Image, Platform, StyleSheet, View } from 'react-native';
 import { WalletIcon } from '../WalletIcon/WalletIcon';
@@ -24,7 +24,7 @@ export const AliasNameEditView: React.FC<Props> = ({
   accoutnIconUri,
   onChange,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const [aliasName, setAliasName] = React.useState<string>();
   const [selection, setSelection] = React.useState<
     { start: number; end: number } | undefined
@@ -100,7 +100,7 @@ export const AliasNameEditView: React.FC<Props> = ({
           style={[styles.inputInner, styles.inputInnerInWrapper]}
           value={aliasName ?? ''}
           placeholder={isAndroid ? '' : placeholder}
-          placeholderTextColor={colors2024['neutral-info']}
+          placeholderTextColor={colorsTurbo['neutral-info']}
           onChangeText={handleChangeText}
           onFocus={focusAtStartOnAndroid}
           onSelectionChange={handleSelectionChange}
@@ -115,13 +115,13 @@ export const AliasNameEditView: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     height: '100%',
     position: 'relative',
     display: 'flex',
     paddingHorizontal: 20,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     marginBottom: 20,
   },
   itemContainer: {
@@ -132,7 +132,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 18,
     lineHeight: 20,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     marginTop: 7,
   },
@@ -155,7 +155,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
       android: { includeFontPadding: false },
     }),
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
   },
@@ -164,6 +164,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   androidPlaceholder: {
     position: 'absolute',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
 }));

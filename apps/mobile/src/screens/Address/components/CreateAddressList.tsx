@@ -36,8 +36,9 @@ export const CreateAddressList = () => {
   const handleSeedPhrase = React.useCallback(() => {
     if (
       shouldRedirectToSetPasswordBefore({ screen: RootNames.PreCreateMnemonic })
-    )
+    ) {
       return;
+    }
 
     navigateDeprecated(RootNames.StackAddress, {
       screen: RootNames.PreCreateMnemonic,

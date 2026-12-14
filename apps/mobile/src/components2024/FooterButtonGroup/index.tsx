@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
@@ -38,7 +38,7 @@ export const FooterButtonGroup: React.FC<{
   cancelButtonProps,
   confirmButtonProps,
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   cancelText = cancelText || t('global.Cancel');
@@ -82,7 +82,7 @@ export const FooterButtonGroup: React.FC<{
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   buttonGroup: {
     width: '100%',
     display: 'flex',

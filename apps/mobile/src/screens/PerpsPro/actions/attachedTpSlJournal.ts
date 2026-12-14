@@ -42,7 +42,9 @@ export const findAttachedTpSlSubmissionBlock = (
   },
 ): AttachedTpSlSubmissionBlock | null => {
   for (const entry of entries) {
-    if (!sameScope(entry, input)) continue;
+    if (!sameScope(entry, input)) {
+      continue;
+    }
     if (
       entry.outcome === 'fullAccepted' &&
       entry.commandId === input.commandId

@@ -10,9 +10,9 @@ import ImgGuide5 from '@/assets2024/icons/perps/guide/05.png';
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useMemo, useRef } from 'react';
@@ -53,7 +53,7 @@ export const PerpsGuidePopup: React.FC<{
 }> = ({ visible, onClose, onComplete }) => {
   const modalRef = useRef<AppBottomSheetModal>(null);
 
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle: getStyle,
   });
 
@@ -234,7 +234,7 @@ export const PerpsGuidePopup: React.FC<{
     <AppBottomSheetModal
       ref={modalRef}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: 'bg1',
       })}
       onDismiss={onClose}
@@ -296,7 +296,7 @@ const Indicator: React.FC<{
   index: number;
   onPress?(): void;
 }> = ({ active, index, onPress }) => {
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle: getStyle,
   });
   const width = useSharedValue(6);
@@ -323,7 +323,7 @@ const Indicator: React.FC<{
     const backgroundColor = interpolateColor(
       color.value,
       [0, 1],
-      [colors2024['brand-light-2'], colors2024['brand-default']],
+      [colorsTurbo['brand-light-2'], colorsTurbo['brand-default']],
     );
 
     return {
@@ -338,12 +338,12 @@ const Indicator: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(ctx => {
+const getStyle = createGetStylesTurbo(ctx => {
   return {
     container: {
       // height: '100%',
       minHeight: 536,
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
       paddingBottom: getBottomButtonBottomOffset(ctx.safeAreaInsets.bottom),
       // paddingHorizontal: 20,
     },
@@ -363,7 +363,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 20,
       lineHeight: 24,
       fontWeight: '800',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       marginBottom: 15,
       textAlign: 'center',
     },
@@ -372,7 +372,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '400',
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
       marginBottom: 16,
       textAlign: 'center',
     },
@@ -401,7 +401,7 @@ const getStyle = createGetStyles2024(ctx => {
       height: 6,
       borderRadius: 1000,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['brand-light-2'],
+      backgroundColor: ctx.colorsTurbo['brand-light-2'],
     },
     tabContentContainer: {
       flex: 1,

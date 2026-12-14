@@ -227,12 +227,14 @@ export const usePerpsState = (
                 });
               }
             };
-            if (options.onAgentLimit) options.onAgentLimit();
-            else
+            if (options.onAgentLimit) {
+              options.onAgentLimit();
+            } else {
               setPopupState(prev => ({
                 ...prev,
                 isShowDeleteAgentPopup: true,
               }));
+            }
           }
           return {
             needDelete: true,

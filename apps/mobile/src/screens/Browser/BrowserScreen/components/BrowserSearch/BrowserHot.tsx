@@ -4,10 +4,10 @@ import { View } from 'react-native';
 import { openapi } from '@/core/request';
 import type { DappInfo } from '@/core/services/dappService';
 import { useBrowserBookmark } from '@/hooks/browser/useBrowserBookmark';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useDapps } from '@/hooks/useDapps';
 import { BrowserSiteCard } from '@/screens/Browser/components/BrowserSiteCard';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { stringUtils } from '@rabby-wallet/base-utils';
 import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 import { useRequest } from 'ahooks';
@@ -15,7 +15,7 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 
 export function BrowserHot({ onPress }: { onPress?(dapp: DappInfo): void }) {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
   const { dapps } = useDapps();
@@ -77,7 +77,7 @@ export function BrowserHot({ onPress }: { onPress?(dapp: DappInfo): void }) {
     </View>
   );
 }
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   list: {
     paddingHorizontal: 20,
   },
@@ -86,7 +86,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginBottom: 12,
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 18,
     lineHeight: 20,

@@ -7,7 +7,7 @@ import {
   useAutoLockTime,
   useLastUnlockedAuth,
 } from '@/hooks/appTimeout';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
 import useInterval from 'react-use/lib/useInterval';
 import { NEED_DEVSETTINGBLOCKS } from '@/constant';
 import { getTimeSpan, getTimeSpanByMs } from '@/utils/time';
@@ -61,7 +61,7 @@ setInterval(() => {
 
 export function useAutoLockCountDown() {
   const { devNeedCountdown } = useAutoLockTime();
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
 
   const countdownTextStyles = useAnimatedStyle(() => {
     return {
@@ -69,10 +69,10 @@ export function useAutoLockCountDown() {
       ...RoundedFontStyles.regular,
       color:
         svDiffMs.value > 60 * 1e3
-          ? colors2024['green-default']
+          ? colorsTurbo['green-default']
           : svDiffMs.value > 5 * 1e3
-          ? colors2024['orange-default']
-          : colors2024['red-default'],
+          ? colorsTurbo['orange-default']
+          : colorsTurbo['red-default'],
     };
   });
 
@@ -104,7 +104,9 @@ export function AutoLockSettingLabel({ style }: { style?: TextStyle }) {
   const settingLabel = useCurrentAutoLockLabel();
   const { isUseCustomPwd } = usePasswordStatus();
 
-  if (!isUseCustomPwd) return null;
+  if (!isUseCustomPwd) {
+    return null;
+  }
 
   return <Text style={style}>{settingLabel}</Text>;
 }
@@ -112,7 +114,7 @@ export function AutoLockSettingLabel({ style }: { style?: TextStyle }) {
 export function LastUnlockTimeLabel() {
   const { unlockTime } = useLastUnlockedAuth();
 
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   const [spinner, setSpinner] = React.useState(false);
   useInterval(() => {

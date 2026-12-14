@@ -1,4 +1,4 @@
-import type { AppColors2024Variants } from '@/constant/theme';
+import type { AppColorsTurboVariants } from '@/constant/theme';
 
 /**
  * Surface colors shared by the history detail pages (HistoryDetail and
@@ -6,19 +6,19 @@ import type { AppColors2024Variants } from '@/constant/theme';
  */
 export function makeHistoryDetailColors({
   isLight,
-  colors2024,
+  colorsTurbo,
 }: {
   isLight?: boolean;
-  colors2024: AppColors2024Variants;
+  colorsTurbo: AppColorsTurboVariants;
 }) {
   return {
     /** A card placed on the page background. */
-    card: isLight ? colors2024['neutral-bg-1'] : colors2024['neutral-bg-3'],
+    card: isLight ? colorsTurbo['neutral-bg-1'] : colorsTurbo['neutral-bg-3'],
     /** A surface nested inside a card: the address block, the arrow circle. */
     cardInner: isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-5'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-5'],
     /** The fixed bottom action area; it blends into the page in dark mode. */
-    footer: colors2024['neutral-bg-1'],
+    footer: colorsTurbo['neutral-bg-1'],
   };
 }

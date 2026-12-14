@@ -3,8 +3,8 @@ import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Text } from '@/components/Typography';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 
 type CustomTestnetAssetDividerProps = {
   style?: StyleProp<ViewStyle>;
@@ -12,7 +12,7 @@ type CustomTestnetAssetDividerProps = {
 
 export const CustomTestnetAssetDivider = memo(
   ({ style }: CustomTestnetAssetDividerProps) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
 
     return (
@@ -27,7 +27,7 @@ export const CustomTestnetAssetDivider = memo(
   },
 );
 
-const getStyle = createGetStyles2024(({ colors2024 }) =>
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) =>
   StyleSheet.create({
     container: {
       height: 16,
@@ -41,7 +41,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
     line: {
       flex: 1,
       height: 1,
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
     },
     text: {
       color: '#9A9CA9',

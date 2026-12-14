@@ -34,7 +34,7 @@ import {
   MINIMUM_GAS_LIMIT,
 } from '@/constant/gas';
 import { getStyle } from './styles';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
 import SecurityLevelTagNoText from '../../SecurityEngine/SecurityLevelTagNoText';
 import {
   AppBottomSheetModal,
@@ -607,7 +607,9 @@ export const GasSelectorHeader = ({
   }, [isSelectCustom, customGas]);
 
   const handleConfirmGas = () => {
-    if (!selectedGas) return;
+    if (!selectedGas) {
+      return;
+    }
     if (selectedGas.level === 'custom') {
       onChange({
         ...selectedGas,
@@ -697,7 +699,9 @@ export const GasSelectorHeader = ({
       const target = gas;
 
       if (gas.level === 'custom') {
-        if (!changedCustomGas) return;
+        if (!changedCustomGas) {
+          return;
+        }
         onChange({
           ...target,
           level: 'custom',
@@ -767,7 +771,9 @@ export const GasSelectorHeader = ({
       return;
     }
     const number = Number(val);
-    if (number < 0) return;
+    if (number < 0) {
+      return;
+    }
     if (number > priorityFeeMax) {
       setMaxPriorityFee(priorityFeeMax);
       return;
@@ -778,7 +784,9 @@ export const GasSelectorHeader = ({
 
   const handleClickRule = (id: string) => {
     const rule = rules.find(item => item.id === id);
-    if (!rule) return;
+    if (!rule) {
+      return;
+    }
     const result = engineResultMap[id];
     apiApprovalSecurityEngine.openRuleDrawer({
       ruleConfig: rule,
@@ -845,9 +853,13 @@ export const GasSelectorHeader = ({
   }, [afterGasLimit, selectedGas, gasList, customNonce]);
 
   useEffect(() => {
-    if (!rawSelectedGas) return;
+    if (!rawSelectedGas) {
+      return;
+    }
     setSelectedGas(rawSelectedGas);
-    if (rawSelectedGas?.level !== 'custom') return;
+    if (rawSelectedGas?.level !== 'custom') {
+      return;
+    }
     setCustomGas(e =>
       Number(e) * 1e9 === rawSelectedGas.price ? e : rawSelectedGas.price / 1e9,
     );
@@ -872,7 +884,9 @@ export const GasSelectorHeader = ({
   }, []);
 
   useEffect(() => {
-    if (!is1559) return;
+    if (!is1559) {
+      return;
+    }
     if (selectedGas?.level === 'custom') {
       if (Number(customGas) !== maxPriorityFee) {
         setIsReal1559(true);
@@ -933,7 +947,7 @@ export const GasSelectorHeader = ({
     }
   }, [gasList]);
 
-  const { colors, colors2024, styles } = useTheme2024({
+  const { colors, colorsTurbo, styles } = useThemeTurbo({
     getStyle,
   });
   const modalRef = useRef<AppBottomSheetModal>(null);
@@ -958,7 +972,6 @@ export const GasSelectorHeader = ({
       6,
       true,
     )} ${resolvedGasToken.symbol}`;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modalExplainGas?.gasCostAmount, resolvedGasToken.symbol]);
 
   const [isGasHovering, setIsGasHovering] = useState(false);
@@ -1140,7 +1153,7 @@ export const GasSelectorHeader = ({
                         style={[
                           styles.gasSelectorCardAmountLabelUsd,
                           !gasAccountCost?.balance_is_enough && {
-                            color: colors2024['red-default'],
+                            color: colorsTurbo['red-default'],
                           },
                         ]}>
                         {formatGasHeaderUsdValue(
@@ -1239,11 +1252,11 @@ export const GasSelectorHeader = ({
                         styles.gasSelectorCardAmountLabel,
                         !processedRules.includes('1118') &&
                         engineResultMap['1118']?.level === 'danger'
-                          ? { color: colors2024['red-default'] }
+                          ? { color: colorsTurbo['red-default'] }
                           : {},
                         !processedRules.includes('1118') &&
                         engineResultMap['1118']?.level === 'warning'
-                          ? { color: colors2024['orange-default'] }
+                          ? { color: colorsTurbo['orange-default'] }
                           : {},
                       ])}>
                       <Text
@@ -1251,7 +1264,7 @@ export const GasSelectorHeader = ({
                           styles.gasSelectorCardAmountLabelUsd,
                           gasMethod === 'native' &&
                             nativeTokenInsufficient && {
-                              color: colors2024['red-default'],
+                              color: colorsTurbo['red-default'],
                             },
                         ]}>
                         {gasCostUsdStr}
@@ -1266,15 +1279,15 @@ export const GasSelectorHeader = ({
                         styles.gasSelectorCardAmountLabel,
                         !processedRules.includes('1118') &&
                         engineResultMap['1118']?.level === 'danger'
-                          ? { color: colors2024['red-default'] }
+                          ? { color: colorsTurbo['red-default'] }
                           : {},
                         !processedRules.includes('1118') &&
                         engineResultMap['1118']?.level === 'warning'
-                          ? { color: colors2024['orange-default'] }
+                          ? { color: colorsTurbo['orange-default'] }
                           : {},
                       ])}>
                       {gasMethod ? (
-                        <Text style={{ color: colors2024['brand-default'] }}>
+                        <Text style={{ color: colorsTurbo['brand-default'] }}>
                           {gasCostAmountStr}
                         </Text>
                       ) : (
@@ -1584,7 +1597,7 @@ const GasMethod = (props: {
   tips?: React.ReactNode;
 }) => {
   const { active, onChange, ActiveComponent, BlurComponent } = props;
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   return (
     <TouchableOpacity
       style={{

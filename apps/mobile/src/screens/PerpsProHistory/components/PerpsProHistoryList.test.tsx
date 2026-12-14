@@ -47,18 +47,18 @@ jest.mock('@gorhom/bottom-sheet', () => {
 });
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const colors2024 = new Proxy({}, { get: (_target, key) => String(key) });
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const colorsTurbo = new Proxy({}, { get: (_target, key) => String(key) });
     return {
-      colors2024,
+      colorsTurbo,
       isLight: mockIsLight,
-      styles: getStyle({ colors2024 }),
+      styles: getStyle({ colorsTurbo }),
     };
   },
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('@/screens/PerpsShared/components/PerpsTradeFeeExplanation', () => ({
@@ -259,12 +259,13 @@ describe('PerpsProHistoryList', () => {
           tab="twap"
         />,
       );
-      if (status === 'ready')
+      if (status === 'ready') {
         expect(screen.getByTestId('history-row-twap-7')).toBeTruthy();
-      else
+      } else {
         expect(
           screen.getByText('page.perps.pro.history.noHistory'),
         ).toBeTruthy();
+      }
       expect(
         screen.queryByText('page.perps.pro.history.refreshFailed'),
       ).toBeNull();

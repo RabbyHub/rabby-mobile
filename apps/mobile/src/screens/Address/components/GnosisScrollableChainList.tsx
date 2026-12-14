@@ -1,10 +1,10 @@
 import { Text } from '@/components';
 import { Chain } from '@/constant/chains';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, View } from 'react-native';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import FastImage from 'react-native-fast-image';
 
 type RNViewProps = {
@@ -17,7 +17,7 @@ export const GnosisScrollableChainList = ({
 }: {
   data: Chain[];
 } & RNViewProps) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   const { t } = useTranslation();
 
@@ -56,13 +56,13 @@ export const GnosisScrollableChainList = ({
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   chainListContainer: {
     marginTop: 16,
     flex: 1,
   },
   chainListDesc: {
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -84,7 +84,7 @@ const getStyles = createGetStyles2024(ctx => ({
   chainPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
     borderRadius: 8,
     borderCurve: 'continuous',
     padding: 6,
@@ -102,7 +102,7 @@ const getStyles = createGetStyles2024(ctx => ({
   chainName: {
     fontSize: 14,
     fontWeight: '500',
-    color: ctx.colors2024['neutral-foot'],
+    color: ctx.colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
     lineHeight: 18,
   },

@@ -1,4 +1,4 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { getPerpsProFontStyle } from '@/screens/PerpsPro/components/common/perpsProVisual';
 import {
   getPerpsProTabIndicatorFrame,
@@ -10,7 +10,7 @@ import {
   getPerpsProTabTextStyle,
   PERPS_PRO_TAB_TOKENS,
 } from '@/screens/PerpsPro/components/common/perpsProTabVisual';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useMemo, useState } from 'react';
 import {
   Platform,
@@ -335,7 +335,7 @@ export const PerpsProHistoryTabs: React.FC<{
   onChange: (tab: PerpsProHistoryTab) => void;
   position: SharedValue<number>;
 }> = React.memo(({ activeTab, onChange, position }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const [tabFrames, setTabFrames] = useState<PerpsProHistoryTabFrames>({});
   const [viewportWidth, setViewportWidth] = useState(0);
@@ -527,8 +527,8 @@ export const PerpsProHistoryTabs: React.FC<{
                   />
                 ) : null}
                 <PerpsProHistoryTabLabel
-                  activeColor={colors2024['neutral-title-1']}
-                  inactiveColor={colors2024['neutral-secondary']}
+                  activeColor={colorsTurbo['neutral-title-1']}
+                  inactiveColor={colorsTurbo['neutral-secondary']}
                   index={index}
                   label={t(`page.perps.pro.history.tabs.${tab}`)}
                   position={position}
@@ -545,7 +545,7 @@ export const PerpsProHistoryTabs: React.FC<{
 
 PerpsProHistoryTabs.displayName = 'PerpsProHistoryTabs';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   tabViewport: {
     height: TAB_STRIP_HEIGHT,
     position: 'relative' as const,
@@ -558,7 +558,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     zIndex: 0,
   },
   divider: {
-    backgroundColor: getPerpsProTabDividerColor(colors2024),
+    backgroundColor: getPerpsProTabDividerColor(colorsTurbo),
     bottom: 0,
     height: 1,
     left: 0,
@@ -582,7 +582,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingTop: TAB_PADDING_TOP,
     zIndex: 1,
   },
-  text: getPerpsProTabTextStyle(colors2024),
+  text: getPerpsProTabTextStyle(colorsTurbo),
   indicator: getPerpsProTabIndicatorStyle(),
   fallbackIndicator: {
     ...getPerpsProTabIndicatorStyle(),

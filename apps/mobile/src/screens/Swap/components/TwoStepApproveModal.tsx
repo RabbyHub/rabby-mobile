@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import { SwapModal } from './Modal';
-import { createGetStyles } from '@/utils/styles';
-import { useThemeColors } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React from 'react';
 import { Button } from '@/components';
 import TouchableItem from '@/components/Touchable/TouchableItem';
@@ -32,7 +32,7 @@ const TwpStepApproveInner = ({
   onCancel,
   onConfirm,
 }: TwpStepApproveInnerProps) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   // const { t } = useTranslation();
   return (
@@ -66,7 +66,7 @@ const TwpStepApproveInner = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   container: {
     marginHorizontal: 20,
     paddingVertical: 20,

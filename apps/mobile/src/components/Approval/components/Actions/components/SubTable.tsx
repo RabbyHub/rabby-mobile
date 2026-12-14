@@ -2,11 +2,11 @@ import { LayoutRectangle, StyleSheet, View, ViewStyle } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import React, { ReactNode } from 'react';
 import IconQuestionMark from '@/assets2024/icons/common/help-cc.svg';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Tip } from '@/components/Tip';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
-const getStyles = createGetStyles2024(({ colors, colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colors, colorsTurbo, isLight }) => ({
   colWrapper: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -31,7 +31,7 @@ const getStyles = createGetStyles2024(({ colors, colors2024, isLight }) => ({
   table: {
     borderRadius: 6,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     padding: 12,
     rowGap: 12,
     flexDirection: 'column',
@@ -48,7 +48,7 @@ export const SubTable = ({
   style?: ViewStyle;
   target?: React.RefObject<View | null>;
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const [left, setLeft] = React.useState(
     getDimensionsSnapshot('window').width - 100,
   );
@@ -103,7 +103,7 @@ export const SubCol = ({
   style?: ViewStyle;
   nested?: boolean;
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <View
@@ -130,7 +130,7 @@ export const SubRow = ({
   style?: ViewStyle;
   itemsCenter?: boolean;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
 
   return (
     <View
@@ -150,7 +150,7 @@ export const SubRow = ({
             style={StyleSheet.flatten({
               marginLeft: 6,
             })}
-            color={colors2024['neutral-info']}
+            color={colorsTurbo['neutral-info']}
           />
         </Tip>
       )}

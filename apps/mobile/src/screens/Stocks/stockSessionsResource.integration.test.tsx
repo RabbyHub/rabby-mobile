@@ -93,8 +93,11 @@ afterEach(() => {
     ['requestIdleCallback', idleDescriptor],
     ['cancelIdleCallback', cancelIdleDescriptor],
   ] as const) {
-    if (descriptor) Object.defineProperty(global, name, descriptor);
-    else Reflect.deleteProperty(global, name);
+    if (descriptor) {
+      Object.defineProperty(global, name, descriptor);
+    } else {
+      Reflect.deleteProperty(global, name);
+    }
   }
 });
 
@@ -396,7 +399,9 @@ it.each([true, false])(
         ['regular', 22.5, postStart],
         ['post', postStart, 33],
       ] as const) {
-        if (!includeOvernight && session === 'overnight') continue;
+        if (!includeOvernight && session === 'overnight') {
+          continue;
+        }
         data.segments.push({
           session,
           start_at: start + from * 3600,
@@ -620,8 +625,9 @@ it('opts into page-local hours, ignores a late live response, and restores the l
       press('换场景');
       press('接口异常后怎么恢复');
       press(name);
-      if (name !== '首次请求失败如何重试')
+      if (name !== '首次请求失败如何重试') {
         expect(app.getByText('Trading hours pending')).toBeTruthy();
+      }
       fireEvent.press(app.getByText('Tap to retry'));
       expect(app.queryByText('Tap to retry')).toBeNull();
       expect(app.getByText(early)).toBeTruthy();

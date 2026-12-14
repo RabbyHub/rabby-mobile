@@ -1,6 +1,6 @@
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 import { PerpsProEmptyIllustration } from './PerpsProEmptyIllustration';
@@ -9,7 +9,7 @@ export const PerpsProEmptyState: React.FC<{
   message: string;
   testID: string;
 }> = React.memo(({ message, testID }) => {
-  const { isLight, styles } = useTheme2024({ getStyle });
+  const { isLight, styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.container} testID={testID}>
@@ -24,14 +24,14 @@ export const PerpsProEmptyState: React.FC<{
 
 PerpsProEmptyState.displayName = 'PerpsProEmptyState';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     alignItems: 'center',
     flex: 1,
     paddingTop: 80,
   },
   message: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '400',

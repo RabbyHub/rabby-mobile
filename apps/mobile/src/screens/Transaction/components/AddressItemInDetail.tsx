@@ -6,10 +6,10 @@ import { Text } from '@/components/Typography';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { getAliasName } from '@/core/apis/contact';
 import { KeyringAccountWithAlias } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { apisSingleHome } from '@/screens/Home/hooks/singleHome';
 import { ellipsisAddress } from '@/utils/address';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import React, { useCallback, useMemo } from 'react';
 import { TouchableOpacity, View } from 'react-native';
@@ -30,7 +30,7 @@ export const AddressItemInDetail = ({
   disableNavigate: propDisableNavigate = false,
   addressTextStyle,
 }: AddressItemInDetailProps) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const account = useMemo(
     () => accounts.find(item => isSameAddress(item.address, address)),
@@ -106,13 +106,13 @@ export const AddressItemInDetail = ({
               <RcIconRightCC
                 width={12}
                 height={12}
-                color={colors2024['neutral-foot']}
+                color={colorsTurbo['neutral-foot']}
               />
             )}
             {!account ? (
               <CopyAddressIcon
                 address={address}
-                color={colors2024['neutral-foot']}
+                color={colorsTurbo['neutral-foot']}
               />
             ) : null}
           </View>
@@ -123,14 +123,14 @@ export const AddressItemInDetail = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   itemAliaName: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
   },
   itemContentText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,

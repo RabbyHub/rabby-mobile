@@ -5,11 +5,11 @@ import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { AppStackHeader, renderAppStackHeader } from './AppStackHeader';
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: any = {}) => {
-    const { ThemeColors, ThemeColors2024 } = require('@/constant/theme');
+  useThemeTurbo: ({ getStyle }: any = {}) => {
+    const { ThemeColorsOld, ThemeColorsTurbo } = require('@/constant/theme');
     const theme = {
-      colors: ThemeColors.light,
-      colors2024: ThemeColors2024.light,
+      colors: ThemeColorsOld.light,
+      colorsTurbo: ThemeColorsTurbo.light,
       isLight: true,
       windowWidth: 390,
       language: 'en-US',
@@ -56,7 +56,7 @@ jest.mock('@/constant/layout', () => ({
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: Function) => getStyle,
+  createGetStylesTurbo: (getStyle: Function) => getStyle,
 }));
 
 function collectStyles(node: any, out: any[] = []) {

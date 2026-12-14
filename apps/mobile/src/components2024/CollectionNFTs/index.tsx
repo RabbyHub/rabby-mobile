@@ -4,8 +4,8 @@ import { View } from 'react-native';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { NFTItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { NftCollectionResourceValue } from '@/store/nftAssetsIndex';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import AutoLockView from '@/components/AutoLockView';
 import { BottomSheetHandlableView } from '@/components/customized/BottomSheetHandle';
 import ChainIconImage from '@/components/Chain/ChainIconImage';
@@ -31,7 +31,7 @@ export const CollectionNFTs: React.FC<Props> = ({
   account,
 }) => {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const chainInfo = useFindChain({
     serverId: data.chain || null,
   });
@@ -40,7 +40,7 @@ export const CollectionNFTs: React.FC<Props> = ({
     <AutoLockView
       style={{
         ...styles.container,
-        backgroundColor: colors2024['neutral-bg-2'],
+        backgroundColor: colorsTurbo['neutral-bg-2'],
       }}>
       <BottomSheetHandlableView>
         <View style={{ ...styles.titleView, ...styles.titleViewWithText }}>
@@ -90,14 +90,14 @@ export const CollectionNFTs: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     height: '100%',
     paddingHorizontal: 16,
     paddingTop: 10,
   },
   titleText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 20,
     fontWeight: '900',
     fontFamily: 'SF Pro Rounded',
@@ -118,7 +118,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexShrink: 1,
     height: '100%',
     maxHeight: 281,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderRadius: 16,
     padding: 16,
     gap: 16,
@@ -141,7 +141,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 4,
   },
   footerPriceText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',

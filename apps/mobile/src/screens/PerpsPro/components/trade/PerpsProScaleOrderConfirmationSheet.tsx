@@ -16,14 +16,14 @@ import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   BOTTOM_BUTTON_TOP_OFFSET,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type { PerpsProScaleOrderPreview } from '../../actions/scaleOrder';
 import { getPerpsProScaleBarWidth } from '../../model/scaleOrder';
 import {
@@ -58,7 +58,7 @@ export const PerpsProScaleOrderConfirmationSheet = React.memo(
   }) => {
     const ref = useRef<AppBottomSheetModal>(null);
     const { t } = useTranslation();
-    const { styles, colors2024 } = useTheme2024({ getStyle });
+    const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
     const { height } = useWindowDimensions();
     const [retained, setRetained] = useState(review);
     const command = retained ?? review;
@@ -81,12 +81,17 @@ export const PerpsProScaleOrderConfirmationSheet = React.memo(
       if (retained && retained !== review) {
         ref.current?.dismiss();
       } else if (review) {
-        if (!retained) setRetained(review);
-        else ref.current?.present();
+        if (!retained) {
+          setRetained(review);
+        } else {
+          ref.current?.present();
+        }
       }
     }, [review, retained]);
     const rows = useMemo(() => {
-      if (!command) return [];
+      if (!command) {
+        return [];
+      }
       const max = BigNumber.max(
         ...command.plan.orders.map(leg => leg.size),
       ).toFixed();
@@ -104,7 +109,9 @@ export const PerpsProScaleOrderConfirmationSheet = React.memo(
         ),
       }));
     }, [command]);
-    if (!command) return null;
+    if (!command) {
+      return null;
+    }
     const facts = command.reviewFacts;
     const buy = command.side === 'buy';
     const details = [
@@ -161,7 +168,7 @@ export const PerpsProScaleOrderConfirmationSheet = React.memo(
           ),
         ]}
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg0',
         })}
         backdropComponent={renderBackdrop}
@@ -246,18 +253,21 @@ export const PerpsProScaleOrderConfirmationSheet = React.memo(
 );
 PerpsProScaleOrderConfirmationSheet.displayName =
   'PerpsProScaleOrderConfirmationSheet';
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
-    ...getPerpsProDialogStyles(colors2024, safeAreaInsets.bottom, isLight),
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
+    ...getPerpsProDialogStyles(colorsTurbo, safeAreaInsets.bottom, isLight),
     container: { flex: 1 },
     header: { paddingTop: 8, paddingBottom: 16, alignItems: 'center', gap: 4 },
     tags: { flexDirection: 'row', gap: 4 },
     tag: {
-      ...getPerpsProMetadataTagContainerStyle(colors2024),
-      ...getPerpsProMetadataTagTextStyle(colors2024),
+      ...getPerpsProMetadataTagContainerStyle(colorsTurbo),
+      ...getPerpsProMetadataTagTextStyle(colorsTurbo),
     },
     summary: {
-      backgroundColor: resolvePerpsProDialogCardBackground(colors2024, isLight),
+      backgroundColor: resolvePerpsProDialogCardBackground(
+        colorsTurbo,
+        isLight,
+      ),
       marginHorizontal: 12,
       padding: 12,
       borderRadius: 12,
@@ -265,7 +275,10 @@ const getStyle = createGetStyles2024(
     },
     orders: {
       flex: 1,
-      backgroundColor: resolvePerpsProDialogCardBackground(colors2024, isLight),
+      backgroundColor: resolvePerpsProDialogCardBackground(
+        colorsTurbo,
+        isLight,
+      ),
       marginHorizontal: 12,
       marginTop: 12,
       marginBottom: 32,
@@ -286,7 +299,7 @@ const getStyle = createGetStyles2024(
       fontWeight: '500',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     value: {
       ...PERPS_PRO_NUMBER_STYLE,
@@ -294,7 +307,7 @@ const getStyle = createGetStyles2024(
       fontWeight: '700',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     price: {
       ...PERPS_PRO_NUMBER_STYLE,
@@ -302,15 +315,15 @@ const getStyle = createGetStyles2024(
       fontWeight: '500',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
-    buy: { color: colors2024['green-default'] },
-    sell: { color: colors2024['red-default'] },
+    buy: { color: colorsTurbo['green-default'] },
+    sell: { color: colorsTurbo['red-default'] },
     bar: { position: 'absolute', right: 0, top: 0, bottom: 0 },
     buyBar: { backgroundColor: 'rgba(88, 198, 105, 0.14)' },
     sellBar: { backgroundColor: 'rgba(255, 115, 107, 0.1)' },
     footer: {
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
       paddingHorizontal: 20,
       paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),

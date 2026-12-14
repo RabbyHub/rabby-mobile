@@ -1,6 +1,6 @@
 import RcMarketTabFavorite from '@/assets2024/icons/perps/PerpsProMarketTabFavorite.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, {
   useCallback,
   useLayoutEffect,
@@ -384,7 +384,7 @@ export const PerpsProMarketTabs: React.FC<{
     onMeasure,
     tabs,
   } = props;
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const scrollRef = useRef<GestureHandlerScrollView>(null);
   const [initialGeometry] = useState(() => {
     const frame = initialLayout?.frames[activeTab];
@@ -501,17 +501,17 @@ export const PerpsProMarketTabs: React.FC<{
               testID={`perps-pro-market-tab-${tab.id}`}>
               {tab.id === 'favorites' ? (
                 <PerpsProMarketFavoritesTabIcon
-                  activeColor={colors2024['orange-default']}
-                  inactiveColor={colors2024['neutral-info']}
+                  activeColor={colorsTurbo['orange-default']}
+                  inactiveColor={colorsTurbo['neutral-info']}
                   index={index}
                   indicatorPosition={indicatorPosition}
                   tabCount={tabs.length}
                 />
               ) : (
                 <PerpsProMarketTabLabel
-                  activeColor={colors2024['neutral-title-1']}
+                  activeColor={colorsTurbo['neutral-title-1']}
                   index={index}
-                  inactiveColor={colors2024['neutral-secondary']}
+                  inactiveColor={colorsTurbo['neutral-secondary']}
                   indicatorPosition={indicatorPosition}
                   label={tab.label}
                   style={styles.text}
@@ -561,7 +561,7 @@ export const PerpsProMarketTabs: React.FC<{
 
 PerpsProMarketTabs.displayName = 'PerpsProMarketTabs';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     height: MARKET_TAB_HEIGHT,
     marginTop: 14,
@@ -569,7 +569,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   // A ScrollView border clips the underline to its padding box on Android.
   // Paint the divider behind it without reducing the scroll viewport.
   divider: {
-    backgroundColor: getPerpsProTabDividerColor(colors2024),
+    backgroundColor: getPerpsProTabDividerColor(colorsTurbo),
     bottom: 0,
     height: 1,
     left: 0,
@@ -597,6 +597,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingHorizontal: 0,
     paddingTop: MARKET_TAB_PADDING_TOP,
   },
-  text: getPerpsProTabTextStyle(colors2024),
+  text: getPerpsProTabTextStyle(colorsTurbo),
   indicator: getPerpsProTabIndicatorStyle(),
 }));

@@ -3,22 +3,22 @@ import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import ArrowDownSVG from '@/assets/icons/common/arrow-down-cc.svg';
 import {
   MODAL_ID,
   MODAL_NAMES,
-} from '@/components2024/GlobalBottomSheetModal/types';
+} from '@/components/GlobalBottomSheetModal/types';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 
 import { useMode } from '../../hooks/useMode';
 import { Text } from '@/components/Typography';
 
-const getStyle = createGetStyles2024(({ isLight, colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ isLight, colorsTurbo }) => {
   return {
     container: {
       width: '100%',
@@ -26,7 +26,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => {
       borderCurve: 'continuous',
       paddingHorizontal: 16,
       paddingVertical: 16,
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
       flexDirection: 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
@@ -39,7 +39,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => {
       flex: 1,
     },
     chainName: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 17,
       lineHeight: 22,
@@ -48,18 +48,18 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => {
       maxWidth: '90%',
     },
     unavailablePlaceholder: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       maxWidth: '60%',
     },
     unavailableText: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontWeight: '400',
       fontSize: 14,
       lineHeight: 18,
       fontFamily: 'SF Pro Rounded',
     },
     placeholderText: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontWeight: '400',
     },
     icon: {
@@ -74,13 +74,13 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => {
       borderCurve: 'continuous',
       backgroundColor: isLight
         ? 'rgba(0, 0, 0, 0.1)'
-        : colors2024['neutral-line'],
+        : colorsTurbo['neutral-line'],
     },
     enabledText: {
       fontSize: 17,
       lineHeight: 22,
       fontWeight: '700',
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
       fontFamily: 'SF Pro Rounded',
     },
   };
@@ -102,14 +102,14 @@ export function CategorySelector({
     isUnAvailable?: boolean;
   }
 >) {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const modalRef = React.useRef<MODAL_ID>(undefined);
   const { emodeEnabled } = useMode();
 
   const removeChainModal = React.useCallback(() => {
     if (modalRef.current) {
-      removeGlobalBottomSheetModal2024(modalRef.current);
+      removeGlobalBottomSheetModalTurbo(modalRef.current);
     }
   }, []);
   const isCloseMode = useMemo(() => {
@@ -121,7 +121,7 @@ export function CategorySelector({
       return;
     }
     removeChainModal();
-    modalRef.current = createGlobalBottomSheetModal2024({
+    modalRef.current = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.SELECT_EMODE_CATEGORY,
       allowAndroidHarewareBack: true,
       titleText: t('page.Lending.manageEmode.categorySelector.label'),
@@ -130,8 +130,8 @@ export function CategorySelector({
         rootViewType: 'View',
         handleStyle: {
           backgroundColor: isLight
-            ? colors2024['neutral-bg-0']
-            : colors2024['neutral-bg-1'],
+            ? colorsTurbo['neutral-bg-0']
+            : colorsTurbo['neutral-bg-1'],
         },
       },
       value,
@@ -140,7 +140,7 @@ export function CategorySelector({
         removeChainModal();
       },
     });
-  }, [isCloseMode, removeChainModal, t, isLight, colors2024, value, onChange]);
+  }, [isCloseMode, removeChainModal, t, isLight, colorsTurbo, value, onChange]);
 
   return (
     <TouchableOpacity
@@ -171,7 +171,7 @@ export function CategorySelector({
             width={16}
             height={16}
             style={styles.icon}
-            color={colors2024['neutral-body']}
+            color={colorsTurbo['neutral-body']}
           />
         </View>
       ) : null}

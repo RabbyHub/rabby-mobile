@@ -24,12 +24,12 @@ jest.mock('react-i18next', () => ({
 }));
 jest.mock('@/assets/icons/home/setting', () => require('react-native').View);
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: object) => getStyle,
+  createGetStylesTurbo: (getStyle: object) => getStyle,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({
+  useThemeTurbo: () => ({
     styles: new Proxy({}, { get: () => ({}) }),
-    colors2024: new Proxy({}, { get: () => '#123456' }),
+    colorsTurbo: new Proxy({}, { get: () => '#123456' }),
     isLight: true,
   }),
 }));

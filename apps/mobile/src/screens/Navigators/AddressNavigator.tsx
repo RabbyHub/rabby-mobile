@@ -5,7 +5,7 @@ import { RoundedFontStyles } from '@/core/utils/fonts';
 
 import { useStackScreenConfig } from '@/hooks/navigation';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { DEFAULT_NAVBAR_FONT_SIZE, RootNames } from '@/constant/layout';
 import ImportNewAddressScreen from '@/screens/Address/ImportNewAddress';
 import { ImportSuccessScreen } from '../Address/ImportSuccessScreen';
@@ -32,7 +32,7 @@ import { ImportHardwareAddressScreen } from '../Address/ImportHardwareAddress';
 import { ImportPrivateKeyScreen2024 } from '../Address/ImportPrivateKeyScreen2024';
 import { ImportSeedPhraseScreen2024 } from '../Address/ImportSeedPhraseScreen2024';
 import { ImportSuccessScreen2024 } from '../Address/ImportSuccessScreen2024';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import CreateNewAddress from '../Address/CreateNewAddress';
 import CreateSelectMethod from '../Address/CreateSelectMethod';
 import SetPassword2024 from '../Address/SetPassword2024';
@@ -75,19 +75,19 @@ const RegressionSyncExtensionPasswordScreen = withRegressionScenario(
   },
 );
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   headerRight: {
     paddingHorizontal: 6,
     paddingVertical: 4,
   },
   headerRightText: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontSize: 16,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
   },
   headerTitleText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
@@ -96,7 +96,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
 
 export function AddressNavigator() {
   const { mergeScreenOptions, mergeScreenOptions2024 } = useStackScreenConfig();
-  const { colors, colors2024, styles } = useTheme2024({ getStyle });
+  const { colors, colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { accounts } = useAccounts({
     disableAutoFetch: true,
@@ -129,7 +129,7 @@ export function AddressNavigator() {
           {
             headerTitle: t('page.receiveAddressList.title'),
             title: t('page.receiveAddressList.title'),
-            headerTintColor: colors2024['neutral-title-1'],
+            headerTintColor: colorsTurbo['neutral-title-1'],
             headerTitleStyle: styles.headerTitleText,
           },
         ])}
@@ -141,7 +141,7 @@ export function AddressNavigator() {
           {
             headerTitle: t('page.approvalsAddressList.title'),
             title: t('page.approvalsAddressList.title'),
-            headerTintColor: colors2024['neutral-title-1'],
+            headerTintColor: colorsTurbo['neutral-title-1'],
             headerTitleStyle: styles.headerTitleText,
           },
         ])}
@@ -152,7 +152,7 @@ export function AddressNavigator() {
         options={mergeScreenOptions({
           headerTitle: t('screens.addressStackTitle.WatchAddressList'),
           title: t('screens.addressStackTitle.WatchAddressList'),
-          headerTintColor: colors2024['neutral-title-1'],
+          headerTintColor: colorsTurbo['neutral-title-1'],
           headerTitleStyle: styles.headerTitleText,
           // eslint-disable-next-line react/no-unstable-nested-components
           headerRight: () => (
@@ -168,7 +168,7 @@ export function AddressNavigator() {
         options={mergeScreenOptions({
           headerTitle: t('screens.addressStackTitle.SafeAddressList'),
           title: t('screens.addressStackTitle.SafeAddressList'),
-          headerTintColor: colors2024['neutral-title-1'],
+          headerTintColor: colorsTurbo['neutral-title-1'],
           headerTitleStyle: styles.headerTitleText,
           // eslint-disable-next-line react/no-unstable-nested-components
           headerRight: () => (
@@ -218,8 +218,8 @@ export function AddressNavigator() {
         component={withScreenPropsInjection(ImportSuccessScreen2024)}
         options={{
           title: t('screens.addressStackTitle.ImportSuccess'),
-          headerTintColor: colors2024['neutral-bg-1'],
-          statusBarBackgroundColor: colors2024['neutral-bg-1'],
+          headerTintColor: colorsTurbo['neutral-bg-1'],
+          statusBarBackgroundColor: colorsTurbo['neutral-bg-1'],
         }}
       />
       <AddressStack.Screen
@@ -286,9 +286,9 @@ export function AddressNavigator() {
         options={mergeScreenOptions({
           headerTitle: t('screens.addressStackTitle.CreateWallet'),
           title: t('screens.addressStackTitle.CreateWallet'),
-          headerTintColor: colors2024['neutral-title-1'],
+          headerTintColor: colorsTurbo['neutral-title-1'],
           headerStyle: {
-            backgroundColor: colors2024['neutral-bg-0'],
+            backgroundColor: colorsTurbo['neutral-bg-0'],
           },
           headerTitleStyle: styles.headerTitleText,
         })}
@@ -312,7 +312,7 @@ export function AddressNavigator() {
             header: renderAppStackHeader(() => ({
               title,
               titleKey,
-              backgroundColor: colors2024['neutral-bg-1'],
+              backgroundColor: colorsTurbo['neutral-bg-1'],
             })),
             headerBackVisible: false,
             headerLeft: () => null,
@@ -339,7 +339,7 @@ export function AddressNavigator() {
               titleKey,
               // First-run import password: no way back before completing.
               back: !hideBack,
-              backgroundColor: colors2024['neutral-bg-1'],
+              backgroundColor: colorsTurbo['neutral-bg-1'],
             })),
             headerBackVisible: false,
             headerLeft: () => null,
@@ -368,9 +368,9 @@ export function AddressNavigator() {
               <AutoFitCenterHeader title={title} titleKey={titleKey} />
             ),
             headerStyle: {
-              backgroundColor: colors2024['neutral-bg-1'],
+              backgroundColor: colorsTurbo['neutral-bg-1'],
             },
-            headerTintColor: colors2024['neutral-title-1'],
+            headerTintColor: colorsTurbo['neutral-title-1'],
             headerTitleStyle: styles.headerTitleText,
           });
         }}
@@ -385,9 +385,9 @@ export function AddressNavigator() {
             <AddressDetailHeaderRight address={route.params?.address} />
           ),
           headerStyle: {
-            backgroundColor: colors2024['neutral-bg-0'],
+            backgroundColor: colorsTurbo['neutral-bg-0'],
           },
-          headerTintColor: colors2024['neutral-title-1'],
+          headerTintColor: colorsTurbo['neutral-title-1'],
           headerTitleStyle: styles.headerTitleText,
         })}
       />
@@ -552,7 +552,7 @@ export function AddressNavigator() {
           {
             headerTitleAlign: 'center',
             headerShown: true,
-            headerTintColor: colors2024['neutral-title-1'],
+            headerTintColor: colorsTurbo['neutral-title-1'],
             headerTitleStyle: [styles.headerTitleText, RoundedFontStyles.heavy],
             headerTitle: t('page.rabbyPoints.title'),
           },

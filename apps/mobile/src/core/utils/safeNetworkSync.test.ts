@@ -11,7 +11,9 @@ function deferred<T>() {
 }
 
 async function flushMicrotasks() {
-  for (let i = 0; i < 30; i++) await Promise.resolve();
+  for (let i = 0; i < 30; i++) {
+    await Promise.resolve();
+  }
 }
 
 function setup(
@@ -88,7 +90,9 @@ describe('Safe network synchronization (unit)', () => {
       ['2', '3', '5', '6'],
     );
     dependencies.isSafe.mockImplementation(async (_address, network) => {
-      if (network === '6') throw new Error('Safe API unavailable');
+      if (network === '6') {
+        throw new Error('Safe API unavailable');
+      }
       return true;
     });
     await expect(sync.syncAddress('0xABC')).resolves.toEqual(['3', '2', '5']);
@@ -118,7 +122,9 @@ describe('Safe network synchronization (unit)', () => {
       '4',
     ]);
     dependencies.isSafe.mockImplementation(async (_address, network) => {
-      if (network === '3') throw new Error('RPC timeout');
+      if (network === '3') {
+        throw new Error('RPC timeout');
+      }
       return false;
     });
     await expect(sync.syncAddress('0xabc')).resolves.toEqual(['1', '2']);
@@ -208,7 +214,9 @@ describe('Safe network synchronization (unit)', () => {
       const pending = sync.syncAddress('0xabc');
       await flushMicrotasks();
       keyring.accounts = [];
-      if (!retainMap) delete keyring.networkIdsMap['0xabc'];
+      if (!retainMap) {
+        delete keyring.networkIdsMap['0xabc'];
+      }
       probe.resolve(true);
       await expect(pending).resolves.toBeUndefined();
       expect(keyring.networkIdsMap['0xabc']).toEqual(

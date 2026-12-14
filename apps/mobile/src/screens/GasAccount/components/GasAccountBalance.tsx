@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { StyleProp, TextStyle } from 'react-native';
 import { formatUsdValue } from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
 import { GasAccountInfo } from '@rabby-wallet/rabby-api/dist/types';
@@ -14,7 +14,7 @@ export const GasAccountBalance: React.FC<GasAccountBalanceProps> = ({
   style,
   account,
 }) => {
-  const { styles } = useTheme2024({
+  const { styles } = useThemeTurbo({
     getStyle,
   });
 
@@ -29,14 +29,14 @@ export const GasAccountBalance: React.FC<GasAccountBalanceProps> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     text: {
       fontFamily: 'SF Pro Rounded',
       text: 17,
       lineHeight: 22,
       fontWeight: '700',
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
     },
   };
 });

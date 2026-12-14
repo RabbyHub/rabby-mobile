@@ -13,10 +13,10 @@ const mockGetMnemonic = jest.fn();
 const mockGenerateKeyring = jest.fn();
 const mockStorePayload = jest.fn();
 
-jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
-  createGlobalBottomSheetModal2024: (...args: unknown[]) =>
+jest.mock('@/components/GlobalBottomSheetModal', () => ({
+  createGlobalBottomSheetModalTurbo: (...args: unknown[]) =>
     mockCreateModal(...args),
-  removeGlobalBottomSheetModal2024: (...args: unknown[]) =>
+  removeGlobalBottomSheetModalTurbo: (...args: unknown[]) =>
     mockRemoveModal(...args),
 }));
 jest.mock('@/core/apis', () => ({
@@ -37,10 +37,10 @@ jest.mock('@/core/utils/secretVault', () => ({
   storeMnemonicsPayload: (...args: unknown[]) => mockStorePayload(...args),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {} }),
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (style: unknown) => style,
+  createGetStylesTurbo: (style: unknown) => style,
 }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,

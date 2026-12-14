@@ -1,7 +1,7 @@
 import RcTooltipTail from '@/assets2024/icons/perps/PerpsProTpSlTooltipTail.svg';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import BigNumber from 'bignumber.js';
 import React from 'react';
 import {
@@ -85,7 +85,7 @@ export const PerpsProTpSlTooltip: React.FC<{
   pxDecimals: number;
   sell: PerpsProEvaluatedTpSlLeg | null;
 }> = React.memo(({ buy, mode, pxDecimals, sell }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const value = (leg: PerpsProEvaluatedTpSlLeg | null) => {
     if (!leg) {
@@ -227,7 +227,7 @@ export const PerpsProTpSlTooltip: React.FC<{
       ) : null}
       <View style={styles.tail} testID="perps-pro-tpsl-tooltip-tail">
         <RcTooltipTail
-          color={colors2024['neutral-black']}
+          color={colorsTurbo['neutral-black']}
           height={8}
           style={styles.tailIcon}
           width={12}
@@ -239,7 +239,7 @@ export const PerpsProTpSlTooltip: React.FC<{
 
 PerpsProTpSlTooltip.displayName = 'PerpsProTpSlTooltip';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   tooltip: {
     left: 0,
     position: 'absolute',
@@ -252,7 +252,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     minWidth: TRIGGER_TOOLTIP_MIN_WIDTH,
   },
   body: {
-    backgroundColor: colors2024['neutral-black'],
+    backgroundColor: colorsTurbo['neutral-black'],
     borderRadius: 6,
     borderCurve: 'continuous',
     gap: 0,
@@ -261,14 +261,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 4,
   },
   line: {
-    color: colors2024['neutral-title-2'],
+    color: colorsTurbo['neutral-title-2'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
   },
-  positiveValue: { color: colors2024['green-default'] },
-  negativeValue: { color: colors2024['red-default'] },
-  neutralValue: { color: colors2024['neutral-title-2'] },
+  positiveValue: { color: colorsTurbo['green-default'] },
+  negativeValue: { color: colorsTurbo['red-default'] },
+  neutralValue: { color: colorsTurbo['neutral-title-2'] },
   measureText: {
     opacity: 0,
     position: 'absolute',

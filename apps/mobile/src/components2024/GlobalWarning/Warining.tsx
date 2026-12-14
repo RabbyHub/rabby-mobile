@@ -1,7 +1,7 @@
 import { View, StyleProp, ViewStyle } from 'react-native';
 import RcOfflineCC from '@/assets2024/icons/common/offline-cc.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
@@ -23,7 +23,7 @@ export function GlobalWarning({
   onRefresh,
 }: GlobalWarningProps) {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({
+  const { styles, colorsTurbo } = useThemeTurbo({
     getStyle,
   });
 
@@ -46,7 +46,7 @@ export function GlobalWarning({
       <RcOfflineCC
         width={18}
         height={18}
-        color={colors2024['neutral-title-1']}
+        color={colorsTurbo['neutral-title-1']}
       />
       <Text style={styles.content}>
         <Text style={styles.title}>
@@ -63,7 +63,7 @@ export function GlobalWarning({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -73,7 +73,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 6,
     backgroundColor: isLight
       ? 'rgba(224, 229, 236, 0.7)'
-      : colors2024['neutral-bg-5'],
+      : colorsTurbo['neutral-bg-5'],
   },
   content: {
     flex: 1,
@@ -83,21 +83,21 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '800',
     fontSize: 14,
     lineHeight: 18,
     fontFamily: 'SF Pro Rounded',
   },
   text: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 14,
     lineHeight: 18,
     fontFamily: 'SF Pro Rounded',
   },
   refreshText: {
     fontWeight: '700',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontFamily: 'SF Pro Rounded',
   },
   refreshButton: {

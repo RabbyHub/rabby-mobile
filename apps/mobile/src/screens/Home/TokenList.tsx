@@ -24,13 +24,13 @@ import { runOnJS, useAnimatedReaction } from 'react-native-reanimated';
 import { useShallow } from 'zustand/shallow';
 
 import { navigateDeprecated } from '@/utils/navigation';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   ASSETS_ITEM_HEIGHT_NEW,
   ASSETS_SECTION_HEADER,
   RootNames,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { EmptyTokenRow } from './components/AssetRenderItems/EmptyToken';
 import { EmptyAssets } from './components/AssetRenderItems/EmptyAssets';
 import { ItemLoader } from './components/Skeleton';
@@ -57,10 +57,10 @@ import { CustomTestnetAssetDivider } from '@/screens/Address/components/MultiAss
 import { useSingleAddressCustomTestnetAssetSections } from '@/screens/Address/components/MultiAssets/CustomTestnetAssets/useCustomTestnetAssetSections';
 import type { CustomTestnetAssetSectionData } from '@/screens/Address/components/MultiAssets/CustomTestnetAssets/types';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { apiCustomTestnet } from '@/core/apis';
 import { toast } from '@/components2024/Toast';
 import { isWatchOrSafeAccount } from '@/utils/account';
@@ -225,7 +225,7 @@ const getTokenListItemKey = (item: TokenListItem) => {
 };
 
 export const TokenList = ({ onForeground, onRefresh }: Props) => {
-  const { styles, isLight } = useTheme2024({
+  const { styles, isLight } = useThemeTurbo({
     getStyle: getStyles,
   });
   const { t } = useTranslation();
@@ -242,7 +242,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     useState(false);
   const tokenListRequestIdRef = useRef(0);
   const customTestnetAddTokenModalIdRef = useRef<ReturnType<
-    typeof createGlobalBottomSheetModal2024
+    typeof createGlobalBottomSheetModalTurbo
   > | null>(null);
   const isScreenFocused = useIsFocused();
 
@@ -261,7 +261,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     if (!modalId) {
       return;
     }
-    removeGlobalBottomSheetModal2024(modalId);
+    removeGlobalBottomSheetModalTurbo(modalId);
     customTestnetAddTokenModalIdRef.current = null;
   }, []);
 
@@ -652,7 +652,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
 
       closeCustomTestnetAddTokenModal();
       customTestnetAddTokenModalIdRef.current =
-        createGlobalBottomSheetModal2024({
+        createGlobalBottomSheetModalTurbo({
           name: MODAL_NAMES.CUSTOM_TESTNET_ADD_TOKEN,
           chain: data.chain,
           onCancel: closeModal,
@@ -926,7 +926,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     flex: 1,
     paddingTop: 10,
@@ -935,7 +935,7 @@ const getStyles = createGetStyles2024(ctx => ({
     flex: 1,
   },
   bgContainer: {
-    // backgroundColor: ctx.colors2024['neutral-bg-1'],
+    // backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   rowWrap: {
     paddingHorizontal: 12,
@@ -944,7 +944,7 @@ const getStyles = createGetStyles2024(ctx => ({
     marginLeft: 0,
   },
   renderItemWrapper: {
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     borderRadius: 14,
     borderCurve: 'continuous',
     height: ASSETS_ITEM_HEIGHT_NEW,
@@ -952,10 +952,10 @@ const getStyles = createGetStyles2024(ctx => ({
     width: '100%',
   },
   bg2: {
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
   },
   sectionHeader: {
-    backgroundColor: ctx.colors2024['neutral-bg-gray'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-gray'],
     // paddingRight: 8,
     height: ASSETS_SECTION_HEADER,
   },
@@ -963,7 +963,7 @@ const getStyles = createGetStyles2024(ctx => ({
     height: SPACING_HEIGHT,
   },
   buttonHeader: {
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   customTestnetSectionWrap: {
     paddingHorizontal: 12,

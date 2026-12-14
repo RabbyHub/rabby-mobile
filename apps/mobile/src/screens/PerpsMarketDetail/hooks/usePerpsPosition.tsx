@@ -50,7 +50,9 @@ const isAcceptedOrderStatus = (status: unknown) => {
   if (status === 'waitingForTrigger' || status === 'waitingForFill') {
     return true;
   }
-  if (!status || typeof status !== 'object') return false;
+  if (!status || typeof status !== 'object') {
+    return false;
+  }
   const value = status as {
     error?: unknown;
     filled?: { oid?: unknown };
@@ -69,7 +71,9 @@ const getOrderStatusError = (statuses: readonly unknown[] | undefined) => {
       status && typeof status === 'object'
         ? (status as { error?: unknown }).error
         : undefined;
-    if (typeof error === 'string' && error) return error;
+    if (typeof error === 'string' && error) {
+      return error;
+    }
   }
   return undefined;
 };
@@ -93,8 +97,9 @@ export const usePerpsPosition = () => {
     ) => {
       const actionText = actionType === 'tp' ? 'Take profit' : 'Stop loss';
       const context = getPerpsAccountRuntimeContext();
-      if (!oids.length || !context.account || isSceneCurrent?.() === false)
+      if (!oids.length || !context.account || isSceneCurrent?.() === false) {
         return false;
+      }
       const isCurrent = () =>
         getPerpsAccountRuntimeContext().generation === context.generation;
       return runPerpsAction(
@@ -107,15 +112,18 @@ export const usePerpsPosition = () => {
           let responded = false;
           try {
             const exchange = apisPerps.getPerpsSDK().exchange;
-            if (!exchange)
+            if (!exchange) {
               throw new Error('Hyperliquid exchange client unavailable');
+            }
             // One batch removes duplicate same-side legs, so the X never
             // reveals another hidden order with the same trigger.
             const res = await exchange.cancelOrder(
               oids.map(oid => ({ oid, coin })),
             );
             responded = true;
-            if (!isCurrent()) return false;
+            if (!isCurrent()) {
+              return false;
+            }
             const statuses = res?.response?.data?.statuses;
             if (
               res?.status !== 'ok' ||
@@ -125,15 +133,21 @@ export const usePerpsPosition = () => {
               throw new Error(actionText + ' cancel error');
             }
           } catch (error) {
-            if (!isCurrent() || isSceneCurrent?.() === false) return false;
+            if (!isCurrent() || isSceneCurrent?.() === false) {
+              return false;
+            }
             // Some legs of an answered batch may be gone; show what remains.
-            if (responded) await refreshTpSlOrders(coin);
+            if (responded) {
+              await refreshTpSlOrders(coin);
+            }
             throw error;
           }
           // An accepted mutation stays successful if its read-back fails; WS
           // will converge the confirmed order projection. Never replay it.
           await refreshTpSlOrders(coin);
-          if (!isCurrent() || isSceneCurrent?.() === false) return false;
+          if (!isCurrent() || isSceneCurrent?.() === false) {
+            return false;
+          }
           showToast(actionText + ' canceled successfully', 'success');
           return true;
         },
@@ -254,7 +268,9 @@ export const usePerpsPosition = () => {
     ) => {
       const autoCloseText = params.tpTriggerPx ? 'Take profit' : 'Stop loss';
       const context = getPerpsAccountRuntimeContext();
-      if (!context.account || isSceneCurrent?.() === false) return false;
+      if (!context.account || isSceneCurrent?.() === false) {
+        return false;
+      }
       const isCurrent = () =>
         getPerpsAccountRuntimeContext().generation === context.generation;
       return runPerpsAction(
@@ -263,8 +279,9 @@ export const usePerpsPosition = () => {
           let responded = false;
           try {
             const exchange = apisPerps.getPerpsSDK().exchange;
-            if (!exchange)
+            if (!exchange) {
               throw new Error('Hyperliquid exchange client unavailable');
+            }
             const { coin, tpTriggerPx, slTriggerPx, direction } = params;
             const res = await exchange.bindTpslByOrderId({
               coin,
@@ -274,7 +291,9 @@ export const usePerpsPosition = () => {
               builder: PERPS_BUILDER_INFO,
             });
             responded = true;
-            if (!isCurrent()) return false;
+            if (!isCurrent()) {
+              return false;
+            }
             const statuses = res?.response?.data?.statuses as
               | readonly unknown[]
               | undefined;
@@ -290,14 +309,20 @@ export const usePerpsPosition = () => {
               );
             }
           } catch (error) {
-            if (!isCurrent() || isSceneCurrent?.() === false) return false;
+            if (!isCurrent() || isSceneCurrent?.() === false) {
+              return false;
+            }
             // The exchange answered, so some legs may still rest; show the
             // confirmed orders instead of inviting a duplicate retry.
-            if (responded) await refreshTpSlOrders(params.coin);
+            if (responded) {
+              await refreshTpSlOrders(params.coin);
+            }
             throw error;
           }
           await refreshTpSlOrders(params.coin);
-          if (!isCurrent() || isSceneCurrent?.() === false) return false;
+          if (!isCurrent() || isSceneCurrent?.() === false) {
+            return false;
+          }
           showToast(autoCloseText + ' set successfully', 'success');
           return true;
         },

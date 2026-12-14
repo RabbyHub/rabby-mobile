@@ -3,8 +3,8 @@ import { TouchableOpacity, View } from 'react-native';
 import type { FlatListProps } from 'react-native';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { TokenRowV2 } from '@/screens/Home/components/AssetRenderItems';
 import { navigateDeprecated } from '@/utils/navigation';
 import { ASSETS_ITEM_HEIGHT_NEW, RootNames } from '@/constant/layout';
@@ -14,7 +14,7 @@ import AutoLockView from '@/components/AutoLockView';
 import {
   GlobalModalViewProps,
   MODAL_NAMES,
-} from '@/components2024/GlobalBottomSheetModal/types';
+} from '@/components/GlobalBottomSheetModal/types';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { Text } from '@/components/Typography';
 import { AccountOverview } from '@/screens/Home/components/AccountOverview';
@@ -54,7 +54,7 @@ const AmountOnlyTokenDistributionRow = memo(
     account?: KeyringAccountWithAlias;
     onPress(token: ITokenItem): void;
   }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const handlePress = useCallback(() => onPress(token), [onPress, token]);
 
     return (
@@ -95,7 +95,7 @@ const TokenGroupDetailSheet: React.FC<TokenGroupDetailSheetProps> = ({
   isCustomTestnetToken,
   onCancel,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const getAccountByAddress = useFindAccountByAddress();
   const sortedTokens = useMemo(() => {
     return tokens.slice().sort((a, b) => {
@@ -164,10 +164,10 @@ const TokenGroupDetailSheet: React.FC<TokenGroupDetailSheetProps> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
   },
   list: {
     paddingHorizontal: 16,
@@ -186,8 +186,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     paddingHorizontal: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -209,20 +209,20 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     gap: 4,
   },
   tokenSymbol: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
   },
   accountText: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 13,
     lineHeight: 16,
     fontWeight: '400',
   },
   tokenBalance: {
     flexShrink: 0,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,

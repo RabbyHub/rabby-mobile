@@ -1,5 +1,5 @@
 import type { DappInfo } from '@/core/services/dappService';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { FlatList } from 'react-native-gesture-handler';
@@ -26,7 +26,7 @@ export const DappCardList = ({
     | null
     | undefined;
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   return (
@@ -52,7 +52,7 @@ export const DappCardList = ({
   );
 };
 
-const getStyles = (colors: ReturnType<typeof useThemeColors>) =>
+const getStyles = (colors: ReturnType<typeof useThemeColorsOld>) =>
   StyleSheet.create({
     list: {
       marginBottom: 20,

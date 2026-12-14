@@ -15,9 +15,9 @@ jest.mock('@/components2024/Toast', () => ({
   toast: { success: jest.fn(), error: jest.fn() },
 }));
 jest.mock('@/hooks/theme', () => ({
-  useThemeStyles: () => ({ colors: {} }),
+  useThemeStylesOld: () => ({ colors: {} }),
 }));
-jest.mock('@/utils/styles', () => ({ createGetStyles: jest.fn() }));
+jest.mock('@/utils/styles', () => ({ createGetStylesOld: jest.fn() }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));

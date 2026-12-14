@@ -103,11 +103,15 @@ jest.mock('@/assets/icons/send/switch-amount', () => ({
 }));
 jest.mock('@/assets2024/icons/swap/wallet-cc.svg', () => () => null);
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: any) => {
+  useThemeTurbo: ({ getStyle }: any) => {
     const colors = new Proxy({}, { get: () => '#000000' });
     return {
-      styles: getStyle.getStyles({ colors, colors2024: colors, isLight: true }),
-      colors2024: colors,
+      styles: getStyle.getStyles({
+        colors,
+        colorsTurbo: colors,
+        isLight: true,
+      }),
+      colorsTurbo: colors,
     };
   },
 }));

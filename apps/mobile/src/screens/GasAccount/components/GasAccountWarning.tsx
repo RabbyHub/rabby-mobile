@@ -1,7 +1,7 @@
 import { RcIconWarningCircleCC } from '@/assets2024/icons/common';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleProp, View, ViewStyle } from 'react-native';
@@ -11,7 +11,7 @@ export const GasAccountWarning: React.FC<{
   message?: string;
   style?: StyleProp<ViewStyle>;
 }> = ({ message, style, balance }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const DEFAULT_MESSAGE = t('page.gasAccount.lowBalance');
 
@@ -23,7 +23,7 @@ export const GasAccountWarning: React.FC<{
       <RcIconWarningCircleCC
         width={14}
         height={14}
-        color={colors2024['orange-default']}
+        color={colorsTurbo['orange-default']}
         style={styles.warn}
       />
       <Text style={styles.text}>{message || DEFAULT_MESSAGE}</Text>
@@ -31,7 +31,7 @@ export const GasAccountWarning: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     width: '100%',
     flexDirection: 'row',
@@ -41,7 +41,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     paddingVertical: 12,
     borderRadius: 8,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['orange-light-1'],
+    backgroundColor: colorsTurbo['orange-light-1'],
   },
   warn: {
     position: 'relative',
@@ -49,7 +49,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   text: {
     flex: 1,
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',

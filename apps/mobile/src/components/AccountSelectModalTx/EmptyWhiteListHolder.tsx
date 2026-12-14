@@ -1,8 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Card } from '@/components2024/Card';
 import { Pressable, View } from 'react-native';
 import { RcIconMan } from '@/assets2024/icons/whitelist';
@@ -14,7 +14,7 @@ const EmptyWhiteListHolder = ({
 }: {
   onAddWhitelist?: () => void;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   return (
     <Card>
@@ -30,13 +30,13 @@ const EmptyWhiteListHolder = ({
             style={styles.man}
             width={34}
             height={34}
-            bgColor={colors2024['brand-disable']}
-            iconColor={colors2024['neutral-bg-1']}
+            bgColor={colorsTurbo['brand-disable']}
+            iconColor={colorsTurbo['neutral-bg-1']}
           />
           <RcIconLockCC
             style={styles.lock}
-            color={colors2024['brand-disable']}
-            surroundColor={colors2024['neutral-bg-1']}
+            color={colorsTurbo['brand-disable']}
+            surroundColor={colorsTurbo['neutral-bg-1']}
             width={18}
             height={18}
           />
@@ -62,17 +62,17 @@ const EmptyWhiteListHolder = ({
 
 export default EmptyWhiteListHolder;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   header1: {
     position: 'relative',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 18,
     fontWeight: '800',
     fontFamily: 'SF Pro Rounded',
     lineHeight: 22,
   },
   header2: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontSize: 16,
     width: '100%',
     fontFamily: 'SF Pro Rounded',
@@ -84,7 +84,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     marginBottom: 28,
     display: 'flex',
     flexDirection: 'row',
-    borderColor: colors2024['brand-light-1'],
+    borderColor: colorsTurbo['brand-light-1'],
     borderRadius: 19,
     borderCurve: 'continuous',
     gap: 12,
@@ -114,14 +114,14 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   loadingSection1: {
     width: 37,
     height: 7,
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     borderRadius: 8,
     borderCurve: 'continuous',
   },
   loadingSection2: {
     width: 58,
     height: 7,
-    backgroundColor: colors2024['brand-light-2'],
+    backgroundColor: colorsTurbo['brand-light-2'],
     borderRadius: 8,
     borderCurve: 'continuous',
   },
@@ -131,13 +131,13 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   footerText: {
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     lineHeight: 24,
   },
   footerBtn: {},
   footerBtnText: {
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontWeight: '800',
     fontSize: 16,
     lineHeight: 24,

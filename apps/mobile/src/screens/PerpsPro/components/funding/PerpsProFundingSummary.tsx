@@ -1,7 +1,7 @@
 import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useEffect, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
@@ -20,7 +20,7 @@ const PERPS_PRO_FUNDING_LABEL_MIN_WIDTH = 136;
 
 const FundingCountdown = React.memo(
   ({ serverClock }: { serverClock: PerpsServerClockSample | null }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const [now, setNow] = useState(Date.now());
 
     useEffect(() => {
@@ -52,7 +52,7 @@ export const PerpsProFundingSummary: React.FC<{
   onPress: () => void;
   serverClock: PerpsServerClockSample | null;
 }> = ({ market, onPress, serverClock }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -79,13 +79,13 @@ export const PerpsProFundingSummary: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     height: 26,
     justifyContent: 'space-between',
   },
   label: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 10,
     fontWeight: '500',
@@ -101,21 +101,21 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   rate: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 10,
     fontWeight: '500',
     lineHeight: 12,
   },
   separator: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 10,
     lineHeight: 12,
   },
   countdown: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 10,
     fontWeight: '500',

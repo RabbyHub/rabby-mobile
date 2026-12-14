@@ -10,8 +10,12 @@ import { isPossibleDomain } from '@/utils/url';
 export const protocolAllowList = ['about:', 'http:', 'https:'];
 
 export function isOrHasWithAllowedProtocol(input?: string) {
-  if (!input) return false;
-  if (protocolAllowList.includes(input)) return true;
+  if (!input) {
+    return false;
+  }
+  if (protocolAllowList.includes(input)) {
+    return true;
+  }
 
   const { protocol } = urlUtils.safeParseURL(input) || {};
   return !!protocol && protocolAllowList.includes(protocol);
@@ -95,12 +99,16 @@ export const getAlertMessage = (protocol: string) => {
  * @returns Promise<any>
  */
 export const allowLinkOpen = (url: string, canOpen?: () => boolean) => {
-  if (canOpen && !canOpen()) return Promise.resolve(null);
+  if (canOpen && !canOpen()) {
+    return Promise.resolve(null);
+  }
 
   return Linking.canOpenURL(url)
     .then(supported => {
       // The originating tab may have been hidden while the native query ran.
-      if (canOpen && !canOpen()) return null;
+      if (canOpen && !canOpen()) {
+        return null;
+      }
       if (supported) {
         return Linking.openURL(url);
       }

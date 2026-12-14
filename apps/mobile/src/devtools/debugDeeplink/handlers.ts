@@ -1154,11 +1154,11 @@ export function handleDebugActions(
       }
       void (async () => {
         try {
-          const { createGlobalBottomSheetModal2024 } = await import(
-            '@/components2024/GlobalBottomSheetModal'
+          const { createGlobalBottomSheetModalTurbo } = await import(
+            '@/components/GlobalBottomSheetModal'
           );
           const { MODAL_CONFIGS } = await import(
-            '@/components2024/GlobalBottomSheetModal/utils'
+            '@/components/GlobalBottomSheetModal/utils'
           );
           if (payload.debugOpenModal?.list) {
             const list = Object.entries(MODAL_CONFIGS).map(
@@ -1196,7 +1196,7 @@ export function handleDebugActions(
             );
             return;
           }
-          const id = createGlobalBottomSheetModal2024({
+          const id = createGlobalBottomSheetModalTurbo({
             name: name as any,
             ...(payload.debugOpenModal?.props ?? {}),
           });

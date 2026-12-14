@@ -73,12 +73,18 @@ export function createPreExecRetry<Request, Result extends PreExecResult>(
     const isActive = () => current === generation && isCurrent();
 
     const attempt = async () => {
-      if (!isActive()) return;
+      if (!isActive()) {
+        return;
+      }
       try {
         const request = await getRequest();
-        if (!isActive()) return;
+        if (!isActive()) {
+          return;
+        }
         const result = await preExec(request);
-        if (!isActive()) return;
+        if (!isActive()) {
+          return;
+        }
         if (
           result.pre_exec.success &&
           (await onSuccess(result, request, isActive))
@@ -88,7 +94,9 @@ export function createPreExecRetry<Request, Result extends PreExecResult>(
       } catch {
         // Transient request or result-preparation failures leave the current UI intact.
       }
-      if (isActive()) timer = setTimeout(attempt, PRE_EXEC_RETRY_INTERVAL);
+      if (isActive()) {
+        timer = setTimeout(attempt, PRE_EXEC_RETRY_INTERVAL);
+      }
     };
     timer = setTimeout(attempt, PRE_EXEC_RETRY_INTERVAL);
   };

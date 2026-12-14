@@ -2,8 +2,8 @@ import DialogPoint from '@/assets2024/icons/perps/PerpsProDialogSliderPoint.svg'
 import { resolvePerpsProDialogCardBackground } from './perpsProDialogVisual';
 import LeverageThumb from '@/assets2024/icons/perps/PerpsProLeverageThumb.svg';
 import OrderThumb from '@/assets2024/icons/perps/PerpsProTradeAmountSliderThumb.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { PerpsGestureSlider as Slider } from '@/components/perps/PerpsGestureSlider';
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
@@ -56,7 +56,7 @@ export const PerpsProSlider: React.FC<{
     appearance = 'default',
     value,
   }) => {
-    const { colors2024, styles, isLight } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles, isLight } = useThemeTurbo({ getStyle });
     const isLeverageDialog =
       tone === 'neutral' && appearance === 'leverage-dialog';
     const isOrderDialog = tone === 'neutral' && appearance === 'order-dialog';
@@ -112,7 +112,9 @@ export const PerpsProSlider: React.FC<{
     );
     const neutralProgress = useMemo(() => {
       const range = maximumValue - minimumValue;
-      if (!Number.isFinite(range) || range <= 0) return 0;
+      if (!Number.isFinite(range) || range <= 0) {
+        return 0;
+      }
       return Math.max(0, Math.min(1, (value - minimumValue) / range));
     }, [maximumValue, minimumValue, value]);
 
@@ -132,15 +134,15 @@ export const PerpsProSlider: React.FC<{
           allowTouchTrack={!disabled}
           disabled={disabled}
           maximumTrackTintColor={
-            tone === 'neutral' ? 'transparent' : colors2024['neutral-line']
+            tone === 'neutral' ? 'transparent' : colorsTurbo['neutral-line']
           }
           maximumValue={maximumValue}
           minimumTrackTintColor={
             tone === 'neutral'
               ? 'transparent'
               : showDisabledAppearance
-              ? colors2024['neutral-secondary']
-              : colors2024['brand-default']
+              ? colorsTurbo['neutral-secondary']
+              : colorsTurbo['brand-default']
           }
           minimumValue={minimumValue}
           onSlidingComplete={onSlidingComplete}
@@ -233,24 +235,24 @@ export const PerpsProSlider: React.FC<{
                     width={12}
                     height={12}
                     fill={resolvePerpsProDialogCardBackground(
-                      colors2024,
+                      colorsTurbo,
                       isLight,
                     )}
                     stroke={
                       showDisabledAppearance
-                        ? colors2024['neutral-secondary']
-                        : colors2024['neutral-title-1']
+                        ? colorsTurbo['neutral-secondary']
+                        : colorsTurbo['neutral-title-1']
                     }
                   />
                 ) : isLeverageDialog ? (
                   <LeverageThumb
                     width={20}
                     height={20}
-                    fill={colors2024['neutral-bg-0']}
+                    fill={colorsTurbo['neutral-bg-0']}
                     color={
                       showDisabledAppearance
-                        ? colors2024['neutral-secondary']
-                        : colors2024['neutral-title-1']
+                        ? colorsTurbo['neutral-secondary']
+                        : colorsTurbo['neutral-title-1']
                     }
                   />
                 ) : null}
@@ -280,13 +282,13 @@ export const PerpsProSlider: React.FC<{
                     width={8}
                     height={8}
                     fill={resolvePerpsProDialogCardBackground(
-                      colors2024,
+                      colorsTurbo,
                       isLight,
                     )}
                     color={
                       index / (points.length - 1) <= neutralProgress
-                        ? colors2024['neutral-title-1']
-                        : colors2024['neutral-line']
+                        ? colorsTurbo['neutral-title-1']
+                        : colorsTurbo['neutral-line']
                     }
                   />
                 </View>
@@ -321,7 +323,7 @@ export const PerpsProSlider: React.FC<{
 
 PerpsProSlider.displayName = 'PerpsProSlider';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     height: 24,
     justifyContent: 'center',
@@ -366,7 +368,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   orderContainer: { height: 40 },
   orderSlider: { height: 40, marginHorizontal: -6 },
   orderTrack: {
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     height: 4,
     borderRadius: 2,
     borderCurve: 'continuous',
@@ -396,8 +398,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 1,
   },
   thumb: {
-    backgroundColor: colors2024['brand-default'],
-    borderColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['brand-default'],
+    borderColor: colorsTurbo['neutral-bg-1'],
     borderRadius: 7,
     borderCurve: 'continuous',
     borderWidth: 2,
@@ -405,8 +407,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 13,
   },
   disabledThumb: {
-    backgroundColor: colors2024['neutral-secondary'],
-    borderColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-secondary'],
+    borderColor: colorsTurbo['neutral-bg-1'],
     borderRadius: 7,
     borderCurve: 'continuous',
     borderWidth: 2,
@@ -414,8 +416,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 13,
   },
   neutralThumb: {
-    backgroundColor: colors2024['neutral-bg-1'],
-    borderColor: colors2024['neutral-title-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-title-1'],
     borderRadius: 8,
     borderCurve: 'continuous',
     borderWidth: 1,
@@ -433,7 +435,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     zIndex: 3,
   },
   neutralThumbDisabled: {
-    borderColor: colors2024['neutral-secondary'],
+    borderColor: colorsTurbo['neutral-secondary'],
   },
   invisibleThumb: {
     backgroundColor: 'transparent',
@@ -447,7 +449,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 2,
   },
   neutralTrack: {
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     borderRadius: 1,
     borderCurve: 'continuous',
     height: 2,
@@ -458,14 +460,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     zIndex: 1,
   },
   neutralTrackDisabled: {
-    backgroundColor: colors2024['neutral-secondary'],
+    backgroundColor: colorsTurbo['neutral-secondary'],
   },
   neutralTrackProgress: {
-    backgroundColor: colors2024['neutral-title-1'],
+    backgroundColor: colorsTurbo['neutral-title-1'],
     height: 2,
   },
   neutralTrackProgressStart: {
-    backgroundColor: colors2024['neutral-title-1'],
+    backgroundColor: colorsTurbo['neutral-title-1'],
     height: 2,
     left: 0,
     position: 'absolute',
@@ -483,7 +485,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     zIndex: 1,
   },
   neutralTrackProgressDisabled: {
-    backgroundColor: colors2024['neutral-secondary'],
+    backgroundColor: colorsTurbo['neutral-secondary'],
   },
   points: {
     alignItems: 'center',
@@ -495,8 +497,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     zIndex: 1,
   },
   point: {
-    backgroundColor: colors2024['neutral-line'],
-    borderColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-line'],
+    borderColor: colorsTurbo['neutral-bg-1'],
     borderRadius: 2,
     borderCurve: 'continuous',
     borderWidth: 1,
@@ -504,15 +506,15 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 4,
   },
   neutralPoint: {
-    backgroundColor: colors2024['neutral-bg-1'],
-    borderColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
+    borderColor: colorsTurbo['neutral-line'],
     borderRadius: 4,
     borderCurve: 'continuous',
     height: 8,
     width: 8,
   },
   neutralPointActive: {
-    borderColor: colors2024['neutral-title-1'],
+    borderColor: colorsTurbo['neutral-title-1'],
   },
   neutralPoints: {
     height: 8,

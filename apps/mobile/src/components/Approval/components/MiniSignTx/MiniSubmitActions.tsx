@@ -1,8 +1,8 @@
-import { globalBottomSheetModalAddListener } from '@/components/GlobalBottomSheetModal';
-import { EVENT_NAMES } from '@/components/GlobalBottomSheetModal/types';
+import { globalBottomSheetModalAddListenerOld } from '@/components/GlobalBottomSheetModalOld';
+import { EVENT_NAMES } from '@/components/GlobalBottomSheetModalOld/types';
 import { Tip } from '@/components/Tip';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { extend } from 'colord';
 import mixPlugin from 'colord/plugins/mix';
 import React from 'react';
@@ -42,15 +42,15 @@ export const MiniSubmitActions: React.FC<PropsWithAuthSession> = ({
   const handleClickSign = React.useCallback(() => {
     setIsSign(true);
   }, []);
-  const colors = useThemeColors();
-  const { styles } = useTheme2024({ getStyle: getStyles2024 });
+  const colors = useThemeColorsOld();
+  const { styles } = useThemeTurbo({ getStyle: getStylesTurbo });
   const [pressedConfirm, setPressedConfirm] = React.useState(false);
   const { submitText, SubmitIcon, onPress } = useSubmitAction({
     useLastUnlockedAuth,
   });
   const handlePress = React.useCallback(() => {
     setPressedConfirm(true);
-    globalBottomSheetModalAddListener(
+    globalBottomSheetModalAddListenerOld(
       EVENT_NAMES.DISMISS,
       () => {
         setPressedConfirm(false);
@@ -184,30 +184,30 @@ export const MiniSubmitActions: React.FC<PropsWithAuthSession> = ({
   );
 };
 
-const getStyles2024 = createGetStyles2024(({ colors2024 }) => ({
+const getStylesTurbo = createGetStylesTurbo(({ colorsTurbo }) => ({
   warper: {
     flex: 1,
   },
 
   button: {
     height: 56,
-    // borderColor: colors2024['brand-default'],
+    // borderColor: colorsTurbo['brand-default'],
     // borderWidth: 1,
   },
   buttonConfirm: {
     width: '100%',
-    // borderColor: colors2024['brand-default'],
-    // backgroundColor: colors2024['brand-default'],
+    // borderColor: colorsTurbo['brand-default'],
+    // backgroundColor: colorsTurbo['brand-default'],
   },
   buttonText: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontSize: 18,
     lineHeight: 22,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
   },
   buttonDisabled: {
-    borderColor: 'transparent', //colors2024['brand-default'],
+    borderColor: 'transparent', //colorsTurbo['brand-default'],
   },
   buttonWrapper: {},
   submitButtonWrapper: {

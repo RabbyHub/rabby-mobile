@@ -1,5 +1,5 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Keyboard,
@@ -11,7 +11,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
 import { Button, ButtonProps } from '../Button';
 import { FooterButtonGroup } from '../FooterButtonGroup';
 import { useSafeSizes } from '@/hooks/useAppLayout';
@@ -23,7 +23,7 @@ import {
 import AuthButton, { IAuthButtonProps } from '../AuthButton';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 
-const getStyle = createGetStyles2024(ctx =>
+const getStyle = createGetStylesTurbo(ctx =>
   StyleSheet.create({
     root: {
       height: '100%',
@@ -124,7 +124,7 @@ export const FooterButtonScreenContainer = <
   >) => {
   const { safeOffHeader, androidOnlyBottomOffset } = useSafeSizes();
   const columnInset = useSystemColumnInset();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const keyboardAvoiding = _as === 'KeyboardAvoidingView';
   const [keyboardVisible, setKeyboardVisible] = useState(false);
 

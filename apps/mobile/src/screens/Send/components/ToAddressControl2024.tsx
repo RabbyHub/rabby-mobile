@@ -12,8 +12,8 @@ import { useTranslation } from 'react-i18next';
 import { SheetModalSelectAccountSend } from '@/components/AccountSelectModalTx/SelectAccountSheetModal';
 
 import { AddressItem as InnerAddressItem } from '@/components2024/AddressItem/AddressItem';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Card } from '@/components2024/Card';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { ellipsisAddress } from '@/utils/address';
@@ -23,10 +23,10 @@ import { useWhitelist } from '@/hooks/whitelist';
 import type { Cex } from '@rabby-wallet/rabby-api/dist/types';
 import { AddressItemShadowView } from '@/screens/Address/components/AddressItemShadowView';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { getCexWithLocalCache } from '@/databases/hooks/cex';
 import { useAlias2 } from '@/hooks/alias';
 import { default as RcIconUnknownAddressAvatarCC } from '../icons/unknown-address-avatar-cc.svg';
@@ -67,7 +67,7 @@ export const ToAccountEntry = React.memo(function ToAccountEntry({
   isMyImported?: boolean;
   hideBalance?: boolean;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getToItemStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getToItemStyles });
   const { t } = useTranslation();
   const [cachedCex, setCachedCex] = useState<CachedCex>();
   const cachedCexForAddress = useMemo(
@@ -121,7 +121,7 @@ export const ToAccountEntry = React.memo(function ToAccountEntry({
     [onPress],
   );
   const handleAddressDescPress = useCallback(() => {
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.ADDRESS_HIGHT_DESC,
       address: account.address,
       bottomSheetModalProps: {
@@ -133,7 +133,7 @@ export const ToAccountEntry = React.memo(function ToAccountEntry({
         title: <Text style={styles.modalNextButtonText}>{t('global.ok')}</Text>,
         titleStyle: StyleSheet.flatten([styles.modalNextButtonText]),
         onPress: () => {
-          removeGlobalBottomSheetModal2024(modalId);
+          removeGlobalBottomSheetModalTurbo(modalId);
         },
       },
     });
@@ -164,7 +164,7 @@ export const ToAccountEntry = React.memo(function ToAccountEntry({
                     style={[styles.iconWrapper, styles.iconWrapperNoAddress]}>
                     <RcIconUnknownAddressAvatarCC
                       style={[styles.walletIcon, { width: 13, height: 13 }]}
-                      color={colors2024['neutral-info']}
+                      color={colorsTurbo['neutral-info']}
                       width={13}
                       height={13}
                     />
@@ -188,8 +188,8 @@ export const ToAccountEntry = React.memo(function ToAccountEntry({
                     {inWhiteList && (
                       <RcIconLockCC
                         style={styles.lockIcon}
-                        color={colors2024['green-default']}
-                        surroundColor={colors2024['neutral-bg-1']}
+                        color={colorsTurbo['green-default']}
+                        surroundColor={colorsTurbo['neutral-bg-1']}
                         width={22}
                         height={22}
                       />
@@ -245,13 +245,13 @@ export const ToAccountEntry = React.memo(function ToAccountEntry({
                 style={[{ marginLeft: 'auto' }]}
                 width={26}
                 height={26}
-                bgColor={colors2024['neutral-line']}
-                lineColor={colors2024['neutral-title-1']}
+                bgColor={colorsTurbo['neutral-line']}
+                lineColor={colorsTurbo['neutral-title-1']}
               />
             ) : (
               <RcIconSwitchCC
-                fillColor={colors2024['neutral-bg-2']}
-                strokeColor={colors2024['neutral-body']}
+                fillColor={colorsTurbo['neutral-bg-2']}
+                strokeColor={colorsTurbo['neutral-body']}
                 width={24}
                 height={24}
               />
@@ -263,11 +263,11 @@ export const ToAccountEntry = React.memo(function ToAccountEntry({
   );
 });
 
-const getToItemStyles = createGetStyles2024(({ colors2024 }) => ({
+const getToItemStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   shadowView: {
     borderRadius: 20,
     borderCurve: 'continuous',
-    // backgroundColor: colors2024['neutral-bg-1'],
+    // backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   emptyAddrShadowView: {
     borderWidth: 0,
@@ -281,26 +281,26 @@ const getToItemStyles = createGetStyles2024(({ colors2024 }) => ({
   root: {
     // borderRadius: 20,
     overflow: 'hidden',
-    // backgroundColor: colors2024['neutral-bg-2'],
+    // backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   rootPressing: {
-    borderColor: colors2024['brand-light-2'],
+    borderColor: colorsTurbo['brand-light-2'],
   },
   card: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     borderWidth: 0,
-    // borderColor: colors2024['neutral-line'],
+    // borderColor: colorsTurbo['neutral-line'],
     borderRadius: 20,
     borderCurve: 'continuous',
     flex: 1,
     flexGrow: 1,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     padding: 16,
     paddingRight: 16,
   },
   emptyBg: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   rootItem: {
     flexDirection: 'row',
@@ -321,7 +321,7 @@ const getToItemStyles = createGetStyles2024(({ colors2024 }) => ({
   iconWrapperNoAddress: {
     width: 24,
     height: 24,
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     borderRadius: 6,
     borderCurve: 'continuous',
     alignItems: 'center',
@@ -342,12 +342,12 @@ const getToItemStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   hideBalanceNameText: {
     maxWidth: '100%',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
   },
   itemNameTextHasPinned: {
@@ -359,7 +359,7 @@ const getToItemStyles = createGetStyles2024(({ colors2024 }) => ({
   itemBalanceText: {
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
   },
   itemName: {
@@ -376,21 +376,21 @@ const getToItemStyles = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
   },
   address: {
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
   },
   hideBalanceAddress: {
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   underlineContainer: {
@@ -411,25 +411,25 @@ const getToItemStyles = createGetStyles2024(({ colors2024 }) => ({
   dashSegment: {
     width: 3,
     height: 1,
-    backgroundColor: colors2024['neutral-secondary'],
+    backgroundColor: colorsTurbo['neutral-secondary'],
     marginRight: 3,
   },
   arrow: {
     width: 26,
     height: 26,
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderRadius: 26,
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
   },
   cardPressing: {
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
     borderRadius: 16,
     borderCurve: 'continuous',
   },
   arrowPressing: {
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   walletIcon: {
     borderRadius: 12,
@@ -441,13 +441,13 @@ const getToItemStyles = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     lineHeight: 24,
     textAlign: 'center',
-    color: colors2024['neutral-InvertHighlight'],
-    backgroundColor: colors2024['brand-default'],
+    color: colorsTurbo['neutral-InvertHighlight'],
+    backgroundColor: colorsTurbo['brand-default'],
   },
 }));
 
 function ToAddressControl2024({ style }: React.PropsWithChildren<RNViewProps>) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { isAddrOnWhitelist } = useWhitelist();
   const { list: supportedCexList } = useCexSupportList();
   const addrDesc = useSendTokenScreenStateSelector(state => state.toAddrDesc);
@@ -511,7 +511,7 @@ function ToAddressControl2024({ style }: React.PropsWithChildren<RNViewProps>) {
             <RcIconTipRightCC
               width={18}
               height={18}
-              color={colors2024['green-default']}
+              color={colorsTurbo['green-default']}
             />
             <Text style={styles.positiveTipsText}>
               {toAddressPositiveTips?.inWhitelist ? (
@@ -550,7 +550,7 @@ function ToAddressControl2024({ style }: React.PropsWithChildren<RNViewProps>) {
 
 export default React.memo(ToAddressControl2024);
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     control: {
       width: '100%',
@@ -567,7 +567,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     },
 
     sectionTitle: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 15,
       lineHeight: 18,
       fontWeight: '700',
@@ -581,7 +581,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     },
     positiveTipsText: {
       marginLeft: 4,
-      color: colors2024['green-default'],
+      color: colorsTurbo['green-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontWeight: 500,

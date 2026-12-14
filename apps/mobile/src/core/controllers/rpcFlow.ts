@@ -209,7 +209,7 @@ const flowContext = flow
 
         try {
           let defaultChain: CHAINS_ENUM | null = null;
-          let defaultAccount: Account | undefined = undefined;
+          let defaultAccount: Account | undefined;
           let isAutoConnect = true;
           const autoConnectInfo =
             getDappSnapshot(origin)?.isConnected === false
@@ -424,7 +424,9 @@ const flowContext = flow
       (originApprovalRes: typeof approvalRes) =>
       async (isRetry = false) =>
         new Promise(async (resolve, reject) => {
-          if (originApprovalRes?.isGnosis) return resolve(undefined);
+          if (originApprovalRes?.isGnosis) {
+            return resolve(undefined);
+          }
 
           return Promise.resolve().then(() => {
             let _approvalRes = originApprovalRes;

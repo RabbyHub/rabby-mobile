@@ -25,7 +25,7 @@ jest.mock('@/components/Typography', () => ({
 }));
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {} }),
 }));
 
 describe('DappDrawerTabsButton', () => {

@@ -22,11 +22,11 @@ jest.mock('@/components/Typography', () => ({
 jest.mock('@/hooks/theme', () => {
   const colors = new Proxy({}, { get: (_, key) => String(key) });
   return {
-    useTheme2024: ({ getStyle }: any) => ({
+    useThemeTurbo: ({ getStyle }: any) => ({
       styles: getStyle.getStyles({
         classicalColors: colors,
         colors,
-        colors2024: colors,
+        colorsTurbo: colors,
         isLight: true,
         safeAreaInsets: { top: 0, right: 0, bottom: 0, left: 0 },
       }),

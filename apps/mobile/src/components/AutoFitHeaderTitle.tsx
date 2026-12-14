@@ -257,7 +257,7 @@ const styles = {
     alignSelf: 'stretch',
     justifyContent: 'center',
   } as ViewStyle,
-  // This object is not passed through `createGetStyles2024`/`mutateStyles`,
+  // This object is not passed through `createGetStylesTurbo`/`mutateStyles`,
   // so it must use the resolved Android file name (SF-Pro-Rounded-Heavy). A raw
   // 'SF Pro Rounded' + fontWeight 800 fell back to a synthetic face on Android
   // and rendered differently from the baseline header (QA 1387/1388).

@@ -169,10 +169,14 @@ export function usePerpsSimpleChart({
     Number.isFinite(viewport.paneHeight) &&
     viewport.paneHeight > 0;
   const reset = useMemoizedFn(() => {
-    if (canUseViewport) send({ action: 'reset' });
+    if (canUseViewport) {
+      send({ action: 'reset' });
+    }
   });
   const latest = useMemoizedFn(() => {
-    if (canUseViewport) send({ action: 'latest' });
+    if (canUseViewport) {
+      send({ action: 'latest' });
+    }
   });
 
   const axisGeneration = useMemo(
@@ -224,8 +228,9 @@ export function usePerpsSimpleChart({
         !axisMounted.current ||
         owner !== axisOwner.current ||
         !priceAxisOwner
-      )
+      ) {
         return;
+      }
       send({ ...command, session: viewport.priceAxisSession });
     },
   );
@@ -241,7 +246,9 @@ export function usePerpsSimpleChart({
   }, [identity, active, webReady]);
 
   useEffect(() => {
-    if (!webReady || !active || !hydrated) return;
+    if (!webReady || !active || !hydrated) {
+      return;
+    }
     const previous = sentData.current;
     if (!targetReady) {
       // Rehydrate a replaced WebView from this coin's last good frame, including
@@ -354,7 +361,9 @@ export function usePerpsSimpleChart({
   ]);
 
   useEffect(() => {
-    if (!webReady || !hasAppliedData || !active) return;
+    if (!webReady || !hasAppliedData || !active) {
+      return;
+    }
     // Configure only the displayed identity. A pending period must never relabel
     // the retained curve. A successful replace carries the newest theme/labels.
     chartRef.current?.sendSimpleMessage({
@@ -364,10 +373,11 @@ export function usePerpsSimpleChart({
       action: 'configure',
       config: { ...config, ...applied.preference, style: preference.style },
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config, preference.style, applied, hasAppliedData, webReady, active]);
   useEffect(() => {
-    if (!webReady || !hasAppliedData) return;
+    if (!webReady || !hasAppliedData) {
+      return;
+    }
     chartRef.current?.sendSimpleMessage({
       type: 'PERPS_SIMPLE_CHART',
       identity: applied.identity,
@@ -379,7 +389,9 @@ export function usePerpsSimpleChart({
     });
   }, [accountKey, fills, prices, applied, webReady, hasAppliedData]);
   useEffect(() => {
-    if (!webReady || !applied) return;
+    if (!webReady || !applied) {
+      return;
+    }
     chartRef.current?.sendSimpleMessage({
       type: 'PERPS_SIMPLE_CHART',
       identity: applied.identity,
@@ -403,14 +415,19 @@ export function usePerpsSimpleChart({
       !active ||
       feed.status !== 'ready' ||
       historyBusy.current?.identity === owner
-    )
+    ) {
       return 'ignored' as const;
+    }
     const ticket = ++historyTicket.current;
     historyBusy.current = { identity: owner, ticket };
     const result = await feed.loadOlder();
-    if (historyTicket.current !== ticket) return 'ignored' as const;
-    if (historyBusy.current?.ticket === ticket) historyBusy.current = null;
-    if (currentIdentity.current === owner)
+    if (historyTicket.current !== ticket) {
+      return 'ignored' as const;
+    }
+    if (historyBusy.current?.ticket === ticket) {
+      historyBusy.current = null;
+    }
+    if (currentIdentity.current === owner) {
       send({
         action: 'historyComplete',
         outcome:
@@ -420,10 +437,13 @@ export function usePerpsSimpleChart({
             ? 'exhausted'
             : 'retry',
       });
+    }
     return result;
   });
   const onSimpleEvent = useMemoizedFn((event: SimpleChartEvent) => {
-    if (!active) return;
+    if (!active) {
+      return;
+    }
     if (event.event === 'applied') {
       const pending = pendingApplied.current;
       if (
@@ -446,7 +466,9 @@ export function usePerpsSimpleChart({
       }
       return;
     }
-    if (event.identity !== currentIdentity.current || !targetReady) return;
+    if (event.identity !== currentIdentity.current || !targetReady) {
+      return;
+    }
     if (event.event === 'selection') {
       if (
         event.candle &&
@@ -454,18 +476,21 @@ export function usePerpsSimpleChart({
           !hasAppliedData ||
           applied.identity !== event.identity ||
           pendingApplied.current?.sequence !== applied.sequence)
-      )
+      ) {
         return;
+      }
       if (event.candle && hapticSelectionIdentity.current !== identity) {
         hapticSelectionIdentity.current = identity;
         touchedFeedback();
-      } else if (!event.candle) hapticSelectionIdentity.current = null;
+      } else if (!event.candle) {
+        hapticSelectionIdentity.current = null;
+      }
       setSelection({
         identity,
         candle: event.candle,
         timeText: event.timeText,
       });
-    } else if (event.event === 'viewport')
+    } else if (event.event === 'viewport') {
       setViewport(previous =>
         previous.identity === identity &&
         (event.presentationSequence < previous.presentationSequence ||
@@ -482,12 +507,13 @@ export function usePerpsSimpleChart({
               paneHeight: event.paneHeight,
             },
       );
-    else if (event.event === 'rangeReference') {
+    } else if (event.event === 'rangeReference') {
       if (
         applied?.identity !== event.identity ||
         pendingApplied.current?.sequence !== applied.sequence
-      )
+      ) {
         return;
+      }
       setRangeReference(previous =>
         previous?.identity === event.identity &&
         previous.referencePrice === event.referencePrice &&
@@ -500,7 +526,9 @@ export function usePerpsSimpleChart({
               coverage: event.coverage,
             },
       );
-    } else if (event.event === 'history') void loadOlder();
+    } else if (event.event === 'history') {
+      void loadOlder();
+    }
   });
   const displayedReference =
     hasAppliedData && rangeReference?.identity === applied.identity
@@ -518,10 +546,14 @@ export function usePerpsSimpleChart({
   // cannot resolve into a new coin/range, inactive screen or rebuilt WebView.
   const referenceOwner = `${applied?.identity}:${applied?.sequence}:${shortStart}`;
   useEffect(() => {
-    if (!active || !hasAppliedData || shortStart === null) return;
+    if (!active || !hasAppliedData || shortStart === null) {
+      return;
+    }
     let cancelled = false;
     void loadFirstDailyCandle(coin).then(value => {
-      if (!cancelled) setFirstDay({ owner: referenceOwner, value });
+      if (!cancelled) {
+        setFirstDay({ owner: referenceOwner, value });
+      }
     });
     return () => {
       cancelled = true;
@@ -551,7 +583,9 @@ export function usePerpsSimpleChart({
     setWebFailed(true);
   }, []);
   const prefetch = useMemoizedFn((interval: PerpsCandleDataInterval) => {
-    if (active && hydrated) preloadSimpleChart(coin, interval);
+    if (active && hydrated) {
+      preloadSimpleChart(coin, interval);
+    }
   });
   return {
     chartRef,
@@ -575,9 +609,15 @@ export function usePerpsSimpleChart({
         feed.status !== 'empty'),
     loading: !hasAppliedData || !targetReady || applied?.identity !== identity,
     retry: () => {
-      if (!active) return;
-      if (webFailed) chartRef.current?.reloadSimple();
-      if (feed.status === 'error' || feed.status === 'stale') feed.retry();
+      if (!active) {
+        return;
+      }
+      if (webFailed) {
+        chartRef.current?.reloadSimple();
+      }
+      if (feed.status === 'error' || feed.status === 'stale') {
+        feed.retry();
+      }
     },
     loadingBusy: !webFailed && feed.status !== 'error',
     onChartLoading,

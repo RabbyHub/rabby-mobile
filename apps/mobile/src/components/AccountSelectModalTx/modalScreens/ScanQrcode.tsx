@@ -1,8 +1,8 @@
-import { createGetStyles2024, makeDevOnlyStyle } from '@/utils/styles';
+import { createGetStylesTurbo, makeDevOnlyStyle } from '@/utils/styles';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useWindowDimensions } from '@/core/dimensions';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { QRCodeScanner } from '@/components/QRCodeScanner/QRCodeScanner';
 import { colord } from 'colord';
 import { Code } from 'react-native-vision-camera';
@@ -28,7 +28,7 @@ export const ScreenPanelScanner = () => {
   const { width: windowWidth } = useWindowDimensions();
   const cameraWidth = Math.max(0, windowWidth - CAMERA_SIDE_ALLOWANCE);
   const { nextScanFor, fnNavTo } = useAccountSelectModalCtx();
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const [isPickingImage, setIsPickingImage] = useState(false);
   const isPickingImageRef = useRef(false);
@@ -158,10 +158,10 @@ export const ScreenPanelScanner = () => {
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   main: {
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
-    // backgroundColor: ctx.colors2024['black'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
+    // backgroundColor: ctx.colorsTurbo['black'],
     alignItems: 'center',
     justifyContent: 'center',
     height: '100%',
@@ -175,10 +175,10 @@ const getStyles = createGetStyles2024(ctx => ({
     height: '100%',
   },
   containerStyle: {
-    borderColor: colord(ctx.colors2024['neutral-line']).alpha(0.5).toHex(),
+    borderColor: colord(ctx.colorsTurbo['neutral-line']).alpha(0.5).toHex(),
   },
   permissionTip: {
-    color: ctx.colors2024['neutral-body'],
+    color: ctx.colorsTurbo['neutral-body'],
   },
   galleryButtonContainer: {
     width: '100%',

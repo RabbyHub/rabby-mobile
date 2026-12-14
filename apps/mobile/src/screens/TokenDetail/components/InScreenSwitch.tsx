@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { memo } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -25,7 +25,7 @@ function AccountSwitcherComponent({
   AccountSwitcherAopProps<{
     disableSwitch?: boolean;
   }>) {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
 
   const { isVisible: isOpen, toggleSceneVisible } =
     useAccountSceneVisible(forScene);
@@ -82,8 +82,8 @@ function AccountSwitcherComponent({
           style={styles.addressCaretIcon}
           width={18}
           height={18}
-          bgColor={colors2024['neutral-bg-5']}
-          lineColor={colors2024['neutral-title-1']}
+          bgColor={colorsTurbo['neutral-bg-5']}
+          lineColor={colorsTurbo['neutral-title-1']}
         />
       )}
     </Pressable>
@@ -92,16 +92,16 @@ function AccountSwitcherComponent({
 
 export const AccountSwitcher = memo(AccountSwitcherComponent);
 
-const getStyle = createGetStyles2024(ctx => {
+const getStyle = createGetStylesTurbo(ctx => {
   return {
     container: {
       borderRadius: 8,
       borderCurve: 'continuous',
       paddingHorizontal: 8,
       paddingVertical: 6,
-      backgroundColor: ctx.colors2024['neutral-bg-5'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-5'],
       borderWidth: 1,
-      borderColor: ctx.colors2024['neutral-line'],
+      borderColor: ctx.colorsTurbo['neutral-line'],
       flexDirection: 'row',
       alignItems: 'center',
       alignSelf: 'flex-start',
@@ -128,7 +128,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontWeight: '500',
       lineHeight: 20,
       fontSize: 16,
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
       flexShrink: 1,
     },
     addressCaretIcon: {

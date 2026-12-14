@@ -7,9 +7,9 @@ import { unionBy } from 'lodash';
 import React, { useMemo } from 'react';
 import { BalanceChange } from './components/BalanceChange';
 import { ActionDetailSection } from './components/ActionDetailSection';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { ScrollView } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { ProjectItemInDetail } from '../ProjectItemInDetail';
 import { useTranslation } from 'react-i18next';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
@@ -43,7 +43,7 @@ export const UnknownAction: React.FC<Props> = ({
     return unionBy(list, account => account.address.toLowerCase());
   }, [list]);
 
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -69,8 +69,8 @@ export const UnknownAction: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
     scrollView: {
       paddingHorizontal: 16,
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),

@@ -3,10 +3,10 @@ import { Text } from '@/components';
 import { FooterButton } from '@/components/FooterButton/FooterButton';
 import RootScreenContainer from '@/components/ScreenContainer/RootScreenContainer';
 import { RootNames } from '@/constant/layout';
-import { AppColorsVariants } from '@/constant/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import { apisAddress } from '@/core/apis';
 import { apisSafe } from '@/core/apis/safe';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { navigateDeprecated } from '@/utils/navigation';
 import { isValidAddress } from '@ethereumjs/util';
@@ -50,7 +50,7 @@ const ERROR_MESSAGE = {
 export const ImportSafeAddressScreen = () => {
   const { safeOffHeader } = useSafeSizes();
 
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const [input, setInput] = React.useState('');
   const [error, setError] = React.useState<string>();
 
@@ -203,7 +203,7 @@ export const GnosisSupportChainList = ({
 }) => {
   const { safeOffHeader } = useSafeSizes();
 
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   const { t } = useTranslation();
   const styles = React.useMemo(
@@ -238,7 +238,7 @@ export const GnosisSupportChainList = ({
   );
 };
 
-const getStyles = function (colors: AppColorsVariants, topInset: number) {
+const getStyles = function (colors: AppColorsOldVariants, topInset: number) {
   return StyleSheet.create({
     rootContainer: {
       display: 'flex',

@@ -1,7 +1,7 @@
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { useAccounts } from '@/hooks/account';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
@@ -62,7 +62,7 @@ export const AccountSelectPopup = ({
   }, [_accounts, owners]);
 
   const { t } = useTranslation();
-  const themeColors = useThemeColors();
+  const themeColors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(themeColors), [themeColors]);
   const modalRef = React.useRef<AppBottomSheetModal>(null);
   const { bottom } = useSafeAreaInsets();
@@ -142,7 +142,7 @@ export const AccountSelectPopup = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
+const getStyles = createGetStylesOld(colors => ({
   popupContainer: {
     paddingHorizontal: 20,
     paddingVertical: 10,

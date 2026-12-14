@@ -19,9 +19,9 @@ jest.mock('@/components2024/CustomSkeleton', () => {
 });
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => ({
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => ({
     styles: getStyle({
-      colors2024: {
+      colorsTurbo: {
         'neutral-bg-1': '#ffffff',
         'neutral-info': '#c5c5cf',
       },
@@ -30,7 +30,7 @@ jest.mock('@/hooks/theme', () => ({
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('../orderbook/PerpsProOrderBookSkeleton', () => ({

@@ -12,10 +12,10 @@ import { traceStartupDiagnostic } from '@/core/utils/startupDiagnostics';
 import { useGasAccountEligibility } from '@/hooks/useGasAccountEligibility';
 import { useFeatureActivationDiagnostics } from '@/hooks/useFeatureActivationDiagnostics';
 import type { Account } from '@/core/startupServices/preference';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { formatUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useMemoizedFn } from 'ahooks';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -66,7 +66,7 @@ const GasAccountScreenContent = () => {
   const [loginVisible, setLoginVisible] = useGasAccountLoginVisible();
   const [emptyStateLoading, setEmptyStateLoading] = useState(false);
 
-  const { styles, isLight } = useTheme2024({
+  const { styles, isLight } = useThemeTurbo({
     getStyle: getStyles,
   });
   const { safeOffHeader } = useSafeSizes();
@@ -321,9 +321,9 @@ export const GasAccountScreen = withGasAccountService(GasAccountScreenContent, {
   fallback: <View />,
 });
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   giftPrimaryButtonContainer: {
-    shadowColor: colors2024['brand-default'],
+    shadowColor: colorsTurbo['brand-default'],
     shadowOpacity: 0.1,
     shadowRadius: 24,
     shadowOffset: {
@@ -332,7 +332,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     },
   },
   giftPrimaryButtonText: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 17,
     fontStyle: 'normal',

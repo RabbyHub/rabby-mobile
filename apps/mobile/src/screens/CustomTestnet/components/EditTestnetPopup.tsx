@@ -5,13 +5,13 @@ import {
   AppBottomSheetModalTitle,
 } from '@/components/customized/BottomSheet';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { apiCustomTestnet } from '@/core/apis';
 import type {
   TestnetChain,
   TestnetChainBase,
 } from '@/core/services/customTestnetService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import React, {
   useEffect,
@@ -36,7 +36,7 @@ import AutoLockView from '@/components/AutoLockView';
 import { ConfirmModifyRpcModal } from './ConfirmModifyRpcModal';
 import { navigateDeprecated } from '@/utils/navigation';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 type Props = {
@@ -62,7 +62,7 @@ export const EditCustomTestnetPopup = ({
 }: Props & { ref?: Ref<EditCustomTestnetPopupType> }) => {
   const [isShowAddFromChainList, setIsShowAddFromChainList] = useState(false);
   const [isShowModifyRpcModal, setIsShowModifyRpcModal] = useState(false);
-  const { colors2024, styles } = useTheme2024({ getStyle: getStyles });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const formik = useCustomTestnetForm({
     onSubmit(values) {},
@@ -162,7 +162,7 @@ export const EditCustomTestnetPopup = ({
         enableDismissOnClose
         {...makeBottomSheetProps({
           linearGradientType: 'bg1',
-          colors: colors2024,
+          colors: colorsTurbo,
         })}>
         <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <AutoLockView as="View" style={styles.content}>
@@ -184,7 +184,7 @@ export const EditCustomTestnetPopup = ({
                   <Text style={styles.quickAddText}>
                     {t('page.customRpc.EditCustomTestnetModal.quickAdd')}
                   </Text>
-                  <RcIconRight color={colors2024['neutral-body']} />
+                  <RcIconRight color={colorsTurbo['neutral-body']} />
                 </TouchableOpacity>
               </View>
 
@@ -252,7 +252,7 @@ export const EditCustomTestnetPopup = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, safeAreaInsets }) => ({
   content: {
     flex: 1,
   },
@@ -264,7 +264,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontWeight: '800',
     fontSize: 20,
     lineHeight: 24,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     paddingTop: 12,
     marginBottom: 22,
   },
@@ -280,7 +280,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: 16,
-    backgroundColor: colors2024['brand-light-1'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   quickAddText: {
     flex: 1,
@@ -288,7 +288,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontSize: 15,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   formScrollView: {
     flex: 1,
@@ -303,7 +303,7 @@ const getStyles = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     paddingHorizontal: 20,
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
     paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   btnContainer: {
     flex: 1,

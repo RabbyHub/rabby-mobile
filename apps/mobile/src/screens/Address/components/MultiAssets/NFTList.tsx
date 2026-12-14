@@ -13,13 +13,13 @@ import {
   ASSETS_SECTION_HEADER,
   RootNames,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   NftRow,
   TokenRowSectionHeader,
 } from '@/screens/Home/components/AssetRenderItems';
 import { DisplayNftItem } from '@/screens/Home/types';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { ItemLoader } from '@/screens/Search/components/Skeleton';
 import { EmptyAssets } from '@/screens/Home/components/AssetRenderItems/EmptyAssets';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -39,10 +39,10 @@ import { TabsFlatList } from '@/components/customized/react-native-collapsible-t
 import { HomeTabName as TabName } from '@/hooks/navigation';
 import { ListRenderSeparator } from './RenderRow/Common';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { navigateDeprecated } from '@/utils/navigation';
 import {
   useCheckIsExpireAndUpdate,
@@ -80,7 +80,7 @@ const NFT_LIST_WINDOW_SIZE = 7;
 const NFT_LIST_BATCHING_PERIOD_MS = 32;
 
 export const MemoizedNFTItemLoader = React.memo((props: RNViewProps) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   return (
     <View {...props} style={[{ paddingHorizontal: 12 }, props.style]}>
       <ItemLoader style={styles.removeLeft} />
@@ -173,7 +173,9 @@ const getNftListItemId = (item: NftListItem) => {
 
 const NFTListInner = () => {
   const { t } = useTranslation();
-  const { styles, isLight, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, isLight, colorsTurbo } = useThemeTurbo({
+    getStyle: getStyles,
+  });
   const regressionScenario = useRegressionScenario<'Home'>();
   const regressionScenarioActive = regressionScenario.active;
   const regressionScenarioId = regressionScenario.active
@@ -365,7 +367,7 @@ const NFTListInner = () => {
       }
       const currentAccount = getAccountByAddress(item.address || '');
       if ('nft_list' in item && item.nft_list.length) {
-        const id = createGlobalBottomSheetModal2024({
+        const id = createGlobalBottomSheetModalTurbo({
           name: MODAL_NAMES.COLLECTION_NFTS,
           data: item,
           account: currentAccount,
@@ -373,7 +375,7 @@ const NFTListInner = () => {
             // enableContentPanningGesture: true,
             enablePanDownToClose: true,
             handleStyle: {
-              backgroundColor: colors2024['neutral-bg-2'],
+              backgroundColor: colorsTurbo['neutral-bg-2'],
             },
           },
           titleText: `${item.name}(${item.nft_list.length})`,
@@ -383,10 +385,10 @@ const NFTListInner = () => {
               isSingleAddress: true,
               account: currentAccount as any,
             });
-            removeGlobalBottomSheetModal2024(id);
+            removeGlobalBottomSheetModalTurbo(id);
           },
           onClose: () => {
-            removeGlobalBottomSheetModal2024(id);
+            removeGlobalBottomSheetModalTurbo(id);
           },
         });
       } else {
@@ -397,7 +399,7 @@ const NFTListInner = () => {
         });
       }
     },
-    [colors2024, getAccountByAddress],
+    [colorsTurbo, getAccountByAddress],
   );
 
   const renderItem = useCallback(
@@ -606,7 +608,7 @@ export const NFTList = () => {
   return <NFTListInner />;
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     flex: 1,
     // marginTop: HOME_TOP_HEADER_SIZES.scrollableListTopOffset,
@@ -623,8 +625,8 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   buttonHeader: {
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-1']
-      : ctx.colors2024['neutral-bg-2'],
+      ? ctx.colorsTurbo['neutral-bg-1']
+      : ctx.colorsTurbo['neutral-bg-2'],
   },
   emptyAssets: {
     marginHorizontal: 0,
@@ -636,7 +638,7 @@ const getStyles = createGetStyles2024(ctx => ({
     height: ASSETS_ITEM_HEIGHT_NEW,
   },
   bg2: {
-    backgroundColor: ctx.colors2024['neutral-bg-2'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
   },
   removeLeft: {
     marginLeft: 0,

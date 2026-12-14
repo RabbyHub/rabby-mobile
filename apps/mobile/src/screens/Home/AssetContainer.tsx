@@ -6,8 +6,8 @@ import React, {
   type ReactNode,
 } from 'react';
 import { View } from 'react-native';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 
 import {
   Tabs,
@@ -84,7 +84,7 @@ const SingleAddressTabActivityBoundary = ({
 };
 
 export const AssetContainer = () => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const tabsRef = useRef<CollapsibleRef<string>>(null);
   const forcedNoAssetsEvidenceKeyRef = useRef<string | null>(null);
   const regressionScenario = useRegressionScenario<'SingleAddressHome'>();
@@ -367,14 +367,14 @@ export const AssetContainer = () => {
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     flex: 1,
   },
   tabBarWrap: {
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-0']
-      : ctx.colors2024['neutral-bg-1'],
+      ? ctx.colorsTurbo['neutral-bg-0']
+      : ctx.colorsTurbo['neutral-bg-1'],
     shadowColor: 'transparent',
     shadowOpacity: 0,
     elevation: 0,
@@ -392,6 +392,6 @@ const getStyles = createGetStyles2024(ctx => ({
   netWorkError: {
     height: '100%',
     marginTop: -50,
-    backgroundColor: ctx.colors2024['neutral-bg-0'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-0'],
   },
 }));

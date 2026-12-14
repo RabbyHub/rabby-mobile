@@ -3,13 +3,13 @@ import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   BOTTOM_BUTTON_BOTTOM_OFFSET,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
 import BigNumber from 'bignumber.js';
 import React, {
@@ -60,7 +60,7 @@ export const PerpsProTransferSheet: React.FC<{
   const [amount, setAmount] = useState('');
   // Stays on the picked shortcut until the amount is typed over.
   const [activeShortcut, setActiveShortcut] = useState<Shortcut | null>(null);
-  const { colors2024, styles } = useTheme2024({
+  const { colorsTurbo, styles } = useThemeTurbo({
     getStyle: getPerpsProTransferSheetStyles,
   });
   const { t } = useTranslation();
@@ -111,7 +111,7 @@ export const PerpsProTransferSheet: React.FC<{
     <AppBottomSheetModal
       ref={modalRef}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: 'bg1',
       })}
       backgroundStyle={styles.background}
@@ -123,7 +123,9 @@ export const PerpsProTransferSheet: React.FC<{
       handleIndicatorStyle={styles.handleIndicator}
       handleStyle={styles.handle}
       onDismiss={() => {
-        if (!pending) onClose();
+        if (!pending) {
+          onClose();
+        }
       }}
       style={styles.modal}
       snapPoints={[
@@ -192,7 +194,7 @@ export const PerpsProTransferSheet: React.FC<{
                     }
                   }}
                   placeholder="0"
-                  placeholderTextColor={colors2024['neutral-foot']}
+                  placeholderTextColor={colorsTurbo['neutral-foot']}
                   style={[
                     styles.amountInput,
                     PERPS_PRO_ANDROID_SINGLE_LINE_INPUT_STYLE,

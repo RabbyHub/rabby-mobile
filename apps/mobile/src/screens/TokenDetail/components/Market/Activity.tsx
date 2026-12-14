@@ -7,8 +7,8 @@ import React, {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { FlatList, Pressable, View, ActivityIndicator } from 'react-native';
 import InfoContainer from './InfoContainer';
 import EmptyData from './EmptyData';
@@ -43,7 +43,7 @@ const enum TabKey {
 }
 
 const Summary = ({ data, isEmpty }: ISummaryData) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   const [activeTab, setActiveTab] = useState(TabKey['24h']);
@@ -67,11 +67,11 @@ const Summary = ({ data, isEmpty }: ISummaryData) => {
   const getTextColor = useCallback(
     (v: number) => {
       if (!v || typeof v !== 'number') {
-        return colors2024['neutral-body'];
+        return colorsTurbo['neutral-body'];
       }
-      return v > 0 ? colors2024['green-default'] : colors2024['red-default'];
+      return v > 0 ? colorsTurbo['green-default'] : colorsTurbo['red-default'];
     },
-    [colors2024],
+    [colorsTurbo],
   );
 
   return (
@@ -279,7 +279,7 @@ const Details = ({
   tokenId: string;
   chainId: string;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState(DetailsTabKey.all);
 
@@ -456,14 +456,14 @@ const Details = ({
         {loadingMore && (
           <ActivityIndicator
             style={styles.loading}
-            color={colors2024['neutral-body']}
+            color={colorsTurbo['neutral-body']}
             size="small"
           />
         )}
       </View>
     );
   }, [
-    colors2024,
+    colorsTurbo,
     loadingMore,
     styles.footerContainer,
     styles.hideFooter,
@@ -549,7 +549,7 @@ const Activity = ({
   tokenId: string;
   chainId: string;
 }) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useThemeTurbo({ getStyle: getStyles });
   const {
     data: summaryData,
     loading: summaryLoading,
@@ -604,16 +604,16 @@ const Activity = ({
 
 export default Activity;
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     position: 'relative',
     gap: 12,
   },
   summary: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   details: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   summaryContainer: {
     display: 'flex',
@@ -639,22 +639,22 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   activeItem: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-4'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-4'],
     borderRadius: 8,
     borderCurve: 'continuous',
   },
   switchItemText: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
   },
   switchItemPercentage: {
     fontSize: 12,
     lineHeight: 14,
     fontWeight: '700',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
     fontFamily: 'SF Pro Rounded',
   },
   summaryChartContainer: {
@@ -683,9 +683,9 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   chatTopText: {
     fontSize: 14,
     fontWeight: '500',
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
-    backgroundColor: colors2024['green-light-1'],
+    backgroundColor: colorsTurbo['green-light-1'],
     borderRadius: 6,
     borderCurve: 'continuous',
     width: 32,
@@ -697,15 +697,15 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   actionAmount: {
     fontSize: 16,
     fontWeight: '700',
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
   },
   actionAmountRight: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   chatTopTextRight: {
-    color: colors2024['red-default'],
-    backgroundColor: colors2024['red-light-2'],
+    color: colorsTurbo['red-default'],
+    backgroundColor: colorsTurbo['red-light-2'],
   },
   chatBottomLineContainer: {
     display: 'flex',
@@ -723,11 +723,11 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 20,
     borderCurve: 'continuous',
     flex: 1,
-    backgroundColor: colors2024['green-default'],
+    backgroundColor: colorsTurbo['green-default'],
   },
   chatBottomLineRight: {
     flex: 1,
-    backgroundColor: colors2024['red-default'],
+    backgroundColor: colorsTurbo['red-default'],
   },
   summaryBottomContainer: {
     display: 'flex',
@@ -748,12 +748,12 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   summaryBottomItemText: {
     fontSize: 12,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   summaryBottomItemValue: {
     fontSize: 17,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   switchTabs: {
     display: 'flex',
@@ -772,19 +772,19 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 8,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-4'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-4'],
   },
   switchTabItemText: {
     fontSize: 12,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   activeTabItemText: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
   },
   detailsContainer: {
@@ -801,7 +801,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   tableHeaderItem: {
     fontSize: 12,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     flex: 1,
   },
@@ -820,7 +820,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'space-between',
     paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: colors2024['neutral-line'],
+    borderBottomColor: colorsTurbo['neutral-line'],
     alignItems: 'center',
   },
   hideBottomBorder: {
@@ -829,29 +829,29 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   indexItem: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     flex: 1,
   },
   ratioItem: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     flex: 1,
   },
   amountItem: {
     fontSize: 12,
     fontWeight: '500',
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
     fontFamily: 'SF Pro Rounded',
     flex: 1,
   },
   amountItemGreen: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   amountItemRed: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   addressItem: {
     display: 'flex',
@@ -861,7 +861,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   timeAtItem: {
     fontSize: 12,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     marginLeft: 4,
   },
@@ -883,7 +883,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   footerText: {
     fontSize: 12,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   loadMoreBtn: {
@@ -892,13 +892,13 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 8,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-4'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-4'],
   },
   loadMoreText: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
   },
   loading: {

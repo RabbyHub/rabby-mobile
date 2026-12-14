@@ -6,8 +6,8 @@ import { OpenOrder, Leverage } from '@rabby-wallet/hyperliquid-sdk';
 
 import { Text } from '@/components/Typography';
 import { AssetAvatar } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { formatUsdValue, splitNumberByStep } from '@/utils/number';
 import { computeFilledPct } from '@/utils/perps';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
@@ -72,7 +72,7 @@ export const PerpsLimitOrderItem: React.FC<Props> = ({
   marginUsage,
   onPress,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const marketData = perpsStore(s => s.marketDataMap[order.coin]);
 
@@ -105,8 +105,8 @@ export const PerpsLimitOrderItem: React.FC<Props> = ({
                 styles.directionTag,
                 {
                   backgroundColor: isBuy
-                    ? colors2024['green-light-1']
-                    : colors2024['red-light-1'],
+                    ? colorsTurbo['green-light-1']
+                    : colorsTurbo['red-light-1'],
                 },
               ]}>
               <Text
@@ -136,7 +136,7 @@ export const PerpsLimitOrderItem: React.FC<Props> = ({
           <View style={styles.filledRow}>
             <FilledProgressIcon
               percent={filledPct}
-              bgColor={colors2024['neutral-info']}
+              bgColor={colorsTurbo['neutral-info']}
               fillColor="#23C0B0"
             />
             <Text style={styles.filledText}>
@@ -149,11 +149,11 @@ export const PerpsLimitOrderItem: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   card: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     borderRadius: 14,
     borderCurve: 'continuous',
     paddingVertical: 14,
@@ -181,7 +181,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   crossTag: {
     borderRadius: 4,
@@ -190,14 +190,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'center',
     alignItems: 'center',
     height: 18,
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
   },
   crossText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   tagRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   directionTag: {
@@ -214,14 +214,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 16,
     fontWeight: '500',
   },
-  longText: { color: colors2024['green-default'] },
-  shortText: { color: colors2024['red-default'] },
+  longText: { color: colorsTurbo['green-default'] },
+  shortText: { color: colorsTurbo['red-default'] },
   limitPriceText: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 13,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   rightSection: { alignItems: 'flex-end', gap: 12 },
   marginText: {
@@ -229,7 +229,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   filledRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   filledText: {
@@ -237,6 +237,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 13,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

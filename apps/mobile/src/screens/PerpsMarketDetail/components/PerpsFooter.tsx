@@ -1,4 +1,3 @@
-/* eslint-disable react-native/no-inline-styles */
 import { Button } from '@/components2024/Button';
 import {
   BOTTOM_BUTTON_DOUBLE_HEIGHT,
@@ -8,8 +7,8 @@ import {
   BOTTOM_BUTTON_TEXT_LINE_HEIGHT,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { IS_ANDROID } from '@/core/native/utils';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +17,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Skeleton } from '@rneui/themed';
 import { PerpsSkeletonGradient } from '@/screens/Perps/components/PerpsSkeletonLoader';
 
-// Keep this override outside createGetStyles2024: its JSON normalization drops
+// Keep this override outside createGetStylesTurbo: its JSON normalization drops
 // undefined, which would let Button restore its full-height lineHeight.
 const naturalAndroidLineHeight = IS_ANDROID
   ? { lineHeight: undefined }
@@ -44,7 +43,7 @@ export const PerpsFooter: React.FC<{
   loading,
   direction,
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
   const titleStyle = [styles.titleFontsize, naturalAndroidLineHeight];
@@ -135,7 +134,7 @@ export const PerpsFooter: React.FC<{
             type="primary"
             titleStyle={titleStyle}
             height={BOTTOM_BUTTON_DOUBLE_HEIGHT}
-            buttonStyle={{ backgroundColor: colors2024['green-default'] }}
+            buttonStyle={{ backgroundColor: colorsTurbo['green-default'] }}
             title={t('page.perpsDetail.action.long')}
             onPress={onLongPress}
           />
@@ -145,7 +144,7 @@ export const PerpsFooter: React.FC<{
             type="primary"
             titleStyle={titleStyle}
             height={BOTTOM_BUTTON_DOUBLE_HEIGHT}
-            buttonStyle={{ backgroundColor: colors2024['red-default'] }}
+            buttonStyle={{ backgroundColor: colorsTurbo['red-default'] }}
             title={t('page.perpsDetail.action.short')}
             onPress={onShortPress}
           />
@@ -155,11 +154,11 @@ export const PerpsFooter: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   footer: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-1'],
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
     paddingHorizontal: 16,
     paddingBottom: 36,

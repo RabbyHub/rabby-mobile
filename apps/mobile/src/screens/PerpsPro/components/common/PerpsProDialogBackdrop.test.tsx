@@ -6,7 +6,7 @@ import { PerpsProDialogBackdrop } from './PerpsProDialogBackdrop';
 
 jest.mock('@/core/apis/autoLock', () => ({ uiRefreshTimeout: jest.fn() }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ colors2024: { 'neutral-black': '#000000' } }),
+  useThemeTurbo: () => ({ colorsTurbo: { 'neutral-black': '#000000' } }),
 }));
 jest.mock('@gorhom/bottom-sheet', () => ({
   BottomSheetBackdrop: (props: object) => {

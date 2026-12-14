@@ -17,11 +17,11 @@ import {
   RootNames,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { useAccounts } from '@/hooks/account';
 import { switchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { findChain } from '@/utils/chain';
 import { formatAssetUsdValue, formatTokenAmount } from '@/utils/number';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
@@ -64,7 +64,7 @@ export function BridgeDetailHeaderNode({
   accountType?: string;
 }) {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const displayTitle = title ?? t('page.bridge.title');
 
   return (
@@ -98,7 +98,7 @@ export function BridgeDetailScreen() {
   const active = focused && appState === 'active';
   const record = useBridgeRecord(route.params, active);
   const status = useBridgeStatus(record, active);
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const { navigation } = useSafeSetNavigationOptions();
   const { accounts } = useAccounts({ disableAutoFetch: true });
@@ -269,7 +269,7 @@ export function BridgeDetailScreen() {
                   <Jump
                     width={14}
                     height={14}
-                    color={colors2024['neutral-foot']}
+                    color={colorsTurbo['neutral-foot']}
                   />
                 )}
               </TouchableOpacity>
@@ -288,12 +288,12 @@ export function BridgeDetailScreen() {
           height={BOTTOM_BUTTON_SINGLE_HEIGHT}
           titleStyle={
             !supportAction && !refundAction && !status.completed
-              ? { color: colors2024['brand-default'] }
+              ? { color: colorsTurbo['brand-default'] }
               : undefined
           }
           buttonStyle={
             !supportAction && !refundAction && !status.completed
-              ? { backgroundColor: colors2024['brand-light-1'] }
+              ? { backgroundColor: colorsTurbo['brand-light-1'] }
               : undefined
           }
           title={buttonTitle}
@@ -324,7 +324,7 @@ function MetaRow({
   label,
   children,
 }: React.PropsWithChildren<{ label: string }>) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View style={styles.metaRow}>
       <Text style={styles.metaLabel}>{label}</Text>
@@ -348,7 +348,7 @@ function TokenSection({
   approx?: boolean;
   onPress: () => void;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   return (
     <View style={styles.tokenSection}>
       <Text style={styles.label}>{label}</Text>
@@ -372,15 +372,15 @@ function TokenSection({
           </Text>
         </View>
         <View style={styles.tokenArrow}>
-          <Right width={16} height={16} color={colors2024['neutral-body']} />
+          <Right width={16} height={16} color={colorsTurbo['neutral-body']} />
         </View>
       </TouchableOpacity>
     </View>
   );
 }
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
     container: { height: '100%', paddingTop: 24 },
     header: { alignItems: 'center', gap: 2 },
     headerTitle: {
@@ -388,7 +388,7 @@ const getStyle = createGetStyles2024(
       fontWeight: '800',
       fontSize: 20,
       lineHeight: 24,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     headerAccount: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     headerWallet: {
@@ -402,7 +402,7 @@ const getStyle = createGetStyles2024(
       fontWeight: '500',
       fontSize: 16,
       lineHeight: 20,
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
     },
     body: { flex: 1 },
     scroll: { paddingHorizontal: 16, gap: 12, paddingBottom: 16 },
@@ -411,8 +411,8 @@ const getStyle = createGetStyles2024(
       borderRadius: 16,
       borderCurve: 'continuous',
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-3'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-3'],
       padding: 12,
     },
     tokenSection: { marginBottom: 16 },
@@ -421,7 +421,7 @@ const getStyle = createGetStyles2024(
       fontWeight: '500',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       marginBottom: 8,
     },
     tokenRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -431,22 +431,22 @@ const getStyle = createGetStyles2024(
       fontWeight: '700',
       fontSize: 20,
       lineHeight: 24,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
-    received: { color: colors2024['green-default'] },
+    received: { color: colorsTurbo['green-default'] },
     tokenUsd: {
       fontFamily: 'SF Pro Rounded',
       fontWeight: '500',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     tokenArrow: {
       width: 26,
       height: 26,
       borderRadius: 13,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-2'],
+      backgroundColor: colorsTurbo['neutral-bg-2'],
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -455,7 +455,7 @@ const getStyle = createGetStyles2024(
       fontWeight: '500',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       marginBottom: 8,
     },
     metadata: { padding: 16, gap: 24 },
@@ -472,7 +472,7 @@ const getStyle = createGetStyles2024(
       fontWeight: '400',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
     },
     metaContent: { flex: 1, alignItems: 'flex-end' },
     metaValue: {
@@ -480,7 +480,7 @@ const getStyle = createGetStyles2024(
       fontWeight: '700',
       fontSize: 14,
       lineHeight: 18,
-      color: colors2024['neutral-body'],
+      color: colorsTurbo['neutral-body'],
       textAlign: 'right',
     },
     hashRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
@@ -489,7 +489,7 @@ const getStyle = createGetStyles2024(
       paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
       gap: 16,
-      backgroundColor: colors2024['neutral-bg-1'],
+      backgroundColor: colorsTurbo['neutral-bg-1'],
     },
   }),
 );

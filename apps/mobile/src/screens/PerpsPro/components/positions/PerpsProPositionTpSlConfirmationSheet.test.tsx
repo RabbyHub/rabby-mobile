@@ -8,7 +8,7 @@ import {
 } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { PERPS_PRO_DIALOG_HEAVY_TEXT_STYLE } from '../common/perpsProDialogVisual';
 
 const mockOpenFieldExplanation = jest.fn();
@@ -92,17 +92,17 @@ jest.mock('@/components2024/Button', () => {
 });
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({
+  useThemeTurbo: ({
     getStyle,
   }: { getStyle?: (input: object) => object } = {}) => {
-    const colors2024 = mockThemeMode
-      ? require('@/constant/theme').ThemeColors2024[mockThemeMode]
+    const colorsTurbo = mockThemeMode
+      ? require('@/constant/theme').ThemeColorsTurbo[mockThemeMode]
       : new Proxy({}, { get: (_target, key) => String(key) });
     return {
-      colors2024,
+      colorsTurbo,
       isLight: mockThemeMode !== 'dark',
       styles: getStyle?.({
-        colors2024,
+        colorsTurbo,
         isLight: mockThemeMode !== 'dark',
         safeAreaInsets: { bottom: 0 },
       }),
@@ -111,7 +111,7 @@ jest.mock('@/hooks/theme', () => ({
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('@/utils/modalGate', () => ({
@@ -291,7 +291,7 @@ describe('PerpsProPositionTpSlConfirmationSheet', () => {
     'renders the real %s surface for both scopes and single or dual legs',
     mode => {
       mockThemeMode = mode;
-      const colors = ThemeColors2024[mode];
+      const colors = ThemeColorsTurbo[mode];
       for (const scope of ['partial', 'position'] as const) {
         for (const kinds of [
           ['takeProfit'],

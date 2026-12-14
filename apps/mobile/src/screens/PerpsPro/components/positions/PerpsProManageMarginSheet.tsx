@@ -4,14 +4,14 @@ import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text, TextInput } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   getBottomButtonBottomOffset,
   BOTTOM_BUTTON_BOTTOM_OFFSET,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import React, { useCallback, useEffect, useRef } from 'react';
 import { Keyboard, View } from 'react-native';
@@ -89,7 +89,7 @@ export const PerpsProManageMarginSheet: React.FC<{
   }) => {
     const modalRef = useRef<AppBottomSheetModal>(null);
     const inputRef = useRef<TextInput>(null);
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const { bottom } = useSafeAreaInsets();
     const bottomInset =
@@ -163,7 +163,7 @@ export const PerpsProManageMarginSheet: React.FC<{
     return (
       <AppBottomSheetModal
         {...makeBottomSheetProps({
-          colors: colors2024,
+          colors: colorsTurbo,
           linearGradientType: 'bg0',
         })}
         android_keyboardInputMode="adjustPan"
@@ -316,7 +316,7 @@ export const PerpsProManageMarginSheet: React.FC<{
                 </Text>
                 <View style={styles.riskValue}>
                   <RcAlarm
-                    color={colors2024['neutral-info']}
+                    color={colorsTurbo['neutral-info']}
                     height={16}
                     width={16}
                   />
@@ -356,9 +356,9 @@ export const PerpsProManageMarginSheet: React.FC<{
 
 PerpsProManageMarginSheet.displayName = 'PerpsProManageMarginSheet';
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
-    ...getPerpsProDialogStyles(colors2024, safeAreaInsets.bottom, isLight),
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
+    ...getPerpsProDialogStyles(colorsTurbo, safeAreaInsets.bottom, isLight),
     container: {
       height:
         CONTENT_HEIGHT +
@@ -369,7 +369,10 @@ const getStyle = createGetStyles2024(
       position: 'relative',
     },
     infoCard: {
-      backgroundColor: resolvePerpsProDialogCardBackground(colors2024, isLight),
+      backgroundColor: resolvePerpsProDialogCardBackground(
+        colorsTurbo,
+        isLight,
+      ),
       borderRadius: 12,
       borderCurve: 'continuous',
       paddingBottom: 8,
@@ -389,7 +392,7 @@ const getStyle = createGetStyles2024(
       height: 20,
     },
     pair: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: '700',
@@ -397,48 +400,48 @@ const getStyle = createGetStyles2024(
     },
     sourceTag: {
       alignItems: 'center',
-      ...getPerpsProMetadataTagContainerStyle(colors2024),
+      ...getPerpsProMetadataTagContainerStyle(colorsTurbo),
       justifyContent: 'center',
     },
-    sourceText: getPerpsProMetadataTagTextStyle(colors2024),
+    sourceText: getPerpsProMetadataTagTextStyle(colorsTurbo),
     longTag: {
       alignItems: 'center',
-      ...getPerpsProTintedTagContainerStyle(colors2024, 'positive'),
+      ...getPerpsProTintedTagContainerStyle(colorsTurbo, 'positive'),
       justifyContent: 'center',
     },
     shortTag: {
       alignItems: 'center',
-      ...getPerpsProTintedTagContainerStyle(colors2024, 'negative'),
+      ...getPerpsProTintedTagContainerStyle(colorsTurbo, 'negative'),
       justifyContent: 'center',
     },
-    longText: getPerpsProTintedTagTextStyle(colors2024, 'positive'),
-    shortText: getPerpsProTintedTagTextStyle(colors2024, 'negative'),
+    longText: getPerpsProTintedTagTextStyle(colorsTurbo, 'positive'),
+    shortText: getPerpsProTintedTagTextStyle(colorsTurbo, 'negative'),
     infoRow: {
-      ...getPerpsProListRowStyles(colors2024).listRow,
+      ...getPerpsProListRowStyles(colorsTurbo).listRow,
       gap: 8,
     },
-    infoLabel: getPerpsProListRowStyles(colors2024).listLabel,
+    infoLabel: getPerpsProListRowStyles(colorsTurbo).listLabel,
     infoValue: {
       ...PERPS_PRO_NUMBER_STYLE,
-      ...getPerpsProListRowStyles(colors2024).listValue,
+      ...getPerpsProListRowStyles(colorsTurbo).listValue,
       flexShrink: 1,
       minWidth: 0,
       textAlign: 'right',
     },
     factRow: {
-      ...getPerpsProListRowStyles(colors2024).listRow,
+      ...getPerpsProListRowStyles(colorsTurbo).listRow,
       gap: 8,
     },
-    factLabel: getPerpsProListRowStyles(colors2024).listLabel,
+    factLabel: getPerpsProListRowStyles(colorsTurbo).listLabel,
     factValue: {
       ...PERPS_PRO_NUMBER_STYLE,
-      ...getPerpsProListRowStyles(colors2024).listValue,
+      ...getPerpsProListRowStyles(colorsTurbo).listValue,
       flexShrink: 1,
       minWidth: 0,
       textAlign: 'right',
     },
     configureLabel: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: '700',
@@ -448,14 +451,14 @@ const getStyle = createGetStyles2024(
       top: 16,
     },
     configureUnit: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 12,
       fontWeight: '500',
       lineHeight: 16,
     },
     amountCard: {
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
       borderRadius: 12,
       borderCurve: 'continuous',
       height: 162,
@@ -466,7 +469,7 @@ const getStyle = createGetStyles2024(
     },
     minimumValue: {
       ...PERPS_PRO_NUMBER_STYLE,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 12,
       fontWeight: '500',
@@ -479,7 +482,7 @@ const getStyle = createGetStyles2024(
     },
     maximumValue: {
       ...PERPS_PRO_NUMBER_STYLE,
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 12,
       fontWeight: '500',
@@ -499,14 +502,17 @@ const getStyle = createGetStyles2024(
       top: 90,
     },
     warningText: {
-      color: colors2024['red-default'],
+      color: colorsTurbo['red-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 12,
       fontWeight: '500',
       lineHeight: 16,
     },
     riskGroup: {
-      backgroundColor: resolvePerpsProDialogCardBackground(colors2024, isLight),
+      backgroundColor: resolvePerpsProDialogCardBackground(
+        colorsTurbo,
+        isLight,
+      ),
       borderRadius: 12,
       borderCurve: 'continuous',
       paddingHorizontal: 12,

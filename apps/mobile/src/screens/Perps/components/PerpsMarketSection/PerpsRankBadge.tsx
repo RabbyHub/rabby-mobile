@@ -1,8 +1,8 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 const MEDAL_COLOR: Record<number, string> = {
   1: '#FFCA0A',
@@ -12,7 +12,7 @@ const MEDAL_COLOR: Record<number, string> = {
 
 // Medal overlaid on the bottom-right corner of the 40px logo. Top 3 only.
 export const PerpsRankBadge: React.FC<{ rank: number }> = ({ rank }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const color = MEDAL_COLOR[rank];
 
   if (!color) {
@@ -26,7 +26,7 @@ export const PerpsRankBadge: React.FC<{ rank: number }> = ({ rank }) => {
   );
 };
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   badge: {
     position: 'absolute',
     right: -2,

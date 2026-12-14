@@ -1,6 +1,6 @@
 import IconQuoteLoading from '@/assets/icons/swap/quote-loading.svg';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useThemeColorsOld } from '@/hooks/theme';
+import { createGetStylesOld } from '@/utils/styles';
 import React, { useEffect, useMemo, useRef } from 'react';
 import {
   Animated,
@@ -25,7 +25,7 @@ export const QuoteLogo = ({
   logo: string;
   bridgeLogo: string;
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
   const imageStyle = useMemo(() => {
@@ -103,7 +103,7 @@ export const QuoteLogo = ({
   );
 };
 
-const getStyles = createGetStyles(_ => ({
+const getStyles = createGetStylesOld(_ => ({
   container: {
     position: 'relative',
     justifyContent: 'center',

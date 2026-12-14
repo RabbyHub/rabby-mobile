@@ -16,14 +16,19 @@ export function trackDepositBroadcasts(
   const hashes: string[] = [];
   const fingerprint = signer && buildFingerprint(txs);
   const record = (index: number, hash: string) => {
-    if (hash && index === hashes.length && index < txs.length)
+    if (hash && index === hashes.length && index < txs.length) {
       hashes.push(hash);
+    }
   };
   const unsubscribe = signer?.subscribe(() => {
     const ctx = signer.getState().ctx;
-    if (!ctx || ctx.fingerprint !== fingerprint) return;
+    if (!ctx || ctx.fingerprint !== fingerprint) {
+      return;
+    }
     ctx.txsCalc.forEach((tx, index) => {
-      if (tx.hash) record(index, tx.hash);
+      if (tx.hash) {
+        record(index, tx.hash);
+      }
     });
   });
   return {

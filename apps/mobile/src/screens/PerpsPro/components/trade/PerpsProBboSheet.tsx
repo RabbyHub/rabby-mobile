@@ -1,8 +1,8 @@
 import { AppBottomSheetModal } from '@/components';
 import { Text } from '@/components/Typography';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import React, { useEffect, useRef } from 'react';
 import { Pressable, View } from 'react-native';
@@ -26,15 +26,18 @@ export const PerpsProBboSheet: React.FC<{
   visible: boolean;
 }> = React.memo(({ onClose, onSelect, options, selected, visible }) => {
   const modalRef = useRef<AppBottomSheetModal>(null);
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
   usePerpsProSheetNavigationRegistration({
     active: visible,
     dismiss: onClose,
   });
 
   useEffect(() => {
-    if (visible) modalRef.current?.present();
-    else modalRef.current?.close();
+    if (visible) {
+      modalRef.current?.present();
+    } else {
+      modalRef.current?.close();
+    }
   }, [visible]);
 
   return (
@@ -42,7 +45,7 @@ export const PerpsProBboSheet: React.FC<{
       onDismiss={onClose}
       ref={modalRef}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: 'bg0',
       })}
       enableDynamicSizing
@@ -85,8 +88,8 @@ export const PerpsProBboSheet: React.FC<{
 
 PerpsProBboSheet.displayName = 'PerpsProBboSheet';
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
-    ...getPerpsProDialogStyles(colors2024, safeAreaInsets.bottom, isLight),
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
+    ...getPerpsProDialogStyles(colorsTurbo, safeAreaInsets.bottom, isLight),
   }),
 );

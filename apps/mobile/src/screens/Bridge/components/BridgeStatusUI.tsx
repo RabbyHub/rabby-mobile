@@ -1,8 +1,8 @@
 import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { findChain } from '@/utils/chain';
 import { ellipsisAddress } from '@/utils/address';
 import { formatAssetUsdValue, formatTokenAmount } from '@/utils/number';
@@ -28,7 +28,7 @@ export function BridgeStatusCaption({
   card?: boolean;
   onSupport: () => void;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const caption = card ? status.progress?.footer : status.detail.action;
   let label = '';
@@ -122,7 +122,7 @@ export function BridgeStatusSteps({
   status: BridgeStatus;
   enabled?: boolean;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View style={styles.steps}>
       {status.detail.steps.map((step, index) => (
@@ -152,7 +152,7 @@ function BridgeStep({
   pending: boolean;
   enabled: boolean;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const chain = findChain({ serverId: step.chainServerId });
   const displayStatus: BridgePopupStep =
@@ -163,31 +163,31 @@ function BridgeStep({
     index === 0 ? StepNumber1 : index === 1 ? StepNumber2 : StepNumber3;
   const tone =
     displayStatus === 'completed'
-      ? colors2024['green-default']
+      ? colorsTurbo['green-default']
       : displayStatus === 'failed'
-      ? colors2024['red-default']
+      ? colorsTurbo['red-default']
       : displayStatus === 'processing'
-      ? colors2024['brand-default']
+      ? colorsTurbo['brand-default']
       : displayStatus === 'pending'
-      ? colors2024['orange-default']
-      : colors2024['neutral-title-1'];
+      ? colorsTurbo['orange-default']
+      : colorsTurbo['neutral-title-1'];
   const bg =
     displayStatus === 'completed'
-      ? colors2024['green-light-1']
+      ? colorsTurbo['green-light-1']
       : displayStatus === 'failed'
-      ? colors2024['red-light-1']
+      ? colorsTurbo['red-light-1']
       : displayStatus === 'processing'
-      ? colors2024['brand-light-1']
+      ? colorsTurbo['brand-light-1']
       : displayStatus === 'pending'
-      ? colors2024['orange-light-1']
-      : colors2024['neutral-line'];
+      ? colorsTurbo['orange-light-1']
+      : colorsTurbo['neutral-line'];
   return (
     <View style={styles.step}>
       <View
         accessible
         accessibilityLabel={`${index + 1}`}
         style={[styles.stepNumber, queued && styles.queued]}>
-        <StepNumberIcon color={colors2024['neutral-body']} />
+        <StepNumberIcon color={colorsTurbo['neutral-body']} />
       </View>
       {!last && <StepArrow width={18} height={69} style={styles.stepArrow} />}
       <View style={[styles.stepHeading, queued && styles.queued]}>
@@ -211,7 +211,7 @@ function BridgeStep({
               <Jump
                 width={12}
                 height={12}
-                color={colors2024['neutral-secondary']}
+                color={colorsTurbo['neutral-secondary']}
               />
             </TouchableOpacity>
           ) : (
@@ -255,7 +255,7 @@ function BridgeStep({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   captionRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -268,23 +268,23 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '400',
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
   },
   detailCaption: { fontSize: 14, lineHeight: 18 },
   steps: { gap: 8 },
-  eta: { color: colors2024['neutral-title-1'] },
+  eta: { color: colorsTurbo['neutral-title-1'] },
   captionLink: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   step: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-2']
-      : colors2024['neutral-bg-5'],
+      ? colorsTurbo['neutral-bg-2']
+      : colorsTurbo['neutral-bg-5'],
     borderRadius: 12,
     borderCurve: 'continuous',
     paddingLeft: 40,
@@ -299,7 +299,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     top: 12,
     width: 20,
     height: 20,
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
     borderRadius: 10,
     borderCurve: 'continuous',
     alignItems: 'center',
@@ -325,7 +325,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
   hashRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   hash: {
@@ -333,14 +333,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '400',
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   waiting: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   badge: {
     flexDirection: 'row',
@@ -359,7 +359,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   stepAmounts: {
     borderTopWidth: 1,
-    borderTopColor: colors2024['neutral-line'],
+    borderTopColor: colorsTurbo['neutral-line'],
     marginTop: 8,
     paddingTop: 8,
     flexDirection: 'row',
@@ -373,13 +373,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   stepUsd: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '400',
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

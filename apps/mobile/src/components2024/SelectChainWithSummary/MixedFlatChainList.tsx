@@ -5,8 +5,8 @@ import { useShallow } from 'zustand/shallow';
 
 import { zCreate, zMutative } from '@/core/utils/reexports';
 import type { CHAINS_ENUM, Chain } from '@/constant/chains';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import ChainItem from './ChainItem';
 import {
   useChainBalances,
@@ -173,7 +173,7 @@ function MixedFlatChainListView({
 }: MixedFlatChainListProps & {
   getChainTokens?: (chainServerId: string) => ITokenItem[];
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const sections = React.useMemo(() => {
     return [
@@ -325,7 +325,7 @@ export default function MixedFlatChainList(props: MixedFlatChainListProps) {
 
 const RADIUS_VALUE = 24;
 
-const getStyle = createGetStyles2024(() => ({
+const getStyle = createGetStylesTurbo(() => ({
   sectionFirst: {
     borderTopLeftRadius: RADIUS_VALUE,
     borderTopRightRadius: RADIUS_VALUE,

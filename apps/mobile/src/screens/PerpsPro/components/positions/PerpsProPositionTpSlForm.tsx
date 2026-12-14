@@ -17,8 +17,8 @@ import {
   BOTTOM_BUTTON_TOP_OFFSET,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import BigNumber from 'bignumber.js';
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { Keyboard, View } from 'react-native';
@@ -88,7 +88,7 @@ export const PerpsProPositionTpSlForm: React.FC<{
     presentation,
     position,
   }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const { t } = useTranslation();
     const tpSlModePreferences = usePerpsProTpSlModePreferences();
     const dismissKeyboardThen = usePerpsProDismissKeyboard();
@@ -718,15 +718,18 @@ export const PerpsProPositionTpSlForm: React.FC<{
 
 PerpsProPositionTpSlForm.displayName = 'PerpsProPositionTpSlForm';
 
-const getStyle = createGetStyles2024(
-  ({ colors2024, isLight, safeAreaInsets }) => ({
-    ...getPerpsProDialogActionStyles(colors2024),
+const getStyle = createGetStylesTurbo(
+  ({ colorsTurbo, isLight, safeAreaInsets }) => ({
+    ...getPerpsProDialogActionStyles(colorsTurbo),
     container: {
       paddingHorizontal: 12,
     },
     subpageContainer: { paddingTop: 8 },
     card: {
-      backgroundColor: resolvePerpsProDialogCardBackground(colors2024, isLight),
+      backgroundColor: resolvePerpsProDialogCardBackground(
+        colorsTurbo,
+        isLight,
+      ),
       padding: 16,
       marginBottom: 12,
       borderBottomLeftRadius: 12,
@@ -763,7 +766,7 @@ const getStyle = createGetStyles2024(
     },
     inputShell: {
       backgroundColor: resolvePerpsProDialogFieldBackground(
-        colors2024,
+        colorsTurbo,
         isLight,
       ),
       borderRadius: PERPS_PRO_DIALOG_FIELD_RADIUS,
@@ -775,7 +778,7 @@ const getStyle = createGetStyles2024(
       position: 'relative',
     },
     floatingLabel: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 10,
       fontWeight: '500',
@@ -785,7 +788,7 @@ const getStyle = createGetStyles2024(
       top: PERPS_PRO_DIALOG_FIELD.labelTop,
     },
     amountPlaceholder: {
-      color: colors2024['neutral-info'],
+      color: colorsTurbo['neutral-info'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: '500',
@@ -796,7 +799,7 @@ const getStyle = createGetStyles2024(
     },
     input: {
       ...PERPS_PRO_NUMBER_STYLE,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontWeight: '500',
@@ -810,20 +813,20 @@ const getStyle = createGetStyles2024(
     },
     // Figma 87936:196185: the unit is centered in the field.
     inputUnit: {
-      ...getPerpsProDialogFieldUnitStyle(colors2024),
+      ...getPerpsProDialogFieldUnitStyle(colorsTurbo),
       position: 'absolute',
       right: 12,
       top: (PERPS_PRO_DIALOG_FIELD.height - 18) / 2,
     },
     duplicateBox: {
-      backgroundColor: colors2024['orange-light-1'],
+      backgroundColor: colorsTurbo['orange-light-1'],
       borderRadius: 6,
       borderCurve: 'continuous',
       gap: 8,
       padding: 8,
     },
     warningText: {
-      color: colors2024['orange-default'],
+      color: colorsTurbo['orange-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 11,
       lineHeight: 14,
@@ -837,7 +840,7 @@ const getStyle = createGetStyles2024(
       flexShrink: 1,
       minWidth: 0,
       marginRight: 8,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 12,
       lineHeight: 16,
@@ -849,7 +852,7 @@ const getStyle = createGetStyles2024(
     sliderAmountValue: {
       ...PERPS_PRO_NUMBER_STYLE,
       right: 72,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontWeight: '500',
@@ -860,7 +863,7 @@ const getStyle = createGetStyles2024(
     },
     amountAvailable: {
       marginTop: -2,
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 12,
       lineHeight: 16,

@@ -1,8 +1,8 @@
 import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import RcIconAmountUnitSwitch from '@/assets2024/icons/perps/PerpsProAmountUnitSwitch.svg';
 import { Text, TextInput } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 
@@ -53,7 +53,7 @@ export const PerpsProTradePriceField = React.memo(
       value,
       variant = 'default',
     } = props;
-    const { colors2024, styles } = useTheme2024({ getStyle });
+    const { colorsTurbo, styles } = useThemeTurbo({ getStyle });
     const [focused, setFocused] = useState(false);
     const animatedInputStyle = usePerpsProPriceFillAnimation(fillRevision);
     const showFloatingLabel = focused || !!value;
@@ -162,7 +162,7 @@ export const PerpsProTradePriceField = React.memo(
             </Text>
             {variant === 'conditionalExecution' ? (
               <RcIconAmountUnitSwitch
-                color={colors2024['neutral-secondary']}
+                color={colorsTurbo['neutral-secondary']}
                 height={10}
                 pointerEvents="none"
                 testID="perps-pro-trade-conditional-execution-switch"
@@ -178,11 +178,11 @@ export const PerpsProTradePriceField = React.memo(
 
 PerpsProTradePriceField.displayName = 'PerpsProTradePriceField';
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   scaleHeight: { height: 42 },
   scaleField: {
     height: 42,
-    backgroundColor: colors2024[isLight ? 'neutral-bg-0' : 'neutral-bg-5'],
+    backgroundColor: colorsTurbo[isLight ? 'neutral-bg-0' : 'neutral-bg-5'],
   },
   container: {
     alignItems: 'center',
@@ -193,7 +193,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   fieldArea: {
     alignItems: 'center',
     backgroundColor: resolvePerpsProFieldBackground({
-      darkBackground: colors2024['neutral-bg-5'],
+      darkBackground: colorsTurbo['neutral-bg-5'],
       isLight,
     }),
     borderRadius: 6,
@@ -212,7 +212,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     position: 'relative',
   },
   label: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 10,
     left: 8,
@@ -224,7 +224,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   input: {
     ...PERPS_PRO_NUMBER_STYLE,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -238,7 +238,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     textAlignVertical: 'center',
   },
   centeredPlaceholder: {
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -252,7 +252,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   suffixArea: {
     alignItems: 'center',
     backgroundColor: resolvePerpsProFieldBackground({
-      darkBackground: colors2024['neutral-bg-5'],
+      darkBackground: colorsTurbo['neutral-bg-5'],
       isLight,
     }),
     borderRadius: 6,
@@ -264,13 +264,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   conditionalField: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-5'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-5'],
     justifyContent: 'center',
   },
   marketPrice: {
     paddingHorizontal: 8,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontWeight: '500',
@@ -279,8 +279,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   conditionalSuffixArea: {
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-5'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-5'],
     width: 72,
     borderRadius: 8,
     borderCurve: 'continuous',
@@ -289,14 +289,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingHorizontal: 8,
   },
   suffix: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
     fontWeight: '500',
     lineHeight: 16,
   },
   suffixActive: {
-    borderColor: colors2024['neutral-title-1'],
+    borderColor: colorsTurbo['neutral-title-1'],
     borderWidth: 1,
   },
   disabledSuffix: {

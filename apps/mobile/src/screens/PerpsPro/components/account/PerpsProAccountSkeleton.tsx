@@ -1,12 +1,12 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 
 import { PerpsProSkeletonBlock } from '../loading/PerpsProSkeletonBlock';
 
 export const PerpsProAccountSkeleton: React.FC = React.memo(() => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View
@@ -76,15 +76,15 @@ export const PerpsProAccountSkeleton: React.FC = React.memo(() => {
 
 PerpsProAccountSkeleton.displayName = 'PerpsProAccountSkeleton';
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     paddingHorizontal: 16,
     paddingVertical: 16,
   },
   card: {
-    backgroundColor: colors2024['neutral-bg-2'],
-    borderColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
+    borderColor: colorsTurbo['neutral-line'],
     borderRadius: 12,
     borderCurve: 'continuous',
     borderWidth: 1,
@@ -102,7 +102,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 8,
   },
   metrics: {
-    borderTopColor: colors2024['neutral-bg-5'],
+    borderTopColor: colorsTurbo['neutral-bg-5'],
     borderTopWidth: 1,
     flexDirection: 'row',
     gap: 8,

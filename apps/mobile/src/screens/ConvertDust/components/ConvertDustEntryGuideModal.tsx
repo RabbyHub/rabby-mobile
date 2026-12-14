@@ -1,7 +1,7 @@
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -19,7 +19,7 @@ export function ConvertDustEntryGuideModal({
   visible: boolean;
   onGotIt: () => void;
 }) {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   return (
@@ -59,7 +59,7 @@ export function ConvertDustEntryGuideModal({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   mask: {
     flex: 1,
     paddingHorizontal: 19,
@@ -74,14 +74,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
     paddingTop: 32,
     paddingBottom: 32,
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
     // backgroundColor: isLight
-    //   ? colors2024['neutral-bg-0']
-    //   : colors2024['neutral-bg-1'],
+    //   ? colorsTurbo['neutral-bg-0']
+    //   : colorsTurbo['neutral-bg-1'],
     alignItems: 'center',
   },
   title: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
     fontWeight: '800',

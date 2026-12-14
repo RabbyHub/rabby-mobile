@@ -2,20 +2,20 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { RcIconLogoBlue } from '@/assets/icons/common';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
 // import { Button } from '@rneui/themed';
 // import { Button } from '@/components/Button';
 import { Button } from '@/components2024/Button';
 import { useNavigation } from '@react-navigation/native';
 import {
-  createGetStyles2024,
+  createGetStylesTurbo,
   makeDebugBorder,
   makeProdBorder,
 } from '@/utils/styles';
 import TouchableText from '@/components/Touchable/TouchableText';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { RoundedFontStyles } from '@/core/utils/fonts';
-import { ThemeColors, ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsOld, ThemeColorsTurbo } from '@/constant/theme';
 import { Text } from '@/components/Typography';
 
 const FONTS_CONFIG = [
@@ -49,26 +49,26 @@ const FONTS_CONFIG = [
 const COLORS_CONFIG = [
   {
     label: 'Classical Light',
-    colors: ThemeColors.light,
+    colors: ThemeColorsOld.light,
   },
   {
     label: 'Classical Dark',
-    colors: ThemeColors.dark,
+    colors: ThemeColorsOld.dark,
     isDark: true,
   },
   {
     label: '2024 Light',
-    colors: ThemeColors2024.light,
+    colors: ThemeColorsTurbo.light,
   },
   {
     label: '2024 Dark',
-    colors: ThemeColors2024.dark,
+    colors: ThemeColorsTurbo.dark,
     isDark: true,
   },
 ];
 
 function DevUIFontShowCase(): JSX.Element {
-  const { styles, colors } = useTheme2024({
+  const { styles, colors } = useThemeTurbo({
     getStyle: getStyles,
     isLight: true,
   });
@@ -159,8 +159,8 @@ function DevUIFontShowCase(): JSX.Element {
                             styles.fontColorSampleInner,
                             // {
                             //   backgroundColor: colorConfig.isDark
-                            //     ? ThemeColors.light['neutral-bg1']
-                            //     : ThemeColors.dark['neutral-bg1'],
+                            //     ? ThemeColorsOld.light['neutral-bg1']
+                            //     : ThemeColorsOld.dark['neutral-bg1'],
                             // },
                           ]}>
                           <Text
@@ -170,8 +170,8 @@ function DevUIFontShowCase(): JSX.Element {
                                 fontSize: 18,
                                 lineHeight: 18,
                                 color: colorConfig.isDark
-                                  ? ThemeColors.dark['neutral-black']
-                                  : ThemeColors.light['neutral-black'],
+                                  ? ThemeColorsOld.dark['neutral-black']
+                                  : ThemeColorsOld.light['neutral-black'],
                               },
                             ]}>
                             {key}:
@@ -200,7 +200,7 @@ const LOGO_SIZE = {
 
 const ROW_CELL_H = 120;
 
-const getStyles = createGetStyles2024(ctx =>
+const getStyles = createGetStylesTurbo(ctx =>
   StyleSheet.create({
     screen: {
       backgroundColor: ctx.colors['neutral-card1'],
@@ -211,7 +211,7 @@ const getStyles = createGetStyles2024(ctx =>
     areaTitle: {
       fontSize: 36,
       marginBottom: 12,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     screenScrollableView: {
       // height: '100%',

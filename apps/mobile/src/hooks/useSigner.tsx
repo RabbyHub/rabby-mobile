@@ -107,8 +107,12 @@ export const useMiniSigner = ({
       instance.clearManualGasMethod();
     }
 
-    if (!autoResetGasStoreOnChainChange) return;
-    if (previousChainServerIdRef.current === chainServerId) return;
+    if (!autoResetGasStoreOnChainChange) {
+      return;
+    }
+    if (previousChainServerIdRef.current === chainServerId) {
+      return;
+    }
 
     previousChainServerIdRef.current = chainServerId;
 
@@ -183,7 +187,9 @@ export const useMiniSigner = ({
 
   const ensureTxs = useMemoizedFn(async (cfg: SimpleSignConfig) => {
     let txs: Tx[] | undefined = cfg.txs;
-    if (!txs && cfg.buildTxs) txs = (await cfg.buildTxs()) || [];
+    if (!txs && cfg.buildTxs) {
+      txs = (await cfg.buildTxs()) || [];
+    }
     return txs || [];
   });
 
@@ -193,7 +199,9 @@ export const useMiniSigner = ({
       incoming?: GasSelectionOptions,
       purpose?: SignerConfig['purpose'],
     ): GasSelectionOptions => {
-      if (incoming) return incoming;
+      if (incoming) {
+        return incoming;
+      }
 
       const { isSwap, isBridge, isSend, isSpeedUp, isCancel } =
         normalizeTxParams(tx);
@@ -226,7 +234,9 @@ export const useMiniSigner = ({
       gasSelection: GasSelectionOptions;
     } | null> => {
       const txs = await ensureTxs(cfg);
-      if (!txs.length) return null;
+      if (!txs.length) {
+        return null;
+      }
       const signerConfig = toSignerConfig(cfg);
       return {
         txs,
@@ -261,7 +271,9 @@ export const useMiniSigner = ({
         throw new Error('No transactions to sign');
       }
 
-      if (canStart && !canStart()) throw USER_CANCELLED;
+      if (canStart && !canStart()) {
+        throw USER_CANCELLED;
+      }
       return instance.startUI({
         txs: payload.txs,
         config: payload.signerConfig,
@@ -284,7 +296,9 @@ export const useMiniSigner = ({
         throw USER_CANCELLED;
       }
 
-      if (canStart && !canStart()) throw USER_CANCELLED;
+      if (canStart && !canStart()) {
+        throw USER_CANCELLED;
+      }
       return instance.openDirect(
         {
           txs: payload.txs,

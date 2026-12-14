@@ -24,14 +24,14 @@ import {
 } from '@/constant/scrollToTopPolicy';
 import { IS_IOS } from '@/core/native/utils';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useHandleBackPressClosable } from '@/hooks/useAppGesture';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import type { Account } from '@/types/account';
 import { isAccountSupportDirectSign } from '@/utils/account';
 import { formatAssetUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BalanceCard } from '../components/BalanceCard';
 import { HoldingsPill } from '../components/HoldingsPill';
 import { MemeChainFilter } from '../components/MemeChainFilter';
@@ -94,7 +94,7 @@ const keyExtractor = (row: HomeRow) => row.key;
 
 export const MemeCoinHomeScreen = () => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { safeOffHeader } = useSafeSizes();
   const columnInset = useSystemColumnInset();
   const keyboardVisible = useKeyboardVisible();
@@ -555,10 +555,10 @@ export const MemeCoinHomeScreen = () => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
   },
   listArea: {
     flex: 1,
@@ -591,7 +591,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   sectionLabel: {
     flexShrink: 1,
@@ -602,7 +602,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 14,
     includeFontPadding: false,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   skeletonRow: {
     width: '100%',

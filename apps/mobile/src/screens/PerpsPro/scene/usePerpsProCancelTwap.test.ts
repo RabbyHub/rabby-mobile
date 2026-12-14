@@ -146,10 +146,18 @@ it.each(['cancel', 'account', 'ended', 'inactive', 'unmount'] as const)(
     act(() => {
       void hook.result.current.request(mockOrder);
     });
-    if (reason === 'account') mockGeneration++;
-    if (reason === 'ended') mockOrder = { ...mockOrder, active: false };
-    if (reason === 'inactive') hook.rerender({ active: false });
-    if (reason === 'unmount') hook.unmount();
+    if (reason === 'account') {
+      mockGeneration++;
+    }
+    if (reason === 'ended') {
+      mockOrder = { ...mockOrder, active: false };
+    }
+    if (reason === 'inactive') {
+      hook.rerender({ active: false });
+    }
+    if (reason === 'unmount') {
+      hook.unmount();
+    }
     await act(async () => {
       unlock(reason !== 'cancel');
     });

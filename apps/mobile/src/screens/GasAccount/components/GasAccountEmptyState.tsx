@@ -1,7 +1,7 @@
 import { Button, ButtonProps } from '@/components2024/Button';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { ReactElement } from 'react';
 import { ScrollView, StyleProp, View, ViewStyle } from 'react-native';
 import { GasAccountBenefitsCard } from './GasAccountBenefitsCard';
@@ -32,7 +32,7 @@ export const GasAccountEmptyState: React.FC<{
   primaryContainerStyle,
   warningMessage,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { bottom } = useSafeAreaInsets();
 
   return (
@@ -65,7 +65,7 @@ export const GasAccountEmptyState: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flex: 1,
     width: '100%',
@@ -93,7 +93,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
   },
   primaryButtonText: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontFamily: 'SF Pro Rounded',
     fontSize: BOTTOM_BUTTON_TEXT_SIZE,
     fontWeight: '700',

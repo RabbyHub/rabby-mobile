@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { colord } from 'colord';
 import { Button } from '@/components2024/Button';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import {
   getPerpsProDialogActionStyles,
   PERPS_PRO_DIALOG_TOKENS,
@@ -23,11 +23,11 @@ jest.mock(
   () => require('react-native').View,
 );
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: any = {}) => {
-    const colors2024 =
-      require('@/constant/theme').ThemeColors2024[mockThemeMode];
+  useThemeTurbo: ({ getStyle }: any = {}) => {
+    const colorsTurbo =
+      require('@/constant/theme').ThemeColorsTurbo[mockThemeMode];
     const context = {
-      colors2024,
+      colorsTurbo,
       isLight: mockThemeMode === 'light',
       safeAreaInsets: { bottom: 0 },
     };
@@ -40,7 +40,7 @@ describe.each(['light', 'dark'] as const)('Pro primary action (%s)', mode => {
     'keeps the real %ipx Button paints and press guard correct across disabled/loading/recovery',
     height => {
       mockThemeMode = mode;
-      const styles = getPerpsProDialogActionStyles(ThemeColors2024[mode]);
+      const styles = getPerpsProDialogActionStyles(ThemeColorsTurbo[mode]);
       const onPress = jest.fn();
       const content = (disabled: boolean, loading: boolean) => (
         <Button

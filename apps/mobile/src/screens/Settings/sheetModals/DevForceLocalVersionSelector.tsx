@@ -4,8 +4,8 @@ import { RcIconCheckmarkCC } from '@/assets/icons/common';
 
 import { AppBottomSheetModal } from '@/components';
 import { useSheetModals } from '@/hooks/useSheetModal';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
-import { useAppTheme, useThemeStyles } from '@/hooks/theme';
+import { createGetStylesOld, makeDebugBorder } from '@/utils/styles';
+import { useAppTheme, useThemeStylesOld } from '@/hooks/theme';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { atom, useAtom } from 'jotai';
 import AutoLockView from '@/components/AutoLockView';
@@ -65,7 +65,7 @@ export default function DevForceLocalVersionSelector({
     toggleShowSheetModal('selectThemeMode', visible || 'destroy');
   }, [visible, toggleShowSheetModal]);
 
-  const { styles, colors } = useThemeStyles(getStyles);
+  const { styles, colors } = useThemeStylesOld(getStyles);
 
   const { currentLocalVersion, forceLocalVersion } =
     useForceLocalVersionForNonProduction();
@@ -139,7 +139,7 @@ const SIZES = {
     );
   },
 };
-const getStyles = createGetStyles((colors, ctx) => {
+const getStyles = createGetStylesOld((colors, ctx) => {
   return {
     sheet: {
       backgroundColor: colors['neutral-bg-2'],

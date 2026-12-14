@@ -2,8 +2,8 @@ import React, { useCallback, useMemo } from 'react';
 import { FlatList, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { MarketData } from '@/hooks/perps/usePerpsStore';
 import { formatPerpsCoin, formatPerpsDisplayName } from '@/utils/perps';
 import { PerpsMarketItem } from '../../Perps/components/PerpsMarketSection/PerpsMarketItem';
@@ -16,7 +16,7 @@ export const PerpsSearchFilteredList: React.FC<{
   marketData: MarketData[];
   onSelect: (coin: string) => void;
 }> = ({ query, marketData, onSelect }) => {
-  const { styles, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const EmptyIllustration = isLight ? IconEmpty : IconEmptyDark;
   const onViewableItemsChanged = useSimpleChartPreload();
@@ -71,7 +71,7 @@ export const PerpsSearchFilteredList: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: { flex: 1 },
   content: { paddingTop: 8, paddingHorizontal: 8, paddingBottom: 24 },
   empty: {
@@ -84,6 +84,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '400',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
 }));

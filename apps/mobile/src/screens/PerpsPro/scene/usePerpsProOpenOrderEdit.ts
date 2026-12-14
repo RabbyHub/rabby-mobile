@@ -84,8 +84,9 @@ const validLeverage = (
 
 const readEditorLeverage = (coin: string, account: Account) => {
   const state = perpsStore.getState();
-  if (!isSamePerpsActionAccount(state.currentPerpsAccount, account))
+  if (!isSamePerpsActionAccount(state.currentPerpsAccount, account)) {
     return null;
+  }
   const position = state.isUserDataReady
     ? state.currentClearinghouseState?.assetPositions.find(
         item =>
@@ -95,7 +96,9 @@ const readEditorLeverage = (coin: string, account: Account) => {
       )?.position
     : null;
   const positionLeverage = validLeverage(position?.leverage);
-  if (positionLeverage) return positionLeverage;
+  if (positionLeverage) {
+    return positionLeverage;
+  }
   const cached = readActiveAssetDataFromCache(coin, account.address);
   return cached?.coin === coin &&
     cached.user?.toLowerCase() === account.address.toLowerCase()
@@ -183,7 +186,9 @@ export const usePerpsProOpenOrderEdit = (
   const markUnavailable = useCallback((order: PerpsOpenOrderViewModel) => {
     const identity = getOrderIdentity(order);
     setUnavailableOrderKeys(current => {
-      if (current.has(identity)) return current;
+      if (current.has(identity)) {
+        return current;
+      }
       const next = new Set(current);
       next.add(identity);
       return next;
@@ -301,8 +306,9 @@ export const usePerpsProOpenOrderEdit = (
               ) ||
               data?.coin !== next.order.coin ||
               data.user?.toLowerCase() !== account.address.toLowerCase()
-            )
+            ) {
               return;
+            }
             const leverageConfiguration = validLeverage(data.leverage);
             if (leverageConfiguration) {
               setEditor(current =>
@@ -358,7 +364,9 @@ export const usePerpsProOpenOrderEdit = (
       editorSnapshot: PerpsProOpenOrderEditEditorState,
       reviewSnapshot: PerpsProOpenOrderEditReviewState,
     ) => {
-      if (pendingRef.current) return;
+      if (pendingRef.current) {
+        return;
+      }
       pendingRef.current = true;
       setPending(true);
       try {
@@ -373,7 +381,9 @@ export const usePerpsProOpenOrderEdit = (
         const result = await executePerpsModifyOpenOrder(
           reviewSnapshot.command,
         );
-        if (result.failureReason === 'userCancelled') return;
+        if (result.failureReason === 'userCancelled') {
+          return;
+        }
         if (result.failureReason === 'regionRestricted') {
           showToast(t('page.perps.regionNotSupport'), 'error');
           setReview(null);
@@ -442,7 +452,9 @@ export const usePerpsProOpenOrderEdit = (
           finish();
           return;
         }
-        if (await handleKnownActionError(result.error || '')) return;
+        if (await handleKnownActionError(result.error || '')) {
+          return;
+        }
         showToast(
           getPerpsProOrderErrorText({
             message: result.error || t('page.perps.pro.openOrders.editFailed'),
@@ -453,9 +465,13 @@ export const usePerpsProOpenOrderEdit = (
         );
         setReview(null);
       } catch (error) {
-        if (isPerpsActionUserCancelled(error)) return;
+        if (isPerpsActionUserCancelled(error)) {
+          return;
+        }
         const message = getErrorMessage(error);
-        if (await handleKnownActionError(message)) return;
+        if (await handleKnownActionError(message)) {
+          return;
+        }
         showToast(
           getPerpsProOrderErrorText({
             message: message || t('page.perps.pro.openOrders.editFailed'),
@@ -503,8 +519,11 @@ export const usePerpsProOpenOrderEdit = (
         return;
       }
       setSkipConfirmation(skip);
-      if (skip) await execute(editorSnapshot, nextReview);
-      else setReview(nextReview);
+      if (skip) {
+        await execute(editorSnapshot, nextReview);
+      } else {
+        setReview(nextReview);
+      }
     },
     [execute],
   );
@@ -531,7 +550,9 @@ export const usePerpsProOpenOrderEdit = (
           remainingSize: editor.order.remainingSize,
           szDecimals: editor.market.szDecimals,
         });
-        if (!baseSize) throw new Error('Invalid edit amount');
+        if (!baseSize) {
+          throw new Error('Invalid edit amount');
+        }
         const command = buildPerpsModifyOpenOrderCommand({
           account: editor.account,
           baseSize,
@@ -669,7 +690,9 @@ export const usePerpsProOpenOrderEdit = (
   );
 
   const confirm = useCallback(async () => {
-    if (!editor || !review || pendingRef.current) return;
+    if (!editor || !review || pendingRef.current) {
+      return;
+    }
     if (skipConfirmation) {
       perpsServiceApi
         .setSkipPerpsProOpenOrderEditConfirmation(review.category, true)

@@ -1,12 +1,12 @@
 import {
   MODAL_NAMES,
   type APPROVAL_MODAL_NAMES,
-} from '@/components/GlobalBottomSheetModal/types';
+} from '@/components/GlobalBottomSheetModalOld/types';
 import {
-  createGlobalBottomSheetModal,
-  removeGlobalBottomSheetModal,
-  snapToIndexGlobalBottomSheetModal,
-} from '@/components/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalOld,
+  removeGlobalBottomSheetModalOld,
+  snapToIndexGlobalBottomSheetModalOld,
+} from '@/components/GlobalBottomSheetModalOld';
 import { atom, useAtom } from 'jotai';
 import React, { useCallback } from 'react';
 
@@ -16,8 +16,10 @@ const idAtom = atom<string | null>(null);
 let closeApprovalPopupImpl: (() => void) | null = null;
 
 const clearPopup = (idToClear: string | null) => {
-  if (!idToClear) return;
-  removeGlobalBottomSheetModal(idToClear);
+  if (!idToClear) {
+    return;
+  }
+  removeGlobalBottomSheetModalOld(idToClear);
   ids.delete(idToClear);
 };
 
@@ -40,7 +42,7 @@ export const useApprovalPopup = () => {
 
   const showPopup = useCallback(
     (approvalComponent?: APPROVAL_MODAL_NAMES) => {
-      const _id = createGlobalBottomSheetModal({
+      const _id = createGlobalBottomSheetModalOld({
         name: MODAL_NAMES.APPROVAL,
         approvalComponent,
       });
@@ -74,7 +76,7 @@ export const useApprovalPopup = () => {
   const snapToIndexPopup = React.useCallback(
     (index: number) => {
       if (id) {
-        snapToIndexGlobalBottomSheetModal(id, index);
+        snapToIndexGlobalBottomSheetModalOld(id, index);
       }
     },
     [id],

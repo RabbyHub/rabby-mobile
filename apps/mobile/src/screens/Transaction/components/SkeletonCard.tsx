@@ -1,11 +1,11 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { Skeleton } from '@rneui/themed';
 import { StyleSheet, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 
 export const Linear = () => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyles(colors);
 
   return (
@@ -23,7 +23,7 @@ export const Linear = () => {
 };
 
 export const SkeletonCard = () => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = getStyles(colors);
 
   return (
@@ -53,7 +53,7 @@ export const SkeletonCard = () => {
   );
 };
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     card: {
       backgroundColor: colors['neutral-card1'],

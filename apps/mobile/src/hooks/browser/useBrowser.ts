@@ -178,7 +178,9 @@ const browserStateStore = zCreate<BrowserStateType>(() => ({
 }));
 
 export function canBrowserTabOpenExternalUrl(tabId?: string): boolean {
-  if (!tabId || AppState.currentState !== 'active') return false;
+  if (!tabId || AppState.currentState !== 'active') {
+    return false;
+  }
 
   // Read current snapshots: frozen WebViews can retain callbacks from when
   // their tab was visible, including pending native dialogs and URL queries.
@@ -204,7 +206,9 @@ export function setBrowserState(
     const { newVal, changed } = resolveValFromUpdater(prev, valOrFunc, {
       strict: true,
     });
-    if (!changed) return prev;
+    if (!changed) {
+      return prev;
+    }
 
     return newVal;
   });

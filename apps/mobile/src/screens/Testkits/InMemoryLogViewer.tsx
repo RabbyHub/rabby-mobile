@@ -7,9 +7,9 @@ import { Text } from '@/components/Typography';
 import { toast } from '@/components2024/Toast';
 import type { DebugLogEntry } from '@/core/utils/debugLogService';
 import debugLogService from '@/core/utils/debugLogService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { shareLocalFile } from '@/utils/shareLocalFile';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 function LogEntry({
   entry,
@@ -18,7 +18,7 @@ function LogEntry({
 }: {
   entry: DebugLogEntry;
   colors: Record<string, string>;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
   styles: any;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -58,7 +58,7 @@ function LogEntry({
 }
 
 export default function InMemoryLogViewerScreen(): JSX.Element {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const [logs, setLogs] = useState<DebugLogEntry[]>(() =>
     debugLogService.getLogs(),
   );
@@ -143,7 +143,7 @@ export default function InMemoryLogViewerScreen(): JSX.Element {
             <LogEntry
               key={`${entry.timestamp}-${index}`}
               entry={entry}
-              colors={colors2024}
+              colors={colorsTurbo}
               styles={styles}
             />
           ))
@@ -153,7 +153,7 @@ export default function InMemoryLogViewerScreen(): JSX.Element {
   );
 }
 
-const getStyles = createGetStyles2024(ctx => {
+const getStyles = createGetStylesTurbo(ctx => {
   const monoFont = Platform.select({
     ios: 'Menlo',
     android: 'monospace',
@@ -163,7 +163,7 @@ const getStyles = createGetStyles2024(ctx => {
   return {
     container: {
       flex: 1,
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
     },
     header: {
       flexDirection: 'row',
@@ -172,7 +172,7 @@ const getStyles = createGetStyles2024(ctx => {
       paddingHorizontal: 16,
       paddingVertical: 12,
       borderBottomWidth: 1,
-      borderBottomColor: ctx.colors2024['neutral-line'],
+      borderBottomColor: ctx.colorsTurbo['neutral-line'],
     },
     headerActions: {
       flexDirection: 'row',
@@ -187,12 +187,12 @@ const getStyles = createGetStyles2024(ctx => {
     headerBtnTitle: {
       fontSize: 13,
       fontWeight: '500',
-      color: ctx.colors2024['brand-default'],
+      color: ctx.colorsTurbo['brand-default'],
     },
     headerCount: {
       fontSize: 14,
       fontWeight: '500',
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     list: {
       flex: 1,
@@ -205,13 +205,13 @@ const getStyles = createGetStyles2024(ctx => {
     },
     emptyText: {
       fontSize: 14,
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
     },
     entry: {
       paddingVertical: 10,
       paddingHorizontal: 6,
       borderBottomWidth: 1,
-      borderBottomColor: ctx.colors2024['neutral-line'],
+      borderBottomColor: ctx.colorsTurbo['neutral-line'],
       gap: 8,
     },
     entryHeader: {
@@ -230,20 +230,20 @@ const getStyles = createGetStyles2024(ctx => {
       flex: 1,
       fontSize: 13,
       lineHeight: 18,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontFamily: monoFont,
     },
     time: {
       fontSize: 11,
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
       fontFamily: monoFont,
     },
     data: {
       fontSize: 11,
       lineHeight: 16,
-      color: ctx.colors2024['neutral-body'],
+      color: ctx.colorsTurbo['neutral-body'],
       fontFamily: monoFont,
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       padding: 8,
       borderRadius: 8,
       borderCurve: 'continuous',

@@ -133,7 +133,9 @@ export const getPerpsProAttachedTpSlBatchError = (
   batch: NormalTpslBatchResult | undefined,
   roles?: ReadonlySet<'parent' | 'stopLoss' | 'takeProfit'>,
 ) => {
-  if (!batch || !('legs' in batch)) return undefined;
+  if (!batch || !('legs' in batch)) {
+    return undefined;
+  }
   const errors = batch.legs.flatMap(leg =>
     leg.kind === 'rejected' && (!roles || roles.has(leg.role))
       ? [leg.error.trim()]
@@ -428,7 +430,9 @@ export interface PerpsProAttachedTpSlExecutionDependencies {
 
 const getExchange = () => {
   const exchange = apisPerps.getPerpsSDK().exchange;
-  if (!exchange) throw new Error('Hyperliquid exchange client unavailable');
+  if (!exchange) {
+    throw new Error('Hyperliquid exchange client unavailable');
+  }
   return exchange;
 };
 
@@ -540,7 +544,9 @@ export const executePerpsProAttachedTpSl = async (
     await Promise.resolve(dependencies.journal.remove(command.commandId)).catch(
       () => undefined,
     );
-    if (batch.kind === 'userCancelled') return { kind: 'userCancelled' };
+    if (batch.kind === 'userCancelled') {
+      return { kind: 'userCancelled' };
+    }
     if (batch.kind === 'requestFailed') {
       return { batch, error: batch.error, kind: 'requestFailed' };
     }

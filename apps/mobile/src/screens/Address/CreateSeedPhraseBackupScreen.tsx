@@ -7,9 +7,9 @@ import { FooterButtonScreenContainer } from '@/components/ScreenContainer/Footer
 import { toast } from '@/components2024/Toast';
 import { WordsMatrix } from '@/components/WordsMatrix';
 import { RootNames } from '@/constant/layout';
-import { AppColorsVariants } from '@/constant/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import { apiMnemonic } from '@/core/apis';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { navigateDeprecated } from '@/utils/navigation';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import React from 'react';
@@ -19,7 +19,7 @@ import { TouchableWithoutFeedback } from 'react-native-gesture-handler';
 import { Text } from '@/components/Typography';
 
 export const CreateSeedPhraseBackupScreen = () => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
 
@@ -69,7 +69,7 @@ export const CreateSeedPhraseBackupScreen = () => {
   );
 };
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     alert: {
       borderRadius: 8,

@@ -36,7 +36,9 @@ export const usePerpsProBboBook = ({
       identity,
       status: identity === 'disabled' ? 'idle' : 'loading',
     });
-    if (identity === 'disabled') return;
+    if (identity === 'disabled') {
+      return;
+    }
     const sdk = apisPerps.getPerpsSDK();
     const onLoss = () => {
       if (generationRef.current === generation) {
@@ -59,8 +61,12 @@ export const usePerpsProBboBook = ({
     let unsubscribe: () => void = () => undefined;
     try {
       unsubscribe = sdk.ws.subscribeToL2Book({ coin }, book => {
-        if (generationRef.current !== generation || book.coin !== coin) return;
-        if (!Number.isFinite(book.time) || book.time <= 0) return;
+        if (generationRef.current !== generation || book.coin !== coin) {
+          return;
+        }
+        if (!Number.isFinite(book.time) || book.time <= 0) {
+          return;
+        }
         setSnapshot(current => ({
           ...current,
           book,

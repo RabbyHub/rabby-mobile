@@ -17,15 +17,15 @@ jest.mock('@/hooks/account', () => ({
 jest.mock('@/hooks/theme', () => {
   const colors = new Proxy({}, { get: (_, key) => String(key) });
   return {
-    useTheme2024: ({ getStyle }: any) => {
+    useThemeTurbo: ({ getStyle }: any) => {
       mockStyles = getStyle.getStyles({
         classicalColors: colors,
         colors,
-        colors2024: colors,
+        colorsTurbo: colors,
         isLight: true,
         safeAreaInsets: { top: 0, right: 0, bottom: 0, left: 0 },
       });
-      return { styles: mockStyles, colors2024: colors, isLight: true };
+      return { styles: mockStyles, colorsTurbo: colors, isLight: true };
     },
   };
 });
@@ -36,12 +36,12 @@ jest.mock('@/components', () => ({
 jest.mock('@gorhom/bottom-sheet', () => ({
   BottomSheetScrollView: require('react-native').ScrollView,
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
-  createGlobalBottomSheetModal2024: jest.fn(),
-  removeGlobalBottomSheetModal2024: jest.fn(),
+jest.mock('@/components/GlobalBottomSheetModal', () => ({
+  createGlobalBottomSheetModalTurbo: jest.fn(),
+  removeGlobalBottomSheetModalTurbo: jest.fn(),
 }));
 jest.mock('@/components2024/ListItem/ListItem', () => ({
   ListItem: ({ content }: any) => (mockRenderListItem ? content : null),

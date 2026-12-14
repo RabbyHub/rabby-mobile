@@ -1,6 +1,6 @@
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -13,7 +13,7 @@ export const PerpsProSectionTitle: React.FC<{
   testID?: string;
   tone: 'negative' | 'positive';
 }> = ({ children, style, testID, tone }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return (
     <View style={[styles.container, style]} testID={testID}>
       <View
@@ -29,7 +29,7 @@ export const PerpsProSectionTitle: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     alignItems: 'center',
     flexDirection: 'row',
@@ -41,10 +41,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 14,
     width: 4,
   },
-  positiveBar: { backgroundColor: colors2024['green-default'] },
-  negativeBar: { backgroundColor: colors2024['red-default'] },
+  positiveBar: { backgroundColor: colorsTurbo['green-default'] },
+  negativeBar: { backgroundColor: colorsTurbo['red-default'] },
   text: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     flexShrink: 1,
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,

@@ -1,9 +1,9 @@
 import { Text } from '@/components/Typography';
 import { usePerpsPortfolioBreakdown } from '@/hooks/perps/usePerpsPortfolioBreakdown';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useHideTipsPopup, useShowTipsPopup } from '@/hooks/useTipsPopup';
 import { formatAssetUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useIsFocused } from '@react-navigation/native';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect } from 'react';
@@ -16,7 +16,7 @@ export const PerpsPortfolioBreakdownExplanationContent: React.FC<{
   desc: string;
   rows: { label: string; value: number }[];
 }> = ({ desc, rows }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View
@@ -106,7 +106,7 @@ export const useShowPerpsPortfolioBreakdown = () => {
   return { showPortfolioBreakdown };
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   breakdownContainer: {
     marginTop: 8,
     gap: 16,
@@ -116,15 +116,15 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
   },
   breakdownCard: {
     // Light: white card on the sheet's gray bg-0 (Figma). Dark: bg-1 is
     // nearly identical to bg-0 and the card disappears — step up to bg-2.
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     borderRadius: 12,
     borderCurve: 'continuous',
     paddingHorizontal: 16,
@@ -141,13 +141,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   breakdownValue: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

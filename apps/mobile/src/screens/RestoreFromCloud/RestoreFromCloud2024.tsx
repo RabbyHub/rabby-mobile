@@ -1,8 +1,8 @@
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { BackupIcon } from '@/components/SeedPhraseBackupToCloud2024/BackupIcon';
 import {
@@ -10,9 +10,9 @@ import {
   detectCloudIsAvailable,
   getBackupsFromCloud,
 } from '@/core/utils/cloudBackup';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSeedPhrase } from '@/hooks/useSeedPhrase';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { createGetStylesTurbo, makeDebugBorder } from '@/utils/styles';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -34,7 +34,7 @@ export const RestoreFromCloud2024: React.FC<{
 }> = ({ onDone, shouldRedirect2SetPassword }) => {
   const [backups, setBackups] = React.useState<BackupData[]>();
   const [loading, setLoading] = React.useState(true);
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const { t } = useTranslation();
   const [selectedFilenames, setSelectedFilenames] = React.useState<string[]>(
@@ -56,7 +56,7 @@ export const RestoreFromCloud2024: React.FC<{
 
   const handleRestore = React.useCallback(async () => {
     onDone();
-    const id = createGlobalBottomSheetModal2024({
+    const id = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.SEED_PHRASE_RESTORE_FROM_CLOUD2024,
       bottomSheetModalProps: {
         snapPoints: [502],
@@ -66,7 +66,7 @@ export const RestoreFromCloud2024: React.FC<{
       shouldRedirect2SetPassword,
       onDone: () => {
         setTimeout(() => {
-          removeGlobalBottomSheetModal2024(id);
+          removeGlobalBottomSheetModalTurbo(id);
         }, 0);
       },
       files: (backups || [])?.filter(item =>
@@ -87,14 +87,14 @@ export const RestoreFromCloud2024: React.FC<{
   React.useEffect(() => {
     detectCloudIsAvailable().then(result => {
       if (!result) {
-        const id = createGlobalBottomSheetModal2024({
+        const id = createGlobalBottomSheetModalTurbo({
           name: MODAL_NAMES.SEED_PHRASE_BACKUP_NOT_AVAILABLE,
           bottomSheetModalProps: {
             enableContentPanningGesture: true,
             enablePanDownToClose: true,
           },
           onConfirm: () => {
-            removeGlobalBottomSheetModal2024(id);
+            removeGlobalBottomSheetModalTurbo(id);
           },
         });
       }
@@ -211,7 +211,7 @@ export const RestoreFromCloud2024: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(ctx => ({
+const getStyle = createGetStylesTurbo(ctx => ({
   loading: {
     alignItems: 'center',
     marginTop: 20,
@@ -238,11 +238,11 @@ const getStyle = createGetStyles2024(ctx => ({
     lineHeight: 24,
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
   },
   loadingText: {
     marginTop: 14,
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontSize: 17,
     fontFamily: 'SF Pro Rounded',
     lineHeight: 22,
@@ -252,7 +252,7 @@ const getStyle = createGetStyles2024(ctx => ({
     // justifyContent: 'center',
   },
   title: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 20,
     fontWeight: '500',
     marginTop: 24,

@@ -9,7 +9,7 @@ import {
   getIsShowTestnetSnapshot,
 } from '@/core/serviceApi/preference';
 import { useSecurityEngine } from '@/hooks/securityEngine';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useThemeTurbo, useThemeColorsOld } from '@/hooks/theme';
 import { useApproval } from '@/hooks/useApproval';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import i18n from '@/utils/i18n';
@@ -39,8 +39,8 @@ import {
   BOTTOM_BUTTON_TOP_OFFSET,
 } from '@/constant/layout';
 import { StyleSheet } from 'react-native';
-import type { AppColors2024Variants } from '@/constant/theme';
-import { AppColorsVariants } from '@/constant/theme';
+import type { AppColorsTurboVariants } from '@/constant/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
 import { Spin } from '@/components/Spin';
 import useCommonStyle from '../../hooks/useCommonStyle';
@@ -51,7 +51,7 @@ import {
 } from '@/hooks/accountsSwitcher';
 import type { AccountSwitcherAopProps } from '@/components/AccountSwitcher/hooks';
 import { ChainSelector } from '@/components2024/ChainSelector';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Button } from '@/components2024/Button';
 import { toast } from '@/components2024/Toast';
 import { RcIconWarningCircleCC } from '@/assets2024/icons/common';
@@ -101,7 +101,7 @@ const RuleDesc = [
   },
 ];
 
-const createSecurityLevelTipColor = (colors: AppColors2024Variants) => ({
+const createSecurityLevelTipColor = (colors: AppColorsTurboVariants) => ({
   [Level.FORBIDDEN]: {
     bg: '#EFCFCF',
     text: '#AF160E',
@@ -138,7 +138,7 @@ ConnectProps) => {
   const [selectedAccount, setSelectedAccount] = useState<
     Account | undefined | null
   >(accounts?.[0] || getFallbackAccountSnapshot());
-  const { colors, styles, colors2024 } = useTheme2024({ getStyle });
+  const { colors, styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const [, resolveApproval, rejectApproval] = useApproval();
   const { t } = useTranslation();
   const [defaultChain, setDefaultChain] = useState<CHAINS_ENUM>(
@@ -167,8 +167,8 @@ ConnectProps) => {
   const [signPermission, setSignPermission] = useState<SIGN_PERMISSION_TYPES>();
   const commonStyle = useCommonStyle();
   const SecurityLevelTipColor = useMemo(
-    () => createSecurityLevelTipColor(colors2024),
-    [colors2024],
+    () => createSecurityLevelTipColor(colorsTurbo),
+    [colorsTurbo],
   );
 
   const userListResult = useMemo(() => {
@@ -326,7 +326,9 @@ ConnectProps) => {
     onWhitelist: boolean;
     onBlacklist: boolean;
   }) => {
-    if (onWhitelist === isInWhitelist && onBlacklist === isInBlacklist) return;
+    if (onWhitelist === isInWhitelist && onBlacklist === isInBlacklist) {
+      return;
+    }
     if (onWhitelist) {
       await apiSecurityEngine.addOriginWhitelist(origin);
       toast.success(t('page.connect.markAsTrustToast'));
@@ -380,7 +382,9 @@ ConnectProps) => {
     const waitQueueFinished = (q: PQueue) => {
       return new Promise(resolve => {
         q.on('empty', () => {
-          if (q.pending <= 0) resolve(null);
+          if (q.pending <= 0) {
+            resolve(null);
+          }
         });
       });
     };
@@ -414,7 +418,9 @@ ConnectProps) => {
             findChain({
               serverId: recommendChains[i].id,
             }) || undefined;
-          if (targetChain) break;
+          if (targetChain) {
+            break;
+          }
         }
         defaultChain = targetChain ? targetChain.enum : CHAINS_ENUM.ETH;
       } catch (e) {
@@ -498,7 +504,9 @@ ConnectProps) => {
     result: Result | null;
   }) => {
     const target = rules.find(item => item.id === rule.id);
-    if (!target) return;
+    if (!target) {
+      return;
+    }
     setSelectRule({
       ruleConfig: target,
       value: rule.result?.value,
@@ -709,13 +717,13 @@ ConnectProps) => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   connectWrapper: {
     height: '100%',
     flexDirection: 'column',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
+      ? colorsTurbo['neutral-bg-0']
+      : colorsTurbo['neutral-bg-1'],
     display: 'flex',
   },
   approvalConnect: {
@@ -728,7 +736,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '800',
     fontSize: 17,
     lineHeight: 22,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   chainSelector: {},
@@ -737,14 +745,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 16,
   },
   hover: {
-    backgroundColor: colors2024['blue-light-4'],
+    backgroundColor: colorsTurbo['blue-light-4'],
   },
   connectContent: {
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     marginHorizontal: 16,
   },
   connectCard: {
@@ -753,7 +761,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     position: 'relative',
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderStyle: 'solid',
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
   connectOrigin: {
     marginTop: 8,
@@ -761,7 +769,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 18,
     lineHeight: 22,
     textAlign: 'center',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   ruleList: {
@@ -770,7 +778,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   footerContainer: {
     paddingTop: 16,
     paddingBottom: BOTTOM_BUTTON_BOTTOM_OFFSET,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   footer: {
     display: 'flex',
@@ -796,7 +804,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   securityTip: {
     paddingVertical: 6,
@@ -822,7 +830,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
   securityTipIcon: {
     marginRight: 4,
@@ -836,13 +844,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
   },
   confirmButtonText: {
-    color: colors2024['neutral-InvertHighlight'],
+    color: colorsTurbo['neutral-InvertHighlight'],
     fontSize: 18,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
   },
   cancelIcon: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   titleWrapper: {
     flexDirection: 'row',

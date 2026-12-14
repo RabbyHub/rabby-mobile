@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React from 'react';
 import { View } from 'react-native';
 import { Button } from '../Button';
@@ -12,7 +12,7 @@ export const LpTokenDescription: React.FC<{
   protocolId: string;
   onClose: () => void;
 }> = ({ protocolId, onClose }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
 
   return (
@@ -21,7 +21,7 @@ export const LpTokenDescription: React.FC<{
         <RcLpTokenIcon
           width={24}
           height={24}
-          color={colors2024['neutral-secondary']}
+          color={colorsTurbo['neutral-secondary']}
         />
       </View>
       <Text style={styles.title}>
@@ -35,17 +35,17 @@ export const LpTokenDescription: React.FC<{
     </AutoLockView>
   );
 };
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     paddingHorizontal: 25,
     height: '100%',
     position: 'relative',
     display: 'flex',
     alignItems: 'center',
-    backgroundColor: ctx.colors2024['neutral-bg-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
   },
   title: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 18,
     fontWeight: '800',
     lineHeight: 22,

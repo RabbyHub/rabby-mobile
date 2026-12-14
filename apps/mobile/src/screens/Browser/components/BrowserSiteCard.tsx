@@ -2,9 +2,9 @@ import RcIconStarFull from '@/assets/icons/dapp/icon-star-mini-full.svg';
 import hotDappList from '@/constant/hot-dapp.json';
 import { HighlightText } from '@/components2024/HighlightText';
 import type { DappInfo } from '@/core/services/dappService';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { stringUtils } from '@rabby-wallet/base-utils';
 import React from 'react';
 import type { GestureResponderEvent, StyleProp, ViewStyle } from 'react-native';
@@ -21,7 +21,7 @@ export const BrowserSiteListBy = ({
 }: {
   data: NonNullable<DappInfo['info']>['collected_list'];
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   return data?.length ? (
     <View style={styles.listBy}>
       {data.slice(0, 6).map(item => {
@@ -59,7 +59,7 @@ export const BrowserSiteCard: React.FC<DappCardProps> = ({
   ignorePressMoveThreshold,
   ...rest
 }) => {
-  // const { styles } = useTheme2024({ getStyle });
+  // const { styles } = useThemeTurbo({ getStyle });
   const pressStartRef = React.useRef({ x: 0, y: 0 });
 
   const handlePressIn = React.useCallback((event: GestureResponderEvent) => {
@@ -104,7 +104,7 @@ export const BrowserSiteCardInner: React.FC<DappCardProps> = ({
   isShowFavorite = false,
   isShowBorder = false,
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const icon = hotDappIconMap.get(data.origin) || data.icon;
 
   // const chain = findChain({ enum: data.chainId });
@@ -214,15 +214,15 @@ export const BrowserSiteCardInner: React.FC<DappCardProps> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   dappCard: {
     borderRadius: 20,
     borderCurve: 'continuous',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     // borderWidth: 1,
-    // borderColor: colors2024['neutral-line'],
+    // borderColor: colorsTurbo['neutral-line'],
     paddingVertical: 12,
     paddingLeft: 12,
     paddingRight: 24,
@@ -248,7 +248,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
 
   dappCardBorder: {
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     ...Platform.select({
       ios: {
         shadowColor: 'rgba(0, 0, 0, 0.02)',
@@ -273,20 +273,20 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   dappOrigin: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     minWidth: 0,
     flex: 1,
   },
 
   dappOriginHighlight: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
   },
 
   dappInfo: {
@@ -297,7 +297,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
 
   dappName: {
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
@@ -308,7 +308,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   divider: {
     width: 1,
     height: 12,
-    backgroundColor: colors2024['neutral-line'],
+    backgroundColor: colorsTurbo['neutral-line'],
   },
 
   dappAction: {
@@ -325,7 +325,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   dappDesc: {
     position: 'relative',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     padding: 8,
     borderRadius: 12,
     borderCurve: 'continuous',
@@ -333,7 +333,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   dappDescText: {
     fontSize: 14,
     lineHeight: 20,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
   dappIconWraper: {
     position: 'relative',
@@ -350,7 +350,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderRadius: 40,
     borderCurve: 'continuous',
     borderWidth: 1.5,
-    borderColor: colors2024['green-default'],
+    borderColor: colorsTurbo['green-default'],
     position: 'absolute',
     top: -4,
     left: -4,
@@ -381,7 +381,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     position: 'absolute',
     top: 0,
     right: 0,
-    backgroundColor: colors2024['orange-light-1'],
+    backgroundColor: colorsTurbo['orange-light-1'],
     paddingVertical: 3,
     paddingHorizontal: 12,
     borderTopRightRadius: 20,

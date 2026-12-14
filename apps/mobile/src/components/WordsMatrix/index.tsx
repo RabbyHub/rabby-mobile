@@ -1,5 +1,5 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import React, { FC, useMemo } from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Text } from '@/components/Typography';
@@ -9,7 +9,7 @@ interface Props {
   words?: string[];
 }
 export const WordsMatrix: FC<Props> = ({ style, words = [] }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const [checkedWords, setCheckedWords] = React.useState<string[]>(
     words.slice(),
@@ -42,7 +42,7 @@ export const WordsMatrix: FC<Props> = ({ style, words = [] }) => {
   );
 };
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     grid: {
       flexDirection: 'row',

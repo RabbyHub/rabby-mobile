@@ -2,12 +2,12 @@ import React, { memo } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/Typography';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 
 export const ChainInitialBadge = memo(
   ({ name, size = 18 }: { name: string; size?: number }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const label = name.substring(0, 3).replace(/\s/g, '').toUpperCase();
 
     return (
@@ -27,16 +27,16 @@ export const ChainInitialBadge = memo(
   },
 );
 
-const getStyle = createGetStyles2024(({ colors2024 }) =>
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) =>
   StyleSheet.create({
     chainInitialBadge: {
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: colors2024['neutral-foot'],
+      backgroundColor: colorsTurbo['neutral-foot'],
       overflow: 'hidden',
     },
     chainInitialText: {
-      color: colors2024['neutral-contrast'],
+      color: colorsTurbo['neutral-contrast'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 6.8,
       lineHeight: 9,

@@ -18,9 +18,9 @@ import type { SharedValue } from 'react-native-reanimated';
 
 import { ITEM_LAYOUT_PADDING_HORIZONTAL } from '@/constant/home';
 import { useWindowDimensions } from '@/core/dimensions';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import {
   useHasMoreHomeFeatures,
   useIsHomeFeatureEditing,
@@ -69,7 +69,7 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
   scrollableStatus,
   isActive,
 }: HomeMoreFeaturesProps) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const hasFeatures = useHasMoreHomeFeatures();
   const isEditing = useIsHomeFeatureEditing();
@@ -178,7 +178,7 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
   );
 });
 
-const getStyle = createGetStyles2024(({ safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(({ safeAreaInsets }) => ({
   page: {
     flex: 1,
     paddingTop: DRAWER_TOP_BAR_HEIGHT,

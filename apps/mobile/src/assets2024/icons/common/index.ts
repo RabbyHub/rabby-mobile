@@ -9,8 +9,8 @@ import RcIconGlobeCC from './globe-cc.svg';
 import { makeThemeIcon2024FromCC } from '@/hooks/makeThemeIcon';
 
 const RcCheckboxEmpty = makeThemeIcon2024FromCC(RcCheckboxEmptyCC, ctx => ({
-  onLight: ctx.colors2024['neutral-info'],
-  onDark: ctx.colors2024['neutral-info'],
+  onLight: ctx.colorsTurbo['neutral-info'],
+  onDark: ctx.colorsTurbo['neutral-info'],
 }));
 
 export const ICONS_COMMON_2024 = {
@@ -21,8 +21,8 @@ export const ICONS_COMMON_2024 = {
   RcScanner: makeThemeIcon2024FromCC(
     RcScannerCC,
     ctx => ({
-      onLight: ctx.colors2024['neutral-body'],
-      onDark: ctx.colors2024['neutral-body'],
+      onLight: ctx.colorsTurbo['neutral-body'],
+      onDark: ctx.colorsTurbo['neutral-body'],
     }),
     { allowColorProp: true },
   ),

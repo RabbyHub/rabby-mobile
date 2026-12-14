@@ -22,17 +22,17 @@ let mockAnimatedScrollHandlers: MockAnimatedScrollHandlers | null = null;
 const mockUIScrollTo = jest.fn();
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const colors2024 = new Proxy({}, { get: (_target, key) => String(key) });
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const colorsTurbo = new Proxy({}, { get: (_target, key) => String(key) });
     return {
-      colors2024,
-      styles: getStyle({ colors2024, isLight: true }),
+      colorsTurbo,
+      styles: getStyle({ colorsTurbo, isLight: true }),
     };
   },
 }));
 
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 
 jest.mock('react-i18next', () => ({

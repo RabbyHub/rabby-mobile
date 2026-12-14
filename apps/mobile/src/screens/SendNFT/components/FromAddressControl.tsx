@@ -1,7 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
 import { AccountSwitcher } from '@/components/AccountSwitcher/InScreenSwitch';
 import { AccountSwitcherScene } from '@/components/AccountSwitcher/hooks';
@@ -13,7 +13,7 @@ function FromAddressControl2024({
 }: React.PropsWithChildren<
   RNViewProps & { disableSwitch?: boolean; forScene?: AccountSwitcherScene }
 >) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   const { t } = useTranslation();
 
@@ -29,7 +29,7 @@ function FromAddressControl2024({
 
 export default React.memo(FromAddressControl2024);
 
-const getStyle = createGetStyles2024(({ colors2024 }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => {
   return {
     control: {
       width: '100%',
@@ -43,7 +43,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     },
 
     sectionTitle: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontSize: 17,
       fontWeight: '700',
       fontFamily: 'SF Pro Rounded',

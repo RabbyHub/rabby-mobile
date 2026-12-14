@@ -1,6 +1,6 @@
 /* eslint-disable react-native/no-inline-styles */
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { FlatList, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
@@ -94,7 +94,7 @@ function AddressItemInSheetModal({
   isReceive?: boolean;
 } & RNViewProps) {
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle: getAddressItemInPanelStyle,
   });
 
@@ -213,11 +213,11 @@ function AddressItemInSheetModal({
                         }}
                         style={styles.iconWrapper}>
                         <QrCircleCC
-                          color={colors2024['neutral-body']}
+                          color={colorsTurbo['neutral-body']}
                           backgroundColor={
                             !isReceive || isLight
-                              ? colors2024['neutral-bg-2']
-                              : colors2024['neutral-bg-1']
+                              ? colorsTurbo['neutral-bg-2']
+                              : colorsTurbo['neutral-bg-1']
                           }
                         />
                       </TouchableOpacity>
@@ -236,23 +236,23 @@ function AddressItemInSheetModal({
   );
 }
 
-const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
+const getAddressItemInPanelStyle = createGetStylesTurbo(ctx => {
   return {
     receiveAddressItemShadow: {
       borderRadius: 20,
       borderCurve: 'continuous',
     },
     active: {
-      borderColor: ctx.colors2024['brand-light-2'],
+      borderColor: ctx.colorsTurbo['brand-light-2'],
     },
     containerPressing: {
-      borderColor: ctx.colors2024['brand-light-2'],
-      backgroundColor: ctx.colors2024['brand-light-1'],
+      borderColor: ctx.colorsTurbo['brand-light-2'],
+      backgroundColor: ctx.colorsTurbo['brand-light-1'],
     },
     addressItemContainer: {
       borderRadius: 16,
       borderCurve: 'continuous',
-      backgroundColor: ctx.colors2024['neutral-bg-1'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-1'],
       overflow: 'hidden',
       padding: 16,
       paddingRight: 24,
@@ -263,11 +263,11 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       borderRadius: 20,
       borderCurve: 'continuous',
       backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-1']
-        : ctx.colors2024['neutral-bg-2'],
+        ? ctx.colorsTurbo['neutral-bg-1']
+        : ctx.colorsTurbo['neutral-bg-2'],
     },
     addressItemContainerCurrent: {
-      backgroundColor: ctx.colors2024['brand-light-1'],
+      backgroundColor: ctx.colorsTurbo['brand-light-1'],
     },
     addressItemInner: {
       flexDirection: 'row',
@@ -297,7 +297,7 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       fontSize: 16,
       fontStyle: 'normal',
       fontWeight: '500',
-      color: ctx.colors2024['neutral-info'],
+      color: ctx.colorsTurbo['neutral-info'],
       lineHeight: 20,
     },
     addressAlias: {
@@ -306,7 +306,7 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       fontStyle: 'normal',
       fontWeight: '500',
       lineHeight: 20,
-      color: ctx.colors2024['neutral-foot'],
+      color: ctx.colorsTurbo['neutral-foot'],
       flexGrow: IS_ANDROID ? 1 : 0,
     },
     addressUsdValue: {
@@ -316,10 +316,10 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       fontStyle: 'normal',
       fontWeight: '700',
       lineHeight: 20,
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
     },
     addressUsdValueCurrent: {
-      color: ctx.colors2024['neutral-title-1'],
+      color: ctx.colorsTurbo['neutral-title-1'],
       fontWeight: '700',
     },
 
@@ -332,11 +332,11 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: ctx.colors2024['brand-light-1'],
+      backgroundColor: ctx.colorsTurbo['brand-light-1'],
       flexWrap: 'nowrap',
     },
     pinText: {
-      color: ctx.colors2024['brand-default'],
+      color: ctx.colorsTurbo['brand-default'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       fontStyle: 'normal',
@@ -344,7 +344,7 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       lineHeight: 18,
     },
     pinIcon: {
-      color: ctx.colors2024['brand-default'],
+      color: ctx.colorsTurbo['brand-default'],
     },
 
     rightArea: {
@@ -360,7 +360,7 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       height: 26,
       borderRadius: 100,
       borderCurve: 'continuous',
-      // backgroundColor: ctx.colors2024['neutral-bg-2'],
+      // backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       display: 'flex',
       justifyContent: 'center',
       alignItems: 'center',
@@ -387,7 +387,7 @@ const SectionCollapsableNav = function ({
   onCollapsedChange?: (collapsed: boolean) => void;
   title: React.ReactNode;
 }) {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getPanelStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getPanelStyle });
 
   const tilteNode = useMemo(() => {
     return typeof title === 'string' ? (
@@ -417,7 +417,7 @@ const SectionCollapsableNav = function ({
         ]}
         width={18}
         height={18}
-        color={colors2024['neutral-secondary']}
+        color={colorsTurbo['neutral-secondary']}
       />
     </TouchableOpacity>
   );
@@ -438,7 +438,7 @@ export function AccountsPanelInSheetModal({
   >['defaultPressAction'];
   isReceiveSheet?: boolean;
 }) {
-  const { styles } = useTheme2024({ getStyle: getPanelStyle });
+  const { styles } = useThemeTurbo({ getStyle: getPanelStyle });
 
   const isGasAccount = scene === 'GasAccount';
   const isReceive = scene === 'receive';
@@ -737,11 +737,11 @@ export function AccountsPanelInSheetModal({
     </View>
   );
 }
-const getPanelStyle = createGetStyles2024(ctx => {
+const getPanelStyle = createGetStylesTurbo(ctx => {
   return {
     panel: {
       position: 'relative',
-      backgroundColor: ctx.colors2024['neutral-bg-2'],
+      backgroundColor: ctx.colorsTurbo['neutral-bg-2'],
       width: '100%',
       minHeight: 453,
       maxHeight: '80%',
@@ -790,7 +790,7 @@ const getPanelStyle = createGetStyles2024(ctx => {
       fontWeight: '500',
       lineHeight: 20,
       paddingLeft: 4,
-      color: ctx.colors2024['neutral-secondary'],
+      color: ctx.colorsTurbo['neutral-secondary'],
     },
     addressListContainer: {
       flexDirection: 'column',

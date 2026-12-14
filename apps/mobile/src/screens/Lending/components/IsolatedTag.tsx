@@ -2,15 +2,15 @@ import React from 'react';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { useTranslation } from 'react-i18next';
 
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { Pressable } from 'react-native';
 import RcInfoFillCC from '@/assets/icons/common/icon-info-fill-cc.svg.svg';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { Text } from '@/components/Typography';
 import { BOTTOM_BUTTON_BOTTOM_OFFSET } from '@/constant/layout';
 
@@ -21,10 +21,10 @@ const IsolatedTag = ({
   disablePress?: boolean;
   isGlobal?: boolean;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const { t } = useTranslation();
   const handleShow = () => {
-    const modalId = createGlobalBottomSheetModal2024({
+    const modalId = createGlobalBottomSheetModalTurbo({
       name: MODAL_NAMES.DESCRIPTION,
       title: isGlobal ? undefined : t('page.Lending.modalDesc.isolatedTitle'),
       titleStyle: {
@@ -53,7 +53,7 @@ const IsolatedTag = ({
       nextButtonProps: {
         title: t('page.Lending.gotIt'),
         onPress: () => {
-          removeGlobalBottomSheetModal2024(modalId);
+          removeGlobalBottomSheetModalTurbo(modalId);
         },
         containerStyle: {
           position: 'absolute',
@@ -72,7 +72,7 @@ const IsolatedTag = ({
       <RcInfoFillCC
         width={14}
         height={14}
-        color={colors2024['orange-default']}
+        color={colorsTurbo['orange-default']}
       />
     </Pressable>
   );
@@ -80,25 +80,25 @@ const IsolatedTag = ({
 
 export default IsolatedTag;
 
-const getStyles = createGetStyles2024(({ colors2024 }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: 2,
     borderWidth: 0.8,
-    borderColor: colors2024['orange-light-2'],
+    borderColor: colorsTurbo['orange-light-2'],
     borderRadius: 6,
     borderCurve: 'continuous',
     paddingHorizontal: 4,
     paddingVertical: 2,
-    backgroundColor: colors2024['orange-light-1'],
+    backgroundColor: colorsTurbo['orange-light-1'],
   },
   text: {
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
     fontFamily: 'SF Pro Rounded',
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
   },
 }));

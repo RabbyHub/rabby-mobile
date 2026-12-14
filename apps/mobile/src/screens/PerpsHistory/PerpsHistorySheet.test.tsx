@@ -51,13 +51,13 @@ jest.mock('@/hooks/useTipsPopup', () => ({
   }),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-    const colors2024 = new Proxy({}, { get: (_target, key) => String(key) });
+  useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    const colorsTurbo = new Proxy({}, { get: (_target, key) => String(key) });
     return {
-      colors2024,
+      colorsTurbo,
       isLight: mockLight,
       styles: getStyle({
-        colors2024,
+        colorsTurbo,
         isLight: mockLight,
         safeAreaInsets: { bottom: 34 },
       }),
@@ -65,7 +65,7 @@ jest.mock('@/hooks/theme', () => ({
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -76,7 +76,7 @@ jest.mock('@/components/Typography', () => ({
 jest.mock('@/components/customized/BottomSheetHandle', () => ({
   BottomSheetHandlableView: require('react-native').View,
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 jest.mock('@gorhom/bottom-sheet', () => ({

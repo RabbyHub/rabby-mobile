@@ -12,8 +12,8 @@ import { ApprovalPopupContainer } from '../Popup/ApprovalPopupContainer';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import { StyleSheet, View } from 'react-native';
 import TrezorSVG from '@/assets/icons/wallet/trezor.svg';
-import type { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import type { AppColorsOldVariants } from '@/constant/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { adjustV } from '@/utils/gnosis';
 import { apisSafe } from '@/core/apis/safe';
 import {
@@ -41,7 +41,7 @@ interface ApprovalParams {
   };
 }
 
-const getStyles = (colors: AppColorsVariants) =>
+const getStyles = (colors: AppColorsOldVariants) =>
   StyleSheet.create({
     brandIcon: {
       width: 20,
@@ -77,7 +77,7 @@ export const TrezorHardwareWaiting = ({
   params: ApprovalParams;
   account: Account;
 }) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { setVisible, visible, closePopup } = useCommonPopupView();
   const [statusProp, setStatusProp] =
@@ -136,7 +136,9 @@ export const TrezorHardwareWaiting = ({
   const init = async () => {
     const account = params.isGnosis ? params.account! : $account;
     const approval = await getApproval();
-    if (!approval || !operationActiveRef.current) return;
+    if (!approval || !operationActiveRef.current) {
+      return;
+    }
 
     const isSignText = params.isGnosis
       ? true
@@ -155,7 +157,9 @@ export const TrezorHardwareWaiting = ({
         }
       }
     }
-    if (!operationActiveRef.current) return;
+    if (!operationActiveRef.current) {
+      return;
+    }
 
     eventBus.addListener(EVENTS.COMMON_HARDWARE.REJECTED, async data => {
       setErrorMessage(data);
@@ -292,7 +296,6 @@ export const TrezorHardwareWaiting = ({
 
   const currentDescription = React.useMemo(() => {
     return description;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [description]);
 
   const renderContent = React.useCallback(

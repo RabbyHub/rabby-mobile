@@ -168,19 +168,19 @@ jest.mock('@/hooks/theme', () => {
   const makeColors = () =>
     new Proxy({}, { get: (_target, key) => String(key) });
   return {
-    useThemeStyles: (getStyles: (colors: object) => object) => {
+    useThemeStylesOld: (getStyles: (colors: object) => object) => {
       const colors = makeColors();
       return { styles: getStyles(colors), colors };
     },
-    useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
-      const colors2024 = makeColors();
-      return { styles: getStyle({ colors2024 }), colors2024 };
+    useThemeTurbo: ({ getStyle }: { getStyle: (input: object) => object }) => {
+      const colorsTurbo = makeColors();
+      return { styles: getStyle({ colorsTurbo }), colorsTurbo };
     },
   };
 });
 jest.mock('@/utils/styles', () => ({
-  createGetStyles: (getStyles: unknown) => getStyles,
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStylesOld: (getStyles: unknown) => getStyles,
+  createGetStylesTurbo: (getStyle: unknown) => getStyle,
   makeDebugBorder: () => ({}),
 }));
 jest.mock('@/utils/makeTestIDProps', () => ({

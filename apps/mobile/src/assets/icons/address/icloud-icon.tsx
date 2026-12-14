@@ -1,8 +1,8 @@
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { Svg, Rect, Path } from 'react-native-svg';
 
 export const ICloudIcon = () => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
 
   return (
     <Svg width="32" height="32" viewBox="0 0 32 32" fill="none">

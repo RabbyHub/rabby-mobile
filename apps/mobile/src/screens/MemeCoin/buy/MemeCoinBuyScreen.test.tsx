@@ -126,7 +126,7 @@ jest.mock('./PaymentTokenSelectSheet', () => {
 });
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {}, isLight: true }),
+  useThemeTurbo: () => ({ styles: {}, colorsTurbo: {}, isLight: true }),
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -139,7 +139,7 @@ jest.mock('@/components/Typography', () => ({
   TextInput: jest.requireActual('react-native').TextInput,
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('@/utils/number', () => ({
   formatUsdValue: (usd: number) => `$${usd.toFixed(2)}`,

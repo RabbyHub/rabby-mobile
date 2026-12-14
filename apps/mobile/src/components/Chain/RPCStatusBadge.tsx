@@ -1,7 +1,7 @@
 import { apiCustomRPC } from '@/core/apis';
-import { useThemeColors } from '@/hooks/theme';
+import { useThemeColorsOld } from '@/hooks/theme';
 import { useCustomRPC, useCustomRPCStatus } from '@/hooks/useCustomRPC';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStylesOld } from '@/utils/styles';
 import { CHAINS_ENUM } from '@/types/chain';
 import { useRequest } from 'ahooks';
 import React, { useMemo } from 'react';
@@ -23,7 +23,7 @@ export const RPCStatusBadge = ({
   badgeStyle,
   badgeSize,
 }: RPCStatusBadgeProps) => {
-  const colors = useThemeColors();
+  const colors = useThemeColorsOld();
   const styles = useMemo(() => getStyles(colors), [colors]);
   const rpcStatus = useCustomRPCStatus(chainEnum);
 
@@ -54,7 +54,7 @@ export const RPCStatusBadge = ({
   );
 };
 
-const getStyles = createGetStyles(colors => {
+const getStyles = createGetStylesOld(colors => {
   return {
     container: {
       position: 'relative',

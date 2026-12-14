@@ -5,9 +5,9 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import type { HistoryDisplayItem } from '@/screens/Transaction/MultiAddressHistory';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useInfiniteScroll, useMemoizedFn } from 'ahooks';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import {
@@ -77,7 +77,7 @@ const TokenDetailHistoryListContent = ({
   disableHistoryRequest?: boolean;
   overWritePlaceholder?: string;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   const isFocused = useIsFocused();
 
@@ -472,7 +472,7 @@ export const TokenDetailHistoryList = withTransactionHistoryService(
   TokenDetailHistoryListForScope,
 );
 
-const getStyle = createGetStyles2024(ctx => ({
+const getStyle = createGetStylesTurbo(ctx => ({
   overwriteListContainer: {
     paddingHorizontal: 12,
   },

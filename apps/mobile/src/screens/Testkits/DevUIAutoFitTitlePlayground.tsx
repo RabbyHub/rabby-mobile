@@ -5,8 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AutoFitHeaderTitle } from '@/components/AutoFitHeaderTitle';
 import { Text } from '@/components/Typography';
 import { HeaderBackButton } from '@/hooks/navigation';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import i18n, { addResourceBundle, SupportedLang } from '@/utils/i18n';
 
 // Languages the app ships; the playground previews any of them without
@@ -44,7 +44,7 @@ function buildSampleText(base: string, chars: number) {
 }
 
 export default function DevUIAutoFitTitlePlayground() {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const insets = useSafeAreaInsets();
 
   const [lang, setLang] = React.useState<Lang>(SupportedLang['pt-PT']);
@@ -113,7 +113,7 @@ export default function DevUIAutoFitTitlePlayground() {
           <View style={styles.backSlot}>
             <HeaderBackButton
               style={styles.backButtonTouch}
-              tintColor={colors2024['neutral-title-1']}
+              tintColor={colorsTurbo['neutral-title-1']}
             />
           </View>
           <View style={styles.headerCenter}>
@@ -194,15 +194,15 @@ export default function DevUIAutoFitTitlePlayground() {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   screen: {
     flex: 1,
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   headerOuter: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     borderBottomWidth: 1,
-    borderBottomColor: colors2024['neutral-line'],
+    borderBottomColor: colorsTurbo['neutral-line'],
   },
   headerRow: {
     height: HEADER_ROW_HEIGHT,
@@ -235,14 +235,14 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexShrink: 0,
   },
   headerTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   content: {
     padding: 16,
     paddingBottom: 64,
   },
   sectionTitle: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     fontWeight: '700',
     letterSpacing: 1,
@@ -260,18 +260,18 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 14,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
   },
   chipActive: {
-    borderColor: colors2024['brand-default'],
-    backgroundColor: colors2024['brand-light-1'],
+    borderColor: colorsTurbo['brand-default'],
+    backgroundColor: colorsTurbo['brand-light-1'],
   },
   chipText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontSize: 13,
   },
   chipTextActive: {
-    color: colors2024['brand-default'],
+    color: colorsTurbo['brand-default'],
     fontWeight: '700',
   },
   stepper: {
@@ -280,10 +280,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'space-between',
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: colors2024['neutral-line'],
+    borderBottomColor: colorsTurbo['neutral-line'],
   },
   stepperLabel: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 14,
   },
   stepButton: {
@@ -293,17 +293,17 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   stepButtonText: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 18,
     fontWeight: '600',
   },
   stepValue: {
     minWidth: 40,
     textAlign: 'center',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontSize: 14,
     fontVariant: ['tabular-nums'],
   },
@@ -311,7 +311,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginBottom: 12,
   },
   previewLabel: {
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontSize: 12,
     marginBottom: 6,
   },
@@ -322,7 +322,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
+    borderColor: colorsTurbo['neutral-line'],
     borderRadius: 8,
     borderCurve: 'continuous',
     paddingHorizontal: 8,
@@ -334,6 +334,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     width: 96,
   },
   previewTitle: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 }));

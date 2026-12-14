@@ -15,8 +15,8 @@ import Animated, {
 import Svg, { Rect, type RectProps } from 'react-native-svg';
 import { Text, AnimatedText } from '@/components/Typography';
 import { RoundedFontStyles } from '@/core/utils/fonts';
-import { ThemeColors2024 } from '@/constant/theme';
-import { useTheme2024 } from '@/hooks/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { getPerpsProTabIndicatorFrame } from '@/screens/PerpsPro/components/common/PerpsProTabIndicator';
 
 type Tab = { key: string; name: string; count: number };
@@ -33,9 +33,9 @@ function Label({
   index: number;
   position: SharedValue<number>;
 }) {
-  const { colors2024: c, isLight } = useTheme2024();
+  const { colorsTurbo: c, isLight } = useThemeTurbo();
   const selectedCount =
-    ThemeColors2024[isLight ? 'dark' : 'light']['neutral-foot'];
+    ThemeColorsTurbo[isLight ? 'dark' : 'light']['neutral-foot'];
   const selectedIndex = useDerivedValue(() => Math.round(position.value));
   const labelStyle = useAnimatedStyle(() => {
     const active = selectedIndex.value === index;
@@ -83,7 +83,7 @@ export function StockTabs({
   position: SharedValue<number>;
   onSelect: (index: number) => void;
 }) {
-  const { colors2024: c } = useTheme2024();
+  const { colorsTurbo: c } = useThemeTurbo();
   const strip = useAnimatedRef<Animated.ScrollView>();
   const [frames, setFrames] = useState<Record<string, Frame>>({});
   const [viewport, setViewport] = useState(0);
@@ -119,7 +119,9 @@ export function StockTabs({
   );
   useAnimatedReaction(
     () => {
-      if (!following.value || !ready) return null;
+      if (!following.value || !ready) {
+        return null;
+      }
       const frame = indicatorFrame.value;
       return {
         target: Math.max(
@@ -153,7 +155,9 @@ export function StockTabs({
     'worklet';
     // A different tab resumes on native progress, so its press cannot pull
     // the strip back to the old page while the destination is being prepared.
-    if (Math.abs(position.value - index) < 0.001) following.value = true;
+    if (Math.abs(position.value - index) < 0.001) {
+      following.value = true;
+    }
   };
   // Draw one outline at its final size. Scaling a 1dp native middle segment
   // magnifies pixel rounding on fractional-density screens and exposes seams.

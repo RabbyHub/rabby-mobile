@@ -12,10 +12,10 @@ import {
 import { TrackedModal } from '@/components/Modal/TrackedModal';
 import { SimplePositionTpSlModal } from './SimplePositionTpSlModal';
 import { Button } from '@/components2024/Button';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
 import { formatUsdValue, splitNumberByStep } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import IconPerpEdit from '@/assets2024/icons/perps/IconPerpEdit.svg';
 import PositionEdit from '@/assets2024/icons/perps/PerpsSimpleAccount/tpsl-edit.svg';
@@ -180,7 +180,7 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
     };
   }, []);
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle,
   });
   const {
@@ -330,7 +330,9 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
         toast.error(error.message || 'Failed to set auto close');
       },
       onSuccess(result) {
-        if (result !== false) setModalVisible(false);
+        if (result !== false) {
+          setModalVisible(false);
+        }
       },
     },
   );
@@ -424,12 +426,15 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
           if (
             variant === 'position' &&
             (actionPending || pressInFlight.current)
-          )
+          ) {
             return;
+          }
           pressInFlight.current = true;
           try {
             await handleActionApproveStatus?.();
-            if (!mounted.current) return;
+            if (!mounted.current) {
+              return;
+            }
             if (initTpOrSlPrice) {
               await handleCancelAutoClose();
               return;
@@ -477,12 +482,12 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
           </Text>
         )}
         {showCancelSpinner ? (
-          <CircleSpinnerCC size={16} color={colors2024['neutral-secondary']} />
+          <CircleSpinnerCC size={16} color={colorsTurbo['neutral-secondary']} />
         ) : initTpOrSlPrice ? (
           <CancelIcon
             width={16}
             height={16}
-            color={colors2024['neutral-secondary']}
+            color={colorsTurbo['neutral-secondary']}
           />
         ) : (
           <EditIcon
@@ -490,11 +495,11 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
             height={16}
             color={
               variant === 'position'
-                ? colors2024['neutral-foot']
+                ? colorsTurbo['neutral-foot']
                 : disableEdit
                 ? 'rgba(80, 210, 193, .5)'
                 : isLight
-                ? colors2024['neutral-title-1']
+                ? colorsTurbo['neutral-title-1']
                 : '#50D2C1'
             }
           />
@@ -507,14 +512,18 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
         onShow={
           variant === 'position'
             ? () => {
-                if (!loading) autoCloseInputRef.current?.focus();
+                if (!loading) {
+                  autoCloseInputRef.current?.focus();
+                }
               }
             : undefined
         }
         onCloseStart={() => autoCloseInputRef.current?.blur()}
         onDismiss={variant === 'position' ? resetDraft : undefined}
         onRequestClose={() => {
-          if (!loading) setModalVisible(false);
+          if (!loading) {
+            setModalVisible(false);
+          }
         }}>
         <TouchableOpacity
           activeOpacity={1}
@@ -534,7 +543,7 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
                 <RcIconCloseCC
                   width={20}
                   height={20}
-                  color={colors2024['neutral-secondary']}
+                  color={colorsTurbo['neutral-secondary']}
                 />
               </TouchableOpacity>
               <View style={styles.header}>
@@ -671,8 +680,8 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
                           {
                             color:
                               gainOrLoss === 'gain'
-                                ? colors2024['green-default']
-                                : colors2024['red-default'],
+                                ? colorsTurbo['green-default']
+                                : colorsTurbo['red-default'],
                           },
                         ]}>
                         {gainOrLoss === 'gain' ? '+' : '-'}
@@ -700,8 +709,8 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
                           {
                             color:
                               gainOrLoss === 'gain'
-                                ? colors2024['green-default']
-                                : colors2024['red-default'],
+                                ? colorsTurbo['green-default']
+                                : colorsTurbo['red-default'],
                           },
                         ]}>
                         {gainOrLoss === 'gain' ? '+' : '-'}
@@ -731,12 +740,12 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   positionTag: {
     paddingVertical: 1,
     paddingLeft: 12,
     paddingRight: 6,
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     minHeight: 20,
     flexShrink: 1,
   },
@@ -752,20 +761,20 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '700',
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'right',
   },
-  positionEmptyPrice: { color: colors2024['neutral-foot'] },
+  positionEmptyPrice: { color: colorsTurbo['neutral-foot'] },
   positionPnl: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '500',
     fontSize: 12,
     lineHeight: 16,
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     textAlign: 'right',
   },
-  positionGreen: { color: colors2024['green-default'] },
-  positionRed: { color: colors2024['red-default'] },
+  positionGreen: { color: colorsTurbo['green-default'] },
+  positionRed: { color: colorsTurbo['red-default'] },
   tagContainer: {
     borderRadius: 100,
     borderCurve: 'continuous',
@@ -781,7 +790,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: isLight ? colors2024['neutral-title-1'] : '#50D2C1',
+    color: isLight ? colorsTurbo['neutral-title-1'] : '#50D2C1',
     fontFamily: 'SF Pro Rounded',
   },
   tagTextDisabled: {
@@ -792,7 +801,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   scrollBodyContent: { marginBottom: 0 },
   container: {
     width: '100%',
-    backgroundColor: colors2024['neutral-bg-0'],
+    backgroundColor: colorsTurbo['neutral-bg-0'],
     borderRadius: 24,
     borderCurve: 'continuous',
   },
@@ -828,7 +837,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 20,
     lineHeight: 24,
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -838,11 +847,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     textAlign: 'center',
   },
   subTitlePrice: {
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontWeight: '700',
   },
 
@@ -861,7 +870,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 22,
     fontStyle: 'normal',
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'left',
   },
 
@@ -882,14 +891,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'center',
     borderRadius: 6,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderWidth: 1,
     borderColor: 'transparent',
   },
 
   formItemQuickTitleActive: {
     fontWeight: 700,
-    color: isLight ? colors2024['neutral-title-1'] : '#50D2C1',
+    color: isLight ? colorsTurbo['neutral-title-1'] : '#50D2C1',
   },
 
   formItemQuickTitle: {
@@ -897,7 +906,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
   },
 
   formItemHalf: {
@@ -906,7 +915,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingVertical: 10,
     borderRadius: 12,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'flex-start',
@@ -927,7 +936,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
 
   modal: {
@@ -940,8 +949,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     alignItems: 'center',
     width: '100%',
     backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
+      ? colorsTurbo['neutral-bg-1']
+      : colorsTurbo['neutral-bg-2'],
     borderRadius: 16,
     borderCurve: 'continuous',
     // marginTop: 12,
@@ -961,7 +970,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
 
   pnlValueText: {
@@ -976,7 +985,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '800',
-    color: colors2024['neutral-info'],
+    color: colorsTurbo['neutral-info'],
   },
 
   description: {
@@ -985,7 +994,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 20,
     fontStyle: 'normal',
     fontWeight: '700',
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     marginBottom: 32,
     marginTop: 12,
     paddingHorizontal: 20,
@@ -1009,7 +1018,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 12,
     lineHeight: 16,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'center',
   },
@@ -1017,7 +1026,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   errorMsgContainer: {
@@ -1028,7 +1037,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
   pnlTextWrapper: {
     flexDirection: 'row',
@@ -1038,22 +1047,22 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     // paddingHorizontal: 6,
   },
   errorMsgWarning: {
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
   },
   errorMsgGreen: {
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   youGainOrLossText: {
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
   },
   youGainOrLossValueText: {
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['green-default'],
+    color: colorsTurbo['green-default'],
   },
   input: {
     ...(Platform.OS === 'ios' && {
@@ -1065,10 +1074,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 20,
     fontWeight: '700',
     width: '100%',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     textAlign: 'left',
   },
   inputError: {
-    color: colors2024['red-default'],
+    color: colorsTurbo['red-default'],
   },
 }));

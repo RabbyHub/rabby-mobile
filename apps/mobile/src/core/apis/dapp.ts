@@ -168,7 +168,9 @@ export const syncBasicDappInfo = async (origin: string | string[]) => {
     .filter(item => !!item)
     .map(item => item.replace(/^https?:\/\//, ''));
 
-  if (!ids.length) return;
+  if (!ids.length) {
+    return;
+  }
 
   await ensureDappServiceReady();
 

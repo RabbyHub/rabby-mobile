@@ -58,18 +58,18 @@ jest.mock('react-i18next', () => ({
 }));
 jest.mock('@/core/native/utils', () => ({ IS_IOS: true, IS_ANDROID: false }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle?: Function } = {}) => {
-    const { ThemeColors, ThemeColors2024 } = require('@/constant/theme');
+  useThemeTurbo: ({ getStyle }: { getStyle?: Function } = {}) => {
+    const { ThemeColorsOld, ThemeColorsTurbo } = require('@/constant/theme');
     const theme = {
-      colors: ThemeColors.light,
-      colors2024: ThemeColors2024.light,
+      colors: ThemeColorsOld.light,
+      colorsTurbo: ThemeColorsTurbo.light,
       isLight: true,
     };
     return { ...theme, styles: getStyle?.(theme) || {} };
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (getStyle: Function) => getStyle,
+  createGetStylesTurbo: (getStyle: Function) => getStyle,
 }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,

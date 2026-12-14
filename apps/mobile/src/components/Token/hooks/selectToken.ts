@@ -36,14 +36,18 @@ function setUserTokenSettings(
       strict: true,
     });
 
-    if (!changed) return prev;
+    if (!changed) {
+      return prev;
+    }
 
     return newVal;
   });
 }
 const loadUserTokenSettings = () => {
   setUserTokenSettings(prev => {
-    if (Object.keys(prev).length > 0) return prev;
+    if (Object.keys(prev).length > 0) {
+      return prev;
+    }
 
     return getDisplayUserTokenSettingsSync();
   });

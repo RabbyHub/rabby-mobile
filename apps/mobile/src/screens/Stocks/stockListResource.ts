@@ -83,15 +83,18 @@ export function createStockListResource(
       revision += 1;
     },
     load(force = false): Promise<void> {
-      if (pending) return pending;
+      if (pending) {
+        return pending;
+      }
       if (
         now() < (force ? serverRetryAt : snapshot.retryAt) ||
         (!force &&
           !invalidated &&
           snapshot.data &&
           now() - snapshot.received < STOCK_LIST_MAX_AGE)
-      )
+      ) {
         return Promise.resolve();
+      }
       const requestRevision = revision;
       const flight = Promise.resolve()
         .then(read)
@@ -102,8 +105,9 @@ export function createStockListResource(
               (snapshot.data?.server_time ??
                 snapshot.directory?.server_time ??
                 0)
-            )
+            ) {
               return;
+            }
             invalidated = requestRevision !== revision;
             backoff = 5000;
             serverRetryAt = 0;
@@ -135,7 +139,9 @@ export function createStockListResource(
           },
         )
         .finally(() => {
-          if (pending === flight) pending = null;
+          if (pending === flight) {
+            pending = null;
+          }
         });
       pending = flight;
       return flight;

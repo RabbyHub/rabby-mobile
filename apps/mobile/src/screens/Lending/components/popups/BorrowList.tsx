@@ -4,18 +4,18 @@ import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
 
 import { Skeleton } from '@rneui/themed';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { NextSearchBar } from '@/components2024/SearchBar';
 import { API_ETH_MOCK_ADDRESS } from '@aave/contract-helpers';
 import { formatUsdValueKMB } from '@/screens/Home/utils/price';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import RcIconWarningCircleCC from '@/assets2024/icons/common/warning-circle-cc.svg';
 import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
+  createGlobalBottomSheetModalTurbo,
+  removeGlobalBottomSheetModalTurbo,
+} from '@/components/GlobalBottomSheetModal';
 import { TokenRowSectionHeader } from '@/screens/Home/components/AssetRenderItems';
 
 import TokenIcon from '../TokenIcon';
@@ -46,7 +46,7 @@ type LendingBorrowListContentProps = {
 export const LendingBorrowListContent: React.FC<
   LendingBorrowListContentProps
 > = ({ hideHeader = false }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const { reserves } = useLendingRemoteData();
   const { loading } = useLendingIsLoading();
   const { displayPoolReserves, iUserSummary, getTargetReserve } =
@@ -196,8 +196,8 @@ export const LendingBorrowListContent: React.FC<
               height={18}
               color={
                 isInIsolationMode
-                  ? colors2024['orange-default']
-                  : colors2024['neutral-info']
+                  ? colorsTurbo['orange-default']
+                  : colorsTurbo['neutral-info']
               }
               style={{ position: 'relative', top: 0 }}
             />
@@ -222,7 +222,7 @@ export const LendingBorrowListContent: React.FC<
       </View>
     );
   }, [
-    colors2024,
+    colorsTurbo,
     desc,
     iUserSummary?.availableBorrowsUSD,
     iUserSummary?.totalLiquidityUSD,
@@ -246,24 +246,24 @@ export const LendingBorrowListContent: React.FC<
       if (!reserve || !userSummary) {
         return;
       }
-      const modalId = createGlobalBottomSheetModal2024({
+      const modalId = createGlobalBottomSheetModalTurbo({
         name: MODAL_NAMES.BORROW_ACTION_DETAIL,
         reserve,
         userSummary,
         onClose: () => {
-          removeGlobalBottomSheetModal2024(modalId);
+          removeGlobalBottomSheetModalTurbo(modalId);
         },
         bottomSheetModalProps: {
           enableContentPanningGesture: true,
           enablePanDownToClose: true,
           enableDismissOnClose: true,
           handleStyle: {
-            backgroundColor: colors2024['neutral-bg-1'],
+            backgroundColor: colorsTurbo['neutral-bg-1'],
           },
         },
       });
     },
-    [colors2024, getTargetReserve, iUserSummary],
+    [colorsTurbo, getTargetReserve, iUserSummary],
   );
 
   const ListHeaderComponent = useCallback(() => {
@@ -379,7 +379,7 @@ export const LendingBorrowListContent: React.FC<
             inputStyle={{
               flex: inputNotActiveAndNoQuery ? 0 : 1,
             }}
-            placeholderTextColor={colors2024['neutral-secondary']}
+            placeholderTextColor={colorsTurbo['neutral-secondary']}
             onFocus={handleInputFocus}
             onBlur={handleInputBlur}
             onCancel={() => {
@@ -415,12 +415,12 @@ export const LendingBorrowListContent: React.FC<
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   container: {
     flex: 1,
     paddingHorizontal: 16,
     width: '100%',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
   },
   titleContainer: {
     paddingTop: 12,
@@ -431,7 +431,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 24,
     fontWeight: '800',
     textAlign: 'center',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     marginBottom: 12,
   },
@@ -461,7 +461,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 22,
     textAlign: 'right',
     fontWeight: '500',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   totalBorrowed: {
@@ -471,7 +471,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '500',
     textAlign: 'left',
     paddingLeft: 8,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
   },
   right: {
@@ -486,7 +486,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     maxWidth: 80,
     overflow: 'hidden',
@@ -503,21 +503,21 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   loading: {
     width: 124,
     marginTop: 16,
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     marginBottom: 2,
     marginLeft: 8,
   },
   headerToken: {
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     paddingLeft: 4,
     flex: 1,
   },
   headerApy: {
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     width: 80,
     paddingRight: 4,
     textAlign: 'right',
@@ -525,31 +525,31 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   headerMyBorrows: {
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
     flex: 0,
     width: 100,
     textAlign: 'left',
   },
   sectionHeader: {
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: colorsTurbo['neutral-bg-1'],
     marginTop: 8,
     marginBottom: 8,
     paddingLeft: 0,
   },
   buttonHeader: {
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
   },
   availableCard: {
     paddingHorizontal: 16,
     paddingVertical: 12,
-    backgroundColor: colors2024['neutral-bg-5'],
+    backgroundColor: colorsTurbo['neutral-bg-5'],
     borderRadius: 6,
     borderCurve: 'continuous',
     marginTop: 0,
     gap: 2,
   },
   availableCardIsolated: {
-    backgroundColor: colors2024['orange-light-1'],
+    backgroundColor: colorsTurbo['orange-light-1'],
   },
   availableCardHeader: {
     flexDirection: 'row',
@@ -560,24 +560,24 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   orangeText: {
-    color: colors2024['orange-default'],
+    color: colorsTurbo['orange-default'],
   },
   usdValue: {
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
   },
   availableCardValue: {
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '400',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   absoluteContainer: {

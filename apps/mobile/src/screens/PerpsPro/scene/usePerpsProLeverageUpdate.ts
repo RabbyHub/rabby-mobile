@@ -34,7 +34,9 @@ export const usePerpsProLeverageUpdate = ({
 
   const update = useCallback(
     async (request: PerpsProLeverageUpdateRequest) => {
-      if (pendingRef.current) return false;
+      if (pendingRef.current) {
+        return false;
+      }
       if (
         request.currentLeverage === request.leverage &&
         request.currentIsCross === request.isCross
@@ -55,7 +57,9 @@ export const usePerpsProLeverageUpdate = ({
           maxLeverage: request.maxLeverage,
         });
         const result = await executePerpsUpdateLeverage(command);
-        if (result.failureReason === 'userCancelled') return false;
+        if (result.failureReason === 'userCancelled') {
+          return false;
+        }
         if (result.kind === 'staleContext') {
           showToast(t('page.perps.pro.trade.contextChanged'), 'error');
           return false;
@@ -103,7 +107,9 @@ export const usePerpsProLeverageUpdate = ({
         );
         return true;
       } catch (error) {
-        if (isPerpsActionUserCancelled(error)) return false;
+        if (isPerpsActionUserCancelled(error)) {
+          return false;
+        }
         const message = error instanceof Error ? error.message : String(error);
         if (await judgeIsUserAgentIsExpired(message)) {
           return false;

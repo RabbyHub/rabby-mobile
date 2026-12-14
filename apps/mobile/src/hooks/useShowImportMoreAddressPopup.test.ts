@@ -1,11 +1,11 @@
 const mockCreateGlobalBottomSheetModal = jest.fn();
 const mockRemoveGlobalBottomSheetModal = jest.fn();
 
-jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
-  createGlobalBottomSheetModal2024: mockCreateGlobalBottomSheetModal,
-  removeGlobalBottomSheetModal2024: mockRemoveGlobalBottomSheetModal,
+jest.mock('@/components/GlobalBottomSheetModal', () => ({
+  createGlobalBottomSheetModalTurbo: mockCreateGlobalBottomSheetModal,
+  removeGlobalBottomSheetModalTurbo: mockRemoveGlobalBottomSheetModal,
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal/types', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/types', () => ({
   MODAL_NAMES: {
     IMPORT_MORE_ADDRESS: 'IMPORT_MORE_ADDRESS',
   },

@@ -8,9 +8,9 @@ import {
 import { View, StyleSheet } from 'react-native';
 
 import { AppBottomSheetModal } from '@/components';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetModal, BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { BottomSheetModalMethods } from '@gorhom/bottom-sheet/lib/typescript/types';
 import { TIME_SETTINGS } from '@/constant/autoLock';
@@ -20,7 +20,7 @@ import TouchableView from '@/components/Touchable/TouchableView';
 import { onAutoLockTimeMsChange, useAutoLockTime } from '@/hooks/appTimeout';
 import AutoLockView from '@/components/AutoLockView';
 import { useTranslation } from 'react-i18next';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { FontWeightEnum } from '@/core/utils/fonts';
 import { IS_ANDROID } from '@/core/native/utils';
 import { Text } from '@/components/Typography';
@@ -66,7 +66,9 @@ export const SelectAutolockTimeBottomSheetModal = ({
   });
   const { t } = useTranslation();
 
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
+    getStyle: getStyles,
+  });
 
   const { timeoutMs } = useAutoLockTime();
 
@@ -91,7 +93,7 @@ export const SelectAutolockTimeBottomSheetModal = ({
       index={0}
       ref={sheetModalRef}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}
       snapPoints={[SIZES.FULL_HEIGHT]}
@@ -141,7 +143,7 @@ export const SelectAutolockTimeBottomSheetModal = ({
   );
 };
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   container: {
     flex: 1,
     paddingVertical: 0,
@@ -159,7 +161,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontSize: 20,
     fontWeight: FontWeightEnum.heavy,
     lineHeight: 24,
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     textAlign: 'center',
 
     marginTop: SIZES.titleMt,
@@ -180,8 +182,8 @@ const getStyles = createGetStyles2024(ctx => ({
     paddingBottom: 0,
     paddingHorizontal: 24,
     backgroundColor: ctx.isLight
-      ? ctx.colors2024['neutral-bg-1']
-      : ctx.colors2024['neutral-bg-2'],
+      ? ctx.colorsTurbo['neutral-bg-1']
+      : ctx.colorsTurbo['neutral-bg-2'],
     borderRadius: 16,
     borderCurve: 'continuous',
 
@@ -196,7 +198,7 @@ const getStyles = createGetStyles2024(ctx => ({
     height: SIZES.listBottomSpace,
   },
   settingItemLabel: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     fontSize: 16,
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
@@ -207,7 +209,7 @@ const getStyles = createGetStyles2024(ctx => ({
   border: {
     height: 0,
     borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: ctx.colors2024['neutral-bg-1'],
+    borderTopColor: ctx.colorsTurbo['neutral-bg-1'],
     position: 'absolute',
     top: 0,
     left: 0,

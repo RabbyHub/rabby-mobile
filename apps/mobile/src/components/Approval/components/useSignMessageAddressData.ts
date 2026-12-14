@@ -41,8 +41,12 @@ export const useSignMessageAddressData = ({
         (await apisAddress.getAllAccounts()).sort(sortAccountByPriority),
       getAddressSource: async address => {
         const keyringType = await apiKeyring.hasPrivateKeyInWallet(address);
-        if (keyringType === KEYRING_TYPE.SimpleKeyring) return 'private-key';
-        if (keyringType === KEYRING_TYPE.HdKeyring) return 'seed-phrase';
+        if (keyringType === KEYRING_TYPE.SimpleKeyring) {
+          return 'private-key';
+        }
+        if (keyringType === KEYRING_TYPE.HdKeyring) {
+          return 'seed-phrase';
+        }
         return null;
       },
       getAddressDesc: async address =>

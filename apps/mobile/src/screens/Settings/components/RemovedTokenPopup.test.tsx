@@ -71,7 +71,7 @@ jest.mock('@/components/AutoLockView', () => ({
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
+jest.mock('@/components/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));
 jest.mock('@/hooks/useRemovedTokens', () => ({
@@ -79,17 +79,17 @@ jest.mock('@/hooks/useRemovedTokens', () => ({
     selector({ removedTokens: [removedToken] }),
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: any) => {
-    const colors2024 = new Proxy({}, { get: () => '#ffffff' });
+  useThemeTurbo: ({ getStyle }: any) => {
+    const colorsTurbo = new Proxy({}, { get: () => '#ffffff' });
     return {
-      colors2024,
+      colorsTurbo,
       isLight: true,
-      styles: getStyle({ colors2024, isLight: true }),
+      styles: getStyle({ colorsTurbo, isLight: true }),
     };
   },
 }));
 jest.mock('@/utils/styles', () => ({
-  createGetStyles2024: (fn: unknown) => fn,
+  createGetStylesTurbo: (fn: unknown) => fn,
 }));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),

@@ -1,4 +1,4 @@
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import {
   getWalletAvator2024,
   getWalletIcon2024,
@@ -37,7 +37,7 @@ export const WalletIcon: React.FC<WalletIconProps> = ({
   borderRadius: _borderRadius,
   address,
 }) => {
-  const { isLight } = useTheme2024();
+  const { isLight } = useThemeTurbo();
   const accounts = useActivityStore(
     accountStore.useStore,
     state => state.accounts,
@@ -45,8 +45,12 @@ export const WalletIcon: React.FC<WalletIconProps> = ({
     { storeLabel: 'wallet-icon-accounts' },
   );
   const isWatchAddress = useMemo(() => {
-    if (type !== KEYRING_CLASS.WATCH) return undefined;
-    if (!address) return true;
+    if (type !== KEYRING_CLASS.WATCH) {
+      return undefined;
+    }
+    if (!address) {
+      return true;
+    }
     return accounts.some(
       a =>
         a.brandName === KEYRING_CLASS.WATCH &&

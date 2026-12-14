@@ -22,7 +22,7 @@ import Svg, {
   G,
 } from 'react-native-svg';
 import { useTranslation } from 'react-i18next';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { Text } from '@/components/Typography';
 import {
   priceBadgePadding,
@@ -30,7 +30,7 @@ import {
   type StockChartData,
   type StockPriceAxis,
 } from './useStockChartFrame';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColorsTurbo } from '@/constant/theme';
 import { StockText, changeColor } from './visual';
 import { StockChartInteractionContext } from './stockChartInteraction';
 import { DETAIL_PLOT_HEIGHT, DETAIL_PLOT_INSET } from './stockPriceScale';
@@ -48,12 +48,17 @@ function inspectionX(x: number, coords: { x: number }[]) {
     coords.length < 2 ||
     x >= EDGE_TRANSITION_END ||
     coords[coords.length - 1].x < EDGE_TRANSITION_END
-  )
+  ) {
     return x;
+  }
 
   const midpoint = (coords[0].x + coords[1].x) / 2;
-  if (midpoint >= FIRST_POINT_HIT_WIDTH) return x;
-  if (x <= FIRST_POINT_HIT_WIDTH) return coords[0].x;
+  if (midpoint >= FIRST_POINT_HIT_WIDTH) {
+    return x;
+  }
+  if (x <= FIRST_POINT_HIT_WIDTH) {
+    return coords[0].x;
+  }
   // Give the first point room while keeping every subsequent point reachable.
   const progress =
     (x - FIRST_POINT_HIT_WIDTH) / (EDGE_TRANSITION_END - FIRST_POINT_HIT_WIDTH);
@@ -71,7 +76,7 @@ export const StockChart = memo(function StockChart({
   domain,
   inspectionKey,
 }: Props) {
-  const { colors2024: c } = useTheme2024();
+  const { colorsTurbo: c } = useThemeTurbo();
   const { t, i18n } = useTranslation();
   const { enabled, setInspecting, inspectionGestureRef } = useContext(
     StockChartInteractionContext,
@@ -109,7 +114,9 @@ export const StockChart = memo(function StockChart({
   }, [inspectionKey, canInspect, endInspection, releaseInspection]);
   const geometry = useMemo(() => {
     const prices = points.map(p => p.price);
-    if (mini && reference != null) prices.push(reference);
+    if (mini && reference != null) {
+      prices.push(reference);
+    }
     const lo = scale?.min ?? Math.min(...prices),
       hi = scale?.max ?? Math.max(...prices);
     const pad = mini ? 2 : DETAIL_PLOT_INSET;
@@ -145,8 +152,11 @@ export const StockChart = memo(function StockChart({
   const nearest = useCallback(
     (x: number) => {
       let best = 0;
-      for (let i = 1; i < coords.length; i++)
-        if (Math.abs(coords[i].x - x) < Math.abs(coords[best].x - x)) best = i;
+      for (let i = 1; i < coords.length; i++) {
+        if (Math.abs(coords[i].x - x) < Math.abs(coords[best].x - x)) {
+          best = i;
+        }
+      }
       return best;
     },
     [coords],
@@ -157,18 +167,23 @@ export const StockChart = memo(function StockChart({
       if (
         !inspectionState.current.enabled ||
         inspectionState.current.key !== inspectionKey
-      )
+      ) {
         return;
+      }
       if (begin) {
         inspecting.current = true;
         setInspecting(true);
       }
-      if (inspecting.current) setCursor(nearest(inspectionX(x, coords)));
+      if (inspecting.current) {
+        setCursor(nearest(inspectionX(x, coords)));
+      }
     },
     [inspectionKey, nearest, coords, setInspecting],
   );
   const inspectionGesture = useMemo(() => {
-    if (mini) return null;
+    if (mini) {
+      return null;
+    }
     const gesture = Gesture.Pan()
       .enabled(canInspect)
       .activateAfterLongPress(250)
@@ -178,7 +193,9 @@ export const StockChart = memo(function StockChart({
       .onFinalize(() => runOnJS(endInspection)());
     // The sheet waits for native long-press recognition. Movement before the
     // hold fails this gesture; after activation it owns the drag until release.
-    if (inspectionGestureRef) gesture.withRef(inspectionGestureRef);
+    if (inspectionGestureRef) {
+      gesture.withRef(inspectionGestureRef);
+    }
     return gesture;
   }, [mini, canInspect, inspect, endInspection, inspectionGestureRef]);
   const baseY = Math.max(0, Math.min(height, base));
@@ -196,7 +213,9 @@ export const StockChart = memo(function StockChart({
       ' Z'
     : '';
   const formatters = useMemo(() => {
-    if (mini) return;
+    if (mini) {
+      return;
+    }
     const date = { month: '2-digit', day: '2-digit' } as const;
     const time = {
       hour: '2-digit',
@@ -218,7 +237,9 @@ export const StockChart = memo(function StockChart({
   }, [i18n.language, range, mini]);
   const currentYear = range === '1y' ? new Date().getFullYear() : undefined;
   function formatTime(seconds: number, hover: boolean) {
-    if (!formatters) return;
+    if (!formatters) {
+      return;
+    }
     const date = new Date(seconds * 1000);
     const includeYear =
       currentYear !== undefined && date.getFullYear() !== currentYear;
@@ -416,7 +437,7 @@ export const StockChart = memo(function StockChart({
           <StockText
             size={12}
             height={16}
-            color={ThemeColors2024.light['neutral-info']}>
+            color={ThemeColorsTurbo.light['neutral-info']}>
             {formatTime(active.tradeTime ?? active.time, true)}
           </StockText>
           <StockText

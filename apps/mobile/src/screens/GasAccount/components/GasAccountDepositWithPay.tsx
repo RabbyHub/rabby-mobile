@@ -4,10 +4,10 @@ import { Button } from '@/components2024/Button';
 import { toast } from '@/components2024/Toast';
 import { pollDepositStatus } from '@/core/apis/gasAccount';
 import { openapi } from '@/core/request';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { purchaseWithReconnect, waitPurchaseUpdated } from '@/utils/iap';
 import { formatUsdValue } from '@/utils/number';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import * as Sentry from '@sentry/react-native';
 import { useRequest } from 'ahooks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -51,7 +51,7 @@ export const GasAccountDepositWithPay: React.FC<Props> = ({
   onEnsureGasAccountAddress,
 }) => {
   const { t } = useTranslation();
-  const { styles, isLight } = useTheme2024({
+  const { styles, isLight } = useThemeTurbo({
     getStyle: getStyles,
   });
   const pollCancelRef = useRef<(() => void) | null>(null);
@@ -300,7 +300,7 @@ export const GasAccountDepositWithPay: React.FC<Props> = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStylesTurbo(({ colorsTurbo, isLight }) => ({
   container: {
     width: '100%',
     flex: 1,
@@ -315,7 +315,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 24,
     fontStyle: 'normal',
     fontWeight: '800',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
     marginBottom: 24,
     textAlign: 'center',
   },
@@ -333,16 +333,16 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 60,
     borderRadius: 10,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-2'],
+    backgroundColor: colorsTurbo['neutral-bg-2'],
     borderWidth: 1,
     borderColor: 'transparent',
   },
   selectedAmountButton: {
-    backgroundColor: colors2024['brand-light-1'],
-    borderColor: colors2024['brand-default'],
+    backgroundColor: colorsTurbo['brand-light-1'],
+    borderColor: colorsTurbo['brand-default'],
   },
   amountText: {
-    color: colors2024['neutral-body'],
+    color: colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontStyle: 'normal',
@@ -356,7 +356,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 18,
     fontStyle: 'normal',
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     marginBottom: 8,
     textAlign: 'left',
     width: '100%',
@@ -377,7 +377,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
       : {
           backgroundColor: '#fff',
           borderWidth: 1,
-          borderColor: colors2024['neutral-line'],
+          borderColor: colorsTurbo['neutral-line'],
         }),
   },
   depositWithTitle: {
@@ -408,7 +408,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 18,
     fontStyle: 'normal',
     fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 
   feeTips: {

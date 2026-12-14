@@ -1,6 +1,6 @@
 import RcIconSearch from '@/assets2024/icons/approval/search.svg';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import { Text } from '@/components/Typography';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +11,7 @@ interface IProps {
 }
 
 export const HeaderRight = (props: IProps) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
   return (
     <CustomTouchableOpacity
@@ -26,7 +26,7 @@ export const HeaderRight = (props: IProps) => {
     </CustomTouchableOpacity>
   );
 };
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo }) => ({
   // Keep the trailing action the same minimum width as the native back item.
   button: {
     minWidth: 44,
@@ -39,6 +39,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
-    color: colors2024['neutral-secondary'],
+    color: colorsTurbo['neutral-secondary'],
   },
 }));

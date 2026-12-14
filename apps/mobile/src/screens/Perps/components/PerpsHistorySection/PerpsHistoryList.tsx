@@ -1,6 +1,6 @@
 import { AccountHistoryItem, perpsStore } from '@/hooks/perps/usePerpsStore';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { WsFill } from '@rabby-wallet/hyperliquid-sdk';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useImperativeHandle, useState } from 'react';
@@ -40,7 +40,7 @@ export const PerpsHistoryList: React.FC<{
   style,
   scrollHost = 'screen',
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
   const { state: tips, hideTipsPopupIfCurrent } = useTipsPopup();
 
   const marketDataMap = perpsStore(s => s.marketDataMap);
@@ -157,7 +157,7 @@ export const PerpsHistoryList: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
+const getStyle = createGetStylesTurbo(({ colorsTurbo, safeAreaInsets }) => ({
   container: {},
   list: {},
   contentContainer: {
@@ -177,7 +177,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontSize: 18,
     lineHeight: 22,
     fontWeight: '700',
-    color: colors2024['neutral-title-1'],
+    color: colorsTurbo['neutral-title-1'],
   },
   sectionAction: {
     display: 'flex',
@@ -190,7 +190,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontSize: 14,
     lineHeight: 20,
     fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    color: colorsTurbo['neutral-foot'],
     textAlign: 'right',
   },
   sectionActionIcon: {

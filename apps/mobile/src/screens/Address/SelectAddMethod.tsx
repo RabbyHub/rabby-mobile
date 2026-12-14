@@ -1,8 +1,8 @@
 import React, { useRef } from 'react';
 import { View, ScrollView, Pressable } from 'react-native';
 
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
@@ -43,7 +43,7 @@ type SelectAddMethodProps = NativeStackScreenProps<
 >;
 
 function SelectAddMethod(): JSX.Element {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle: getStyles });
   const columnInset = useSystemColumnInset();
   const { shouldRedirectToSetPasswordBefore2024 } = useSetPasswordFirst();
   const { t } = useTranslation();
@@ -288,19 +288,19 @@ function SelectAddMethod(): JSX.Element {
         <RcArrowRight2CC
           width={10}
           height={10}
-          color={colors2024['neutral-secondary']}
+          color={colorsTurbo['neutral-secondary']}
         />
       </Pressable>
     </NormalScreenContainer>
   );
 }
 
-const getStyles = createGetStyles2024(ctx => ({
+const getStyles = createGetStylesTurbo(ctx => ({
   wrapper: {
     display: 'flex',
     alignItems: 'center',
     position: 'relative',
-    backgroundColor: ctx.colors2024['neutral-bg-0'],
+    backgroundColor: ctx.colorsTurbo['neutral-bg-0'],
   },
   scrollView: {
     width: '100%',
@@ -323,7 +323,7 @@ const getStyles = createGetStyles2024(ctx => ({
     justifyContent: 'flex-start',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: ctx.colors2024['neutral-card-1'],
+    backgroundColor: ctx.colorsTurbo['neutral-card-1'],
     borderWidth: 0,
     shadowColor: 'rgba(55, 56, 63, 0.02)',
     shadowOffset: { width: 0, height: 14 },
@@ -339,7 +339,7 @@ const getStyles = createGetStyles2024(ctx => ({
     lineHeight: 22,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
   },
   restoreSection: {
     marginTop: 24,
@@ -351,7 +351,7 @@ const getStyles = createGetStyles2024(ctx => ({
     fontWeight: '500',
     lineHeight: 20,
     textAlign: 'left',
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     paddingHorizontal: 8,
   },
   moreOptionsWrapper: {
@@ -363,7 +363,7 @@ const getStyles = createGetStyles2024(ctx => ({
     bottom: 67,
   },
   moreOptionsText: {
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontWeight: '500',
     fontSize: 16,
     fontFamily: 'SF Pro Rounded',

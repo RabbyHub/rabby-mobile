@@ -1,6 +1,6 @@
 import { TouchableOpacity } from 'react-native';
 import RcIconFavorite from '@/assets2024/icons/perps/PerpsSimpleAccount/favorite.svg';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 import {
   addFavoriteMarket,
@@ -13,7 +13,7 @@ interface Props {
 }
 
 export const PerpsFavoriteButton: React.FC<Props> = ({ marketName }) => {
-  const { colors2024 } = useTheme2024();
+  const { colorsTurbo } = useThemeTurbo();
   const { t } = useTranslation();
   const isFavorite = perpsStore(s =>
     s.favoriteMarkets.includes(marketName.toUpperCase()),
@@ -42,7 +42,9 @@ export const PerpsFavoriteButton: React.FC<Props> = ({ marketName }) => {
         width={24}
         height={24}
         color={
-          isFavorite ? colors2024['orange-default'] : colors2024['neutral-line']
+          isFavorite
+            ? colorsTurbo['orange-default']
+            : colorsTurbo['neutral-line']
         }
       />
     </TouchableOpacity>

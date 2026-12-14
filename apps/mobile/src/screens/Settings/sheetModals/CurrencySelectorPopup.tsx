@@ -14,14 +14,14 @@ import { RcIconCheckmarkCC } from '@/assets/icons/common';
 import { AppBottomSheetModal } from '@/components';
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetTextInput } from '@/components/customized/BottomSheetTextInput';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import {
   NextSearchBar,
   NextSearchBarMethods,
 } from '@/components2024/SearchBar';
-import { useTheme2024 } from '@/hooks/theme';
+import { useThemeTurbo } from '@/hooks/theme';
 import { useCurrency } from '@/hooks/useCurrency';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import FastImage from 'react-native-fast-image';
 import { TouchableOpacity } from 'react-native-gesture-handler';
@@ -51,7 +51,7 @@ export function CurrencySelectorPopup({
 }) {
   const modalRef = useRef<AppBottomSheetModal>(null);
 
-  const { styles, colors, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colors, colorsTurbo, isLight } = useThemeTurbo({ getStyle });
   const { t } = useTranslation();
 
   const { currencyStore, currency, setCurrentCurrency } = useCurrency();
@@ -130,7 +130,7 @@ export function CurrencySelectorPopup({
       index={0}
       snapPoints={[maxHeight]}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}
       onDismiss={handleCancel}
@@ -220,7 +220,7 @@ export function CurrencySelectorPopup({
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) => {
   return {
     container: {
       paddingHorizontal: 16,
@@ -233,7 +233,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontSize: 20,
       lineHeight: 24,
       fontWeight: '800',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       textAlign: 'center',
       marginBottom: 14,
     },
@@ -268,8 +268,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       borderRadius: 16,
       borderCurve: 'continuous',
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       paddingVertical: 20,
       paddingHorizontal: 24,
 
@@ -288,7 +288,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
     },
     extra: {
       marginLeft: 'auto',

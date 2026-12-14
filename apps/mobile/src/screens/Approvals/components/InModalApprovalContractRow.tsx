@@ -7,8 +7,8 @@ import { NFTApproval } from '@rabby-wallet/rabby-api/dist/types';
 
 import { AssetAvatar, Tip } from '@/components';
 import NFTAvatar from '@/components/NFTAvatar';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024, useThemeStyles } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
+import { useThemeTurbo, useThemeStylesOld } from '@/hooks/theme';
 import {
   getContractNFTType,
   maybeNFTLikeItem,
@@ -37,19 +37,23 @@ function ApprovalAmountInfo({
 } & RNViewProps) {
   const { t } = useTranslation();
 
-  const { styles } = useTheme2024({ getStyle: getApprovalAmountStyles });
-  const { styles: tooltipContentStyles } = useThemeStyles(
+  const { styles } = useThemeTurbo({ getStyle: getApprovalAmountStyles });
+  const { styles: tooltipContentStyles } = useThemeStylesOld(
     getTooltipContentStyles,
   );
 
   const amountText = React.useMemo(() => {
-    if (typeof amountValue !== 'number') return amountValue;
+    if (typeof amountValue !== 'number') {
+      return amountValue;
+    }
 
     return bizNumberUtils.formatNumber(amountValue);
   }, [amountValue]);
 
   const balanceText = React.useMemo(() => {
-    if (typeof balanceValue !== 'number') return balanceValue;
+    if (typeof balanceValue !== 'number') {
+      return balanceValue;
+    }
 
     return bizNumberUtils.formatNumber(balanceValue);
   }, [balanceValue]);
@@ -103,8 +107,8 @@ function ApprovalAmountInfo({
   );
 }
 
-const getApprovalAmountStyles = createGetStyles2024(
-  ({ colors, colors2024 }) => {
+const getApprovalAmountStyles = createGetStylesTurbo(
+  ({ colors, colorsTurbo }) => {
     return {
       amountInfo: {
         flexDirection: 'column',
@@ -122,14 +126,14 @@ const getApprovalAmountStyles = createGetStyles2024(
       approvalAmount: {
         fontSize: 14,
         fontWeight: '400',
-        color: colors2024['neutral-foot'],
+        color: colorsTurbo['neutral-foot'],
         fontFamily: 'SF Pro Rounded',
         lineHeight: 18,
       },
       approvalValues: {
         fontSize: 14,
         fontWeight: '700',
-        color: colors2024['neutral-title-1'],
+        color: colorsTurbo['neutral-title-1'],
         fontFamily: 'SF Pro Rounded',
         lineHeight: 18,
       },
@@ -154,7 +158,7 @@ export function InModalApprovalContractRow({
   ) => void;
   isSelected: boolean;
 } & RNViewProps) {
-  const { colors, styles } = useTheme2024({
+  const { colors, styles } = useThemeTurbo({
     getStyle: getApprovalContractRowStyles,
   });
 
@@ -211,7 +215,9 @@ export function InModalApprovalContractRow({
       };
     }, [contractApproval, spender, associatedSpender]);
 
-  if (!spender) return null;
+  if (!spender) {
+    return null;
+  }
 
   return (
     <TouchableOpacity
@@ -288,8 +294,8 @@ export function InModalApprovalContractRow({
   );
 }
 
-const getApprovalContractRowStyles = createGetStyles2024(ctx => {
-  const { colors2024, isLight } = ctx;
+const getApprovalContractRowStyles = createGetStylesTurbo(ctx => {
+  const { colorsTurbo, isLight } = ctx;
 
   return {
     container: {
@@ -299,8 +305,8 @@ const getApprovalContractRowStyles = createGetStyles2024(ctx => {
       paddingVertical: 14,
       paddingHorizontal: 12,
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       borderRadius: 16,
       borderCurve: 'continuous',
     },
@@ -336,7 +342,7 @@ const getApprovalContractRowStyles = createGetStyles2024(ctx => {
     itemName: {
       fontSize: 16,
       fontWeight: '700',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       lineHeight: 20,
     },

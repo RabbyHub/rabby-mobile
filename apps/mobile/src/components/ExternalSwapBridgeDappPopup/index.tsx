@@ -1,5 +1,5 @@
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Keyboard, TouchableOpacity, View } from 'react-native';
@@ -8,7 +8,7 @@ import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 
 import RcIconExternalCC from '@/assets2024/icons/common/external-link-cc.svg';
 import { AppBottomSheetModal } from '../customized/BottomSheet';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 import { Text } from '@/components/Typography';
@@ -19,7 +19,7 @@ export const ExternalSwapBridgeDappTips = ({
   dappsAvailable?: boolean;
 }) => {
   const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <View style={styles.tipContainer}>
@@ -59,7 +59,7 @@ const Item = ({
     onClose();
     openTab(url + '?utm_source=rabby');
   };
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   return (
     <TouchableOpacity style={styles.item} onPress={openDapp}>
@@ -85,7 +85,7 @@ const Item = ({
       <RcIconExternalCC
         width={16}
         height={16}
-        color={colors2024['neutral-body']}
+        color={colorsTurbo['neutral-body']}
         style={{
           marginLeft: 'auto',
         }}
@@ -104,7 +104,7 @@ const SwapBridgeDappPopupInner = ({
   openTab: (url: string) => void;
 }) => {
   const { bottom } = useSafeAreaInsets();
-  const { styles } = useTheme2024({ getStyle });
+  const { styles } = useThemeTurbo({ getStyle });
 
   return (
     <BottomSheetScrollView
@@ -139,7 +139,7 @@ export const SwapBridgeDappPopup = ({
   dappList: SwapBridgeExternalDappInfo[];
   openTab: (url: string) => void;
 }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
 
   const { t } = useTranslation();
   const snapPoints = useMemo(() => [402], []);
@@ -163,12 +163,12 @@ export const SwapBridgeDappPopup = ({
       enableDismissOnClose
       {...makeBottomSheetProps({
         linearGradientType: 'bg1',
-        colors: colors2024,
+        colors: colorsTurbo,
       })}>
       <View
         style={{
           flex: 1,
-          backgroundColor: colors2024['neutral-bg-1'],
+          backgroundColor: colorsTurbo['neutral-bg-1'],
           paddingBottom: bottom,
         }}>
         <Text style={styles.title}>
@@ -184,9 +184,9 @@ export const SwapBridgeDappPopup = ({
   );
 };
 
-const getStyle = createGetStyles2024(ctx => ({
+const getStyle = createGetStylesTurbo(ctx => ({
   title: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',
     fontSize: 20,
@@ -200,7 +200,7 @@ const getStyle = createGetStyles2024(ctx => ({
     gap: 12,
   },
   tipContainer: {
-    backgroundColor: ctx.colors2024['orange-light-1'],
+    backgroundColor: ctx.colorsTurbo['orange-light-1'],
     borderRadius: 8,
     borderCurve: 'continuous',
     paddingHorizontal: 16,
@@ -210,7 +210,7 @@ const getStyle = createGetStyles2024(ctx => ({
     marginTop: 16,
   },
   tipTitle: {
-    color: ctx.colors2024['neutral-body'],
+    color: ctx.colorsTurbo['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     fontStyle: 'normal',
@@ -218,7 +218,7 @@ const getStyle = createGetStyles2024(ctx => ({
     lineHeight: 18,
   },
   tipDesc: {
-    color: ctx.colors2024['neutral-foot'],
+    color: ctx.colorsTurbo['neutral-foot'],
     fontFamily: 'SF Pro',
     fontSize: 12,
     fontStyle: 'normal',
@@ -240,12 +240,12 @@ const getStyle = createGetStyles2024(ctx => ({
     alignItems: 'center',
     borderWidth: 1,
     borderStyle: 'solid',
-    borderColor: ctx.colors2024['neutral-line'],
+    borderColor: ctx.colorsTurbo['neutral-line'],
     gap: 8,
   },
 
   subTitle: {
-    color: ctx.colors2024['neutral-title-1'],
+    color: ctx.colorsTurbo['neutral-title-1'],
 
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
@@ -254,7 +254,7 @@ const getStyle = createGetStyles2024(ctx => ({
     lineHeight: 20,
   },
   subDesc: {
-    color: ctx.colors2024['neutral-secondary'],
+    color: ctx.colorsTurbo['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     fontStyle: 'normal',

@@ -13,9 +13,13 @@ const mayWarm = () => {
 };
 
 export async function startStocksListWarmup() {
-  if (!mayWarm()) return;
+  if (!mayWarm()) {
+    return;
+  }
   const { prefetchStockList } = await import(
     '@/screens/Stocks/stockListResource'
   );
-  if (mayWarm()) await prefetchStockList();
+  if (mayWarm()) {
+    await prefetchStockList();
+  }
 }

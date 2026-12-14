@@ -1,13 +1,13 @@
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { useAccountSelectorList } from '@/components2024/AccountSelector/useAccountSelectorList';
-import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { makeBottomSheetProps } from '@/components/GlobalBottomSheetModal/utils-help';
 import { apisPerps } from '@/core/apis';
 import type { Account } from '@/core/startupServices/preference';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { useAccounts, usePinAddresses } from '@/hooks/account';
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import { useThemeTurbo } from '@/hooks/theme';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import { uniqBy } from 'lodash';
@@ -60,7 +60,7 @@ export const PerpsAccountSelectorPopup: React.FC<{
 }) => {
   const modalRef = useRef<AppBottomSheetModal>(null);
 
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colorsTurbo, isLight } = useThemeTurbo({
     getStyle: getModalStyle,
   });
 
@@ -236,7 +236,7 @@ export const PerpsAccountSelectorPopup: React.FC<{
       ref={modalRef}
       // snapPoints={snapPoints}
       {...makeBottomSheetProps({
-        colors: colors2024,
+        colors: colorsTurbo,
         linearGradientType: isLight ? 'bg0' : 'bg1',
       })}
       onDismiss={onClose}
@@ -280,13 +280,13 @@ export const PerpsAccountSelectorPopup: React.FC<{
   );
 };
 
-const getModalStyle = createGetStyles2024(ctx => {
-  const { colors2024, isLight } = ctx;
+const getModalStyle = createGetStylesTurbo(ctx => {
+  const { colorsTurbo, isLight } = ctx;
   return {
     handleStyle: {
       backgroundColor: isLight
-        ? colors2024['neutral-bg-0']
-        : colors2024['neutral-bg-1'],
+        ? colorsTurbo['neutral-bg-0']
+        : colorsTurbo['neutral-bg-1'],
       paddingTop: 10,
       height: 36,
     },
@@ -294,8 +294,8 @@ const getModalStyle = createGetStyles2024(ctx => {
       // height: '100%',
       minHeight: 364,
       backgroundColor: isLight
-        ? colors2024['neutral-bg-0']
-        : colors2024['neutral-bg-1'],
+        ? colorsTurbo['neutral-bg-0']
+        : colorsTurbo['neutral-bg-1'],
       paddingHorizontal: 20,
       // display: 'flex',
       // flexDirection: 'column',
@@ -305,7 +305,7 @@ const getModalStyle = createGetStyles2024(ctx => {
       fontSize: 20,
       lineHeight: 24,
       fontWeight: '800',
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       marginBottom: 20,
       textAlign: 'center',
@@ -325,7 +325,7 @@ const getModalStyle = createGetStyles2024(ctx => {
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '400',
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
     },
   };

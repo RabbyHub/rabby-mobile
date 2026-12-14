@@ -23,10 +23,10 @@ import { AssetAvatar } from '@/components/AssetAvatar';
 import { ContextMenuView } from '@/components2024/ContextMenuView/ContextMenuView';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import { Text } from '@/components/Typography';
-import { apisTheme, useTheme2024 } from '@/hooks/theme';
+import { apisTheme, useThemeTurbo } from '@/hooks/theme';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { formatAmountValueKMB } from '@/screens/TokenDetail/util';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStylesTurbo } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
 import i18n from '@/utils/i18n';
 
@@ -149,7 +149,7 @@ const MenuIcons = {
 
 const TokenPreviewStack = memo(
   ({ tokens }: { tokens: CustomTestnetAssetSectionData['tokens'] }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const previewTokens = tokens.slice(0, TOKEN_PREVIEW_LIMIT);
 
     return (
@@ -168,17 +168,17 @@ const TokenPreviewStack = memo(
 );
 
 const TokenBalanceSkeleton = memo(() => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
   const Linear = useCallback(() => {
     return (
       <LinearGradient
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 0 }}
         style={styles.balanceSkeletonLinear}
-        colors={[colors2024['neutral-bg-1'], colors2024['neutral-line']]}
+        colors={[colorsTurbo['neutral-bg-1'], colorsTurbo['neutral-line']]}
       />
     );
-  }, [colors2024, styles.balanceSkeletonLinear]);
+  }, [colorsTurbo, styles.balanceSkeletonLinear]);
 
   return (
     <CustomSkeleton
@@ -208,7 +208,7 @@ const CustomTestnetTokenRow = memo(
     onGroupPress?(tokens: ITokenItem[]): void;
     onRemove?(token: ITokenItem): void | Promise<void>;
   }) => {
-    const { styles } = useTheme2024({ getStyle });
+    const { styles } = useThemeTurbo({ getStyle });
     const handlePress = useCallback(() => {
       if (row.balanceLoading) {
         return;
@@ -307,7 +307,7 @@ export const CustomTestnetAssetSection = memo(
     onTokenRemove,
     collapseKey,
   }: CustomTestnetAssetSectionProps) => {
-    const { styles, colors2024 } = useTheme2024({ getStyle });
+    const { styles, colorsTurbo } = useThemeTurbo({ getStyle });
     const [expanded, setExpanded] = useState(false);
     const [tokens, setTokens] = useState<ITokenItem[]>([]);
     const [loading, setLoading] = useState(false);
@@ -570,7 +570,7 @@ export const CustomTestnetAssetSection = memo(
               {data.chain.name}
             </Text>
             <RcArrowDown
-              color={colors2024['neutral-secondary']}
+              color={colorsTurbo['neutral-secondary']}
               style={expanded ? styles.caretExpanded : null}
             />
           </View>
@@ -588,7 +588,7 @@ export const CustomTestnetAssetSection = memo(
               <RcIconAddCircleBold
                 width={13}
                 height={13}
-                color={colors2024['neutral-title-1']}
+                color={colorsTurbo['neutral-title-1']}
               />
               <Text style={styles.tokenButtonText}>{tokenButtonLabel}</Text>
             </TouchableOpacity>
@@ -619,15 +619,15 @@ export const CustomTestnetAssetSection = memo(
   },
 );
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) =>
+const getStyle = createGetStylesTurbo(({ colorsTurbo, isLight }) =>
   StyleSheet.create({
     container: {
       overflow: 'hidden',
       borderRadius: 16,
       borderCurve: 'continuous',
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
     },
     header: {
       minHeight: 56,
@@ -648,7 +648,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) =>
     },
     chainName: {
       flexShrink: 1,
-      color: colors2024['neutral-foot'],
+      color: colorsTurbo['neutral-foot'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
@@ -676,11 +676,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) =>
     tokenPreview: {
       borderWidth: 1.3,
       borderColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       borderRadius: 18,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
       paddingHorizontal: 0,
       paddingVertical: 0,
     },
@@ -688,7 +688,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) =>
       marginLeft: -8,
     },
     tokenCount: {
-      color: colors2024['neutral-secondary'],
+      color: colorsTurbo['neutral-secondary'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
@@ -704,10 +704,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) =>
       alignItems: 'center',
       justifyContent: 'center',
       gap: 4,
-      backgroundColor: colors2024['neutral-bg-5'],
+      backgroundColor: colorsTurbo['neutral-bg-5'],
     },
     tokenButtonText: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 12,
       lineHeight: 18,
@@ -718,7 +718,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) =>
     },
     divider: {
       height: StyleSheet.hairlineWidth,
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
     },
     tokenRow: {
       height: 74,
@@ -729,8 +729,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) =>
       alignItems: 'center',
       gap: 12,
       backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
     },
     tokenAvatar: {
       flexShrink: 0,
@@ -739,8 +739,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) =>
       borderRadius: 12,
       borderCurve: 'continuous',
       borderColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
+        ? colorsTurbo['neutral-bg-1']
+        : colorsTurbo['neutral-bg-2'],
       borderWidth: 1.7,
       overflow: 'hidden',
     },
@@ -758,7 +758,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) =>
       gap: 2,
     },
     tokenSymbol: {
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       lineHeight: 20,
@@ -771,7 +771,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) =>
     },
     tokenBalance: {
       flexShrink: 0,
-      color: colors2024['neutral-title-1'],
+      color: colorsTurbo['neutral-title-1'],
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       lineHeight: 20,
@@ -783,7 +783,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) =>
       height: 20,
       borderRadius: 100,
       borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-line'],
+      backgroundColor: colorsTurbo['neutral-line'],
     },
     balanceSkeletonLinear: {
       height: '100%',
