@@ -9,8 +9,8 @@ import clsx from 'clsx';
 import { StyleSheet, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import { AppBottomSheetModalTitle } from '@/components/customized/BottomSheet';
-import { createGetStyles } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
 import { useEffect } from 'react';
 import type { TestnetChainBase } from '@/core/services/customTestnetService';
 import { apiCustomTestnet } from '@/core/apis';
@@ -33,7 +33,7 @@ export const AddChain = ({ params }: { params: AddChainProps }) => {
   // const wallet = useWallet();
   const [, resolveApproval, rejectApproval] = useApproval();
   const { t } = useTranslation();
-  const { styles } = useThemeStyles(getStyle);
+  const { styles } = useTheme2024({ getStyle: getStyle });
 
   const { data, session } = params;
   const [addChainParams] = data;
@@ -126,40 +126,42 @@ export const AddChain = ({ params }: { params: AddChainProps }) => {
   );
 };
 
-const getStyle = createGetStyles(colors => {
-  return {
-    container: {
-      height: '100%',
-      position: 'relative',
-      flexDirection: 'column',
-    },
-    main: {
-      flex: 1,
-      paddingHorizontal: 20,
-    },
-    desc: {
-      borderRadius: 6,
-      borderCurve: 'continuous',
-      backgroundColor: colors['neutral-card-2'],
-      padding: 10,
-      color: colors['neutral-body'],
-      fontSize: 14,
-      lineHeight: 20,
-      fontWeight: '500',
-      marginBottom: 20,
-    },
-    footer: {
-      width: '100%',
-      maxWidth: getDimensionsSnapshot('window').width,
-      display: 'flex',
-      flexDirection: 'row',
-      gap: 16,
-      justifyContent: 'space-between',
-      borderTopColor: colors['neutral-line'],
-      borderTopWidth: StyleSheet.hairlineWidth,
-      paddingTop: 20,
-      paddingHorizontal: 20,
-      paddingBottom: 35,
-    },
-  };
-});
+const getStyle = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      container: {
+        height: '100%',
+        position: 'relative',
+        flexDirection: 'column',
+      },
+      main: {
+        flex: 1,
+        paddingHorizontal: 20,
+      },
+      desc: {
+        borderRadius: 6,
+        borderCurve: 'continuous',
+        backgroundColor: colors['neutral-card-2'],
+        padding: 10,
+        color: colors2024['neutral-body'],
+        fontSize: 14,
+        lineHeight: 20,
+        fontWeight: '500',
+        marginBottom: 20,
+      },
+      footer: {
+        width: '100%',
+        maxWidth: getDimensionsSnapshot('window').width,
+        display: 'flex',
+        flexDirection: 'row',
+        gap: 16,
+        justifyContent: 'space-between',
+        borderTopColor: colors['neutral-line'],
+        borderTopWidth: StyleSheet.hairlineWidth,
+        paddingTop: 20,
+        paddingHorizontal: 20,
+        paddingBottom: 35,
+      },
+    };
+  },
+);

@@ -4,7 +4,7 @@ import { useRequest } from 'ahooks';
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, TouchableOpacity } from 'react-native';
 import {
   AppBottomSheetModal,
   AppBottomSheetModalTitle,
@@ -12,9 +12,8 @@ import {
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { openapi } from '@/core/request';
 import { Tip } from '@/components/Tip';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { getStyles } from './styles';
-import { TouchableOpacity } from 'react-native';
 import { Card } from '../Actions/components/Card';
 import { Radio } from '@/components/Radio';
 import { findChain } from '@/utils/chain';
@@ -44,7 +43,7 @@ export const BroadcastMode = ({
   isGasTopUp,
   account,
 }: BroadcastModeProps) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const [drawerVisible, setDrawerVisible] = React.useState(false);
   const { t } = useTranslation();

@@ -6,8 +6,8 @@ import RcIconKeychainFingerprintCC from '@/assets2024/icons/common/fingerprint.s
 import RcIconLockCC from '@/assets2024/icons/common/lock-cc.svg';
 import { ColorOrVariant, pickColorVariants } from '@/core/theme';
 import { useBiometricsComputed } from '@/hooks/biometrics';
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import { IS_IOS } from '@/core/native/utils';
 import { makeThemeIconFromCC } from '@/hooks/makeThemeIcon';
 import { StyleSheet } from 'react-native';
@@ -42,7 +42,7 @@ export function BiometricsIcon({
   size = 20,
   ...svgProps
 }: Props) {
-  const { isLight } = useThemeStyles(getStyles);
+  const { isLight } = useTheme2024({ getStyle: getStyles });
   const bioComputed = useBiometricsComputed();
 
   const { IconComp, svgColor } = useMemo(() => {
@@ -73,4 +73,4 @@ export function BiometricsIcon({
   );
 }
 
-const getStyles = createGetStyles(() => ({}));
+const getStyles = createGetStyles2024(() => ({}));

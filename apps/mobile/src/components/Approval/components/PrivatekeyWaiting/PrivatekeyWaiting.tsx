@@ -10,7 +10,7 @@ import type { Props as ApprovalPopupContainerProps } from '../Popup/ApprovalPopu
 import { ApprovalPopupContainer } from '../Popup/ApprovalPopupContainer';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import { StyleSheet, View } from 'react-native';
-import { useGetBinaryMode, useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import { adjustV } from '@/utils/gnosis';
 import { getWalletIcon } from '@/utils/walletInfo';
@@ -93,7 +93,7 @@ export const PrivatekeyWaiting = ({
   params: ApprovalParams;
   account: Account;
 }) => {
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const { styles } = useTheme2024({ getStyle: getStyles });
   const { setTitle, setVisible, closePopup, setHeight } = useCommonPopupView();
   const [getApproval, resolveApproval, rejectApproval] = useApproval();

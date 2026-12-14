@@ -4,7 +4,7 @@ import { Image, ImageSourcePropType, ImageProps } from 'react-native';
 import type { ColorValue } from 'react-native';
 
 import type { SvgProps } from 'react-native-svg';
-import { useGetBinaryMode, useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
 import { ColorOrVariant, pickColorVariants } from '@/core/theme';
 import { AppColors2024Variants, AppColorsVariants } from '@/constant/theme';
 
@@ -35,7 +35,7 @@ export function makeThemeIconFromCC(
   const { allowColorProp } = options || {};
   return memo((props: SvgProps) => {
     const isLight = useGetBinaryMode() === 'light';
-    const colors = useThemeColors();
+    const { classicalColors: colors } = useTheme2024();
 
     const input = useMemo(() => {
       return typeof colorsOrGetColors === 'function'
@@ -98,7 +98,7 @@ export function makeActiveIconFromCC(
 ) {
   return memo((props: SvgProps & { isActive?: boolean }) => {
     const { isActive, ...otherProps } = props;
-    const colors = useThemeColors();
+    const { classicalColors: colors } = useTheme2024();
 
     const { activeColor, inactiveColor } = useMemo(() => {
       return typeof colorsOrGetColors === 'function'

@@ -1,9 +1,9 @@
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 export default function Permit2Badge({ style }: RNViewProps) {
-  const { styles } = useThemeStyles(permit2BadgeStyles);
+  const { styles } = useTheme2024({ getStyle: permit2BadgeStyles });
 
   return (
     <Text
@@ -15,19 +15,21 @@ export default function Permit2Badge({ style }: RNViewProps) {
   );
 }
 
-const permit2BadgeStyles = createGetStyles(colors => {
-  return {
-    permit2Badge: {
-      borderRadius: 2,
-      borderCurve: 'continuous',
-      borderStyle: 'solid',
-      borderColor: colors['neutral-line'],
-      borderWidth: 0.5,
-      paddingVertical: 1,
-      paddingHorizontal: 4,
-      fontSize: 12,
-      fontWeight: '400',
-      color: colors['neutral-foot'],
-    },
-  };
-});
+const permit2BadgeStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      permit2Badge: {
+        borderRadius: 2,
+        borderCurve: 'continuous',
+        borderStyle: 'solid',
+        borderColor: colors['neutral-line'],
+        borderWidth: 0.5,
+        paddingVertical: 1,
+        paddingHorizontal: 4,
+        fontSize: 12,
+        fontWeight: '400',
+        color: colors2024['neutral-foot'],
+      },
+    };
+  },
+);

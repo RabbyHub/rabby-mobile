@@ -1,15 +1,15 @@
 import React from 'react';
 import { BlurView } from '@react-native-community/blur';
 
-import { useGetBinaryMode, useThemeStyles } from '@/hooks/theme';
+import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
 import { RootNames } from '@/constant/layout';
 import { useCurrentRouteName } from '@/hooks/navigation';
 import { useIOSAppSwitcherBlurVisible } from '@/hooks/native/security';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { useIsOnBackground } from '@/hooks/useLock';
 import { IS_ANDROID } from '@/core/native/utils';
 
-const getBlurModalStyles = createGetStyles(() => {
+const getBlurModalStyles = createGetStyles2024(() => {
   return {
     container: {
       position: 'absolute',
@@ -22,7 +22,7 @@ const getBlurModalStyles = createGetStyles(() => {
 });
 
 export function BackgroundSecureBlurView() {
-  const { styles } = useThemeStyles(getBlurModalStyles);
+  const { styles } = useTheme2024({ getStyle: getBlurModalStyles });
   const appThemeMode = useGetBinaryMode();
   const { currentRouteName } = useCurrentRouteName();
   const visible = useIOSAppSwitcherBlurVisible();
@@ -46,7 +46,7 @@ export function BackgroundSecureBlurView() {
 }
 
 export function SafeTipModalBlurView() {
-  const { styles } = useThemeStyles(getBlurModalStyles);
+  const { styles } = useTheme2024({ getStyle: getBlurModalStyles });
 
   const appThemeMode = useGetBinaryMode();
 

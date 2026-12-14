@@ -1,7 +1,7 @@
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { useAccounts } from '@/hooks/account';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
@@ -62,8 +62,11 @@ export const AccountSelectPopup = ({
   }, [_accounts, owners]);
 
   const { t } = useTranslation();
-  const themeColors = useThemeColors();
-  const styles = useMemo(() => getStyles(themeColors), [themeColors]);
+  const {
+    styles,
+    colors2024,
+    classicalColors: themeColors,
+  } = useTheme2024({ getStyle: getStyles });
   const modalRef = React.useRef<AppBottomSheetModal>(null);
   const { bottom } = useSafeAreaInsets();
 
@@ -142,44 +145,46 @@ export const AccountSelectPopup = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
-  popupContainer: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    height: '100%',
-  },
-  title: {
-    color: colors['neutral-title-1'],
-    fontSize: 17,
-    fontWeight: '500',
-    marginBottom: 10,
-    lineHeight: 20,
-    textAlign: 'center',
-  },
-  content: {
-    flex: 1,
-    minHeight: 0,
-    overflow: 'scroll',
-  },
-  footer: {
-    flexDirection: 'row',
-    gap: 16,
-    alignItems: 'center',
-  },
-  buttonContainer: {
-    flex: 1,
-  },
-  empty: {
-    flex: 1,
-    flexDirection: 'column',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingTop: 140,
-  },
-  emptyText: {
-    color: colors['neutral-foot'],
-    fontSize: 14,
-    lineHeight: 24,
-    marginTop: 16,
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    popupContainer: {
+      paddingHorizontal: 20,
+      paddingVertical: 10,
+      height: '100%',
+    },
+    title: {
+      color: colors2024['neutral-title-1'],
+      fontSize: 17,
+      fontWeight: '500',
+      marginBottom: 10,
+      lineHeight: 20,
+      textAlign: 'center',
+    },
+    content: {
+      flex: 1,
+      minHeight: 0,
+      overflow: 'scroll',
+    },
+    footer: {
+      flexDirection: 'row',
+      gap: 16,
+      alignItems: 'center',
+    },
+    buttonContainer: {
+      flex: 1,
+    },
+    empty: {
+      flex: 1,
+      flexDirection: 'column',
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingTop: 140,
+    },
+    emptyText: {
+      color: colors2024['neutral-foot'],
+      fontSize: 14,
+      lineHeight: 24,
+      marginTop: 16,
+    },
+  }),
+);

@@ -5,8 +5,8 @@ import * as Yup from 'yup';
 import { BottomSheetModalConfirmContainer } from '@/components/customized/BottomSheetModalConfirmContainer';
 
 import { useSheetModal } from '@/hooks/useSheetModal';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
-import { useThemeColors } from '@/hooks/theme';
+import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 import { FormInput } from '@/components/Form/Input';
 import { CopyAddressIcon } from '@/components/AddressViewer/CopyAddress';
@@ -35,8 +35,11 @@ export function ModalAddToContacts({
 }) {
   const { t } = useTranslation();
 
-  const colors = useThemeColors();
-  const styles = getStyles(colors);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
 
   const { sheetModalRef, toggleShowSheetModal } = useSheetModal();
   const inputRef = useRef<TextInput>(null);
@@ -161,7 +164,7 @@ export function ModalAddToContacts({
                 placeholder: t(
                   'page.sendToken.AddToContactsModal.editAddr.placeholder',
                 ),
-                placeholderTextColor: colors['neutral-foot'],
+                placeholderTextColor: colors2024['neutral-foot'],
               }}
             />
             {formik.touched.addressAlias && formik.errors.addressAlias && (
@@ -180,68 +183,70 @@ export function ModalAddToContacts({
   );
 }
 
-const getStyles = createGetStyles(colors => {
-  return {
-    mainContainer: {
-      height: '100%',
-      width: '100%',
-      alignItems: 'center',
-    },
-    title: {
-      color: colors['neutral-title1'],
-      textAlign: 'center',
-      fontSize: 24,
-      fontStyle: 'normal',
-      fontWeight: '500',
-    },
-    formWrapper: {
-      marginTop: 12,
-      paddingHorizontal: 20,
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      mainContainer: {
+        height: '100%',
+        width: '100%',
+        alignItems: 'center',
+      },
+      title: {
+        color: colors2024['neutral-title-1'],
+        textAlign: 'center',
+        fontSize: 24,
+        fontStyle: 'normal',
+        fontWeight: '500',
+      },
+      formWrapper: {
+        marginTop: 12,
+        paddingHorizontal: 20,
 
-      width: '100%',
-      flexDirection: 'column',
-      justifyContent: 'center',
-      alignItems: 'flex-start',
-    },
-    formFieldLabel: {
-      justifyContent: 'flex-start',
-      color: colors['neutral-foot'],
-      textAlign: 'left',
-      fontSize: 12,
-      fontStyle: 'normal',
-      fontWeight: '400',
+        width: '100%',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'flex-start',
+      },
+      formFieldLabel: {
+        justifyContent: 'flex-start',
+        color: colors2024['neutral-foot'],
+        textAlign: 'left',
+        fontSize: 12,
+        fontStyle: 'normal',
+        fontWeight: '400',
 
-      marginBottom: 8,
-    },
+        marginBottom: 8,
+      },
 
-    inputWrapper: {
-      width: '100%',
-    },
-    inputContainer: {
-      borderRadius: 4,
-      borderCurve: 'continuous',
+      inputWrapper: {
+        width: '100%',
+      },
+      inputContainer: {
+        borderRadius: 4,
+        borderCurve: 'continuous',
 
-      height: 52,
-    },
-    input: {
-      backgroundColor: colors['neutral-card2'],
-      fontSize: 14,
-    },
+        height: 52,
+      },
+      input: {
+        backgroundColor: colors['neutral-card2'],
+        fontSize: 14,
+      },
 
-    addressLine: {
-      marginTop: 12,
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-    },
-    address: {
-      color: colors['neutral-title1'],
-      fontSize: 13,
-      fontStyle: 'normal',
-      fontWeight: '500',
-    },
-    copyIcon: {
-      marginLeft: 4,
-    },
-  };
-});
+      addressLine: {
+        marginTop: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+      },
+      address: {
+        color: colors2024['neutral-title-1'],
+        fontSize: 13,
+        fontStyle: 'normal',
+        fontWeight: '500',
+      },
+      copyIcon: {
+        marginLeft: 4,
+      },
+    };
+  },
+);

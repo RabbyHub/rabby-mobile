@@ -28,7 +28,7 @@ import {
   AppBottomSheetModal,
   AppBottomSheetModalTitle,
 } from '@/components/customized/BottomSheet';
-import { AuthenticationModal } from '@/components/AuthenticationModal/AuthenticationModal';
+import { AuthenticationModal2024 } from '@/components/AuthenticationModal/AuthenticationModal2024';
 import { Button } from '@/components2024/Button';
 import { PillsSwitch } from '@/components2024/PillSwitch';
 import { Radio } from '@/components2024/Radio';
@@ -1728,7 +1728,7 @@ export default function DevDataKeychain(): JSX.Element {
         return;
       }
 
-      AuthenticationModal.show({
+      AuthenticationModal2024.show({
         confirmText: 'Store',
         title: `Store password as ${option.label}`,
         authType: ['password'],

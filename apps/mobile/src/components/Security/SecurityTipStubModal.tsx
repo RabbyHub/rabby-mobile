@@ -2,8 +2,8 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
 
 import { default as RcTipCC } from './icons/tip-cc.svg';
 import { makeThemeIconFromCC } from '@/hooks/makeThemeIcon';
@@ -37,7 +37,7 @@ export default function SecurityTipStubModal({
   visible?: boolean;
   onOk?: ProtectedConf['onOk'];
 }) {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useTheme2024({ getStyle: getStyles });
 
   const { t } = useTranslation();
 
@@ -121,86 +121,88 @@ const SIZES = {
   footer: 88,
   footerButtonHeight: 48,
 };
-const getStyles = createGetStyles(colors => ({
-  overlay: {
-    width: '100%',
-    flex: 1,
-    // backgroundColor: 'rgba(0, 0, 0, 0.4)',
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    overlay: {
+      width: '100%',
+      flex: 1,
+      // backgroundColor: 'rgba(0, 0, 0, 0.4)',
+      height: '100%',
+      justifyContent: 'center',
+      alignItems: 'center',
 
-    // position: 'absolute',
-    // top: 0,
-    // left: 0,
-    // bottom: 0,
-    // right: 0,
-  },
-  modal: {
-    maxWidth: 360,
-    width: '100%',
-    position: 'relative',
-  },
-  container: {
-    position: 'relative',
-    maxWidth: 360,
-    minHeight: 200,
-    height: 304,
-    marginHorizontal: 20,
-    backgroundColor: colors['neutral-bg1'],
-    paddingTop: SIZES.containerPaddingVertical,
-    paddingBottom: SIZES.footer,
-    borderRadius: 16,
-    borderCurve: 'continuous',
-    flexDirection: 'column',
-    justifyContent: 'flex-start',
-    alignItems: 'center',
-  },
-  titleSection: {
-    flexShrink: 0,
-    paddingVertical: 16,
-    position: 'relative',
-    width: '100%',
-  },
-  title: {
-    fontSize: 20,
-    color: colors['neutral-title1'],
-    fontWeight: '500',
-    textAlign: 'center',
-  },
-  body: {
-    flexShrink: 1,
-    paddingHorizontal: 20,
-    justifyContent: 'center',
-    alignItems: 'center',
-    // ...makeDebugBorder(),
-  },
-  bodyDesc: {
-    fontSize: 15,
-    fontWeight: '400',
-    lineHeight: 20,
-    color: colors['neutral-body'],
-    textAlign: 'center',
-  },
-  footerArea: {
-    position: 'absolute',
-    left: 0,
-    bottom: 0,
-    right: 0,
-    height: SIZES.footer,
-    borderTopColor: colors['neutral-line'],
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopStyle: 'solid',
-    justiftySelf: 'flex-end',
-    justifyContent: 'center',
-    width: '100%',
-    paddingHorizontal: 20,
-    // ...makeDebugBorder(),
-  },
-  buttonContainer: {
-    height: SIZES.footerButtonHeight,
-  },
-  button: {
-    height: SIZES.footerButtonHeight,
-  },
-}));
+      // position: 'absolute',
+      // top: 0,
+      // left: 0,
+      // bottom: 0,
+      // right: 0,
+    },
+    modal: {
+      maxWidth: 360,
+      width: '100%',
+      position: 'relative',
+    },
+    container: {
+      position: 'relative',
+      maxWidth: 360,
+      minHeight: 200,
+      height: 304,
+      marginHorizontal: 20,
+      backgroundColor: colors['neutral-bg1'],
+      paddingTop: SIZES.containerPaddingVertical,
+      paddingBottom: SIZES.footer,
+      borderRadius: 16,
+      borderCurve: 'continuous',
+      flexDirection: 'column',
+      justifyContent: 'flex-start',
+      alignItems: 'center',
+    },
+    titleSection: {
+      flexShrink: 0,
+      paddingVertical: 16,
+      position: 'relative',
+      width: '100%',
+    },
+    title: {
+      fontSize: 20,
+      color: colors2024['neutral-title-1'],
+      fontWeight: '500',
+      textAlign: 'center',
+    },
+    body: {
+      flexShrink: 1,
+      paddingHorizontal: 20,
+      justifyContent: 'center',
+      alignItems: 'center',
+      // ...makeDebugBorder(),
+    },
+    bodyDesc: {
+      fontSize: 15,
+      fontWeight: '400',
+      lineHeight: 20,
+      color: colors2024['neutral-body'],
+      textAlign: 'center',
+    },
+    footerArea: {
+      position: 'absolute',
+      left: 0,
+      bottom: 0,
+      right: 0,
+      height: SIZES.footer,
+      borderTopColor: colors['neutral-line'],
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopStyle: 'solid',
+      justiftySelf: 'flex-end',
+      justifyContent: 'center',
+      width: '100%',
+      paddingHorizontal: 20,
+      // ...makeDebugBorder(),
+    },
+    buttonContainer: {
+      height: SIZES.footerButtonHeight,
+    },
+    button: {
+      height: SIZES.footerButtonHeight,
+    },
+  }),
+);

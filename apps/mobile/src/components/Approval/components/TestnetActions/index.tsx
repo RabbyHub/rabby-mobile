@@ -1,32 +1,16 @@
 import type { Chain } from '@/constant/chains';
-import type { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 
-// import {
-//   ActionRequireData,
-//   ApproveNFTRequireData,
-//   ApproveTokenRequireData,
-//   CancelTxRequireData,
-//   ContractCallRequireData,
-//   ParsedActionData,
-//   PushMultiSigRequireData,
-//   RevokeNFTRequireData,
-//   RevokeTokenApproveRequireData,
-//   SendRequireData,
-//   SwapRequireData,
-//   WrapTokenRequireData,
-//   getActionTypeText,
-//   ContractRequireData,
-//   AssetOrderRequireData,
-// } from './utils';
+// import {//   ActionRequireData, //   ApproveNFTRequireData, //   ApproveTokenRequireData, //   CancelTxRequireData, //   ContractCallRequireData, //   ParsedActionData, //   PushMultiSigRequireData, //   RevokeNFTRequireData, //   RevokeTokenApproveRequireData, //   SendRequireData, //   SwapRequireData, //   WrapTokenRequireData, //   getActionTypeText, //   ContractRequireData, //   AssetOrderRequireData, //} from './utils';
 import RcIconArrowRight from '@/assets/icons/approval/edit-arrow-right.svg';
 import IconQuestionMark from '@/assets/icons/sign/question-mark-24-cc.svg';
 import IconSpeedUp from '@/assets/icons/sign/tx/speedup.svg';
 // import ViewRawModal from '../TxComponents/ViewRawModal';
-// import { CommonAction } from '../CommonAction';
+// import {CommonAction} from '../CommonAction';
 import useCommonStyle from '@/components/Approval/hooks/useCommonStyle';
 import { Tip } from '@/components/Tip';
 import { Card } from '../Actions/components/Card';
@@ -41,6 +25,7 @@ import BalanceChange from '../TxComponents/BalanceChange';
 import { getMessageStyles } from '../TextActions';
 import type { Account } from '@/core/startupServices/preference';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const TestnetActions = ({
   chain,
@@ -60,7 +45,7 @@ export const TestnetActions = ({
   account: Account;
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = useMemo(() => {
     return {
       ...getActionsStyle(colors),

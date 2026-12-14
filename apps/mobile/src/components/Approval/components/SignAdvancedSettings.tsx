@@ -5,7 +5,7 @@ import {
 } from '@/components/customized/BottomSheet';
 import { FooterButton } from '@/components/FooterButton/FooterButton';
 import { MINIMUM_GAS_LIMIT } from '@/constant/gas';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
 import BigNumber from 'bignumber.js';
 import React from 'react';
@@ -56,7 +56,7 @@ export const SignAdvancedSettings = ({
   const { t } = useTranslation();
   const [gasLimitDraft, setGasLimitDraft] = React.useState<string>();
   const afterGasLimit = gasLimitDraft ?? Number(gasLimit);
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const [nonceDraft, setNonceDraft] = React.useState<number>();
   const customNonce = nonceDraft ?? Number(nonce);

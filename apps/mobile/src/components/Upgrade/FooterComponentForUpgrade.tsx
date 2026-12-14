@@ -2,8 +2,8 @@ import { useMemo, useCallback, useEffect } from 'react';
 import { StyleSheet, View, Platform } from 'react-native';
 // import ApkInstaller from '@isudaji/react-native-install-apk';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
 import { openExternalUrl, openInAppBrowser } from '@/core/utils/linking';
 import { APP_URLS } from '@/constant';
 import {
@@ -11,7 +11,6 @@ import {
   useUpgradeInfo,
   useDownloadLatestApk,
 } from '@/hooks/version';
-import { makeDebugBorder } from '@/utils/styles';
 
 import { Button } from '../Button';
 import { toast } from '@/components2024/Toast';
@@ -25,7 +24,7 @@ type FooterComponentProps = RNViewProps;
 export default function FooterComponentForUpgrade(props: FooterComponentProps) {
   const { style } = props;
 
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useTheme2024({ getStyle: getStyles });
 
   const {
     downloadStage,
@@ -152,68 +151,70 @@ export default function FooterComponentForUpgrade(props: FooterComponentProps) {
   );
 }
 
-const getStyles = createGetStyles(colors => ({
-  footerWrapper: { paddingBottom: 26 },
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    footerWrapper: { paddingBottom: 26 },
 
-  btnGroup: {
-    paddingTop: 20,
-    paddingHorizontal: 20,
-    width: '100%',
-    display: 'flex',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    borderTopColor: colors['neutral-line'],
-    borderTopWidth: StyleSheet.hairlineWidth,
-    marginTop: 'auto',
-    position: 'relative',
-  },
-
-  border: {
-    height: 0,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderTopColor: colors['neutral-bg1'],
-    position: 'absolute',
-    top: 0,
-    left: 0,
-  },
-
-  btnContainer: {
-    flexShrink: 1,
-    display: 'flex',
-    height: 52,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: 8,
-    borderCurve: 'continuous',
-    flex: 1,
-    maxWidth: '100%',
-  },
-
-  btnGhostContainer: {
-    width: 80,
-    flexShrink: 1,
-    maxWidth: '30%',
-  },
-  btnGhostColor: {
-    color: colors['blue-default'],
-  },
-
-  buttonStyle: {
-    width: '100%',
-    height: '100%',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    // ...makeDebugBorder('green')
-  },
-  btnConfirmContainer: {},
-  btnActionTitle: {
-    color: colors['neutral-title-2'],
-    fontSize: 18,
-    lineHeight: 22,
-    ...(!isAndroid && {
+    btnGroup: {
+      paddingTop: 20,
+      paddingHorizontal: 20,
       width: '100%',
-    }),
-    // ...makeDebugBorder('red')
-  },
-}));
+      display: 'flex',
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      borderTopColor: colors['neutral-line'],
+      borderTopWidth: StyleSheet.hairlineWidth,
+      marginTop: 'auto',
+      position: 'relative',
+    },
+
+    border: {
+      height: 0,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors['neutral-bg1'],
+      position: 'absolute',
+      top: 0,
+      left: 0,
+    },
+
+    btnContainer: {
+      flexShrink: 1,
+      display: 'flex',
+      height: 52,
+      justifyContent: 'center',
+      alignItems: 'center',
+      borderRadius: 8,
+      borderCurve: 'continuous',
+      flex: 1,
+      maxWidth: '100%',
+    },
+
+    btnGhostContainer: {
+      width: 80,
+      flexShrink: 1,
+      maxWidth: '30%',
+    },
+    btnGhostColor: {
+      color: colors['blue-default'],
+    },
+
+    buttonStyle: {
+      width: '100%',
+      height: '100%',
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+      // ...makeDebugBorder('green')
+    },
+    btnConfirmContainer: {},
+    btnActionTitle: {
+      color: colors2024['neutral-title-2'],
+      fontSize: 18,
+      lineHeight: 22,
+      ...(!isAndroid && {
+        width: '100%',
+      }),
+      // ...makeDebugBorder('red')
+    },
+  }),
+);

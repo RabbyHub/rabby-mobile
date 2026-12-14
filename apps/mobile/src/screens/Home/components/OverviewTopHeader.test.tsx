@@ -144,7 +144,10 @@ jest.mock('@/hooks/theme', () => ({
     return require('react').useMemo(() => {
       const color = mockThemeColor;
       const colors2024 = new Proxy({}, { get: () => color });
-      return { colors2024, styles: getStyle.getStyles({ colors2024 }) };
+      return {
+        colors2024,
+        styles: getStyle.getStyles({ colors2024, classicalColors: colors2024 }),
+      };
     }, [getStyle, mockThemeColor]);
   },
 }));

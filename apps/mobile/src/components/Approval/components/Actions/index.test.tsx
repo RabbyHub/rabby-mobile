@@ -12,9 +12,17 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
-  useThemeStyles: () => ({ styles: {} }),
-  useThemeColors: () => ({}),
+  useTheme2024: (opts?: { getStyle?: any }) => ({
+    styles:
+      opts?.getStyle?.getStyles?.({
+        colors2024: {},
+        classicalColors: {},
+        colors: {},
+      }) ?? {},
+    colors2024: {},
+    classicalColors: {},
+    colors: {},
+  }),
 }));
 jest.mock('@/utils/styles', () => ({
   createGetStyles2024: (getStyle: unknown) => getStyle,

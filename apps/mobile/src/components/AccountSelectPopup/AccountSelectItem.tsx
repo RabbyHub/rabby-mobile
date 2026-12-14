@@ -2,10 +2,10 @@ import { RcIconCheckedCC } from '@/assets/icons/common';
 import { Text } from '@/components/Typography';
 import { getGasTokenBalance } from '@/core/apis/transactions';
 import { KeyringAccountWithAlias } from '@/hooks/account';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
 import { formatTokenAmount } from '@/utils/number';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { getWalletIcon } from '@/utils/walletInfo';
 import { useRequest } from 'ahooks';
 import BigNumber from 'bignumber.js';
@@ -27,8 +27,11 @@ export const AccountSelectItem = ({
   checked,
   networkId,
 }: AccountItemProps) => {
-  const themeColors = useThemeColors();
-  const styles = useMemo(() => getStyles(themeColors), [themeColors]);
+  const {
+    styles,
+    colors2024,
+    classicalColors: themeColors,
+  } = useTheme2024({ getStyle: getStyles });
 
   const WalletIcon = useMemo(() => {
     return getWalletIcon(account.brandName);
@@ -123,54 +126,56 @@ export const AccountSelectItem = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
-  container: {
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'center',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    backgroundColor: colors['neutral-card-2'],
-    borderWidth: 1,
-    borderColor: 'transparent',
-    borderRadius: 6,
-    borderCurve: 'continuous',
-    marginBottom: 8,
-  },
-  checked: {
-    borderColor: colors['blue-default'],
-    backgroundColor: colors['blue-light-1'],
-  },
-  iconContainer: {
-    position: 'relative',
-  },
-  walletLogo: {
-    width: 24,
-    height: 24,
-  },
-  main: {
-    flex: 1,
-    minWidth: 0,
-  },
-  extra: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  aliasName: {
-    fontWeight: '500',
-    fontSize: 15,
-    lineHeight: 18,
-    color: colors['neutral-title-1'],
-    marginBottom: 2,
-  },
-  address: {
-    fontSize: 12,
-    lineHeight: 14,
-    color: colors['neutral-body'],
-  },
-  nativeTokenBalance: {
-    color: colors['neutral-body'],
-    fontSize: 12,
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    container: {
+      flexDirection: 'row',
+      gap: 12,
+      alignItems: 'center',
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      backgroundColor: colors['neutral-card-2'],
+      borderWidth: 1,
+      borderColor: 'transparent',
+      borderRadius: 6,
+      borderCurve: 'continuous',
+      marginBottom: 8,
+    },
+    checked: {
+      borderColor: colors['blue-default'],
+      backgroundColor: colors['blue-light-1'],
+    },
+    iconContainer: {
+      position: 'relative',
+    },
+    walletLogo: {
+      width: 24,
+      height: 24,
+    },
+    main: {
+      flex: 1,
+      minWidth: 0,
+    },
+    extra: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+    },
+    aliasName: {
+      fontWeight: '500',
+      fontSize: 15,
+      lineHeight: 18,
+      color: colors2024['neutral-title-1'],
+      marginBottom: 2,
+    },
+    address: {
+      fontSize: 12,
+      lineHeight: 14,
+      color: colors2024['neutral-body'],
+    },
+    nativeTokenBalance: {
+      color: colors2024['neutral-body'],
+      fontSize: 12,
+    },
+  }),
+);

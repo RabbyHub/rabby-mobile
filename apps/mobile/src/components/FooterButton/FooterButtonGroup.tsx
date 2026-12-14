@@ -1,5 +1,5 @@
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
@@ -22,7 +22,7 @@ export const FooterButtonGroup: React.FC<{
   loading,
   disabled,
 }) => {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
 
   cancelText = cancelText || t('global.Cancel');
@@ -52,55 +52,57 @@ export const FooterButtonGroup: React.FC<{
   );
 };
 
-const getStyles = createGetStyles(colors => ({
-  buttonGroup: {
-    paddingHorizontal: 20,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderTopColor: colors['neutral-line'],
-    borderTopWidth: StyleSheet.hairlineWidth,
-    paddingTop: 20,
-    marginTop: 28,
-  },
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    buttonGroup: {
+      paddingHorizontal: 20,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      borderTopColor: colors['neutral-line'],
+      borderTopWidth: StyleSheet.hairlineWidth,
+      paddingTop: 20,
+      marginTop: 28,
+    },
 
-  btnContainer: {
-    flex: 1,
-    height: 50,
-  },
+    btnContainer: {
+      flex: 1,
+      height: 50,
+    },
 
-  cancelStyle: {
-    backgroundColor: colors['neutral-card-1'],
-    borderColor: colors['blue-default'],
-    borderWidth: 1,
-    borderStyle: 'solid',
-    borderRadius: 8,
-    borderCurve: 'continuous',
-    height: '100%',
-    width: '100%',
-  },
-  cancelTitleStyle: {
-    fontSize: 18,
-    lineHeight: 22,
-    fontWeight: '500',
-    color: colors['blue-default'],
-    flex: 1,
-  },
-  btnGap: {
-    width: 13,
-  },
-  confirmStyle: {
-    backgroundColor: colors['blue-default'],
-    borderRadius: 8,
-    borderCurve: 'continuous',
-    width: '100%',
-    height: '100%',
-  },
-  confirmTitleStyle: {
-    fontSize: 18,
-    lineHeight: 22,
-    fontWeight: '500',
-    color: colors['neutral-title2'],
-    flex: 1,
-  },
-}));
+    cancelStyle: {
+      backgroundColor: colors2024['neutral-card-1'],
+      borderColor: colors['blue-default'],
+      borderWidth: 1,
+      borderStyle: 'solid',
+      borderRadius: 8,
+      borderCurve: 'continuous',
+      height: '100%',
+      width: '100%',
+    },
+    cancelTitleStyle: {
+      fontSize: 18,
+      lineHeight: 22,
+      fontWeight: '500',
+      color: colors['blue-default'],
+      flex: 1,
+    },
+    btnGap: {
+      width: 13,
+    },
+    confirmStyle: {
+      backgroundColor: colors['blue-default'],
+      borderRadius: 8,
+      borderCurve: 'continuous',
+      width: '100%',
+      height: '100%',
+    },
+    confirmTitleStyle: {
+      fontSize: 18,
+      lineHeight: 22,
+      fontWeight: '500',
+      color: colors2024['neutral-title-2'],
+      flex: 1,
+    },
+  }),
+);

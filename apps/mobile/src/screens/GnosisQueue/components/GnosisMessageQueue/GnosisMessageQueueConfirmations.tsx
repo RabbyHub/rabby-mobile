@@ -5,8 +5,8 @@ import { RcIconTagYou } from '@/assets/icons/address';
 import { RcIconCheckedFilledCC, RcIconUncheckCC } from '@/assets/icons/common';
 import { NameAndAddress } from '@/components/NameAndAddress';
 import { useAccounts } from '@/hooks/account';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import type { SafeMessage } from '@rabby-wallet/gnosis-sdk';
 import { StyleSheet, View } from 'react-native';
@@ -21,8 +21,11 @@ interface MessageConfirmationsProps {
 export const GnosisMessageQueueConfirmations = React.memo(
   ({ confirmations, threshold, owners }: MessageConfirmationsProps) => {
     const { t } = useTranslation();
-    const themeColors = useThemeColors();
-    const styles = useMemo(() => getStyles(themeColors), [themeColors]);
+    const {
+      styles,
+      colors2024,
+      classicalColors: themeColors,
+    } = useTheme2024({ getStyle: getStyles });
     const { accounts: visibleAccounts } = useAccounts({
       disableAutoFetch: true,
     });
@@ -75,53 +78,55 @@ export const GnosisMessageQueueConfirmations = React.memo(
   },
 );
 
-const getStyles = createGetStyles(colors => ({
-  txConfirm: {
-    backgroundColor: colors['neutral-card-2'],
-    borderRadius: 6,
-    borderCurve: 'continuous',
-  },
-  txConfirmHead: {
-    padding: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors['neutral-line'],
-  },
-  txConfirmTitle: {
-    fontSize: 13,
-    color: colors['neutral-foot'],
-  },
-  number: {
-    fontWeight: '500',
-    color: colors['neutral-title-1'],
-  },
-  listItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    padding: 12,
-    minWidth: 0,
-  },
-  iconCheck: {
-    width: 16,
-    height: 16,
-  },
-  nameAndAddress: {
-    flexShrink: 1,
-    minWidth: 0,
-  },
-  nameStyle: {
-    fontSize: 15,
-    fontWeight: '500',
-    lineHeight: 18,
-    color: colors['neutral-foot'],
-  },
-  addressStyle: {
-    fontSize: 15,
-    fontWeight: '500',
-    lineHeight: 18,
-    color: colors['neutral-foot'],
-  },
-  selected: {
-    color: colors['neutral-title-1'],
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    txConfirm: {
+      backgroundColor: colors['neutral-card-2'],
+      borderRadius: 6,
+      borderCurve: 'continuous',
+    },
+    txConfirmHead: {
+      padding: 12,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors['neutral-line'],
+    },
+    txConfirmTitle: {
+      fontSize: 13,
+      color: colors2024['neutral-foot'],
+    },
+    number: {
+      fontWeight: '500',
+      color: colors2024['neutral-title-1'],
+    },
+    listItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      padding: 12,
+      minWidth: 0,
+    },
+    iconCheck: {
+      width: 16,
+      height: 16,
+    },
+    nameAndAddress: {
+      flexShrink: 1,
+      minWidth: 0,
+    },
+    nameStyle: {
+      fontSize: 15,
+      fontWeight: '500',
+      lineHeight: 18,
+      color: colors2024['neutral-foot'],
+    },
+    addressStyle: {
+      fontSize: 15,
+      fontWeight: '500',
+      lineHeight: 18,
+      color: colors2024['neutral-foot'],
+    },
+    selected: {
+      color: colors2024['neutral-title-1'],
+    },
+  }),
+);

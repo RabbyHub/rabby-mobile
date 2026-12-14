@@ -9,8 +9,8 @@ const mockRefreshBalance = jest.fn();
 const mockRefreshAccountFlags = jest.fn();
 const mockRedirect = jest.fn();
 
-jest.mock('@/components/AuthenticationModal/AuthenticationModal', () => ({
-  AuthenticationModal: { show: (...args: unknown[]) => mockShow(...args) },
+jest.mock('@/components/AuthenticationModal/AuthenticationModal2024', () => ({
+  AuthenticationModal2024: { show: (...args: unknown[]) => mockShow(...args) },
 }));
 jest.mock('@/core/apis', () => ({ apisLock: {} }));
 jest.mock('@/core/serviceApi/keyring', () => ({ keyringServiceApi: {} }));

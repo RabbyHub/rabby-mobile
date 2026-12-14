@@ -2,9 +2,9 @@ import React, { useMemo } from 'react';
 
 import { INTERNAL_REQUEST_ORIGIN } from '@/constant';
 import { openapi } from '@/core/request';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { findChainByID } from '@/utils/chain';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { intToHex } from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
 import type { SafeTransactionItem } from '@rabby-wallet/gnosis-sdk/dist/api';
 import { useRequest } from 'ahooks';
@@ -22,8 +22,11 @@ export const SafeNoncePendingOptionContent = ({
   chainId,
 }: PendingOptionContentProps) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
   const { data: res, loading } = useRequest(
     async () => {
       const chain = findChainByID(chainId)!;
@@ -60,11 +63,13 @@ export const SafeNoncePendingOptionContent = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
-  text: {
-    fontSize: 13,
-    lineHeight: 16,
-    fontWeight: '500',
-    color: colors['neutral-title-1'],
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    text: {
+      fontSize: 13,
+      lineHeight: 16,
+      fontWeight: '500',
+      color: colors2024['neutral-title-1'],
+    },
+  }),
+);

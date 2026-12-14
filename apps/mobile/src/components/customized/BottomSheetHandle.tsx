@@ -8,13 +8,13 @@ import {
 } from '@gorhom/bottom-sheet';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated from 'react-native-reanimated';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { getBottomSheetHandleStyles } from './BottomSheet';
 
 export const AppBottomSheetHandle = (
   props: React.ComponentProps<typeof BottomSheetHandle>,
 ) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = useMemo(() => getBottomSheetHandleStyles(colors), [colors]);
 
   return (

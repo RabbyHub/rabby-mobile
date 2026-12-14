@@ -1,14 +1,13 @@
 import { NameAndAddress } from '@/components/NameAndAddress';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
 import { getTokenSymbol } from '@/utils/token';
 import { TxDisplayItem } from '@rabby-wallet/rabby-api/dist/types';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { TxAvatar } from './TxAvatar';
-import { createGetStyles2024 } from '@/utils/styles';
-import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024, AppColorsVariants } from '@/utils/styles';
 import { Text } from '@/components/Typography';
 
 type TxInterAddressExplainProps = RNViewProps & {

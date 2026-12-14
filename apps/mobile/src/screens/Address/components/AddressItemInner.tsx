@@ -9,8 +9,8 @@ import {
   RcIconAddressWhitelistCC,
 } from '@/assets/icons/address';
 import { Text } from '@/components';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
 import { RcIconCopyCC, RcIconInfoCC } from '@/assets/icons/common';
 import { ellipsisAddress } from '@/utils/address';
 import { KeyringAccountWithAlias, usePinAddresses } from '@/hooks/account';
@@ -22,7 +22,7 @@ import { addressUtils } from '@rabby-wallet/base-utils';
 import { splitNumberByStep } from '@/utils/number';
 import { KEYRING_TYPE } from '../../../../../../packages/keyring-utils/src/types';
 import { toastCopyAddressSuccess } from '@/components/AddressViewer/CopyAddress';
-import { makeDebugBorder } from '@/utils/styles';
+import { makeDebugBorder, AppColorsVariants } from '@/utils/styles';
 
 interface AddressItemProps {
   wallet: KeyringAccountWithAlias;
@@ -41,7 +41,7 @@ export const AddressItemInner = (props: AddressItemProps) => {
   } = props;
   const { isAddrOnWhitelist } = useWhitelist();
 
-  const themeColors = useThemeColors();
+  const { classicalColors: themeColors } = useTheme2024();
   const styles = useMemo(() => getStyles(themeColors), [themeColors]);
   const navigation = useNavigation<any>();
 

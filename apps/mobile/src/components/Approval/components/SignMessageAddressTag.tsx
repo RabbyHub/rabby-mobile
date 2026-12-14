@@ -5,7 +5,7 @@ import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 
 import IconDanger from '@/assets/icons/sign/security-engine/danger.svg';
 import IconArrowRight from '@/assets/icons/approval/arrow-right-lite.svg';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import type { Chain } from '@/constant/chains';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { getTokenSymbol } from '@/utils/token';
@@ -31,7 +31,7 @@ export const SignMessageAddressTag = ({
   onOpenTokenDetail: (token: TokenItem) => void;
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const { isLight } = useTheme2024();
   const tagType = getSignMessageAddressTagType(data);
   const danger = tagType === 'danger';
@@ -52,7 +52,7 @@ export const SignMessageAddressTag = ({
       ),
     [data.localAccount?.brandName, data.localAccount?.type, isLight],
   );
-  const color = danger ? '#ec5151' : colors['neutral-body'];
+  const color = danger ? '#ec5151' : colors2024['neutral-body'];
   const expandOrOpen = () => {
     if (expanded) {
       return true;

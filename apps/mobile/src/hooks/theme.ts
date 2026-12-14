@@ -22,7 +22,7 @@ import {
   MMKVStorageStrategy,
   zustandByMMKV,
 } from '@/core/storage/mmkv';
-import { createGetStyles, createGetStyles2024 } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { devLog } from '@/utils/logger';
 import { useThemeMode } from '@rneui/themed';
 import { TFunction } from 'i18next';
@@ -207,43 +207,6 @@ export const useAppTheme = (options?: { isAppTop?: boolean }) => {
     toggleThemeMode,
   };
 };
-
-export const useThemeColors = (): AppColorsVariants => {
-  const binaryTheme = useGetBinaryMode();
-
-  return ThemeColors[binaryTheme];
-};
-
-export function useThemeStyles<T extends ReturnType<typeof createGetStyles>>(
-  _getStyle: T,
-  opts?: { isLight?: boolean },
-) {
-  const appThemeMode = useGetBinaryMode();
-  const colors = ThemeColors[appThemeMode] as AppColorsVariants;
-
-  const isLight =
-    typeof opts?.isLight === 'boolean'
-      ? opts?.isLight
-      : appThemeMode === 'light';
-
-  const { safeAreaInsets } = useStyleSafeAreaInsets();
-  const getStyle = useMemoizedFn(_getStyle || makeNoop());
-
-  const cs = React.useMemo(() => {
-    return {
-      colors,
-      styles: getStyle(colors, { isLight, safeAreaInsets }) as ReturnType<T>,
-    };
-  }, [colors, getStyle, isLight, safeAreaInsets]);
-
-  return {
-    ...cs,
-    appThemeMode,
-    isLight,
-  };
-}
-
-const makeNoop = () => () => void 0;
 
 export const apisTheme = {
   getBinaryMode,

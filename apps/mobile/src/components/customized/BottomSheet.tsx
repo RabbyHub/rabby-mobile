@@ -3,18 +3,22 @@ import {
   BottomSheetModal,
   BottomSheetModalProps,
 } from '@gorhom/bottom-sheet';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import type { Ref } from 'react';
 import { StyleSheet, TextStyle } from 'react-native';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useSafeAndroidBottomSizes, useSafeSizes } from '@/hooks/useAppLayout';
 import { BottomSheetDefaultBackdropProps } from '@gorhom/bottom-sheet/lib/typescript/components/bottomSheetBackdrop/types';
 import * as apisAutoLock from '@/core/apis/autoLock';
 import * as apisLock from '@/core/apis/lock';
 import AutoLockView from '../AutoLockView';
 import { RefreshAutoLockBottomSheetBackdrop } from '../patches/refreshAutoLockUI';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import {
+  createGetStyles2024,
+  makeDebugBorder,
+  AppColorsVariants,
+} from '@/utils/styles';
 import { IS_IOS } from '@/core/native/utils';
 import AppBottomSheetBackdrop from '../patches/BottomSheetBackdrop';
 import { perfEvents } from '@/core/utils/perf';
@@ -54,8 +58,11 @@ export const AppBottomSheetModalTitle: React.FC<{
   title: string;
   style?: TextStyle;
 }> = ({ title, style }) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => getBottomSheetHandleStyles(colors), [colors]);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(
+    () => getBottomSheetHandleStyles(colors),
+    [colors],
+  );
   const titleStyle = useMemo(
     () => cleanSpecialSoloWeightFont(StyleSheet.flatten([styles.title, style])),
     [styles.title, style],
@@ -113,7 +120,7 @@ export const AppBottomSheetModal = ({
   bizMockKind?: BizMockModalKind;
   testID?: string;
 }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const columnInset = useSystemColumnInset();
   const styles = useMemo(() => getBottomSheetHandleStyles(colors), [colors]);
   const backgroundStyle = useMemo(
@@ -318,7 +325,9 @@ export const DappNavCardBottomSheetModal = ({
   ref?: Ref<AppBottomSheetModal>;
 }) => {
   const { safeTop } = useSafeSizes();
-  const { styles } = useThemeStyles(getDappNavCardBottomSheetStyles);
+  const { styles } = useTheme2024({
+    getStyle: getDappNavCardBottomSheetStyles,
+  });
 
   const topSnapPoint = bottomNavH + safeTop;
   const { safeSizes } = useSafeAndroidBottomSizes({
@@ -365,18 +374,20 @@ export const DappNavCardBottomSheetModal = ({
   );
 };
 
-const getDappNavCardBottomSheetStyles = createGetStyles(colors => {
-  return {
-    sheetModal: { backgroundColor: colors['neutral-bg-1'] },
-    sheetView: {
-      height: '100%',
-      width: '100%',
-      // paddingHorizontal: 20,
-      alignItems: 'center',
-      justifyContent: 'center',
-      // ...makeDebugBorder(),
-    },
-  };
-});
+const getDappNavCardBottomSheetStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      sheetModal: { backgroundColor: colors['neutral-bg-1'] },
+      sheetView: {
+        height: '100%',
+        width: '100%',
+        // paddingHorizontal: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+        // ...makeDebugBorder(),
+      },
+    };
+  },
+);
 
 export type DappNavCardBottomSheetModal = BottomSheetModal;

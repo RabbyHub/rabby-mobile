@@ -1,7 +1,7 @@
-import { globalBottomSheetModalAddListener } from '@/components/GlobalBottomSheetModal';
-import { EVENT_NAMES } from '@/components/GlobalBottomSheetModal/types';
+import { globalBottomSheetModalAddListener2024 } from '@/components2024/GlobalBottomSheetModal';
+import { EVENT_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import { Tip } from '@/components/Tip';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { extend } from 'colord';
 import mixPlugin from 'colord/plugins/mix';
@@ -42,7 +42,7 @@ export const MiniSubmitActions: React.FC<PropsWithAuthSession> = ({
   const handleClickSign = React.useCallback(() => {
     setIsSign(true);
   }, []);
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const { styles } = useTheme2024({ getStyle: getStyles2024 });
   const [pressedConfirm, setPressedConfirm] = React.useState(false);
   const { submitText, SubmitIcon, onPress } = useSubmitAction({
@@ -50,7 +50,7 @@ export const MiniSubmitActions: React.FC<PropsWithAuthSession> = ({
   });
   const handlePress = React.useCallback(() => {
     setPressedConfirm(true);
-    globalBottomSheetModalAddListener(
+    globalBottomSheetModalAddListener2024(
       EVENT_NAMES.DISMISS,
       () => {
         setPressedConfirm(false);
@@ -139,7 +139,7 @@ export const MiniSubmitActions: React.FC<PropsWithAuthSession> = ({
                   height={24}
                   style={{
                     // @ts-expect-error
-                    color: colors['neutral-title-2'],
+                    color: colors2024['neutral-title-2'],
                   }}
                 />
               ) : null

@@ -9,13 +9,21 @@ import {
 
 // Component unit tests guard prop routing and rendered style/state contracts.
 // Android drawable invalidation itself requires the real-device comparison.
+const mockColors = {
+  'blue-default': '#7084ff',
+  'blue-disable': '#dbe0ff',
+  'green-default': '#2ebd85',
+  'red-default': '#ff4d4f',
+  'neutral-line': '#e5e5e5',
+  'neutral-title-2': '#ffffff',
+  'neutral-title2': '#ffffff',
+  'neutral-bg1': '#ffffff',
+};
 jest.mock('@/hooks/theme', () => ({
   useGetBinaryMode: () => 'light',
-  useThemeColors: () => ({
-    'blue-default': '#7084ff',
-    'blue-disable': '#dbe0ff',
-    'neutral-title2': '#ffffff',
-    'neutral-bg1': '#ffffff',
+  useTheme2024: () => ({
+    colors2024: mockColors,
+    classicalColors: mockColors,
   }),
 }));
 jest.mock('@/utils/styles', () => ({

@@ -1,9 +1,9 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Keyboard, TouchableOpacity, View } from 'react-native';
-// import { RcIconSwapHistory } from '@/assets/icons/swap';
+// import {RcIconSwapHistory} from '@/assets/icons/swap';
 import RcIconSwapHistory from '@/assets2024/icons/common/IconHistoryCC.svg';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
-import { createGetStyles, createGetStyles2024 } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import PendingTx from '@/screens/Bridge/components/PendingTx';
 import { AccountHistoryItem } from '@/hooks/perps/usePerpsStore';
 import { WsFill } from '@rabby-wallet/hyperliquid-sdk';
@@ -39,7 +39,11 @@ const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
 export const PerpHistoryHeader: React.FC<{
   localLoadingHistory: AccountHistoryItem[];
 }> = ({ localLoadingHistory }) => {
-  const { styles, colors, colors2024 } = useTheme2024({ getStyle });
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle });
   const navigation = useRabbyAppNavigation();
   const loadingNumber = useMemo(
     () => localLoadingHistory.filter(item => item.status === 'pending').length,

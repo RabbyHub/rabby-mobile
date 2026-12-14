@@ -1,8 +1,8 @@
 import { StyleProp, StyleSheet, ViewStyle } from 'react-native';
 
 import { CheckBoxRect } from '@/components2024/CheckBox';
-import { createGetStyles } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
 import { TouchableOpacity } from '@gorhom/bottom-sheet';
 import { Text } from '@/components/Typography';
 
@@ -19,7 +19,7 @@ export const CheckItem: React.FC<Props> = ({
   style,
   onPress,
 }) => {
-  const { styles } = useThemeStyles(getStyle);
+  const { styles } = useTheme2024({ getStyle: getStyle });
 
   return (
     <TouchableOpacity
@@ -35,27 +35,29 @@ export const CheckItem: React.FC<Props> = ({
   );
 };
 
-const getStyle = createGetStyles(colors => {
-  return {
-    main: {
-      gap: 8,
-      padding: 16,
-      borderRadius: 8,
-      borderCurve: 'continuous',
-      backgroundColor: colors['neutral-card2'],
-      flexDirection: 'row',
-      borderWidth: 1,
-      borderColor: colors['neutral-card2'],
-    },
-    mainChecked: {
-      borderColor: colors['blue-default'],
-    },
-    text: {
-      color: colors['neutral-title1'],
-      fontSize: 14,
-      lineHeight: 18,
-      fontWeight: '500',
-      flex: 1,
-    },
-  };
-});
+const getStyle = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      main: {
+        gap: 8,
+        padding: 16,
+        borderRadius: 8,
+        borderCurve: 'continuous',
+        backgroundColor: colors['neutral-card2'],
+        flexDirection: 'row',
+        borderWidth: 1,
+        borderColor: colors['neutral-card2'],
+      },
+      mainChecked: {
+        borderColor: colors['blue-default'],
+      },
+      text: {
+        color: colors2024['neutral-title-1'],
+        fontSize: 14,
+        lineHeight: 18,
+        fontWeight: '500',
+        flex: 1,
+      },
+    };
+  },
+);

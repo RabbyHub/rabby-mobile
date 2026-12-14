@@ -1,6 +1,5 @@
 import { StyleSheet } from 'react-native';
-
-import { AppColorsVariants } from '@/constant/theme';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const SIGN_MESSAGE_CARD_MARGIN = 12;
 

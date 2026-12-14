@@ -1,13 +1,13 @@
 import { Button } from '@/components/Button';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Text } from '@/components/Typography';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { apisSafe } from '@/core/apis/safe';
 import {
   KeyringAccountWithAlias as Account,
   useAccounts,
 } from '@/hooks/account';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import type { BasicSafeInfo, SafeMessage } from '@rabby-wallet/gnosis-sdk';
@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddressItem, ownerPriority } from './DrawerAddressItem';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface GnosisDrawerProps {
   safeInfo: BasicSafeInfo;
@@ -47,8 +48,8 @@ export const GnosisDrawer = ({
   const { accounts } = useAccounts({
     disableAutoFetch: true,
   });
-  const colors = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
   const sortOwners = async () => {
     const owners = safeInfo.owners;
     const ownersInWallet = accounts.filter(account =>

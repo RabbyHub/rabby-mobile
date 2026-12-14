@@ -19,7 +19,7 @@ import { stringUtils, urlUtils } from '@rabby-wallet/base-utils';
 import { Text } from '../Text';
 
 import { ScreenLayouts } from '@/constant/layout';
-import { useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 
 import { RcIconMore } from './icons';
 import { devLog } from '@/utils/logger';
@@ -34,7 +34,7 @@ import { canoicalizeDappUrl } from '@rabby-wallet/base-utils/dist/isomorphic/url
 import { BottomNavControl, BottomNavControlCbCtx } from './Widgets';
 import { formatDappOriginToShow } from '@/utils/url';
 import { APP_UA_PARIALS } from '@/constant';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import AutoLockView from '../AutoLockView';
 import { RefreshAutoLockBottomSheetBackdrop } from '../patches/refreshAutoLockUI';
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
@@ -133,7 +133,7 @@ function useDefaultNodes({
   webviewState: WebViewState;
   webviewActions: ReturnType<typeof useWebViewControl>['webviewActions'];
 }) {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useTheme2024({ getStyle: getStyles });
   const defaultHeaderLeft = useMemo(() => {
     return (
       <View style={[styles.touchableHeadWrapper]}>
@@ -199,7 +199,11 @@ const DappWebViewControl = ({
   style,
   onSelfClose,
 }: DappWebViewControlProps & { ref?: Ref<DappWebViewControlType> }) => {
-  const { styles, colors } = useThemeStyles(getStyles);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
 
   const {
     webviewRef,
@@ -273,7 +277,7 @@ const DappWebViewControl = ({
           <Text
             style={{
               ...styles.HeadTitleOrigin,
-              color: colors['neutral-title-1'],
+              color: colors2024['neutral-title-1'],
             }}
             numberOfLines={1}
             ellipsizeMode="tail">
@@ -283,7 +287,7 @@ const DappWebViewControl = ({
           <Text
             style={{
               ...styles.HeadTitleMainDomain,
-              color: colors['neutral-foot'],
+              color: colors2024['neutral-foot'],
             }}
             numberOfLines={1}
             ellipsizeMode="tail">
@@ -305,9 +309,9 @@ const DappWebViewControl = ({
 
     return headerNode || node;
   }, [
+    colors2024,
     headerLeftNode,
     headerNode,
-    colors,
     dappOrigin,
     handlePressMore,
     formattedCurrentUrl,
@@ -455,71 +459,72 @@ const DappWebViewControl = ({
   );
 };
 
-const getStyles = createGetStyles(colors =>
-  StyleSheet.create({
-    dappWebViewControl: {
-      position: 'relative',
-      // don't put backgroundColor here to avoid cover the background on BottomSheetModal
-      backgroundColor: 'transparent',
-      width: '100%',
-      height: '100%',
-      paddingVertical: 10,
-    },
-    dappWebViewHeadContainer: {
-      flexShrink: 0,
-      display: 'flex',
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'flex-start',
-      width: '100%',
-      maxWidth: getDimensionsSnapshot('window').width,
-      minHeight: ScreenLayouts.dappWebViewControlHeaderHeight,
-      paddingHorizontal: 20,
-      paddingVertical: 0,
-      backgroundColor: colors['neutral-bg-1'],
-    },
-    flexShrink0: {
-      flexShrink: 0,
-    },
-    touchableHeadWrapper: {
-      height: ScreenLayouts.dappWebViewControlHeaderHeight,
-      justifyContent: 'center',
-      flexShrink: 0,
-    },
-    DappWebViewHeadTitleWrapper: {
-      flexShrink: 1,
-      flexDirection: 'column',
-      justifyContent: 'center',
-      alignItems: 'center',
-      ...(Platform.OS === 'android' && {
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) =>
+    StyleSheet.create({
+      dappWebViewControl: {
+        position: 'relative',
+        // don't put backgroundColor here to avoid cover the background on BottomSheetModal
+        backgroundColor: 'transparent',
         width: '100%',
-      }),
-    },
-    HeadTitleOrigin: {
-      fontSize: 16,
-      fontWeight: '500',
-      textAlign: 'center',
-    },
-    HeadTitleMainDomain: {
-      fontSize: 11,
-      fontWeight: '400',
-      textAlign: 'center',
-      maxWidth: '90%',
-    },
+        height: '100%',
+        paddingVertical: 10,
+      },
+      dappWebViewHeadContainer: {
+        flexShrink: 0,
+        display: 'flex',
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'flex-start',
+        width: '100%',
+        maxWidth: getDimensionsSnapshot('window').width,
+        minHeight: ScreenLayouts.dappWebViewControlHeaderHeight,
+        paddingHorizontal: 20,
+        paddingVertical: 0,
+        backgroundColor: colors['neutral-bg-1'],
+      },
+      flexShrink0: {
+        flexShrink: 0,
+      },
+      touchableHeadWrapper: {
+        height: ScreenLayouts.dappWebViewControlHeaderHeight,
+        justifyContent: 'center',
+        flexShrink: 0,
+      },
+      DappWebViewHeadTitleWrapper: {
+        flexShrink: 1,
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center',
+        ...(Platform.OS === 'android' && {
+          width: '100%',
+        }),
+      },
+      HeadTitleOrigin: {
+        fontSize: 16,
+        fontWeight: '500',
+        textAlign: 'center',
+      },
+      HeadTitleMainDomain: {
+        fontSize: 11,
+        fontWeight: '400',
+        textAlign: 'center',
+        maxWidth: '90%',
+      },
 
-    dappWebViewContainer: {
-      flexShrink: 1,
-      flex: 1,
-      height: '100%',
-    },
-    dappWebView: {
-      flex: 1,
-      height: '100%',
-      width: '100%',
-      opacity: 0.99,
-      overflow: 'hidden',
-    },
-  }),
+      dappWebViewContainer: {
+        flexShrink: 1,
+        flex: 1,
+        height: '100%',
+      },
+      dappWebView: {
+        flex: 1,
+        height: '100%',
+        width: '100%',
+        opacity: 0.99,
+        overflow: 'hidden',
+      },
+    }),
 );
 
 export default DappWebViewControl;

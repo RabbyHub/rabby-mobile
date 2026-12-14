@@ -1,8 +1,8 @@
 import React from 'react';
 import { bizNumberUtils } from '@rabby-wallet/biz-utils';
 
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
 import { View } from 'react-native';
 
 import RcPlusCC from '../icons/plus-cc.svg';
@@ -26,13 +26,15 @@ function CalcButton({
 } & Omit<React.ComponentProps<typeof TouchableView>, 'ref'>) {
   const IconCom = isMinus ? RcMinusCC : RcPlusCC;
 
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   return (
     <TouchableView {...props} disabled={disabled}>
       <IconCom
         // {...svgProps}
-        color={disabled ? colors['neutral-line'] : colors['neutral-title1']}
+        color={
+          disabled ? colors['neutral-line'] : colors2024['neutral-title-1']
+        }
       />
     </TouchableView>
   );
@@ -48,7 +50,7 @@ export function NFTAmountInput({
   value?: number | string;
   onChange?: (value: number) => void;
 }) {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
   const valueNum = bizNumberUtils.coerceInteger(value);
   const handleInc = React.useCallback(() => {
@@ -114,44 +116,46 @@ export function NFTAmountInput({
   );
 }
 
-const getStyles = createGetStyles(colors => {
-  return {
-    inputAmountWrapper: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      width: 100,
-      height: 32,
-    },
-    calcBtn: {
-      width: 32,
-      height: 32,
-      justifyContent: 'center',
-      alignItems: 'center',
-      // ...makeDebugBorder('yellow'),
-    },
-    input: {
-      height: '100%',
-      padding: 2,
-      textAlign: 'center',
-      color: colors['neutral-title1'],
-      // ...makeDebugBorder('red'),
-    },
-    tooltipContentStyle: {
-      borderRadius: 2,
-      borderCurve: 'continuous',
-      height: 33,
-    },
-    tooltipInnerStyle: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingVertical: 8,
-      paddingHorizontal: 12,
-    },
-    tipText: {
-      color: colors['neutral-title2'],
-      fontSize: 12,
-      fontWeight: '400',
-    },
-  };
-});
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      inputAmountWrapper: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        width: 100,
+        height: 32,
+      },
+      calcBtn: {
+        width: 32,
+        height: 32,
+        justifyContent: 'center',
+        alignItems: 'center',
+        // ...makeDebugBorder('yellow'),
+      },
+      input: {
+        height: '100%',
+        padding: 2,
+        textAlign: 'center',
+        color: colors2024['neutral-title-1'],
+        // ...makeDebugBorder('red'),
+      },
+      tooltipContentStyle: {
+        borderRadius: 2,
+        borderCurve: 'continuous',
+        height: 33,
+      },
+      tooltipInnerStyle: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        paddingVertical: 8,
+        paddingHorizontal: 12,
+      },
+      tipText: {
+        color: colors2024['neutral-title-2'],
+        fontSize: 12,
+        fontWeight: '400',
+      },
+    };
+  },
+);

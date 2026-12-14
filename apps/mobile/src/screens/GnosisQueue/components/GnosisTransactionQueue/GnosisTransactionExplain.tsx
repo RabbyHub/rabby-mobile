@@ -2,10 +2,10 @@ import { RcIconUser } from '@/assets/icons/gnosis';
 import { getProtocol } from '@rabby-wallet/rabby-action';
 import { Button } from '@/components/Button';
 import { openapi } from '@/core/request';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { RcIconUnknown } from '@/screens/Approvals/icons';
 import { splitNumberByStep } from '@/utils/number';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { renderText } from '@/utils/renderNode';
 import { getTokenSymbol } from '@/utils/token';
 import {
@@ -44,8 +44,11 @@ export const GnosisTransactionExplain: React.FC<Props> = ({
   canExec,
 }) => {
   const { t } = useTranslation();
-  const themeColors = useThemeColors();
-  const styles = useMemo(() => getStyles(themeColors), [themeColors]);
+  const {
+    styles,
+    colors2024,
+    classicalColors: themeColors,
+  } = useTheme2024({ getStyle: getStyles });
 
   let icon: React.ReactNode = <RcIconUnknown style={styles.icon} />;
   let content: string | React.ReactNode = t('page.safeQueue.unknownTx');
@@ -167,43 +170,45 @@ export const GnosisTransactionExplain: React.FC<Props> = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  icon: {
-    width: 24,
-    height: 24,
-  },
-  content: {
-    marginLeft: 8,
-    flex: 1,
-  },
-  buttonContainer: {
-    marginLeft: 'auto',
-  },
-  button: {
-    borderRadius: 2,
-    borderCurve: 'continuous',
-    width: 60,
-    height: 26,
-  },
-  buttonCanExec: {
-    backgroundColor: 'rgba(134, 151, 255, 0.2)',
-  },
-  buttonTitle: {
-    fontSize: 18,
-    lineHeight: 22,
-    fontWeight: '500',
-  },
-  buttonTitleCanExec: {
-    color: colors['blue-default'],
-  },
-  explainText: {
-    fontSize: 15,
-    fontWeight: '500',
-    lineHeight: 18,
-    color: colors['neutral-title-1'],
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    container: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    icon: {
+      width: 24,
+      height: 24,
+    },
+    content: {
+      marginLeft: 8,
+      flex: 1,
+    },
+    buttonContainer: {
+      marginLeft: 'auto',
+    },
+    button: {
+      borderRadius: 2,
+      borderCurve: 'continuous',
+      width: 60,
+      height: 26,
+    },
+    buttonCanExec: {
+      backgroundColor: 'rgba(134, 151, 255, 0.2)',
+    },
+    buttonTitle: {
+      fontSize: 18,
+      lineHeight: 22,
+      fontWeight: '500',
+    },
+    buttonTitleCanExec: {
+      color: colors['blue-default'],
+    },
+    explainText: {
+      fontSize: 15,
+      fontWeight: '500',
+      lineHeight: 18,
+      color: colors2024['neutral-title-1'],
+    },
+  }),
+);

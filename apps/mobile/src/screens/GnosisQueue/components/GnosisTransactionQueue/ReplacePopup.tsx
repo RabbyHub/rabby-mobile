@@ -1,7 +1,7 @@
 import { RcIconRightCC } from '@/assets/icons/common';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import { BottomSheetView, TouchableOpacity } from '@gorhom/bottom-sheet';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,9 +19,8 @@ export const ReplacePopup = ({
   onSelect,
 }: ReplacePopupProps) => {
   const { t } = useTranslation();
-  const themeColors = useThemeColors();
+  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
   const modalRef = React.useRef<AppBottomSheetModal>(null);
-  const styles = useMemo(() => getStyles(themeColors), [themeColors]);
   const options = useMemo(
     () => [
       {
@@ -68,7 +67,7 @@ export const ReplacePopup = ({
                   }}>
                   <Text style={styles.optionListItemContent}>{item.label}</Text>
                   <View style={styles.optionListItemRight}>
-                    <RcIconRightCC color={themeColors['neutral-foot']} />
+                    <RcIconRightCC color={colors2024['neutral-foot']} />
                   </View>
                 </TouchableOpacity>
               ))}
@@ -80,53 +79,55 @@ export const ReplacePopup = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
-  popupContainer: {
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-  },
-  title: {
-    color: colors['neutral-title-1'],
-    fontSize: 17,
-    fontWeight: '500',
-    marginBottom: 10,
-    lineHeight: 20,
-  },
-  desc: {
-    color: colors['neutral-body'],
-    fontSize: 14,
-    fontWeight: '400',
-    marginBottom: 20,
-    lineHeight: 17,
-  },
-  optionList: {
-    flexDirection: 'column',
-    gap: 12,
-  },
-  optionListItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 6,
-    borderCurve: 'continuous',
-    backgroundColor: colors['neutral-card-2'],
-    borderWidth: 1,
-    borderColor: 'transparent',
-    padding: 15,
-  },
-  optionListItemNotLastChild: {
-    marginBottom: 12,
-  },
-  optionListItemHover: {
-    borderColor: colors['blue-default'],
-    backgroundColor: colors['blue-light-1'],
-  },
-  optionListItemContent: {
-    color: colors['neutral-title-1'],
-    fontSize: 15,
-    fontWeight: '500',
-    lineHeight: 18,
-  },
-  optionListItemRight: {
-    marginLeft: 'auto',
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    popupContainer: {
+      paddingHorizontal: 20,
+      paddingVertical: 10,
+    },
+    title: {
+      color: colors2024['neutral-title-1'],
+      fontSize: 17,
+      fontWeight: '500',
+      marginBottom: 10,
+      lineHeight: 20,
+    },
+    desc: {
+      color: colors2024['neutral-body'],
+      fontSize: 14,
+      fontWeight: '400',
+      marginBottom: 20,
+      lineHeight: 17,
+    },
+    optionList: {
+      flexDirection: 'column',
+      gap: 12,
+    },
+    optionListItem: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderRadius: 6,
+      borderCurve: 'continuous',
+      backgroundColor: colors['neutral-card-2'],
+      borderWidth: 1,
+      borderColor: 'transparent',
+      padding: 15,
+    },
+    optionListItemNotLastChild: {
+      marginBottom: 12,
+    },
+    optionListItemHover: {
+      borderColor: colors['blue-default'],
+      backgroundColor: colors['blue-light-1'],
+    },
+    optionListItemContent: {
+      color: colors2024['neutral-title-1'],
+      fontSize: 15,
+      fontWeight: '500',
+      lineHeight: 18,
+    },
+    optionListItemRight: {
+      marginLeft: 'auto',
+    },
+  }),
+);

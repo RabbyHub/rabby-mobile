@@ -145,6 +145,7 @@ export const GlobalBottomSheetModal2024 = () => {
           APPROVAL_MODAL_NAMES.LedgerHardwareWaiting,
           APPROVAL_MODAL_NAMES.KeystoneHardwareWaiting,
           APPROVAL_MODAL_NAMES.OneKeyHardwareWaiting,
+          APPROVAL_MODAL_NAMES.TrezorHardwareWaiting,
           APPROVAL_MODAL_NAMES.PrivatekeyWaiting,
         ].includes(approvalComponent);
 
@@ -184,7 +185,9 @@ export const GlobalBottomSheetModal2024 = () => {
           : approvalComponent && params.name === MODAL_NAMES.APPROVAL
           ? APPROVAL_SNAP_POINTS[approvalComponent] ??
             APPROVAL_SNAP_POINTS.Unknown
-          : MODAL_CONFIGS[params.name].snapPoints,
+          : MODAL_CONFIGS[params.name].snapPoints?.length
+          ? MODAL_CONFIGS[params.name].snapPoints
+          : undefined,
         ref: React.createRef<AppBottomSheetModal>(),
       };
       modalRefs.current[id] = newModal.ref;
