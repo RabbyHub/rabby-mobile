@@ -96,4 +96,14 @@ describe('regression scenario command', () => {
     expect(sanitized).not.toContain('example.com');
     expect(sanitized).toContain('%3Credacted%3E');
   });
+
+  it.each([
+    'rabbymock-debug://go.rabby.io/mobile-mock/?_cmd=state.dump&cap=secret-token&nonce=n1',
+    'rabbygo-debug://go.rabby.io/mobile-debug/?_cmd=debug-cloud-availability&cap=secret-token&nonce=n1',
+  ])('redacts the biz-mock capability from %s', link => {
+    const sanitized = sanitizeLinkForLogging(link);
+
+    expect(sanitized).not.toContain('secret-token');
+    expect(sanitized).toContain('cap=%3Credacted%3E');
+  });
 });

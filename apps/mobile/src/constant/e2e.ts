@@ -2,7 +2,6 @@ export const E2E_ID = {
   onboarding: {
     welcomeImportExisting: 'e2e.onboarding.welcome.import-existing',
     importMethodPrivateKey: 'e2e.onboarding.import-method.private-key',
-    privateKeyTab: 'e2e.onboarding.private-key.tab',
     privateKeyInput: 'e2e.onboarding.private-key.input',
     privateKeySubmit: 'e2e.onboarding.private-key.submit',
     setPasswordInput: 'e2e.onboarding.set-password.password',

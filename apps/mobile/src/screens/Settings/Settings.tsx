@@ -2,6 +2,7 @@ import React, { useCallback, useMemo, useRef, useState } from 'react';
 import RNFS from '@rabby-wallet/react-native-fs';
 import {
   Alert,
+  type AlertButton,
   Linking,
   Platform,
   ScrollView,
@@ -108,6 +109,7 @@ import DevForceLocalVersionSelector, {
   useLocalVersionSelectorModalVisible,
 } from './sheetModals/DevForceLocalVersionSelector';
 import { useShowUserAgreementLikeModal } from '../ManagePassword/components/UserAgreementLikeModalInner';
+import { useBizMockAction } from '@/devtools/bizMock/useBizMockAction';
 import WalletLockTestItemModal, {
   useWalletLockTestItemModalVisible,
 } from './sheetModals/DevWalletLock';
@@ -145,6 +147,11 @@ import {
 } from '@/core/serviceApi/preference';
 import { useClearBrowserData } from '@/hooks/browser/useClearBrowserData';
 import { useMultiPress } from '@/hooks/tap';
+import {
+  describeSetPasswordGuideRollout,
+  getIsInSetPasswordGuideRollout,
+  joinSetPasswordGuideRollout,
+} from '@/screens/Home/utils/setPasswordGuideRolloutState';
 import {
   DevModalDevServer,
   useDevServerModalVisible,
@@ -342,14 +349,13 @@ async function AlertBuildInfo({
       isOnlineWorkerThreadEnabled() ? 'Enabled' : 'Disabled'
     }`,
     `Worker Thread Running: ${isWorkerThreadRunning() ? 'Yes' : 'No'}`,
+    describeSetPasswordGuideRollout(),
     androidBiometricsInfos.length > 0 && '   ',
     ...androidBiometricsInfos,
   ];
 
-  if (isNonPublicProductionEnv) {
-    Alert.alert(
-      'Build Info',
-      [
+  const infos = isNonPublicProductionEnv
+    ? [
         ...commonInfos,
         '   ',
         !!BUILD_GIT_INFO.BUILD_GIT_HASH_TIME &&
@@ -359,21 +365,25 @@ async function AlertBuildInfo({
         !!BUILD_GIT_INFO.BUILD_GIT_COMMITOR &&
           `Lastest Commitor: ${BUILD_GIT_INFO.BUILD_GIT_COMMITOR}`,
       ]
-        .filter(Boolean)
-        .join('\n'),
-      [
-        {
-          text: 'OK',
-        },
-      ],
-    );
-  } else {
-    Alert.alert('Build Info', [...commonInfos].filter(Boolean).join('\n'), [
-      {
-        text: 'OK',
+    : commonInfos;
+
+  const buttons: AlertButton[] = [{ text: 'OK' }];
+  // Lets support turn the Home "Set Password" tip on for a production user
+  // outside the rollout share.
+  if (!getIsInSetPasswordGuideRollout()) {
+    buttons.unshift({
+      text: 'Join Set Password Guide',
+      onPress: () => {
+        joinSetPasswordGuideRollout();
+        Alert.alert(
+          'Set Password Guide',
+          'This device is now in the rollout. Go back to Home to see the tip.',
+        );
       },
-    ]);
+    });
   }
+
+  Alert.alert('Build Info', infos.filter(Boolean).join('\n'), buttons);
 }
 
 const { switchBiometricsRef, selectAutolockTimeRef } = sheetModalRefsNeedLock;
@@ -669,6 +679,11 @@ function SettingsBlocks() {
       },
     });
   }, [colors2024, isLight, t]);
+
+  useBizMockAction({
+    id: 'settings.openWalletsList',
+    handler: handleWalletsListPress,
+  });
 
   const settingsBlocks: Record<string, SettingBlock> = (() => {
     return {
@@ -1049,6 +1064,7 @@ function DevSettingsBlocks({
   const { setDataPlaygroundModalVisible } = useDevDataPlaygroundModalVisible();
   const { setDevCapabilityPlaygroundModalVisible } =
     useDevCapabilityPlaygroundModalVisible();
+  const { clearBrowserData } = useClearBrowserData();
 
   const openLogVerificationScreen = useCallback(
     (
@@ -1211,6 +1227,28 @@ function DevSettingsBlocks({
               label: 'Export Local Storage Archive',
               icon: RcCode,
               onPress: promptLocalStorageArchiveShare,
+            },
+            {
+              label: 'Clear Browser Data',
+              icon: RcClearPending,
+              visible: NEED_DEVSETTINGBLOCKS,
+              onPress: () => {
+                Alert.alert(
+                  'Clear browser data',
+                  'Clears dapp history, bookmarks caches and every open tab.',
+                  [
+                    { text: 'Cancel', style: 'cancel' },
+                    {
+                      text: 'Clear',
+                      style: 'destructive',
+                      onPress: () => {
+                        clearBrowserData();
+                        toast.success('Cleared');
+                      },
+                    },
+                  ],
+                );
+              },
             },
             {
               label: 'Capability Playground',

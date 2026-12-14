@@ -24,7 +24,9 @@ import {
   isPerpsFundingJournalEntryForAccount,
   readPerpsFundingJournal,
 } from '@/hooks/perps/funding/fundingJournal';
-import { PERPS_FUNDING_PENDING_VISIBILITY_TTL_MS } from '@/hooks/perps/funding/fundingHistoryReconciliation';
+import { mapPerpsFundingJournalEntryToHistory } from '@/hooks/perps/funding/fundingHistory';
+import { getPerpsFundingPendingPresentationExpiresAt } from '@/hooks/perps/funding/fundingHistoryReconciliation';
+import type { AccountHistoryItem } from '@/hooks/perps/funding/types';
 import { mergeUserFills, reconcileHttpFills } from '@/hooks/perps/userFills';
 import {
   confirmPerpsFundingOperations,
@@ -81,23 +83,22 @@ const getNextPendingPresentationExpirationAt = ({
   now,
 }: {
   journalEntries: readonly PerpsFundingJournalEntry[];
-  localHistory: readonly { status: string; time: number }[];
+  localHistory: readonly AccountHistoryItem[];
   now: number;
 }) => {
   let earliest: number | null = null;
-  const include = (status: string, time: number) => {
-    if (status !== 'pending' || !Number.isFinite(time)) {
-      return;
-    }
-    const expirationAt = time + PERPS_FUNDING_PENDING_VISIBILITY_TTL_MS;
-    if (expirationAt <= now) {
+  const include = (item: AccountHistoryItem) => {
+    const expirationAt = getPerpsFundingPendingPresentationExpiresAt(item);
+    if (expirationAt === null || expirationAt <= now) {
       return;
     }
     earliest =
       earliest === null ? expirationAt : Math.min(earliest, expirationAt);
   };
-  journalEntries.forEach(entry => include(entry.status, entry.createdAt));
-  localHistory.forEach(item => include(item.status, item.time));
+  journalEntries.forEach(entry =>
+    include(mapPerpsFundingJournalEntryToHistory(entry)),
+  );
+  localHistory.forEach(include);
   return earliest;
 };
 

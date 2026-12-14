@@ -10,6 +10,7 @@ import { StackActions, useNavigation } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamsList } from '@/navigation-type';
 import RcIconArrow from '@/assets/icons/home/setting';
+import { trackHomeControlClick } from '../utils/homeEntryAnalytics';
 
 type HomeProps = NativeStackScreenProps<RootStackParamsList>;
 
@@ -20,7 +21,10 @@ export function DepositAssetsCard({ account }: { account?: Account | null }) {
 
   const handlePress = () => {
     touchedFeedback();
+    // Without an account to receive to, the tap does nothing and is not
+    // reported.
     if (!account) return;
+    trackHomeControlClick('deposit_assets_card');
     navigation.dispatch(
       StackActions.push(RootNames.StackTransaction, {
         screen: RootNames.Receive,

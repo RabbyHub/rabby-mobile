@@ -65,7 +65,7 @@ jest.mock('react-native-screens', () => {
 
 const {
   PerpsProMarketSelectorDismissProvider,
-  PerpsProMarketSelectorGestureContainer,
+  PerpsProMarketSelectorEdgeDismiss,
   shouldDismissPerpsProMarketSelectorFromEdge,
   usePerpsProMarketSelectorDismiss,
 } =
@@ -79,7 +79,7 @@ describe('usePerpsProMarketSelectorDismiss', () => {
     mockEdgeOnEnd = null;
   });
 
-  it('freezes open height, owns Back, and restores the current screen gesture', () => {
+  it('follows the window height, owns Back, and restores the current screen gesture', () => {
     const dismiss = jest.fn();
     const { result, rerender, unmount } = renderHook(
       ({ windowHeight }) =>
@@ -98,7 +98,7 @@ describe('usePerpsProMarketSelectorDismiss', () => {
     });
 
     rerender({ windowHeight: 512 });
-    expect(result.current.stableWindowHeight).toBe(852);
+    expect(result.current.stableWindowHeight).toBe(512);
     expect(mockRequestBack?.()).toBe(false);
     expect(dismiss).toHaveBeenCalledTimes(1);
 
@@ -125,9 +125,7 @@ describe('usePerpsProMarketSelectorDismiss', () => {
     const dismiss = jest.fn();
     render(
       <PerpsProMarketSelectorDismissProvider onDismiss={dismiss}>
-        <PerpsProMarketSelectorGestureContainer>
-          <View />
-        </PerpsProMarketSelectorGestureContainer>
+        <PerpsProMarketSelectorEdgeDismiss />
       </PerpsProMarketSelectorDismissProvider>,
     );
 
@@ -158,11 +156,9 @@ describe('usePerpsProMarketSelectorDismiss', () => {
   it('adds no native container or edge target on Android', () => {
     mockPlatformState.isIOS = false;
     const dismiss = jest.fn();
-    const { toJSON } = render(
+    render(
       <PerpsProMarketSelectorDismissProvider onDismiss={dismiss}>
-        <PerpsProMarketSelectorGestureContainer>
-          <View testID="bottom-sheet-child" />
-        </PerpsProMarketSelectorGestureContainer>
+        <PerpsProMarketSelectorEdgeDismiss />
       </PerpsProMarketSelectorDismissProvider>,
     );
 
@@ -172,10 +168,5 @@ describe('usePerpsProMarketSelectorDismiss', () => {
         includeHiddenElements: true,
       }),
     ).toBeNull();
-    expect(toJSON()).toEqual(
-      expect.objectContaining({
-        props: expect.objectContaining({ testID: 'bottom-sheet-child' }),
-      }),
-    );
   });
 });

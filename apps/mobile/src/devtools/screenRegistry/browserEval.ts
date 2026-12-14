@@ -8,3 +8,7 @@ export function onBrowserEval(listener: Listener) {
     listeners.delete(listener);
   };
 }
+
+export function emitBrowserEval(code: string) {
+  listeners.forEach(listener => listener(code));
+}

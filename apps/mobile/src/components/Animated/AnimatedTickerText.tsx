@@ -1,4 +1,12 @@
-import React, { memo, useCallback, useEffect, useState } from 'react';
+import React, {
+  memo,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   AccessibilityInfo,
   Platform,
@@ -13,6 +21,7 @@ import {
 import Animated, {
   SharedValue,
   Easing,
+  cancelAnimation,
   runOnJS,
   useAnimatedProps,
   useDerivedValue,
@@ -21,22 +30,17 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import { AnimateableText, AnimatedText } from '@/components/Typography';
-import { getFontSizeByLength } from '@/utils/fontSize';
+import { AnimateableText, AnimatedText, Text } from '@/components/Typography';
 import {
+  type FontSizeByLengthOptions,
   getFittedTickerFontSize,
   getRequiredTickerColumnCount,
+  getTickerFontSizeByLength,
 } from './AnimatedTickerText.utils';
+import { useOptionalScreenFocused } from './useOptionalScreenFocused';
 
 type AnimatedStringValue = {
   value: string;
-};
-
-type FontSizeByLengthOptions = {
-  maxFontSize: number;
-  minFontSize: number;
-  threshold: number;
-  step?: number;
 };
 
 type AnimatedTickerTextProps = {
@@ -46,6 +50,8 @@ type AnimatedTickerTextProps = {
   animate?: boolean;
   /** Pause rolling digits without changing the animated ticker's glyph layout. */
   active?: boolean;
+  /** Listen to React Navigation screen focus/blur automatically when true. */
+  trackScreenFocus?: boolean;
   lineHeight: number;
   style?: StyleProp<TextStyle>;
   containerStyle?: StyleProp<ViewStyle>;
@@ -57,43 +63,89 @@ type AnimatedTickerTextProps = {
   fitWidth?: boolean;
 };
 
-type TickerTextState = {
-  text: string;
-  isRtl: boolean;
-  isOverflow: boolean;
-  fontSize: number | undefined;
-  /** iOS Bold Text，只在启动时读一次。为 true 时使用更宽的字形宽度。 */
-  boldText: boolean;
-};
-
 type TickerColumnProps = {
   value: AnimatedStringValue;
-  textState: SharedValue<TickerTextState>;
+  isFallbackMode: SharedValue<boolean>;
+  fontSizeValue: SharedValue<number>;
+  boldTextEnabled: SharedValue<boolean>;
+  hasDynamicFontSize: boolean;
+  staticFontSizeStyle?: TextStyle;
   slotIndex: number;
   maxLength: number;
-  duration: number;
+  durationSv: SharedValue<number>;
   lineHeight: number;
+  lineHeightStyle: TextStyle;
   style?: StyleProp<TextStyle>;
   textProps?: TextProps;
   animateWidth: boolean;
+  active: boolean;
+};
+
+type DigitRollingProps = Pick<
+  TickerColumnProps,
+  'value' | 'slotIndex' | 'maxLength' | 'lineHeight' | 'durationSv'
+>;
+
+type DigitRollingStripBaseProps = DigitRollingProps &
+  Pick<TickerColumnProps, 'lineHeightStyle' | 'style' | 'textProps'>;
+
+type GlyphTextProps = Pick<
+  TickerColumnProps,
+  | 'value'
+  | 'slotIndex'
+  | 'maxLength'
+  | 'active'
+  | 'fontSizeValue'
+  | 'lineHeightStyle'
+  | 'style'
+  | 'textProps'
+>;
+
+type ColumnWidthAnimatorProps = Pick<
+  TickerColumnProps,
+  | 'value'
+  | 'isFallbackMode'
+  | 'fontSizeValue'
+  | 'boldTextEnabled'
+  | 'slotIndex'
+  | 'maxLength'
+  | 'durationSv'
+> & {
+  columnWidth: SharedValue<number>;
+};
+
+type FallbackTickerTextProps = Pick<
+  TickerColumnProps,
+  | 'value'
+  | 'isFallbackMode'
+  | 'fontSizeValue'
+  | 'lineHeightStyle'
+  | 'style'
+  | 'textProps'
+> & {
+  animate: boolean;
+  fitWidth: boolean;
 };
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
-const GLYPH_SIDE_BEARING = 0;
+const TICKER_ROLL_EASING = Easing.bezier(0.42, 0, 0.58, 1);
+
 let cachedIosBoldText = false;
+let hasResolvedIosBoldText = Platform.OS !== 'ios';
 let iosBoldTextPromise: Promise<boolean> | null = null;
 
 const readIosBoldTextOnce = () => {
-  if (Platform.OS !== 'ios') {
-    return Promise.resolve(false);
-  }
   if (!iosBoldTextPromise) {
     iosBoldTextPromise = AccessibilityInfo.isBoldTextEnabled()
       .then(enabled => {
         cachedIosBoldText = enabled;
+        hasResolvedIosBoldText = true;
         return enabled;
       })
-      .catch(() => false);
+      .catch(() => {
+        hasResolvedIosBoldText = true;
+        return false;
+      });
   }
   return iosBoldTextPromise;
 };
@@ -102,13 +154,11 @@ const getSlotChar = (text: string, slotIndex: number, maxLength: number) => {
   'worklet';
 
   const safeText = text || '';
-  const textIndex = slotIndex;
-
-  if (textIndex >= maxLength || textIndex >= safeText.length) {
+  if (slotIndex >= maxLength || slotIndex >= safeText.length) {
     return '';
   }
 
-  return safeText.charAt(textIndex);
+  return safeText.charAt(slotIndex);
 };
 
 // 目前影响只印度货币，兜底到不走滚动数字动画，fallback 到 animateText
@@ -133,40 +183,16 @@ const hasRtlText = (text: string) => {
 const getDigitIndex = (char: string) => {
   'worklet';
 
-  switch (char) {
-    case '0':
-      return 0;
-    case '1':
-      return 1;
-    case '2':
-      return 2;
-    case '3':
-      return 3;
-    case '4':
-      return 4;
-    case '5':
-      return 5;
-    case '6':
-      return 6;
-    case '7':
-      return 7;
-    case '8':
-      return 8;
-    case '9':
-      return 9;
-    default:
-      return -1;
+  if (char.length !== 1) {
+    return -1;
   }
-};
 
-const getDigitWidthUnit = (char: string, boldText: boolean) => {
-  'worklet';
-
-  switch (char) {
-    // 先留在这，需要配置再改
-    default:
-      return boldText ? 0.66 : 0.61;
+  const code = char.charCodeAt(0);
+  if (code >= 48 && code <= 57) {
+    return code - 48;
   }
+
+  return -1;
 };
 
 const getCharWidthUnit = (char: string, boldText: boolean) => {
@@ -185,7 +211,7 @@ const getCharWidthUnit = (char: string, boldText: boolean) => {
     case '7':
     case '8':
     case '9':
-      return getDigitWidthUnit(char, boldText);
+      return boldText ? 0.66 : 0.61;
     case ' ':
       return 0.24;
     case ',':
@@ -238,252 +264,440 @@ const getCharWidthUnit = (char: string, boldText: boolean) => {
   }
 };
 
-const getTextFontSize = (
-  text: string,
-  options?: FontSizeByLengthOptions,
-  availableWidth = 0,
-  boldText = false,
-) => {
-  'worklet';
-
-  if (!options) {
-    return undefined;
-  }
-
-  const fontSize = getFontSizeByLength(text?.length ?? 0, options);
-  if (availableWidth <= 0 || hasRtlText(text)) {
-    return fontSize;
-  }
-  let widthUnits = 0;
-  for (let index = 0; index < text.length; index += 1) {
-    widthUnits += getCharWidthUnit(text.charAt(index), boldText);
-  }
-  return getFittedTickerFontSize(fontSize, widthUnits, availableWidth);
-};
-
 const getColumnWidth = (
-  textState: TickerTextState,
+  text: string,
+  isFallback: boolean,
+  fontSize: number,
+  boldText: boolean,
   slotIndex: number,
   maxLength: number,
 ) => {
   'worklet';
 
-  if (textState.isRtl || textState.isOverflow) {
+  if (isFallback) {
     return 0;
   }
-  const char = getSlotChar(textState.text, slotIndex, maxLength);
-  return char
-    ? (textState.fontSize ?? 38) * getCharWidthUnit(char, textState.boldText) +
-        GLYPH_SIDE_BEARING
-    : 0;
+
+  const char = getSlotChar(text, slotIndex, maxLength);
+  if (!char) {
+    return 0;
+  }
+
+  return (fontSize > 0 ? fontSize : 38) * getCharWidthUnit(char, boldText);
 };
 
-// Offscreen Home tickers still participate in a navigation transition. Keep the
-// same per-glyph geometry, but release the rolling digits and their reactions.
-const PausedTickerColumn = memo(
+const getStaticGlyphText = (
+  text: string,
+  slotIndex: number,
+  maxLength: number,
+  active: boolean,
+) => {
+  'worklet';
+
+  const char = getSlotChar(text, slotIndex, maxLength);
+  return active && getDigitIndex(char) >= 0 ? '' : char;
+};
+
+const getFallbackText = (
+  text: string,
+  animate: boolean,
+  isFallback: boolean,
+) => {
+  'worklet';
+
+  return animate && !isFallback ? '' : text;
+};
+
+const GlyphText = memo(
   ({
-    textState,
+    value,
     slotIndex,
     maxLength,
-    lineHeight,
+    active,
+    fontSizeValue,
+    lineHeightStyle,
     style,
     textProps,
-  }: Pick<
-    TickerColumnProps,
-    | 'textState'
-    | 'slotIndex'
-    | 'maxLength'
-    | 'lineHeight'
-    | 'style'
-    | 'textProps'
-  >) => {
-    const columnStyle = useAnimatedStyle(() => {
-      const width = getColumnWidth(textState.value, slotIndex, maxLength);
-      return { width, height: lineHeight, opacity: width ? 1 : 0 };
-    }, [lineHeight, maxLength, slotIndex]);
-    const textSizeStyle = useAnimatedStyle(() => {
-      const fontSize = textState.value.fontSize;
-      return fontSize ? { fontSize } : {};
-    });
-    const staticTextProps = useAnimatedProps(
-      () => ({
-        text: getSlotChar(textState.value.text, slotIndex, maxLength),
-      }),
-      [maxLength, slotIndex],
+  }: GlyphTextProps) => {
+    const glyphSizeStyle = useAnimatedStyle(() => {
+      const fontSize = fontSizeValue.value;
+      return fontSize > 0 ? { fontSize } : {};
+    }, [fontSizeValue]);
+
+    const glyphTextProps = useAnimatedProps(() => {
+      return {
+        text: getStaticGlyphText(
+          value.value || '',
+          slotIndex,
+          maxLength,
+          active,
+        ),
+      };
+    }, [active, maxLength, slotIndex, value]);
+
+    const currentText = getStaticGlyphText(
+      value.value || '',
+      slotIndex,
+      maxLength,
+      active,
     );
 
     return (
-      <Animated.View style={[styles.column, columnStyle]}>
-        <AnimateableText
-          {...textProps}
-          style={[
-            style,
-            textSizeStyle,
-            styles.staticText,
-            { lineHeight, height: lineHeight },
-          ]}
-          animatedProps={staticTextProps}
-        />
+      <AnimateableText
+        {...textProps}
+        style={[style, styles.staticText, lineHeightStyle, glyphSizeStyle]}
+        animatedProps={glyphTextProps}
+        text={currentText}
+      />
+    );
+  },
+);
+
+const FallbackTickerText = memo(
+  ({
+    value,
+    animate,
+    isFallbackMode,
+    fontSizeValue,
+    fitWidth,
+    lineHeightStyle,
+    style,
+    textProps,
+  }: FallbackTickerTextProps) => {
+    const fallbackAnimatedProps = useAnimatedProps(() => {
+      return {
+        text: getFallbackText(value.value || '', animate, isFallbackMode.value),
+      };
+    }, [animate, isFallbackMode, value]);
+
+    const fallbackStyle = useAnimatedStyle(() => {
+      const isFallback = isFallbackMode.value;
+      const fontSize = fontSizeValue.value;
+
+      return {
+        display: !animate || isFallback ? 'flex' : 'none',
+        ...(fontSize > 0 ? { fontSize } : {}),
+      };
+    }, [animate, fontSizeValue, isFallbackMode]);
+
+    const currentFallbackText = getFallbackText(
+      value.value || '',
+      animate,
+      isFallbackMode.value,
+    );
+
+    return (
+      <AnimateableText
+        {...textProps}
+        style={
+          animate
+            ? [style, styles.fallbackText, fallbackStyle, lineHeightStyle]
+            : [style, fitWidth && fallbackStyle, lineHeightStyle]
+        }
+        animatedProps={fallbackAnimatedProps}
+        text={currentFallbackText}
+      />
+    );
+  },
+);
+
+const useDigitRollingStyle = ({
+  value,
+  slotIndex,
+  maxLength,
+  lineHeight,
+  durationSv,
+}: DigitRollingProps) => {
+  const initialDigit = getDigitIndex(
+    getSlotChar(value.value || '', slotIndex, maxLength),
+  );
+  const digitPosition = useSharedValue(
+    initialDigit >= 0 ? -initialDigit * lineHeight : 0,
+  );
+
+  useAnimatedReaction(
+    () => getDigitIndex(getSlotChar(value.value || '', slotIndex, maxLength)),
+    (nextDigit, previousDigit) => {
+      if (nextDigit < 0 || nextDigit === previousDigit) {
+        return;
+      }
+
+      if (previousDigit == null || previousDigit < 0) {
+        digitPosition.value = -nextDigit * lineHeight;
+        return;
+      }
+
+      digitPosition.value = withTiming(-nextDigit * lineHeight, {
+        duration: durationSv.value,
+        easing: TICKER_ROLL_EASING,
+      });
+    },
+    [digitPosition, durationSv, lineHeight, maxLength, slotIndex, value],
+  );
+
+  return useAnimatedStyle(() => {
+    const isDigit =
+      getDigitIndex(getSlotChar(value.value || '', slotIndex, maxLength)) >= 0;
+    return {
+      transform: [{ translateY: digitPosition.value }],
+      opacity: isDigit ? 1 : 0,
+    };
+  }, [digitPosition, maxLength, slotIndex, value]);
+};
+
+const StaticDigitRollingStrip = memo(
+  ({
+    lineHeightStyle,
+    style,
+    textProps,
+    staticFontSizeStyle,
+    ...rollingProps
+  }: DigitRollingStripBaseProps & { staticFontSizeStyle?: TextStyle }) => {
+    const rollingStyle = useDigitRollingStyle(rollingProps);
+
+    return (
+      <Animated.View style={[styles.rollingColumn, rollingStyle]}>
+        {DIGITS.map(digit => (
+          <Text
+            key={digit}
+            {...textProps}
+            style={[
+              style,
+              staticFontSizeStyle,
+              styles.rollingText,
+              lineHeightStyle,
+            ]}>
+            {digit}
+          </Text>
+        ))}
       </Animated.View>
     );
   },
 );
 
-const AnimatedTickerColumn = memo(
+const DynamicDigitRollingStrip = memo(
   ({
-    value,
-    textState,
-    slotIndex,
-    maxLength,
-    duration,
-    lineHeight,
+    lineHeightStyle,
     style,
     textProps,
-    animateWidth,
-  }: TickerColumnProps) => {
-    const initialChar = getSlotChar(textState.value.text, slotIndex, maxLength);
-    const initialDigit = getDigitIndex(initialChar);
-    const digitPosition = useSharedValue(
-      initialDigit >= 0 ? -initialDigit * lineHeight : 0,
-    );
-    // Resuming after blur must start at the retained fitted width. Waiting for
-    // the width reaction can expose one unfitted frame during navigation back.
-    const columnWidth = useSharedValue(
-      getColumnWidth(textState.value, slotIndex, maxLength),
-    );
+    fontSizeValue,
+    ...rollingProps
+  }: DigitRollingStripBaseProps & { fontSizeValue: SharedValue<number> }) => {
+    const rollingStyle = useDigitRollingStyle(rollingProps);
 
-    useEffect(() => {
-      const initialDigit = getDigitIndex(
-        getSlotChar(value.value, slotIndex, maxLength),
-      );
+    const stripTextSizeStyle = useAnimatedStyle(() => {
+      const fontSize = fontSizeValue.value;
+      return fontSize > 0 ? { fontSize } : {};
+    }, [fontSizeValue]);
 
-      if (initialDigit >= 0) {
-        digitPosition.value = -initialDigit * lineHeight;
-      }
-    }, [digitPosition, lineHeight, maxLength, slotIndex, value]);
+    return (
+      <Animated.View style={[styles.rollingColumn, rollingStyle]}>
+        {DIGITS.map(digit => (
+          <AnimatedText
+            key={digit}
+            {...textProps}
+            style={[
+              style,
+              stripTextSizeStyle,
+              styles.rollingText,
+              lineHeightStyle,
+            ]}>
+            {digit}
+          </AnimatedText>
+        ))}
+      </Animated.View>
+    );
+  },
+);
+
+const ColumnWidthAnimator = memo(
+  ({
+    columnWidth,
+    value,
+    isFallbackMode,
+    fontSizeValue,
+    boldTextEnabled,
+    slotIndex,
+    maxLength,
+    durationSv,
+  }: ColumnWidthAnimatorProps) => {
+    useEffect(() => () => cancelAnimation(columnWidth), [columnWidth]);
 
     useAnimatedReaction(
-      () => {
-        const char = getSlotChar(value.value, slotIndex, maxLength);
-        return getDigitIndex(char);
-      },
-      (nextDigit, previousDigit) => {
-        if (nextDigit < 0) {
-          return;
-        }
-
-        if (previousDigit == null || previousDigit < 0) {
-          digitPosition.value = -nextDigit * lineHeight;
-          return;
-        }
-
-        digitPosition.value = withTiming(-nextDigit * lineHeight, {
-          duration,
-          easing: Easing.bezier(0.42, 0, 0.58, 1),
-        });
-      },
-      [duration, lineHeight, maxLength, slotIndex],
-    );
-
-    useAnimatedReaction(
-      () => getColumnWidth(textState.value, slotIndex, maxLength),
+      () =>
+        getColumnWidth(
+          value.value || '',
+          isFallbackMode.value,
+          fontSizeValue.value,
+          boldTextEnabled.value,
+          slotIndex,
+          maxLength,
+        ),
       (nextWidth, previousWidth) => {
         if (previousWidth == null) {
           columnWidth.value = nextWidth;
           return;
         }
 
-        columnWidth.value = animateWidth
-          ? withTiming(nextWidth, {
-              duration: Math.min(duration, 180),
-              easing: Easing.linear,
-            })
-          : nextWidth;
+        if (nextWidth === previousWidth) {
+          return;
+        }
+
+        columnWidth.value = withTiming(nextWidth, {
+          duration: Math.min(durationSv.value, 180),
+          easing: Easing.linear,
+        });
       },
-      [animateWidth, duration, maxLength, slotIndex],
+      [
+        boldTextEnabled,
+        columnWidth,
+        durationSv,
+        fontSizeValue,
+        isFallbackMode,
+        maxLength,
+        slotIndex,
+        value,
+      ],
     );
 
+    return null;
+  },
+);
+
+const TickerColumn = memo(
+  ({
+    value,
+    isFallbackMode,
+    fontSizeValue,
+    boldTextEnabled,
+    hasDynamicFontSize,
+    staticFontSizeStyle,
+    slotIndex,
+    maxLength,
+    durationSv,
+    lineHeight,
+    lineHeightStyle,
+    style,
+    textProps,
+    animateWidth,
+    active,
+  }: TickerColumnProps) => {
+    const shouldAnimateWidth = animateWidth && active;
+    const wasAnimatingWidthRef = useRef(shouldAnimateWidth);
+    const columnWidth = useSharedValue(
+      shouldAnimateWidth
+        ? getColumnWidth(
+            value.value || '',
+            isFallbackMode.value,
+            fontSizeValue.value,
+            boldTextEnabled.value,
+            slotIndex,
+            maxLength,
+          )
+        : 0,
+    );
+
+    if (!wasAnimatingWidthRef.current && shouldAnimateWidth) {
+      columnWidth.value = getColumnWidth(
+        value.value || '',
+        isFallbackMode.value,
+        fontSizeValue.value,
+        boldTextEnabled.value,
+        slotIndex,
+        maxLength,
+      );
+    }
+    wasAnimatingWidthRef.current = shouldAnimateWidth;
+
     const columnStyle = useAnimatedStyle(() => {
-      const { text, isRtl, isOverflow } = textState.value;
-      if (isRtl || isOverflow) {
+      if (shouldAnimateWidth) {
+        const isFallback = isFallbackMode.value;
+        const char = isFallback
+          ? ''
+          : getSlotChar(value.value || '', slotIndex, maxLength);
         return {
-          width: 0,
+          width: isFallback ? 0 : columnWidth.value,
           height: lineHeight,
-          opacity: 0,
+          opacity: char ? 1 : 0,
         };
       }
 
-      const char = getSlotChar(text, slotIndex, maxLength);
+      const width = getColumnWidth(
+        value.value || '',
+        isFallbackMode.value,
+        fontSizeValue.value,
+        boldTextEnabled.value,
+        slotIndex,
+        maxLength,
+      );
       return {
-        width: columnWidth.value,
+        width,
         height: lineHeight,
-        opacity: char ? 1 : 0,
+        opacity: width ? 1 : 0,
       };
-    }, [duration, lineHeight, maxLength, slotIndex]);
-
-    const rollingStyle = useAnimatedStyle(() => {
-      return {
-        transform: [{ translateY: digitPosition.value }],
-        opacity:
-          getDigitIndex(getSlotChar(value.value, slotIndex, maxLength)) >= 0
-            ? 1
-            : 0,
-      };
-    }, [maxLength, slotIndex]);
-
-    const staticStyle = useAnimatedStyle(() => {
-      const char = getSlotChar(value.value, slotIndex, maxLength);
-      return {
-        opacity: getDigitIndex(char) < 0 && char ? 1 : 0,
-      };
-    }, [maxLength, slotIndex]);
-
-    const textSizeStyle = useAnimatedStyle(() => {
-      const fontSize = textState.value.fontSize;
-
-      if (!fontSize) {
-        return {};
-      }
-
-      return {
-        fontSize,
-      };
-    });
-
-    const staticTextProps = useAnimatedProps(() => {
-      const char = getSlotChar(value.value, slotIndex, maxLength);
-
-      return {
-        text: getDigitIndex(char) < 0 ? char : '',
-      };
-    }, [maxLength, slotIndex]);
+    }, [
+      boldTextEnabled,
+      columnWidth,
+      fontSizeValue,
+      isFallbackMode,
+      lineHeight,
+      maxLength,
+      shouldAnimateWidth,
+      slotIndex,
+      value,
+    ]);
 
     return (
       <Animated.View style={[styles.column, columnStyle]}>
-        <Animated.View style={[styles.rollingColumn, rollingStyle]}>
-          {DIGITS.map(digit => (
-            <AnimatedText
-              key={digit}
-              {...textProps}
-              style={[
-                style,
-                textSizeStyle,
-                styles.rollingText,
-                { lineHeight, height: lineHeight },
-              ]}>
-              {digit}
-            </AnimatedText>
-          ))}
-        </Animated.View>
-        <AnimateableText
-          {...textProps}
-          style={[
-            style,
-            textSizeStyle,
-            styles.staticText,
-            { lineHeight, height: lineHeight },
-          ]}
-          animatedProps={staticTextProps}
+        {shouldAnimateWidth ? (
+          <ColumnWidthAnimator
+            columnWidth={columnWidth}
+            value={value}
+            isFallbackMode={isFallbackMode}
+            fontSizeValue={fontSizeValue}
+            boldTextEnabled={boldTextEnabled}
+            slotIndex={slotIndex}
+            maxLength={maxLength}
+            durationSv={durationSv}
+          />
+        ) : null}
+        {active ? (
+          hasDynamicFontSize ? (
+            <DynamicDigitRollingStrip
+              value={value}
+              slotIndex={slotIndex}
+              maxLength={maxLength}
+              lineHeight={lineHeight}
+              lineHeightStyle={lineHeightStyle}
+              style={style}
+              textProps={textProps}
+              fontSizeValue={fontSizeValue}
+              durationSv={durationSv}
+            />
+          ) : (
+            <StaticDigitRollingStrip
+              value={value}
+              slotIndex={slotIndex}
+              maxLength={maxLength}
+              lineHeight={lineHeight}
+              lineHeightStyle={lineHeightStyle}
+              style={style}
+              textProps={textProps}
+              staticFontSizeStyle={staticFontSizeStyle}
+              durationSv={durationSv}
+            />
+          )
+        ) : null}
+        <GlyphText
+          key={active ? 'active' : 'paused'}
+          value={value}
+          slotIndex={slotIndex}
+          maxLength={maxLength}
+          active={active}
+          fontSizeValue={fontSizeValue}
+          lineHeightStyle={lineHeightStyle}
+          style={style}
+          textProps={textProps}
         />
       </Animated.View>
     );
@@ -496,6 +710,7 @@ const AnimatedTickerText = ({
   duration = 300,
   animate = true,
   active = true,
+  trackScreenFocus = true,
   lineHeight,
   style,
   containerStyle,
@@ -505,12 +720,27 @@ const AnimatedTickerText = ({
   animateWidth = true,
   fitWidth = false,
 }: AnimatedTickerTextProps) => {
+  const isScreenFocused = useOptionalScreenFocused(trackScreenFocus);
+  const effectiveActive = active && isScreenFocused;
+
   const availableWidth = useSharedValue(0);
   const boldTextEnabled = useSharedValue(cachedIosBoldText);
+  const durationSv = useSharedValue(duration);
+
+  useLayoutEffect(() => {
+    if (durationSv.value !== duration) {
+      durationSv.value = duration;
+    }
+  }, [duration, durationSv]);
+
   useEffect(() => {
+    if (hasResolvedIosBoldText) {
+      return;
+    }
+
     let cancelled = false;
     readIosBoldTextOnce().then(enabled => {
-      if (!cancelled) {
+      if (!cancelled && boldTextEnabled.value !== enabled) {
         boldTextEnabled.value = enabled;
       }
     });
@@ -518,6 +748,27 @@ const AnimatedTickerText = ({
       cancelled = true;
     };
   }, [boldTextEnabled]);
+
+  const hasFontSizeByLength = !!fontSizeByLength;
+  const maxFontSize = fontSizeByLength?.maxFontSize ?? 0;
+  const minFontSize = fontSizeByLength?.minFontSize ?? 0;
+  const fontSizeThreshold = fontSizeByLength?.threshold ?? 0;
+  const fontSizeStep = fontSizeByLength?.step ?? 2;
+
+  const hasDynamicFontSize =
+    hasFontSizeByLength && (fitWidth || maxFontSize !== minFontSize);
+  const staticFontSize =
+    hasFontSizeByLength && !hasDynamicFontSize ? maxFontSize : undefined;
+
+  const lineHeightStyle = useMemo<TextStyle>(
+    () => ({ lineHeight, height: lineHeight }),
+    [lineHeight],
+  );
+  const staticFontSizeStyle = useMemo<TextStyle | undefined>(
+    () => (staticFontSize ? { fontSize: staticFontSize } : undefined),
+    [staticFontSize],
+  );
+
   const callerOnLayout = containerProps?.onLayout;
   const handleLayout = useCallback<NonNullable<ViewProps['onLayout']>>(
     event => {
@@ -526,9 +777,28 @@ const AnimatedTickerText = ({
     },
     [availableWidth, callerOnLayout],
   );
+
   const [columnCount, setColumnCount] = useState(() =>
-    getRequiredTickerColumnCount(value.value || '', maxLength),
+    animate ? getRequiredTickerColumnCount(value.value || '', maxLength) : 0,
   );
+  const requiredInitialColumns = animate
+    ? getRequiredTickerColumnCount(value.value || '', maxLength)
+    : 0;
+  const effectiveColumnCount = Math.max(columnCount, requiredInitialColumns);
+  const allocatedColumnCount = useSharedValue(effectiveColumnCount);
+
+  useLayoutEffect(() => {
+    if (!animate) {
+      return;
+    }
+    if (allocatedColumnCount.value < effectiveColumnCount) {
+      allocatedColumnCount.value = effectiveColumnCount;
+    }
+    if (effectiveColumnCount > columnCount) {
+      setColumnCount(effectiveColumnCount);
+    }
+  }, [allocatedColumnCount, animate, columnCount, effectiveColumnCount]);
+
   const expandColumns = useCallback((nextColumnCount: number) => {
     setColumnCount(currentColumnCount =>
       Math.max(currentColumnCount, nextColumnCount),
@@ -536,59 +806,74 @@ const AnimatedTickerText = ({
   }, []);
 
   useAnimatedReaction(
-    () => getRequiredTickerColumnCount(value.value || '', maxLength),
-    (nextColumnCount, previousColumnCount) => {
-      if (
-        previousColumnCount === null ||
-        nextColumnCount > previousColumnCount
-      ) {
+    () =>
+      animate ? getRequiredTickerColumnCount(value.value || '', maxLength) : 0,
+    nextColumnCount => {
+      if (nextColumnCount > allocatedColumnCount.value) {
+        allocatedColumnCount.value = nextColumnCount;
         runOnJS(expandColumns)(nextColumnCount);
       }
     },
-    [expandColumns, maxLength],
+    [allocatedColumnCount, animate, expandColumns, maxLength, value],
   );
 
-  const textState = useDerivedValue(() => {
+  const isFallbackMode = useDerivedValue(() => {
     const text = value.value || '';
+    return text.length > maxLength || hasRtlText(text);
+  }, [maxLength, value]);
+
+  const fontSizeValue = useDerivedValue(() => {
+    if (!hasDynamicFontSize) {
+      return staticFontSize ?? 0;
+    }
+
+    const text = value.value || '';
+    const baseFontSize = getTickerFontSizeByLength(
+      text.length,
+      maxFontSize,
+      minFontSize,
+      fontSizeThreshold,
+      fontSizeStep,
+    );
+
+    if (!fitWidth || text.length > maxLength || hasRtlText(text)) {
+      return baseFontSize;
+    }
+
+    const measuredWidth = availableWidth.value;
+    if (measuredWidth <= 0) {
+      return baseFontSize;
+    }
 
     const boldText = boldTextEnabled.value;
+    let widthUnits = 0;
+    for (let index = 0; index < text.length; index += 1) {
+      widthUnits += getCharWidthUnit(text.charAt(index), boldText);
+    }
+    return getFittedTickerFontSize(baseFontSize, widthUnits, measuredWidth);
+  }, [
+    availableWidth,
+    boldTextEnabled,
+    fitWidth,
+    fontSizeStep,
+    fontSizeThreshold,
+    hasDynamicFontSize,
+    maxFontSize,
+    maxLength,
+    minFontSize,
+    staticFontSize,
+    value,
+  ]);
 
-    return {
-      text,
-      isRtl: hasRtlText(text),
-      isOverflow: text.length > maxLength,
-      fontSize: getTextFontSize(
-        text,
-        fontSizeByLength,
-        fitWidth && text.length <= maxLength ? availableWidth.value : 0,
-        boldText,
-      ),
-      boldText,
-    };
-  }, [boldTextEnabled, fitWidth, fontSizeByLength, maxLength]);
-
-  const fallbackAnimatedProps = useAnimatedProps(() => {
-    return {
-      text: textState.value.text,
-    };
-  });
-
-  const fallbackStyle = useAnimatedStyle(() => {
-    const { isRtl, isOverflow, fontSize } = textState.value;
-
-    return {
-      display: !animate || isRtl || isOverflow ? 'flex' : 'none',
-      ...(fontSize ? { fontSize } : {}),
-    };
-  });
-
-  const columns = React.useMemo(
+  const columns = useMemo(
     () =>
-      Array.from(
-        { length: Math.min(columnCount, maxLength) },
-        (_, index) => index,
-      ),
-    [columnCount, maxLength],
+      animate
+        ? Array.from(
+            { length: Math.min(effectiveColumnCount, maxLength) },
+            (_, index) => index,
+          )
+        : [],
+    [animate, effectiveColumnCount, maxLength],
   );
 
   return (
@@ -596,55 +881,38 @@ const AnimatedTickerText = ({
       {...containerProps}
       onLayout={fitWidth ? handleLayout : callerOnLayout}
       style={[styles.row, containerStyle]}>
-      {!animate ? (
-        <AnimateableText
-          {...textProps}
-          style={[
-            style,
-            fitWidth && fallbackStyle,
-            { lineHeight, height: lineHeight },
-          ]}
-          animatedProps={fallbackAnimatedProps}
-        />
-      ) : (
-        <AnimateableText
-          {...textProps}
-          style={[
-            style,
-            styles.fallbackText,
-            fallbackStyle,
-            { lineHeight, height: lineHeight },
-          ]}
-          animatedProps={fallbackAnimatedProps}
-        />
-      )}
+      <FallbackTickerText
+        key={animate ? 'animated-fallback' : 'plain-fallback'}
+        value={value}
+        animate={animate}
+        isFallbackMode={isFallbackMode}
+        fontSizeValue={fontSizeValue}
+        fitWidth={fitWidth}
+        lineHeightStyle={lineHeightStyle}
+        style={style}
+        textProps={textProps}
+      />
       {animate
-        ? columns.map(index =>
-            active ? (
-              <AnimatedTickerColumn
-                key={index}
-                value={value}
-                textState={textState}
-                slotIndex={index}
-                maxLength={maxLength}
-                duration={duration}
-                lineHeight={lineHeight}
-                style={style}
-                textProps={textProps}
-                animateWidth={animateWidth}
-              />
-            ) : (
-              <PausedTickerColumn
-                key={index}
-                textState={textState}
-                slotIndex={index}
-                maxLength={maxLength}
-                lineHeight={lineHeight}
-                style={style}
-                textProps={textProps}
-              />
-            ),
-          )
+        ? columns.map(index => (
+            <TickerColumn
+              key={index}
+              value={value}
+              isFallbackMode={isFallbackMode}
+              fontSizeValue={fontSizeValue}
+              boldTextEnabled={boldTextEnabled}
+              hasDynamicFontSize={hasDynamicFontSize}
+              staticFontSizeStyle={staticFontSizeStyle}
+              slotIndex={index}
+              maxLength={maxLength}
+              durationSv={durationSv}
+              lineHeight={lineHeight}
+              lineHeightStyle={lineHeightStyle}
+              style={style}
+              textProps={textProps}
+              animateWidth={animateWidth}
+              active={effectiveActive}
+            />
+          ))
         : null}
     </View>
   );

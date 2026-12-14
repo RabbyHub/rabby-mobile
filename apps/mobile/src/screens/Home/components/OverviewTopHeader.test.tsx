@@ -1,7 +1,9 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { apisHomeTabIndex, HomeTabName } from '@/hooks/navigation';
+import { E2E_ID } from '@/constant/e2e';
+import { trackHomeControlClick } from '../utils/homeEntryAnalytics';
 import { TabsTopHeader } from './OverviewTopHeader';
 import type { HomeRefreshProjection } from '@/store/homePortfolio/refresh';
 
@@ -17,6 +19,9 @@ let mockChangeRefreshing = false;
 let mockCurveRefreshing = false;
 let mockChangePercent = '';
 let mockThemeColor = '#123456';
+let mockFeedbackPress: (() => void) | undefined;
+const mockAddPresses: Array<(() => void) | undefined> = [];
+const mockNavigateDeprecated = jest.fn();
 
 // Exercise the real parent responder handler. Native RNGH/RN bubbling and
 // Fabric screen retention are separately verified on devices, not by Jest.
@@ -43,13 +48,19 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock('@/assets2024/icons/common/IconSetting.svg', () => () => null);
-jest.mock('@/assets2024/icons/home/eye-cc.svg', () => () => null);
+jest.mock(
+  '@/assets2024/icons/home/eye-cc.svg',
+  () =>
+    function MockEyeIcon() {
+      return null;
+    },
+);
 jest.mock('@/assets2024/icons/home/eye-close-cc.svg', () => () => null);
 jest.mock('@/assets2024/icons/perps/icon-switch-mode.svg', () => () => null);
 jest.mock('@/core/native/utils', () => ({ IS_ANDROID: true }));
 jest.mock('@/components/AppStatusBar', () => ({
   useSafeSetNavigationOptions: () => ({
-    navigation: { navigateDeprecated: jest.fn() },
+    navigation: { navigateDeprecated: mockNavigateDeprecated },
   }),
 }));
 jest.mock('@/constant/layout', () => ({ RootNames: {} }));
@@ -77,12 +88,27 @@ jest.mock('../hooks/useHomeDrawerAnimate', () => ({
 jest.mock('@/hooks/reanimated', () => ({
   useValueFromSharedValue: (value: { value: unknown }) => value.value,
 }));
+let mockTabIndex = 0;
+const mockTabIndexListeners = new Set<() => void>();
+const setMockTabIndex = (nextTabIndex: number) => {
+  mockTabIndex = nextTabIndex;
+  mockTabIndexListeners.forEach(listener => listener());
+};
 jest.mock('@/hooks/navigation', () => ({
   apisHomeTabIndex: {
     svTabName: { value: 'overview' },
     svTabIndexDecimal: { value: 0 },
     setTabIndex: jest.fn(),
   },
+  useIsHomeAssetTab: () =>
+    require('react').useSyncExternalStore(
+      (listener: () => void) => {
+        mockTabIndexListeners.add(listener);
+        return () => mockTabIndexListeners.delete(listener);
+      },
+      () => mockTabIndex > 0,
+      () => mockTabIndex > 0,
+    ),
   HomeTabName: { overview: 'overview', token: 'token' },
 }));
 jest.mock('@/store/tokens', () => ({
@@ -150,10 +176,19 @@ jest.mock('../MultiHeaderRightHistory', () => ({
   MultiHeaderRightHistory: () => null,
 }));
 jest.mock('@/components/Screenshot/FeedbackHistory/HeaderEntry', () => ({
-  FeedbackHistoryHeaderEntry: () => null,
+  FeedbackHistoryHeaderEntry: ({ onPress }: { onPress?: () => void }) => {
+    mockFeedbackPress = onPress;
+    return null;
+  },
 }));
 jest.mock('@/screens/Address/AddressListScreenButton', () => ({
-  AddressListScreenButton: () => null,
+  AddressListScreenButton: ({ onPress }: { onPress?: () => void }) => {
+    mockAddPresses.push(onPress);
+    return null;
+  },
+}));
+jest.mock('../utils/homeEntryAnalytics', () => ({
+  trackHomeControlClick: jest.fn(),
 }));
 
 function getHeaderArea() {
@@ -167,6 +202,7 @@ function getHeaderArea() {
 beforeEach(() => {
   jest.clearAllMocks();
   apisHomeTabIndex.svTabName.value = HomeTabName.overview;
+  mockTabIndex = 0;
   mockTotalBalance = 100;
   mockCurrency = 'USD';
   mockRefreshing = false;
@@ -174,6 +210,62 @@ beforeEach(() => {
   mockCurveRefreshing = false;
   mockChangePercent = '';
   mockThemeColor = '#123456';
+  mockFeedbackPress = undefined;
+  mockAddPresses.length = 0;
+});
+
+describe('Home header clicks', () => {
+  it('reports the balance visibility after a tap on the eye', () => {
+    render(<TabsTopHeader />);
+    const MockEyeIcon = jest.requireMock(
+      '@/assets2024/icons/home/eye-cc.svg',
+    ) as React.FC;
+    let eyeButton = screen.UNSAFE_getByType(MockEyeIcon).parent;
+    while (eyeButton && typeof eyeButton.props.onPress !== 'function') {
+      eyeButton = eyeButton.parent;
+    }
+    eyeButton!.props.onPress({ stopPropagation: jest.fn() });
+    // The balance was shown, so the tap hides it.
+    expect(trackHomeControlClick).toHaveBeenCalledWith('balance_visibility', {
+      balance_visibility_after: 'hidden',
+    });
+  });
+
+  // Only the form of the current pager page takes taps. Both settings entries
+  // open Settings; only the overview's is reported.
+  it.each([
+    [E2E_ID.home.settingsButton, 0, true],
+    [E2E_ID.home.settingsButtonAssets, 2, false],
+  ])(
+    'opens Settings from %s on page %s; reported: %s',
+    (testID, pagerIndex, reported) => {
+      apisHomeTabIndex.svTabIndexDecimal.value = pagerIndex;
+      try {
+        render(<TabsTopHeader />);
+        fireEvent.press(screen.getByTestId(testID), {
+          stopPropagation: jest.fn(),
+        });
+        expect(mockNavigateDeprecated).toHaveBeenCalledTimes(1);
+        expect(jest.mocked(trackHomeControlClick).mock.calls).toEqual(
+          reported ? [['header_settings']] : [],
+        );
+      } finally {
+        apisHomeTabIndex.svTabIndexDecimal.value = 0;
+      }
+    },
+  );
+
+  it('reports Feedback and the overview Add, not the asset tabs Add', () => {
+    render(<TabsTopHeader />);
+    mockFeedbackPress?.();
+    expect(trackHomeControlClick).toHaveBeenLastCalledWith('header_feedback');
+    // One Add button per right-hand form, in order: the overview, then the
+    // asset tabs, which reports nothing.
+    const [overviewAdd, assetsAdd] = mockAddPresses;
+    expect(assetsAdd).toBeUndefined();
+    overviewAdd?.();
+    expect(trackHomeControlClick).toHaveBeenLastCalledWith('header_add');
+  });
 });
 
 it('does not switch Home to assets when a nested button press bubbles', () => {
@@ -286,4 +378,32 @@ it('updates the ticker style when the theme changes without replacing its value'
   expect(nextProps.fontSizeByLength).toBe(initialProps.fontSizeByLength);
   expect(nextProps.style).not.toBe(initialProps.style);
   expect(StyleSheet.flatten(nextProps.style)?.color).toBe('#abcdef');
+});
+
+it('pauses the header ticker on overview, disables width animation, and toggles active only at the asset boundary', () => {
+  const { act } = require('@testing-library/react-native');
+  render(<TabsTopHeader />);
+  const ticker = screen.getByTestId('header-ticker');
+  expect(mockTickerRender).toHaveBeenCalledTimes(1);
+  expect(mockTickerRender.mock.calls[0]?.[0].active).toBe(false);
+  expect(mockTickerRender.mock.calls[0]?.[0].animateWidth).toBe(false);
+
+  act(() => {
+    setMockTabIndex(1);
+  });
+  expect(mockTickerRender).toHaveBeenCalledTimes(2);
+  expect(mockTickerRender.mock.calls[1]?.[0].active).toBe(true);
+  expect(screen.getByTestId('header-ticker')).toBe(ticker);
+
+  // Moving between asset tabs keeps the boolean active state unchanged (zero rerender).
+  act(() => {
+    setMockTabIndex(2);
+  });
+  expect(mockTickerRender).toHaveBeenCalledTimes(2);
+
+  act(() => {
+    setMockTabIndex(0);
+  });
+  expect(mockTickerRender).toHaveBeenCalledTimes(3);
+  expect(mockTickerRender.mock.calls[2]?.[0].active).toBe(false);
 });

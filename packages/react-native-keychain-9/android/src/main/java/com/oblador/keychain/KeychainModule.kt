@@ -238,13 +238,13 @@ class KeychainModule(reactContext: ReactApplicationContext) :
           promise.resolve(results)
         } catch (e: EmptyParameterException) {
           Log.e(KEYCHAIN_MODULE, e.message, e)
-          promise.reject(Errors.E_EMPTY_PARAMETERS, e)
+          promise.reject(Errors.E_EMPTY_PARAMETERS, CryptoFailedException.messageForJs(e), e)
         } catch (e: CryptoFailedException) {
           Log.e(KEYCHAIN_MODULE, e.message, e)
-          promise.reject(Errors.E_CRYPTO_FAILED, e)
+          promise.reject(Errors.E_CRYPTO_FAILED, CryptoFailedException.messageForJs(e), e)
         } catch (fail: Throwable) {
           Log.e(KEYCHAIN_MODULE, fail.message, fail)
-          promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+          promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
         }
       }
     }
@@ -291,7 +291,6 @@ class KeychainModule(reactContext: ReactApplicationContext) :
           }
           val storageName = resultSet.cipherStorageName
           val rules = getSecurityRulesOrDefault(options)
-          val promptInfo = getPromptInfo(options, reactApplicationContext)
           var cipher: CipherStorage? = null
 
           // Only check for upgradable ciphers for FacebookConseal as that
@@ -305,6 +304,13 @@ class KeychainModule(reactContext: ReactApplicationContext) :
             } else {
               getCipherStorageByName(storageName)
             }
+          val promptInfo =
+            getPromptInfo(
+              options,
+              reactApplicationContext,
+              biometricOnly =
+                (cipher as? CipherStorageKeystoreAesGcm)?.keyRejectsDeviceCredential(alias) == true
+            )
           val decryptionResult =
             decryptCredentials(alias, cipher!!, resultSet, rules, promptInfo, options)
           val credentials = Arguments.createMap()
@@ -314,14 +320,14 @@ class KeychainModule(reactContext: ReactApplicationContext) :
           credentials.putString(Maps.STORAGE, cipher?.getCipherStorageName())
           promise.resolve(credentials)
         } catch (e: KeyStoreAccessException) {
-          Log.e(KEYCHAIN_MODULE, e.message!!)
-          promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, e)
+          Log.e(KEYCHAIN_MODULE, e.message, e)
+          promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, CryptoFailedException.messageForJs(e), e)
         } catch (e: CryptoFailedException) {
-          Log.e(KEYCHAIN_MODULE, e.message!!)
-          promise.reject(Errors.E_CRYPTO_FAILED, e)
+          Log.e(KEYCHAIN_MODULE, e.message, e)
+          promise.reject(Errors.E_CRYPTO_FAILED, CryptoFailedException.messageForJs(e), e)
         } catch (fail: Throwable) {
           Log.e(KEYCHAIN_MODULE, fail.message, fail)
-          promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+          promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
         }
       }
     }
@@ -333,7 +339,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       val services = doGetAllGenericPasswordServices()
       promise.resolve(Arguments.makeNativeArray<Any>(services.toTypedArray()))
     } catch (e: KeyStoreAccessException) {
-      promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, e)
+      promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, CryptoFailedException.messageForJs(e), e)
     }
   }
 
@@ -376,11 +382,11 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       prefsStorage.removeEntry(alias)
       promise.resolve(true)
     } catch (e: KeyStoreAccessException) {
-      Log.e(KEYCHAIN_MODULE, e.message!!)
-      promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, e)
+      Log.e(KEYCHAIN_MODULE, e.message, e)
+      promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, CryptoFailedException.messageForJs(e), e)
     } catch (fail: Throwable) {
       Log.e(KEYCHAIN_MODULE, fail.message, fail)
-      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+      promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
     }
   }
 
@@ -477,10 +483,10 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       promise.resolve(reply)
     } catch (e: Exception) {
       Log.e(KEYCHAIN_MODULE, e.message, e)
-      promise.reject(Errors.E_SUPPORTED_BIOMETRY_ERROR, e)
+      promise.reject(Errors.E_SUPPORTED_BIOMETRY_ERROR, CryptoFailedException.messageForJs(e), e)
     } catch (fail: Throwable) {
       Log.e(KEYCHAIN_MODULE, fail.message, fail)
-      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+      promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
     }
   }
 
@@ -498,7 +504,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       promise.resolve(result)
     } catch (fail: Throwable) {
       Log.e(KEYCHAIN_MODULE, fail.message, fail)
-      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+      promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
     }
   }
 
@@ -520,7 +526,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       promise.resolve(result)
     } catch (fail: Throwable) {
       Log.e(KEYCHAIN_MODULE, fail.message, fail)
-      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+      promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
     }
   }
 
@@ -615,7 +621,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       promise.resolve(result)
     } catch (fail: Throwable) {
       Log.e(KEYCHAIN_MODULE, fail.message, fail)
-      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+      promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
     }
   }
 
@@ -765,14 +771,14 @@ class KeychainModule(reactContext: ReactApplicationContext) :
           credentials.putString(Maps.STORAGE, storage.getCipherStorageName())
           promise.resolve(credentials)
         } catch (e: KeyStoreAccessException) {
-          Log.e(KEYCHAIN_MODULE, e.message!!)
-          promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, e)
+          Log.e(KEYCHAIN_MODULE, e.message, e)
+          promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, CryptoFailedException.messageForJs(e), e)
         } catch (e: CryptoFailedException) {
-          Log.e(KEYCHAIN_MODULE, e.message!!)
-          promise.reject(Errors.E_CRYPTO_FAILED, e)
+          Log.e(KEYCHAIN_MODULE, e.message, e)
+          promise.reject(Errors.E_CRYPTO_FAILED, CryptoFailedException.messageForJs(e), e)
         } catch (fail: Throwable) {
           Log.e(KEYCHAIN_MODULE, fail.message, fail)
-          promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+          promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
         }
       }
     }
@@ -785,7 +791,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       promise.resolve(prefsStorage.removeCipherStorageMarker(service))
     } catch (fail: Throwable) {
       Log.e(KEYCHAIN_MODULE, fail.message, fail)
-      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+      promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
     }
   }
 
@@ -1171,11 +1177,19 @@ class KeychainModule(reactContext: ReactApplicationContext) :
         AccessControl.BIOMETRY_CURRENT_SET_OR_DEVICE_PASSCODE == accessControl
     }
 
-    /** Extract user specified prompt info from options. */
-    private fun getPromptInfo(options: ReadableMap?, context: Context): PromptInfo {
+    /**
+     * Extract user specified prompt info from options. [biometricOnly] drops
+     * the device credential the access control would otherwise allow, for a
+     * key that only accepts biometric auth tokens.
+     */
+    private fun getPromptInfo(
+      options: ReadableMap?,
+      context: Context,
+      biometricOnly: Boolean = false
+    ): PromptInfo {
       val accessControl = getAccessControlOrDefault(options)
       val useBiometry = getUseBiometry(accessControl)
-      val usePasscode = getUsePasscode(accessControl)
+      val usePasscode = getUsePasscode(accessControl) && !(biometricOnly && useBiometry)
       val api29FingerprintFallbackEligible =
         if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && useBiometry) {
           DeviceAvailability.getStrongBiometricAuthAvailability(context)

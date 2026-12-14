@@ -156,7 +156,7 @@ function SelectAddMethod(): JSX.Element {
 
     setConfirmCB(async () => {
       navigation.replace(RootNames.ImportSecret, {
-        initialTab: 'seedPhrase',
+        entryType: 'seedPhrase',
         flow: 'in_app',
       });
     });
@@ -169,7 +169,7 @@ function SelectAddMethod(): JSX.Element {
       return;
     }
     navigation.navigate(RootNames.ImportSecret, {
-      initialTab: 'seedPhrase',
+      entryType: 'seedPhrase',
       flow: 'in_app',
     });
   }, [navigation, shouldRedirectToSetPasswordBefore2024, setConfirmCB]);
@@ -181,7 +181,7 @@ function SelectAddMethod(): JSX.Element {
 
     setConfirmCB(async () => {
       navigation.replace(RootNames.ImportSecret, {
-        initialTab: 'privateKey',
+        entryType: 'privateKey',
         flow: 'in_app',
       });
     });
@@ -194,7 +194,7 @@ function SelectAddMethod(): JSX.Element {
       return;
     }
     navigation.navigate(RootNames.ImportSecret, {
-      initialTab: 'privateKey',
+      entryType: 'privateKey',
       flow: 'in_app',
     });
   }, [navigation, shouldRedirectToSetPasswordBefore2024, setConfirmCB]);

@@ -16,6 +16,7 @@ import { toast } from '@/components2024/Toast';
 import { usePendingHardwareGasAccountLogin } from './usePendingHardwareGasAccountLogin';
 import { useGasAccountBalance } from './useGasAccountBalance';
 import { setGasAccountDepositFlowActive } from '@/screens/GasAccount/utils/depositFlowRuntime';
+import { dismissKeyboard } from '@/utils/keyboard';
 import { FooterTip } from '../FooterTip';
 
 type ActionButton = {
@@ -85,7 +86,10 @@ export const GasLessNotEnough: React.FC<{
   });
   const depositButton: ActionButton = {
     text: t('page.signFooterBar.gasAccount.deposit'),
-    onPress: () => setDepositPopupVisible(true),
+    onPress: async () => {
+      await dismissKeyboard();
+      setDepositPopupVisible(true);
+    },
     disabled: false,
   };
   const switchGasAccountButton: ActionButton = {

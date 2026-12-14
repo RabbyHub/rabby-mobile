@@ -16,8 +16,28 @@ import {
   updatePerpsFundingJournalStatus,
 } from './fundingJournal';
 import { mapPerpsFundingJournalEntryToHistory } from './fundingHistory';
-import { PERPS_FUNDING_PENDING_VISIBILITY_TTL_MS } from './fundingHistoryReconciliation';
+import { getPerpsFundingPendingPresentationExpiresAt } from './fundingHistoryReconciliation';
 import { startPerpsFundingLedgerPolling } from './fundingHistoryPolling';
+import type { AccountHistoryItem } from './types';
+
+// A settlement's ledger time follows its local time; the margin only absorbs
+// device clock skew.
+const PENDING_FUNDING_LEDGER_LOOKBACK_MS = 10 * 60 * 1000;
+
+/**
+ * Pending operations settle only through ledger rows newer than themselves,
+ * so polling fetches the rows following each one instead of the whole ledger.
+ */
+const getPendingFundingLedgerRequest = (
+  items: readonly AccountHistoryItem[],
+) => {
+  const startTimes = items.flatMap(item =>
+    item.status === 'pending' && Number.isFinite(item.time)
+      ? [Math.max(0, item.time - PENDING_FUNDING_LEDGER_LOOKBACK_MS)]
+      : [],
+  );
+  return startTimes.length ? { startTimes } : {};
+};
 
 export const usePerpsFundingHistoryJournal = ({
   enabled = true,
@@ -29,10 +49,10 @@ export const usePerpsFundingHistoryJournal = ({
   const nextPendingVisibilityExpirationAt = perpsStore(state => {
     let earliest: number | null = null;
     state.localLoadingHistory.forEach(item => {
-      if (item.status !== 'pending' || !Number.isFinite(item.time)) {
+      const expirationAt = getPerpsFundingPendingPresentationExpiresAt(item);
+      if (expirationAt === null) {
         return;
       }
-      const expirationAt = item.time + PERPS_FUNDING_PENDING_VISIBILITY_TTL_MS;
       earliest =
         earliest === null ? expirationAt : Math.min(earliest, expirationAt);
     });
@@ -206,7 +226,12 @@ export const usePerpsFundingHistoryJournal = ({
     }
     const normalizedAddress = accountAddress.toLowerCase();
     return startPerpsFundingLedgerPolling({
-      fetchLedger: fetchUserNonFundingLedgerUpdates,
+      fetchLedger: () =>
+        fetchUserNonFundingLedgerUpdates(
+          getPendingFundingLedgerRequest(
+            perpsStore.getState().localLoadingHistory,
+          ),
+        ),
       shouldContinue: () => {
         const state = perpsStore.getState();
         const activeAccount = state.currentPerpsAccount;

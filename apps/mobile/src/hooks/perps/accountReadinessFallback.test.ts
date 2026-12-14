@@ -80,6 +80,7 @@ jest.mock('@/utils/events', () => ({
   EVENTS: { PERPS: {} },
 }));
 
+import { PERPS_FUNDING_LEDGER_PAGE_LIMIT } from './funding/fundingHistoryLedgerQuery';
 import {
   fetchUserNonFundingLedgerUpdates,
   initialState,
@@ -486,6 +487,66 @@ describe('simple account history ledger deliveries', () => {
     expect(
       perpsStore.getState().userAccountHistory.map(row => row.destinationDex),
     ).toEqual(['spot', '']);
+  });
+
+  it('keeps a WS settlement newer than an HTTP snapshot that resolves later', async () => {
+    const older: UserNonFundingLedgerUpdates = {
+      time: withdrawal.time - 60_000,
+      hash: '0x' + 'b'.repeat(64),
+      delta: { ...withdrawal.delta, nonce: (nonce - 1) * 1000 },
+    };
+    let resolve!: (items: UserNonFundingLedgerUpdates[]) => void;
+    mockGetLedger.mockReturnValueOnce(
+      new Promise(done => {
+        resolve = done;
+      }),
+    );
+    const request = fetchUserNonFundingLedgerUpdates();
+    push([withdrawal]);
+    resolve([older]);
+    await expect(request).resolves.toBe(true);
+    expect(perpsStore.getState().userAccountHistory).toEqual([
+      expect.objectContaining({ settlementNonce: nonce - 1 }),
+      expect.objectContaining({
+        operationId: 'withdrawal-1',
+        settlementNonce: nonce,
+        status: 'success',
+      }),
+    ]);
+  });
+
+  it('replaces only the polled range and skips a known overflowing oldest page', async () => {
+    const older: UserNonFundingLedgerUpdates = {
+      time: withdrawal.time - 60_000,
+      hash: '0x' + 'b'.repeat(64),
+      delta: { ...withdrawal.delta, nonce: (nonce - 1) * 1000 },
+    };
+    push([older]);
+    mockGetLedger.mockResolvedValueOnce([withdrawal]);
+    await fetchUserNonFundingLedgerUpdates({
+      startTimes: [withdrawal.time],
+    });
+    expect(mockGetLedger).toHaveBeenLastCalledWith(
+      ACCOUNT_A.address,
+      withdrawal.time,
+    );
+    expect(
+      perpsStore.getState().userAccountHistory.map(row => row.settlementNonce),
+    ).toEqual([nonce, nonce - 1]);
+
+    mockGetLedger.mockResolvedValueOnce(
+      Array.from({ length: PERPS_FUNDING_LEDGER_PAGE_LIMIT }, () => older),
+    );
+    mockGetLedger.mockResolvedValue([withdrawal]);
+    await fetchUserNonFundingLedgerUpdates();
+    await fetchUserNonFundingLedgerUpdates();
+    expect(
+      mockGetLedger.mock.calls.slice(-3).map(([, start]) => start),
+    ).toEqual([
+      0,
+      withdrawal.time - 30 * 24 * 60 * 60 * 1000,
+      withdrawal.time - 30 * 24 * 60 * 60 * 1000,
+    ]);
   });
 
   it('drops late HTTP and WS withdrawals after an account switch', async () => {

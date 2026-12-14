@@ -1,3 +1,10 @@
+export type FontSizeByLengthOptions = {
+  maxFontSize: number;
+  minFontSize: number;
+  threshold: number;
+  step?: number;
+};
+
 export const getRequiredTickerColumnCount = (
   text: string,
   maxLength: number,
@@ -22,4 +29,26 @@ export const getFittedTickerFontSize = (
     return fontSize;
   }
   return Math.min(fontSize, availableWidth / widthUnits);
+};
+
+export const getTickerFontSizeByLength = (
+  length: number,
+  maxFontSize: number,
+  minFontSize: number,
+  threshold: number,
+  step = 2,
+) => {
+  'worklet';
+
+  if (length <= threshold) {
+    return maxFontSize;
+  }
+
+  if (step <= 0) {
+    return minFontSize;
+  }
+
+  const reducedFontSize = maxFontSize - (length - threshold) * step;
+
+  return Math.max(minFontSize, reducedFontSize);
 };

@@ -1,6 +1,7 @@
 import {
-  getRequiredTickerColumnCount,
   getFittedTickerFontSize,
+  getRequiredTickerColumnCount,
+  getTickerFontSizeByLength,
 } from './AnimatedTickerText.utils';
 
 describe('getFittedTickerFontSize', () => {
@@ -36,5 +37,23 @@ describe('getRequiredTickerColumnCount', () => {
 
   it('clamps overflowing text to the configured maximum', () => {
     expect(getRequiredTickerColumnCount('$123456', 4)).toBe(4);
+  });
+});
+
+describe('getTickerFontSizeByLength', () => {
+  it('keeps maxFontSize at or below threshold', () => {
+    expect(getTickerFontSizeByLength(6, 38, 24, 9)).toBe(38);
+    expect(getTickerFontSizeByLength(9, 38, 24, 9)).toBe(38);
+  });
+
+  it('steps down above threshold and clamps to minFontSize', () => {
+    expect(getTickerFontSizeByLength(10, 38, 24, 9)).toBe(36);
+    expect(getTickerFontSizeByLength(12, 38, 24, 9, 3)).toBe(29);
+    expect(getTickerFontSizeByLength(25, 38, 24, 9)).toBe(24);
+  });
+
+  it('returns minFontSize when step is non-positive', () => {
+    expect(getTickerFontSizeByLength(10, 38, 24, 9, 0)).toBe(24);
+    expect(getTickerFontSizeByLength(10, 38, 24, 9, -2)).toBe(24);
   });
 });

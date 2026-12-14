@@ -125,13 +125,42 @@ export const getSimpleLedgerKey = (
   ]);
 };
 
+/**
+ * A replace is authoritative only for the time range it observed: from
+ * `replaceFrom` (the requested ledger start, or the batch's oldest row) up to
+ * its newest row. Ledger facts are immutable, so previous rows outside that
+ * range — e.g. a WS update newer than an in-flight HTTP snapshot — are kept.
+ */
+const getRowsOutsideReplacedRange = (
+  incoming: readonly AccountHistoryItem[],
+  previous: AccountHistoryItem[],
+  replaceFrom: number | undefined,
+) => {
+  if (incoming.length === 0) {
+    return previous;
+  }
+  let oldest = Infinity;
+  let newest = -Infinity;
+  for (const row of incoming) {
+    oldest = Math.min(oldest, row.time);
+    newest = Math.max(newest, row.time);
+  }
+  const from = replaceFrom ?? oldest;
+  return previous.filter(row => row.time < from || row.time > newest);
+};
+
 export const mergeSimpleLedgerHistory = (
   incoming: AccountHistoryItem[],
   previous: AccountHistoryItem[],
   write: 'prepend' | 'replace',
+  replaceFrom?: number,
 ): AccountHistoryItem[] => {
+  const retained =
+    write === 'replace'
+      ? getRowsOutsideReplacedRange(incoming, previous, replaceFrom)
+      : previous;
   if (!incoming.some(row => row.ledgerKey)) {
-    return write === 'replace' ? incoming : [...incoming, ...previous];
+    return [...incoming, ...retained];
   }
 
   const previousByKey = new Map<string, AccountHistoryItem[]>();
@@ -171,15 +200,10 @@ export const mergeSimpleLedgerHistory = (
         : row,
     );
   }
-  if (write === 'prepend') {
-    for (const row of previous) {
-      const key = row.ledgerKey;
-      if (
-        !key ||
-        (isOccurrenceKey(key) ? !replayed.has(row) : !seen.has(key))
-      ) {
-        rows.push(row);
-      }
+  for (const row of retained) {
+    const key = row.ledgerKey;
+    if (!key || (isOccurrenceKey(key) ? !replayed.has(row) : !seen.has(key))) {
+      rows.push(row);
     }
   }
   return rows;

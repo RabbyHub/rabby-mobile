@@ -3376,6 +3376,7 @@
         "subtitleInApp": "Cüzdanlarınızı Rabby uzantısından veya iCloud'dan hızlıca içe aktarmak için aşağıdan bir seçenek belirleyin."
       },
       "importSecret": {
+        "placeholder": "Kurtarma ifadenizi veya özel anahtarınızı girin",
         "seedPhrasePlaceholder": "Kurtarma ifadenizi girin",
         "privateKeyPlaceholder": "Özel anahtarınızı girin"
       },

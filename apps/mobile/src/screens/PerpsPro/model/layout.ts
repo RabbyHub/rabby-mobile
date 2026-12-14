@@ -3,6 +3,10 @@ const PERPS_PRO_DESIGN_CONTENT_WIDTH = 361;
 const PERPS_PRO_DESIGN_ORDER_BOOK_WIDTH = 136;
 const PERPS_PRO_DESIGN_COLUMN_GAP = 14;
 const PERPS_PRO_MIN_ORDER_BOOK_WIDTH = 112;
+// The book keeps its share of the column on wider windows instead of stopping
+// at the design width (136 of 361) and leaving the rest to the trade form.
+const PERPS_PRO_ORDER_BOOK_WIDTH_RATIO =
+  PERPS_PRO_DESIGN_ORDER_BOOK_WIDTH / PERPS_PRO_DESIGN_CONTENT_WIDTH;
 
 export const PERPS_PRO_MAIN_COLUMN_HEIGHT = 416;
 export const PERPS_PRO_TRADE_AMOUNT_FIELD_HEIGHT = 42;
@@ -63,7 +67,7 @@ export const getPerpsProColumnLayout = (
     contentWidth,
     Math.max(
       PERPS_PRO_MIN_ORDER_BOOK_WIDTH,
-      Math.round(PERPS_PRO_DESIGN_ORDER_BOOK_WIDTH * scale),
+      Math.round(contentWidth * PERPS_PRO_ORDER_BOOK_WIDTH_RATIO),
     ),
   );
   const gap = Math.min(

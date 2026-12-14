@@ -230,6 +230,27 @@ describe('funding history reconciliation', () => {
       expect(result.hiddenLocal).toEqual([providerPending()]);
     });
 
+    it('keeps exactly settled withdrawals and direct deposits pending past the deadline', () => {
+      const exact = [
+        item({ operationId: 'deposit-1' }),
+        item({
+          hash: 'hl-nonce:100',
+          operationId: 'withdraw-1',
+          settlementNonce: 100,
+          type: 'withdraw',
+        }),
+      ];
+      const result = reconcilePerpsFundingHistory({
+        localHistory: [...exact, providerPending()],
+        now: 100 + TTL_MS * 10,
+        observation: 'baseline',
+        remoteHistory: [],
+      });
+
+      expect(result.local).toEqual(exact);
+      expect(result.hiddenLocal).toEqual([providerPending()]);
+    });
+
     it('keeps an unmatched pending operation before the deadline', () => {
       const result = reconcilePerpsFundingHistory({
         localHistory: [providerPending()],

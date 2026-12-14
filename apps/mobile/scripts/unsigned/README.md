@@ -19,6 +19,14 @@ Output goes to `dist/unsigned/<channel>/` (ignored by git):
 | `app-release-unsigned.aab` / `RabbyMobile.xcarchive` | the artifact to compare and to sign                                      |
 | `attest.json`                                        | hashes + toolchain fingerprint + determinism contract/normalization list |
 | `report.md`                                          | the same, human readable                                                 |
+| `delivery/RabbyMobile.xcarchive.zip`                 | the export-ready archive to hand to the signer                           |
+
+The raw iOS `RabbyMobile.xcarchive.zip` is deliberately unsigned: it is the
+reproducibility input and its `.app` tree is what `attest.json` hashes.
+`delivery/RabbyMobile.xcarchive.zip` is a copy of `export-prepared`, ad-hoc
+signed with `RabbyMobileRelease.entitlements`, so exporting it with Xcode keeps
+push, associated domains, iCloud and communication-notification entitlements.
+Never hand the raw archive to a signer for a production export.
 
 ## Determinism rules
 
@@ -31,7 +39,7 @@ Output goes to `dist/unsigned/<channel>/` (ignored by git):
    and other installed SDKs are diagnostic only.
 2. **Canonical build environment**: ambient `RABBY_MOBILE_*` variables are
    dropped except the business inputs (`RABBY_MOBILE_CODE`, `_KR_PWD`,
-   `_SAFE_API_KEY`, `_WALLETCONNECT_PROJECT_ID`), and
+   `_SAFE_API_KEY`, `_WALLETCONNECT_PROJECT_ID`, `_MIXPANEL_TOKEN`), and
    debug-only knobs are pinned to production-safe values.
 3. **Normalization is a last resort**, and every applied step is listed in
    `attest.json → normalization`.
@@ -86,5 +94,7 @@ attestation): it never signs, uploads to S3/Sentry or posts to Lark.
 
 - **Android**: `build-android.sh` writes `app-release-unsigned.aab` / `.apk`
   plus the hash attestation; `compare.mjs` compares two builders.
-- **iOS**: `build-unsigned-ios.sh` writes `RabbyMobile.xcarchive` (plus a
-  `.zip`); the private pipeline signs it with fastlane match and exports the IPA.
+- **iOS**: `build-unsigned-ios.sh` writes the raw `RabbyMobile.xcarchive`
+  (plus a `.zip`) for hash comparison, and
+  `delivery/RabbyMobile.xcarchive.zip` for signing; the private pipeline signs
+  the delivery archive with fastlane match and exports the IPA.

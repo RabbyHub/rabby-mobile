@@ -3497,6 +3497,7 @@
         "orYouCanCreateNewWallet": "Hoặc bạn có thể <clickable>tạo một ví mới</clickable>"
       },
       "importSecret": {
+        "placeholder": "Nhập cụm từ khôi phục hoặc khóa riêng tư của bạn",
         "seedPhrasePlaceholder": "Nhập cụm từ khôi phục của bạn",
         "privateKeyPlaceholder": "Nhập khóa riêng tư của bạn"
       },

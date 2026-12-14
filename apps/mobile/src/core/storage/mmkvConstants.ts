@@ -9,6 +9,7 @@ export enum MMKV_FILE_NAMES {
   BALANCE_24H = 'mmkv.balance24h',
   TESTNET_BALANCE = 'mmkv.testnetBalance',
   WALLETCONNECT = 'mmkv.walletconnect',
+  MIXPANEL = 'mmkv.mixpanel',
 
   LENDING_DATA_CACHE = 'mmkv.lendingDataCache',
 }
@@ -41,4 +42,5 @@ export const APP_MMKV_WEAK_KEYS = {
   WALLETCONNECT_APPROVED_ACCOUNTS_BY_TOPIC:
     '@walletConnectApprovedAccountsByTopic',
   PERPS_NET_REPORT: '@perpsNetReport',
+  SET_PASSWORD_GUIDE_JOINED_MANUALLY: '@setPasswordGuideJoinedManually',
 } as const;

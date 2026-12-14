@@ -88,10 +88,6 @@ export const SCREEN_PARAM_FIXTURES: Record<string, ScreenFixture> = {
   // an undefined market and crashes.
   PerpsMarketDetail: () => ({ market: 'ETH' }),
 
-  // Receive address list only needs the chain/token context for its header.
-
-  // Import flows read their initial tab.
-  ImportSecret: () => ({ initialTab: 'seedPhrase' }),
   ImportRabbyWallet: () => ({ flow: 'create' }),
   PerpsSearch: () => ({ initialTab: 'market', autoFocus: false }),
 };

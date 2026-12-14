@@ -10,6 +10,10 @@ import type * as LockApi from '@/core/apis/lock';
 
 let allowAnyApproval = false;
 
+export function setAllowAnyApproval(value: boolean) {
+  allowAnyApproval = value;
+}
+
 /**
  * `debug-capture-requests&allowAnyApproval=1` is process-global, so it must not
  * outlive the automation session: report (and clear) it once Screen E2E is
@@ -33,6 +37,14 @@ export function isAllowAnyApproval() {
     allowAnyApproval = false;
   }
   return allowAnyApproval;
+}
+
+export function setRequestCaptureEnabled(value: boolean) {
+  captureEnabled = value;
+}
+
+export function isRequestCaptureEnabled() {
+  return captureEnabled;
 }
 
 /**

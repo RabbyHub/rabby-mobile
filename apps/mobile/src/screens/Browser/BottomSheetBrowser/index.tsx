@@ -1,4 +1,12 @@
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
+import AppBottomSheetBackdrop from '@/components/patches/BottomSheetBackdrop';
+import type { BottomSheetBackdropProps } from '@gorhom/bottom-sheet';
+import { useBottomSheet } from '@gorhom/bottom-sheet';
+import {
+  runOnJS,
+  useAnimatedReaction,
+  useSharedValue,
+} from 'react-native-reanimated';
 
 import AutoLockView from '@/components/AutoLockView';
 import { BottomSheetHandlableView } from '@/components/customized/BottomSheetHandle';
@@ -34,6 +42,53 @@ const BrowserFavoriteManageWithServices = withBrowserDappServices(
   BrowserFavoriteManage,
 );
 
+/**
+ * The sheet is retained while the browser is closed so its warm tabs survive,
+ * but a rotation can leave a half-finished close animation behind: reanimated
+ * keeps driving the position toward the open detent even though gorhom has
+ * already marked the animation stopped, so the sheet peeks back in and covers
+ * the Home page below. Clamp it shut whenever it drifts above the closed index.
+ */
+const ClosedBrowserSheetClamp = ({
+  shouldBeClosed,
+}: {
+  shouldBeClosed: boolean;
+}) => {
+  const { animatedIndex, close } = useBottomSheet();
+  const shouldBeClosedValue = useSharedValue(shouldBeClosed);
+  const clampingValue = useSharedValue(false);
+
+  React.useEffect(() => {
+    shouldBeClosedValue.value = shouldBeClosed;
+    if (!shouldBeClosed) {
+      clampingValue.value = false;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shouldBeClosed]);
+
+  useAnimatedReaction(
+    () => animatedIndex.value,
+    index => {
+      'worklet';
+      if (!shouldBeClosedValue.value) {
+        return;
+      }
+      if (index <= -1) {
+        clampingValue.value = false;
+        return;
+      }
+      if (clampingValue.value) {
+        return;
+      }
+      clampingValue.value = true;
+      runOnJS(close)();
+    },
+    [animatedIndex, shouldBeClosedValue, clampingValue],
+  );
+
+  return null;
+};
+
 export const BottomSheetBrowser = () => {
   const { safeOffScreenTop } = useSafeSizes();
   const { browserState, setPartialBrowserState, onHideBrowser, terminateTabs } =
@@ -43,6 +98,8 @@ export const BottomSheetBrowser = () => {
   });
 
   const [isLoad, setIsLoad] = useState(Platform.OS === 'ios');
+  const isBrowserVisible =
+    browserState.isShowBrowser || browserState.isShowSearch;
 
   const modalRef = useRef<AppBottomSheetModal>(null);
   const { width } = useWindowDimensions();
@@ -113,20 +170,37 @@ export const BottomSheetBrowser = () => {
     };
   }, []);
 
+  // The retained sheet outlives the browser, so paint its backdrop only while
+  // the browser is actually visible.
+  const renderBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) =>
+      isBrowserVisible ? (
+        <AppBottomSheetBackdrop
+          {...props}
+          pressBehavior="none"
+          disappearsOnIndex={-1}
+          appearsOnIndex={0}
+        />
+      ) : null,
+    [isBrowserVisible],
+  );
+
   return (
     <AppBottomSheetModal
       index={browserState.isShowBrowser ? 0 : -1}
       // enableContentPanningGesture={browserState.isShowSearch}
       enableContentPanningGesture={false}
-      enablePanDownToClose
-      enableHandlePanningGesture
+      // No gesture surface while closed: a drifted sheet would swallow Home's
+      // touches in the area it covers.
+      enablePanDownToClose={isBrowserVisible}
+      enableHandlePanningGesture={isBrowserVisible}
       name="urlWebviewContainerRef"
       ref={modalRef}
       snapPoints={snapPoints}
       enableDismissOnClose={false}
       keyboardBehavior="extend"
       // android_keyboardInputMode="adjustResize"
-      backdropProps={{ pressBehavior: 'none' }}
+      backdropComponent={renderBackdrop}
       // enableBlurKeyboardOnGesture
       // handleStyle={styles.hidden}
       handleComponent={BrowserHandler}
@@ -146,7 +220,15 @@ export const BottomSheetBrowser = () => {
           terminateTabs();
         }
       }}>
-      <AutoLockView as="View" style={styles.customContentStyle}>
+      <AutoLockView
+        as="View"
+        // `pointerEvents` must be a prop (not style) to cover the webview subtree.
+        pointerEvents={isBrowserVisible ? 'auto' : 'none'}
+        style={[
+          styles.customContentStyle,
+          !isBrowserVisible && styles.offscreenContent,
+        ]}>
+        <ClosedBrowserSheetClamp shouldBeClosed={!isBrowserVisible} />
         {!isTransparent ? (
           <BottomSheetHandlableView
             style={[
@@ -333,6 +415,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
   return {
     hidden: {
       display: 'none',
+    },
+    offscreenContent: {
+      opacity: 0,
     },
     customContentStyle: {
       position: 'relative',

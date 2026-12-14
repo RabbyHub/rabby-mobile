@@ -13,7 +13,9 @@ describe('Perps Pro layout model', () => {
     [375, 129, 13, 201],
     [390, 135, 14, 209],
     [393, 136, 14, 211],
-    [430, 136, 14, 248],
+    [430, 150, 14, 234],
+    [466, 164, 14, 256],
+    [951, 346, 14, 559],
   ])(
     'keeps the order-book/trade columns continuous at %ipx',
     (windowWidth, orderBookWidth, gap, tradeWidth) => {

@@ -34,3 +34,5 @@ export const removeGlobalBottomSheetModal2024 =
   apisAppWin2024.removeGlobalBottomSheetModal;
 export const globalBottomSheetModalAddListener2024 =
   apisAppWin2024.globalBottomSheetModalAddListener;
+export const removeAllGlobalBottomSheetModals2024 =
+  apisAppWin2024.removeAllGlobalBottomSheetModals;

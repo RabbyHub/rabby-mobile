@@ -14,6 +14,7 @@ import { toast } from '@/components2024/Toast';
 import { usePendingHardwareGasAccountLogin } from './usePendingHardwareGasAccountLogin';
 import { useGasAccountBalance } from './useGasAccountBalance';
 import { setGasAccountDepositFlowActive } from '@/screens/GasAccount/utils/depositFlowRuntime';
+import { dismissKeyboard } from '@/utils/keyboard';
 
 type ActionButton = {
   text: string;
@@ -83,7 +84,10 @@ export const GasAccountTips: React.FC<{
   const depositButton = depositButtonText
     ? {
         text: depositButtonText,
-        onPress: () => setDepositPopupVisible(true),
+        onPress: async () => {
+          await dismissKeyboard();
+          setDepositPopupVisible(true);
+        },
         disabled: false,
       }
     : null;
