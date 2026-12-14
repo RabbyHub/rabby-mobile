@@ -640,13 +640,6 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
     }
   }
 
-  /**
-   * Whether this storage may generate its keys in StrongBox. A storage whose
-   * keys StrongBox cannot serve reliably on some devices returns false, and
-   * its keys are generated in the TEE instead.
-   */
-  protected open fun allowsStrongBoxKeys(): Boolean = true
-
   /** Get the most secured keystore */
   @Throws(GeneralSecurityException::class)
   fun generateKeyAndStoreUnderAlias(alias: String, requiredLevel: SecurityLevel) {
@@ -654,7 +647,7 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
     // see https://developer.android.com/training/articles/keystore#HardwareSecurityModule
 
     var secretKey: Key? = null
-    val useStrongBox = isStrongboxAvailable && allowsStrongBoxKeys()
+    val useStrongBox = isStrongboxAvailable
 
     if (useStrongBox) {
       try {

@@ -10,6 +10,12 @@ import android.util.Log
 import com.facebook.react.bridge.ReactApplicationContext
 import com.rabbywallet.keychain9.KeychainModule.KnownCiphers
 import com.rabbywallet.keychain9.SecurityLevel
+import com.rabbywallet.keychain9.KeyTarget
+import com.rabbywallet.keychain9.StrongBoxVerificationFailure
+import com.rabbywallet.keychain9.StrongBoxUnavailable
+import com.rabbywallet.keychain9.isTransientKeystoreError
+import com.rabbywallet.keychain9.isVerificationFailure
+import com.rabbywallet.keychain9.accepts
 import com.rabbywallet.keychain9.resultHandler.CryptoContext
 import com.rabbywallet.keychain9.resultHandler.CryptoOperation
 import com.rabbywallet.keychain9.resultHandler.ResultHandler
@@ -89,45 +95,6 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
                 apiLevel >= Build.VERSION_CODES.R &&
                 keyAuthenticators != null &&
                 (keyAuthenticators and KeyProperties.AUTH_DEVICE_CREDENTIAL) == 0
-
-        /**
-         * Whether a new key may be generated in StrongBox. Auth-bound keys
-         * stay in the TEE: on several StrongBox devices (Galaxy Z Flip7 and
-         * S26, Xiaomi 15, Motorola edge 50, Solana Seeker) the auth-bound key
-         * fails with VERIFICATION_FAILED after a successful prompt, on the
-         * write on some devices and on every read on others, so biometric
-         * unlock can never work there. The TEE still enforces the user auth.
-         */
-        internal fun allowsStrongBox(requiresBiometricAuth: Boolean): Boolean =
-            !requiresBiometricAuth
-
-        /**
-         * Whether an existing auth-bound key lives in StrongBox, where
-         * [allowsStrongBox] no longer puts one. [keySecurityLevel] is
-         * [KeyInfo.getSecurityLevel], which API levels before 31 do not
-         * report, so such keys are kept there.
-         */
-        internal fun isAuthBoundStrongBoxKey(
-            requiresBiometricAuth: Boolean,
-            apiLevel: Int,
-            keySecurityLevel: Int?
-        ): Boolean =
-            requiresBiometricAuth &&
-                apiLevel >= Build.VERSION_CODES.S &&
-                keySecurityLevel == KeyProperties.SECURITY_LEVEL_STRONGBOX
-
-        /**
-         * Whether a write must replace the existing key instead of reusing
-         * it: one created with other authenticators, or one in StrongBox.
-         */
-        internal fun shouldReplaceKeyBeforeWrite(
-            requiresBiometricAuth: Boolean,
-            apiLevel: Int,
-            keyAuthenticators: Int?,
-            keySecurityLevel: Int?
-        ): Boolean =
-            hasOutdatedAuthenticators(requiresBiometricAuth, apiLevel, keyAuthenticators) ||
-                isAuthBoundStrongBoxKey(requiresBiometricAuth, apiLevel, keySecurityLevel)
     }
 
     // endregion
@@ -147,7 +114,7 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
     /** Biometry is Not Supported. */
     override fun isBiometrySupported(): Boolean = requiresBiometricAuth
 
-    override fun allowsStrongBoxKeys(): Boolean = allowsStrongBox(requiresBiometricAuth)
+    internal val supportsStrongBox: Boolean get() = isStrongboxAvailable
 
     /** AES. */
     override fun getEncryptionAlgorithm(): String = ALGORITHM_AES
@@ -171,30 +138,92 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
         throwIfInsufficientLevel(level)
 
         val safeAlias = getDefaultAliasIfEmpty(alias, getDefaultAliasServiceName())
-        val retries = AtomicInteger(1)
-        var key: Key? = null
+        val key = extractGeneratedKey(safeAlias, level, AtomicInteger(1))
+        encryptWithKey(handler, safeAlias, key, username, password)
+    }
 
+    private fun encryptWithKey(
+        handler: ResultHandler,
+        alias: String,
+        key: Key,
+        username: String,
+        password: String
+    ) {
         try {
-            dropKeyThatWriteMustReplace(safeAlias)
-            key = extractGeneratedKey(safeAlias, level, retries)
-
-            val result = CipherStorage.EncryptionResult(
-                encryptString(key, username), encryptString(key, password), this
+            handler.onEncrypt(
+                CipherStorage.EncryptionResult(
+                    encryptString(key, username), encryptString(key, password), this
+                ),
+                null
             )
-            handler.onEncrypt(result, null)
         } catch (ex: UserNotAuthenticatedException) {
-            Log.d(LOG_TAG, "Unlock of keystore is needed. Error: ${ex.message}", ex)
-            val context = CryptoContext(
-                safeAlias,
-                key!!,
-                password.toByteArray(),
-                username.toByteArray(),
-                CryptoOperation.ENCRYPT
+            handler.askAccessPermissions(
+                CryptoContext(
+                    alias, key, password.toByteArray(), username.toByteArray(), CryptoOperation.ENCRYPT
+                )
             )
-
-            handler.askAccessPermissions(context)
         } catch (fail: Throwable) {
             handler.onEncrypt(null, fail)
+        }
+    }
+
+    /**
+     * Called under the module mutex, only for a non-live alias. Provisioning
+     * succeeds on some broken StrongBox implementations. Reload the actual
+     * generated key and verify both ciphertexts before publishing either.
+     */
+    internal fun encryptVerified(
+        handler: ResultHandler,
+        alias: String,
+        username: String,
+        password: String,
+        level: SecurityLevel,
+        target: KeyTarget
+    ): CipherStorage.EncryptionResult {
+        val safeAlias = getDefaultAliasIfEmpty(alias, getDefaultAliasServiceName())
+        val key = when (target) {
+            KeyTarget.STRONGBOX -> try {
+                tryGenerateStrongBoxSecurityKey(safeAlias)
+            } catch (error: Exception) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                    error is android.security.keystore.StrongBoxUnavailableException &&
+                    generateSequence<Throwable>(error) { it.cause }.take(8).none(::isTransientKeystoreError)) {
+                    throw StrongBoxUnavailable(error)
+                }
+                throw error
+            }
+            KeyTarget.TEE -> tryGenerateRegularSecurityKey(safeAlias)
+            KeyTarget.DEFAULT -> {
+                generateKeyAndStoreUnderAlias(safeAlias, level)
+                extractKey(getKeyStoreAndLoad(), safeAlias, AtomicInteger(0), false)!!
+            }
+        }
+        val info = getKeyInfo(key)
+        val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) info.userAuthenticationType else null
+        if (info.isUserAuthenticationRequired != requiresBiometricAuth ||
+            hasOutdatedAuthenticators(requiresBiometricAuth, Build.VERSION.SDK_INT, authenticators) ||
+            !validateKeySecurityLevel(level, key)) {
+            throw CryptoFailedException("Generated key does not meet authentication or security requirements")
+        }
+        val location = getKeyLocation(info)
+        if (!target.accepts(location)) {
+            throw CryptoFailedException("Unexpected key location for $target: $location")
+        }
+        try {
+            encryptWithKey(handler, safeAlias, key, username, password)
+            CryptoFailedException.reThrowOnError(handler.error)
+            val encrypted = handler.encryptionResult ?: throw CryptoFailedException("No encrypted entry")
+            val reloaded = extractKey(getKeyStoreAndLoad(), safeAlias, AtomicInteger(0), false)!!
+            if (decryptBytes(reloaded, encrypted.username) != username ||
+                decryptBytes(reloaded, encrypted.password) != password) {
+                throw CryptoFailedException("Keychain round trip failed")
+            }
+            return encrypted
+        } catch (error: Exception) {
+            if (target == KeyTarget.STRONGBOX && isVerificationFailure(error)) {
+                throw StrongBoxVerificationFailure(error)
+            }
+            throw error
         }
     }
 
@@ -227,7 +256,10 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
         var key: Key? = null
 
         try {
-            val extractedKey = extractGeneratedKey(safeAlias, level, retries, allowKeyStoreRecovery)
+            // A read cannot repair a lost key by generating a new one.
+            val extractedKey = extractGeneratedKey(
+                safeAlias, level, retries, allowKeyStoreRecovery && !requiresBiometricAuth
+            )
             key = extractedKey
 
             if (allowAuthenticatedSessionReuse || !requiresBiometricAuth) {
@@ -311,41 +343,6 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
         }
 
         return keyGenParameterSpecBuilder
-    }
-
-    /**
-     * A write replaces the whole entry, so a key the current spec would not
-     * create (other authenticators, or StrongBox) is dropped and the write
-     * generates the current one. Reads never do this: the stored entry is
-     * still encrypted with that key.
-     */
-    @Throws(GeneralSecurityException::class)
-    private fun dropKeyThatWriteMustReplace(safeAlias: String) {
-        if (!requiresBiometricAuth || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            return
-        }
-
-        val keyStore = getKeyStoreAndLoad()
-        val keyInfo = readKeyInfo(keyStore, safeAlias) ?: return
-        val keyAuthenticators = keyInfo.userAuthenticationType
-        val keySecurityLevel =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) keyInfo.securityLevel else null
-
-        if (
-            shouldReplaceKeyBeforeWrite(
-                requiresBiometricAuth,
-                Build.VERSION.SDK_INT,
-                keyAuthenticators,
-                keySecurityLevel
-            )
-        ) {
-            Log.i(
-                LOG_TAG,
-                "Replacing key $safeAlias created with authenticators $keyAuthenticators " +
-                    "at security level $keySecurityLevel"
-            )
-            keyStore.deleteEntry(safeAlias)
-        }
     }
 
     /**

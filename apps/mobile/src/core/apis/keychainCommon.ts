@@ -368,6 +368,8 @@ type CreateBusinessKeychainApiOptions = {
   debugNativeModuleName: string;
   sourceLabel: string;
   supportedAndroidStorageTypes?: KeychainStorageType[];
+  /** The v9 Android fork verifies replacements without destroying the active key. */
+  stagedAndroidWrites?: boolean;
 };
 
 type SKClsOptions = { encryptor: EncryptorAdapter; salt: string };
@@ -713,10 +715,8 @@ const KEYSTORE_VERIFICATION_FAILED_PATTERN =
   /VERIFICATION_FAILED|Signature\/MAC verification failed|AEADBadTagException/i;
 
 /**
- * Keystore code -30. On several StrongBox devices an auth-bound StrongBox key
- * fails with this after a successful prompt, and keeps failing. Native code no
- * longer creates auth-bound keys in StrongBox and replaces one before a write;
- * an entry already behind one cannot be read, so it is dropped.
+ * A failed read can offer password recovery. Only the native writer can
+ * diagnose StrongBox incompatibility using independently generated keys.
  */
 function isKeystoreVerificationFailedMessage(error: unknown) {
   return KEYSTORE_VERIFICATION_FAILED_PATTERN.test(getErrorMessage(error));
@@ -1096,7 +1096,9 @@ export function createBusinessKeychainApi({
   debugNativeModuleName,
   sourceLabel,
   supportedAndroidStorageTypes,
+  stagedAndroidWrites = false,
 }: CreateBusinessKeychainApiOptions) {
+  const preservesAndroidEntry = isAndroid && stagedAndroidWrites;
   const DEFAULT_BASE_OPTIONS: KeychainCompatibleOptions = {
     service: KEYCHAIN_DEFAULT_SERVICE,
   };
@@ -1330,16 +1332,16 @@ export function createBusinessKeychainApi({
         return normalizedError;
       }
 
-      logger.warn('[keychain] biometrics key invalidated, resetting entry', {
-        sourceLabel,
-        authenticationTypeLabel: getAuthenticationTypeLabel(),
-      });
-      await resetGenericPassword().catch(resetError => {
-        logger.warn('[keychain] failed to reset the invalidated entry', {
-          sourceLabel,
-          error: getErrorMessage(resetError),
+      // The staged writer can re-enroll after a verified password unlock.
+      // Keep the original alias and ciphertext until that write commits.
+      if (!preservesAndroidEntry) {
+        await resetGenericPassword().catch(resetError => {
+          logger.warn('[keychain] failed to reset the invalidated entry', {
+            sourceLabel,
+            error: getErrorMessage(resetError),
+          });
         });
-      });
+      }
 
       return makeKeyChainError(
         KEYCHAIN_ERROR_CODES.BIOMETRICS_KEY_INVALIDATED,
@@ -2013,6 +2015,8 @@ export function createBusinessKeychainApi({
         error: getErrorMessage(error),
       });
 
+      // No repair write is needed when the original entry is still live.
+      if (preservesAndroidEntry) return;
       if (rewrite.migratesToAuthBoundKey) {
         await restoreUnauthenticatedEntry(plainPassword, vaultKeyString);
       } else if (rewrite.replacesAuthBoundKey) {
@@ -2145,6 +2149,7 @@ export function createBusinessKeychainApi({
     const instance = await waitInstance();
     const startedAt = Date.now();
 
+    let readCompleted = false;
     try {
       instance.isAuthenticating = true;
       traceAndroidKeychainPerf('request_generic_password_start', {
@@ -2180,6 +2185,7 @@ export function createBusinessKeychainApi({
         androidRequireBiometricProof,
         androidPreferBiometricOnly,
       )) as DefaultRet;
+      readCompleted = true;
       traceAndroidKeychainPerf('request_generic_password_native_end', {
         elapsedMs: Date.now() - startedAt,
         hasPassword: !!keychainObject && !!keychainObject.password,
@@ -2373,16 +2379,21 @@ export function createBusinessKeychainApi({
         error: getErrorMessage(error),
       });
       instance.isAuthenticating = false;
-      // Report before normalizing: an invalidated key is reset and replaced
-      // by a translated message there, which says nothing about the device.
-      reportAndroidKeychainFailure(error, {
-        operation: 'read',
-        sourceLabel,
-        authenticationType: getAuthenticationTypeLabel(),
-        usesAuthBoundKey: usesAndroidAuthBoundKey(getAuthenticationType()),
-        purpose,
-      });
-      const normalizedError = await normalizeRequestGenericPasswordError(error);
+      // Errors in the wallet payload or the caller's action are not native
+      // Keystore failures, even when they mention an AEAD verification error.
+      if (!readCompleted)
+        reportAndroidKeychainFailure(error, {
+          operation: 'read',
+          sourceLabel,
+          authenticationType: getAuthenticationTypeLabel(),
+          usesAuthBoundKey: usesAndroidAuthBoundKey(getAuthenticationType()),
+          purpose,
+        });
+      const normalizedError = readCompleted
+        ? error instanceof Error
+          ? error
+          : new Error(getErrorMessage(error))
+        : await normalizeRequestGenericPasswordError(error);
       const parsedInfo = parseKeychainError(normalizedError);
       const logContext = {
         sourceLabel,
@@ -2613,6 +2624,7 @@ export function createBusinessKeychainApi({
       await writeEntry();
     } catch (error) {
       const keyMustBeReplaced =
+        !preservesAndroidEntry &&
         usesAuthBoundKey &&
         (isKeyPermanentlyInvalidatedMessage(error) ||
           isKeystoreVerificationFailedMessage(error));
@@ -2623,7 +2635,7 @@ export function createBusinessKeychainApi({
         throw error;
       }
 
-      // Native code reuses an invalidated key that is still under the alias,
+      // The comparison backend reuses an invalidated key under its alias,
       // and before API 31 it cannot tell that a key lives in StrongBox, so
       // drop it and write once more with a fresh key.
       await keychainModule.resetGenericPassword({
