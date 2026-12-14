@@ -4,6 +4,7 @@ import RNFS, {
   type SafeSvgResult,
   type SafeSvgVariant,
 } from '@rabby-wallet/react-native-fs';
+import { Converter as ResvgCppConverter } from '@rabby-wallet/react-native-resvg';
 
 import { Media, MEDIA_TYPE } from '@/components/Media';
 import NFTAvatar from '@/components/NFTAvatar';
@@ -59,6 +60,12 @@ export default function DevUISafeSvgMedia(): JSX.Element {
       ? 'Native SVG rasterizer is available.'
       : 'Native SVG rasterizer is unavailable.',
   });
+  const [resvgCppDiagnostic, setResvgCppDiagnostic] = useState<DiagnosticState>(
+    {
+      tone: 'idle',
+      message: 'C++ resvg smoke has not run yet.',
+    },
+  );
 
   const diagnosticStyle = useMemo(() => {
     if (diagnostic.tone === 'ready') {
@@ -123,6 +130,44 @@ export default function DevUISafeSvgMedia(): JSX.Element {
       setDiagnostic({
         tone: 'failed',
         message: `Clear cache failed: ${
+          error instanceof Error ? error.message : 'unknown error'
+        }`,
+      });
+    }
+  }, []);
+
+  const runResvgCppProbe = useCallback(() => {
+    setResvgCppDiagnostic({
+      tone: 'running',
+      message: 'Rendering with the C++ resvg port...',
+    });
+    const startedAt = Date.now();
+    try {
+      const converter = new ResvgCppConverter();
+      const png = converter.convert(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50">' +
+          '<rect width="100" height="50" fill="#e8d33e"/></svg>',
+        undefined,
+        200,
+        100,
+      );
+      converter.dispose();
+      const bytes = new Uint8Array(png);
+      const isPng =
+        bytes[0] === 0x89 &&
+        bytes[1] === 0x50 &&
+        bytes[2] === 0x4e &&
+        bytes[3] === 0x47;
+      setResvgCppDiagnostic({
+        tone: isPng ? 'ready' : 'failed',
+        message: `C++ resvg: ${png.byteLength} bytes, PNG=${String(isPng)}, ${
+          Date.now() - startedAt
+        }ms`,
+      });
+    } catch (error) {
+      setResvgCppDiagnostic({
+        tone: 'failed',
+        message: `C++ resvg failed: ${
           error instanceof Error ? error.message : 'unknown error'
         }`,
       });
@@ -262,6 +307,26 @@ export default function DevUISafeSvgMedia(): JSX.Element {
               {...makeTestIDProps(E2E_ID.playground.safeSvgClearCache)}
             />
           </View>
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>C++ resvg experiment</Text>
+          <Text style={styles.description}>
+            Runs the experimental C++ resvgcpp JSI bridge directly, without the
+            safe-media download or cache path.
+          </Text>
+          <View style={[styles.diagnostic, diagnosticStyle]}>
+            <Text style={styles.diagnosticText} selectable>
+              {resvgCppDiagnostic.message}
+            </Text>
+          </View>
+          <Button
+            title="Run C++ resvg smoke"
+            type="primary"
+            containerStyle={styles.button}
+            onPress={runResvgCppProbe}
+            {...makeTestIDProps(E2E_ID.playground.safeSvgResvgCppProbe)}
+          />
         </View>
       </ScrollView>
     </NormalScreenContainer>

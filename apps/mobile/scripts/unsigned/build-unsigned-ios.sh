@@ -110,27 +110,6 @@ export RABBY_MOBILE_IOS_BUILD_ROOT="$ios_build_root"
 export RABBY_MOBILE_IOS_BUILD_ROOT_SOURCE="$build_root_source"
 export RABBY_MOBILE_IOS_CANONICAL_ROOT_LEN="${#current_root}"
 
-export RUSTUP_TOOLCHAIN="${RABBY_MOBILE_RUST_TOOLCHAIN:-1.95.0}"
-rabby_rustup_home="${RUSTUP_HOME:-$HOME/.rustup}"
-rabby_cargo_home="${CARGO_HOME:-$HOME/.cargo}"
-rabby_rustflags="${RUSTFLAGS:-}"
-rabby_rustflags="$rabby_rustflags --remap-path-prefix=${rabby_rustup_home}/toolchains=/rust-toolchain"
-# Fetch first so the registry sources exist before the collapse below; on a
-# machine that has never built the crate the glob matches nothing and the raw
-# `index.crates.io-<hash>` path would leak into the binary.
-if command -v cargo >/dev/null 2>&1; then
-  if ! cargo fetch --locked --manifest-path "$project_dir/../../packages/react-native-fs/rust/safe-svg/Cargo.toml" >/dev/null; then
-    echo "[unsigned] cargo fetch failed; refusing to build with non-deterministic crate paths" >&2
-    exit 1
-  fi
-fi
-for registry_src in "$rabby_cargo_home"/registry/src/*; do
-  [ -d "$registry_src" ] || continue
-  rabby_rustflags="$rabby_rustflags --remap-path-prefix=${registry_src}=/cargo/registry/src/registry"
-done
-rabby_rustflags="$rabby_rustflags --remap-path-prefix=${project_dir}/../..=/rabby"
-export RUSTFLAGS="$rabby_rustflags"
-
 # Xcode script phases source ios/.xcode.env.local (git-ignored). A leftover file
 # from another workflow (e.g. APP_ENV=hashing from a hash-validation run) would
 # silently override the bundle environment, so always write a canonical one.
