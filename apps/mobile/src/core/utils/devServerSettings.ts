@@ -12,9 +12,6 @@ export enum DevServerScene {
   REACTOTRON = 'reactotron',
 }
 
-/** @deprecated Use DevServerScene instead */
-export const DEV_SERVER_SCENES = DevServerScene;
-
 type DevServerHostState = {
   /** @sample 192.168.0.1:9090 */
   devServerHost: string;
@@ -57,11 +54,6 @@ export function getDevServerHost(
   scene: DevServerScene = DevServerScene.LOCAL_WEBVIEW,
 ): string {
   return devServerSettingsStore.getState().devServerHosts[scene].devServerHost;
-}
-
-/** @deprecated Use getDevServerHost(scene) instead */
-export function getDevServerHostLegacy(): string {
-  return devServerSettingsStore.getState().devServerHost;
 }
 
 function setDevServerStore(
@@ -200,31 +192,4 @@ export function useDevServerHostAvailableForLocalWebView({
     devServerHost,
     devServerMobileLocalPagesAvailable: available,
   };
-}
-
-/** Hook for Reactotron scene */
-export function useDevServerHostForReactotron() {
-  const hostState = devServerSettingsStore(
-    s => s.devServerHosts[DevServerScene.REACTOTRON],
-  );
-
-  return {
-    devServerHost: hostState.devServerHost,
-    setDevServerHost: (host: string) =>
-      setDevServerHost(DevServerScene.REACTOTRON, host),
-  };
-}
-
-/** @deprecated Use useDevServerHostAvailableForLocalWebView instead */
-export function useDevServerHostAvailable({
-  autoDetectHost = true,
-  devUri: prop_devUri,
-}: {
-  autoDetectHost?: boolean;
-  devUri?: string | GetDevUriFn;
-} = {}) {
-  return useDevServerHostAvailableForLocalWebView({
-    autoDetectHost,
-    devUri: prop_devUri,
-  });
 }

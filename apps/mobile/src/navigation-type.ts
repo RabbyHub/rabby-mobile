@@ -59,7 +59,6 @@ export type RootStackParamsList = {
   [RootNames.StackRoot]?: NavigatorScreenParams<HomeNavigatorParamsList>;
   [RootNames.StackHomeNonTab]?: NavigatorScreenParams<HomeNonTabNavigatorParamsList>;
   [RootNames.StackGetStarted]?: NavigatorScreenParams<GetStartedNavigatorParamsList>;
-  [RootNames.NotFound]?: {};
   [RootNames.Unlock]?: {
     disableAutoTriggerUnlock?: boolean;
     allowCancel?: boolean;
@@ -69,7 +68,6 @@ export type RootStackParamsList = {
     | { seedPhraseVaultId: string }
     | { privateKeyVaultId: string }
     | undefined;
-  [RootNames.AccountTransaction]: NavigatorScreenParams<AccountNavigatorParamList>;
   [RootNames.StackSettings]: NavigatorScreenParams<SettingNavigatorParamList>;
   [RootNames.StackTransaction]:
     | (NavigatorScreenParams<TransactionNavigatorParamList> & {
@@ -79,7 +77,6 @@ export type RootStackParamsList = {
     | undefined;
   [RootNames.StackAddress]: NavigatorScreenParams<AddressNavigatorParamList>;
   [RootNames.StackDapps]: NavigatorScreenParams<DappsNavigatorParamsList>;
-  [RootNames.StackBrowser]: NavigatorScreenParams<BrowserNavigatorParamsList>;
   [RootNames.StackTestkits]: NavigatorScreenParams<TestKitsNavigatorParamsList>;
   [RootNames.NftDetail]: {
     token: NFTItem | TransferingNFTItem | TokenItem | TokenItem[];
@@ -163,11 +160,6 @@ export type DappsNavigatorParamsList = {
   [RootNames.FavoriteDapps]?: {};
 };
 
-export type BrowserNavigatorParamsList = {
-  [RootNames.BrowserScreen]?: {};
-  [RootNames.BrowserManageScreen]?: {};
-};
-
 type GetStartedNavigatorParamsList = {
   [RootNames.GetStarted]?: {};
 };
@@ -197,7 +189,6 @@ type TestKitsNavigatorParamsList = {
   [RootNames.DevSwitches]?: {
     appLaunchLock?: boolean;
   };
-  [RootNames.DevScreenInjectionProbe]?: {};
   [RootNames.DevPerf]?: {};
   [RootNames.DebugLogViewer]?: {};
   [RootNames.StartupPerformanceLogViewer]?: {};
@@ -205,17 +196,7 @@ type TestKitsNavigatorParamsList = {
 };
 
 export type AddressNavigatorParamList = {
-  [RootNames.AddressList]?: {};
-  [RootNames.ReceiveAddressList]?: {
-    tokenSymbol?: string;
-    chainEnum?: CHAINS_ENUM;
-  };
   // [RootNames.MultiAddressHome]?: {};
-  [RootNames.CreateNewAddress]?: {
-    noSetupPassword?: boolean;
-    title?: string;
-    isFirstCreate?: boolean;
-  };
   [RootNames.SetPassword2024]?: {
     finishGoToScreen:
       | typeof RootNames.CreateSelectMethod
@@ -302,18 +283,12 @@ export type AddressNavigatorParamList = {
     privateKeyVaultId: string;
   };
   [RootNames.RestoreFromCloud]?: {};
-  [RootNames.WatchAddressList]?: {};
-  [RootNames.SafeAddressList]?: {};
   [RootNames.ApprovalAddressList]?: {};
   [RootNames.SyncExtensionPassword]?: {};
   [RootNames.SyncExtensionAccountSuccess]?: {
     newAccounts: Account[];
   };
   [RootNames.Points]?: {};
-};
-
-export type AccountNavigatorParamList = {
-  [RootNames.MyBundle]?: {};
 };
 
 export type SingleAddressNavigatorParamList = {
@@ -451,13 +426,6 @@ export type TransactionNavigatorParamList = {
     initialViewMode?: 'pro';
     requireExactMarket?: boolean;
   };
-  [RootNames.PerpsMarketList]?: {};
-  [RootNames.PerpsHistory]?: {
-    coin?: string;
-  };
-  [RootNames.PerpsProHistory]?: {
-    initialTab?: 'orders' | 'trade' | 'transaction' | 'funding';
-  };
   [RootNames.PerpsMarketDetail]: {
     market: string;
     fromSource?: 'openPosition' | 'marketDetail' | 'searchPerps' | '';
@@ -503,12 +471,7 @@ export type SettingNavigatorParamList = {
           | 'setAppLaunchLock'
           | 'lockWallet';
       };
-  [RootNames.SetBiometricsAuthentication]: {};
   [RootNames.CustomTestnet]?: {};
-  [RootNames.CustomRPC]?: {
-    chainId: number;
-    rpcUrl: string;
-  };
 };
 
 type _NestedScreensParamsDict = {
@@ -517,7 +480,6 @@ type _NestedScreensParamsDict = {
   GetStartedNavigatorParamsList: GetStartedNavigatorParamsList;
   TestKitsNavigatorParamsList: TestKitsNavigatorParamsList;
   AddressNavigatorParamList: AddressNavigatorParamList;
-  AccountNavigatorParamList: AccountNavigatorParamList;
   SingleAddressNavigatorParamList: SingleAddressNavigatorParamList;
   TransactionNavigatorParamList: TransactionNavigatorParamList;
   SettingNavigatorParamList: SettingNavigatorParamList;

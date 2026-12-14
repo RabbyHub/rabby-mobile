@@ -12,7 +12,6 @@ export const BOTTOM_BUTTON_BOTTOM_OFFSET = 36;
 export const BOTTOM_BUTTON_TOP_OFFSET = 12;
 export const BOTTOM_BUTTON_GAP = 12;
 export const BOTTOM_BUTTON_SINGLE_HEIGHT = 52;
-export const BOTTOM_BUTTON_COMPACT_HEIGHT = 36;
 export const BOTTOM_BUTTON_DOUBLE_HEIGHT = 48;
 export const BOTTOM_BUTTON_TEXT_SIZE = 18;
 export const BOTTOM_BUTTON_TEXT_LINE_HEIGHT = 22;
@@ -51,23 +50,10 @@ export const ScreenLayouts = {
   dappWebViewNavBottomSheetHeight: 302,
   inConnectedDappWebViewNavBottomSheetHeight: 302 /*  - 120 */,
 };
-export const ASSETS_ITEM_HEIGHT = 68;
 export const ASSETS_ITEM_HEIGHT_NEW = 70;
 export const DEFI_ITEM_HEIGHT = 200;
 export const ASSETS_SECTION_HEADER = 36;
 export const TOKEN_EMPTY_ROW_HIGHT = 326;
-export const ASSETS_EMPTY_ROW_HIGHT = 186;
-export const ASSETS_SEPARATOR_HEIGHT = 8;
-export const ASSETS_LIST_HEADER = 22;
-export const DEFI_SEPARATOR_HEIGHT = 12;
-export const HEADER_TOP_AREA_HEIGHT = 250;
-export const HEADER_CHART_HEIGHT = 205;
-export const ALERT_HEIGHT = 65;
-export const SWITCH_HEADER_HEIGHT = 58;
-export const SWITCH_HEADER_GAP = 16;
-export const ADDRESS_ENTRY_HEIGHT = 78;
-export const ADDRESS_ENTRY_GAP = 12;
-export const TOGGLE_SPLIT_HEIGHT = 24;
 
 /**
  * iPhone logical screen sizes in portrait (points), grouped by width tier.
@@ -150,34 +136,14 @@ export const ScreenLayouts2 = {
   TabbedDappWebViewControlNavHeightV2: IS_ANDROID ? 104 : 124,
 };
 
-export const ScreenWithAccountSwitcherLayouts = {
-  /**
-   * @description for our app,
-   * - landscape layout is not supported
-   * - not for iPad/tvOS
-   *
-   * so the screen header height must be 56
-   * see details apps/mobile/node_modules/@react-navigation/elements/src/Header/getDefaultHeaderHeight.tsx
-   */
-  screenHeaderHeight: 56,
-
-  modalBottomSpace: 200,
-};
-
-export const ScreenColors = {
-  homeHeaderBlue: '#434EB9',
-};
-
 export const RootNames = {
   StackGetStarted: 'StackGetStarted',
   CreateSelectMethod: 'CreateSelectMethod',
   StackRoot: 'StackRoot',
   StackHomeNonTab: 'StackHomeNonTab',
 
-  NotFound: 'NotFound',
   Unlock: 'Unlock',
 
-  StackBottom: 'StackBottom',
   Home: 'Home',
   Points: 'Points',
 
@@ -194,8 +160,6 @@ export const RootNames = {
   SetPassword: 'SetPassword',
   WalletConnect: 'WalletConnect',
   CustomTestnet: 'CustomTestnet',
-  CustomRPC: 'CustomRPC',
-  SetBiometricsAuthentication: 'SetBiometricsAuthentication',
   GetStarted: 'GetStarted',
   /* warning: dev only ------ start */
   ProviderControllerTester: 'ProviderControllerTester',
@@ -225,7 +189,6 @@ export const RootNames = {
   DevUIWalletConnect: 'DevUIWalletConnect',
   DevCapabilityFile: 'DevCapabilityFile',
   DevSwitches: 'DevSwitches',
-  DevScreenInjectionProbe: 'DevScreenInjectionProbe',
   DevPerf: 'DevPerf',
   DebugLogViewer: 'DebugLogViewer',
   StartupPerformanceLogViewer: 'StartupPerformanceLogViewer',
@@ -234,11 +197,9 @@ export const RootNames = {
 
   StackTransaction: 'StackTransaction',
   Send: 'Send',
-  SendHistory: 'SendHistory',
   /** @deprecated */
   MultiSend: 'MultiSend',
   SendNFT: 'SendNFT',
-  MultiSendNFT: 'MultiSendNFT',
   Receive: 'Receive',
   SwapBridge: 'SwapBridge',
   MultiSwapBridge: 'MultiSwapBridge',
@@ -257,18 +218,12 @@ export const RootNames = {
   MemeCoinExecute: 'MemeCoinExecute',
   GasAccount: 'GasAccount',
   Perps: 'Perps',
-  PerpsMarketList: 'PerpsMarketList',
   PerpsMarketDetail: 'PerpsMarketDetail',
-  PerpsHistory: 'PerpsHistory',
-  PerpsProHistory: 'PerpsProHistory',
   PerpsSearch: 'PerpsSearch',
-  AccountTransaction: 'AccountTransaction',
   /** @deprecated */
-  MyBundle: 'MyBundle',
 
   StackAddress: 'StackAddress',
   /** @deprecated */
-  AddressList: 'AddressList',
   ApprovalAddressList: 'ApprovalAddressList',
   /** @deprecated */
   ImportNewAddress: 'ImportNewAddress',
@@ -284,14 +239,12 @@ export const RootNames = {
   MoreImportMethods: 'MoreImportMethods',
   AddressDetail: 'AddressDetail',
   NftDetail: 'NftDetail',
-  CreateNewAddress: 'CreateNewAddress',
   SetupWallet: 'SetupWallet',
   SelectImportMethod: 'SelectImportMethod',
   ImportRabbyWallet: 'ImportRabbyWallet',
   SetPassword2024: 'SetPassword2024',
   CreateChooseBackup: 'CreateChooseBackup',
 
-  ImportLedger: 'ImportLedger',
   ImportMoreAddress: 'ImportMoreAddress',
   ImportPrivateKey: 'ImportPrivateKey',
   ImportPrivateKey2024: 'ImportPrivateKey2024',
@@ -307,8 +260,6 @@ export const RootNames = {
   Scanner: 'Scanner',
   BackupPrivateKey: 'BackupPrivateKey',
   RestoreFromCloud: 'RestoreFromCloud',
-  WatchAddressList: 'WatchAddressList',
-  SafeAddressList: 'SafeAddressList',
 
   SingleAddressStack: 'SingleAddressStack',
   SingleAddressHome: 'SingleAddressHome',
@@ -316,20 +267,13 @@ export const RootNames = {
   DappWebViewStubOnHome: 'DappWebViewStubOnHome',
   TokenDetail: 'TokenDetail',
   TokenMarketInfo: 'TokenMarketInfo',
-  ReceiveAddressList: 'ReceiveAddressList',
 
   SyncExtensionPassword: 'SyncExtensionPassword',
-  SyncExtensionImported: 'SyncExtensionImported',
   SyncExtensionAccountSuccess: 'SyncExtensionAccountSuccess',
 
   Backup: 'Backup',
 
   /** @deprecated */
-  StackMain: 'StackMain',
-
-  StackBrowser: 'StackBrowser',
-  BrowserScreen: 'BrowserScreen',
-  BrowserManageScreen: 'BrowserManageScreen',
 } as const;
 
 export type AppRootName = keyof typeof RootNames;
@@ -426,11 +370,7 @@ function makeScreenSpecConfig() {
       [RootNames.CreateSelectMethod]: bg1Default2024Conf,
       // StackRoot
       // StackHomeNonTab
-
-      [RootNames.NotFound]: bg1Default2024Conf,
       [RootNames.Unlock]: bg1DefaultConf,
-
-      // StackBottom
       [RootNames.Home]: transparentDefault2024Conf,
       [RootNames.Points]: transparentDefault2024Conf,
 
@@ -447,8 +387,6 @@ function makeScreenSpecConfig() {
       [RootNames.SetPassword]: blueLightConf,
       [RootNames.WalletConnect]: transparentDefault2024Conf,
       [RootNames.CustomTestnet]: card2DefaultConf,
-      [RootNames.CustomRPC]: bg1Default2024Conf,
-      [RootNames.SetBiometricsAuthentication]: bg1DefaultConf,
       [RootNames.ProviderControllerTester]: bg1Default2024Conf,
 
       // StackTestkits
@@ -474,7 +412,6 @@ function makeScreenSpecConfig() {
       [RootNames.DevUIWalletConnect]: bg1Default2024Conf,
       [RootNames.DevCapabilityFile]: bg1Default2024Conf,
       [RootNames.DevSwitches]: bg1Default2024Conf,
-      [RootNames.DevScreenInjectionProbe]: bg1Default2024Conf,
       [RootNames.DevPerf]: bg1Default2024Conf,
       [RootNames.DebugLogViewer]: bg1Default2024Conf,
       [RootNames.StartupPerformanceLogViewer]: bg1Default2024Conf,
@@ -482,10 +419,8 @@ function makeScreenSpecConfig() {
 
       // StackTransaction
       [RootNames.Send]: bg1Default2024Conf,
-      [RootNames.SendHistory]: bg1Default2024Conf,
       [RootNames.MultiSend]: bg1Default2024Conf,
       [RootNames.SendNFT]: !isDarkTheme ? card2DefaultConf : bg1DefaultConf,
-      [RootNames.MultiSendNFT]: bg1Default2024Conf,
       [RootNames.Receive]: transparentDefault2024Conf,
       [RootNames.SwapBridge]: bg1Default2024Conf,
       [RootNames.MultiSwapBridge]: bg1Default2024Conf,
@@ -504,16 +439,10 @@ function makeScreenSpecConfig() {
       [RootNames.MemeCoinExecute]: transparentDefault2024Conf,
       [RootNames.GasAccount]: transparentDefault2024Conf,
       [RootNames.Perps]: transparentDefault2024Conf,
-      [RootNames.PerpsMarketList]: bg1Default2024Conf,
       [RootNames.PerpsMarketDetail]: bg1Default2024Conf,
-      [RootNames.PerpsHistory]: bg1Default2024Conf,
-      [RootNames.PerpsProHistory]: bg1Default2024Conf,
       [RootNames.PerpsSearch]: bg1Default2024Conf,
-      [RootNames.AccountTransaction]: bg1Default2024Conf,
-      [RootNames.MyBundle]: bg1Default2024Conf,
 
       // StackAddress
-      [RootNames.AddressList]: bg1Default2024Conf,
       [RootNames.ApprovalAddressList]: bg1Default2024Conf,
       [RootNames.ImportNewAddress]: bg1Default2024Conf,
       [RootNames.ImportHardwareAddress]: bg1Default2024Conf,
@@ -528,14 +457,11 @@ function makeScreenSpecConfig() {
       [RootNames.MoreImportMethods]: bg1Default2024Conf,
       [RootNames.AddressDetail]: bg1Default2024Conf,
       [RootNames.NftDetail]: bg1Default2024Conf,
-      [RootNames.CreateNewAddress]: bg1Default2024Conf,
       [RootNames.SetupWallet]: bg1Default2024Conf,
       [RootNames.SelectImportMethod]: bg1Default2024Conf,
       [RootNames.ImportRabbyWallet]: bg1Default2024Conf,
       [RootNames.SetPassword2024]: bg1Default2024Conf,
       [RootNames.CreateChooseBackup]: bg1Default2024Conf,
-
-      [RootNames.ImportLedger]: bg1Default2024Conf,
       [RootNames.ImportMoreAddress]: bg1Default2024Conf,
       [RootNames.ImportPrivateKey]: bg1Default2024Conf,
       [RootNames.ImportPrivateKey2024]: bg1Default2024Conf,
@@ -550,8 +476,6 @@ function makeScreenSpecConfig() {
       [RootNames.Scanner]: transparentDefault2024Conf,
       [RootNames.BackupPrivateKey]: bg1Default2024Conf,
       [RootNames.RestoreFromCloud]: bg1Default2024Conf,
-      [RootNames.WatchAddressList]: bg1Default2024Conf,
-      [RootNames.SafeAddressList]: bg1Default2024Conf,
 
       [RootNames.SingleAddressStack]: bg1Default2024Conf,
       [RootNames.SingleAddressHome]: transparentDefault2024Conf,
@@ -562,19 +486,11 @@ function makeScreenSpecConfig() {
       },
       [RootNames.TokenDetail]: transparentDefault2024Conf,
       [RootNames.TokenMarketInfo]: transparentDefault2024Conf,
-      [RootNames.ReceiveAddressList]: bg1Default2024Conf,
 
       [RootNames.SyncExtensionPassword]: bg1Default2024Conf,
-      [RootNames.SyncExtensionImported]: bg1Default2024Conf,
       [RootNames.SyncExtensionAccountSuccess]: bg1Default2024Conf,
 
       [RootNames.Backup]: bg1Default2024Conf,
-
-      // StackMain
-
-      // StackBrowser
-      [RootNames.BrowserScreen]: bg1Default2024Conf,
-      [RootNames.BrowserManageScreen]: bg1Default2024Conf,
     };
 
     // return __DEV__ ? Object.freeze(themeSpecs) : themeSpecs;

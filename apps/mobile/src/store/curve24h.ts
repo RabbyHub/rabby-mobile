@@ -12,7 +12,6 @@ import dayjs from 'dayjs';
 import PQueue from 'p-queue';
 import { useMemo } from 'react';
 import addressBalanceStore, {
-  type AddressBalanceSnapshot,
   accountsBalanceEvents,
   balanceAccountsStore,
 } from '@/store/balance';
@@ -102,40 +101,6 @@ const buildCombinedDayCurveData = ({
     staticBalance: hasAllCurves ? totals.total : 0,
   });
 };
-
-function buildCurveMapFromSnapshots(
-  snapshots: Array<{
-    resourceKey: string;
-    value?: AddressCurveValue;
-  }>,
-) {
-  return snapshots.reduce((acc, snapshot) => {
-    acc[snapshot.resourceKey] = snapshot.value;
-    return acc;
-  }, {} as Record<string, AddressCurveValue | undefined>);
-}
-
-function buildBalanceMapFromSnapshots(snapshots: AddressBalanceSnapshot[]) {
-  return snapshots.reduce(
-    (acc, snapshot) => {
-      if (snapshot.value) {
-        acc[snapshot.address] = {
-          evmBalance: snapshot.value.evmBalance,
-          totalBalance: snapshot.value.totalBalance,
-        };
-      }
-
-      return acc;
-    },
-    {} as Record<
-      string,
-      {
-        evmBalance: number;
-        totalBalance: number;
-      }
-    >,
-  );
-}
 
 function normalizeCurveData(curve: ITIME_STEP_ITEM[]) {
   const start = dayjs().add(-24, 'hours').add(10, 'minutes').valueOf();
@@ -737,42 +702,3 @@ export function startProcessMultiCurveEvents() {
     sceneCurve24hStore.hydrateSceneDayCurveFromCache('Home', cachedAddresses);
   }
 }
-
-export const useAddressesDayCurve = (addresses: string[]) => {
-  const normalizedAddresses = useMemo(
-    () => normalizeAddresses(addresses),
-    [addresses],
-  );
-  const curveSnapshots = addressCurve24hStore.useSnapshots(normalizedAddresses);
-  const balanceSnapshots =
-    addressBalanceStore.useAddressesSnapshot(normalizedAddresses);
-  const flow = addressCurve24hStore.useFamilyFlowState(normalizedAddresses);
-
-  const dayCurveData = useMemo(() => {
-    return buildCombinedDayCurveData({
-      addresses: normalizedAddresses,
-      curveMap: buildCurveMapFromSnapshots(curveSnapshots),
-      balanceMap: buildBalanceMapFromSnapshots(balanceSnapshots),
-    });
-  }, [balanceSnapshots, curveSnapshots, normalizedAddresses]);
-
-  return useMemo(
-    () => ({
-      dayCurveData,
-      isAnyAddrLoading: flow.isAnyLoading,
-    }),
-    [dayCurveData, flow.isAnyLoading],
-  );
-};
-
-export const useMultiDayCurve = (addresses: string[]) => {
-  return useAddressesDayCurve(addresses);
-};
-
-export const useMultiCurveIsAnyAddrLoading = (addresses: string[]) => {
-  const { isAnyAddrLoading } = useAddressesDayCurve(addresses);
-
-  return {
-    isAnyAddrLoading,
-  };
-};

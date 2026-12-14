@@ -399,5 +399,3 @@ class AppChainResourceStore extends ResourceBaseStore<IAppChainItem> {
 }
 
 export const appChainResourceStore = new AppChainResourceStore();
-
-export default appChainResourceStore;

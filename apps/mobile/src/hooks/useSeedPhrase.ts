@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import useAsync from 'react-use/lib/useAsync';
 import {
   bindKeyringMemStore,
   getKeyringMemStoreStateSnapshot,
-  keyringServiceApi,
 } from '@/core/serviceApi/keyring';
 import { KEYRING_CLASS, KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { isEqual } from 'lodash';
@@ -22,15 +20,6 @@ import { ellipsisAddress } from '@/utils/address';
 import { contactServiceApi } from '@/core/serviceApi/contact';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
 import * as SecretVault from '@/core/utils/secretVault';
-
-const useGetHdKeys = () => {
-  return useAsync(async () => {
-    const allClassAccounts = await keyringServiceApi.getAllTypedAccounts();
-    return allClassAccounts.filter(
-      item => item.type === KEYRING_TYPE.HdKeyring,
-    );
-  });
-};
 
 export const useSeedPhrase = () => {
   const { accounts: visibleAccounts } = useAccounts({ disableAutoFetch: true });
@@ -172,9 +161,4 @@ export const useSeedPhrase = () => {
     handleAddSeedPhraseAddress,
     handleAddSeedPhraseAddress2024,
   };
-};
-
-export const useHadSeedPhrase = () => {
-  const { value, loading } = useGetHdKeys();
-  return !loading && !!value && value?.length > 0;
 };

@@ -1,5 +1,4 @@
 import {
-  Dimensions as RNDimensions,
   Platform,
   useWindowDimensions as useRNWindowDimensions,
 } from 'react-native';
@@ -73,10 +72,4 @@ export function useAppHeight(): number {
     insets,
     isAndroid: IS_ANDROID,
   });
-}
-
-/** Subscribe to raw layout changes (window and screen arrive together). */
-export function subscribeDimensionsChange(listener: () => void) {
-  const subscription = RNDimensions.addEventListener('change', listener);
-  return () => subscription.remove();
 }

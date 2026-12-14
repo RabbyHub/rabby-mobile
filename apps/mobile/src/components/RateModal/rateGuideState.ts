@@ -1,5 +1,3 @@
-export const RATE_GUIDE_VERSIONED_KEY = 'lastExposure_20250618_1' as const;
-
 export type RateGuideExposureMetadata = {
   time: number;
   userViewedRate?: boolean;

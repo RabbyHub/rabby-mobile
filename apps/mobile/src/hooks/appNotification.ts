@@ -140,10 +140,6 @@ export async function setEnableTransactionNofification(
   return finalValue;
 }
 
-export function useAppHasSystemNotificationPermission(): boolean | null {
-  return appNotificationStore(s => s.hasSystemPermission);
-}
-
 export const useAppNotificationEnabled = () => {
   const enabledTransactionNofification = appNotificationStore(
     s => s.enabledTransactionNofification,

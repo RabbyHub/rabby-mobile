@@ -1,12 +1,9 @@
-import dayjs from 'dayjs';
-
 import {
   type ApprovalItem,
   type ApprovalSpenderItemToBeRevoked,
   type ContractApprovalItem,
   type SpenderInNFTApproval,
   type AssetApprovalSpender,
-  RiskNumMap,
   compareContractApprovalItemByRiskLevel,
   TokenApprovalIndexedBySpender,
 } from '@rabby-wallet/biz-utils/dist/isomorphic/approval';
@@ -26,37 +23,6 @@ import { ObjectMirror } from '@/utils/type';
 
 type SpendersHost = ApprovalItem['list'][number];
 
-export function formatTimeFromNow(time?: Date | number) {
-  if (!time) return '';
-
-  const obj = dayjs(time);
-  if (!obj.isValid()) return '';
-
-  dayjs.updateLocale('en', {
-    relativeTime: {
-      future: 'in %s',
-      past: '%s ago',
-      s: 'a few seconds',
-      m: '1 minute',
-      mm: '%d minutes',
-      h: '1 hour',
-      hh: '%d hours',
-      d: '1 day',
-      dd: '%d days',
-      M: '1 month',
-      MM: '%d months',
-      y: '1 year',
-      yy: '%d years',
-    },
-  });
-
-  return dayjs(time).fromNow();
-}
-
-export function isRiskyContract(contract: ContractApprovalItem) {
-  return ['danger', 'warning'].includes(contract.risk_level);
-}
-
 export function checkCompareContractItem(
   a: ContractApprovalItem,
   b: ContractApprovalItem,
@@ -67,10 +33,6 @@ export function checkCompareContractItem(
     comparison,
     shouldEarlyReturn: !!comparison,
   };
-}
-
-export function encodeRevokeItemIndex(approval: ApprovalItem) {
-  return `${approval.chain}:${approval.id}`;
 }
 
 export function parseContractApprovalListItem(
@@ -400,21 +362,6 @@ export function checkoutContractSpender(
     : null;
 }
 
-export function getFinalRiskInfo(contract: ContractApprovalItem) {
-  const eva = contract.$contractRiskEvaluation;
-  const finalMaxScore = Math.max(eva.clientMaxRiskScore, eva.serverRiskScore);
-
-  const isDanger = finalMaxScore >= RiskNumMap.danger;
-  const isWarning = !isDanger && finalMaxScore >= RiskNumMap.warning;
-
-  return {
-    isServerRisk: eva.serverRiskScore >= RiskNumMap.warning,
-    // isServerDanger: eva.serverRiskScore >= RiskNumMap.danger,
-    // isServerWarning: eva.serverRiskScore >= RiskNumMap.warning,
-    isDanger,
-    isWarning,
-  };
-}
 export function sortContractListAsTable(
   a: ContractApprovalItem,
   b: ContractApprovalItem,

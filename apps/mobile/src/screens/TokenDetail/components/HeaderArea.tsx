@@ -230,26 +230,6 @@ export const TokenDetailHeaderArea: React.FC<Props> = ({
 };
 
 /**
- * Header title shared by the token detail and token market detail routes.
- *
- * The two routes are the same page as far as the user is concerned, so the
- * back chevron, avatar and symbol must be laid out at exactly the same place in
- * both. Pushing from one to the other then reads as a normal page transition
- * instead of the header jumping (QA 1343). Pass the token through `options` so
- * the row also exists on the first frame of the push.
- */
-export const TokenDetailHeaderTitle = ({ token }: { token?: ITokenItem }) => (
-  <TokenDetailHeaderArea
-    inlineBack
-    tokenSize={33}
-    chainSize={15}
-    borderChain
-    token={token as ITokenItem}
-    showCopyIcon
-  />
-);
-
-/**
  * Header right slot shared by the token detail and token market detail routes.
  *
  * The slot keeps the same width even when the menu is hidden, so the title row

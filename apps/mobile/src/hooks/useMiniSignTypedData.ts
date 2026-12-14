@@ -323,10 +323,6 @@ const ensureHardwareConnected = async (account: Account) => {
   }
 };
 
-export const resetMiniSignTypedDataState = () => {
-  store.reset();
-};
-
 export const useMiniSignTypedDataState = () =>
   useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 

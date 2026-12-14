@@ -12,7 +12,6 @@ import { v4 as uuidV4 } from 'uuid';
 
 import { PERPS_BUILDER_INFO } from '@/constant/perps';
 import { apisPerps } from '@/core/apis/perps';
-import type { Account } from '@/core/startupServices/preference';
 import { isSamePerpsActionAccount } from '@/hooks/perps/actions/accountGuard';
 import type { PerpsAccountRuntimeContext } from '@/hooks/perps/usePerpsStore';
 import {
@@ -558,8 +557,3 @@ export const executePerpsProAttachedTpSl = async (
   }
   return { batch, kind: batch.kind } as PerpsProAttachedTpSlResult;
 };
-
-export const isPerpsProAttachedTpSlAccount = (
-  account: Pick<Account, 'address' | 'type'> | null,
-  command: PerpsProAttachedTpSlCommand,
-) => isSamePerpsActionAccount(account, command.parent.account);

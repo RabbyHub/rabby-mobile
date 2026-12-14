@@ -12,7 +12,6 @@ import type {
   SceneAccountInfo,
 } from './sceneAccountInfoAtom';
 import {
-  makeSceneAccount,
   sceneAccountInfoStore,
   zResetSceneAccountInfo,
   zSetSceneAccountInfo,
@@ -48,10 +47,6 @@ export function sceneKeyringAccountToAccount(
     balance: partials.balance,
   };
 }
-
-export const AccountSwitcherContext = React.createContext<SceneAccountInfo>(
-  makeSceneAccount(),
-);
 
 export function useResetSceneAccountInfo() {
   return {
