@@ -133,6 +133,22 @@ int main() {
                "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") == 0);
   }
 
+  {
+    // The pinned roxmltree parser recurses per nested element; the budget
+    // preflight must reject this before the parser can exhaust the stack.
+    std::string deep = R"SVG(<svg xmlns="http://www.w3.org/2000/svg">)SVG";
+    for (size_t i = 0; i < 4096; ++i) deep += "<g>";
+    for (size_t i = 0; i < 4096; ++i) deep += "</g>";
+    deep += "</svg>";
+    expectError(deep, 64, 100'000, SafeSvgError::UnsafeContent);
+  }
+  {
+    std::string wide = R"SVG(<svg xmlns="http://www.w3.org/2000/svg">)SVG";
+    for (size_t i = 0; i < 10'001; ++i) wide += "<g/>";
+    wide += "</svg>";
+    expectError(wide, 64, 100'000, SafeSvgError::UnsafeContent);
+  }
+
   std::cout << "safe SVG tests passed\n";
   return 0;
 }

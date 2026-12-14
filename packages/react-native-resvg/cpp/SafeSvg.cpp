@@ -240,6 +240,133 @@ std::optional<uint64_t> validateEmbeddedPngHref(std::string_view value) {
   return static_cast<uint64_t>(dimensions->first) * dimensions->second;
 }
 
+// The pinned roxmltree parser recurses for every nested element
+// (`parse_element -> parse_children -> parse_element`), so a deeply nested
+// document can exhaust the native stack before the post-parse limits run and
+// `catch (...)` cannot recover from that. Walk the raw bytes first and reject
+// anything over the depth/node/attribute budgets before the parser is entered.
+SafeSvgError validateXmlBudgets(std::string_view svg) {
+  size_t depth = 0;
+  size_t nodes = 0;
+  size_t attributes = 0;
+  size_t offset = 0;
+  const size_t size = svg.size();
+
+  while (offset < size) {
+    if (svg[offset] != '<') {
+      ++offset;
+      continue;
+    }
+
+    if (svg.compare(offset, 4, "<!--") == 0) {
+      const size_t end = svg.find("-->", offset + 4);
+      if (end == std::string_view::npos) return SafeSvgError::ParseFailed;
+      offset = end + 3;
+      continue;
+    }
+    if (svg.compare(offset, 9, "<![CDATA[") == 0) {
+      const size_t end = svg.find("]]>", offset + 9);
+      if (end == std::string_view::npos) return SafeSvgError::ParseFailed;
+      offset = end + 3;
+      continue;
+    }
+    if (svg.compare(offset, 2, "<?") == 0) {
+      // XML declarations and other processing instructions never nest; the
+      // post-parse policy check still rejects PIs.
+      const size_t end = svg.find("?>", offset + 2);
+      if (end == std::string_view::npos) return SafeSvgError::ParseFailed;
+      offset = end + 2;
+      continue;
+    }
+    if (svg.compare(offset, 2, "<!") == 0) {
+      return SafeSvgError::UnsafeContent;
+    }
+    if (svg.compare(offset, 2, "</") == 0) {
+      const size_t end = svg.find('>', offset + 2);
+      if (end == std::string_view::npos) return SafeSvgError::ParseFailed;
+      if (depth == 0) return SafeSvgError::ParseFailed;
+      --depth;
+      offset = end + 1;
+      continue;
+    }
+
+    ++nodes;
+    if (nodes > kMaxXmlNodes) return SafeSvgError::UnsafeContent;
+    ++depth;
+    if (depth > kMaxXmlDepth) return SafeSvgError::UnsafeContent;
+
+    size_t cursor = offset + 1;
+    while (cursor < size && !asciiSpace(svg[cursor]) &&
+           svg[cursor] != '/' && svg[cursor] != '>') {
+      ++cursor;
+    }
+
+    bool closed = false;
+    while (cursor < size) {
+      while (cursor < size && asciiSpace(svg[cursor])) ++cursor;
+      if (cursor >= size) return SafeSvgError::ParseFailed;
+      if (svg[cursor] == '>') {
+        ++cursor;
+        closed = true;
+        break;
+      }
+      if (svg[cursor] == '/') {
+        if (cursor + 1 >= size || svg[cursor + 1] != '>') {
+          return SafeSvgError::ParseFailed;
+        }
+        if (depth == 0) return SafeSvgError::ParseFailed;
+        --depth;
+        cursor += 2;
+        closed = true;
+        break;
+      }
+
+      const size_t name_start = cursor;
+      while (cursor < size && !asciiSpace(svg[cursor]) &&
+             svg[cursor] != '=' && svg[cursor] != '/' &&
+             svg[cursor] != '>') {
+        ++cursor;
+      }
+      if (cursor == name_start) return SafeSvgError::ParseFailed;
+      while (cursor < size && asciiSpace(svg[cursor])) ++cursor;
+      if (cursor >= size || svg[cursor] != '=') {
+        // Attribute without a value; the parser rejects it after preflight.
+        continue;
+      }
+
+      ++cursor;
+      while (cursor < size && asciiSpace(svg[cursor])) ++cursor;
+      ++attributes;
+      if (attributes > kMaxAttributes) return SafeSvgError::UnsafeContent;
+      if (cursor >= size) return SafeSvgError::ParseFailed;
+
+      size_t value_start = cursor;
+      if (svg[cursor] == '"' || svg[cursor] == '\'') {
+        const char quote = svg[cursor++];
+        value_start = cursor;
+        while (cursor < size && svg[cursor] != quote) ++cursor;
+        if (cursor >= size) return SafeSvgError::ParseFailed;
+      } else {
+        while (cursor < size && !asciiSpace(svg[cursor]) &&
+               svg[cursor] != '>') {
+          ++cursor;
+        }
+        if (cursor == value_start) return SafeSvgError::ParseFailed;
+        if (cursor >= size) return SafeSvgError::ParseFailed;
+      }
+      if (cursor - value_start > kMaxAttributeValueBytes) {
+        return SafeSvgError::UnsafeContent;
+      }
+      if (svg[cursor] == '"' || svg[cursor] == '\'') ++cursor;
+    }
+    if (!closed) return SafeSvgError::ParseFailed;
+    offset = cursor;
+  }
+
+  if (depth != 0) return SafeSvgError::ParseFailed;
+  return SafeSvgError::Ok;
+}
+
 SafeSvgError validateSvgProfile(std::string_view svg) {
   if (svg.size() > kMaxInputBytes) {
     return SafeSvgError::InputTooLarge;
@@ -257,6 +384,9 @@ SafeSvgError validateSvgProfile(std::string_view svg) {
       containsAsciiCaseInsensitive(svg, "<?xml-stylesheet")) {
     return SafeSvgError::UnsafeContent;
   }
+
+  const auto budget_error = validateXmlBudgets(svg);
+  if (budget_error != SafeSvgError::Ok) return budget_error;
 
   roxmltree::ParsingOptions options;
   options.allow_dtd = false;
