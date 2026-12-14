@@ -526,8 +526,8 @@
       "protocolTitle": "โปรโตคอล",
       "viewRaw": "ดู Raw",
       "popularity": "ความนิยม",
-      "gasLimitTitle": "ขีดจำกัด Gas",
-      "gasLimitNotEnough": "ต้องกำหนดขีดจำกัดแก๊สอย่างน้อย {{min}}",
+      "gasLimitTitle": "Gas Limit",
+      "gasLimitNotEnough": "ต้องกำหนด Gas Limit อย่างน้อย {{min}}",
       "addressTypeTitle": "ประเภทที่อยู่",
       "unknownAction": "ไม่ทราบประเภทลายเซ็น",
       "noMark": "ไม่มีเครื่องหมาย",
@@ -568,7 +568,7 @@
       "markRemoved": "ลบเครื่องหมายแล้ว",
       "interacted": "เคยมีการโต้ตอบก่อนหน้านี้",
       "nftCollection": "คอลเลกชัน NFT",
-      "gasLimitEmptyAlert": "โปรดใส่ gas limit",
+      "gasLimitEmptyAlert": "โปรดใส่ Gas Limit",
       "nftCollectionApprove": {
         "title": "การอนุมัติ NFT Collection",
         "approveCollection": "อนุมัติคอลเลกชัน"
@@ -607,9 +607,9 @@
         "multisigAddress": "ที่อยู่ Multisig",
         "title": "ส่งธุรกรรม Multisig"
       },
-      "manuallySetGasLimitAlert": "คุณตั้งขีดจำกัด Gas ด้วยตนเองเป็น",
+      "manuallySetGasLimitAlert": "คุณตั้ง Gas Limit ด้วยตนเองเป็น",
       "nativeTokenNotEngouthForGas": "ยอดคงเหลือ Gas ไม่เพียงพอ",
-      "gasLimitMinValueAlert": "ต้องกำหนดขีดจำกัดแก๊สอย่างน้อย {{min}}",
+      "gasLimitMinValueAlert": "ต้องกำหนด Gas Limit อย่างน้อย {{min}}",
       "firstOnChain": "แรกบนเชน",
       "transferOwner": {
         "description": "คำอธิบาย",
@@ -645,7 +645,7 @@
       "swapAndCross": {
         "title": "แลกเปลี่ยน Token และข้าม Chain"
       },
-      "gasLimitLessThanGasUsed": "ขีดจำกัดแก๊สต่ำกว่าปริมาณการใช้ที่คาดไว้ ธุรกรรมอาจล้มเหลว",
+      "gasLimitLessThanGasUsed": "Gas Limit ต่ำกว่าปริมาณการใช้ที่คาดไว้ ธุรกรรมอาจล้มเหลว",
       "revokeNFTCollectionApprove": {
         "title": "เพิกถอนคอลเลกชัน NFT",
         "revokeCollection": "เพิกถอนคอลเลกชัน"
@@ -702,7 +702,7 @@
         "receiveToken": "รับ",
         "notPaymentAddress": "ไม่ใช่กระเป๋าชำระเงิน"
       },
-      "gasLimitLessThanExpect": "ขีดจำกัดแก๊สต่ำกว่าค่าที่แนะนำ",
+      "gasLimitLessThanExpect": "Gas Limit ต่ำกว่าค่าที่แนะนำ",
       "coboSafeModificationDelegatedAddress": {
         "safeWalletTitle": "Safe{Wallet}",
         "title": "ส่งการแก้ไขที่อยู่ที่มอบหมาย",
@@ -797,9 +797,9 @@
       },
       "errorRetry": {
         "InvalidTx": "ธุรกรรมไม่ถูกต้อง.",
-        "gasLimitTooLow": "ขีดจำกัด Gas ต่ำเกินไป",
+        "gasLimitTooLow": "Gas Limit ต่ำเกินไป",
         "alreadySubmitted": "รายการถูกส่งแล้ว พบการทำรายการซ้ำ",
-        "gasExceedsBlockGasLimit": "ค่า Gas เกินขีดจำกัด Gas ต่อบล็อก โปรดปรับค่าแล้วลองอีกครั้ง",
+        "gasExceedsBlockGasLimit": "ค่า Gas เกิน Gas Limit ของบล็อก โปรดปรับค่าแล้วลองอีกครั้ง",
         "nonceTooHigh": "Nonce สูงเกินไป กรุณาปรับ nonce และลองอีกครั้ง.",
         "defaultTips": "มีบางอย่างผิดปกติ กรุณาลองอีกครั้งในภายหลัง.",
         "nonceTooLow": "Nonce ต่ำเกินไป เราจะอัปเดตเป็น {{nonce}} คลิก “ลองอีกครั้ง” เพื่อยืนยันและลองอีกครั้ง",
@@ -3642,7 +3642,7 @@
       "receiveSummary": {
         "progress": "ความคืบหน้าในการแปลง",
         "priceImpact": "เพดานผลกระทบต่อราคา",
-        "gasLimit": "ขีดจำกัด Gas ต่อธุรกรรม",
+        "gasLimit": "Gas Limit ต่อธุรกรรม",
         "estimateReceive": "รับโดยประมาณ:",
         "actualReceive": "รับ"
       },

@@ -517,13 +517,13 @@
         "title": "Revogar Aprovação do Permit2"
       },
       "gasNotRequireForSafeTransaction": "Não é necessária taxa de Gas para transações Safe",
-      "manuallySetGasLimitAlert": "Definiu manualmente o limite de gas como",
+      "manuallySetGasLimitAlert": "Definiu manualmente o Gas Limit como",
       "interactContract": "Interagir com o contrato",
       "contractPopularity": "N.º {{0}} em {{1}}",
       "nonceTitle": "Nonce",
       "nativeTokenNotEngouthForGas": "O saldo de Gas não é suficiente",
       "gasPriceTitle": "Preço do gas (Gwei)",
-      "gasLimitTitle": "Limite de gas",
+      "gasLimitTitle": "Gas Limit",
       "myNativeTokenBalance": "O meu saldo de Gas:",
       "noGasRequired": "Nenhum gas necessário",
       "gasSelectorTitle": "Gas",
@@ -548,7 +548,7 @@
       "trusted": "Fidedigno",
       "floorPrice": "Preço mínimo",
       "safeAdminSigned": "Assinado",
-      "gasLimitMinValueAlert": "O limite de gas deve ser de pelo menos {{min}}.",
+      "gasLimitMinValueAlert": "O Gas Limit deve ser de pelo menos {{min}}.",
       "gasAccount": {
         "maxGas": "Max Gas: ",
         "estimatedGas": "Gas estimado:",
@@ -556,7 +556,7 @@
         "gasCost": "Custo de Gas para transferir gas para o seu endereço:",
         "description": "A utilizar a GasAccount para pagar as taxas de gas. Consulte abaixo os detalhes do pagamento:"
       },
-      "gasLimitEmptyAlert": "Introduza o limite de gas",
+      "gasLimitEmptyAlert": "Introduza o Gas Limit",
       "revokePermit": {
         "title": "Revogar aprovação de token de Permissão"
       },
@@ -668,7 +668,7 @@
       "trustValue": "Valor de confiança",
       "eip1559Desc1": "Nas redes que suportam EIP-1559, a taxa de prioridade é a gratificação dada aos mineiros para processarem a sua transação. Pode reduzir o custo final do gas diminuindo a taxa de prioridade, embora a transação possa demorar mais a ser processada.",
       "speedUpTooltip": "Esta transação acelerada e a transação original, apenas uma delas será eventualmente concluída",
-      "gasLimitLessThanExpect": "O limite de gas está abaixo do valor recomendado.",
+      "gasLimitLessThanExpect": "O Gas Limit está abaixo do valor recomendado.",
       "SafeNonceSelector": {
         "option": {
           "new": "Nova Transação"
@@ -703,9 +703,9 @@
         "scamAddress": "Endereço fraudulento",
         "sendToken": "Enviar token"
       },
-      "gasLimitNotEnough": "O limite de gas deve ser de pelo menos {{min}}.",
+      "gasLimitNotEnough": "O Gas Limit deve ser de pelo menos {{min}}.",
       "gasPriceMedian": "Mediana das últimas 100 transações on-chain:",
-      "gasLimitLessThanGasUsed": "O limite de gas está abaixo do consumo estimado. A transação pode falhar.",
+      "gasLimitLessThanGasUsed": "O Gas Limit está abaixo do consumo estimado. A transação pode falhar.",
       "revokeNFTCollectionApprove": {
         "title": "Revogar coleção NFT",
         "revokeCollection": "Revogar coleção"
@@ -793,9 +793,9 @@
       "errorRetry": {
         "nonceTooHigh": "Nonce demasiado alto. Por favor, ajuste o nonce e tente novamente.",
         "defaultTips": "Algo está errado. Por favor, tente novamente mais tarde.",
-        "gasLimitTooLow": "Limite de gas muito baixo",
+        "gasLimitTooLow": "Gas Limit muito baixo",
         "nonceTooLow": "Nonce muito baixo. Vamos atualizá-lo para {{nonce}}. Clique em \"Tentar novamente\" para confirmar e tentar de novo.",
-        "gasExceedsBlockGasLimit": "O gas excede o limite de gas do bloco. Ajuste-o e tente novamente.",
+        "gasExceedsBlockGasLimit": "O gas excede o Gas Limit do bloco. Ajuste-o e tente novamente.",
         "insufficient": "O seu saldo de gas não é suficiente para cobrir a taxa de gas da rede. Adicione fundos para gas e tente novamente.",
         "InvalidTx": "Transação inválida.",
         "gasPriceTooLow": "Preço do gas muito baixo. Vamos ajustá-lo em 30% para ajudar a confirmar a sua transação. Clique em “Tentar novamente” para confirmar e tentar de novo.",
@@ -3761,7 +3761,7 @@
       "receiveSummary": {
         "progress": "Progresso da conversão",
         "priceImpact": "Limite do impacto no preço",
-        "gasLimit": "Limite de gas por transação",
+        "gasLimit": "Gas Limit por transação",
         "estimateReceive": "Est.Receção:",
         "actualReceive": "Receber"
       },

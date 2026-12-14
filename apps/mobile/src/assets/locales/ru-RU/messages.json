@@ -427,10 +427,10 @@
       }
     },
     "signTx": {
-      "gasLimitTitle": "Лимит газа",
+      "gasLimitTitle": "Gas Limit",
       "popularity": "Популярность",
       "collectionTitle": "Коллекция",
-      "gasLimitMinValueAlert": "Лимит газа должен быть не менее {{min}}.",
+      "gasLimitMinValueAlert": "Gas Limit должен быть не менее {{min}}.",
       "crossChain": {
         "title": "Кросс-чейн"
       },
@@ -507,14 +507,14 @@
         "receiverIsTokenAddress": "Адрес токена",
         "tokenNotSupport": "{{0}} не поддерживается"
       },
-      "gasLimitLessThanExpect": "Лимит газа ниже рекомендуемого значения.",
+      "gasLimitLessThanExpect": "Gas Limit ниже рекомендуемого значения.",
       "swapLimitPay": {
         "title": "Обмен токена с лимитом оплаты",
         "maxPay": "Максимальная оплата"
       },
       "interacted": "Ранее было взаимодействие",
       "viewRaw": "Просмотр оригинала",
-      "manuallySetGasLimitAlert": "Вы вручную установили лимит газа:",
+      "manuallySetGasLimitAlert": "Вы вручную установили Gas Limit:",
       "importedAddress": "Импортированный адрес",
       "deployContract": {
         "descriptionTitle": "Описание",
@@ -594,8 +594,8 @@
         "approveCollection": "Утвердить коллекцию",
         "title": "Утверждение коллекции NFT"
       },
-      "gasLimitEmptyAlert": "Введите лимит газа",
-      "gasLimitLessThanGasUsed": "Лимит газа ниже ожидаемого расхода. Транзакция может завершиться ошибкой.",
+      "gasLimitEmptyAlert": "Введите Gas Limit",
+      "gasLimitLessThanGasUsed": "Gas Limit ниже ожидаемого расхода. Транзакция может завершиться ошибкой.",
       "gasAccountForGas": "Использовать USD из моего GasAccount для оплаты газа",
       "batchRevokePermit2": {
         "title": "Пакетный отзыв разрешений Permit2"
@@ -673,7 +673,7 @@
         "descriptionTitle": "Описание",
         "title": "Отправить изменение делегированного адреса"
       },
-      "gasLimitNotEnough": "Лимит газа должен быть не менее {{min}}.",
+      "gasLimitNotEnough": "Gas Limit должен быть не менее {{min}}.",
       "address": "Адрес",
       "coboSafeCreate": {
         "descriptionTitle": "Описание",
@@ -709,10 +709,10 @@
         "defaultTips": "Что-то пошло не так. Пожалуйста, попробуйте позже.",
         "insufficient": "Ваш баланс газа недостаточен для покрытия сетевой комиссии за газ. Добавьте средства для газа и попробуйте снова.",
         "alreadySubmitted": "Транзакция уже отправлена. Обнаружена дублирующаяся транзакция.",
-        "gasExceedsBlockGasLimit": "Газ превышает лимит газа блока. Пожалуйста, отрегулируйте и попробуйте снова.",
+        "gasExceedsBlockGasLimit": "Газ превышает Gas Limit блока. Пожалуйста, отрегулируйте и попробуйте снова.",
         "nonceTooLow": "Nonce слишком низкий. Мы обновим его до {{nonce}}. Нажмите «Повторить», чтобы подтвердить и попробовать снова.",
         "gasPriceTooLow": "Цена газа слишком низкая. Мы увеличим ее на 30%, чтобы помочь вашей транзакции подтвердиться. Нажмите «Повторить», чтобы подтвердить и попробовать снова.",
-        "gasLimitTooLow": "Лимит газа слишком низкий",
+        "gasLimitTooLow": "Gas Limit слишком низкий",
         "nonceTooHigh": "Nonce слишком высок. Пожалуйста, скорректируйте nonce и попробуйте снова."
       },
       "addLiquidity": {
@@ -3593,7 +3593,7 @@
       "receiveSummary": {
         "progress": "Прогресс конвертации",
         "priceImpact": "Лимит влияния на цену",
-        "gasLimit": "Лимит газа на одну транзакцию",
+        "gasLimit": "Gas Limit на одну транзакцию",
         "estimateReceive": "Ожидаемое получение:",
         "actualReceive": "Получить"
       },

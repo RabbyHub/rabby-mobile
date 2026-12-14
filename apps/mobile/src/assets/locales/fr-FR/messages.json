@@ -177,7 +177,7 @@
       },
       "collectionTitle": "Collection",
       "safeAdminSigned": "Signé",
-      "gasLimitEmptyAlert": "Veuillez saisir la limite de gas",
+      "gasLimitEmptyAlert": "Veuillez saisir la Gas Limit",
       "nftCollection": "Collection NFT",
       "noGasRequired": "Pas de gas nécessaire",
       "gasSelectorTitle": "Gas",
@@ -197,7 +197,7 @@
       "swapAndCross": {
         "title": "Échanger des tokens entre chaînes"
       },
-      "gasLimitMinValueAlert": "La limite de gas doit être d’au moins {{min}}.",
+      "gasLimitMinValueAlert": "La Gas Limit doit être d’au moins {{min}}.",
       "blocked": "Bloqué",
       "myMark": "Ma marque",
       "failToFetchGasCost": "Échec de l'estimation des gas",
@@ -211,7 +211,7 @@
         "title": "Soumettre une transaction Multisig",
         "multisigAddress": "Adresse multisignature"
       },
-      "gasLimitLessThanExpect": "La limite de gas est inférieure à la valeur recommandée.",
+      "gasLimitLessThanExpect": "La Gas Limit est inférieure à la valeur recommandée.",
       "gasLimitModifyOnlyNecessaryAlert": "Modifier uniquement si nécessaire",
       "importedAddress": "Adresse importée",
       "contractAddress": "Adresse du contrat",
@@ -238,8 +238,8 @@
       },
       "unknownAction": "Type de signature inconnue",
       "moreSafeSigNeeded": "{{0}} confirmation supplémentaire nécessaire",
-      "manuallySetGasLimitAlert": "Vous avez défini manuellement la limite de Gas sur",
-      "gasLimitNotEnough": "La limite de gas doit être d’au moins {{min}}.",
+      "manuallySetGasLimitAlert": "Vous avez défini manuellement la Gas Limit sur",
+      "gasLimitNotEnough": "La Gas Limit doit être d’au moins {{min}}.",
       "nonceTitle": "Nonce",
       "markRemoved": "Marquage supprimé",
       "multiSigChainNotMatch": "Les adresses multi-signatures ne sont pas sur cette chaîne et ne peuvent pas initier de transactions.",
@@ -250,7 +250,7 @@
       },
       "safeAddressNotSupportChain": "L'adresse Safe actuelle n'est pas prise en charge sur la chaîne {{0}}.",
       "interacted": "Déjà interagi",
-      "gasLimitTitle": "Limite de gas",
+      "gasLimitTitle": "Gas Limit",
       "nativeTokenForGas": "Utilisez le token {{tokenName}} sur {{chainName}} pour payer le gas",
       "nativeTokenNotEngouthForGas": "Le solde de Gas n'est pas suffisant",
       "customRPCErrorModal": {
@@ -355,7 +355,7 @@
         "tokenNotSupport": "{{0}} non pris en charge",
         "notOnWhitelist": "Pas sur ma liste d’autorisation"
       },
-      "gasLimitLessThanGasUsed": "La limite de gas est inférieure à la consommation estimée. La transaction risque d’échouer.",
+      "gasLimitLessThanGasUsed": "La Gas Limit est inférieure à la consommation estimée. La transaction risque d’échouer.",
       "gasAccount": {
         "maxGas": "Gaz maximal :",
         "estimatedGas": "Gas estimé :",
@@ -455,9 +455,9 @@
         "defaultTips": "Quelque chose ne va pas. Veuillez réessayer plus tard.",
         "nonceTooLow": "Nonce trop bas. Nous allons le mettre à jour à {{nonce}}. Cliquez sur “Réessayer” pour confirmer et réessayer.",
         "alreadySubmitted": "Transaction déjà soumise. Transaction dupliquée détectée.",
-        "gasLimitTooLow": "Limite de gaz trop basse",
+        "gasLimitTooLow": "Gas Limit trop basse",
         "insufficient": "Votre solde de gaz n'est pas suffisant pour couvrir les frais de gaz du réseau. Ajoutez des fonds pour le gaz et réessayez.",
-        "gasExceedsBlockGasLimit": "Le gaz dépasse la limite de gaz du bloc. Veuillez ajuster et réessayer.",
+        "gasExceedsBlockGasLimit": "Le gaz dépasse la Gas Limit du bloc. Veuillez ajuster et réessayer.",
         "gasPriceTooLow": "Le prix du gaz est trop bas. Nous allons l'ajuster de 30% pour aider votre transaction à être confirmée. Cliquez sur « Réessayer » pour confirmer et réessayer."
       },
       "addLiquidity": {
@@ -3483,7 +3483,7 @@
       "receiveSummary": {
         "progress": "Progression de la conversion",
         "priceImpact": "Plafond d'impact sur le prix",
-        "gasLimit": "Limite de gas par transaction",
+        "gasLimit": "Gas Limit par transaction",
         "estimateReceive": "Est.Réception:",
         "actualReceive": "Recevoir"
       },
