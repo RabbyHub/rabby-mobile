@@ -38904,6 +38904,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"react-native-animateable-text@patch:react-native-animateable-text@npm%3A0.18.1#./.yarn/patches/react-native-animateable-text-npm-0.18.1-9218d55a70.patch::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
+  version: 0.18.1
+  resolution: "react-native-animateable-text@patch:react-native-animateable-text@npm%3A0.18.1%3A%3A__archiveUrl=https%253A%252F%252Fregistry.npmjs.org%252Freact-native-animateable-text%252F-%252Freact-native-animateable-text-0.18.1.tgz#./.yarn/patches/react-native-animateable-text-npm-0.18.1-9218d55a70.patch::version=0.18.1&hash=bdbc8a&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
+  dependencies:
+    deprecated-react-native-prop-types: "npm:^2.3.0"
+    nullthrows: "npm:^1.1.1"
+  peerDependencies:
+    react: "*"
+    react-native: ">=0.74.0"
+    react-native-reanimated: ">=3"
+  checksum: 10/cb67371eaee905a1917e212b1631094c375880ca18217026659b2c7df5a9281c4cb7cee38bb5da047f0b8eedbdb82e5b8b8ae251a0039ec6e929f26b23cf6ae9
+  languageName: node
+  linkType: hard
+
 "react-native-asset@npm:2.1.1":
   version: 2.1.1
   resolution: "react-native-asset@npm:2.1.1"
