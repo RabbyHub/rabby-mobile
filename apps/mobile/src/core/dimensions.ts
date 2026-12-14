@@ -54,18 +54,25 @@ export function useWindowDimensions(): ScaledSize {
 /** `resolveAppHeight` over the layout store. Use in worklets. */
 export function getAppHeight(): number {
   'worklet';
-  return resolveAppHeight(
-    svsLayout.winLayout.value.height,
-    svsLayout.insets.value,
-    IS_ANDROID,
-  );
+  return resolveAppHeight({
+    windowHeight: svsLayout.winLayout.value.height,
+    screenHeight: svsLayout.screenLayout.value.height,
+    insets: svsLayout.insets.value,
+    isAndroid: IS_ANDROID,
+  });
 }
 
 /** Reactive `getAppHeight`. Use in component bodies. */
 export function useAppHeight(): number {
   const { height } = useRNWindowDimensions();
   const insets = useSafeAreaInsets();
-  return resolveAppHeight(height, insets, IS_ANDROID);
+  // `screen` changes together with `window`, which re-renders this hook.
+  return resolveAppHeight({
+    windowHeight: height,
+    screenHeight: RNDimensions.get('screen').height,
+    insets,
+    isAndroid: IS_ANDROID,
+  });
 }
 
 /** Subscribe to raw layout changes (window and screen arrive together). */
