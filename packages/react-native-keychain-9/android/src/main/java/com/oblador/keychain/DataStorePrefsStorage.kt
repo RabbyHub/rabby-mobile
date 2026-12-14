@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.util.Base64
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -22,6 +23,54 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
+/** Slot, ciphertext and firmware policy always come from a single DataStore snapshot. */
+internal class CredentialPreferences(service: String) {
+  val username = stringPreferencesKey(getKeyForUsername(service))
+  val password = stringPreferencesKey(getKeyForPassword(service))
+  val cipher = stringPreferencesKey(getKeyForCipherStorage(service))
+  private val slot = stringPreferencesKey("$service:verified-slot")
+  private val build = stringPreferencesKey("$service:strongbox-failed-build")
+
+  fun state(snapshot: Preferences, legacy: (String) -> String?): PrefsStorageBase.WriteState {
+    val storedCipher = snapshot[cipher] ?: legacy(cipher.name)
+    // Even a partial or malformed old entry owns the original alias. A missing
+    // cipher marker is the legacy Rabby RSA format, never Facebook Conceal.
+    val hasEntry = storedCipher != null || snapshot.contains(slot) ||
+      snapshot.contains(username) || snapshot.contains(password) ||
+      legacy(username.name) != null || legacy(password.name) != null
+    return PrefsStorageBase.WriteState(
+      if (hasEntry) storedCipher ?: KnownCiphers.RSA else null,
+      snapshot[slot] == "1",
+      snapshot[build],
+    )
+  }
+
+  fun store(
+    prefs: MutablePreferences,
+    usernameBase64: String,
+    passwordBase64: String,
+    cipherName: String,
+    alternate: Boolean,
+    incompatibleBuild: String?
+  ) {
+    prefs[username] = usernameBase64
+    prefs[password] = passwordBase64
+    prefs[cipher] = cipherName
+    if (alternate) prefs[slot] = "1" else prefs.remove(slot)
+    if (cipherName == KnownCiphers.AES_GCM) {
+      if (incompatibleBuild == null) prefs.remove(build) else prefs[build] = incompatibleBuild
+    }
+  }
+
+  fun clear(prefs: MutablePreferences) {
+    prefs.remove(username)
+    prefs.remove(password)
+    prefs.remove(cipher)
+    prefs.remove(slot)
+    // A firmware-specific compatibility result survives disable/re-enable.
+  }
+}
+
 class DataStorePrefsStorage(
   reactContext: ReactApplicationContext,
   private val coroutineScope: CoroutineScope,
@@ -36,64 +85,64 @@ class DataStorePrefsStorage(
     reactContext.getSharedPreferences(KEYCHAIN_DATA, Context.MODE_PRIVATE)
   private val prefsData: Preferences get() = callSuspendable { prefs.data.first() }
 
-  override fun getEncryptedEntry(service: String): ResultSet? {
-    val bytesForUsername = getBytesForUsername(service)
-    val bytesForPassword = getBytesForPassword(service)
-    var cipherStorageName = getCipherStorageName(service)
+  private fun legacy(name: String) = legacyPrefs.getString(name, null)
 
-    // in case of wrong password or username
-    if (bytesForUsername == null || bytesForPassword == null) return null
-    if (cipherStorageName == null) {
-      // Rabby v9 did not ship Facebook Conceal. Missing markers are treated as RSA entries for
-      // compatibility with earlier Rabby keychain migrations.
-      cipherStorageName = KnownCiphers.RSA
-    }
-    return ResultSet(cipherStorageName, bytesForUsername, bytesForPassword)
+  override fun getWriteState(service: String) =
+    CredentialPreferences(service).state(prefsData, ::legacy)
+
+  override fun getEncryptedEntry(service: String): ResultSet? {
+    val keys = CredentialPreferences(service)
+    val snapshot = prefsData
+    val username = snapshot[keys.username] ?: legacy(keys.username.name) ?: return null
+    val password = snapshot[keys.password] ?: legacy(keys.password.name) ?: return null
+    val state = keys.state(snapshot, ::legacy)
+    return ResultSet(
+      state.cipher ?: return null,
+      Base64.decode(username, Base64.DEFAULT),
+      Base64.decode(password, Base64.DEFAULT),
+      state.alternate,
+    )
   }
 
   override fun removeEntry(service: String) {
-    val keyForUsername = stringPreferencesKey(getKeyForUsername(service))
-    val keyForPassword = stringPreferencesKey(getKeyForPassword(service))
-    val keyForCipherStorage = stringPreferencesKey(getKeyForCipherStorage(service))
-    val legacyKeyForUsername = getKeyForUsername(service)
-    val legacyKeyForPassword = getKeyForPassword(service)
-    val legacyKeyForCipherStorage = getKeyForCipherStorage(service)
-    callSuspendable {
-      prefs.edit {
-        it.remove(keyForUsername)
-        it.remove(keyForPassword)
-        it.remove(keyForCipherStorage)
-      }
-    }
+    val keys = CredentialPreferences(service)
+    callSuspendable { prefs.edit { keys.clear(it) } }
     legacyPrefs.edit()
-      .remove(legacyKeyForUsername)
-      .remove(legacyKeyForPassword)
-      .remove(legacyKeyForCipherStorage)
+      .remove(keys.username.name)
+      .remove(keys.password.name)
+      .remove(keys.cipher.name)
       .apply()
   }
 
   override fun storeEncryptedEntry(
     service: String,
     encryptionResult: CipherStorage.EncryptionResult,
+    alternate: Boolean,
+    incompatibleBuild: String?,
   ) {
-    val keyForUsername = stringPreferencesKey(getKeyForUsername(service))
-    val keyForPassword = stringPreferencesKey(getKeyForPassword(service))
-    val keyForCipherStorage = stringPreferencesKey(getKeyForCipherStorage(service))
+    val keys = CredentialPreferences(service)
     callSuspendable {
       prefs.edit {
-        it[keyForUsername] = Base64.encodeToString(encryptionResult.username, Base64.DEFAULT)
-        it[keyForPassword] = Base64.encodeToString(encryptionResult.password, Base64.DEFAULT)
-        it[keyForCipherStorage] = encryptionResult.cipherName
+        keys.store(
+          it,
+          Base64.encodeToString(encryptionResult.username, Base64.DEFAULT),
+          Base64.encodeToString(encryptionResult.password, Base64.DEFAULT),
+          encryptionResult.cipherName,
+          alternate,
+          incompatibleBuild
+        )
       }
     }
   }
 
   override fun getDebugEntry(service: String): DebugEntry {
-    val storedUsernameBase64 = getString(getKeyForUsername(service))
-    val storedPasswordBase64 = getString(getKeyForPassword(service))
-    val usernameBytes = getBytesForUsername(service)
-    val passwordBytes = getBytesForPassword(service)
-    val storedCipherStorageName = getCipherStorageName(service)
+    val keys = CredentialPreferences(service)
+    val snapshot = prefsData
+    val storedUsernameBase64 = snapshot[keys.username] ?: legacy(keys.username.name)
+    val storedPasswordBase64 = snapshot[keys.password] ?: legacy(keys.password.name)
+    val usernameBytes = storedUsernameBase64?.let { Base64.decode(it, Base64.DEFAULT) }
+    val passwordBytes = storedPasswordBase64?.let { Base64.decode(it, Base64.DEFAULT) }
+    val storedCipherStorageName = snapshot[keys.cipher] ?: legacy(keys.cipher.name)
     val hasUsername = usernameBytes != null
     val hasPassword = passwordBytes != null
     val hasCipherStorageMarker = storedCipherStorageName != null
@@ -127,6 +176,7 @@ class DataStorePrefsStorage(
       cipherStorageResolutionStrategy = cipherStorageResolutionStrategy,
       usernameByteSize = usernameBytes?.size,
       passwordByteSize = passwordBytes?.size,
+      alternate = keys.state(snapshot, ::legacy).alternate,
     )
   }
 
@@ -170,30 +220,6 @@ class DataStorePrefsStorage(
     return runBlocking(coroutineScope.coroutineContext) {
       block()
     }
-  }
-
-  private fun getBytesForUsername(service: String): ByteArray? {
-    val key = stringPreferencesKey(getKeyForUsername(service))
-    return getBytes(key)
-  }
-
-  private fun getBytesForPassword(service: String): ByteArray? {
-    val key = stringPreferencesKey(getKeyForPassword(service))
-    return getBytes(key)
-  }
-
-  private fun getCipherStorageName(service: String): String? {
-    val key = getKeyForCipherStorage(service)
-    return getString(key)
-  }
-
-  private fun getBytes(prefKey: Preferences.Key<String>): ByteArray? {
-    val value = prefsData[prefKey] ?: legacyPrefs.getString(prefKey.name, null)
-    return value?.let { Base64.decode(it, Base64.DEFAULT) }
-  }
-
-  private fun getString(key: String): String? {
-    return prefsData[stringPreferencesKey(key)] ?: legacyPrefs.getString(key, null)
   }
 
   private fun getCandidateCipherStorageNamesForDebug(storedCipherStorageName: String?): List<String> {

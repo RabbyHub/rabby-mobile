@@ -9,6 +9,7 @@ interface PrefsStorageBase {
     @JvmField @field:KnownCiphers @param:KnownCiphers val cipherStorageName: String,
     usernameBytes: ByteArray?,
     passwordBytes: ByteArray?,
+    val alternate: Boolean = false,
   ) : CipherResult<ByteArray?>(usernameBytes, passwordBytes)
 
   class DebugEntry(
@@ -26,13 +27,27 @@ interface PrefsStorageBase {
     val cipherStorageResolutionStrategy: String?,
     val usernameByteSize: Int?,
     val passwordByteSize: Int?,
+    val alternate: Boolean = false,
   )
 
   fun getEncryptedEntry(service: String): ResultSet?
 
   fun removeEntry(service: String)
 
-  fun storeEncryptedEntry(service: String, encryptionResult: EncryptionResult)
+  fun storeEncryptedEntry(
+    service: String,
+    encryptionResult: EncryptionResult,
+    alternate: Boolean = false,
+    incompatibleBuild: String? = null,
+  )
+
+  class WriteState(
+    val cipher: String?,
+    val alternate: Boolean,
+    val incompatibleBuild: String?,
+  )
+
+  fun getWriteState(service: String): WriteState
 
   fun getDebugEntry(service: String): DebugEntry
 

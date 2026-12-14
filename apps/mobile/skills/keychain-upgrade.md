@@ -116,6 +116,35 @@ Implication:
 - when evaluating future upstream releases, test both policies on the same entry
 - treat “strict always re-prompt” and “allow time-based authenticated session reuse” as two separate behaviors, not one vague auth setting
 
+### 7. Verify Android auth-bound StrongBox keys before switching credentials
+
+The production v9 fork prefers StrongBox for authenticated AES-GCM writes.
+On some devices (Galaxy Z Flip7/S26, Xiaomi 15, Motorola edge 50, Solana
+Seeker) key generation succeeds but an authenticated write or read can fail
+with Keystore `VERIFICATION_FAILED` (-30).
+
+- Verify both encrypted fields with the reloaded candidate key. A verification
+  failure on an independent second StrongBox candidate allows a TEE attempt
+  with the same authentication requirements. Persist the incompatible build
+  fingerprint per service only with a verified replacement. Retry StrongBox
+  on the next write after an OS build change.
+- StrongBox generation unavailability allows a one-off hardware fallback.
+  A cancelled prompt, transient error, failed persistence or unreadable
+  existing ciphertext never establishes device incompatibility.
+- API 31+ distinguishes TEE from StrongBox. On older releases check hardware
+  backing. Keep the existing no-auth key policy separate.
+- A missing slot uses the original service alias. Read and write the alternate
+  slot marker with the ciphertext and cipher marker. Keep the active key
+  until the replacement commits. Explicit reset clears both aliases.
+- Keep reads non-destructive. Offer recovery through user-verified password
+  re-enrollment only when the password origin is known to be user-set.
+- Preserve the slot format when upgrading the fork or enabling the v10
+  comparison backend in production. Older builds cannot resolve an alternate
+  alias without this metadata support.
+- Test a fresh enrollment, a second interactive unlock after the five-second
+  window, a process restart, and a cancelled replacement. Verify the actual
+  key location on affected and unaffected hardware.
+
 ## Current Repo Integration Notes
 
 Today this repo uses two keychain lines:

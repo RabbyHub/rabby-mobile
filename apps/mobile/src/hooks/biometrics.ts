@@ -592,6 +592,10 @@ const toggleBiometrics = async <T extends boolean>(
     ? null
     : toastLoading(`${nextEnabled ? 'Enabling' : 'Disabling'} biometrics`);
 
+  // Re-enrollment can follow a failed unlock. A failed candidate or a
+  // cancelled prompt must not clear the user's pre-existing credentials.
+  const preserveExistingEntry =
+    IS_ANDROID && nextEnabled && isAuthenticatedByBiometrics();
   const reset = async () => {
     await apisKeychain.resetGenericPassword();
     setBiometrics(prev => ({ ...prev, authEnabled: false }));
@@ -650,7 +654,7 @@ const toggleBiometrics = async <T extends boolean>(
         hasRequestResult: !!requestResult,
       });
       if (!requestResult) {
-        await reset();
+        if (!preserveExistingEntry) await reset();
       } else if (requestResult && requestResult.actionSuccess) {
         setBiometrics(prev => ({ ...prev, authEnabled: true }));
         changed = true;
@@ -663,7 +667,7 @@ const toggleBiometrics = async <T extends boolean>(
       nextEnabled,
     });
     if (nextEnabled) {
-      await reset();
+      if (!preserveExistingEntry) await reset();
       return false;
     }
 

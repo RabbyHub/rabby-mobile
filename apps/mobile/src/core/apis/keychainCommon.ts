@@ -293,6 +293,8 @@ export type NativeAndroidKeychainDebugState = {
   hasKeystoreAlias: boolean;
   keystoreKeyAlgorithm: string | null;
   keystoreSecurityLevel: string | null;
+  /** "strongbox", "tee", "software" on API 31+; "hardware" before. */
+  keystoreKeyLocation: string | null;
   keystoreInsideSecureHardware: boolean | null;
   keystoreUserAuthenticationRequired: boolean | null;
   keystoreUserAuthenticationValidityDurationSeconds: number | null;
@@ -366,6 +368,8 @@ type CreateBusinessKeychainApiOptions = {
   debugNativeModuleName: string;
   sourceLabel: string;
   supportedAndroidStorageTypes?: KeychainStorageType[];
+  /** The v9 Android fork verifies replacements without destroying the active key. */
+  stagedAndroidWrites?: boolean;
 };
 
 type SKClsOptions = { encryptor: EncryptorAdapter; salt: string };
@@ -485,6 +489,7 @@ function makeAndroidKeychainDebugState(
     hasKeystoreAlias: false,
     keystoreKeyAlgorithm: null,
     keystoreSecurityLevel: null,
+    keystoreKeyLocation: null,
     keystoreInsideSecureHardware: null,
     keystoreUserAuthenticationRequired: null,
     keystoreUserAuthenticationValidityDurationSeconds: null,
@@ -706,6 +711,17 @@ function isAuthBoundKeyRejectedAfterPrompt(error: unknown) {
   return USER_NOT_AUTHENTICATED_PATTERN.test(getErrorMessage(error));
 }
 
+const KEYSTORE_VERIFICATION_FAILED_PATTERN =
+  /VERIFICATION_FAILED|Signature\/MAC verification failed|AEADBadTagException/i;
+
+/**
+ * A failed read can offer password recovery. Only the native writer can
+ * diagnose StrongBox incompatibility using independently generated keys.
+ */
+function isKeystoreVerificationFailedMessage(error: unknown) {
+  return KEYSTORE_VERIFICATION_FAILED_PATTERN.test(getErrorMessage(error));
+}
+
 function getPasscodeCapableAuthType(type: KEYCHAIN_AUTH_TYPES) {
   if (
     type === KEYCHAIN_AUTH_TYPES.BIOMETRICS ||
@@ -892,6 +908,21 @@ export function isReportableAndroidKeychainFailure(error: unknown) {
 }
 
 /**
+ * Where the failed entry's key lives ("strongbox", "tee", "hardware" before
+ * API 31, ...), which native code puts in the rejection's `userInfo`. Keep in
+ * sync with KeychainModule.kt.
+ */
+function getNativeKeyLocation(error: unknown) {
+  const userInfo = (error as { userInfo?: unknown } | null)?.userInfo;
+  const keyLocation =
+    userInfo && typeof userInfo === 'object'
+      ? (userInfo as { keyLocation?: unknown }).keyLocation
+      : undefined;
+
+  return typeof keyLocation === 'string' ? keyLocation : 'unknown';
+}
+
+/**
  * Reports a failed native keychain read or write to Sentry. Before this the
  * app only toasted the message, so failures such as an auth-bound key that
  * cannot decrypt after a successful prompt left no trace.
@@ -910,6 +941,7 @@ function reportAndroidKeychainFailure(
   const errorCode = (error as { code?: unknown } | null)?.code;
   const nativeErrorCode = typeof errorCode === 'string' ? errorCode : 'unknown';
   const signature = getNativeKeychainErrorSignature(message);
+  const keyLocation = getNativeKeyLocation(error);
 
   void import('@sentry/react-native')
     .then(Sentry =>
@@ -927,6 +959,7 @@ function reportAndroidKeychainFailure(
           keychain_error_signature: signature,
           keychain_auth_type: context.authenticationType,
           keychain_auth_bound: String(context.usesAuthBoundKey),
+          keychain_key_location: keyLocation,
           keychain_source: context.sourceLabel,
         },
         extra: {
@@ -1063,7 +1096,9 @@ export function createBusinessKeychainApi({
   debugNativeModuleName,
   sourceLabel,
   supportedAndroidStorageTypes,
+  stagedAndroidWrites = false,
 }: CreateBusinessKeychainApiOptions) {
+  const preservesAndroidEntry = isAndroid && stagedAndroidWrites;
   const DEFAULT_BASE_OPTIONS: KeychainCompatibleOptions = {
     service: KEYCHAIN_DEFAULT_SERVICE,
   };
@@ -1288,20 +1323,25 @@ export function createBusinessKeychainApi({
       isAuthenticatedByBiometrics() &&
       (isKeyPermanentlyInvalidatedMessage(error) ||
         (usesAndroidAuthBoundKey(getAuthenticationType()) &&
-          isAuthBoundKeyRejectedAfterPrompt(error)))
+          (isAuthBoundKeyRejectedAfterPrompt(error) ||
+            isKeystoreVerificationFailedMessage(error))))
     ) {
-      // The key cannot come back, so drop the entry: unlock falls back to the
-      // password until biometrics is turned on again with a fresh key.
-      logger.warn('[keychain] biometrics key invalidated, resetting entry', {
-        sourceLabel,
-        authenticationTypeLabel: getAuthenticationTypeLabel(),
-      });
-      await resetGenericPassword().catch(resetError => {
-        logger.warn('[keychain] failed to reset the invalidated entry', {
-          sourceLabel,
-          error: getErrorMessage(resetError),
+      // A legacy BIOMETRICS entry can hold a generated password. Keep both
+      // credentials unless we know the user can type the wallet password.
+      if (getPasswordIsAutoGeneratedSnapshotIfLoaded() !== false) {
+        return normalizedError;
+      }
+
+      // The staged writer can re-enroll after a verified password unlock.
+      // Keep the original alias and ciphertext until that write commits.
+      if (!preservesAndroidEntry) {
+        await resetGenericPassword().catch(resetError => {
+          logger.warn('[keychain] failed to reset the invalidated entry', {
+            sourceLabel,
+            error: getErrorMessage(resetError),
+          });
         });
-      });
+      }
 
       return makeKeyChainError(
         KEYCHAIN_ERROR_CODES.BIOMETRICS_KEY_INVALIDATED,
@@ -1975,6 +2015,8 @@ export function createBusinessKeychainApi({
         error: getErrorMessage(error),
       });
 
+      // No repair write is needed when the original entry is still live.
+      if (preservesAndroidEntry) return;
       if (rewrite.migratesToAuthBoundKey) {
         await restoreUnauthenticatedEntry(plainPassword, vaultKeyString);
       } else if (rewrite.replacesAuthBoundKey) {
@@ -2107,6 +2149,7 @@ export function createBusinessKeychainApi({
     const instance = await waitInstance();
     const startedAt = Date.now();
 
+    let readCompleted = false;
     try {
       instance.isAuthenticating = true;
       traceAndroidKeychainPerf('request_generic_password_start', {
@@ -2142,6 +2185,7 @@ export function createBusinessKeychainApi({
         androidRequireBiometricProof,
         androidPreferBiometricOnly,
       )) as DefaultRet;
+      readCompleted = true;
       traceAndroidKeychainPerf('request_generic_password_native_end', {
         elapsedMs: Date.now() - startedAt,
         hasPassword: !!keychainObject && !!keychainObject.password,
@@ -2335,16 +2379,21 @@ export function createBusinessKeychainApi({
         error: getErrorMessage(error),
       });
       instance.isAuthenticating = false;
-      // Report before normalizing: an invalidated key is reset and replaced
-      // by a translated message there, which says nothing about the device.
-      reportAndroidKeychainFailure(error, {
-        operation: 'read',
-        sourceLabel,
-        authenticationType: getAuthenticationTypeLabel(),
-        usesAuthBoundKey: usesAndroidAuthBoundKey(getAuthenticationType()),
-        purpose,
-      });
-      const normalizedError = await normalizeRequestGenericPasswordError(error);
+      // Errors in the wallet payload or the caller's action are not native
+      // Keystore failures, even when they mention an AEAD verification error.
+      if (!readCompleted)
+        reportAndroidKeychainFailure(error, {
+          operation: 'read',
+          sourceLabel,
+          authenticationType: getAuthenticationTypeLabel(),
+          usesAuthBoundKey: usesAndroidAuthBoundKey(getAuthenticationType()),
+          purpose,
+        });
+      const normalizedError = readCompleted
+        ? error instanceof Error
+          ? error
+          : new Error(getErrorMessage(error))
+        : await normalizeRequestGenericPasswordError(error);
       const parsedInfo = parseKeychainError(normalizedError);
       const logContext = {
         sourceLabel,
@@ -2574,13 +2623,21 @@ export function createBusinessKeychainApi({
     try {
       await writeEntry();
     } catch (error) {
-      if (!usesAuthBoundKey || !isKeyPermanentlyInvalidatedMessage(error)) {
-        reportWriteFailure(error);
+      const keyMustBeReplaced =
+        !preservesAndroidEntry &&
+        usesAuthBoundKey &&
+        (isKeyPermanentlyInvalidatedMessage(error) ||
+          isKeystoreVerificationFailedMessage(error));
+      // The report skips an invalidated key but keeps a key that failed
+      // verification, so Sentry shows where such keys still live.
+      reportWriteFailure(error);
+      if (!keyMustBeReplaced) {
         throw error;
       }
 
-      // Native code reuses an invalidated key that is still under the alias,
-      // so drop it and write once more with a fresh key.
+      // The comparison backend reuses an invalidated key under its alias,
+      // and before API 31 it cannot tell that a key lives in StrongBox, so
+      // drop it and write once more with a fresh key.
       await keychainModule.resetGenericPassword({
         service: DEFAULT_BASE_OPTIONS.service,
       });
