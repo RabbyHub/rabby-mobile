@@ -1,3 +1,4 @@
+import i18n from 'i18next';
 import { MMKV } from 'react-native-mmkv';
 
 import { MMKV_FILE_NAMES } from '@/core/storage/mmkvConstants';
@@ -87,6 +88,27 @@ describe('mixpanel tracker', () => {
     expect(mockClient.track.mock.calls).toEqual([
       ['first_event', { source: 'home', ...appProperties }],
       ['second_event', { count: 2, is_new: true, ...appProperties }],
+    ]);
+  });
+
+  it('sends the language Rabby shows when each event fires', async () => {
+    await i18n.init({ lng: 'en-US' });
+    const tracker = createMixpanelTracker('token');
+
+    tracker.track('first_event', { source: 'home' });
+    // Switched while the SDK still loads, and a caller's own value.
+    await i18n.changeLanguage('ja-JP');
+    tracker.track('second_event', { app_language: 'zh-CN' });
+    await flushPromises();
+
+    expect(
+      mockClient.track.mock.calls.map(([event, properties]) => [
+        event,
+        properties.app_language,
+      ]),
+    ).toEqual([
+      ['first_event', 'en-US'],
+      ['second_event', 'ja-JP'],
     ]);
   });
 

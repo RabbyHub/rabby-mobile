@@ -1,4 +1,5 @@
 import { RABBY_MOBILE_MIXPANEL_TOKEN } from '@env';
+import i18n from 'i18next';
 import type { Mixpanel } from 'mixpanel-react-native';
 import type { MixpanelNetwork as MixpanelNetworkModule } from 'mixpanel-react-native/javascript/mixpanel-network';
 import { MMKV } from 'react-native-mmkv';
@@ -146,11 +147,22 @@ export function createMixpanelTracker(rawToken: string | undefined) {
       return;
     }
 
+    // The language Rabby shows, a code from src/assets/locales/index.json,
+    // read when the event fires rather than once the SDK loads. i18next holds
+    // the saved setting from the bootstrapI18nReady launch task on. Not
+    // getAppLanguage(): @/hooks/lang is a launch-task module that migrates
+    // storage when it loads.
+    const appLanguage = i18n.language;
+
     getClient()
       .then(({ client, appProperties }) => {
         // The user may opt out while the SDK loads.
         if (canTrackUserBehavior()) {
-          client.track(event, { ...properties, ...appProperties });
+          client.track(event, {
+            ...properties,
+            ...appProperties,
+            app_language: appLanguage,
+          });
         }
       })
       .catch(reportMixpanelError);
