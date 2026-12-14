@@ -14,7 +14,7 @@ const { withRozenite } = require('@rozenite/metro');
 const {
   wrapWithReanimatedMetroConfig,
 } = require('react-native-reanimated/metro-config');
-const { createWardenSerializer } = require('warden.rn');
+const { createWardenSerializer } = require('@rabby-wallet/warden-for-js/rn');
 
 const {
   createI18nLivePreviewSerializer,
@@ -49,16 +49,10 @@ const withWarden = config => ({
       config.serializer?.customSerializer,
       {
         dev: false,
-        harden: false,
-        hardenDynamicCode: false,
-        protectModuleImports: false,
-        trustedRuntimePackages: [
-          'react-native-gesture-handler',
-          'react-native-reanimated',
-        ],
-        rootDir: './',
-        sourceRoot: './src',
+        requireCheck: true,
+        skipSandboxForEmptyGlobals: true,
         policyDir: './Warden-RN',
+        policyOutputPath: 'policy.{platform}.{entry}.json',
       },
     ),
   },
@@ -68,6 +62,9 @@ const defaultConfig = getDefaultConfig(__dirname);
 const { assetExts, sourceExts } = defaultConfig.resolver;
 
 const projectRoot = __dirname;
+const workletsNativeInitializer = require.resolve(
+  'react-native-worklets/src/initializers/initializers.native.ts',
+);
 const workspaceRoot = path.resolve(projectRoot, '../..');
 const reactNativeArchitecture = resolveReactNativeArchitecture();
 const isLegacyArchitecture = isLegacyReactNativeArchitecture();
@@ -475,6 +472,19 @@ const config = {
       'react-native': path.resolve(projectRoot, 'node_modules/react-native'),
     },
     resolveRequest: (context, moduleName, platform) => {
+      // Worklets 0.8 imports these helpers even with Bundle Mode disabled.
+      // They reference Metro's private __r or mock networking. Exclude them
+      // while preserving the normal Worklets runtime and development tooling.
+      if (
+        context.dev === false &&
+        context.originModulePath === workletsNativeInitializer &&
+        (moduleName === '../memory/bundleUnpacker' ||
+          moduleName === '../bundleMode/metroOverrides' ||
+          moduleName === '../bundleMode/network')
+      ) {
+        return { type: 'empty' };
+      }
+
       const cryptoModule = resolveCryptoModule(moduleName, {
         architecture: reactNativeArchitecture,
         projectRoot,

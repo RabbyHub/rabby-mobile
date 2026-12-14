@@ -288,6 +288,7 @@
     "@babel/plugin-transform-export-namespace-from": "7.25.9",
     "@babel/runtime": "7.26.0",
     "@noble/hashes": "1.4.0",
+    "@rabby-wallet/warden-for-js": "4.1.1",
     "@react-native-community/cli": "20.0.0",
     "@react-native-community/cli-platform-android": "20.0.0",
     "@react-native-community/cli-platform-ios": "20.0.0",
@@ -327,8 +328,7 @@
     "reflect-metadata": "0.1.13",
     "rimraf": "3.0.2",
     "ts-toolbelt": "9.6.0",
-    "typescript": "5.7.3",
-    "warden.rn": "patch:warden.rn@npm%3A2.2.1#~/.yarn/patches/warden.rn-npm-2.2.1-c1350e5489.patch"
+    "typescript": "5.7.3"
   },
   "engines": {
     "node": ">=22"
