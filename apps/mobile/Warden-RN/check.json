@@ -243,7 +243,8 @@
     "^react-native$",
     "^react-native-exception-handler$",
     "^react-native-reanimated$",
-    "^react-native-vision-camera$"
+    "^react-native-vision-camera$",
+    "^react-native-worklets$"
   ],
   "Event": ["^@sentry/core$", "^event-target-shim$"],
   "EventTarget": ["^event-target-shim$"],
@@ -631,6 +632,7 @@
     "^@ledgerhq/hw-app-eth > axios$",
     "^@onekeyfe/hd-core > axios$"
   ],
+  "WorkletsError": ["^react-native-worklets$"],
   "WritableStream": ["^stream-http$"],
   "XDomainRequest": ["^stream-http$"],
   "XMLHttpRequest": [
@@ -651,10 +653,13 @@
     "^unfetch$",
     "^whatwg-fetch$"
   ],
+  "_ALWAYS_FALSE": ["^react-native-worklets$"],
   "_IS_FABRIC": ["^react-native-reanimated$", "^react-native-sortables$"],
   "_REANIMATED_IS_REDUCED_MOTION": ["^react-native-reanimated$"],
   "_REANIMATED_VERSION_JS": ["^react-native-reanimated$"],
   "_WORKLET": ["^react-native-reanimated$"],
+  "_WORKLETS_BUNDLE_MODE_ENABLED": ["^react-native-worklets$"],
+  "_WORKLETS_VERSION_JS": ["^react-native-worklets$"],
   "__ErrorUtils": ["^react-native-reanimated$", "^react-native-vision-camera$"],
   "__FUSEBOX_REACT_DEVTOOLS_DISPATCHER__": ["^@rozenite/plugin-bridge$"],
   "__METRO_GLOBAL_PREFIX__": ["^metro-runtime$"],
@@ -668,6 +673,7 @@
   "__ROZENITE_WEB__": ["^@rozenite/plugin-bridge$"],
   "__RRWEB_EXCLUDE_IFRAME__": ["^@sentry-internal/replay$"],
   "__RRWEB_EXCLUDE_SHADOW_DOM__": ["^@sentry-internal/replay$"],
+  "__RUNTIME_KIND": ["^react-native-reanimated$", "^react-native-worklets$"],
   "__SENTRY_BROWSER_BUNDLE__": ["^@sentry/core$"],
   "__SENTRY_DEBUG__": [
     "^@sentry-internal/browser-utils$",
@@ -681,6 +687,8 @@
   "__SENTRY_RELEASE__": ["^@sentry/browser$"],
   "__SENTRY_TRACING__": ["^@sentry/core$"],
   "__SENTRY__": ["^@sentry/core$"],
+  "__UI_SCHEDULER_HOLDER": ["^react-native-reanimated$"],
+  "__UI_WORKLET_RUNTIME_HOLDER": ["^react-native-reanimated$"],
   "__addDisposableResource": [
     "^@peculiar/asn1-schema > tslib$",
     "^react-use > tslib$",
@@ -729,8 +737,8 @@
     "^tslib$"
   ],
   "__blobCollectorProvider": ["^react-native$"],
-  "__callGuardDEV": ["^react-native-reanimated$"],
-  "__callMicrotasks": ["^react-native-reanimated$"],
+  "__callGuardDEV": ["^react-native-reanimated$", "^react-native-worklets$"],
+  "__callMicrotasks": ["^react-native-reanimated$", "^react-native-worklets$"],
   "__classPrivateFieldGet": [
     "^@peculiar/asn1-schema > tslib$",
     "^@walletconnect/environment > tslib$",
@@ -758,6 +766,8 @@
     "^react-use > tslib$",
     "^tslib$"
   ],
+  "__customSerializableUnpacker": ["^react-native-worklets$"],
+  "__customSerializationRegistry": ["^react-native-worklets$"],
   "__decorate": [
     "^@peculiar/asn1-schema > tslib$",
     "^@walletconnect/environment > tslib$",
@@ -794,9 +804,13 @@
   "__fbDisableExceptionsManager": ["^react-native$"],
   "__fbGenNativeModule": ["^react-native$"],
   "__fetchSegment": ["^react-native$"],
-  "__flushAnimationFrame": ["^react-native-reanimated$"],
+  "__flushAnimationFrame": [
+    "^react-native-reanimated$",
+    "^react-native-worklets$"
+  ],
+  "__flushMicrotasks": ["^react-native-worklets$"],
   "__frameProcessorRunAtTargetFpsMap": ["^react-native-vision-camera$"],
-  "__frameTimestamp": ["^react-native-reanimated$"],
+  "__frameTimestamp": ["^react-native-reanimated$", "^react-native-worklets$"],
   "__generator": [
     "^@peculiar/asn1-schema > tslib$",
     "^@walletconnect/environment > tslib$",
@@ -862,6 +876,7 @@
   ],
   "__reanimatedLoggerConfig": ["^react-native-reanimated$"],
   "__reanimatedModuleProxy": ["^react-native-reanimated$"],
+  "__reportFatalRemoteError": ["^react-native-worklets$"],
   "__rest": [
     "^@peculiar/asn1-schema > tslib$",
     "^@walletconnect/environment > tslib$",
@@ -876,12 +891,16 @@
     "^react-use > tslib$",
     "^tslib$"
   ],
+  "__runTimeoutCallback": ["^react-native-worklets$"],
   "__sensorContainer": ["^react-native-reanimated$"],
+  "__serializer": ["^react-native-worklets$"],
   "__setFunctionName": [
     "^@peculiar/asn1-schema > tslib$",
     "^react-use > tslib$",
     "^tslib$"
   ],
+  "__shareableGuestUnpacker": ["^react-native-worklets$"],
+  "__shareableHostUnpacker": ["^react-native-worklets$"],
   "__spread": [
     "^@peculiar/asn1-schema > tslib$",
     "^@walletconnect/environment > tslib$",
@@ -901,6 +920,7 @@
     "^react-use > tslib$",
     "^tslib$"
   ],
+  "__synchronizableUnpacker": ["^react-native-worklets$"],
   "__turboModuleProxy": [
     "^@react-native-community/netinfo$",
     "^@shopify/flash-list$",
@@ -910,6 +930,7 @@
     "^react-native-mmkv$",
     "^react-native-sortables$"
   ],
+  "__valueUnpacker": ["^react-native-worklets$"],
   "__values": [
     "^@peculiar/asn1-schema > tslib$",
     "^@walletconnect/environment > tslib$",
@@ -918,7 +939,21 @@
     "^tslib$"
   ],
   "__workletsCache": ["^react-native-reanimated$"],
-  "__workletsModuleProxy": ["^react-native-reanimated$"],
+  "__workletsModuleProxy": [
+    "^react-native-reanimated$",
+    "^react-native-worklets$"
+  ],
+  "_createSerializable": ["^react-native-worklets$"],
+  "_createSerializableArray": ["^react-native-worklets$"],
+  "_createSerializableBigInt": ["^react-native-worklets$"],
+  "_createSerializableBoolean": ["^react-native-worklets$"],
+  "_createSerializableHostObject": ["^react-native-worklets$"],
+  "_createSerializableNull": ["^react-native-worklets$"],
+  "_createSerializableNumber": ["^react-native-worklets$"],
+  "_createSerializableString": ["^react-native-worklets$"],
+  "_createSerializableSynchronizable": ["^react-native-worklets$"],
+  "_createSerializableUndefined": ["^react-native-worklets$"],
+  "_dispatchCommand": ["^react-native-reanimated$"],
   "_dispatchCommandFabric": ["^react-native-reanimated$"],
   "_dispatchCommandPaper": ["^react-native-reanimated$"],
   "_ethers": ["^ethers$"],
@@ -927,17 +962,29 @@
   "_log": ["^react-native-reanimated$"],
   "_makeShareableClone": ["^react-native-reanimated$"],
   "_maybeFlushUIUpdatesQueue": ["^react-native-reanimated$"],
+  "_measure": ["^react-native-reanimated$"],
   "_measureFabric": ["^react-native-reanimated$"],
   "_measurePaper": ["^react-native-reanimated$"],
+  "_microtaskQueueFinalizers": ["^react-native-worklets$"],
   "_notifyAboutEnd": ["^react-native-reanimated$"],
   "_notifyAboutProgress": ["^react-native-reanimated$"],
-  "_scheduleHostFunctionOnJS": ["^react-native-reanimated$"],
+  "_scheduleHostFunctionOnJS": [
+    "^react-native-reanimated$",
+    "^react-native-worklets$"
+  ],
   "_scheduleOnRuntime": ["^react-native-reanimated$"],
-  "_scheduleRemoteFunctionOnJS": ["^react-native-reanimated$"],
+  "_scheduleRemoteFunctionOnJS": [
+    "^react-native-reanimated$",
+    "^react-native-worklets$"
+  ],
+  "_scheduleTimeoutCallback": ["^react-native-worklets$"],
   "_scrollToPaper": ["^react-native-reanimated$"],
   "_sentryDebugIds": ["^@sentry/core$"],
   "_setGestureState": ["^react-native-reanimated$"],
+  "_tagToJSPropNamesMapping": ["^react-native-reanimated$"],
+  "_taskQueue": ["^react-native-worklets$"],
   "_toString": ["^react-native-reanimated$"],
+  "_updateProps": ["^react-native-reanimated$"],
   "_updatePropsFabric": ["^react-native-reanimated$"],
   "_updatePropsPaper": ["^react-native-reanimated$"],
   "_walletConnectCore_": ["^@walletconnect/core$"],
@@ -1037,11 +1084,16 @@
     "^ahooks$",
     "^react-native$",
     "^react-native-view-shot$",
+    "^react-native-worklets$",
     "^rxjs$"
   ],
   "cancelIdleCallback": ["^@react-navigation/elements$", "^react-native$"],
   "chrome": ["^@onekeyfe/hd-core$"],
-  "clearImmediate": ["^react-native$", "^react-native-edge-to-edge$"],
+  "clearImmediate": [
+    "^react-native$",
+    "^react-native-edge-to-edge$",
+    "^react-native-worklets$"
+  ],
   "clearInterval": [
     "^@ethersproject/providers$",
     "^@onekeyfe/hd-core$",
@@ -1060,6 +1112,8 @@
     "^mixpanel-react-native$",
     "^p-queue$",
     "^react-native$",
+    "^react-native-reanimated$",
+    "^react-native-worklets$",
     "^react-use$",
     "^rxjs$",
     "^viem$"
@@ -1123,7 +1177,9 @@
     "^react-native-root-toast$",
     "^react-native-screens$",
     "^react-native-sortables$",
+    "^react-native-wagmi-charts$",
     "^react-native-walkthrough-tooltip$",
+    "^react-native-worklets$",
     "^react-use$",
     "^rxjs$",
     "^scheduler$",
@@ -1378,6 +1434,7 @@
     "^react-native-wagmi-charts$",
     "^react-native-walkthrough-tooltip$",
     "^react-native-webview$",
+    "^react-native-worklets$",
     "^semver$",
     "^superstruct$",
     "^typeorm$",
@@ -1745,6 +1802,7 @@
     "^react-native-device-info$",
     "^react-native-reanimated$",
     "^react-native-vision-camera$",
+    "^react-native-worklets$",
     "^rxjs$",
     "^scheduler$"
   ],
@@ -1829,6 +1887,7 @@
     "^react-native-gesture-handler$",
     "^react-native-keyboard-controller$",
     "^react-native-reanimated$",
+    "^react-native-worklets$",
     "^readable-stream$",
     "^viem$"
   ],
@@ -1861,6 +1920,7 @@
     "^react-native-reanimated$",
     "^react-native-sortables$",
     "^react-native-view-shot$",
+    "^react-native-worklets$",
     "^resize-observer-polyfill$",
     "^rxjs$"
   ],
@@ -1880,6 +1940,7 @@
     "^react-native-gesture-handler$",
     "^react-native-quick-crypto$",
     "^react-native-reanimated$",
+    "^react-native-worklets$",
     "^scheduler$",
     "^scrypt-js$",
     "^stream-http > readable-stream$",
@@ -1903,6 +1964,8 @@
     "^mixpanel-react-native$",
     "^p-queue$",
     "^react-native$",
+    "^react-native-reanimated$",
+    "^react-native-worklets$",
     "^react-use$",
     "^rxjs$",
     "^viem$"
@@ -2001,6 +2064,7 @@
     "^react-native-view-shot$",
     "^react-native-wagmi-charts$",
     "^react-native-walkthrough-tooltip$",
+    "^react-native-worklets$",
     "^react-use$",
     "^resize-observer-polyfill$",
     "^rxjs$",

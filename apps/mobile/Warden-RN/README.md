@@ -30,6 +30,20 @@ For blocked builds and permission changes, follow the
   directory-relative imports so third-party dependencies do not load the
   mobile entry point.
 
+## Worklets on React Native 0.82
+
+Rabby uses the default Worklets runtime. Worklets 0.8 imports three helpers
+for its optional Bundle Mode even when that mode is off. Two use Metro's
+private `__r` loader and the third mocks network TurboModules. For non-dev
+bundles, Metro resolves those three imports from the native Worklets
+initializer to an empty module. Development builds use normal resolution.
+
+Keep Worklets sandboxed. If upgrading Worklets or enabling Bundle Mode,
+review the imports in `src/initializers/initializers.native.ts` and the
+Worklets Babel plugin options together. Run
+`node --test scripts/warden-worklets.test.cjs` from `apps/mobile` to check
+the scope of the resolver rule.
+
 ## Regression checks
 
 After installing dependencies and building the workspaces, run

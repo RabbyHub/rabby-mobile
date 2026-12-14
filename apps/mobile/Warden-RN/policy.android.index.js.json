@@ -6570,8 +6570,7 @@
   "d3-array": {
     "enable": true,
     "require": [
-      "@babel/runtime",
-      "internmap"
+      "@babel/runtime"
     ]
   },
   "d3-collection": {
@@ -9921,12 +9920,6 @@
       "setTimeout": "r"
     }
   },
-  "internmap": {
-    "enable": true,
-    "require": [
-      "@babel/runtime"
-    ]
-  },
   "intersection-observer": {
     "enable": true,
     "global": {
@@ -10566,13 +10559,6 @@
       "setTimeout": "r"
     }
   },
-  "react-keyed-flatten-children": {
-    "enable": true,
-    "require": [
-      "react",
-      "react-keyed-flatten-children > react-is"
-    ]
-  },
   "react-native": {
     "enable": true,
     "require": [
@@ -10983,10 +10969,10 @@
     "require": [
       "@babel/runtime",
       "react",
-      "react-native"
+      "react-native",
+      "react-native-nitro-modules"
     ],
     "global": {
-      "__turboModuleProxy": "r",
       "console": "r",
       "process": "r"
     }
@@ -10995,7 +10981,8 @@
     "enable": true,
     "require": [
       "@babel/runtime",
-      "react-native"
+      "react-native",
+      "react-native-worklets"
     ],
     "global": {
       "NitroModulesProxy": "r",
@@ -11099,83 +11086,59 @@
     "enable": false,
     "require": [
       "@babel/runtime",
-      "invariant",
       "react",
       "react-native",
-      "react-native-reanimated > react-native-is-edge-to-edge"
+      "react-native-reanimated > react-native-is-edge-to-edge",
+      "react-native-worklets"
     ],
     "global": {
       "AbsoluteOrientationSensor": "r",
       "Accelerometer": "r",
-      "ErrorUtils": "r",
       "GravitySensor": "r",
       "Gyroscope": "r",
       "HTMLElement": "r",
       "LayoutAnimationsManager": "rw",
       "Magnetometer": "r",
       "MutationObserver": "r",
-      "ProgressTransitionRegister": "rw",
-      "RN$Bridgeless": "r",
       "RNScreensTurboModule": "r",
       "ReanimatedError": "rw",
       "UpdatePropsManager": "rw",
-      "_IS_FABRIC": "r",
       "_REANIMATED_IS_REDUCED_MOTION": "r",
       "_REANIMATED_VERSION_JS": "rw",
-      "_WORKLET": "rw",
-      "__ErrorUtils": "rw",
-      "__REMOTEDEV__": "r",
-      "__callGuardDEV": "rw",
-      "__callMicrotasks": "rw",
-      "__flushAnimationFrame": "rw",
+      "__RUNTIME_KIND": "r",
+      "__UI_SCHEDULER_HOLDER": "rw",
+      "__UI_WORKLET_RUNTIME_HOLDER": "rw",
+      "__flushAnimationFrame": "r",
       "__frameTimestamp": "rw",
-      "__handleCache": "rw",
       "__mapperRegistry": "rw",
       "__reanimatedLoggerConfig": "rw",
       "__reanimatedModuleProxy": "r",
       "__sensorContainer": "rw",
-      "__workletsCache": "rw",
-      "__workletsModuleProxy": "r",
-      "_dispatchCommandFabric": "r",
-      "_dispatchCommandPaper": "r",
+      "_dispatchCommand": "r",
       "_frameCallbackRegistry": "rw",
-      "_getAnimationTimestamp": "rw",
-      "_log": "rw",
-      "_makeShareableClone": "rw",
-      "_maybeFlushUIUpdatesQueue": "r",
-      "_measureFabric": "r",
-      "_measurePaper": "r",
+      "_getAnimationTimestamp": "r",
+      "_measure": "r",
       "_notifyAboutEnd": "r",
       "_notifyAboutProgress": "r",
-      "_scheduleHostFunctionOnJS": "rw",
-      "_scheduleOnRuntime": "rw",
-      "_scheduleRemoteFunctionOnJS": "r",
-      "_scrollToPaper": "r",
       "_setGestureState": "r",
-      "_toString": "r",
-      "_updatePropsFabric": "r",
-      "_updatePropsPaper": "r",
-      "console": "rw",
+      "_tagToJSPropNamesMapping": "rw",
+      "_updateProps": "r",
+      "clearInterval": "r",
+      "console": "r",
       "document": "r",
-      "eval": "r",
-      "evalWithSourceMap": "r",
-      "evalWithSourceUrl": "r",
       "expect": "r",
       "getComputedStyle": "r",
       "jest": "r",
       "location": "r",
       "matchMedia": "r",
-      "nativeCallSyncHook": "r",
       "navigator": "r",
       "opera": "r",
-      "performance": "r",
       "process": "r",
-      "queueMicrotask": "rw",
-      "requestAnimationFrame": "rw",
-      "setImmediate": "r",
+      "queueMicrotask": "r",
+      "requestAnimationFrame": "r",
+      "setInterval": "r",
       "setTimeout": "r",
-      "structuredClone": "r",
-      "updateJSProps": "rw"
+      "structuredClone": "r"
     }
   },
   "react-native-reanimated > react-native-is-edge-to-edge": {
@@ -11377,19 +11340,32 @@
       "@babel/runtime",
       "d3-array",
       "d3-scale",
-      "d3-shape",
       "react",
-      "react-keyed-flatten-children",
       "react-native",
       "react-native-gesture-handler",
       "react-native-reanimated",
       "react-native-redash",
-      "react-native-svg"
+      "react-native-svg",
+      "react-native-wagmi-charts > d3-shape"
     ],
     "global": {
+      "clearTimeout": "r",
       "console": "r",
       "setTimeout": "r"
     }
+  },
+  "react-native-wagmi-charts > d3-path": {
+    "enable": true,
+    "require": [
+      "@babel/runtime"
+    ]
+  },
+  "react-native-wagmi-charts > d3-shape": {
+    "enable": true,
+    "require": [
+      "@babel/runtime",
+      "react-native-wagmi-charts > d3-path"
+    ]
   },
   "react-native-walkthrough-tooltip": {
     "enable": true,
@@ -11417,6 +11393,63 @@
     ],
     "global": {
       "console": "r"
+    }
+  },
+  "react-native-worklets": {
+    "enable": true,
+    "require": [
+      "@babel/runtime",
+      "metro-runtime",
+      "react-native"
+    ],
+    "global": {
+      "ErrorUtils": "r",
+      "WorkletsError": "rw",
+      "_ALWAYS_FALSE": "r",
+      "_WORKLETS_BUNDLE_MODE_ENABLED": "rw",
+      "_WORKLETS_VERSION_JS": "rw",
+      "__RUNTIME_KIND": "rw",
+      "__callGuardDEV": "rw",
+      "__callMicrotasks": "rw",
+      "__customSerializableUnpacker": "rw",
+      "__customSerializationRegistry": "rw",
+      "__flushAnimationFrame": "rw",
+      "__flushMicrotasks": "rw",
+      "__frameTimestamp": "rw",
+      "__reportFatalRemoteError": "rw",
+      "__runTimeoutCallback": "rw",
+      "__serializer": "rw",
+      "__shareableGuestUnpacker": "rw",
+      "__shareableHostUnpacker": "rw",
+      "__synchronizableUnpacker": "rw",
+      "__valueUnpacker": "rw",
+      "__workletsModuleProxy": "r",
+      "_createSerializable": "r",
+      "_createSerializableArray": "r",
+      "_createSerializableBigInt": "r",
+      "_createSerializableBoolean": "r",
+      "_createSerializableHostObject": "r",
+      "_createSerializableNull": "r",
+      "_createSerializableNumber": "r",
+      "_createSerializableString": "r",
+      "_createSerializableSynchronizable": "r",
+      "_createSerializableUndefined": "r",
+      "_microtaskQueueFinalizers": "rw",
+      "_scheduleHostFunctionOnJS": "r",
+      "_scheduleRemoteFunctionOnJS": "r",
+      "_scheduleTimeoutCallback": "r",
+      "_taskQueue": "rw",
+      "cancelAnimationFrame": "rw",
+      "clearImmediate": "rw",
+      "clearInterval": "rw",
+      "clearTimeout": "rw",
+      "console": "rw",
+      "performance": "r",
+      "queueMicrotask": "rw",
+      "requestAnimationFrame": "rw",
+      "setImmediate": "rw",
+      "setInterval": "rw",
+      "setTimeout": "rw"
     }
   },
   "react-use": {
