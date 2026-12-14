@@ -148,6 +148,7 @@ function makeAndroidBaseState(service: string): AndroidKeychainDebugState {
     hasKeystoreAlias: false,
     keystoreKeyAlgorithm: null,
     keystoreSecurityLevel: null,
+    keystoreKeyLocation: null,
     keystoreInsideSecureHardware: null,
     keystoreUserAuthenticationRequired: null,
     keystoreUserAuthenticationValidityDurationSeconds: null,

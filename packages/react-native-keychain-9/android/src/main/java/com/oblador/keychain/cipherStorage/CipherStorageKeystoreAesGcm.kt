@@ -89,6 +89,45 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
                 apiLevel >= Build.VERSION_CODES.R &&
                 keyAuthenticators != null &&
                 (keyAuthenticators and KeyProperties.AUTH_DEVICE_CREDENTIAL) == 0
+
+        /**
+         * Whether a new key may be generated in StrongBox. Auth-bound keys
+         * stay in the TEE: on several StrongBox devices (Galaxy Z Flip7 and
+         * S26, Xiaomi 15, Motorola edge 50, Solana Seeker) the auth-bound key
+         * fails with VERIFICATION_FAILED after a successful prompt, on the
+         * write on some devices and on every read on others, so biometric
+         * unlock can never work there. The TEE still enforces the user auth.
+         */
+        internal fun allowsStrongBox(requiresBiometricAuth: Boolean): Boolean =
+            !requiresBiometricAuth
+
+        /**
+         * Whether an existing auth-bound key lives in StrongBox, where
+         * [allowsStrongBox] no longer puts one. [keySecurityLevel] is
+         * [KeyInfo.getSecurityLevel], which API levels before 31 do not
+         * report, so such keys are kept there.
+         */
+        internal fun isAuthBoundStrongBoxKey(
+            requiresBiometricAuth: Boolean,
+            apiLevel: Int,
+            keySecurityLevel: Int?
+        ): Boolean =
+            requiresBiometricAuth &&
+                apiLevel >= Build.VERSION_CODES.S &&
+                keySecurityLevel == KeyProperties.SECURITY_LEVEL_STRONGBOX
+
+        /**
+         * Whether a write must replace the existing key instead of reusing
+         * it: one created with other authenticators, or one in StrongBox.
+         */
+        internal fun shouldReplaceKeyBeforeWrite(
+            requiresBiometricAuth: Boolean,
+            apiLevel: Int,
+            keyAuthenticators: Int?,
+            keySecurityLevel: Int?
+        ): Boolean =
+            hasOutdatedAuthenticators(requiresBiometricAuth, apiLevel, keyAuthenticators) ||
+                isAuthBoundStrongBoxKey(requiresBiometricAuth, apiLevel, keySecurityLevel)
     }
 
     // endregion
@@ -107,6 +146,8 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
 
     /** Biometry is Not Supported. */
     override fun isBiometrySupported(): Boolean = requiresBiometricAuth
+
+    override fun allowsStrongBoxKeys(): Boolean = allowsStrongBox(requiresBiometricAuth)
 
     /** AES. */
     override fun getEncryptionAlgorithm(): String = ALGORITHM_AES
@@ -134,7 +175,7 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
         var key: Key? = null
 
         try {
-            dropKeyWithOutdatedAuthenticators(safeAlias)
+            dropKeyThatWriteMustReplace(safeAlias)
             key = extractGeneratedKey(safeAlias, level, retries)
 
             val result = CipherStorage.EncryptionResult(
@@ -273,21 +314,36 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
     }
 
     /**
-     * A write replaces the whole entry, so a key created with other
-     * authenticators is dropped and the write generates the current one.
-     * Reads never do this: the stored entry is still encrypted with that key.
+     * A write replaces the whole entry, so a key the current spec would not
+     * create (other authenticators, or StrongBox) is dropped and the write
+     * generates the current one. Reads never do this: the stored entry is
+     * still encrypted with that key.
      */
     @Throws(GeneralSecurityException::class)
-    private fun dropKeyWithOutdatedAuthenticators(safeAlias: String) {
+    private fun dropKeyThatWriteMustReplace(safeAlias: String) {
         if (!requiresBiometricAuth || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             return
         }
 
         val keyStore = getKeyStoreAndLoad()
-        val keyAuthenticators = readKeyAuthenticators(keyStore, safeAlias)
+        val keyInfo = readKeyInfo(keyStore, safeAlias) ?: return
+        val keyAuthenticators = keyInfo.userAuthenticationType
+        val keySecurityLevel =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) keyInfo.securityLevel else null
 
-        if (hasOutdatedAuthenticators(requiresBiometricAuth, Build.VERSION.SDK_INT, keyAuthenticators)) {
-            Log.i(LOG_TAG, "Replacing key $safeAlias created with authenticators $keyAuthenticators")
+        if (
+            shouldReplaceKeyBeforeWrite(
+                requiresBiometricAuth,
+                Build.VERSION.SDK_INT,
+                keyAuthenticators,
+                keySecurityLevel
+            )
+        ) {
+            Log.i(
+                LOG_TAG,
+                "Replacing key $safeAlias created with authenticators $keyAuthenticators " +
+                    "at security level $keySecurityLevel"
+            )
             keyStore.deleteEntry(safeAlias)
         }
     }
@@ -306,7 +362,7 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
         val safeAlias = getDefaultAliasIfEmpty(alias, getDefaultAliasServiceName())
         val keyAuthenticators =
             try {
-                readKeyAuthenticators(getKeyStoreAndLoad(), safeAlias)
+                readKeyInfo(getKeyStoreAndLoad(), safeAlias)?.userAuthenticationType
             } catch (fail: Exception) {
                 Log.w(LOG_TAG, "Could not load the keystore for key $safeAlias", fail)
                 null
@@ -315,16 +371,16 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
         return rejectsDeviceCredential(requiresBiometricAuth, Build.VERSION.SDK_INT, keyAuthenticators)
     }
 
-    /** The key's authenticators, or null when it is missing or unreadable. */
-    private fun readKeyAuthenticators(keyStore: KeyStore, safeAlias: String): Int? =
+    /** The key's info, or null when it is missing or unreadable. */
+    private fun readKeyInfo(keyStore: KeyStore, safeAlias: String): KeyInfo? =
         try {
             if (!keyStore.containsAlias(safeAlias)) {
                 null
             } else {
-                keyStore.getKey(safeAlias, null)?.let { getKeyInfo(it).userAuthenticationType }
+                keyStore.getKey(safeAlias, null)?.let { getKeyInfo(it) }
             }
         } catch (fail: Exception) {
-            Log.w(LOG_TAG, "Could not read the authenticators of key $safeAlias", fail)
+            Log.w(LOG_TAG, "Could not read the info of key $safeAlias", fail)
             null
         }
 

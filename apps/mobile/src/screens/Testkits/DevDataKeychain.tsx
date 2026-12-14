@@ -1048,6 +1048,10 @@ function AndroidKeychainStatusCard({
       allowHorizontalOverflow: true,
     },
     {
+      label: 'Keystore Key Location',
+      value: state.keystoreKeyLocation,
+    },
+    {
       label: 'Keystore Inside Secure HW',
       value: state.keystoreInsideSecureHardware,
     },

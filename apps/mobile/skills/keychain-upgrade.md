@@ -116,6 +116,24 @@ Implication:
 - when evaluating future upstream releases, test both policies on the same entry
 - treat “strict always re-prompt” and “allow time-based authenticated session reuse” as two separate behaviors, not one vague auth setting
 
+### 7. Auth-Bound Android Keys Stay Out Of StrongBox
+
+Upstream generates every key in StrongBox when the device declares it. In the
+v9 fork, `CipherStorageKeystoreAesGcm` with `requiresBiometricAuth = true`
+opts out (`allowsStrongBoxKeys()`), and a write replaces an existing
+auth-bound StrongBox key on API 31+.
+
+Implication:
+
+- On several StrongBox devices (Galaxy Z Flip7/S26, Xiaomi 15, Motorola
+  edge 50, Solana Seeker) auth-bound StrongBox keys fail with keystore
+  `VERIFICATION_FAILED` (-30) after a successful prompt, so biometric unlock
+  never works there.
+- Keep this opt-out when upgrading or moving to v10. Unauthenticated keys may
+  still use StrongBox.
+- Failure reports carry `keychain_key_location` (`strongbox`, `tee`, or
+  `hardware` before API 31) to confirm where a failing key lives.
+
 ## Current Repo Integration Notes
 
 Today this repo uses two keychain lines:
