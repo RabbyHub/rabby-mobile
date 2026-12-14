@@ -172,7 +172,11 @@ function trackSettingsPress() {
   trackHomeControlClick('header_settings');
 }
 
-export function TabsTopHeader(): JSX.Element {
+export function TabsTopHeader({
+  indexDecimal = apisHomeTabIndex.svTabIndexDecimal,
+}: {
+  indexDecimal?: Animated.SharedValue<number>;
+}): JSX.Element {
   const { balanceAvailability, totalBalance } = useHomeBalanceProjection(
     useShallow(state => ({
       balanceAvailability: state.availability,
@@ -302,22 +306,21 @@ export function TabsTopHeader(): JSX.Element {
   // asset page on. Same band as the right-hand forms so both halves of the
   // header turn at the same moment.
   const totalBalanceStyle = useAnimatedStyle(() => {
-    const opacity = formOpacity(apisHomeTabIndex.svTabIndexDecimal.value, 0);
+    const opacity = formOpacity(indexDecimal.value, 0);
     return {
       opacity,
       pointerEvents: opacity > 0.5 ? 'auto' : 'none',
     };
   });
   const netWorthStyle = useAnimatedStyle(() => {
-    const opacity =
-      1 - formOpacity(apisHomeTabIndex.svTabIndexDecimal.value, 0);
+    const opacity = 1 - formOpacity(indexDecimal.value, 0);
     return {
       opacity,
       pointerEvents: opacity > 0.5 ? 'auto' : 'none',
     };
   });
   const overviewFormStyle = useAnimatedStyle(() => {
-    const p = apisHomeTabIndex.svTabIndexDecimal.value;
+    const p = indexDecimal.value;
     const opacity = formOpacity(p, 0);
     return {
       opacity,
@@ -325,7 +328,7 @@ export function TabsTopHeader(): JSX.Element {
     };
   });
   const tokenFormStyle = useAnimatedStyle(() => {
-    const p = apisHomeTabIndex.svTabIndexDecimal.value;
+    const p = indexDecimal.value;
     const opacity = formOpacity(p, 1);
     return {
       opacity,
@@ -334,7 +337,7 @@ export function TabsTopHeader(): JSX.Element {
     };
   });
   const assetsFormStyle = useAnimatedStyle(() => {
-    const p = apisHomeTabIndex.svTabIndexDecimal.value;
+    const p = indexDecimal.value;
     const opacity = formOpacity(p, 2);
     return {
       opacity,
@@ -346,7 +349,7 @@ export function TabsTopHeader(): JSX.Element {
   // it is mounted once and only fades across the overview boundary. Moving
   // between asset tabs never touches it.
   const anchorStyle = useAnimatedStyle(() => {
-    const p = apisHomeTabIndex.svTabIndexDecimal.value;
+    const p = indexDecimal.value;
     const opacity = 1 - formOpacity(p, 0);
     // The gear and the clock trade places inside the same slot, so this is a
     // straight foreground/background swap: both fade in place and neither

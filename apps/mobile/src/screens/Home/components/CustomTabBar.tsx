@@ -30,7 +30,7 @@ import {
   CHAIN_SELECTOR_SLOT_WIDTH,
   ChainSelector,
 } from '@/screens/Home/components/AssetRenderItems/SectionHeaders';
-import { addressBalanceStore, balanceAccountsStore } from '@/store/balance';
+import { balanceAccountsStore } from '@/store/balance';
 import tokenStore from '@/store/tokens';
 import { hasConfirmedAssetProjectionSources } from '@/store/assetProjectionAvailability';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
@@ -67,6 +67,8 @@ import { usePagerOffsetStrategy } from '../pagerOffsetStrategy';
 import { useLegacyHomeChromeBridge } from '../debugHomeChromeBridge';
 
 const { editingFloorTravel } = homeDrawerAnimateMutable;
+
+const LAST_ASSET_PAGE_INDEX = TabbarLabels[HomeTabName.nft].index;
 
 type ItemLayout = {
   width: number;
@@ -319,11 +321,6 @@ const indicatorStyles = createGetStyles2024(
 );
 function SideChainSelector() {
   const { styles, isLight, colors2024 } = useTheme2024({ getStyle: getStyles });
-  // Cold start: show the selector's loading state until the aggregate balance
-  // load settles, instead of an empty pill that only fills in seconds later
-  // (QA 1157).
-  const { loadBalanceFromApiStage } =
-    addressBalanceStore.useLoadBalanceFromApiStage();
   const chainStatsLoading = useChainStatsLoading();
 
   const chainSelectModalRef = useRef<
@@ -380,13 +377,17 @@ function SideChainSelector() {
   const projectionReady = useChainProjectionReady();
   // Identical loading state for every address; only the settled outcome differs
   // (chains -> keep the filter, none -> hide the pill, keep the slot).
-  const hasResolvedSelection = balanceAccountsStore(
+  // The NFT copy must stop observing balance changes while its page is inactive.
+  const hasResolvedSelection = useActivityStore(
+    balanceAccountsStore,
     state => state.hasResolvedSelection,
   );
-  const isAnyBalanceLoading = balanceAccountsStore(
+  const isAnyBalanceLoading = useActivityStore(
+    balanceAccountsStore,
     state => state.isAnyBalanceLoadingWithoutValue,
   );
-  const selectedAddresses = balanceAccountsStore(
+  const selectedAddresses = useActivityStore(
+    balanceAccountsStore,
     state => state.selectedAddresses,
   );
   const sourceSnapshotReady = useActivityStore(
@@ -407,7 +408,6 @@ function SideChainSelector() {
     !hasResolvedSelection ||
     isAnyBalanceLoading ||
     tokensLoading ||
-    loadBalanceFromApiStage === 'loading' ||
     chainStatsLoading;
 
   // Render the filter while the projection is pending (QA 1145), but once it
@@ -463,9 +463,9 @@ const AssetsTabLabels = [
 // row shimmer while it rides in.
 const STRIP_PIXEL = PixelRatio.get();
 
-// The assets pager: overview + token + defi + nft. Used to ignore offsets
-// published by an unrelated pager while the home chrome is mounted.
-const HOME_TAB_PAGE_COUNT = AssetsTabLabels.length + 1;
+// The home pager: overview + token + defi + nft + ongoing. Used to ignore
+// offsets published by an unrelated pager while the home chrome is mounted.
+const HOME_TAB_PAGE_COUNT = TabbarLabels[HomeTabName.ongoing].index + 1;
 
 /**
  * Push variant (QA 1396): native calls this worklet on every sampled frame, so
@@ -566,11 +566,39 @@ function AssetsTabBar({
   );
 }
 
-export const HomeCustomMaterialTabBar = ({}: Partial<
-  Pick<MaterialTabBarProps, 'indexDecimal'>
->) => {
+function getIndicatorItemsLayout(winWidth: number): ItemLayout[] {
+  const width = getHomeTabIndicatorWidth(winWidth);
+  const first = 20;
+  const next = first + width + 12;
+  return [
+    { width, x: first },
+    { width, x: next },
+    { width, x: next },
+    { width, x: next },
+  ];
+}
+
+// The NFT copy needs no pager sampling or guidance measurement.
+export function StaticHomeChromeStrip() {
   const { styles } = useTheme2024({ getStyle: getStyles });
-  const rawIndexDecimal = apisHomeTabIndex.svTabIndexDecimal;
+  const { width: winWidth } = useWindowDimensions();
+  const frozenIndex = useSharedValue(LAST_ASSET_PAGE_INDEX);
+
+  return (
+    <View style={styles.container}>
+      <Indicator
+        indexDecimal={frozenIndex}
+        itemsLayout={getIndicatorItemsLayout(winWidth)}
+      />
+      <AssetsTabBar indexDecimal={frozenIndex} />
+    </View>
+  );
+}
+
+export const HomeCustomMaterialTabBar = ({
+  indexDecimal: rawIndexDecimal = apisHomeTabIndex.svTabIndexDecimal,
+}: Partial<Pick<MaterialTabBarProps, 'indexDecimal'>>) => {
+  const { styles } = useTheme2024({ getStyle: getStyles });
   const { tabsOpacity } = useHomeDrawerOpacityStyle();
 
   // `onPageScroll` delivers the pager position as discrete samples (~60 per
@@ -778,24 +806,7 @@ export const HomeCustomMaterialTabBar = ({}: Partial<
     >
       <Indicator
         indexDecimal={indexDecimal}
-        itemsLayout={[
-          {
-            width: getHomeTabIndicatorWidth(winWidth),
-            x: 20,
-          },
-          {
-            width: getHomeTabIndicatorWidth(winWidth),
-            x: 20 + getHomeTabIndicatorWidth(winWidth) + 12,
-          },
-          {
-            width: getHomeTabIndicatorWidth(winWidth),
-            x: 20 + getHomeTabIndicatorWidth(winWidth) + 12,
-          },
-          {
-            width: getHomeTabIndicatorWidth(winWidth),
-            x: 20 + getHomeTabIndicatorWidth(winWidth) + 12,
-          },
-        ]}
+        itemsLayout={getIndicatorItemsLayout(winWidth)}
         fadeIn
         secondaryIndicatorViewRef={secondaryIndicatorViewRef}
         handleMeasureSecondaryIndicator={handleMeasureSecondaryIndicator}

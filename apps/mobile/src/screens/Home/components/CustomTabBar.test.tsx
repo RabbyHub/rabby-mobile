@@ -65,11 +65,14 @@ jest.mock('@/hooks/navigation', () => ({
     token: 'token',
     defi: 'defi',
     nft: 'nft',
+    ongoing: 'ongoing',
   },
   TabbarLabels: {
+    overview: { index: 0, label: '' },
     token: { index: 1, label: 'Tokens' },
     defi: { index: 2, label: 'DeFi' },
     nft: { index: 3, label: 'NFTs' },
+    ongoing: { index: 4, label: '' },
   },
 }));
 
@@ -125,24 +128,19 @@ jest.mock('../useChainInfo', () => ({
   useTop3Chains: () => [],
 }));
 jest.mock('@/store/balance', () => ({
-  addressBalanceStore: {
-    useLoadBalanceFromApiStage: () => ({
-      loadBalanceFromApiStage: 'success',
-    }),
+  balanceAccountsStore: {
+    hasResolvedSelection: true,
+    isAnyBalanceLoadingWithoutValue: false,
+    selectedAddresses: [],
   },
-  balanceAccountsStore: (selector: (state: object) => unknown) =>
-    selector({
-      hasResolvedSelection: true,
-      isAnyBalanceLoadingWithoutValue: false,
-      selectedAddresses: [],
-    }),
 }));
-jest.mock('@/store/tokens', () => ({}));
+jest.mock('@/store/tokens', () => ({ sourceSnapshotReadyByAddress: {} }));
 jest.mock('@/store/assetProjectionAvailability', () => ({
   hasConfirmedAssetProjectionSources: () => true,
 }));
 jest.mock('@/hooks/storeActivity/useActivityStore', () => ({
-  useActivityStore: () => ({}),
+  useActivityStore: (store: object, selector: (state: object) => unknown) =>
+    selector(store),
 }));
 jest.mock('./AssetRenderItems/SectionHeaders', () => ({
   ChainSelector: () => null,

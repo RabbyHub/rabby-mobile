@@ -369,6 +369,8 @@ export const enum HomeTabName {
   token = 'token',
   defi = 'defi',
   nft = 'nft',
+  /** The third horizontal screen: positions + open dapp windows. */
+  ongoing = 'ongoing',
 }
 export const TabbarLabels: {
   [P in HomeTabName]: {
@@ -380,7 +382,28 @@ export const TabbarLabels: {
   [HomeTabName.token]: { index: 1, label: 'Token' },
   [HomeTabName.defi]: { index: 2, label: 'DeFi' },
   [HomeTabName.nft]: { index: 3, label: 'NFT' },
+  [HomeTabName.ongoing]: { index: 4, label: '' },
 };
+
+// Keep preloaded pages mounted until this Home unmounts, even after swiping back.
+export function useHomeEagerTabs() {
+  const [tabs, setTabs] = React.useState<HomeTabName[]>([]);
+  useEffect(() => {
+    const preload = ({ tabIndex }: { tabIndex: number }) => {
+      if (tabIndex <= 0) {
+        return;
+      }
+      const next =
+        tabIndex >= TabbarLabels[HomeTabName.nft].index
+          ? [HomeTabName.nft, HomeTabName.ongoing]
+          : [HomeTabName.nft];
+      setTabs(current => (next.length > current.length ? next : current));
+    };
+    preload(tabIndexStore.getState());
+    return tabIndexStore.subscribe(preload);
+  }, []);
+  return tabs;
+}
 /**
  * The Home's tab container: the library's handle, plus a switch for swiping
  * between its pages. Jumping to a page by its index or name is not affected.
@@ -394,6 +417,7 @@ const tabIndexSvs = {
   current: 0,
   svIndexDecimal: makeMutable(0),
   svTabName: makeMutable(HomeTabName.overview),
+  svBottomBar: makeMutable({ slot: 0, selectedSlot: 0 }),
 };
 export const apisHomeTabIndex = {
   get homeTabScrollerRef() {
@@ -408,9 +432,20 @@ export const apisHomeTabIndex = {
   get svTabName() {
     return tabIndexSvs.svTabName;
   },
-  onTabSvsChange: (val: number, tabName?: HomeTabName) => {
+  get svBottomBar() {
+    return tabIndexSvs.svBottomBar;
+  },
+  onTabSvsChange: (
+    val: number,
+    tabName: HomeTabName,
+    { slot, selectedSlot }: { slot: number; selectedSlot: number },
+  ) => {
     'worklet';
     tabIndexSvs.svIndexDecimal.value = val;
+    const bar = tabIndexSvs.svBottomBar;
+    if (bar.value.slot !== slot || bar.value.selectedSlot !== selectedSlot) {
+      bar.value = { slot, selectedSlot };
+    }
     tabIndexSvs.current = Math.floor(val);
     if (tabName) {
       tabIndexSvs.svTabName.value = tabName;
@@ -445,6 +480,9 @@ export const apisHomeTabIndex = {
    */
   resetTabIndex(val: number, tabName?: HomeTabName) {
     tabIndexSvs.current = val;
+    const slot =
+      val === TabbarLabels[HomeTabName.ongoing].index ? 2 : Math.min(val, 1);
+    tabIndexSvs.svBottomBar.value = { slot, selectedSlot: slot };
     tabIndexSvs.svIndexDecimal.value = val;
     if (tabName) {
       tabIndexSvs.svTabName.value = tabName;

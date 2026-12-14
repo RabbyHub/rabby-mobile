@@ -203,6 +203,9 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "進行中"
+    },
     "stocks": {
       "cachedAt": "行情資料更新於 {{time}}",
       "connectionIssue": "行情資料暫時無法使用",
@@ -893,6 +896,12 @@
       "delete-title": "刪除錢包"
     },
     "home": {
+      "bottomBar": {
+        "overview": "總覽",
+        "assets": "資產",
+        "ongoing": "進行中",
+        "perps": "合約"
+      },
       "setPasswordGuide": {
         "title": "設定密碼",
         "desc": "設定密碼，為錢包多加一層保護"

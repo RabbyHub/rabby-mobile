@@ -52,6 +52,7 @@ import {
   ITEM_GRID_GAP,
   ITEM_LAYOUT_PADDING_HORIZONTAL,
 } from '@/constant/home';
+import { getHomeBottomBarSpace } from '@/constant/layout';
 import {
   HOME_GESTURE_AXIS,
   beginHomeGesture,
@@ -122,6 +123,8 @@ import {
 import { getAppHeight } from '@/core/dimensions';
 import { svsLayout } from '@/hooks/useAppLayout';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
+
+import { useHomeBottomBarScrollPublisher } from '../hooks/useHomeBottomBarScroll';
 import type { ScrollHandlerProps } from '@/components/customized/react-native-collapsible-tab-view/hooks';
 import { triggerImpact } from '@/utils/common';
 import type { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
@@ -1159,7 +1162,9 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
 
 const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   main: {
-    height: '100%',
+    // Leave room for the floating header.
+    flex: 1,
+    marginTop: HOME_TOP_HEADER_SIZES.topHeaderHeight,
     overflow: 'hidden',
 
     // flex: 1,
@@ -1645,6 +1650,8 @@ function HomeSwipeUpHint() {
             (isShown
               ? styles.swipeUpHintEditing
               : styles.swipeUpHintEditingAlone),
+          // Edit mode already reserves space for its own footer.
+          !isEditing && { marginBottom: getHomeBottomBarSpace(safeOffBottom) },
           hintStyle,
         ]}
         onLayout={swipeUpViewHandlers.onLayout}>
@@ -1671,6 +1678,8 @@ export const HomeOverview = React.memo(() => {
   const { styles } = useTheme2024({
     getStyle,
   });
+
+  useHomeBottomBarScrollPublisher();
 
   const { triggerUpdate } = addressBalanceStore.useAccountsBalanceTrigger();
 

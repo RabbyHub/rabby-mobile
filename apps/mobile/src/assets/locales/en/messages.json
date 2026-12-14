@@ -30,6 +30,9 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "Ongoing"
+    },
     "stocks": {
       "cachedAt": "Market data as of {{time}}",
       "connectionIssue": "Market data unavailable",
@@ -1001,6 +1004,12 @@
       "moreWallets": "More wallets"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Overview",
+        "assets": "Assets",
+        "ongoing": "Ongoing",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Set Password",
         "desc": "Add a password for extra protection."

@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { shallow } from 'zustand/shallow';
 import { AppState, Platform } from 'react-native';
 import { last, omit, sortBy } from 'lodash';
 import { v4 as uuid } from 'uuid';
@@ -249,6 +250,18 @@ function getDisplayedTabs(tabs?: Tab[]) {
   const displayedTabs = tabs.filter(item => item.isDapp);
 
   return displayedTabs;
+}
+
+// Unlike the browser UI, the Ongoing page needs no sheet or search state.
+export function useOngoingBrowserTabs() {
+  const displayedTabs = useActivityStore(
+    tabsStore,
+    state => getDisplayedTabs(state.tabs),
+    shallow,
+    { storeLabel: 'home-ongoing-tabs' },
+  );
+  const activeTabId = useActivityStore(tabsStore, state => state.activeTabId);
+  return { displayedTabs, activeTabId };
 }
 
 function useDisplayedTabs() {
