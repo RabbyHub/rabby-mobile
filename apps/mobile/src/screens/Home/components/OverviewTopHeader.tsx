@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   GestureResponderEvent,
   Pressable,
@@ -6,6 +6,7 @@ import {
   View,
 } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
+import { StackActions } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 
 import { AccountHeaderPill } from '@/components/AccountSwitcher/AccountHeaderPill';
@@ -34,6 +35,7 @@ import Animated, {
   interpolate,
   useAnimatedStyle,
   useSharedValue,
+  withTiming,
 } from 'react-native-reanimated';
 import {
   apisHomeTabIndex,
@@ -47,8 +49,15 @@ import { useShallow } from 'zustand/react/shallow';
 import { trackHomeControlClick } from '../utils/homeEntryAnalytics';
 import RefreshNudgedTickerText from '@/components/Animated/RefreshNudgedTickerText';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import {
+  storeApiAccountsSwitcher,
+  switchSceneCurrentAccount,
+} from '@/hooks/accountsSwitcher';
 import accountStore from '@/store/account';
-import { useHomeEffectiveAddress } from '@/store/homeActiveAddress';
+import {
+  getHomeEffectiveAddressSnapshot,
+  useHomeEffectiveAddress,
+} from '@/store/homeActiveAddress';
 import {
   isHomeProjectionWaitingForValue,
   useHome24hProjection,
@@ -56,6 +65,8 @@ import {
   useHomeRefreshProjection,
 } from '@/store/homePortfolio';
 import { filterMyAccounts } from '@/utils/account';
+import { useHomePendingTxCount } from '../hooks/history';
+import { HomePendingSpinner } from './HomePending';
 
 const EMPTY_CHANGE_DATA = {
   rawChange: 0,
@@ -72,8 +83,9 @@ const BALANCE_TICKER_FONT_SIZE = {
 >;
 
 const EMPTY_STACKED_ACCOUNTS: readonly StackedWalletAvatarAccount[] = [];
-const HEADER_PILL_MAX_WIDTH = 168;
+const HEADER_PILL_MAX_WIDTH = 196;
 const HEADER_PILL_MIN_WIDTH = 112;
+const PENDING_HIT_SLOP = { top: 10, bottom: 10, left: 10, right: 6 } as const;
 
 function selectHomeStackedAvatarAccounts(
   state: ReturnType<typeof accountStore.getState>,
@@ -134,8 +146,8 @@ const HomeHeaderAccountPill = React.memo(function HomeHeaderAccountPill() {
   // windowWidth 已为折叠屏可用内容列宽（Duo 外屏 382pt）
   const pillMaxWidth = computeResponsivePillMaxWidth({
     windowWidth,
-    horizontalPadding: ITEM_LAYOUT_PADDING_HORIZONTAL + 4,
-    ratio: 0.46,
+    horizontalPadding: ITEM_LAYOUT_PADDING_HORIZONTAL + 2,
+    ratio: 0.48,
     minWidth: HEADER_PILL_MIN_WIDTH,
     maxWidth: HEADER_PILL_MAX_WIDTH,
   });
@@ -151,6 +163,92 @@ const HomeHeaderAccountPill = React.memo(function HomeHeaderAccountPill() {
       onPress={handlePress}
       testID="home-header-account-pill"
     />
+  );
+});
+
+/** 首页 Tab 2–4 顶部右侧 Pending 旋转入口（仅存在 Pending 交易时展示，位于地址胶囊左侧）。 */
+const HomeHeaderPendingEntry = React.memo(function HomeHeaderPendingEntry() {
+  const isAssetTab = useIsHomeAssetTab();
+  const pendingTxCount = useHomePendingTxCount();
+  const navigation = useRabbyAppNavigation();
+  const navigatingRef = useRef(false);
+  const mountOpacity = useSharedValue(0);
+
+  const shouldShow = isAssetTab && pendingTxCount > 0;
+  useEffect(() => {
+    if (!shouldShow) {
+      mountOpacity.value = 0;
+      return;
+    }
+    mountOpacity.value = withTiming(1, { duration: 180 });
+  }, [mountOpacity, shouldShow]);
+
+  const animatedStyle = useAnimatedStyle(() => {
+    const tabOpacity =
+      1 - formOpacity(apisHomeTabIndex.svTabIndexDecimal.value, 0);
+    return {
+      opacity: tabOpacity * mountOpacity.value,
+      pointerEvents: tabOpacity > 0.5 ? 'auto' : 'none',
+    };
+  });
+
+  const handlePress = useCallback(
+    async (event?: GestureResponderEvent) => {
+      event?.stopPropagation?.();
+      if (navigatingRef.current) {
+        return;
+      }
+      navigatingRef.current = true;
+      try {
+        const effectiveHome = getHomeEffectiveAddressSnapshot();
+        if (!effectiveHome.isUsingAllMode && effectiveHome.singleAccount) {
+          await switchSceneCurrentAccount(
+            'History',
+            effectiveHome.singleAccount,
+          );
+          navigation.dispatch(
+            StackActions.push(RootNames.StackTransaction, {
+              screen: RootNames.History,
+              params: {
+                currentAddress:
+                  effectiveHome.singleAccount.address.toLowerCase(),
+              },
+            }),
+          );
+          return;
+        }
+
+        storeApiAccountsSwitcher.toggleUseAllAccountsOnScene(
+          'MultiHistory',
+          true,
+        );
+        navigation.dispatch(
+          StackActions.push(RootNames.StackTransaction, {
+            screen: RootNames.MultiAddressHistory,
+            params: {},
+          }),
+        );
+      } finally {
+        navigatingRef.current = false;
+      }
+    },
+    [navigation],
+  );
+
+  if (!shouldShow) {
+    return null;
+  }
+
+  return (
+    <Animated.View style={animatedStyle}>
+      <TouchableOpacity
+        testID="home-header-pending-entry"
+        hitSlop={PENDING_HIT_SLOP}
+        activeOpacity={0.7}
+        onPress={handlePress}>
+        <HomePendingSpinner size={18} />
+      </TouchableOpacity>
+    </Animated.View>
   );
 });
 
@@ -324,7 +422,7 @@ export function TabsTopHeader(): JSX.Element {
           <Text
             numberOfLines={1}
             ellipsizeMode="tail"
-            style={styles.balanceTextBox}>
+            style={styles.totalBalanceText}>
             {t('page.nextComponent.multiAddressHome.totalBalance')}
           </Text>
           <TouchableOpacity
@@ -400,6 +498,7 @@ export function TabsTopHeader(): JSX.Element {
         testID="home-header-right-area"
         style={styles.rightArea}
         onPress={handlePressEmptyHeader}>
+        <HomeHeaderPendingEntry />
         <HomeHeaderAccountPill />
       </Pressable>
     </Animated.View>
@@ -417,8 +516,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingTop: HOME_TOP_HEADER_SIZES.headerTitlePaddingTop,
-    paddingBottom: 0,
-    paddingHorizontal: ITEM_LAYOUT_PADDING_HORIZONTAL + 4,
+    paddingBottom:
+      HOME_TOP_HEADER_SIZES.topHeaderHeight -
+      HOME_TOP_HEADER_SIZES.headerControlsHeight,
+    paddingLeft: ITEM_LAYOUT_PADDING_HORIZONTAL + 4,
+    paddingRight: ITEM_LAYOUT_PADDING_HORIZONTAL,
     position: 'relative',
   },
   leftBox: {
@@ -451,6 +553,16 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'flex-start',
     alignItems: 'center',
     gap: 4,
+  },
+  totalBalanceText: {
+    flexShrink: 1,
+    minWidth: 0,
+    color: colors2024['neutral-title-1'],
+    fontWeight: '700',
+    fontSize: 20,
+    lineHeight: 24,
+    textAlign: 'left',
+    fontFamily: 'SF Pro Rounded',
   },
   balanceTextBox: {
     flexShrink: 1,
@@ -487,6 +599,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     alignItems: 'center',
+    gap: 12,
     flexShrink: 0,
     alignSelf: 'stretch',
     marginLeft: 8,

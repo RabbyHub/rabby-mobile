@@ -21,6 +21,16 @@ let mockCurveRefreshing = false;
 let mockChangePercent = '';
 let mockThemeColor = '#123456';
 const mockNavigateDeprecated = jest.fn();
+const mockDispatch = jest.fn();
+const mockToggleUseAllAccountsOnScene = jest.fn();
+const mockSwitchSceneCurrentAccount = jest.fn(() => Promise.resolve());
+const mockPendingSpinnerRender = jest.fn<void, [{ size?: number }]>();
+let mockPendingTxCount = 0;
+const mockPendingListeners = new Set<() => void>();
+const setMockPendingTxCount = (next: number) => {
+  mockPendingTxCount = next;
+  mockPendingListeners.forEach(listener => listener());
+};
 let mockEffectiveHome: {
   mode: 'all' | 'single';
   singleAccount: {
@@ -66,6 +76,7 @@ jest.mock('react-native-reanimated', () => ({
   useAnimatedStyle: (callback: () => object) => callback(),
   useSharedValue: (value: unknown) =>
     require('react').useRef({ value }).current,
+  withTiming: (value: unknown) => value,
   // `@/utils/styles` -> `@/core/dimensions` -> `@/hooks/useAppLayout` builds
   // its layout mutables at module scope.
   makeMutable: (value: unknown) => ({ value }),
@@ -89,6 +100,47 @@ jest.mock('@/constant/layout', () => ({
   RootNames: {
     StackAddress: 'StackAddress',
     AddressList: 'AddressList',
+    StackTransaction: 'StackTransaction',
+    History: 'History',
+    MultiAddressHistory: 'MultiAddressHistory',
+  },
+}));
+jest.mock('@react-navigation/native', () => ({
+  StackActions: {
+    push: (name: string, params?: unknown) => ({
+      type: 'PUSH',
+      payload: { name, params },
+    }),
+  },
+}));
+jest.mock('@/hooks/accountsSwitcher', () => ({
+  storeApiAccountsSwitcher: {
+    toggleUseAllAccountsOnScene: (...args: unknown[]) =>
+      mockToggleUseAllAccountsOnScene(...args),
+  },
+  switchSceneCurrentAccount: (...args: unknown[]) =>
+    mockSwitchSceneCurrentAccount(...args),
+}));
+jest.mock('../hooks/history', () => ({
+  useHomePendingTxCount: () =>
+    require('react').useSyncExternalStore(
+      (listener: () => void) => {
+        mockPendingListeners.add(listener);
+        return () => mockPendingListeners.delete(listener);
+      },
+      () => mockPendingTxCount,
+      () => mockPendingTxCount,
+    ),
+}));
+jest.mock('./HomePending', () => ({
+  HomePendingSpinner: (props: { size?: number }) => {
+    mockPendingSpinnerRender(props);
+    const ReactModule = require('react');
+    const { View } = require('react-native');
+    return ReactModule.createElement(View, {
+      testID: 'home-header-pending-spinner',
+      size: props.size,
+    });
   },
 }));
 jest.mock('@/components/AccountSwitcher/AccountHeaderPill', () => ({
@@ -120,6 +172,7 @@ jest.mock('@/store/account', () => ({
 }));
 jest.mock('@/store/homeActiveAddress', () => ({
   useHomeEffectiveAddress: () => mockEffectiveHome,
+  getHomeEffectiveAddressSnapshot: () => mockEffectiveHome,
 }));
 jest.mock('@/utils/account', () => ({
   filterMyAccounts: (accounts: typeof mockStoreAccounts) => accounts,
@@ -168,6 +221,7 @@ jest.mock('@/hooks/navigation', () => ({
     ),
   useRabbyAppNavigation: () => ({
     navigateDeprecated: mockNavigateDeprecated,
+    dispatch: mockDispatch,
   }),
   HomeTabName: { overview: 'overview', token: 'token' },
 }));
@@ -239,7 +293,9 @@ function getHeaderArea() {
 beforeEach(() => {
   jest.clearAllMocks();
   apisHomeTabIndex.svTabName.value = HomeTabName.overview;
+  apisHomeTabIndex.svTabIndexDecimal.value = 0;
   mockTabIndex = 0;
+  mockPendingTxCount = 0;
   mockTotalBalance = 100;
   mockCurrency = 'USD';
   mockRefreshing = false;
@@ -498,4 +554,132 @@ it('pauses the header ticker on overview, disables width animation, and toggles 
   });
   expect(mockTickerRender).toHaveBeenCalledTimes(3);
   expect(mockTickerRender.mock.calls[2]?.[0].active).toBe(false);
+});
+
+describe('Home header pending entry (tabs 2-4)', () => {
+  it('shows 18px spinner only on asset tabs when pendingTxCount > 0 without rerendering AccountHeaderPill', () => {
+    const { act } = require('@testing-library/react-native');
+    mockPendingTxCount = 2;
+    render(<TabsTopHeader />);
+
+    // Tab 1（Overview）即使有 pending 也不展示入口
+    expect(screen.queryByTestId('home-header-pending-entry')).toBeNull();
+    expect(mockPillRender).toHaveBeenCalledTimes(1);
+
+    // 切到 Tab 2（Assets）且有 pending：展示 18px 旋转弧，位于地址胶囊左侧、间距 12
+    act(() => {
+      apisHomeTabIndex.svTabIndexDecimal.value = 1;
+      setMockTabIndex(1);
+    });
+    expect(screen.getByTestId('home-header-pending-entry')).toBeTruthy();
+    expect(screen.getByTestId('home-header-pending-spinner').props.size).toBe(
+      18,
+    );
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('home-header-right-area').props.style,
+      ).gap,
+    ).toBe(12);
+    expect(mockPillRender).toHaveBeenCalledTimes(1);
+
+    // pending 清零后立刻隐藏，且不触发 AccountHeaderPill 重绘
+    act(() => {
+      setMockPendingTxCount(0);
+    });
+    expect(screen.queryByTestId('home-header-pending-entry')).toBeNull();
+    expect(mockPillRender).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens MultiAddressHistory in All Wallets mode and single-address History in Single Address mode', async () => {
+    const { act } = require('@testing-library/react-native');
+    mockTabIndex = 1;
+    apisHomeTabIndex.svTabIndexDecimal.value = 1;
+    mockPendingTxCount = 1;
+
+    const { rerender } = render(<TabsTopHeader />);
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('home-header-pending-entry'));
+    });
+    expect(mockToggleUseAllAccountsOnScene).toHaveBeenCalledWith(
+      'MultiHistory',
+      true,
+    );
+    expect(mockDispatch).toHaveBeenCalledWith({
+      type: 'PUSH',
+      payload: {
+        name: RootNames.StackTransaction,
+        params: {
+          screen: RootNames.MultiAddressHistory,
+          params: {},
+        },
+      },
+    });
+
+    jest.clearAllMocks();
+    mockEffectiveHome = {
+      mode: 'single',
+      singleAccount: mockStoreAccounts[0]!,
+      canUseAllMode: true,
+      isUsingAllMode: false,
+    };
+    rerender(<TabsTopHeader />);
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('home-header-pending-entry'));
+    });
+    expect(mockSwitchSceneCurrentAccount).toHaveBeenCalledWith(
+      'History',
+      mockStoreAccounts[0],
+    );
+    expect(mockToggleUseAllAccountsOnScene).not.toHaveBeenCalled();
+    expect(mockDispatch).toHaveBeenCalledWith({
+      type: 'PUSH',
+      payload: {
+        name: RootNames.StackTransaction,
+        params: {
+          screen: RootNames.History,
+          params: {
+            currentAddress: mockStoreAccounts[0]!.address.toLowerCase(),
+          },
+        },
+      },
+    });
+  });
+
+  it('prevents duplicate History pushes on rapid double tap in Single Address mode', async () => {
+    const { act } = require('@testing-library/react-native');
+    mockTabIndex = 1;
+    apisHomeTabIndex.svTabIndexDecimal.value = 1;
+    mockPendingTxCount = 1;
+    mockEffectiveHome = {
+      mode: 'single',
+      singleAccount: mockStoreAccounts[0]!,
+      canUseAllMode: true,
+      isUsingAllMode: false,
+    };
+
+    let resolveSwitch: (() => void) | null = null;
+    mockSwitchSceneCurrentAccount.mockImplementationOnce(
+      () =>
+        new Promise<void>(resolve => {
+          resolveSwitch = resolve;
+        }),
+    );
+
+    render(<TabsTopHeader />);
+    const pendingBtn = screen.getByTestId('home-header-pending-entry');
+
+    // 在切址异步未完成时连点两次，只允许推入一次 History
+    fireEvent.press(pendingBtn);
+    fireEvent.press(pendingBtn);
+
+    await act(async () => {
+      resolveSwitch?.();
+      await Promise.resolve();
+    });
+
+    expect(mockSwitchSceneCurrentAccount).toHaveBeenCalledTimes(1);
+    expect(mockDispatch).toHaveBeenCalledTimes(1);
+  });
 });

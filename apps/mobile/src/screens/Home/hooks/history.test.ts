@@ -1,0 +1,293 @@
+import { AppState } from 'react-native';
+import { renderHook } from '@testing-library/react-native';
+
+const mockGetPendingsAddresses = jest.fn();
+const mockRunStartupTask = jest.fn();
+const mockHomeAddressListeners = new Set<() => void>();
+const mockBalanceListeners = new Set<(state: any) => void>();
+let mockPostStartupReady = true;
+const mockPostStartupCallbacks: Array<() => void> = [];
+const mockKeyringLockListeners = new Set<() => void>();
+const mockAppStateListeners = new Set<(state: string) => void>();
+
+const ADDR_A = '0x1111111111111111111111111111111111111111';
+const ADDR_B = '0x2222222222222222222222222222222222222222';
+const WATCH_C = '0x3333333333333333333333333333333333333333';
+
+let mockEffectiveHome: {
+  isUsingAllMode: boolean;
+  singleAccount: { address: string; type: string; brandName: string } | null;
+} = {
+  isUsingAllMode: true,
+  singleAccount: null,
+};
+
+let mockHomeStoreState: {
+  mode: 'all' | 'single';
+  singleAccount: { address: string; type: string; brandName: string } | null;
+} = {
+  mode: 'all',
+  singleAccount: null,
+};
+
+let mockBalanceState: {
+  balance: Record<string, unknown>;
+  selectionScopeKey: string;
+  selectedAddresses: string[];
+} = {
+  balance: { [ADDR_A]: {}, [ADDR_B]: {} },
+  selectionScopeKey: 'default::all',
+  selectedAddresses: [ADDR_A, ADDR_B],
+};
+
+let mockAccounts = [
+  { address: ADDR_A, type: 'HD Key Tree', brandName: 'Mnemonic' },
+  { address: ADDR_B, type: 'Simple Key Pair', brandName: 'Private Key' },
+  { address: WATCH_C, type: 'Watch Address', brandName: 'Watch Address' },
+];
+
+jest.mock('@/core/serviceApi/keyring', () => ({
+  bindKeyringEvent: (event: string, listener: () => void) => {
+    if (event === 'lock') {
+      mockKeyringLockListeners.add(listener);
+    }
+    return Promise.resolve();
+  },
+}));
+jest.mock('@/core/utils/homeStartupReady', () => ({
+  getHomePostStartupReady: () => mockPostStartupReady,
+  runAfterHomePostStartupReady: (cb: () => void) => {
+    if (mockPostStartupReady) {
+      cb();
+    } else {
+      mockPostStartupCallbacks.push(cb);
+    }
+    return () => undefined;
+  },
+}));
+jest.mock('@/core/serviceApi/transactionHistory', () => ({
+  transactionHistoryServiceApi: {
+    getPendingsAddresses: (...args: unknown[]) =>
+      mockGetPendingsAddresses(...args),
+    getClearSuccessAndFailListTs: jest.fn(() => Promise.resolve(0)),
+    setSucceedList: jest.fn(),
+    setFailedList: jest.fn(),
+  },
+}));
+jest.mock('@/databases/entities/historyItem', () => ({
+  HistoryItemEntity: {
+    getUnreadHistoryCount: jest.fn(() => Promise.resolve([])),
+  },
+}));
+jest.mock('@/databases/sync/_event', () => ({
+  onAppOrmSyncEvents: jest.fn(),
+}));
+jest.mock('@/core/utils/reexports', () => {
+  const { create } = require('zustand');
+  return { zCreate: create };
+});
+jest.mock('@/core/utils/startupScheduler', () => ({
+  runStartupTask: (...args: unknown[]) => mockRunStartupTask(...args),
+}));
+jest.mock('@/core/utils/startupTaskManifest', () => ({
+  STARTUP_TASKS: { homeHistorySyncListener: 'homeHistorySyncListener' },
+}));
+jest.mock('@/hooks/storeActivity/useActivityStore', () => ({
+  useActivityStore: (store: any, selector: (s: any) => any) =>
+    selector(store.getState()),
+}));
+jest.mock('@/store/balance', () => ({
+  balanceAccountsStore: {
+    getState: () => mockBalanceState,
+    subscribe: (listener: (state: any) => void) => {
+      mockBalanceListeners.add(listener);
+      return () => mockBalanceListeners.delete(listener);
+    },
+  },
+  getSelectedBalanceAddressesSnapshot: () => mockBalanceState.selectedAddresses,
+}));
+jest.mock('@/store/account', () => ({
+  __esModule: true,
+  default: {
+    getState: () => ({ accounts: mockAccounts }),
+  },
+}));
+jest.mock('@/store/homeActiveAddress', () => ({
+  getHomeActiveStateKey: (state: typeof mockHomeStoreState) =>
+    state.mode === 'single' && state.singleAccount
+      ? `single:${
+          state.singleAccount.type
+        }:${state.singleAccount.address.toLowerCase()}`
+      : 'all',
+  getHomeEffectiveAddressSnapshot: () => mockEffectiveHome,
+  homeActiveAddressStore: {
+    getState: () => mockHomeStoreState,
+    subscribe: (listener: () => void) => {
+      mockHomeAddressListeners.add(listener);
+      return () => mockHomeAddressListeners.delete(listener);
+    },
+  },
+}));
+jest.mock('@/utils/account', () => ({
+  filterMyAccounts: (accounts: typeof mockAccounts) =>
+    accounts.filter(acc => acc.type !== 'Watch Address'),
+}));
+
+const { resetFetchHistoryTxCount, useHomePendingTxCount } =
+  require('./history') as typeof import('./history');
+
+const registeredStartupCallback = mockRunStartupTask.mock.calls[0]?.[0] as
+  | (() => void)
+  | undefined;
+
+describe('Home pending tx count scope', () => {
+  beforeEach(() => {
+    mockGetPendingsAddresses.mockReset();
+    jest.useFakeTimers();
+    mockPostStartupReady = true;
+    mockPostStartupCallbacks.length = 0;
+    mockKeyringLockListeners.clear();
+    mockAppStateListeners.clear();
+    Object.defineProperty(AppState, 'currentState', {
+      configurable: true,
+      value: 'active',
+    });
+    jest
+      .spyOn(AppState, 'addEventListener')
+      .mockImplementation((_event, listener) => {
+        mockAppStateListeners.add(listener as (state: string) => void);
+        return { remove: jest.fn() } as any;
+      });
+    mockEffectiveHome = { isUsingAllMode: true, singleAccount: null };
+    mockHomeStoreState = { mode: 'all', singleAccount: null };
+    mockBalanceState = {
+      balance: { [ADDR_A]: {}, [ADDR_B]: {} },
+      selectionScopeKey: 'default::all',
+      selectedAddresses: [ADDR_A, ADDR_B],
+    };
+  });
+
+  afterEach(async () => {
+    mockGetPendingsAddresses.mockResolvedValue({ pendingsLength: 0 });
+    await resetFetchHistoryTxCount();
+    jest.useRealTimers();
+  });
+
+  it('queries all balance addresses in All Wallets mode and only the active address in Single Address mode', async () => {
+    mockGetPendingsAddresses.mockResolvedValueOnce({ pendingsLength: 3 });
+    await resetFetchHistoryTxCount();
+
+    expect(mockGetPendingsAddresses).toHaveBeenCalledWith([ADDR_A, ADDR_B]);
+    expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(3);
+
+    // 切到单地址（含 Watch 地址）后仅查该单地址
+    mockEffectiveHome = {
+      isUsingAllMode: false,
+      singleAccount: mockAccounts[2]!,
+    };
+    mockGetPendingsAddresses.mockResolvedValueOnce({ pendingsLength: 1 });
+    await resetFetchHistoryTxCount();
+
+    expect(mockGetPendingsAddresses).toHaveBeenLastCalledWith([WATCH_C]);
+    expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(1);
+  });
+
+  it('falls back to myAccounts when switching back to All Wallets before balance scope updates', async () => {
+    mockEffectiveHome = { isUsingAllMode: true, singleAccount: null };
+    mockBalanceState = {
+      balance: { [WATCH_C]: {} },
+      selectionScopeKey: `default::single:${WATCH_C}`,
+      selectedAddresses: [WATCH_C],
+    };
+    mockGetPendingsAddresses.mockResolvedValueOnce({ pendingsLength: 2 });
+
+    await resetFetchHistoryTxCount();
+
+    expect(mockGetPendingsAddresses).toHaveBeenCalledWith([ADDR_A, ADDR_B]);
+    expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(2);
+  });
+
+  it('refreshes on homeActiveAddressStore change and ignores stale async responses', async () => {
+    let resolveFirst: ((v: { pendingsLength: number }) => void) | null = null;
+    mockGetPendingsAddresses
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveFirst = resolve;
+          }),
+      )
+      .mockResolvedValueOnce({ pendingsLength: 0 });
+
+    expect(registeredStartupCallback).toBeDefined();
+    registeredStartupCallback?.();
+    await Promise.resolve();
+
+    // 在 All Wallets 请求未返回前，立刻切到单地址 A
+    mockEffectiveHome = {
+      isUsingAllMode: false,
+      singleAccount: mockAccounts[0]!,
+    };
+    mockHomeStoreState = {
+      mode: 'single',
+      singleAccount: mockAccounts[0]!,
+    };
+    mockHomeAddressListeners.forEach(fn => fn());
+    await Promise.resolve();
+    await Promise.resolve();
+
+    // 旧的 All Wallets 响应后到达，不得覆盖单地址结果
+    resolveFirst?.({ pendingsLength: 5 });
+    await Promise.resolve();
+
+    expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(0);
+  });
+
+  it('clears stale pending count when switching address fails to query pending txs', async () => {
+    mockGetPendingsAddresses.mockResolvedValueOnce({ pendingsLength: 2 });
+    await resetFetchHistoryTxCount();
+    expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(2);
+
+    mockEffectiveHome = {
+      isUsingAllMode: false,
+      singleAccount: mockAccounts[1]!,
+    };
+    mockGetPendingsAddresses.mockRejectedValueOnce(new Error('service failed'));
+    await resetFetchHistoryTxCount();
+
+    expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(0);
+  });
+
+  it('defers initial pending query until homePostStartupReady in persisted Single Address cold start', async () => {
+    mockPostStartupReady = false;
+    mockEffectiveHome = {
+      isUsingAllMode: false,
+      singleAccount: mockAccounts[0]!,
+    };
+    mockHomeStoreState = {
+      mode: 'single',
+      singleAccount: mockAccounts[0]!,
+    };
+    mockGetPendingsAddresses.mockResolvedValueOnce({ pendingsLength: 1 });
+
+    registeredStartupCallback?.();
+    await Promise.resolve();
+    // 启动 registration 阶段不得抢跑拉起 TransactionHistoryService
+    expect(mockGetPendingsAddresses).not.toHaveBeenCalled();
+
+    // 进入 postStartupReady 后才查询单地址 Pending 数量
+    mockPostStartupReady = true;
+    mockPostStartupCallbacks.forEach(cb => cb());
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(1);
+    expect(mockGetPendingsAddresses).toHaveBeenCalledWith([ADDR_A]);
+    expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(1);
+
+    // 锁屏后清空 Pending 计数并停止 5s 轮询
+    mockKeyringLockListeners.forEach(fn => fn());
+    expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(0);
+    jest.advanceTimersByTime(6000);
+    expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(1);
+  });
+});
