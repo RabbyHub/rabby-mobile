@@ -60,3 +60,4 @@ without living under those Screen directories.
 | Temporary feature-test release | [`skills/tmp-feature-test-release/SKILL.md`](./tmp-feature-test-release/SKILL.md) |
 | Go / universal-link well-known files | [`skills/go-rabby-io-well-known/SKILL.md`](./go-rabby-io-well-known/SKILL.md) |
 | Yarn patch maintenance | [`skills/yarn-patch-maintainer/SKILL.md`](./yarn-patch-maintainer/SKILL.md) |
+| Warden Metro build failures, global allowlist and package import rules | [`skills/rabby-mobile-warden-policy/SKILL.md`](./rabby-mobile-warden-policy/SKILL.md) |

@@ -124,6 +124,3 @@ tsconfig.worker.tsbuildinfo
 # Unsigned builds produced by scripts/unsigned/*.sh
 dist/unsigned/
 .reproduce/
-
-# Local RN integration build until the Warden package is published
-!vendor/warden-for-js.tgz

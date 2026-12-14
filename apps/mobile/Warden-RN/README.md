@@ -1,18 +1,17 @@
 # Warden for React Native
 
-Metro uses `@rabby-wallet/warden-for-js/rn` for standalone bundles built with
-`--dev false`. Development requests use the original serializer. This branch pins
-the integration build through the root Yarn resolution and
-`apps/mobile/vendor/warden-for-js.tgz`. The published 4.0.3 package alone does
-not contain the RN entry. Once the new package is published, pin that version
-in `apps/mobile/package.json` and remove the local resolution, archive and ignore
-exception together, then regenerate the lockfile.
+The mobile workspace pins `@rabby-wallet/warden-for-js` to `4.1.1` from npm.
+Metro uses the package's `@rabby-wallet/warden-for-js/rn` entry for standalone
+bundles built with `--dev false`. Development requests use the original serializer.
 
 The RN serializer enables `skipSandboxForEmptyGlobals` for release builds.
 Factories that need no global permissions or aliases skip the global wrapper.
 Package-level import guards and `check.json` still apply to every dependency.
 
 ## Policy review
+
+For blocked builds and permission changes, follow the
+[Warden troubleshooting guide](../../../skills/rabby-mobile-warden-policy/SKILL.md).
 
 - `policy.<platform>.<entry>.json` records the effective permissions for each
   main or Worker graph. Review changes by package. A nested installation has

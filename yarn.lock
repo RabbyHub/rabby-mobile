@@ -10256,15 +10256,15 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@rabby-wallet/warden-for-js@file:./apps/mobile/vendor/warden-for-js.tgz::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
-  version: 4.0.3
-  resolution: "@rabby-wallet/warden-for-js@file:./apps/mobile/vendor/warden-for-js.tgz#./apps/mobile/vendor/warden-for-js.tgz::hash=23541b&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
+"@rabby-wallet/warden-for-js@npm:4.1.1":
+  version: 4.1.1
+  resolution: "@rabby-wallet/warden-for-js@npm:4.1.1"
   dependencies:
     "@babel/generator": "npm:^7.29.1"
     "@babel/parser": "npm:^7.29.0"
     "@babel/traverse": "npm:^7.29.0"
     webpack-sources: "npm:^3.3.4"
-  checksum: 10/ae0d35a1e45973167c9fe4036d09c745998ca814b36ab3c757d01bd84a19a59a0e5ebd529a163d29b3feb96d3402e7e17a9483aba91dde69a5e11c24e17ed222
+  checksum: 10/f914f203f2d3ec8af49cf4afa8c6beada72dadd718c07c5d3c16615539c0dca8e0594c336ab3698ab668ab7bbb3261fac977d55627913582ed95177c8c25e499
   languageName: node
   linkType: hard
 
@@ -37983,7 +37983,7 @@ __metadata:
     "@rabby-wallet/rozenite-resource-flow-plugin": "workspace:^"
     "@rabby-wallet/service-address": "workspace:^"
     "@rabby-wallet/service-keyring": "workspace:^"
-    "@rabby-wallet/warden-for-js": "npm:4.0.3"
+    "@rabby-wallet/warden-for-js": "npm:4.1.1"
     "@rabby-wallet/zeego": "workspace:^"
     "@react-native-clipboard/clipboard": "npm:1.13.2"
     "@react-native-community/blur": "npm:4.4.1"
