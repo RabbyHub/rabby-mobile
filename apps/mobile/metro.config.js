@@ -14,7 +14,7 @@ const { withRozenite } = require('@rozenite/metro');
 const {
   wrapWithReanimatedMetroConfig,
 } = require('react-native-reanimated/metro-config');
-const { createWardenSerializer } = require('warden.rn');
+const { createWardenSerializer } = require('@rabby-wallet/warden-for-js/rn');
 
 const {
   createI18nLivePreviewSerializer,
@@ -49,16 +49,10 @@ const withWarden = config => ({
       config.serializer?.customSerializer,
       {
         dev: false,
-        harden: false,
-        hardenDynamicCode: false,
-        protectModuleImports: false,
-        trustedRuntimePackages: [
-          'react-native-gesture-handler',
-          'react-native-reanimated',
-        ],
-        rootDir: './',
-        sourceRoot: './src',
+        requireCheck: true,
+        skipSandboxForEmptyGlobals: true,
         policyDir: './Warden-RN',
+        policyOutputPath: 'policy.{platform}.{entry}.json',
       },
     ),
   },

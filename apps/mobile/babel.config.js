@@ -1,4 +1,5 @@
 const pkg = require('./package.json');
+const { resolvePath } = require('babel-plugin-module-resolver');
 const loadableAliases = require('./scripts/loadables-aliases.generated.cjs');
 const {
   resolveStartupProfilerWorkerDeferral,
@@ -106,6 +107,13 @@ module.exports = api => {
         'module-resolver',
         {
           root: ['.'],
+          // Preserve directory-relative imports. Otherwise require('.') in
+          // Keystone and Uniswap resolves to the mobile app's entry point.
+          resolvePath(source, file, options) {
+            return source === '.' || source === '..'
+              ? source
+              : resolvePath(source, file, options);
+          },
           extensions: [
             '.js',
             '.jsx',

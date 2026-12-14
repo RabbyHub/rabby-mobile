@@ -1,2 +1,5 @@
 src/constant/default-chain-data.ts
 assets/custom
+
+# Metro writes these generated snapshots with JSON.stringify.
+Warden-RN/policy.*.json
