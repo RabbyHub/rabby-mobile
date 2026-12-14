@@ -22,6 +22,7 @@ describe('Send native transfer gas integration', () => {
     expect(presetGas).toBeUndefined();
 
     const recommended = await getRecommendGas({
+      estimateTransfer: async () => '0x5208',
       gas: 21000,
       gasUsed: 21000,
       tx,
@@ -30,5 +31,31 @@ describe('Send native transfer gas integration', () => {
 
     expect(recommended.needRatio).toBe(true);
     expect(recommended.gas.toFixed(0)).toBe('21000');
+  });
+
+  it('re-estimates a preset for a funded transfer without forwarding its old cap', async () => {
+    const tx = {
+      chainId: 1,
+      from: '0x1',
+      to: '0x2',
+      data: '0x',
+      gas: '0x5208',
+      value: '0x1',
+    } as Tx;
+    const estimateTransfer = jest
+      .fn()
+      .mockResolvedValue('0x' + (204600).toString(16));
+    const result = await getRecommendGas({
+      tx,
+      gas: 0,
+      gasUsed: 21000,
+      chainId: 1,
+      estimateTransfer,
+    });
+    expect(estimateTransfer.mock.calls[0][0].params[0]).not.toHaveProperty(
+      'gas',
+    );
+    expect(result.gas.toNumber()).toBe(204600);
+    expect(result.gasUsed).toBe(204600);
   });
 });

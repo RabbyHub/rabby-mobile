@@ -303,7 +303,7 @@
       "popularity": "热度",
       "importedAddress": "导入地址",
       "protocolTitle": "协议",
-      "gasLimitNotEnough": "Gas limit 小于 21000。交易无法提交",
+      "gasLimitNotEnough": "Gas Limit 不能低于 {{min}}。",
       "unknownAction": "未知签名类型",
       "deployTimeTitle": "部署时间",
       "markAsTrust": "标记为信任",
@@ -318,13 +318,13 @@
       "nonceLowerThanExpect": "Nonce 太低，最小值应为 {{0}}",
       "transacted": "之前已交易过",
       "failToFetchGasCost": "预估 Gas 失败",
-      "manuallySetGasLimitAlert": "你已手动设置 Gas limit 为",
+      "manuallySetGasLimitAlert": "你已手动设置 Gas Limit 为",
       "swapLimitPay": {
         "title": "兑换代币额度支付",
         "maxPay": "最高支付"
       },
-      "gasLimitTitle": "Gas 上限",
-      "gasLimitLessThanExpect": "Gas limit 偏低，交易约有 1% 的失败概率。",
+      "gasLimitTitle": "Gas Limit",
+      "gasLimitLessThanExpect": "Gas Limit 低于建议值。",
       "firstOnChain": "首次上链",
       "gasLimitModifyOnlyNecessaryAlert": "仅在必要时修改",
       "contractPopularity": "在 {{1}} 排名第 {{0}}",
@@ -340,7 +340,7 @@
         "revokeToken": "撤销代币"
       },
       "blocked": "已阻止",
-      "gasLimitMinValueAlert": "Gas limit 应大于 21000",
+      "gasLimitMinValueAlert": "Gas Limit 不能低于 {{min}}。",
       "myMark": "我的标记",
       "maxPriorityFee": "最大优先费用（Gwei）",
       "assetOrder": {
@@ -351,7 +351,7 @@
       "swapAndCross": {
         "title": "兑换代币及跨链"
       },
-      "gasLimitEmptyAlert": "请输入 Gas limit",
+      "gasLimitEmptyAlert": "请输入 Gas Limit",
       "safeAddressNotSupportChain": "当前的 Safe 地址不支持 {{0}} 链",
       "addressTypeTitle": "地址类型",
       "sigCantDecode": "此签名无法被 Rabby Wallet 解码",
@@ -422,7 +422,7 @@
         "gasCost": "将 Gas 转入您的地址所需的 Gas 费用：",
         "description": "使用 GasAccount 支付 Gas 费用。查看支付详情如下："
       },
-      "gasLimitLessThanGasUsed": "Gas limit 太低，交易约有 95% 的失败概率。",
+      "gasLimitLessThanGasUsed": "Gas Limit 低于预估用量，交易可能失败。",
       "interactContract": "交互合约",
       "customRPCErrorModal": {
         "button": "禁用自定义 RPC",
@@ -569,10 +569,10 @@
       },
       "errorRetry": {
         "nonceTooHigh": "Nonce 太高。请调整 Nonce 后重试。",
-        "gasExceedsBlockGasLimit": "Gas 超过区块 Gas 限制。请调整后重试。",
+        "gasExceedsBlockGasLimit": "Gas 超过区块 Gas Limit。请调整后重试。",
         "defaultTips": "出现了问题。请稍后再试。",
         "alreadySubmitted": "交易已提交。检测到重复交易。",
-        "gasLimitTooLow": "Gas limit 过低",
+        "gasLimitTooLow": "Gas Limit 过低",
         "InvalidTx": "无效交易。",
         "insufficient": "您的 Gas 余额不足以支付网络 Gas 费用。请补充 Gas 后重试。",
         "gasPriceTooLow": "Gas 单价过低。我们会自动上调 30%，以提高交易确认成功率。点击「重试」确认并重新提交。",
@@ -3621,7 +3621,7 @@
       "receiveSummary": {
         "progress": "兑换进度",
         "priceImpact": "价格影响上限",
-        "gasLimit": "单笔交易 Gas 上限",
+        "gasLimit": "单笔交易 Gas Limit",
         "estimateReceive": "预计收到：",
         "actualReceive": "收到"
       },

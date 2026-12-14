@@ -1,6 +1,7 @@
+import { gasLimitFloor, isEthTransfer } from '@/utils/transferGas';
 import type { Chain } from '@/constant/chains';
 import { CHAINS_ENUM } from '@/constant/chains';
-import { DEFAULT_GAS_LIMIT_RATIO, MINIMUM_GAS_LIMIT } from '@/constant/gas';
+import { DEFAULT_GAS_LIMIT_RATIO } from '@/constant/gas';
 import { KEYRING_CATEGORY_MAP } from '@rabby-wallet/keyring-utils';
 import { addressUtils } from '@rabby-wallet/base-utils';
 
@@ -499,10 +500,17 @@ export const checkGasAndNonce = ({
     msg: string;
     level?: 'warn' | 'danger' | 'forbidden';
   }[] = [];
-  if (!isGnosisAccount && new BigNumber(gasLimit).lt(MINIMUM_GAS_LIMIT)) {
+  const minimum = gasLimitFloor(tx, recommendGasLimit);
+  if (!isGnosisAccount && isEthTransfer(tx) && !Number(recommendGasLimit)) {
     errors.push({
       code: 3006,
-      msg: i18n.t('page.signTx.gasLimitNotEnough'),
+      msg: i18n.t('page.signTx.failToFetchGasCost'),
+      level: 'forbidden',
+    });
+  } else if (!isGnosisAccount && new BigNumber(gasLimit).lt(minimum)) {
+    errors.push({
+      code: 3006,
+      msg: i18n.t('page.signTx.gasLimitNotEnough', { min: minimum }),
       level: 'forbidden',
     });
   }
@@ -511,7 +519,7 @@ export const checkGasAndNonce = ({
     new BigNumber(gasLimit).lt(
       new BigNumber(recommendGasLimit).times(recommendGasLimitRatio),
     ) &&
-    new BigNumber(gasLimit).gte(21000)
+    new BigNumber(gasLimit).gte(minimum)
   ) {
     if (recommendGasLimitRatio === DEFAULT_GAS_LIMIT_RATIO) {
       const realRatio = new BigNumber(gasLimit).div(recommendGasLimit);

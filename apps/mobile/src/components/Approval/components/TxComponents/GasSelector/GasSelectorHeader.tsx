@@ -1,3 +1,4 @@
+import { gasLimitFloor } from '@/utils/transferGas';
 import BigNumber from 'bignumber.js';
 import React, {
   useCallback,
@@ -28,11 +29,7 @@ import {
   View,
 } from 'react-native';
 import { useApprovalSecurityEngine } from '../../../hooks/useApprovalSecurityEngine';
-import {
-  CAN_ESTIMATE_L1_FEE_CHAINS,
-  L2_ENUMS,
-  MINIMUM_GAS_LIMIT,
-} from '@/constant/gas';
+import { CAN_ESTIMATE_L1_FEE_CHAINS, L2_ENUMS } from '@/constant/gas';
 import { getStyle } from './styles';
 import { useTheme2024, useThemeColors } from '@/hooks/theme';
 import SecurityLevelTagNoText from '../../SecurityEngine/SecurityLevelTagNoText';
@@ -214,6 +211,7 @@ export const GasSelectorHeader = ({
   gasAccountCost,
   onChangeGasMethod,
   tx,
+  recommendGasLimit,
   checkGasLevelIsNotEnough,
   directSubmit,
   account,
@@ -306,6 +304,7 @@ export const GasSelectorHeader = ({
     return map;
   }, [engineResults]);
 
+  const minimumGasLimit = gasLimitFloor(tx, recommendGasLimit);
   const formValidator = () => {
     if (!afterGasLimit) {
       setValidateStatus({
@@ -315,12 +314,17 @@ export const GasSelectorHeader = ({
           message: t('page.signTx.gasLimitEmptyAlert'),
         },
       });
-    } else if (Number(afterGasLimit) < MINIMUM_GAS_LIMIT) {
+    } else if (
+      !Number.isSafeInteger(Number(afterGasLimit)) ||
+      Number(afterGasLimit) < minimumGasLimit
+    ) {
       setValidateStatus({
         ...validateStatus,
         gasLimit: {
           status: 'error',
-          message: t('page.signTx.gasLimitMinValueAlert'),
+          message: t('page.signTx.gasLimitMinValueAlert', {
+            min: minimumGasLimit,
+          }),
         },
       });
     } else if (new BigNumber(customNonce).lt(recommendNonce) && !disableNonce) {
@@ -842,7 +846,7 @@ export const GasSelectorHeader = ({
   useEffect(() => {
     formValidator();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [afterGasLimit, selectedGas, gasList, customNonce]);
+  }, [minimumGasLimit, afterGasLimit, selectedGas, gasList, customNonce]);
 
   useEffect(() => {
     if (!rawSelectedGas) return;
@@ -1564,6 +1568,7 @@ export const GasSelectorHeader = ({
             onPress={handleModalConfirmGas}
             disabled={
               !isReady ||
+              validateStatus.gasLimit.status === 'error' ||
               validateStatus.customGas.status === 'error' ||
               isCustomDisabled
             }

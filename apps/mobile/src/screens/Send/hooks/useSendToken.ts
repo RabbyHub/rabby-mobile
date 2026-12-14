@@ -1,3 +1,8 @@
+import {
+  isEthereumNetwork,
+  estimateMaxTransfer,
+  transferKey,
+} from '@/utils/transferGas';
 import React, {
   useMemo,
   useCallback,
@@ -652,6 +657,11 @@ export function useSendTokenForm({
   }
   const formValuesLatestRef = useRef<FormSendToken>(formValues);
   const getLatestFormValues = useMemoizedFn(() => formValuesLatestRef.current);
+  const reservedTransfer = useRef<{
+    key: string;
+    gas: string;
+    gasPrice: number;
+  } | null>(null);
   const customGasEstimateRef = useRef<{
     key: string;
     gasNumber: number;
@@ -824,6 +834,15 @@ export function useSendTokenForm({
         }
 
         params.value = `0x${sendValue.toString(16)}`;
+        const reserved = reservedTransfer.current;
+        if (
+          reserved &&
+          getSendTokenScreenState().showGasReserved &&
+          reserved.key === transferKey(params)
+        ) {
+          params.gas = reserved.gas;
+          params.gasPrice = reserved.gasPrice;
+        }
       }
 
       return params;
@@ -1182,7 +1201,7 @@ export function useSendTokenForm({
       messageDataForSendToEoa: messageDataForSendToEoa,
       messageDataForContractCall: messageDataForContractCall,
     });
-    if (isNativeToken) {
+    if (isNativeToken && !isEthereumNetwork(chain.id)) {
       // L2 has extra validation fee so we can not set gasLimit as 21000 when send native token
       const couldSpecifyIntrinsicGas =
         !CAN_NOT_SPECIFY_INTRINSIC_GAS_CHAINS.includes(chain.enum);
@@ -1347,7 +1366,11 @@ export function useSendTokenForm({
       const directSubmit =
         isAccountSupportMiniApproval(currentAccount?.type || '') &&
         !chain.isTestnet;
-      if (isNativeToken && (!directSubmit || isForceSignTx)) {
+      if (
+        isNativeToken &&
+        !isEthereumNetwork(chain.id) &&
+        (!directSubmit || isForceSignTx)
+      ) {
         // L2 has extra validation fee so we can not set gasLimit as 21000 when send native token
         const couldSpecifyIntrinsicGas =
           !CAN_NOT_SPECIFY_INTRINSIC_GAS_CHAINS.includes(chain.enum);
@@ -1421,6 +1444,19 @@ export function useSendTokenForm({
             );
           }
           const tx = await prepareRef.current;
+          if (
+            tx &&
+            isNativeToken &&
+            isEthereumNetwork(chain.id) &&
+            (transferKey(tx) !== transferKey(params) ||
+              Number(tx.gas || 0) !== Number(params.gas || 0) ||
+              (params.gasPrice != null &&
+                Number(params.gasPrice) !== Number(tx.gasPrice)))
+          ) {
+            prepareRef.current = undefined;
+            toast.info(i18next.t('page.bridge.formChangedAmount'));
+            return;
+          }
           if (tx) {
             try {
               const res = await openDirect({
@@ -1611,6 +1647,9 @@ export function useSendTokenForm({
       if (!lastestChainItem) {
         return doReturn(0);
       }
+      // The signing flow estimates the actual Ethereum transfer. Refreshing
+      // the balance must not replace a verified MAX reservation.
+      if (isEthereumNetwork(lastestChainItem.id)) return result;
       if (!needsNativeTransferGasEstimate(lastestChainItem)) {
         return doReturn(DEFAULT_NATIVE_TRANSFER_GAS_LIMIT);
       }
@@ -1797,7 +1836,64 @@ export function useSendTokenForm({
         }
         const hasUsableGasPrice =
           !!gasLevel && Number.isFinite(gasLevel.price) && gasLevel.price >= 0;
-        if (couldReserveGas && gasLevel && hasUsableGasPrice) {
+        if (couldReserveGas && chainItem && isEthereumNetwork(chainItem.id)) {
+          reservedTransfer.current = null;
+          putScreenState({ showGasReserved: false, reservedGas: null });
+          if (!gasLevel || !hasUsableGasPrice || !isValidAddress(to)) {
+            toast.info(i18next.t('page.signTx.failToFetchGasCost'));
+            return;
+          }
+          const tx = getParams(formSnapshot);
+          const code = await apiProvider.requestETHRpc<string>(
+            { method: 'eth_getCode', params: [to, 'latest'] },
+            chainItem.serverId,
+            currentAccount,
+          );
+          const result = await estimateMaxTransfer({
+            balance: currentToken.raw_amount_hex_str || '0',
+            gasPrice: gasLevel.price,
+            buffer: !!tx.data || (code !== '0x' && code !== '0x0'),
+            estimate: value =>
+              apiProvider.requestETHRpc<string>(
+                {
+                  method: 'eth_estimateGas',
+                  params: [
+                    {
+                      from: tx.from,
+                      to,
+                      data: tx.data || '0x',
+                      value,
+                      gasPrice: '0x0',
+                    },
+                  ],
+                },
+                chainItem.serverId,
+                currentAccount,
+              ),
+          });
+          if (!isCurrent()) return;
+          if (!result) {
+            toast.info(i18next.t('page.signTx.failToFetchGasCost'));
+            return;
+          }
+          amount = new BigNumber(result.value)
+            .shiftedBy(-currentToken.decimals)
+            .toFixed();
+          reservedTransfer.current = {
+            key: transferKey({ ...tx, value: result.value }),
+            gas: intToHex(result.gasLimit),
+            gasPrice: gasLevel.price,
+          };
+          putScreenState({
+            estimatedGas: result.gasLimit,
+            showGasReserved: result.value !== '0x0',
+          });
+          onGasChange({
+            gasLevel,
+            updateTokenAmount: false,
+            gasLimit: result.gasLimit,
+          });
+        } else if (couldReserveGas && gasLevel && hasUsableGasPrice) {
           putScreenState({ showGasReserved: true, reservedGas: null });
           const chainServerId = chainItem?.serverId;
           const [{ gasNumber: baseGasNumber }, codeRecipientGas] =
@@ -1896,6 +1992,7 @@ export function useSendTokenForm({
       currentToken,
       getLatestFormValues,
       getGasEstimateKey,
+      getParams,
       loadGasListAndResolve,
       isNativeToken,
       patchFormValues,
@@ -1924,7 +2021,7 @@ export function useSendTokenForm({
     const latestScreenState = getSendTokenScreenState();
     const couldReserveGas = isNativeToken && !latestScreenState.isGnosisSafe;
     if (currentToken && couldReserveGas) {
-      if (chainItem?.isTestnet) {
+      if (chainItem?.isTestnet || isEthereumNetwork(chainItem?.id)) {
         const gasLevel = latestScreenState.gasList?.find(
           e => e.level === 'fast',
         );
