@@ -17,6 +17,7 @@ paths below; the two directories are not duplicates of each other.
 | Surface | Read |
 | --- | --- |
 | Outbound PR review, severity, inline output, dedupe | [`skills/rabby-mobile-code-review/SKILL.md`](./rabby-mobile-code-review/SKILL.md) |
+| Security policy: supply chain, secrets, signing, external input, remote data, debug, network | [`skills/rabby-mobile-security/SKILL.md`](./rabby-mobile-security/SKILL.md) |
 | Every PR: performance impact classification and specialist routing | [`skills/rabby-mobile-performance-review/SKILL.md`](./rabby-mobile-performance-review/SKILL.md) |
 | Home, stores, hooks, selectors, lists, render fan-out, inactive Screens | [`apps/mobile/skills/perf-hooks.md`](../apps/mobile/skills/perf-hooks.md) |
 | Gesture / shared-value animation, swipe chrome, tab highlight, pager settle, animated text | [`skills/rabby-mobile-gesture-animation-perf/SKILL.md`](./rabby-mobile-gesture-animation-perf/SKILL.md) |
