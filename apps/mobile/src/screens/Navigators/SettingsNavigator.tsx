@@ -66,6 +66,7 @@ export function SettingNavigator() {
         name={RootNames.FeedbackChat}
         component={withScreenPropsInjection(FeedbackChatScreen)}
         options={mergeScreenOptions({
+          animation: 'none',
           header: renderAppStackHeader(() => ({
             title: t('page.setting.bugReportChat'),
             titleKey: 'page.setting.bugReportChat',

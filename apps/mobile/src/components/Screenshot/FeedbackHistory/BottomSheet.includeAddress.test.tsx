@@ -1,5 +1,11 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import {
+  AppState,
+  Image,
+  ScrollView as RNScrollView,
+  StyleSheet,
+  type AppStateStatus,
+} from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { openapi } from '@/core/request';
@@ -57,7 +63,17 @@ jest.mock('../hooks', () => {
     }),
   };
 });
-jest.mock('./MediaPreview', () => ({ FeedbackMediaPreview: () => null }));
+jest.mock('./MediaPreview', () => {
+  const { View } = require('react-native');
+  const { createElement } = require('react');
+  return {
+    FeedbackMediaPreview: ({ media }: { media: { uri: string } }) =>
+      createElement(View, {
+        testID: 'feedback-media-preview',
+        accessibilityLabel: media.uri,
+      }),
+  };
+});
 jest.mock('@/core/request', () => ({
   openapi: {
     getClientFeedbackMessages: jest.fn(async () => ({
@@ -346,5 +362,249 @@ describe('FeedbackHistoryScreen lifecycle', () => {
     await waitFor(() =>
       expect(openapi.getClientFeedbackMessages).toHaveBeenCalledTimes(1),
     );
+  });
+
+  it('首屏不发 t=0 未读请求，10s 后才开始未读轮询，并在失焦时停止', async () => {
+    const originalAppState = AppState.currentState;
+    Object.defineProperty(AppState, 'currentState', {
+      configurable: true,
+      writable: true,
+      value: 'active',
+    });
+    jest.useFakeTimers();
+    try {
+      jest
+        .mocked(openapi.getClientFeedbackUnread)
+        .mockResolvedValue({ unread_count: 2, status: null });
+
+      const view = render(<FeedbackHistoryScreen />);
+      unmountChat = view.unmount;
+
+      await waitFor(() =>
+        expect(openapi.getClientFeedbackMessages).toHaveBeenCalledTimes(1),
+      );
+      expect(openapi.getClientFeedbackUnread).not.toHaveBeenCalled();
+
+      await act(async () => {
+        jest.advanceTimersByTime(10 * 1000);
+      });
+      await waitFor(() =>
+        expect(openapi.getClientFeedbackUnread).toHaveBeenCalledTimes(1),
+      );
+      await waitFor(() =>
+        expect(openapi.getClientFeedbackMessages).toHaveBeenCalledTimes(2),
+      );
+
+      // 失焦后停止未读轮询
+      mockIsFocused = false;
+      view.rerender(<FeedbackHistoryScreen />);
+      await act(async () => {
+        jest.advanceTimersByTime(20 * 1000);
+      });
+      expect(openapi.getClientFeedbackUnread).toHaveBeenCalledTimes(1);
+
+      // 卸载时清理待执行的 200ms 滚动定时器，卸载后不应再触发 scrollToEnd
+      const scrollToEndSpy = jest.spyOn(RNScrollView.prototype, 'scrollToEnd');
+      mockIsFocused = true;
+      mockRefreshKey = 1;
+      view.rerender(<FeedbackHistoryScreen />);
+      await waitFor(() =>
+        expect(openapi.getClientFeedbackMessages).toHaveBeenCalledTimes(3),
+      );
+      scrollToEndSpy.mockClear();
+      view.unmount();
+      unmountChat = null;
+      await act(async () => {
+        jest.advanceTimersByTime(500);
+      });
+      expect(scrollToEndSpy).not.toHaveBeenCalled();
+      scrollToEndSpy.mockRestore();
+    } finally {
+      jest.useRealTimers();
+      Object.defineProperty(AppState, 'currentState', {
+        configurable: true,
+        writable: true,
+        value: originalAppState as AppStateStatus,
+      });
+    }
+  });
+
+  it('消息拉取在途时收到新的 refreshKey 会排队补拉，不会静默丢弃', async () => {
+    const originalAppState = AppState.currentState;
+    Object.defineProperty(AppState, 'currentState', {
+      configurable: true,
+      writable: true,
+      value: 'active',
+    });
+    try {
+      let resolveFirst!: (value: {
+        messages: never[];
+        total_count: number;
+      }) => void;
+      jest.mocked(openapi.getClientFeedbackMessages).mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveFirst = resolve;
+          }),
+      );
+
+      const view = render(<FeedbackHistoryScreen />);
+      unmountChat = view.unmount;
+
+      expect(openapi.getClientFeedbackMessages).toHaveBeenCalledTimes(1);
+
+      // 首轮请求尚在途时触发 refreshKey（如页内截屏提交反馈）
+      mockRefreshKey = 1;
+      view.rerender(<FeedbackHistoryScreen />);
+      expect(openapi.getClientFeedbackMessages).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        resolveFirst({ messages: [], total_count: 0 });
+      });
+
+      await waitFor(() =>
+        expect(openapi.getClientFeedbackMessages).toHaveBeenCalledTimes(2),
+      );
+    } finally {
+      Object.defineProperty(AppState, 'currentState', {
+        configurable: true,
+        writable: true,
+        value: originalAppState as AppStateStatus,
+      });
+    }
+  });
+
+  it('排队补拉期间失焦或切到后台时不再发出第 2 次拉消息请求', async () => {
+    const originalAppState = AppState.currentState;
+    Object.defineProperty(AppState, 'currentState', {
+      configurable: true,
+      writable: true,
+      value: 'active',
+    });
+    try {
+      let resolveFirst!: (value: {
+        messages: never[];
+        total_count: number;
+      }) => void;
+      jest.mocked(openapi.getClientFeedbackMessages).mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveFirst = resolve;
+          }),
+      );
+
+      const view = render(<FeedbackHistoryScreen />);
+      unmountChat = view.unmount;
+
+      expect(openapi.getClientFeedbackMessages).toHaveBeenCalledTimes(1);
+
+      mockRefreshKey = 1;
+      view.rerender(<FeedbackHistoryScreen />);
+
+      // 首轮尚未返回时页面失焦，第 2 轮排队请求不应在后台发出
+      mockIsFocused = false;
+      view.rerender(<FeedbackHistoryScreen />);
+
+      await act(async () => {
+        resolveFirst({ messages: [], total_count: 0 });
+      });
+
+      expect(openapi.getClientFeedbackMessages).toHaveBeenCalledTimes(1);
+    } finally {
+      Object.defineProperty(AppState, 'currentState', {
+        configurable: true,
+        writable: true,
+        value: originalAppState as AppStateStatus,
+      });
+    }
+  });
+
+  it('非聚焦挂载时不提前拉消息，聚焦后才拉取；失焦时自动关闭媒体预览 Modal', async () => {
+    jest.mocked(openapi.getClientFeedbackMessages).mockResolvedValue({
+      messages: [
+        {
+          id: 'msg-img-1',
+          conversation_id: 'conv-1',
+          sender: 'ops',
+          ops_user_id: 'ops-1',
+          content: '',
+          image_url_list: ['https://example.com/demo.png'],
+          video_url_list: [],
+          source: '',
+          create_at: 1700000000,
+        },
+      ],
+      total_count: 1,
+    });
+
+    mockIsFocused = false;
+    const view = render(<FeedbackHistoryScreen />);
+    unmountChat = view.unmount;
+
+    expect(openapi.getClientFeedbackMessages).not.toHaveBeenCalled();
+
+    mockIsFocused = true;
+    view.rerender(<FeedbackHistoryScreen />);
+    await waitFor(() =>
+      expect(openapi.getClientFeedbackMessages).toHaveBeenCalledTimes(1),
+    );
+
+    const imageNode = await waitFor(() => {
+      const matched = view
+        .UNSAFE_getAllByType(Image)
+        .find(
+          node => node.props.source?.uri === 'https://example.com/demo.png',
+        );
+      expect(matched).toBeTruthy();
+      return matched!;
+    });
+    fireEvent.press(imageNode.parent!);
+    expect(view.getByTestId('feedback-media-preview')).toBeTruthy();
+
+    // 失焦后自动关闭预览 Modal
+    mockIsFocused = false;
+    view.rerender(<FeedbackHistoryScreen />);
+    expect(view.queryByTestId('feedback-media-preview')).toBeNull();
+  });
+
+  it('从后台或失焦状态切回客服页时立刻检查一次未读消息，不干等 10s', async () => {
+    const originalAppState = AppState.currentState;
+    Object.defineProperty(AppState, 'currentState', {
+      configurable: true,
+      writable: true,
+      value: 'active',
+    });
+    try {
+      jest
+        .mocked(openapi.getClientFeedbackUnread)
+        .mockResolvedValue({ unread_count: 1, status: null });
+
+      const view = render(<FeedbackHistoryScreen />);
+      unmountChat = view.unmount;
+
+      await waitFor(() =>
+        expect(openapi.getClientFeedbackMessages).toHaveBeenCalledTimes(1),
+      );
+      expect(openapi.getClientFeedbackUnread).not.toHaveBeenCalled();
+
+      // 切走再切回（refreshKey 未变）：立刻查一次未读并拉取新回复
+      mockIsFocused = false;
+      view.rerender(<FeedbackHistoryScreen />);
+      mockIsFocused = true;
+      view.rerender(<FeedbackHistoryScreen />);
+
+      await waitFor(() =>
+        expect(openapi.getClientFeedbackUnread).toHaveBeenCalledTimes(1),
+      );
+      await waitFor(() =>
+        expect(openapi.getClientFeedbackMessages).toHaveBeenCalledTimes(2),
+      );
+    } finally {
+      Object.defineProperty(AppState, 'currentState', {
+        configurable: true,
+        writable: true,
+        value: originalAppState as AppStateStatus,
+      });
+    }
   });
 });

@@ -6,6 +6,16 @@ import { RootNames } from '@/constant/layout';
 import { perfEvents } from '@/core/utils/perf';
 
 const mockGetReadyNavigationInstance = jest.fn();
+let mockKeyringUnlocked = true;
+let mockUnlockSessionValid = false;
+
+jest.mock('@/core/apis/lock', () => ({
+  isUnlockSessionValid: () => mockUnlockSessionValid,
+}));
+
+jest.mock('@/core/serviceApi/keyring', () => ({
+  isKeyringUnlockedSnapshot: () => mockKeyringUnlocked,
+}));
 
 jest.mock('@/core/utils/reexports', () => ({
   zCreate: jest.requireActual('zustand').create,
@@ -35,6 +45,8 @@ describe('openFeedbackChat', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.useFakeTimers();
+    mockKeyringUnlocked = true;
+    mockUnlockSessionValid = false;
     // 每个用例单调递增基准时钟，避免跨用例命中模块级 500ms 防抖窗口
     baseTimeMs += 5000;
     jest.setSystemTime(baseTimeMs);
@@ -47,10 +59,19 @@ describe('openFeedbackChat', () => {
     setPlatform(originalOS);
   });
 
-  it('pushes fullscreen FeedbackChat and increments refreshKey', () => {
+  it('pushes fullscreen FeedbackChat, clears covering overlays, and increments refreshKey', () => {
     const dispatch = jest.fn();
+    const onGlobalClear = jest.fn();
+    const clearSub = perfEvents.subscribe(
+      'GLOBAL_CLEAR_ALL_COVERED_COMPONENTS',
+      onGlobalClear,
+    );
     mockGetReadyNavigationInstance.mockReturnValue({
       getCurrentRoute: () => ({ name: RootNames.Home }),
+      getRootState: () => ({
+        index: 0,
+        routes: [{ name: RootNames.StackRoot }],
+      }),
       dispatch,
     });
 
@@ -61,7 +82,9 @@ describe('openFeedbackChat', () => {
       openFeedbackChat();
     });
 
+    clearSub.remove();
     expect(result.current).toBe(beforeKey + 1);
+    expect(onGlobalClear).toHaveBeenCalledTimes(1);
     expect(dispatch).toHaveBeenCalledTimes(1);
     expect(dispatch).toHaveBeenCalledWith(
       StackActions.push(RootNames.StackSettings, {
@@ -71,8 +94,37 @@ describe('openFeedbackChat', () => {
     );
   });
 
-  it('skips push when already on FeedbackChat while still incrementing refreshKey', () => {
+  it('pushes FeedbackChat directly inside StackSettings when already on Settings stack', () => {
     const dispatch = jest.fn();
+    mockGetReadyNavigationInstance.mockReturnValue({
+      getCurrentRoute: () => ({ name: RootNames.Settings }),
+      getRootState: () => ({
+        index: 1,
+        routes: [
+          { name: RootNames.StackRoot },
+          { name: RootNames.StackSettings },
+        ],
+      }),
+      dispatch,
+    });
+
+    act(() => {
+      openFeedbackChat();
+    });
+
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith(
+      StackActions.push(RootNames.FeedbackChat, {}),
+    );
+  });
+
+  it('skips push and overlay clear when already on FeedbackChat while still incrementing refreshKey', () => {
+    const dispatch = jest.fn();
+    const onGlobalClear = jest.fn();
+    const clearSub = perfEvents.subscribe(
+      'GLOBAL_CLEAR_ALL_COVERED_COMPONENTS',
+      onGlobalClear,
+    );
     mockGetReadyNavigationInstance.mockReturnValue({
       getCurrentRoute: () => ({ name: RootNames.FeedbackChat }),
       dispatch,
@@ -85,7 +137,9 @@ describe('openFeedbackChat', () => {
       openFeedbackChat();
     });
 
+    clearSub.remove();
     expect(result.current).toBe(beforeKey + 1);
+    expect(onGlobalClear).not.toHaveBeenCalled();
     expect(dispatch).not.toHaveBeenCalled();
   });
 
@@ -163,7 +217,7 @@ describe('openFeedbackChat', () => {
     runAfterSpy.mockRestore();
   });
 
-  it('safely no-ops push when navigation instance is not ready', () => {
+  it('safely no-ops push and preserves refreshKey when navigation instance is not ready', () => {
     mockGetReadyNavigationInstance.mockReturnValue(null);
     const { result } = renderHook(() => useFeedbackChatRefreshKey());
     const beforeKey = result.current;
@@ -173,11 +227,11 @@ describe('openFeedbackChat', () => {
         openFeedbackChat();
       });
     }).not.toThrow();
-    expect(result.current).toBe(beforeKey + 1);
+    expect(result.current).toBe(beforeKey);
   });
 
-  it.each([RootNames.Unlock, RootNames.GetStarted, RootNames.StackGetStarted])(
-    'bails out of pushing when current route is %s',
+  it.each([RootNames.Unlock, RootNames.GetStarted])(
+    'bails out of pushing and preserves refreshKey when current route is %s',
     blockedRoute => {
       const dispatch = jest.fn();
       mockGetReadyNavigationInstance.mockReturnValue({
@@ -192,15 +246,14 @@ describe('openFeedbackChat', () => {
         openFeedbackChat();
       });
 
-      expect(result.current).toBe(beforeKey + 1);
+      expect(result.current).toBe(beforeKey);
       expect(dispatch).not.toHaveBeenCalled();
     },
   );
 
-  it('cancels pending iOS deferred push when GLOBAL_CLEAR_ALL_COVERED_COMPONENTS fires', () => {
+  it('bails out of pushing and preserves refreshKey while keyring is locked (including deferred iOS push)', () => {
     const dispatch = jest.fn();
     let runAfterTask: (() => void) | null = null;
-    const cancelInteraction = jest.fn();
     const runAfterSpy = jest
       .spyOn(InteractionManager, 'runAfterInteractions')
       .mockImplementation((task?: (() => void) | { gen: () => unknown }) => {
@@ -210,33 +263,66 @@ describe('openFeedbackChat', () => {
         return {
           then: jest.fn(),
           done: jest.fn(),
-          cancel: cancelInteraction,
+          cancel: jest.fn(),
         } as unknown as ReturnType<
           typeof InteractionManager.runAfterInteractions
         >;
       });
 
     mockGetReadyNavigationInstance.mockReturnValue({
-      getCurrentRoute: () => ({ name: RootNames.Home }),
+      getCurrentRoute: () => ({ name: RootNames.SetupWallet }),
       dispatch,
     });
 
-    // 情况 1：尚在 InteractionManager 阶段被清场事件打断
-    act(() => {
-      openFeedbackChat({ deferOnIOS: true });
-      perfEvents.emit('GLOBAL_CLEAR_ALL_COVERED_COMPONENTS');
-    });
-    expect(cancelInteraction).toHaveBeenCalledTimes(1);
+    const { result } = renderHook(() => useFeedbackChatRefreshKey());
+    const beforeKey = result.current;
 
-    // 情况 2：已进入 250ms 延迟计时器阶段被清场事件打断
+    // 未解锁/引导态直接触发不压栈且不误清红点
+    mockKeyringUnlocked = false;
+    act(() => {
+      openFeedbackChat();
+    });
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(result.current).toBe(beforeKey);
+
+    // iOS 延迟压栈窗口内进入锁屏态同样不压栈、不误清红点
+    mockKeyringUnlocked = true;
     act(() => {
       openFeedbackChat({ deferOnIOS: true });
       runAfterTask?.();
-      jest.advanceTimersByTime(100);
-      perfEvents.emit('GLOBAL_CLEAR_ALL_COVERED_COMPONENTS');
-      jest.advanceTimersByTime(500);
+      mockKeyringUnlocked = false;
+      jest.advanceTimersByTime(300);
     });
     expect(dispatch).not.toHaveBeenCalled();
+    expect(result.current).toBe(beforeKey);
+
+    // 免密会话冷启动进首页（keyring 尚未解锁但 unlock session 有效）允许正常打开客服页
+    mockKeyringUnlocked = false;
+    mockUnlockSessionValid = true;
+    mockGetReadyNavigationInstance.mockReturnValue({
+      getCurrentRoute: () => ({ name: RootNames.Home }),
+      dispatch,
+    });
+    act(() => {
+      jest.advanceTimersByTime(600);
+      openFeedbackChat();
+    });
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(result.current).toBe(beforeKey + 1);
+
+    // 已解锁后在添加钱包页（如 SelectAddMethod）正常允许打开客服页
+    mockKeyringUnlocked = true;
+    mockUnlockSessionValid = false;
+    mockGetReadyNavigationInstance.mockReturnValue({
+      getCurrentRoute: () => ({ name: RootNames.SelectAddMethod }),
+      dispatch,
+    });
+    act(() => {
+      jest.advanceTimersByTime(600);
+      openFeedbackChat();
+    });
+    expect(dispatch).toHaveBeenCalledTimes(2);
+    expect(result.current).toBe(beforeKey + 2);
 
     runAfterSpy.mockRestore();
   });

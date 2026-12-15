@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback } from 'react';
 import { Image, ImageResolvedAssetSource } from 'react-native';
 import RNFS from '@rabby-wallet/react-native-fs';
 

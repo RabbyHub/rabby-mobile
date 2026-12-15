@@ -9,6 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { useIsFocused } from '@react-navigation/native';
 import {
   ActivityIndicator,
+  AppState,
   Keyboard,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -308,7 +309,8 @@ const FeedbackHistoryChat: React.FC<{
   );
   const replyTextRef = useRef('');
   const [hasReplyText, setHasReplyText] = useState(false);
-  // 默认勾选携带地址，并与截图反馈弹窗共享记忆状态
+  // Address sharing is checked by default. The last choice is remembered and
+  // shared with the screenshot submit modal.
   const { includeAddress, setIncludeAddress } =
     useScreenshotFeedbackIncludeAddress();
   const [replyInputResetKey, setReplyInputResetKey] = useState(0);
@@ -317,8 +319,23 @@ const FeedbackHistoryChat: React.FC<{
   const shouldScrollAfterReloadRef = useRef(false);
   const loadingMoreGuardRef = useRef(false);
   const isReloadingFeedbackMessagesRef = useRef(false);
+  const queuedReloadFeedbackMessagesRef = useRef(false);
+  const scrollToBottomTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null,
+  );
+  const scrollToBottomRafRef = useRef<number | null>(null);
   const mediaUploadRequestIdRef = useRef(0);
   const videoCompressionCancellationIdRef = useRef<string | null>(null);
+  const clearPendingScrollToBottom = useCallback(() => {
+    if (scrollToBottomTimerRef.current) {
+      clearTimeout(scrollToBottomTimerRef.current);
+      scrollToBottomTimerRef.current = null;
+    }
+    if (scrollToBottomRafRef.current !== null) {
+      cancelAnimationFrame(scrollToBottomRafRef.current);
+      scrollToBottomRafRef.current = null;
+    }
+  }, []);
   const handleReplyTextChange = useCallback((text: string) => {
     replyTextRef.current = text;
     setHasReplyText(!!text.trim());
@@ -328,13 +345,19 @@ const FeedbackHistoryChat: React.FC<{
     setHasReplyText(false);
     setReplyInputResetKey(key => key + 1);
   }, []);
-  const scrollToBottom = useCallback((animated = false) => {
-    setTimeout(() => {
-      requestAnimationFrame(() => {
-        scrollViewRef.current?.scrollToEnd({ animated });
-      });
-    }, 200);
-  }, []);
+  const scrollToBottom = useCallback(
+    (animated = false) => {
+      clearPendingScrollToBottom();
+      scrollToBottomTimerRef.current = setTimeout(() => {
+        scrollToBottomTimerRef.current = null;
+        scrollToBottomRafRef.current = requestAnimationFrame(() => {
+          scrollToBottomRafRef.current = null;
+          scrollViewRef.current?.scrollToEnd({ animated });
+        });
+      }, 200);
+    },
+    [clearPendingScrollToBottom],
+  );
   const requestScrollToBottomAfterLayout = useCallback(
     (animated = false) => {
       pendingScrollToBottomRef.current = true;
@@ -452,7 +475,7 @@ const FeedbackHistoryChat: React.FC<{
       mediaUploadRequestIdRef.current = requestId;
       setSelectedMedia(media);
       setUploadedMediaUrls(null);
-      uploadSelectedMedia(media, requestId);
+      void uploadSelectedMedia(media, requestId);
     }
   }, [uploadSelectedMedia]);
 
@@ -508,29 +531,66 @@ const FeedbackHistoryChat: React.FC<{
 
   const reloadFeedbackMessages = useCallback(async () => {
     if (isReloadingFeedbackMessagesRef.current) {
+      queuedReloadFeedbackMessagesRef.current = true;
       return;
     }
 
     isReloadingFeedbackMessagesRef.current = true;
-    shouldScrollAfterReloadRef.current = true;
     try {
-      await reloadFeedbackMessagesAsync();
-    } catch {
-      // useInfiniteScroll's onError handles logging and resets scroll state.
+      do {
+        queuedReloadFeedbackMessagesRef.current = false;
+        shouldScrollAfterReloadRef.current = true;
+        try {
+          await reloadFeedbackMessagesAsync();
+        } catch {
+          // useInfiniteScroll's onError handles logging and resets scroll state.
+        }
+      } while (
+        queuedReloadFeedbackMessagesRef.current &&
+        isPollingActiveRef.current
+      );
     } finally {
       isReloadingFeedbackMessagesRef.current = false;
     }
   }, [reloadFeedbackMessagesAsync]);
 
-  useRequest(
-    () =>
-      openapi.getClientFeedbackUnread({
-        device_id: deviceId,
-      }),
+  const [isAppActive, setIsAppActive] = useState(
+    () => AppState.currentState === 'active',
+  );
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', nextState => {
+      setIsAppActive(nextState === 'active');
+    });
+    return () => {
+      subscription.remove();
+    };
+  }, []);
+
+  const isPollingActive = active && isAppActive;
+  const isPollingActiveRef = useRef(isPollingActive);
+  isPollingActiveRef.current = isPollingActive;
+  const isUnreadPollingInFlightRef = useRef(false);
+  const hasEnteredPollingOnceRef = useRef(false);
+  const lastLoadedRefreshKeyRef = useRef<number | null>(null);
+  const hasScrolledInitialMessagesRef = useRef(false);
+
+  const { run: runUnreadPolling, cancel: cancelUnreadPolling } = useRequest(
+    async () => {
+      isUnreadPollingInFlightRef.current = true;
+      try {
+        return await openapi.getClientFeedbackUnread({
+          device_id: deviceId,
+        });
+      } finally {
+        isUnreadPollingInFlightRef.current = false;
+      }
+    },
     {
-      ready: active,
-      pollingInterval: FEEDBACK_UNREAD_POLLING_INTERVAL,
+      manual: true,
       onSuccess: data => {
+        if (!isPollingActiveRef.current) {
+          return;
+        }
         if (data.unread_count > 0) {
           reloadFeedbackMessages();
         }
@@ -540,6 +600,54 @@ const FeedbackHistoryChat: React.FC<{
       },
     },
   );
+
+  // 首次聚焦拉取完整历史消息，后续仅在 refreshKey 变化时补拉（失焦期间挂起待重聚焦补拉，不清空草稿）；
+  // 放在轮询 effect 之前，确保 refreshKey 已触发全量刷新时不会再叠加一次切回前台的未读检查。
+  useEffect(() => {
+    if (!active || lastLoadedRefreshKeyRef.current === refreshKey) {
+      return;
+    }
+
+    lastLoadedRefreshKeyRef.current = refreshKey;
+    reloadFeedbackMessages();
+    requestScrollToBottomAfterLayout();
+  }, [
+    active,
+    refreshKey,
+    reloadFeedbackMessages,
+    requestScrollToBottomAfterLayout,
+  ]);
+
+  // 首屏进页已拉取完整消息，首轮轮询延后一个周期再开始避免 t=0 撞车；
+  // 后续从后台或二级页切回时立刻检查一次未读，离开或切入后台时立即停表并取消在途请求。
+  useEffect(() => {
+    if (!isPollingActive) {
+      return;
+    }
+
+    if (hasEnteredPollingOnceRef.current) {
+      if (
+        !isReloadingFeedbackMessagesRef.current &&
+        !isUnreadPollingInFlightRef.current
+      ) {
+        runUnreadPolling();
+      }
+    } else {
+      hasEnteredPollingOnceRef.current = true;
+    }
+
+    const timer = setInterval(() => {
+      if (!isPollingActiveRef.current || isUnreadPollingInFlightRef.current) {
+        return;
+      }
+      runUnreadPolling();
+    }, FEEDBACK_UNREAD_POLLING_INTERVAL);
+
+    return () => {
+      clearInterval(timer);
+      cancelUnreadPolling();
+    };
+  }, [cancelUnreadPolling, isPollingActive, runUnreadPolling]);
 
   useEffect(() => {
     if (!loadingMore) {
@@ -625,42 +733,22 @@ const FeedbackHistoryChat: React.FC<{
     },
   );
 
-  const prevRefreshKeyRef = useRef(refreshKey);
-  const pendingRefreshRef = useRef(false);
-  const hasScrolledInitialMessagesRef = useRef(false);
-
-  // 卸载时取消进行中的提交与媒体上传
+  // 卸载时取消进行中的提交、媒体上传与滚动定时器
   useEffect(() => {
     return () => {
+      queuedReloadFeedbackMessagesRef.current = false;
+      clearPendingScrollToBottom();
       cancelSubmitReply();
       resetSelectedMedia();
     };
-  }, [cancelSubmitReply, resetSelectedMedia]);
+  }, [cancelSubmitReply, clearPendingScrollToBottom, resetSelectedMedia]);
 
-  // 首次挂载拉取一次历史消息
+  // 页面失焦被压栈覆盖时关闭媒体预览 Modal，避免浮在新页面之上
   useEffect(() => {
-    reloadFeedbackMessages();
-    requestScrollToBottomAfterLayout();
-  }, [reloadFeedbackMessages, requestScrollToBottomAfterLayout]);
-
-  // 仅在 refreshKey 变化时刷新；失焦期间挂起待重聚焦补拉，不清空草稿
-  useEffect(() => {
-    if (refreshKey !== prevRefreshKeyRef.current) {
-      prevRefreshKeyRef.current = refreshKey;
-      pendingRefreshRef.current = true;
+    if (!active) {
+      setPreviewMedia(null);
     }
-
-    if (active && pendingRefreshRef.current) {
-      pendingRefreshRef.current = false;
-      reloadFeedbackMessages();
-      requestScrollToBottomAfterLayout();
-    }
-  }, [
-    active,
-    refreshKey,
-    reloadFeedbackMessages,
-    requestScrollToBottomAfterLayout,
-  ]);
+  }, [active]);
 
   const hasMessage = useMemo(() => {
     return !!feedbackMessages.length;
@@ -1048,9 +1136,6 @@ const getStyle = createGetStyles2024(
       height: 36,
       flexShrink: 0,
     },
-    userAvatar: {
-      backgroundColor: colors2024['neutral-bg-2'],
-    },
     messageBubble: {
       borderRadius: 12,
       borderCurve: 'continuous',
@@ -1119,9 +1204,6 @@ const getStyle = createGetStyles2024(
       borderTopColor: 'transparent',
       borderBottomColor: 'transparent',
       borderLeftColor: ThemeColors2024.light['neutral-bg-1'],
-    },
-    imageWithText: {
-      marginTop: 7,
     },
     replyBubble: {
       // Full-bleed divider: horizontal padding moves to the content blocks.
@@ -1235,18 +1317,6 @@ const getStyle = createGetStyles2024(
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '700',
-    },
-    footerTipContainer: {
-      alignItems: 'center',
-      paddingTop: 16,
-      paddingBottom: Math.max(safeAreaInsets.bottom, 36),
-    },
-    footerTip: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 14,
-      lineHeight: 16,
-      fontWeight: '500',
-      color: colors2024['neutral-secondary'],
     },
   }),
 );
