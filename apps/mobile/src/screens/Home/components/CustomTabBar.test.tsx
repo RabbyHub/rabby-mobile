@@ -25,6 +25,7 @@ jest.mock('react-native-reanimated', () => {
     interpolate: jest.fn(),
     Extrapolation: { CLAMP: 'clamp' },
     useAnimatedStyle: (callback: () => object) => callback(),
+    useDerivedValue: (callback: () => number) => ({ value: callback() }),
     useSharedValue: (value: unknown) => ReactModule.useRef({ value }).current,
     makeMutable: (value: unknown) => ({ value }),
     clamp: (value: number, lowerBound: number, upperBound: number) =>
@@ -239,7 +240,7 @@ describe('HomeCustomMaterialTabBar presentation contract', () => {
   it('keeps asset-row hit testing disabled until the asset page is reached', () => {
     const view = render(<HomeCustomMaterialTabBar />);
 
-    for (const index of [0, 0.5, 0.999, 1, 2, 0]) {
+    for (const index of [0, 0.5, 0.999, 1, 2, 4, 0, 4, 1, 0]) {
       apisHomeTabIndex.svTabIndexDecimal.value = index;
       view.rerender(<HomeCustomMaterialTabBar />);
 

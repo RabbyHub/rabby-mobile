@@ -72,7 +72,12 @@ import { toast, toastLoading } from '@/components2024/Toast';
 import i18next from 'i18next';
 import { switchSceneCurrentAccount } from './accountsSwitcher';
 import { findMyAccountByOwnerAddress } from '@/core/notifications/utils';
-import { makeMutable, runOnJS } from 'react-native-reanimated';
+import {
+  Easing,
+  makeMutable,
+  runOnJS,
+  withTiming,
+} from 'react-native-reanimated';
 import PQueue from 'p-queue';
 import { resolveWalletEntryDestination } from '@/core/utils/walletEntryState';
 import { createAutoUnlockGate } from '@/utils/autoUnlockGate';
@@ -418,6 +423,7 @@ const tabIndexSvs = {
   svIndexDecimal: makeMutable(0),
   svTabName: makeMutable(HomeTabName.overview),
   svBottomBar: makeMutable({ slot: 0, selectedSlot: 0 }),
+  svJumpOffset: makeMutable(0),
 };
 export const apisHomeTabIndex = {
   get homeTabScrollerRef() {
@@ -435,15 +441,30 @@ export const apisHomeTabIndex = {
   get svBottomBar() {
     return tabIndexSvs.svBottomBar;
   },
+  get svJumpOffset() {
+    return tabIndexSvs.svJumpOffset;
+  },
   onTabSvsChange: (
     val: number,
     tabName: HomeTabName,
     { slot, selectedSlot }: { slot: number; selectedSlot: number },
+    directJump: boolean,
   ) => {
     'worklet';
     tabIndexSvs.svIndexDecimal.value = val;
     const bar = tabIndexSvs.svBottomBar;
     if (bar.value.slot !== slot || bar.value.selectedSlot !== selectedSlot) {
+      const shift = tabIndexSvs.svJumpOffset;
+      if (directJump) {
+        // One clock for the incoming page and pill, including a quick reversal.
+        shift.value = bar.value.slot + shift.value - slot;
+        shift.value = withTiming(0, {
+          duration: 180,
+          easing: Easing.out(Easing.quad),
+        });
+      } else if (shift.value !== 0) {
+        shift.value = 0;
+      }
       bar.value = { slot, selectedSlot };
     }
     tabIndexSvs.current = Math.floor(val);
@@ -482,6 +503,7 @@ export const apisHomeTabIndex = {
     tabIndexSvs.current = val;
     const slot =
       val === TabbarLabels[HomeTabName.ongoing].index ? 2 : Math.min(val, 1);
+    tabIndexSvs.svJumpOffset.value = 0;
     tabIndexSvs.svBottomBar.value = { slot, selectedSlot: slot };
     tabIndexSvs.svIndexDecimal.value = val;
     if (tabName) {

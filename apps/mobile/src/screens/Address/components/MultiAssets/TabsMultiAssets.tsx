@@ -218,6 +218,16 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
   useRendererDetect({ name: 'TabsMultiAssets' });
 
   const { width } = useWindowDimensions();
+  const jumpOffset = apisHomeTabIndex.svJumpOffset;
+  // Android direct jumps move the destination and its header as a single layer.
+  const entranceStyle = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateX:
+          Math.round(-jumpOffset.value * 24 * PIXEL_RATIO) / PIXEL_RATIO,
+      },
+    ],
+  }));
   const headerIndex = useSharedValue(0);
   const headerTravel = useSharedValue(0);
   const handoverAt =
@@ -245,7 +255,7 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
   );
 
   return (
-    <View style={styles.container}>
+    <Animated.View style={[styles.container, entranceStyle]}>
       <Animated.View style={[styles.headerOverlay, chromeStyle]}>
         <RenderActivityBoundary
           active={isScreenFocused}
@@ -268,6 +278,7 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
             ctx.indexDecimal,
             ctx.tabName as HomeTabName,
             ctx.frame,
+            ctx.directJump,
           );
         }}
         renderHeader={() => null}
@@ -341,7 +352,7 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
           </HomeTabActivityBoundary>
         </Tabs.Tab>
       </MultiAssetsContainer>
-    </View>
+    </Animated.View>
   );
 };
 

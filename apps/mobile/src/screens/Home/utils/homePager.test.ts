@@ -1,4 +1,4 @@
-import { getHomePagerFrame } from './homePager';
+import { getHomePagerFrame, getHomePagerJump } from './homePager';
 
 // iOS reports a position scaled by the index distance even though only the
 // outgoing and incoming controllers are in the native transition.
@@ -32,15 +32,39 @@ describe('Home pager presentation', () => {
     },
   );
 
-  it('keeps the Android page track but skips intermediate bottom selections', () => {
-    expect(getHomePagerFrame(2, 4, { from: 0, to: 4 }, false)).toMatchObject({
-      focusedIndex: 2,
-      headerIndex: 2,
-      headerTravel: 0,
-      slot: 1,
-      selectedSlot: 2,
-    });
-  });
+  it.each([0, 1, 2])(
+    'jumps directly between Android page %i and Ongoing',
+    page => {
+      for (const [from, to] of [
+        [page, 4],
+        [4, page],
+      ]) {
+        const jump = getHomePagerJump(from, to, 4);
+        expect(jump).toEqual({ from, to });
+        const slot = to === 4 ? 2 : Math.min(to, 1);
+        for (const position of [from, (from + to) / 2, to]) {
+          expect(getHomePagerFrame(position, 4, jump, false)).toMatchObject({
+            focusedIndex: to,
+            headerIndex: to,
+            headerTravel: 0,
+            slot,
+            selectedSlot: slot,
+          });
+        }
+      }
+    },
+  );
+
+  it.each([
+    [0, 1],
+    [1, 3],
+    [3, 4],
+    [4, 3],
+    [4, 4],
+  ])(
+    'leaves ordinary commands %i → %i on the native animation path',
+    (from, to) => expect(getHomePagerJump(from, to, 4)).toBeNull(),
+  );
 
   it.each([
     [0.25, 0.25],

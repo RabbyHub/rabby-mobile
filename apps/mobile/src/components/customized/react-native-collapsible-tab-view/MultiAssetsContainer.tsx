@@ -16,6 +16,7 @@ import {
   resolveHomeGestureAxis,
 } from '@/screens/Home/gesture/homeGestureAuthority';
 import Animated, {
+  dispatchCommand,
   runOnJS,
   runOnUI,
   useAnimatedReaction,
@@ -57,6 +58,7 @@ import { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTy
 import type { HomeTabScrollerRef } from '@/hooks/navigation';
 import {
   getHomePagerFrame,
+  getHomePagerJump,
   type HomePagerJump,
 } from '@/screens/Home/utils/homePager';
 
@@ -76,6 +78,7 @@ type MultiAssetsContainerProps = CollapsibleProps & {
     indexDecimal: number;
     tabName: TabName;
     frame: ReturnType<typeof getHomePagerFrame>;
+    directJump: boolean;
   }) => void;
 } & {
   ref?: Ref<HomeTabScrollerRef>;
@@ -314,6 +317,29 @@ export const MultiAssetsContainer = React.memo(
 
     const jump = useSharedValue<HomePagerJump | null>(null);
     const lastIndex = tabNamesArray.length - 1;
+    const publishPage = React.useCallback(
+      (position: number) => {
+        'worklet';
+        const transition = jump.value;
+        const frame = getHomePagerFrame(
+          position,
+          lastIndex,
+          transition,
+          IS_IOS,
+        );
+        const directJump = !IS_IOS && transition !== null;
+        const visible = directJump ? frame.focusedIndex : position;
+        indexDecimal.value = transition ? frame.focusedIndex : position;
+        workletOnIndexDecimalChange({
+          indexDecimal: visible,
+          tabName: tabNames.value[frame.focusedIndex],
+          frame,
+          directJump,
+        });
+      },
+      [indexDecimal, jump, lastIndex, tabNames, workletOnIndexDecimalChange],
+    );
+
     const onTabPress = React.useCallback(
       (name: TabName) => {
         const i = tabNames.value.findIndex(n => n === name);
@@ -327,12 +353,22 @@ export const MultiAssetsContainer = React.memo(
             true,
           );
         } else {
-          const from = index.value;
-          jump.value =
-            Math.abs(i - from) > 1 && (from === lastIndex || i === lastIndex)
-              ? { from, to: i }
-              : null;
-          containerRef.current?.setPage(i);
+          const transition = getHomePagerJump(index.value, i, lastIndex);
+          if (!IS_IOS && transition) {
+            // Install the endpoint on UI before ViewPager2 synchronously emits
+            // selection. Animating setPage here would scroll through every list.
+            runOnUI((request: HomePagerJump) => {
+              'worklet';
+              jump.value = request;
+              publishPage(request.to);
+              dispatchCommand(containerRef, 'setPageWithoutAnimation', [
+                request.to,
+              ]);
+            })(transition);
+          } else {
+            jump.value = transition;
+            containerRef.current?.setPage(i);
+          }
         }
       },
       [
@@ -345,6 +381,7 @@ export const MultiAssetsContainer = React.memo(
         index,
         jump,
         lastIndex,
+        publishPage,
       ],
     );
 
@@ -354,26 +391,15 @@ export const MultiAssetsContainer = React.memo(
       }
     }, [index.value, onTabPress, tabNamesArray]);
 
-    const publishPage = (position: number) => {
-      'worklet';
-      const transition = jump.value;
-      if (transition && Math.abs(position - transition.to) < 0.001) {
-        jump.value = null;
-        position = transition.to;
-      }
-      const frame = getHomePagerFrame(position, lastIndex, jump.value, IS_IOS);
-      // Do not feed virtual intermediate pages to Lazy or to the per-tab scroll state.
-      indexDecimal.value = IS_IOS && jump.value ? frame.focusedIndex : position;
-      workletOnIndexDecimalChange({
-        indexDecimal: position,
-        tabName: tabNames.value[frame.focusedIndex],
-        frame,
-      });
-    };
     const pageScrollHandler = usePageScrollHandler({
       onPageScroll: e => {
         'worklet';
-        publishPage(e.position + e.offset);
+        let position = e.position + e.offset;
+        if (jump.value && Math.abs(position - jump.value.to) < 0.001) {
+          position = jump.value.to;
+          jump.value = null;
+        }
+        publishPage(position);
       },
     });
 
@@ -607,6 +633,7 @@ export const MultiAssetsContainer = React.memo(
                   runOnUI((selected: number) => {
                     'worklet';
                     if (jump.value?.to === selected) {
+                      jump.value = null;
                       publishPage(selected);
                     }
                   })(position);

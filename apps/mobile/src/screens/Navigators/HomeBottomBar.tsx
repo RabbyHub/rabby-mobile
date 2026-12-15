@@ -109,11 +109,14 @@ export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
       pointerEvents: y > 0.5 ? 'none' : 'box-none',
     };
   });
+  const jumpOffset = apisHomeTabIndex.svJumpOffset;
   const indicatorStyle = useAnimatedStyle(() => ({
     transform: [
       {
         translateX:
-          Math.round(bar.value.slot * slotWidth * PIXEL_RATIO) / PIXEL_RATIO,
+          Math.round(
+            (bar.value.slot + jumpOffset.value) * slotWidth * PIXEL_RATIO,
+          ) / PIXEL_RATIO,
       },
     ],
   }));

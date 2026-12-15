@@ -1,5 +1,15 @@
 export type HomePagerJump = { from: number; to: number };
 
+export function getHomePagerJump(
+  from: number,
+  to: number,
+  last: number,
+): HomePagerJump | null {
+  return Math.abs(to - from) > 1 && (from === last || to === last)
+    ? { from, to }
+    : null;
+}
+
 function pageToSlot(page: number, last: number) {
   'worklet';
   return Math.min(page, 1) + Math.max(0, page - (last - 1));
@@ -13,8 +23,10 @@ export function getHomePagerFrame(
   isIOS: boolean,
 ) {
   'worklet';
-  const page = Math.max(0, Math.min(position, last));
-  if (!jump) {
+  // ViewPager2 switches distant pages directly. Ignore any stale scroll sample
+  // until the destination is acknowledged instead of activating another list.
+  const page = jump && !isIOS ? jump.to : Math.max(0, Math.min(position, last));
+  if (!jump || !isIOS) {
     const slot = pageToSlot(page, last);
     return {
       focusedIndex: Math.round(page),
@@ -32,9 +44,9 @@ export function getHomePagerFrame(
   const selected = progress < 0.5 ? from : to;
   const start = pageToSlot(from, last);
   return {
-    focusedIndex: isIOS ? selected : Math.round(page),
-    headerIndex: isIOS ? Math.min(from, to) : page,
-    headerTravel: isIOS ? (to === last ? progress : 1 - progress) : 0,
+    focusedIndex: selected,
+    headerIndex: Math.min(from, to),
+    headerTravel: to === last ? progress : 1 - progress,
     slot: start + (pageToSlot(to, last) - start) * progress,
     selectedSlot: pageToSlot(selected, last),
   };

@@ -6,6 +6,7 @@ import {
   ViewStyle,
 } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
+import { IS_ANDROID } from '@/core/native/utils';
 import { MaterialTabBar } from 'react-native-collapsible-tab-view';
 
 import React, { useCallback, useEffect, useRef } from 'react';
@@ -14,6 +15,7 @@ import Animated, {
   executeOnUIRuntimeSync,
   clamp,
   useAnimatedReaction,
+  useDerivedValue,
   useFrameCallback,
   useAnimatedStyle,
   useSharedValue,
@@ -766,6 +768,13 @@ export const HomeCustomMaterialTabBar = ({
     [legacyBridge, setFrameActive],
   );
 
+  // ViewPager2 can jump without entering SETTLING, so the display-rate
+  // sampler can still hold the previous page. Trust the exact landing instead.
+  const visibleIndex = useDerivedValue(() => {
+    const raw = rawIndexDecimal.value;
+    return IS_ANDROID && Number.isInteger(raw) ? raw : indexDecimal.value;
+  });
+
   // Keep the native sibling order stable while PagerView is settling. Changing
   // zIndex here can detach/reinsert the pager under Fabric and stop its scroll.
   // The transparent overlay must not consume touches outside its children.
@@ -805,7 +814,7 @@ export const HomeCustomMaterialTabBar = ({
       // }}
     >
       <Indicator
-        indexDecimal={indexDecimal}
+        indexDecimal={visibleIndex}
         itemsLayout={getIndicatorItemsLayout(winWidth)}
         fadeIn
         secondaryIndicatorViewRef={secondaryIndicatorViewRef}
@@ -814,12 +823,12 @@ export const HomeCustomMaterialTabBar = ({
           apisHomeTabIndex.setTabIndex(0, true);
         }}
         onRightPress={() => {
-          if (indexDecimal.value < 1) {
+          if (visibleIndex.value < 1) {
             apisHomeTabIndex.setTabIndex(1, true);
           }
         }}
       />
-      <AssetsTabBar indexDecimal={indexDecimal} />
+      <AssetsTabBar indexDecimal={visibleIndex} />
     </Animated.View>
   );
 };
