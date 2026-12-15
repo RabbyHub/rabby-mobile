@@ -204,4 +204,100 @@ describe('useTokenDetailSceneAccount', () => {
     rerender({ routeAccount: accountB });
     expect(result.current.effectiveAccount).toBe(accountA);
   });
+
+  it('re-syncs routeAccount when existing TokenDetail route is reused for a new token after switching to another account', () => {
+    mockSceneInfo = {
+      isSceneUsingAllAccounts: false,
+      sceneCurrentAccount: accountA,
+      finalSceneCurrentAccount: accountA,
+    };
+
+    const { result, rerender } = renderHook(
+      ({
+        routeAccount,
+        routeSyncKey,
+      }: {
+        routeAccount?: KeyringAccountWithAlias | null;
+        routeSyncKey?: string;
+      }) => useTokenDetailSceneAccount(routeAccount, routeSyncKey),
+      { initialProps: { routeAccount: accountA, routeSyncKey: 'eth:eth' } },
+    );
+    expect(result.current.effectiveAccount).toBe(accountA);
+
+    // 页内切换到 accountB
+    mockSceneInfo = {
+      isSceneUsingAllAccounts: false,
+      sceneCurrentAccount: accountB,
+      finalSceneCurrentAccount: accountB,
+    };
+    rerender({ routeAccount: accountA, routeSyncKey: 'eth:eth' });
+    expect(result.current.effectiveAccount).toBe(accountB);
+    expect(mockSwitchSceneCurrentAccount).not.toHaveBeenCalled();
+
+    // 复用同一 TokenDetail 路由打开新 Token（路由账户仍为 accountA）：首帧应立即展示 accountA 并重新同步 scene store
+    rerender({ routeAccount: accountA, routeSyncKey: 'eth:0xusdc' });
+    expect(result.current.effectiveAccount).toBe(accountA);
+    expect(mockSwitchSceneCurrentAccount).toHaveBeenCalledWith(
+      'TokenDetail',
+      accountA,
+      { maybeReEntrant: true },
+    );
+  });
+
+  it('re-syncs routeAccount when existing TokenDetail route is reused with same token and same account via new routeVisitToken', () => {
+    mockSceneInfo = {
+      isSceneUsingAllAccounts: false,
+      sceneCurrentAccount: accountA,
+      finalSceneCurrentAccount: accountA,
+    };
+
+    const firstParams = { token: 'usdc', account: accountA };
+    const { result, rerender } = renderHook(
+      ({
+        routeAccount,
+        routeSyncKey,
+        routeVisitToken,
+      }: {
+        routeAccount?: KeyringAccountWithAlias | null;
+        routeSyncKey?: string;
+        routeVisitToken?: unknown;
+      }) =>
+        useTokenDetailSceneAccount(routeAccount, routeSyncKey, routeVisitToken),
+      {
+        initialProps: {
+          routeAccount: accountA,
+          routeSyncKey: 'eth:0xusdc',
+          routeVisitToken: firstParams,
+        },
+      },
+    );
+    expect(result.current.effectiveAccount).toBe(accountA);
+
+    // 页内切换到 accountB（路由入参引用不变）
+    mockSceneInfo = {
+      isSceneUsingAllAccounts: false,
+      sceneCurrentAccount: accountB,
+      finalSceneCurrentAccount: accountB,
+    };
+    rerender({
+      routeAccount: accountA,
+      routeSyncKey: 'eth:0xusdc',
+      routeVisitToken: firstParams,
+    });
+    expect(result.current.effectiveAccount).toBe(accountB);
+
+    // 通过 navigateDeprecated 复用同币种路由重新传入 accountA（新 params 对象引用）
+    const nextParams = { token: 'usdc', account: accountA };
+    rerender({
+      routeAccount: accountA,
+      routeSyncKey: 'eth:0xusdc',
+      routeVisitToken: nextParams,
+    });
+    expect(result.current.effectiveAccount).toBe(accountA);
+    expect(mockSwitchSceneCurrentAccount).toHaveBeenCalledWith(
+      'TokenDetail',
+      accountA,
+      { maybeReEntrant: true },
+    );
+  });
 });

@@ -286,12 +286,20 @@ const TokenDetailHeaderRight = ({
 /** 仅在 Token 余额详情页挂载的顶部右侧地址切换胶囊，避免 Token 行情页产生额外订阅 */
 const TokenDetailHeaderAccountPill = ({
   initialAccount,
+  routeSyncKey,
+  routeVisitToken,
   disableSwitch = false,
 }: {
   initialAccount?: KeyringAccountWithAlias | null;
+  routeSyncKey?: string;
+  routeVisitToken?: unknown;
   disableSwitch?: boolean;
 }) => {
-  const { effectiveAccount } = useTokenDetailSceneAccount(initialAccount);
+  const { effectiveAccount } = useTokenDetailSceneAccount(
+    initialAccount,
+    routeSyncKey,
+    routeVisitToken,
+  );
   const { isVisible, toggleSceneVisible } =
     useAccountSceneVisible('TokenDetail');
   const { preFetchData } = usePreFetchBeforeEnterScene();
@@ -389,6 +397,8 @@ export const TokenDetailHeader = ({
           <View style={styles.headerRightGroup}>
             <TokenDetailHeaderAccountPill
               initialAccount={account}
+              routeSyncKey={token ? `${token.chain}:${token.id}` : undefined}
+              routeVisitToken={token}
               disableSwitch={isCustomTestnetToken}
             />
             <TokenDetailHeaderRight

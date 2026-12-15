@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { getAccountIdentityKey } from '@/components/AccountSwitcher/accountSelectHelpers';
+import { getAccountIdentityKey } from '@/utils/isSameAccount';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import {
   isSameAccount,
@@ -15,40 +15,44 @@ import {
  */
 export function useTokenDetailSceneAccount(
   routeAccount?: KeyringAccountWithAlias | null,
+  routeSyncKey?: string,
+  routeVisitToken?: unknown,
 ) {
-  const {
-    isSceneUsingAllAccounts,
-    sceneCurrentAccount,
-    finalSceneCurrentAccount,
-    sceneCurrentAccountDepKey,
-  } = useSceneAccountInfo({
-    forScene: 'TokenDetail',
-  });
+  const { sceneCurrentAccount, finalSceneCurrentAccount } = useSceneAccountInfo(
+    {
+      forScene: 'TokenDetail',
+    },
+  );
 
-  const routeAccountKey = useMemo(
-    () => getAccountIdentityKey(routeAccount),
-    [routeAccount],
+  const routeAccountKey = getAccountIdentityKey(routeAccount);
+  // 同路由复用（含传入相同 chain/id 与原 account）时通过新入参引用递增序号，确保重新同步 routeAccount
+  const routeVisitRef = useRef(routeVisitToken);
+  const routeVisitSeqRef = useRef(0);
+  if (
+    routeVisitToken !== undefined &&
+    routeVisitRef.current !== routeVisitToken
+  ) {
+    routeVisitRef.current = routeVisitToken;
+    routeVisitSeqRef.current += 1;
+  }
+  const visitSuffix =
+    routeVisitSeqRef.current > 0 ? `#${routeVisitSeqRef.current}` : '';
+  // 路由复用切换新 Token 但账户与旧路由相同时，仍需重新同步 routeAccount，避免停留在上一次页内切换的账户
+  const routeTargetKey = routeSyncKey
+    ? `${routeSyncKey}${visitSuffix}|${routeAccountKey}`
+    : `${routeAccountKey}${visitSuffix}`;
+  const currentAccountIdentity = getAccountIdentityKey(
+    finalSceneCurrentAccount,
   );
-  const currentAccountIdentity = useMemo(
-    () => getAccountIdentityKey(finalSceneCurrentAccount),
-    [finalSceneCurrentAccount],
-  );
-  const storedAccountKey = useMemo(
-    () => getAccountIdentityKey(sceneCurrentAccount),
-    [sceneCurrentAccount],
-  );
-  const resolvedDepKey =
-    sceneCurrentAccountDepKey ??
-    (isSceneUsingAllAccounts ? 'all' : currentAccountIdentity);
+  const storedAccountKey = getAccountIdentityKey(sceneCurrentAccount);
 
   const isRouteAccountSynced =
     !routeAccount ||
     isSameAccount(routeAccount, sceneCurrentAccount) ||
-    (!!finalSceneCurrentAccount &&
-      isSameAccount(routeAccount, finalSceneCurrentAccount));
+    isSameAccount(routeAccount, finalSceneCurrentAccount);
 
   const [acceptedRouteKey, setAcceptedRouteKey] = useState<string | null>(() =>
-    isRouteAccountSynced ? routeAccountKey : null,
+    isRouteAccountSynced ? routeTargetKey : null,
   );
   const prevSceneIdentityRef = useRef({
     currentAccountIdentity,
@@ -74,32 +78,22 @@ export function useTokenDetailSceneAccount(
         maybeReEntrant: true,
       });
     }
-  }, [routeAccountKey]);
+  }, [routeTargetKey]);
 
-  // 未传路由账户时，兜底将当前场景回退账户同步写入 store（与 SceneAccountHeaderPill 保持一致）
+  // 未传路由账户时，兜底将当前场景回退账户同步写入 store，保持顶栏与正文一致
   useEffect(() => {
     const {
       routeAccount: initial,
       sceneCurrentAccount: stored,
       finalSceneCurrentAccount: fallback,
     } = latestRef.current;
-    if (
-      initial ||
-      isSceneUsingAllAccounts ||
-      !fallback ||
-      isSameAccount(stored, fallback)
-    ) {
+    if (initial || !fallback || isSameAccount(stored, fallback)) {
       return;
     }
     switchSceneCurrentAccount('TokenDetail', fallback, {
       maybeReEntrant: true,
     });
-  }, [
-    isSceneUsingAllAccounts,
-    resolvedDepKey,
-    routeAccountKey,
-    storedAccountKey,
-  ]);
+  }, [currentAccountIdentity, routeTargetKey, storedAccountKey]);
 
   // 同时跟踪场景展示账户与已写入账户：路由账户已删除/不在列表中时，
   // 场景 store 同步完成或用户点选兜底账户也能解除锁定并回退到有效账户
@@ -110,7 +104,7 @@ export function useTokenDetailSceneAccount(
       prev.currentAccountIdentity !== currentAccountIdentity ||
       prev.storedAccountKey !== storedAccountKey
     ) {
-      setAcceptedRouteKey(routeAccountKey);
+      setAcceptedRouteKey(routeTargetKey);
     }
     prevSceneIdentityRef.current = {
       currentAccountIdentity,
@@ -119,13 +113,13 @@ export function useTokenDetailSceneAccount(
   }, [
     currentAccountIdentity,
     isRouteAccountSynced,
-    routeAccountKey,
+    routeTargetKey,
     storedAccountKey,
   ]);
 
   const shouldUseSceneAccount =
     !!finalSceneCurrentAccount &&
-    (acceptedRouteKey === routeAccountKey || isRouteAccountSynced);
+    (acceptedRouteKey === routeTargetKey || isRouteAccountSynced);
 
   const effectiveAccount = shouldUseSceneAccount
     ? finalSceneCurrentAccount

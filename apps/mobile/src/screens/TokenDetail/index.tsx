@@ -74,25 +74,26 @@ const TokenDetailContent = () => {
 
   const setIsFromBack = useSetAtom(isFromBackAtom);
 
-  const { effectiveAccount } = useTokenDetailSceneAccount(account);
+  const currentTokenKey = `${token.chain}:${token.id}`;
+  const { effectiveAccount } = useTokenDetailSceneAccount(
+    account,
+    currentTokenKey,
+    route.params,
+  );
+  const effectiveAddressRef = React.useRef(effectiveAccount?.address);
+  effectiveAddressRef.current = effectiveAccount?.address;
 
   // 记录路由入参 token 所属的初始地址；页内切到其他地址时，不再把旧账户缓存余额误展示为新账户余额
-  const currentTokenKey = `${token.chain}:${token.id}`;
   const initialRouteOwnerRef = React.useRef<{
-    tokenKey: string;
+    routeParams: typeof route.params;
     address?: string;
   }>({
-    tokenKey: currentTokenKey,
+    routeParams: route.params,
     address: account?.address || token.owner_addr || effectiveAccount?.address,
   });
-  if (
-    initialRouteOwnerRef.current.tokenKey !== currentTokenKey ||
-    (account?.address &&
-      (!initialRouteOwnerRef.current.address ||
-        !isSameAddress(initialRouteOwnerRef.current.address, account.address)))
-  ) {
+  if (initialRouteOwnerRef.current.routeParams !== route.params) {
     initialRouteOwnerRef.current = {
-      tokenKey: currentTokenKey,
+      routeParams: route.params,
       address:
         account?.address || token.owner_addr || effectiveAccount?.address,
     };
@@ -227,18 +228,17 @@ const TokenDetailContent = () => {
 
   useFocusEffect(
     useCallback(() => {
-      if (effectiveAccount?.address) {
+      if (effectiveAddressRef.current) {
         runDebouncedRefreshBaseTokenInfo();
       }
 
       return () => {
         cancelDebouncedRefreshBaseTokenInfo();
-        // 页面失焦（返回/左滑/点击返回按钮）时统一副作用
+        // 页面失焦（返回/左滑/点击返回按钮）时统一副作用，不因页内切换地址误触发
         setIsFromBack(true);
       };
     }, [
       cancelDebouncedRefreshBaseTokenInfo,
-      effectiveAccount?.address,
       runDebouncedRefreshBaseTokenInfo,
       setIsFromBack,
     ]),
