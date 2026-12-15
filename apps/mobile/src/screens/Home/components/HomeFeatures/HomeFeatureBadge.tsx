@@ -7,7 +7,7 @@ import { useHomePostStartupReady } from '@/core/utils/homeStartupReady';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useApprovalAlertTotal } from '../../hooks/approvals';
-import { useHomePendingTxCount } from '../../hooks/history';
+import { useHomeAllPendingTxCount } from '../../hooks/history';
 import { BadgeText } from '../BadgeText';
 import { HomePendingBadge } from '../HomePending';
 import { LendingHF } from '../LendingHF';
@@ -15,7 +15,7 @@ import { MemeCoinBalance } from '../MemeCoinBalance';
 import { PerpsPnl } from '../PerpsPnl';
 
 function HistoryBadge() {
-  const pendingTxCount = useHomePendingTxCount();
+  const pendingTxCount = useHomeAllPendingTxCount();
 
   return pendingTxCount > 0 ? (
     <HomePendingBadge number={pendingTxCount} />

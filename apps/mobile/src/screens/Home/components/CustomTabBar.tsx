@@ -9,6 +9,7 @@ import { getDimensionsSnapshot } from '@/core/dimensions';
 import { MaterialTabBar } from 'react-native-collapsible-tab-view';
 
 import React, { useCallback, useEffect, useRef } from 'react';
+import { useIsFocused } from '@react-navigation/native';
 import Animated, {
   Easing,
   executeOnUIRuntimeSync,
@@ -60,6 +61,7 @@ import {
   apisHomeTabIndex,
   HomeTabName,
   TabbarLabels,
+  useHomeTabIndex,
 } from '@/hooks/navigation';
 import CustomLabel from './Tabs/CustomLabel';
 import { getHomeTabIndicatorWidth } from '../utils/homeTabIndicator';
@@ -88,7 +90,6 @@ type IndicatorProps = {
 const Indicator = ({
   indexDecimal,
   itemsLayout,
-  style,
   fadeIn = false,
   animatedStyle,
   secondaryIndicatorViewRef,
@@ -389,6 +390,8 @@ function SideChainSelector() {
   const selectedAddresses = balanceAccountsStore(
     state => state.selectedAddresses,
   );
+  const isScreenFocused = useIsFocused();
+  const { tabIndex } = useHomeTabIndex();
   const sourceSnapshotReady = useActivityStore(
     tokenStore,
     state => state.sourceSnapshotReadyByAddress,
@@ -402,6 +405,23 @@ function SideChainSelector() {
     selectedAddresses,
     sourceSnapshotReady,
   );
+  const selectedAddressesKey = selectedAddresses.join(',');
+  const shouldBackfillTokens =
+    isScreenFocused &&
+    tabIndex >= TabbarLabels.defi.index &&
+    selectedAddresses.length > 0 &&
+    tokensLoading;
+
+  // 在 DeFi/NFT Tab 直接切换钱包时，TokenList 处于非活跃冻结态不会拉取 Token 快照，
+  // 这里按缓存 TTL 补调一次，避免 SideChainSelector 永久卡在 loading 状态（不触碰 Overview 冷启动）。
+  useEffect(() => {
+    if (!shouldBackfillTokens) {
+      return;
+    }
+    tokenStore.getState().batchGetTokenList(selectedAddresses, false);
+    // 仅在进入 DeFi/NFT Tab 缺快照或选中地址集合变化时触发，避免同地址下反复重拉
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedAddressesKey, shouldBackfillTokens]);
   const loading =
     !projectionReady ||
     !hasResolvedSelection ||

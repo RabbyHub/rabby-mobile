@@ -45,6 +45,15 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
+let mockIsFocused = true;
+let mockTabIndex = 0;
+let mockSelectedAddresses: string[] = [];
+let mockTokensConfirmed = true;
+const mockBatchGetTokenList = jest.fn();
+
+jest.mock('@react-navigation/native', () => ({
+  useIsFocused: () => mockIsFocused,
+}));
 jest.mock('@/core/native/utils', () => ({ IS_ANDROID: true, IS_IOS: false }));
 jest.mock('react-native-collapsible-tab-view', () => ({}));
 jest.mock('@/components/Typography', () => ({
@@ -71,6 +80,10 @@ jest.mock('@/hooks/navigation', () => ({
     defi: { index: 2, label: 'DeFi' },
     nft: { index: 3, label: 'NFTs' },
   },
+  useHomeTabIndex: () => ({
+    tabIndex: mockTabIndex,
+    setTabIndex: jest.fn(),
+  }),
 }));
 
 // Keep the component's own static and animated style factories. The theme
@@ -134,12 +147,19 @@ jest.mock('@/store/balance', () => ({
     selector({
       hasResolvedSelection: true,
       isAnyBalanceLoadingWithoutValue: false,
-      selectedAddresses: [],
+      selectedAddresses: mockSelectedAddresses,
     }),
 }));
-jest.mock('@/store/tokens', () => ({}));
+jest.mock('@/store/tokens', () => ({
+  __esModule: true,
+  default: {
+    getState: () => ({
+      batchGetTokenList: mockBatchGetTokenList,
+    }),
+  },
+}));
 jest.mock('@/store/assetProjectionAvailability', () => ({
-  hasConfirmedAssetProjectionSources: () => true,
+  hasConfirmedAssetProjectionSources: () => mockTokensConfirmed,
 }));
 jest.mock('@/hooks/storeActivity/useActivityStore', () => ({
   useActivityStore: () => ({}),
@@ -187,6 +207,11 @@ function getAssetsRowStyle() {
 
 describe('HomeCustomMaterialTabBar presentation contract', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsFocused = true;
+    mockTabIndex = 0;
+    mockSelectedAddresses = [];
+    mockTokensConfirmed = true;
     apisHomeTabIndex.svTabIndexDecimal.value = 0;
     homeDrawerAnimateMutable.tabsOpacity.value = 1;
   });
@@ -249,5 +274,38 @@ describe('HomeCustomMaterialTabBar presentation contract', () => {
         index > 0.99 ? 'auto' : 'none',
       );
     }
+  });
+
+  it('backfills token snapshots when switching wallets on DeFi/NFT tabs without affecting Overview or Token tabs', () => {
+    mockSelectedAddresses = ['0xbbb'];
+    mockTokensConfirmed = false;
+
+    // Overview (0) 与 Token (1) 不触发补拉（前者不影响冷启动，后者由 TokenList 自己拉）
+    mockTabIndex = 0;
+    const view = render(<HomeCustomMaterialTabBar />);
+    expect(mockBatchGetTokenList).not.toHaveBeenCalled();
+
+    mockTabIndex = 1;
+    view.rerender(<HomeCustomMaterialTabBar />);
+    expect(mockBatchGetTokenList).not.toHaveBeenCalled();
+
+    // 停在 DeFi Tab 但首页失焦（例如正在 Wallets 选钱包）时不提前拉
+    mockTabIndex = 2;
+    mockIsFocused = false;
+    view.rerender(<HomeCustomMaterialTabBar />);
+    expect(mockBatchGetTokenList).not.toHaveBeenCalled();
+
+    // 选完钱包回到 DeFi Tab 聚焦后，按 TTL 补拉一次以解除链筛选器 loading
+    mockIsFocused = true;
+    view.rerender(<HomeCustomMaterialTabBar />);
+    expect(mockBatchGetTokenList).toHaveBeenCalledTimes(1);
+    expect(mockBatchGetTokenList).toHaveBeenCalledWith(['0xbbb'], false);
+
+    // 切换到 NFT Tab 下再换新钱包，补拉新地址集合
+    mockTabIndex = 3;
+    mockSelectedAddresses = ['0xccc'];
+    view.rerender(<HomeCustomMaterialTabBar />);
+    expect(mockBatchGetTokenList).toHaveBeenCalledTimes(2);
+    expect(mockBatchGetTokenList).toHaveBeenLastCalledWith(['0xccc'], false);
   });
 });

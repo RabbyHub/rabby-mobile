@@ -6,6 +6,7 @@ import { HomeFeatureBadge, SupportTitleUnreadDot } from './HomeFeatureBadge';
 
 let mockStartupReady = true;
 let mockFeedbackUnreadCount = 0;
+let mockAllPendingTxCount = 0;
 
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: ({ getStyle }: { getStyle: (ctx: any) => any }) => {
@@ -34,7 +35,7 @@ jest.mock('../../hooks/approvals', () => ({
 }));
 
 jest.mock('../../hooks/history', () => ({
-  useHomePendingTxCount: () => 0,
+  useHomeAllPendingTxCount: () => mockAllPendingTxCount,
 }));
 
 jest.mock('../BadgeText', () => {
@@ -52,7 +53,18 @@ jest.mock('../BadgeText', () => {
   };
 });
 
-jest.mock('../HomePending', () => ({ HomePendingBadge: () => null }));
+jest.mock('../HomePending', () => {
+  const ReactModule = require('react');
+  const { Text } = require('react-native');
+  return {
+    HomePendingBadge: ({ number }: { number: number }) =>
+      ReactModule.createElement(
+        Text,
+        { testID: 'home-feature-history-pending-badge' },
+        String(number),
+      ),
+  };
+});
 jest.mock('../LendingHF', () => ({ LendingHF: () => null }));
 jest.mock('../MemeCoinBalance', () => ({ MemeCoinBalance: () => null }));
 jest.mock('../PerpsPnl', () => ({ PerpsPnl: () => null }));
@@ -61,6 +73,15 @@ describe('HomeFeatureBadge & SupportTitleUnreadDot', () => {
   beforeEach(() => {
     mockStartupReady = true;
     mockFeedbackUnreadCount = 0;
+    mockAllPendingTxCount = 0;
+  });
+
+  it('renders History pending badge from Top-10 allPendingTxCount', () => {
+    mockAllPendingTxCount = 2;
+    render(<HomeFeatureBadge featureKey={MultiHomeFeatTitle.History} />);
+    expect(
+      screen.getByTestId('home-feature-history-pending-badge').props.children,
+    ).toBe('2');
   });
 
   it('does not render card top-right count badge on Support or Settings cards', () => {

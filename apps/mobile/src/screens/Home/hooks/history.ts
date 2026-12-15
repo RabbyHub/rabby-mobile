@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 import { debounce } from 'lodash';
 
+import { sortAccountList } from '@/core/apis/account';
 import { isUnlockSessionValid } from '@/core/apis/lock';
 import {
   bindKeyringEvent,
@@ -17,6 +18,10 @@ import { onAppOrmSyncEvents } from '@/databases/sync/_event';
 import { zCreate } from '@/core/utils/reexports';
 import { runStartupTask } from '@/core/utils/startupScheduler';
 import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
+import {
+  getHomeAssetSelectionSettings,
+  isHomeAssetSelectionExperimentEnabled,
+} from '@/hooks/appSettings';
 import type { RefLikeObject } from '@/utils/type';
 import {
   balanceAccountsStore,
@@ -28,15 +33,20 @@ import {
   getHomeEffectiveAddressSnapshot,
   homeActiveAddressStore,
 } from '@/store/homeActiveAddress';
+import { pickHomeAccountSelectionFromSortedAccounts } from '@/store/homePortfolio/accountSelection';
 import { filterMyAccounts } from '@/utils/account';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 
 type HomeHistoryState = {
+  /** 资产页顶部 Pending 图标用：跟随首页当前选中地址（单地址查单地址，All 查 Top 10） */
   pendingTxCount: number;
+  /** 首页九宫格 History 卡片角标用：保持线上口径，始终统计 Top 10 自有钱包 */
+  allPendingTxCount: number;
 };
 
 const homeHistoryStore = zCreate<HomeHistoryState>(() => ({
   pendingTxCount: 0,
+  allPendingTxCount: 0,
 }));
 
 export function useHomePendingTxCount() {
@@ -45,6 +55,15 @@ export function useHomePendingTxCount() {
     state => state.pendingTxCount,
     Object.is,
     { storeLabel: 'home-history-badges' },
+  );
+}
+
+export function useHomeAllPendingTxCount() {
+  return useActivityStore(
+    homeHistoryStore,
+    state => state.allPendingTxCount,
+    Object.is,
+    { storeLabel: 'home-history-all-badges' },
   );
 }
 
@@ -73,22 +92,23 @@ export const refreshSuccessAndFailList = makeAvoidParallelAsyncFunc(
   },
 );
 
-function setPendingTxCount(count: number) {
+function setPendingTxCounts(pendingTxCount: number, allPendingTxCount: number) {
   homeHistoryStore.setState(prev => {
-    if (prev.pendingTxCount === count) {
+    if (
+      prev.pendingTxCount === pendingTxCount &&
+      prev.allPendingTxCount === allPendingTxCount
+    ) {
       return prev;
     }
-    return { ...prev, pendingTxCount: count };
+    return { pendingTxCount, allPendingTxCount };
   });
 }
 
-function resolvePendingTxTargetAddresses(): string[] {
-  const effectiveHome = getHomeEffectiveAddressSnapshot();
-  if (!effectiveHome.isUsingAllMode) {
-    const singleAddr = effectiveHome.singleAccount?.address?.toLowerCase();
-    return singleAddr ? [singleAddr] : [];
-  }
+function isSameAddressList(a: readonly string[], b: readonly string[]) {
+  return a.length === b.length && a.every((addr, idx) => addr === b[idx]);
+}
 
+function resolveTop10PendingAddresses(): string[] {
   const balanceState = balanceAccountsStore.getState();
   const isAllBalanceScope =
     !balanceState.selectionScopeKey ||
@@ -97,12 +117,23 @@ function resolvePendingTxTargetAddresses(): string[] {
     return balanceState.selectedAddresses;
   }
 
-  const allAccounts = accountStore.getState().accounts;
-  const myAccounts = filterMyAccounts(allAccounts);
-  const fallbackAccounts = myAccounts.length ? myAccounts : allAccounts;
-  return Array.from(
-    new Set(fallbackAccounts.map(acc => acc.address.toLowerCase())),
+  const { accounts, pinnedAddresses } = accountStore.getState();
+  const myAccounts = filterMyAccounts(accounts);
+  if (!myAccounts.length) {
+    return [];
+  }
+  const sortedAccounts = sortAccountList(myAccounts, {
+    highlightedAddresses: pinnedAddresses,
+  });
+  const settings = getHomeAssetSelectionSettings();
+  const { selectedAddresses } = pickHomeAccountSelectionFromSortedAccounts(
+    sortedAccounts,
+    {
+      topN: settings.topN,
+      uniqueAddresses: isHomeAssetSelectionExperimentEnabled(settings),
+    },
   );
+  return selectedAddresses.map(addr => addr.toLowerCase());
 }
 
 const timeRef: RefLikeObject<ReturnType<typeof setTimeout> | null> = {
@@ -117,25 +148,48 @@ function clearPendingPollTimer() {
   }
 }
 
+async function queryPendingsLength(addresses: string[]): Promise<number> {
+  if (!addresses.length) {
+    return 0;
+  }
+  const res = await transactionHistoryServiceApi.getPendingsAddresses(
+    addresses,
+  );
+  return res.pendingsLength;
+}
+
 export const resetFetchHistoryTxCount = async () => {
   const currentVersion = ++fetchVersion;
   clearPendingPollTimer();
 
-  const addresses = resolvePendingTxTargetAddresses();
-  if (!addresses.length) {
-    setPendingTxCount(0);
+  const top10Addresses = resolveTop10PendingAddresses();
+  const effectiveHome = getHomeEffectiveAddressSnapshot();
+  const activeAddresses = effectiveHome.isUsingAllMode
+    ? top10Addresses
+    : effectiveHome.singleAccount?.address
+    ? [effectiveHome.singleAccount.address.toLowerCase()]
+    : [];
+
+  if (!activeAddresses.length && !top10Addresses.length) {
+    setPendingTxCounts(0, 0);
     return;
   }
 
-  let pendingsLength = 0;
+  let activePendings = 0;
+  let allPendings = 0;
   try {
-    const res = await transactionHistoryServiceApi.getPendingsAddresses(
-      addresses,
-    );
-    pendingsLength = res.pendingsLength;
+    if (isSameAddressList(activeAddresses, top10Addresses)) {
+      activePendings = await queryPendingsLength(top10Addresses);
+      allPendings = activePendings;
+    } else {
+      [activePendings, allPendings] = await Promise.all([
+        queryPendingsLength(activeAddresses),
+        queryPendingsLength(top10Addresses),
+      ]);
+    }
   } catch {
     if (currentVersion === fetchVersion) {
-      setPendingTxCount(0);
+      setPendingTxCounts(0, 0);
     }
     return;
   }
@@ -143,8 +197,11 @@ export const resetFetchHistoryTxCount = async () => {
     return;
   }
 
-  setPendingTxCount(pendingsLength);
-  if (pendingsLength > 0 && AppState.currentState === 'active') {
+  setPendingTxCounts(activePendings, allPendings);
+  if (
+    (activePendings > 0 || allPendings > 0) &&
+    AppState.currentState === 'active'
+  ) {
     timeRef.current = setTimeout(() => {
       resetFetchHistoryTxCount().catch(() => {});
     }, 5000);
@@ -217,7 +274,7 @@ runStartupTask(() => {
       bindKeyringEvent('lock', () => {
         ++fetchVersion;
         clearPendingPollTimer();
-        setPendingTxCount(0);
+        setPendingTxCounts(0, 0);
       }).catch(() => {});
       resetFetchHistoryTxCount().catch(() => {});
     },
