@@ -825,6 +825,20 @@ export const hasCurrentPerpPermission = (
   state.hasPermission &&
   state.permissionAddress === state.currentPerpsAccount.address.toLowerCase();
 
+/**
+ * Re-checks the region permission unless it is already granted for the
+ * current target. A restricted result is otherwise kept for the whole runtime,
+ * so a user who changes network (e.g. VPN) would have to restart the app.
+ */
+export const refreshPerpPermissionIfRestricted = () => {
+  const state = perpsStore.getState();
+  const target = getPermissionTarget(state);
+  if (state.hasPermission && state.permissionAddress === target) {
+    return Promise.resolve();
+  }
+  return fetchPerpPermission(target);
+};
+
 /** Resolves the current account's permission, re-checking when unknown. */
 export const ensureCurrentPerpPermission = async (
   account: Pick<Account, 'address'>,

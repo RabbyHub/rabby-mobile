@@ -52,6 +52,10 @@ jest.mock('@/hooks/useTipsPopup', () => ({
   useIsTipsPopupVisible: () => mockPortfolioBreakdownVisible,
 }));
 
+jest.mock('@/hooks/perps/usePerpsPermissionRefresh', () => ({
+  usePerpsPermissionRefresh: jest.fn(),
+}));
+
 jest.mock('@/hooks/perps/usePerpsStore', () => {
   const state = { currentPerpsAccount: null, marketData: [{}] };
   const perpsStore = (selector: (value: object) => unknown) =>

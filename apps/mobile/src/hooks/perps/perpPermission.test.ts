@@ -32,6 +32,7 @@ import {
   hasCurrentPerpPermission,
   initialState,
   perpsStore,
+  refreshPerpPermissionIfRestricted,
 } from './usePerpsStore';
 
 const ACCOUNT_A = {
@@ -73,6 +74,20 @@ describe('Perps address-bound permission', () => {
     expect(mockGetPerpPermission).toHaveBeenLastCalledWith({
       id: ACCOUNT_A.address,
     });
+  });
+
+  it('re-checks a restricted result on demand but not a granted one', async () => {
+    mockGetPerpPermission.mockResolvedValueOnce({ has_permission: false });
+    await refreshPerpPermissionIfRestricted();
+    expect(hasCurrentPerpPermission()).toBe(false);
+
+    // e.g. the user switched VPN node and came back to Perps.
+    mockGetPerpPermission.mockResolvedValueOnce({ has_permission: true });
+    await refreshPerpPermissionIfRestricted();
+    expect(hasCurrentPerpPermission()).toBe(true);
+
+    await refreshPerpPermissionIfRestricted();
+    expect(mockGetPerpPermission).toHaveBeenCalledTimes(2);
   });
 
   it('never applies a result to another address', async () => {

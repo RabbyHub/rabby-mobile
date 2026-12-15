@@ -17,11 +17,13 @@ import { getPerpsProMarketSession } from '../PerpsPro/session/perpsProMarketSess
 import { prefetchPerpsProZeroAddressLeverageBaseline } from '../PerpsPro/scene/perpsProZeroAddressLeverageBaseline';
 import { prewarmPerpsProEntryIntent } from '../PerpsPro/scene/perpsProEntryIntent';
 import { usePerpsViewMode } from './hooks/usePerpsViewMode';
+import { usePerpsPermissionRefresh } from '@/hooks/perps/usePerpsPermissionRefresh';
 import { PerpsSimpleScreen } from './PerpsSimpleScreen';
 import type { PerpsRegionAlertLayout } from './components/PerpsRegionAlert';
 
 export const PerpsOriginScreen = () => {
   useEnsurePerpsRuntime();
+  usePerpsPermissionRefresh();
 
   const route =
     useRoute<
