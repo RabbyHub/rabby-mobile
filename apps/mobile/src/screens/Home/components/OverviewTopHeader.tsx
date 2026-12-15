@@ -402,7 +402,7 @@ export function TabsTopHeader(): JSX.Element {
             {t('page.nextComponent.multiAddressHome.totalBalance')}
           </Text>
           <TouchableOpacity
-            style={[styles.eyeButton, IS_ANDROID && { top: 2 }]}
+            style={[styles.eyeButton, IS_ANDROID && styles.eyeButtonAndroid]}
             onPress={handleHideTypeChange}>
             {hideType === 'HIDE' ? (
               <RcIconEyeCloseCC
@@ -515,6 +515,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   eyeButton: {
     flexShrink: 0,
+  },
+  eyeButtonAndroid: {
+    top: 2,
   },
   emptySpaceTrigger: {
     flex: 1,

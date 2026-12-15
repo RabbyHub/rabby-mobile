@@ -199,6 +199,7 @@ type TokenListExtraItem =
 type TokenListItem = TokenProjectionSectionItem<TokenListExtraItem>;
 
 const { batchGetTokenList } = useTokenList.getState();
+const EMPTY_ADDRESSES: string[] = [];
 const EMPTY_CUSTOM_TESTNET_SECTIONS: CustomTestnetAssetSectionData[] = [];
 const ADDITIONAL_TOGGLE_ITEMS: TokenListExtraItem[] = [
   { type: 'additional_token_toggle' },
@@ -243,18 +244,20 @@ export const TokenList = () => {
     typeof createGlobalBottomSheetModal2024
   > | null>(null);
 
-  const {
-    sections: customTestnetSections,
-    hydrationState: customTestnetHydrationState,
-    loadTokens: loadCustomTestnetTokens,
-    loadToken: loadCustomTestnetToken,
-  } = useCustomTestnetAssetSections(scopedAddresses);
   // Watch/Safe 单地址与空地址集不展示自定义测试网（与旧单地址首页及选择器口径一致，避免引入 @/utils/account 重依赖）
   const isWatchOrSafeSingle =
     isSingleMode &&
     !!singleAccount &&
     (singleAccount.type === KEYRING_CLASS.WATCH ||
       singleAccount.type === KEYRING_CLASS.GNOSIS);
+  const {
+    sections: customTestnetSections,
+    hydrationState: customTestnetHydrationState,
+    loadTokens: loadCustomTestnetTokens,
+    loadToken: loadCustomTestnetToken,
+  } = useCustomTestnetAssetSections(
+    isWatchOrSafeSingle ? EMPTY_ADDRESSES : scopedAddresses,
+  );
   const shouldShowCustomTestnetSections =
     !chain &&
     !isLpTokenEnabled &&
@@ -837,7 +840,7 @@ export const TokenList = () => {
               <ScamTokenHeader
                 total={item.data.total}
                 logoUrls={item.data.logoUrls}
-                style={{ ...styles.renderItemWrapper, flexGrow: 0 }}
+                style={styles.scamTokenHeader}
                 onPress={() => setShowLowValueTokens(true)}
               />
             </View>
@@ -987,7 +990,7 @@ export const TokenList = () => {
         {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
           refreshControl: (
             <RNGHRefreshControl
-              style={{ paddingHorizontal: 16 }}
+              style={styles.refreshControl}
               refreshing={isRefreshing}
               onRefresh={onRefresh}
             />
@@ -1046,5 +1049,12 @@ const getStyles = createGetStyles2024(() => ({
   },
   renderItemWrapper: {
     height: ASSETS_ITEM_HEIGHT_NEW,
+  },
+  scamTokenHeader: {
+    height: ASSETS_ITEM_HEIGHT_NEW,
+    flexGrow: 0,
+  },
+  refreshControl: {
+    paddingHorizontal: 16,
   },
 }));

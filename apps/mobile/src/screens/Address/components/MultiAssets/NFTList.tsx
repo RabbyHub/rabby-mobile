@@ -82,7 +82,7 @@ const NFT_LIST_BATCHING_PERIOD_MS = 32;
 export const MemoizedNFTItemLoader = React.memo((props: RNViewProps) => {
   const { styles } = useTheme2024({ getStyle: getStyles });
   return (
-    <View {...props} style={[{ paddingHorizontal: 12 }, props.style]}>
+    <View {...props} style={[styles.loaderContainer, props.style]}>
       <ItemLoader style={styles.removeLeft} />
     </View>
   );
@@ -599,7 +599,7 @@ const NFTListInner = () => {
         {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
           refreshControl: (
             <RNGHRefreshControl
-              style={{ paddingHorizontal: 16 }}
+              style={styles.refreshControl}
               refreshing={isRefreshing}
               onRefresh={onRefresh}
             />
@@ -661,5 +661,11 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   loadingItem: {
     paddingHorizontal: 0,
+  },
+  loaderContainer: {
+    paddingHorizontal: 12,
+  },
+  refreshControl: {
+    paddingHorizontal: 16,
   },
 }));

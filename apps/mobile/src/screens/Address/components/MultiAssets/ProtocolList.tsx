@@ -783,7 +783,7 @@ export const ProtocolList = () => {
         {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
           refreshControl: (
             <RNGHRefreshControl
-              style={{ paddingHorizontal: 16 }}
+              style={styles.refreshControl}
               refreshing={isRefreshing}
               onRefresh={onRefresh}
             />
@@ -817,5 +817,8 @@ const getStyles = createGetStyles2024(() => ({
     paddingLeft: 0,
     paddingRight: 0,
     backgroundColor: 'transparent',
+  },
+  refreshControl: {
+    paddingHorizontal: 16,
   },
 }));
