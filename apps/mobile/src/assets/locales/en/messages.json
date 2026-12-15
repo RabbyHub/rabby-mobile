@@ -30,6 +30,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "Ongoing",
+      "emptyPositions": "Open perp positions will appear here",
+      "emptyDapps": "Connected DApps will appear here"
+    },
     "stocks": {
       "cachedAt": "Market data as of {{time}}",
       "connectionIssue": "Market data unavailable",
@@ -1012,6 +1017,12 @@
       "moreWallets": "More wallets"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Overview",
+        "assets": "Assets",
+        "ongoing": "Ongoing",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Set Password",
         "desc": "Add a password for extra protection."

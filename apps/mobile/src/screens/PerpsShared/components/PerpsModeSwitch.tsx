@@ -1,3 +1,4 @@
+import RcModeSimple from '@/assets2024/icons/perps/PerpsModeSimple-cc.svg';
 import RcModePro from '@/assets2024/icons/perps/PerpsModeProCC.svg';
 import { Text } from '@/components/Typography';
 import type { PerpsViewMode } from '@/core/services/perpsService';
@@ -69,7 +70,7 @@ export const PerpsModeSwitch: React.FC<PerpsModeSwitchProps> = ({
               testID={`perps-mode-${option.value}`}>
               <View style={styles.icon}>
                 {option.value === 'simple' ? (
-                  <Text style={[styles.infinity, { color: iconColor }]}>∞</Text>
+                  <RcModeSimple color={iconColor} height={9} width={17} />
                 ) : (
                   <RcModePro color={iconColor} height={18} width={18} />
                 )}
@@ -130,14 +131,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 24,
     justifyContent: 'center',
     width: 24,
-  },
-  infinity: {
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 20,
-    fontWeight: '400',
-    includeFontPadding: false,
-    lineHeight: 24,
-    textAlign: 'center',
   },
   label: {
     color: colors2024['neutral-title-1'],

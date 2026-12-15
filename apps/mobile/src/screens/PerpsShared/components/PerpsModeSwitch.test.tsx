@@ -4,6 +4,11 @@ import { StyleSheet } from 'react-native';
 
 import { PerpsModeSwitch } from './PerpsModeSwitch';
 
+jest.mock(
+  '@/assets2024/icons/perps/PerpsModeSimple-cc.svg',
+  () => 'SimpleIcon',
+);
+
 jest.mock('@/assets2024/icons/perps/PerpsModeProCC.svg', () => {
   const ReactModule = require('react');
   const { View } = require('react-native');
@@ -79,6 +84,7 @@ describe('PerpsModeSwitch', () => {
       screen.getByTestId('perps-mode-simple').props.accessibilityState,
     ).toEqual({ disabled: true, selected: false });
     expect(screen.getByText('Pro')).toBeTruthy();
+    expect(screen.queryByText('Simple')).toBeNull();
     expect(screen.getByTestId('mode-pro-icon').props.color).toBe(
       'neutral-title-1',
     );

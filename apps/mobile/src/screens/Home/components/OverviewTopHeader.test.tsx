@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { apisHomeTabIndex, HomeTabName } from '@/hooks/navigation';
 import { E2E_ID } from '@/constant/e2e';
@@ -89,6 +89,8 @@ jest.mock('@/hooks/reanimated', () => ({
   useValueFromSharedValue: (value: { value: unknown }) => value.value,
 }));
 let mockTabIndex = 0;
+const mockIsHomeAssetTab = () =>
+  require('../utils/homePager').getHomeBottomBarSlot(mockTabIndex, 4) === 1;
 const mockTabIndexListeners = new Set<() => void>();
 const setMockTabIndex = (nextTabIndex: number) => {
   mockTabIndex = nextTabIndex;
@@ -106,8 +108,8 @@ jest.mock('@/hooks/navigation', () => ({
         mockTabIndexListeners.add(listener);
         return () => mockTabIndexListeners.delete(listener);
       },
-      () => mockTabIndex > 0,
-      () => mockTabIndex > 0,
+      mockIsHomeAssetTab,
+      mockIsHomeAssetTab,
     ),
   HomeTabName: { overview: 'overview', token: 'token' },
 }));
@@ -217,6 +219,22 @@ beforeEach(() => {
   mockAddPresses.length = 0;
 });
 
+it('pauses the asset ticker on Ongoing and resumes it on NFT', () => {
+  mockTabIndex = 3;
+  render(<TabsTopHeader />);
+  expect(mockTickerRender.mock.lastCall?.[0].active).toBe(true);
+  act(() => setMockTabIndex(4));
+  expect(mockTickerRender.mock.lastCall?.[0].active).toBe(false);
+  act(() => setMockTabIndex(3));
+  expect(mockTickerRender.mock.lastCall?.[0].active).toBe(true);
+});
+
+it('does not duplicate settings identifiers in the NFT header copy', () => {
+  render(<TabsTopHeader isCopy />);
+  expect(screen.queryByTestId(E2E_ID.home.settingsButton)).toBeNull();
+  expect(screen.queryByTestId(E2E_ID.home.settingsButtonAssets)).toBeNull();
+});
+
 describe('Home header clicks', () => {
   it('reports the balance visibility after a tap on the eye', () => {
     render(<TabsTopHeader />);
@@ -283,7 +301,7 @@ it('still switches to assets when the empty header area itself is pressed', () =
   render(<TabsTopHeader />);
   getHeaderArea().props.onPress({ target: 101, currentTarget: 101 });
   expect(apisHomeTabIndex.setTabIndex).toHaveBeenCalledTimes(1);
-  expect(apisHomeTabIndex.setTabIndex).toHaveBeenCalledWith(1, true);
+  expect(apisHomeTabIndex.setTabIndex).toHaveBeenCalledWith(1);
 });
 
 it('keeps the right-hand form slots box-none so the empty header still switches tabs', () => {

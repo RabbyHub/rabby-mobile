@@ -3261,6 +3261,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@callstack/liquid-glass@npm:0.8.2":
+  version: 0.8.2
+  resolution: "@callstack/liquid-glass@npm:0.8.2"
+  peerDependencies:
+    react: "*"
+    react-native: "*"
+  checksum: 10/f4765ee3de3f81b941317c8d5b0c31859439d56d9bd460c792afa1d16302e5b018d1c3c0bc86e4e02dd0e45a6482f7f6400ad0a21c72de3ca8261b571c115bc5
+  languageName: node
+  linkType: hard
+
 "@cnakazawa/watch@npm:^1.0.3":
   version: 1.0.4
   resolution: "@cnakazawa/watch@npm:1.0.4::__archiveUrl=https%3A%2F%2Fregistry.npmjs.org%2F%40cnakazawa%2Fwatch%2F-%2Fwatch-1.0.4.tgz"
@@ -37835,6 +37845,7 @@ __metadata:
     "@babel/plugin-transform-dynamic-import": "npm:7.25.9"
     "@babel/plugin-transform-export-namespace-from": "npm:7.25.9"
     "@babel/runtime": "npm:7.26.0"
+    "@callstack/liquid-glass": "npm:0.8.2"
     "@craftzdog/react-native-buffer": "npm:6.0.5"
     "@eth-optimism/contracts-ts": "npm:0.17.0"
     "@ethereumjs/common": "npm:4.4.0"

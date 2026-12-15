@@ -1,11 +1,6 @@
-import {
-  PixelRatio,
-  useWindowDimensions,
-  View,
-  Pressable,
-  ViewStyle,
-} from 'react-native';
+import { PixelRatio, useWindowDimensions, View, Pressable } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
+import { IS_ANDROID } from '@/core/native/utils';
 import { MaterialTabBar } from 'react-native-collapsible-tab-view';
 
 import React, { useCallback, useEffect, useRef } from 'react';
@@ -14,13 +9,13 @@ import Animated, {
   executeOnUIRuntimeSync,
   clamp,
   useAnimatedReaction,
+  useDerivedValue,
   useFrameCallback,
   useAnimatedStyle,
   useSharedValue,
   runOnJS,
   withTiming,
   interpolate,
-  AnimatedStyle,
   Extrapolation,
 } from 'react-native-reanimated';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -30,7 +25,7 @@ import {
   CHAIN_SELECTOR_SLOT_WIDTH,
   ChainSelector,
 } from '@/screens/Home/components/AssetRenderItems/SectionHeaders';
-import { addressBalanceStore, balanceAccountsStore } from '@/store/balance';
+import { balanceAccountsStore } from '@/store/balance';
 import tokenStore from '@/store/tokens';
 import { hasConfirmedAssetProjectionSources } from '@/store/assetProjectionAvailability';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
@@ -68,29 +63,20 @@ import { useLegacyHomeChromeBridge } from '../debugHomeChromeBridge';
 
 const { editingFloorTravel } = homeDrawerAnimateMutable;
 
-type ItemLayout = {
-  width: number;
-  x: number;
-};
+const LAST_ASSET_PAGE_INDEX = TabbarLabels[HomeTabName.nft].index;
+
 type IndicatorProps = {
   indexDecimal: Animated.SharedValue<number>;
-  itemsLayout: ItemLayout[];
-  style?: AnimatedStyle;
   fadeIn?: boolean;
-  animatedStyle?: AnimatedStyle<ViewStyle>;
   secondaryIndicatorViewRef?: React.RefObject<View | null>;
   onLeftPress?: () => void;
   onRightPress?: () => void;
-  // handleMeasureSecondaryIndicator?: ViewProps['onLayout'];
   handleMeasureSecondaryIndicator?: () => void;
 };
 
 const Indicator = ({
   indexDecimal,
-  itemsLayout,
-  style,
   fadeIn = false,
-  animatedStyle,
   secondaryIndicatorViewRef,
   onLeftPress,
   onRightPress,
@@ -117,82 +103,54 @@ const Indicator = ({
     right: 0,
   };
 
-  // One bar that travels from slot to slot, like the build before the plate
-  // rework: on Token <-> DeFi it visibly crosses the 12pt gap between the two
-  // rails instead of leaving one slot and growing out of the other one.
-  // The offset is quantised to whole device pixels, otherwise a translated bar
-  // re-rasterises at every fractional step and shimmers on Android.
-  const slotWidth = itemsLayout[0]?.width ?? 0;
-  const mirrorStyle = React.useMemo(() => ({ width: slotWidth }), [slotWidth]);
-  const snapPixels = (value: number) => {
-    'worklet';
-    return Math.round(value * STRIP_PIXEL) / STRIP_PIXEL;
-  };
+  const { width } = useWindowDimensions();
+  const slotWidth = getHomeTabIndicatorWidth(width);
+  // Only Overview → Token moves the bar. DeFi and NFT share the same rail.
   const movingBarStyle = useAnimatedStyle(() => {
-    const indices = itemsLayout.map((_, i) => i);
-    const translateX =
-      itemsLayout.length > 1
-        ? interpolate(
-            indexDecimal.value,
-            indices,
-            itemsLayout.map(v => v.x),
-          )
-        : itemsLayout[0]?.x ?? 0;
-    const width =
-      itemsLayout.length > 1
-        ? interpolate(
-            indexDecimal.value,
-            indices,
-            itemsLayout.map(v => v.width),
-          )
-        : itemsLayout[0]?.width ?? 0;
-
+    const x = 20 + clamp(indexDecimal.value, 0, 1) * (slotWidth + 12);
     return {
-      transform: [{ translateX: snapPixels(translateX) }],
-      width,
-      opacity: withTiming(opacity.value),
+      transform: [{ translateX: Math.round(x * STRIP_PIXEL) / STRIP_PIXEL }],
+      opacity: opacity.value,
     };
-  }, [indexDecimal, itemsLayout]);
+  });
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (fadeIn) {
-      opacity.value = 1;
+      opacity.value = withTiming(1);
     }
   }, [fadeIn, opacity]);
 
   return (
-    <Animated.View style={[styles.indicatorContainer, animatedStyle]}>
-      <Animated.View style={[movingBarStyle, styles.indicator]} />
+    <Animated.View style={styles.indicatorContainer}>
       <Animated.View
-        style={[rStyles.leftBackground /* , styles.leftBackground */]}
+        style={[styles.indicator, { width: slotWidth }, movingBarStyle]}
       />
-      <Pressable
-        onPress={onLeftPress}
-        style={styles.leftPressable}
-        hitSlop={leftHitSlop}
-      />
-      <Animated.View
-        style={[rStyles.rightBackground /* , styles.rightBackground */]}
-      />
-      <Pressable
-        style={styles.rightPressable}
-        onPress={onRightPress}
-        hitSlop={rightHitSlop}
-      />
-      {/*
-        Invisible mirror of the drawn bar, used only for measurement: it has the
-        bar's exact box (not the 22pt touch area), so consumers can align a
-        highlight to it without guessing offsets.
-      */}
-      <View
-        ref={secondaryIndicatorViewRef}
-        collapsable={false}
-        pointerEvents="none"
-        onLayout={() => {
-          handleMeasureSecondaryIndicator?.();
-        }}
-        style={[styles.indicatorBarMirror, mirrorStyle]}
-      />
+      <Animated.View style={rStyles.leftBackground} />
+      {onLeftPress ? (
+        <Pressable
+          onPress={onLeftPress}
+          style={styles.leftPressable}
+          hitSlop={leftHitSlop}
+        />
+      ) : null}
+      <Animated.View style={rStyles.rightBackground} />
+      {onRightPress ? (
+        <Pressable
+          onPress={onRightPress}
+          style={styles.rightPressable}
+          hitSlop={rightHitSlop}
+        />
+      ) : null}
+      {/* Measure the drawn rail rather than its larger touch area. */}
+      {secondaryIndicatorViewRef ? (
+        <View
+          ref={secondaryIndicatorViewRef}
+          collapsable={false}
+          pointerEvents="none"
+          onLayout={handleMeasureSecondaryIndicator}
+          style={[styles.indicatorBarMirror, { width: slotWidth }]}
+        />
+      ) : null}
     </Animated.View>
   );
 };
@@ -319,11 +277,6 @@ const indicatorStyles = createGetStyles2024(
 );
 function SideChainSelector() {
   const { styles, isLight, colors2024 } = useTheme2024({ getStyle: getStyles });
-  // Cold start: show the selector's loading state until the aggregate balance
-  // load settles, instead of an empty pill that only fills in seconds later
-  // (QA 1157).
-  const { loadBalanceFromApiStage } =
-    addressBalanceStore.useLoadBalanceFromApiStage();
   const chainStatsLoading = useChainStatsLoading();
 
   const chainSelectModalRef = useRef<
@@ -380,13 +333,17 @@ function SideChainSelector() {
   const projectionReady = useChainProjectionReady();
   // Identical loading state for every address; only the settled outcome differs
   // (chains -> keep the filter, none -> hide the pill, keep the slot).
-  const hasResolvedSelection = balanceAccountsStore(
+  // The NFT copy must stop observing balance changes while its page is inactive.
+  const hasResolvedSelection = useActivityStore(
+    balanceAccountsStore,
     state => state.hasResolvedSelection,
   );
-  const isAnyBalanceLoading = balanceAccountsStore(
+  const isAnyBalanceLoading = useActivityStore(
+    balanceAccountsStore,
     state => state.isAnyBalanceLoadingWithoutValue,
   );
-  const selectedAddresses = balanceAccountsStore(
+  const selectedAddresses = useActivityStore(
+    balanceAccountsStore,
     state => state.selectedAddresses,
   );
   const sourceSnapshotReady = useActivityStore(
@@ -407,7 +364,6 @@ function SideChainSelector() {
     !hasResolvedSelection ||
     isAnyBalanceLoading ||
     tokensLoading ||
-    loadBalanceFromApiStage === 'loading' ||
     chainStatsLoading;
 
   // Render the filter while the projection is pending (QA 1145), but once it
@@ -463,9 +419,9 @@ const AssetsTabLabels = [
 // row shimmer while it rides in.
 const STRIP_PIXEL = PixelRatio.get();
 
-// The assets pager: overview + token + defi + nft. Used to ignore offsets
-// published by an unrelated pager while the home chrome is mounted.
-const HOME_TAB_PAGE_COUNT = AssetsTabLabels.length + 1;
+// The home pager: overview + token + defi + nft + ongoing. Used to ignore
+// offsets published by an unrelated pager while the home chrome is mounted.
+const HOME_TAB_PAGE_COUNT = TabbarLabels[HomeTabName.ongoing].index + 1;
 
 /**
  * Push variant (QA 1396): native calls this worklet on every sampled frame, so
@@ -541,9 +497,7 @@ function AssetsTabBar({
 
   return (
     <Animated.View
-      // pointerEvents={focusedTab === HomeTabName.overview ? 'none' : 'auto'}
       style={[styles.portfolioContainer, stylez, tabbarContainerStyle]}>
-      {/* <CustomLabel.Slider indexDecimal={indexDecimal} /> */}
       {AssetsTabLabels.map(({ index, label }) => {
         const key = `tab-label-${index}`;
         return (
@@ -551,7 +505,7 @@ function AssetsTabBar({
             key={key}
             style={styles.assetTabItem}
             onPress={() => {
-              apisHomeTabIndex.setTabIndex(index, true);
+              apisHomeTabIndex.setTabIndex(index);
             }}>
             <CustomLabel
               index={index}
@@ -566,11 +520,23 @@ function AssetsTabBar({
   );
 }
 
-export const HomeCustomMaterialTabBar = ({}: Partial<
-  Pick<MaterialTabBarProps, 'indexDecimal'>
->) => {
+// The NFT copy needs no pager sampling or guidance measurement.
+export function StaticHomeChromeStrip() {
   const { styles } = useTheme2024({ getStyle: getStyles });
-  const rawIndexDecimal = apisHomeTabIndex.svTabIndexDecimal;
+  const frozenIndex = useSharedValue(LAST_ASSET_PAGE_INDEX);
+
+  return (
+    <View style={styles.container}>
+      <Indicator indexDecimal={frozenIndex} />
+      <AssetsTabBar indexDecimal={frozenIndex} />
+    </View>
+  );
+}
+
+export const HomeCustomMaterialTabBar = ({
+  indexDecimal: rawIndexDecimal = apisHomeTabIndex.svTabIndexDecimal,
+}: Partial<Pick<MaterialTabBarProps, 'indexDecimal'>>) => {
+  const { styles } = useTheme2024({ getStyle: getStyles });
   const { tabsOpacity } = useHomeDrawerOpacityStyle();
 
   // `onPageScroll` delivers the pager position as discrete samples (~60 per
@@ -738,6 +704,13 @@ export const HomeCustomMaterialTabBar = ({}: Partial<
     [legacyBridge, setFrameActive],
   );
 
+  // ViewPager2 can jump without entering SETTLING, so the display-rate
+  // sampler can still hold the previous page. Trust the exact landing instead.
+  const visibleIndex = useDerivedValue(() => {
+    const raw = rawIndexDecimal.value;
+    return IS_ANDROID && Number.isInteger(raw) ? raw : indexDecimal.value;
+  });
+
   // Keep the native sibling order stable while PagerView is settling. Changing
   // zIndex here can detach/reinsert the pager under Fabric and stop its scroll.
   // The transparent overlay must not consume touches outside its children.
@@ -753,62 +726,30 @@ export const HomeCustomMaterialTabBar = ({}: Partial<
     };
   });
 
-  const {
-    // measureTabBarWrapper,
-    // homeGuidanceMultipleTabsTargetViewRef,
-    secondaryIndicatorViewRef,
-    measureSecondaryIndicator,
-  } = useMeasureLayoutForHomeGuidanceMultipleTabs();
-  // const focusedTab = useFocusedTab();
+  const { secondaryIndicatorViewRef, measureSecondaryIndicator } =
+    useMeasureLayoutForHomeGuidanceMultipleTabs();
 
   const handleMeasureSecondaryIndicator = useCallback(() => {
     measureSecondaryIndicator();
   }, [measureSecondaryIndicator]);
 
-  // const winWidth = Dimensions.get('window').width;
-  const { width: winWidth } = useWindowDimensions();
-
   return (
-    <Animated.View
-      style={[styles.container, containerStyle]}
-      // ref={homeGuidanceMultipleTabsTargetViewRef}
-      // onLayout={() => {
-      //   measureTabBarWrapper();
-      // }}
-    >
+    <Animated.View style={[styles.container, containerStyle]}>
       <Indicator
-        indexDecimal={indexDecimal}
-        itemsLayout={[
-          {
-            width: getHomeTabIndicatorWidth(winWidth),
-            x: 20,
-          },
-          {
-            width: getHomeTabIndicatorWidth(winWidth),
-            x: 20 + getHomeTabIndicatorWidth(winWidth) + 12,
-          },
-          {
-            width: getHomeTabIndicatorWidth(winWidth),
-            x: 20 + getHomeTabIndicatorWidth(winWidth) + 12,
-          },
-          {
-            width: getHomeTabIndicatorWidth(winWidth),
-            x: 20 + getHomeTabIndicatorWidth(winWidth) + 12,
-          },
-        ]}
+        indexDecimal={visibleIndex}
         fadeIn
         secondaryIndicatorViewRef={secondaryIndicatorViewRef}
         handleMeasureSecondaryIndicator={handleMeasureSecondaryIndicator}
         onLeftPress={() => {
-          apisHomeTabIndex.setTabIndex(0, true);
+          apisHomeTabIndex.setTabIndex(0);
         }}
         onRightPress={() => {
-          if (indexDecimal.value < 1) {
-            apisHomeTabIndex.setTabIndex(1, true);
+          if (visibleIndex.value < 1) {
+            apisHomeTabIndex.setTabIndex(1);
           }
         }}
       />
-      <AssetsTabBar indexDecimal={indexDecimal} />
+      <AssetsTabBar indexDecimal={visibleIndex} />
     </Animated.View>
   );
 };
@@ -827,24 +768,12 @@ const getStyles = createGetStyles2024(() => ({
     // }),
     // ...makeDebugBorder('green'),
   },
-  hideInnerIndicator: {
-    height: 0,
-  },
   // Keep the slot (so the tabs do not grow) while hiding the empty filter.
-  chainSelectorHidden: {
-    opacity: 0,
-  },
   chainSelectorSlot: {
     width: CHAIN_SELECTOR_SLOT_WIDTH,
     flexShrink: 0,
     alignItems: 'flex-end',
     justifyContent: 'center',
-  },
-  tabBar: {},
-  contentContainerStyle: {
-    width: '100%',
-    // display: 'flex',
-    // justifyContent: 'flex-end',
   },
   portfolioContainer: {
     position: 'relative',

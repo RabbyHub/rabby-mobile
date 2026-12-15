@@ -1,6 +1,7 @@
 import RcAccountCaret from '@/assets2024/icons/perps/PerpsHeaderAccountCaret.svg';
 import { CaretArrowIconCC } from '@/components/Icons/CaretArrowIconCC';
 import { Text } from '@/components/Typography';
+import { GlassSurface, hasGlass } from '@/components2024/GlassSurface';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { FontNames } from '@/core/utils/fonts';
 import { useTheme2024 } from '@/hooks/theme';
@@ -110,10 +111,15 @@ export const PerpsAccountTrigger: React.FC<{
         }
         testID="perps-account-trigger">
         {iconOnly ? (
-          <View
-            style={[styles.trigger, styles.walletTrigger, styles.iconTrigger]}>
+          <GlassSurface
+            style={styles.accountGlass}
+            fallbackStyle={[
+              styles.trigger,
+              styles.walletTrigger,
+              styles.iconTrigger,
+            ]}>
             {content}
-          </View>
+          </GlassSurface>
         ) : (
           content
         )}
@@ -166,8 +172,16 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   iconTarget: {
     height: 44,
     justifyContent: 'center',
-    transform: [{ translateY: -1 }],
-    width: 52,
+    transform: hasGlass ? undefined : [{ translateY: -1 }],
+    width: hasGlass ? 56 : 52,
+  },
+  accountGlass: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: 4,
+    height: 44,
+    borderRadius: 22,
   },
   iconTrigger: {
     borderWidth: 0,

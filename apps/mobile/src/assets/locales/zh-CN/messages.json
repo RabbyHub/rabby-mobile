@@ -157,6 +157,11 @@
     "IMPORTED_HD_KEYRING_NEED_PASSPHRASE": "通过助记词（密码短语）导入"
   },
   "page": {
+    "ongoing": {
+      "title": "进行中",
+      "emptyPositions": "持有的永续合约仓位将显示在这里",
+      "emptyDapps": "已连接的 DApp 将显示在这里"
+    },
     "stocks": {
       "cachedAt": "行情数据更新于 {{time}}",
       "connectionIssue": "行情数据暂不可用",
@@ -816,6 +821,12 @@
       "Balance": "余额"
     },
     "home": {
+      "bottomBar": {
+        "overview": "概览",
+        "assets": "资产",
+        "ongoing": "进行中",
+        "perps": "合约"
+      },
       "setPasswordGuide": {
         "title": "设置密码",
         "desc": "设置密码，为钱包多加一层保护"

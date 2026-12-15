@@ -122,6 +122,9 @@ import {
 import { getAppHeight } from '@/core/dimensions';
 import { svsLayout } from '@/hooks/useAppLayout';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
+
+import { getHomeBottomBarTravel } from '@/constant/layout';
+import { useHomeBottomBarScrollPublisher } from '../hooks/useHomeBottomBarScroll';
 import type { ScrollHandlerProps } from '@/components/customized/react-native-collapsible-tab-view/hooks';
 import { triggerImpact } from '@/utils/common';
 import type { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
@@ -216,28 +219,12 @@ const {
 
 /** From the last row of cards to the swipe-up hint, at least. */
 const SWIPE_UP_HINT_GAP = 36;
-/** The swipe-up hint: its 24 arrow, 4 of gap and a 20 line. */
-const SWIPE_UP_HINT_HEIGHT = 48;
-/**
- * Outside edit mode, a Home whose cards leave room (or that has none) ends a
- * little below the screen: at rest only the swipe-up hint's arrow shows, its
- * top this far above the bottom of the screen, as in the design. The rest of
- * the hint comes into view as the list is pushed up.
- */
-const SWIPE_UP_HINT_PEEK = 42;
-/**
- * Outside edit mode the hint's line is not seen with the hint at rest, where
- * it sits on the bottom edge of the screen: it fades in as the hint rises
- * this far from there.
- */
-const SWIPE_UP_HINT_LINE_FADE_DISTANCE = 20;
-/**
- * Let go past where the swipe-up hint rests, the list goes back there once
- * its offset has held this long (ms): whatever fling it was given is over.
- */
-const HINT_SETTLE_STILL_MS = 50;
-/** A list still moving this long (ms) after it was let go is left alone. */
-const HINT_SETTLE_WAIT_MAX_MS = 4000;
+/** The hint line below the 24pt arrow fades in as the drawer starts moving. */
+const HINT_LINE_HEIGHT = 24;
+const HINT_GAP = 8;
+const OPEN_PULL_DISTANCE = 44;
+const FLICK_MIN_DISTANCE = 18;
+const FLICK_VELOCITY = 700;
 
 /**
  * Bottom padding the swipe-up hint's box gets in edit mode. With the scroll
@@ -308,31 +295,22 @@ function getIsAtBottom(scrollY: number) {
   return restScrollOffset <= OFFSETS.atBottomThreshold;
 }
 
-/**
- * Outside edit mode, the list's offset where the swipe-up hint rests with only
- * its arrow showing (`SWIPE_UP_HINT_PEEK`); -1 until it is measured. Past it
- * the rest of the hint is in view.
- */
-function getHintPeekScrollOffset() {
+// Only distance after the drawer takes over counts. Use release velocity for
+// short flicks, never for the drag-time haptic or while editing cards.
+function hasOverThreshold(velocityY = 0) {
   'worklet';
-  const contentEnd = firstFloorContentEnd.value;
-  const layoutHeight = scrollViewLayoutHeight.value;
-  if (contentEnd <= 0 || layoutHeight <= 0) {
-    return -1;
+  if (editingFloorTravel.value > 0) {
+    const height = getAppHeight();
+    return (
+      -translateY.value *
+        getFloorTravelRatio(height, editingFloorTravel.value) >
+      getPullThreshold(height)
+    );
   }
-  return Math.max(
-    0,
-    contentEnd - layoutHeight - (SWIPE_UP_HINT_HEIGHT - SWIPE_UP_HINT_PEEK),
-  );
-}
-
-function hasOverThreshold() {
-  'worklet';
-  const screenHeight = getAppHeight();
+  const distance = -translateY.value;
   return (
-    translateY.value *
-      getFloorTravelRatio(screenHeight, editingFloorTravel.value) <
-    getPullThreshold(screenHeight) * -1
+    distance >= OPEN_PULL_DISTANCE ||
+    (distance >= FLICK_MIN_DISTANCE && velocityY <= -FLICK_VELOCITY)
   );
 }
 
@@ -865,54 +843,6 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     [scrollToEnd],
   );
 
-  // The rest of the swipe-up hint is only seen while the list is pushed up.
-  // Let go further on than where the hint rests with its arrow showing, the
-  // list goes back there. Editing keeps its own place for the hint.
-  //
-  // A fling goes on after the finger is gone, so the list is watched frame by
-  // frame until its offset holds still. The scroll view's own events cannot
-  // tell: iOS reports a momentum end for every `scrollTo` too, the ones that
-  // take the list back included. The scroll back is the list's own
-  // frame-by-frame scroll, which the next drag takes over.
-  /** Bumped to call off the watch in progress. */
-  const hintSettleWatch = useSharedValue(0);
-  const cancelHintSettle = useCallback(() => {
-    'worklet';
-    hintSettleWatch.value += 1;
-  }, [hintSettleWatch]);
-  const settleToHintPeekWhenStill = useCallback(() => {
-    'worklet';
-    const watch = hintSettleWatch.value + 1;
-    hintSettleWatch.value = watch;
-    const startedAt = performance.now();
-    let lastY = scrollY.value;
-    let stillSince = startedAt;
-    const check = () => {
-      if (hintSettleWatch.value !== watch) {
-        return;
-      }
-      const now = performance.now();
-      const y = scrollY.value;
-      if (y !== lastY) {
-        lastY = y;
-        stillSince = now;
-      } else if (now - stillSince >= HINT_SETTLE_STILL_MS) {
-        if (editingFloorTravel.value > 0) {
-          return;
-        }
-        const peekOffset = getHintPeekScrollOffset();
-        if (peekOffset >= 0 && y > peekOffset + 1) {
-          startAutoScroll(peekOffset);
-        }
-        return;
-      }
-      if (now - startedAt < HINT_SETTLE_WAIT_MAX_MS) {
-        requestAnimationFrame(check);
-      }
-    };
-    requestAnimationFrame(check);
-  }, [hintSettleWatch, scrollY, startAutoScroll]);
-
   const onScrollHandlers = {
     onAnimatedScrollBeginDrag: useCallback<
       ScrollHandlerProps['onAnimatedScrollBeginDrag'] & object
@@ -950,12 +880,6 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     pullOriginY: 0,
     hasImpactOnPandown: false,
     hasImpactOnPanup: false,
-    /**
-     * Whether the list is taken back to where the swipe-up hint rests when
-     * the finger lets go: not when the second floor is on its way up, which
-     * keeps the list at its end.
-     */
-    settlesOnRelease: true,
   });
 
   const panGestureRef = useRef(
@@ -974,8 +898,6 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         if (touch) {
           beginHomeGesture(touch.absoluteX, touch.absoluteY);
         }
-        cancelHintSettle();
-        startValues.value.settlesOnRelease = true;
       })
       .onTouchesMove((event, stateManager) => {
         'worklet';
@@ -1082,16 +1004,19 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
           }
         }
       })
-      .onEnd(() => {
+      .onEnd((event, success) => {
         panUp: {
           const hasImpactOnPandown = startValues.value.hasImpactOnPandown;
 
-          if (startValues.value.isPullingDrawer && hasOverThreshold()) {
+          if (
+            success &&
+            startValues.value.isPullingDrawer &&
+            hasOverThreshold(event.velocityY)
+          ) {
             translateY.value = withTiming(-getAppHeight(), undefined, () => {
               scrollableStatus.value = SCROLLABLE_STATUS.UNLOCKED;
             });
             !hasImpactOnPandown && impactOnFloorSwitch();
-            startValues.value.settlesOnRelease = false;
           } else {
             translateY.value = withTiming(0, undefined, () => {
               scrollableStatus.value = SCROLLABLE_STATUS.UNLOCKED;
@@ -1133,13 +1058,6 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
             startValues.value.hasImpactOnPanup = false;
           }
         }
-      })
-      // Every touch that ends here, whether or not it got to drag: a tap can
-      // stop a fling past where the hint rests, too.
-      .onFinalize(() => {
-        if (startValues.value.settlesOnRelease) {
-          settleToHintPeekWhenStill();
-        }
       }),
   );
 
@@ -1161,7 +1079,9 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
 
 const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   main: {
-    height: '100%',
+    // Leave room for the floating header.
+    flex: 1,
+    marginTop: HOME_TOP_HEADER_SIZES.topHeaderHeight,
     overflow: 'hidden',
 
     // flex: 1,
@@ -1184,16 +1104,13 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     paddingBottom: getScrollContainerPb(safeAreaInsets.bottom),
     // ...makeDebugBorder('orange'),
   },
-  // The content grows to fill the list as if it were this much taller: the
-  // swipe-up hint, last in it, then starts `SWIPE_UP_HINT_PEEK` above the
-  // bottom of the list, its arrow showing. Cards that fill more than that make
-  // it longer anyway, and the hint follows them.
-  scrollContainerHintPeek: {
-    marginBottom: -(
-      SWIPE_UP_HINT_HEIGHT -
-      SWIPE_UP_HINT_PEEK +
-      getScrollContainerPb(safeAreaInsets.bottom)
-    ),
+  // At the actual scroll limit the arrow clears the bar. The hidden line
+  // shares its space with the bar until the drawer moves up.
+  scrollContainerBottomInset: {
+    paddingBottom:
+      getHomeBottomBarTravel(safeAreaInsets.bottom) +
+      HINT_GAP -
+      HINT_LINE_HEIGHT,
   },
   iosAbsIndicatorOffset: {
     paddingTop: 0,
@@ -1240,8 +1157,11 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     display: 'none',
   },
   swipeUpHintGrowingGap: {
-    minHeight: SWIPE_UP_HINT_GAP,
+    minHeight: HINT_GAP,
     flexGrow: 1,
+  },
+  editingHintGap: {
+    minHeight: SWIPE_UP_HINT_GAP,
   },
   // Under the last row of cards, a row's gap from it. Without a card the
   // positions take the cards' place.
@@ -1460,18 +1380,7 @@ function HomeFeatureEditTouchLock({ children }: { children: React.ReactNode }) {
   return <Animated.View style={lockStyle}>{children}</Animated.View>;
 }
 
-/**
- * The Home's scroll view. Outside edit mode the Home is at least a screen
- * tall, plus the part of the hint under `SWIPE_UP_HINT_PEEK`, so where the
- * cards leave room, or there is none, the hint at its end rests on the bottom
- * of the screen with only its arrow showing: the content grows to fill the
- * scroll view and that room under it (a negative bottom margin), and the
- * spacer over the hint takes that room. Edit mode has its own place for the
- * hint, under the edit footer.
- *
- * It reads the edit state itself and is handed the content, so entering or
- * leaving edit mode renders the scroll view and not the whole overview.
- */
+/** Keep the footer inset local so editing need not repaint the overview. */
 function HomeTabsScrollView(props: TabsScrollViewProps) {
   const { styles } = useTheme2024({ getStyle });
   const isEditing = useIsHomeFeatureEditing();
@@ -1481,7 +1390,7 @@ function HomeTabsScrollView(props: TabsScrollViewProps) {
       {...props}
       contentContainerStyle={[
         styles.scrollContainer,
-        !isEditing && styles.scrollContainerHintPeek,
+        !isEditing && styles.scrollContainerBottomInset,
       ]}
     />
   );
@@ -1605,32 +1514,14 @@ function HomeSwipeUpHint() {
     [isEditing],
   );
 
-  // Outside edit mode the line goes with where the hint is in the list: not
-  // seen at rest, where the line sits on the bottom edge of the screen, in
-  // full once the hint has risen `SWIPE_UP_HINT_LINE_FADE_DISTANCE` from
-  // there. A Home whose cards fill the screen brings its hint up already
-  // risen; a pull to refresh only takes it further down.
-  const lineStyle = useAnimatedStyle(() => {
-    if (isEditing) {
-      return { opacity: 1 };
-    }
-    const contentEnd = firstFloorContentEnd.value;
-    const layoutHeight = scrollViewLayoutHeight.value;
-    if (contentEnd <= 0 || layoutHeight <= 0) {
-      return { opacity: 0 };
-    }
-    // How far the hint's bottom edge is under the bottom of the list.
-    const belowListEnd = contentEnd - scrollY.value - layoutHeight;
-    const atRest = SWIPE_UP_HINT_HEIGHT - SWIPE_UP_HINT_PEEK;
-    return {
-      opacity: interpolate(
-        belowListEnd,
-        [atRest - SWIPE_UP_HINT_LINE_FADE_DISTANCE, atRest],
-        [1, 0],
-        Extrapolate.CLAMP,
-      ),
-    };
-  }, [isEditing]);
+  const lineStyle = useAnimatedStyle(
+    () => ({
+      opacity: isEditing
+        ? 1
+        : clamp(-translateY.value / HINT_LINE_HEIGHT, 0, 1),
+    }),
+    [isEditing],
+  );
 
   return (
     <>
@@ -1638,7 +1529,12 @@ function HomeSwipeUpHint() {
           the bottom, with only its arrow showing: in edit mode under the edit
           footer. Without a hint there is no gap to keep. */}
       {isEditing && !isShown ? null : (
-        <View style={styles.swipeUpHintGrowingGap} />
+        <View
+          style={[
+            styles.swipeUpHintGrowingGap,
+            isEditing && styles.editingHintGap,
+          ]}
+        />
       )}
       <Animated.View
         style={[
@@ -1673,6 +1569,8 @@ export const HomeOverview = React.memo(() => {
   const { styles } = useTheme2024({
     getStyle,
   });
+
+  useHomeBottomBarScrollPublisher();
 
   const { triggerUpdate } = addressBalanceStore.useAccountsBalanceTrigger();
 

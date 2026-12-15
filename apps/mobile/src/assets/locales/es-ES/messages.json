@@ -214,6 +214,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "En curso",
+      "emptyPositions": "Aquí aparecerán tus posiciones abiertas en contratos perpetuos",
+      "emptyDapps": "Aquí aparecerán las DApps conectadas"
+    },
     "stocks": {
       "cachedAt": "Datos de mercado del {{time}}",
       "connectionIssue": "Datos de mercado no disponibles",
@@ -946,6 +951,12 @@
       "Balance": "Saldo"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Resumen",
+        "assets": "Activos",
+        "ongoing": "En curso",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Establecer Contraseña",
         "desc": "Añade una contraseña para mayor protección."

@@ -30,6 +30,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "Devam edenler",
+      "emptyPositions": "Açık sürekli vadeli işlem pozisyonlarınız burada görünecek",
+      "emptyDapps": "Bağlı DApp’ler burada görünecek"
+    },
     "stocks": {
       "cachedAt": "{{time}} itibarıyla piyasa verileri",
       "connectionIssue": "Piyasa verileri kullanılamıyor",
@@ -994,6 +999,12 @@
       "delete-title": "Cüzdanı Sil"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Genel bakış",
+        "assets": "Varlıklar",
+        "ongoing": "Devam edenler",
+        "perps": "Vadeli"
+      },
       "setPasswordGuide": {
         "title": "Şifre Belirle",
         "desc": "Ekstra koruma için bir şifre ekleyin."

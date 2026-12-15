@@ -30,6 +30,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "Berlangsung",
+      "emptyPositions": "Posisi Perps yang terbuka akan ditampilkan di sini",
+      "emptyDapps": "DApp yang terhubung akan ditampilkan di sini"
+    },
     "stocks": {
       "cachedAt": "Data pasar per {{time}}",
       "connectionIssue": "Data pasar tidak tersedia",
@@ -994,6 +999,12 @@
       "moreWallets": "Lebih Banyak Dompet"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Ringkasan",
+        "assets": "Aset",
+        "ongoing": "Berlangsung",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Atur Kata Sandi",
         "desc": "Tambahkan kata sandi untuk perlindungan ekstra."

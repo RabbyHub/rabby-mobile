@@ -30,6 +30,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "진행 중",
+      "emptyPositions": "보유 중인 무기한 선물 포지션이 여기에 표시됩니다",
+      "emptyDapps": "연결된 DApp이 여기에 표시됩니다"
+    },
     "stocks": {
       "cachedAt": "{{time}} 기준 시장 데이터",
       "connectionIssue": "시장 데이터를 불러올 수 없습니다",
@@ -764,6 +769,12 @@
       }
     },
     "home": {
+      "bottomBar": {
+        "overview": "개요",
+        "assets": "자산",
+        "ongoing": "진행 중",
+        "perps": "무기한 선물"
+      },
       "setPasswordGuide": {
         "title": "비밀번호 설정",
         "desc": "비밀번호를 추가해 보안을 한층 강화하세요."

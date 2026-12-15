@@ -17,7 +17,11 @@ import { getDimensionsSnapshot } from '@/core/dimensions';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 import { useShallow } from 'zustand/shallow';
 
-import { ASSETS_ITEM_HEIGHT_NEW, RootNames } from '@/constant/layout';
+import {
+  ASSETS_ITEM_HEIGHT_NEW,
+  getHomeBottomBarSpace,
+  RootNames,
+} from '@/constant/layout';
 import { useTheme2024 } from '@/hooks/theme';
 import {
   TokenRowSectionLpTokenHeader,
@@ -1121,13 +1125,13 @@ export const TokenList = () => {
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStyles2024(({ safeAreaInsets }) => ({
   container: {
     flex: 1,
   },
   list: {
     paddingHorizontal: 12,
-    paddingBottom: 48,
+    paddingBottom: getHomeBottomBarSpace(safeAreaInsets.bottom),
   },
   tokenSectionHeader: {
     paddingLeft: 0,
