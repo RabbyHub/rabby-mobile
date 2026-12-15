@@ -114,6 +114,10 @@ import {
   withScreenErrorBoundary,
 } from '@/devtools/regressionScenarios/react';
 import { createAutoUnlockPresentationPolicy } from '@/utils/autoUnlockPresentationPolicy';
+import {
+  entryFreezeScreenLayout,
+  markEntryFreezeTransition,
+} from '@/utils/entryFreezeGate';
 import { browserPerpsNavigation } from '@/hooks/browser/browserPerpsNavigation';
 
 const RootStack = createNativeStackNavigator<RootStackParamsList>();
@@ -558,6 +562,7 @@ export default function AppNavigation() {
                     navigationBarColor: 'transparent',
                     freezeOnBlur: false,
                   }}
+                  screenLayout={entryFreezeScreenLayout}
                   screenListeners={({ route }) => ({
                     transitionStart: event => {
                       autoUnlockPresentationPolicy.onTransitionStart({
@@ -570,6 +575,7 @@ export default function AppNavigation() {
                         isUnlockRoute: route.name === RootNames.Unlock,
                         closing: event.data.closing,
                       });
+                      markEntryFreezeTransition(route, event.data.closing);
                     },
                   })}
                   initialRouteName={initialRouteName}>

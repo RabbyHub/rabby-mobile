@@ -62,9 +62,10 @@ import { renderLendingHeader } from '../Lending/components/LendingHeaderTitle';
 import { Text } from '@/components/Typography';
 import { createGetStyles2024 } from '@/utils/styles';
 import { withRegressionScenario } from '@/devtools/regressionScenarios/react';
-import { withEntryFreezeGate } from '@/utils/withEntryFreezeGate';
-import { useScreenEntryStore } from '@/store/screenEntry';
-import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
+import {
+  entryFreezeScreenLayout,
+  entryFreezeScreenListeners,
+} from '@/utils/entryFreezeGate';
 
 const TransactionStack =
   createNativeStackNavigator<TransactionNavigatorParamList>();
@@ -90,26 +91,6 @@ const RegressionMultiSwapBridgeScreen = withRegressionScenario(
   {
     screen: 'SwapBridge',
   },
-);
-
-// Prototype: keep the native shell/header, but do not mount the page body
-// during the navigation commit. The navigator writes the route-keyed entered
-// signal on transitionEnd; the HOC only subscribes to its own key.
-const EntryGatedSwapBridgeScreen = withEntryFreezeGate(
-  RegressionSwapBridgeScreen,
-);
-const EntryGatedMultiSwapBridgeScreen = withEntryFreezeGate(
-  RegressionMultiSwapBridgeScreen,
-);
-const EntryGatedPerpsOriginScreen = withEntryFreezeGate(PerpsOriginScreen, {
-  fallbackMs: 700,
-});
-const EntryGatedSendScreen = withEntryFreezeGate(RegressionSendScreen, {
-  fallbackMs: 700,
-});
-const EntryGatedMultiSendScreen = withEntryFreezeGate(
-  RegressionMultiSendScreen,
-  { fallbackMs: 700 },
 );
 
 function ConvertDustHeader({
@@ -203,21 +184,8 @@ export default function TransactionNavigator() {
 
   return (
     <TransactionStack.Navigator
-      screenListeners={
-        isNonProductionDiagnosticsEnabled
-          ? ({ route }) => ({
-              transitionEnd: event => {
-                if (event.data?.closing) {
-                  useScreenEntryStore.getState().markExited(route.key);
-                } else {
-                  useScreenEntryStore
-                    .getState()
-                    .markEntered(route.key, 'transitionEnd');
-                }
-              },
-            })
-          : undefined
-      }
+      screenListeners={entryFreezeScreenListeners}
+      screenLayout={entryFreezeScreenLayout}
       screenOptions={mergeScreenOptions({
         gestureEnabled: false,
         headerTitleAlign: 'center',
@@ -227,7 +195,7 @@ export default function TransactionNavigator() {
       })}>
       <TransactionStack.Screen
         name={RootNames.Send}
-        component={withScreenPropsInjection(EntryGatedSendScreen)}
+        component={withScreenPropsInjection(RegressionSendScreen)}
         options={mergeScreenOptions({
           title: 'Send',
           headerRight: () => <SendHeaderRight isForMultipleAddress={false} />,
@@ -240,7 +208,7 @@ export default function TransactionNavigator() {
       />
       <TransactionStack.Screen
         name={RootNames.MultiSend}
-        component={withScreenPropsInjection(EntryGatedMultiSendScreen)}
+        component={withScreenPropsInjection(RegressionMultiSendScreen)}
         options={mergeScreenOptions({
           title: 'Send',
           headerRight: () => <SendHeaderRight isForMultipleAddress />,
@@ -439,7 +407,7 @@ export default function TransactionNavigator() {
       {/* SwapBridgeScreen */}
       <TransactionStack.Screen
         name={RootNames.SwapBridge}
-        component={withScreenPropsInjection(EntryGatedSwapBridgeScreen)}
+        component={withScreenPropsInjection(RegressionSwapBridgeScreen)}
         options={mergeScreenOptions2024([
           {
             title: '',
@@ -450,7 +418,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.MultiSwapBridge}
-        component={withScreenPropsInjection(EntryGatedMultiSwapBridgeScreen)}
+        component={withScreenPropsInjection(RegressionMultiSwapBridgeScreen)}
         options={mergeScreenOptions2024([
           {
             title: '',
@@ -573,7 +541,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.Perps}
-        component={withScreenPropsInjection(EntryGatedPerpsOriginScreen)}
+        component={withScreenPropsInjection(PerpsOriginScreen)}
         options={mergeScreenOptions({
           headerShown: false,
           title: t('page.home.services.perps'),
