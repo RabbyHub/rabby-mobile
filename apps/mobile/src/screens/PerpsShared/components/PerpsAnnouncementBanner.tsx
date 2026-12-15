@@ -22,18 +22,19 @@ import {
   ScrollView,
   useWindowDimensions,
   View,
-  type LayoutChangeEvent,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
 
 export type PerpsAnnouncementBannerProps = {
   event: PerpsEvent;
-  onLayout?: (event: LayoutChangeEvent) => void;
   /** Opens a market for `listing` events; called only for known markets. */
   onOpenMarket: (coin: string) => void;
   style?: StyleProp<ViewStyle>;
 };
+
+/** One 18pt line inside 12pt padding; the text never wraps or scales. */
+export const PERPS_ANNOUNCEMENT_BANNER_HEIGHT = 42;
 
 /**
  * One-line Perps announcement (Figma notice 86989:367467). Tapping a listing
@@ -41,7 +42,7 @@ export type PerpsAnnouncementBannerProps = {
  * are dismissed once that popup closes.
  */
 export const PerpsAnnouncementBanner: React.FC<PerpsAnnouncementBannerProps> =
-  React.memo(({ event, onLayout, onOpenMarket, style }) => {
+  React.memo(({ event, onOpenMarket, style }) => {
     const { colors2024, styles } = useTheme2024({ getStyle });
     const { i18n, t } = useTranslation();
     const showTipsPopup = useShowTipsPopup();
@@ -96,7 +97,6 @@ export const PerpsAnnouncementBanner: React.FC<PerpsAnnouncementBannerProps> =
     return (
       <Pressable
         accessibilityRole="button"
-        onLayout={onLayout}
         onPress={handlePress}
         style={[styles.container, styles[tone], style]}
         testID="perps-announcement-banner">
@@ -192,6 +192,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderCurve: 'continuous',
     flexDirection: 'row',
     gap: 2,
+    height: PERPS_ANNOUNCEMENT_BANNER_HEIGHT,
     padding: 12,
   },
   // Figma notice-color-danger-background #FF453A1A (not the red-light-1 token).

@@ -171,7 +171,10 @@ import { usePerpsProAndroidSceneScrollCoordinator } from './usePerpsProAndroidSc
 import { usePerpsProAndroidScenePresentation } from './usePerpsProAndroidScenePresentation';
 import { usePerpsFundingHistoryJournal } from '@/hooks/perps/funding/usePerpsFundingHistoryJournal';
 import { usePerpsAnnouncement } from '@/hooks/perps/usePerpsAnnouncement';
-import { PerpsAnnouncementBanner } from '@/screens/PerpsShared/components/PerpsAnnouncementBanner';
+import {
+  PERPS_ANNOUNCEMENT_BANNER_HEIGHT,
+  PerpsAnnouncementBanner,
+} from '@/screens/PerpsShared/components/PerpsAnnouncementBanner';
 
 type PerpsProSceneRow =
   | {
@@ -260,7 +263,7 @@ export const PerpsProScene: React.FC<{
     () => getPerpsProInfoTabsGradientColors(colors2024),
     [colors2024],
   );
-  const { i18n, t } = useTranslation();
+  const { t } = useTranslation();
   const scene = usePerpsProScene();
   const announcement = usePerpsAnnouncement();
   const activeAsset = useActiveAssetSubscription(
@@ -422,10 +425,6 @@ export const PerpsProScene: React.FC<{
   const [measuredRegionAlertLayout, setMeasuredRegionAlertLayout] = useState<
     (PerpsRegionAlertLayout & { key: string }) | null
   >(null);
-  const [measuredAnnouncementLayout, setMeasuredAnnouncementLayout] = useState<{
-    height: number;
-    key: string;
-  } | null>(null);
   const [scrollViewportHeight, setScrollViewportHeight] = useState(0);
   const fundingOverlayAccountIdentityRef = useRef(info.accountIdentity);
   const fundingActionContextRef = useRef({
@@ -758,24 +757,6 @@ export const PerpsProScene: React.FC<{
     },
     [warningLayoutKey],
   );
-  const announcementLayoutKey = announcement
-    ? `${announcement.id}:${i18n.language}:${width}`
-    : '';
-  const updateAnnouncementLayout = useCallback(
-    (event: LayoutChangeEvent) => {
-      const height = Math.ceil(event.nativeEvent.layout.height);
-      if (!announcementLayoutKey || height <= 0) {
-        return;
-      }
-      setMeasuredAnnouncementLayout(current =>
-        current?.key === announcementLayoutKey &&
-        Math.abs(current.height - height) <= 1
-          ? current
-          : { height, key: announcementLayoutKey },
-      );
-    },
-    [announcementLayoutKey],
-  );
   const updateScrollViewportHeight = useCallback((event: LayoutChangeEvent) => {
     const measured = Math.ceil(event.nativeEvent.layout.height);
     if (measured <= 0) {
@@ -810,28 +791,23 @@ export const PerpsProScene: React.FC<{
       (regionAlertLayout?.height ?? 0) +
       PERPS_PRO_REGION_ALERT_BOTTOM_SPACING
     : 0;
+  const positionedOverlaysReady = !showWarningAlert || !!regionAlertLayout;
   // The global region warning sits between the header and the market bar; a
   // market's own warning sits below its market bar. Neither sticks: both
   // scroll with the scene lead-in.
   const warningAboveMarket = marketWarning === 'region';
   const regionAboveMarketExtent =
     showWarningAlert && warningAboveMarket ? regionAlertExtent : 0;
-  // The announcement follows the region warning above the market bar.
-  const announcementHeight =
-    measuredAnnouncementLayout?.key === announcementLayoutKey
-      ? measuredAnnouncementLayout.height
-      : null;
+  // The announcement follows the region warning above the market bar. Its
+  // height is fixed, so the positioned overlays never wait for it.
   const announcementTopSpacing = regionAboveMarketExtent
     ? PERPS_PRO_REGION_ALERT_BOTTOM_SPACING
     : PERPS_REGION_ALERT_HEADER_SPACING;
   const announcementExtent = announcement
     ? announcementTopSpacing +
-      (announcementHeight ?? 0) +
+      PERPS_ANNOUNCEMENT_BANNER_HEIGHT +
       PERPS_PRO_REGION_ALERT_BOTTOM_SPACING
     : 0;
-  const positionedOverlaysReady =
-    (!showWarningAlert || !!regionAlertLayout) &&
-    (!announcement || announcementHeight != null);
   const sceneLeadInHeight =
     PERPS_PRO_SCENE_BASE_LEAD_IN_HEIGHT +
     regionAlertExtent +
@@ -1630,7 +1606,6 @@ export const PerpsProScene: React.FC<{
     <PerpsAnnouncementBanner
       key={announcement.id}
       event={announcement}
-      onLayout={updateAnnouncementLayout}
       onOpenMarket={selectCardMarket}
       style={[styles.announcement, { marginTop: announcementTopSpacing }]}
     />

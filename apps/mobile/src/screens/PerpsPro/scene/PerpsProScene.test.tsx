@@ -239,6 +239,7 @@ jest.mock('@/screens/PerpsShared/components/PerpsAnnouncementBanner', () => {
   const ReactModule = require('react');
   const { View } = require('react-native');
   return {
+    PERPS_ANNOUNCEMENT_BANNER_HEIGHT: 42,
     PerpsAnnouncementBanner: (props: object) =>
       ReactModule.createElement(View, {
         ...props,
@@ -431,7 +432,6 @@ jest.mock('@/utils/styles', () => ({
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
-    i18n: { language: mockLocale },
     t: (key: string) => (mockLocale === 'en' ? key : `${mockLocale}:${key}`),
   }),
 }));
@@ -2657,10 +2657,8 @@ describe('PerpsProScene market loading states', () => {
         },
       });
 
+    // The announcement has a fixed height: only the warning is measured.
     layout('perps-low-volume-alert', 60);
-    // Overlays wait until the announcement is measured too.
-    expect(screen.queryByTestId('perps-pro-market-overlay')).toBeNull();
-    layout('perps-announcement-banner', 42);
     expect(
       StyleSheet.flatten(
         screen.getByTestId('perps-pro-announcement-slot').props.style,
