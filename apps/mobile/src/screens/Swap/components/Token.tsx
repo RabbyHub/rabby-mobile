@@ -56,6 +56,8 @@ type SwapTokenItemProps = (
   inSufficient?: boolean;
   valueLoading?: boolean;
   currentQuote?: QuoteProvider;
+  noQuote?: boolean;
+  impact?: string;
   skeletonLoading?: boolean;
   disabled?: boolean;
   sceneActive?: boolean;
@@ -73,6 +75,8 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
     inSufficient: committedInsufficient,
     valueLoading,
     currentQuote,
+    noQuote,
+    impact,
     skeletonLoading,
     disabled,
     sceneActive = true,
@@ -262,7 +266,7 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
               styles.input,
               valueLoading && styles.loadingOpacity,
             ])}>
-            {value || '0'}
+            {noQuote ? '—' : value || '0'}
           </AutoShrinkAmountText>
         )}
       </View>
@@ -294,11 +298,14 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
             />
           ) : (
             <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
               style={StyleSheet.flatten([
                 styles.usdValue,
                 valueLoading && styles.loadingOpacity,
               ])}>
-              {usdValue}
+              {!noQuote && usdValue}
+              {!!impact && <Text style={styles.impact}> ({impact})</Text>}
             </Text>
           )}
         </View>
@@ -311,10 +318,15 @@ export const SwapTokenItem = React.memo(SwapTokenItemInner);
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   container: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    backgroundColor: 'transparent',
-    // height: 134,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    minHeight: 108,
+  },
+  impact: {
+    color: colors2024['orange-default'],
+    fontSize: 13,
+    fontWeight: '700',
+    fontFamily: 'SF Pro Rounded',
   },
   top: {
     flexDirection: 'row',
@@ -324,7 +336,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   subTitle: {
     color: colors2024['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '500',
     lineHeight: 20,
   },
@@ -354,8 +366,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   input: {
     fontFamily: 'SF Pro Rounded',
     color: colors2024['neutral-title-1'],
-    fontSize: 28,
-    fontWeight: '700',
+    fontSize: 29,
+    fontWeight: '800',
     paddingLeft: 0,
     borderWidth: 0,
     flex: 1,
@@ -377,7 +389,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     justifyContent: 'space-between',
     minWidth: 0,
-    marginTop: 9,
+    marginTop: 6,
     marginBottom: 6,
     height: 36,
   },
@@ -402,26 +414,30 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'space-between',
   },
   balanceContainer: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 4,
   },
   balance: {
-    fontSize: 12,
+    flexShrink: 1,
+    fontSize: 13,
     fontWeight: '400',
     maxWidth: 200,
     color: colors2024['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   usdValueContainer: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 4,
   },
   usdValue: {
-    fontSize: 14,
+    flexShrink: 1,
+    fontSize: 13,
     color: colors2024['neutral-secondary'],
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',

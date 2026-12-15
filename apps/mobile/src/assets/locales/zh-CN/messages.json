@@ -887,6 +887,7 @@
       "delete-title": "删除钱包"
     },
     "bridge": {
+      "detail": "跨链详情",
       "Select": "选择",
       "no-quote": "无报价",
       "est-receiving": "预计接收：",
@@ -1047,6 +1048,12 @@
       "delegatedAddress": "委托地址"
     },
     "swap": {
+      "detail": "兑换详情",
+      "fetchingQuotes": "正在获取报价…",
+      "retryQuote": "重试",
+      "highGasFee": "Gas 费过高",
+      "lowSlippage": "滑点过低",
+      "highSlippage": "滑点过高",
       "unable-to-fetch-the-price": "无法获取价格",
       "chain": "链",
       "no-transaction-records": "没有交易记录",

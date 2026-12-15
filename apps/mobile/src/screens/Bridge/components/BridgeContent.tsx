@@ -9,6 +9,7 @@ import React, {
 import { View, Alert, type LayoutChangeEvent } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
+import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import {
@@ -43,7 +44,6 @@ import BridgeShowMore from './BridgeShowMore';
 import { tokenPriceImpact, useBridge } from '../hooks/token';
 import { SWAP_FEE_RATE } from '@/screens/Swap/hooks/fee';
 import { Button } from '@/components2024/Button';
-import { SignRiskWarning } from '@/components/SignRiskWarning';
 
 import {
   type TokenItemMaybeWithOwner,
@@ -75,8 +75,17 @@ import {
   selectSignatureGuardFlags,
 } from '@/components2024/MiniSignV2/state/signatureGuardFlags';
 import { buildFingerprint } from '@/components2024/MiniSignV2/domain/ctx';
-import { BridgeSlippage } from './BridgeSlippage';
+import { QuoteEntry } from '../../SwapBridge/QuoteEntry';
+import {
+  QuoteDetailSheet,
+  useQuoteDetailSheet,
+} from '../../SwapBridge/QuoteDetailSheet';
+import { getQuoteStatus, getQuoteRisk } from '../../SwapBridge/quoteDisplay';
 import { Text } from '@/components/Typography';
+import ChainIconImage from '@/components/Chain/ChainIconImage';
+import { getTokenSymbol } from '@/utils/token';
+import { formatTokenAmount } from '@/utils/number';
+import { useSafeSizes } from '@/hooks/useAppLayout';
 import { MarketClosedTip } from '@/components/Token/MarketClosedTip';
 import { storeApiExpSettingData } from '@/hooks/appSettings';
 import type { FormAmountMode } from '@/utils/form';
@@ -113,11 +122,10 @@ export interface BridgeFormSnapshot {
 }
 
 const BOTTOM_BUTTON_HORIZONTAL_PADDING = 20;
-const SIGN_RISK_WARNING_RESERVE_HEIGHT = 26;
 const BUILD_BRIDGE_TXS_DEBOUNCE_MS = 500;
 // Keep `contentContainerStyle` as a plain object so Android `KeyboardAwareHOC`
 // can read `contentContainerStyle.paddingBottom` directly instead of resetting it to 0.
-const SCROLL_CONTENT_TOP_PADDING = 16;
+const SCROLL_CONTENT_TOP_PADDING = 0;
 const SCROLL_CONTENT_BOTTOM_GAP = 24;
 const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   screen: {
@@ -126,21 +134,10 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   container: {
     flex: 1,
   },
-  noRecoomedTokenText: {
-    fontSize: 14,
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['red-default'],
-    fontWeight: '500',
-    marginHorizontal: 24,
-  },
   cardContainer: {
     position: 'relative',
     flexDirection: 'column',
-    // marginHorizontal: 20,
-    gap: 8,
-    marginBottom: -8,
-    // width: '100%',
-    // flex: 1,
+    gap: 10,
   },
   switchButtonContainer: {
     position: 'absolute',
@@ -164,13 +161,21 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   pb110: {
     paddingBottom: 110,
   },
-  card: {
-    // backgroundColor: colors['neutral-card-1'],
-    borderRadius: 6,
-    borderCurve: 'continuous',
-    padding: 12,
-    paddingTop: 0,
-    marginHorizontal: 10,
+  card: { marginHorizontal: 20 },
+  summary: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginBottom: 20,
+  },
+  summaryAmount: {
+    flexShrink: 1,
+    fontFamily: 'SF Pro Rounded',
+    fontWeight: '500',
+    fontSize: 16,
+    lineHeight: 20,
+    color: colors2024['neutral-secondary'],
   },
   subTitle: {
     fontSize: 14,
@@ -228,18 +233,13 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   },
   buttonContainer: {
     position: 'absolute',
-    left: 0,
     bottom: 0,
     backgroundColor: colors2024['neutral-bg-1'],
-    width: '100%',
     paddingHorizontal: BOTTOM_BUTTON_HORIZONTAL_PADDING,
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
   },
   btnTitle: {
     color: colors['neutral-title-2'],
-  },
-  riskWarning: {
-    marginBottom: BOTTOM_BUTTON_TOP_OFFSET,
   },
   marketClosedTip: {
     marginHorizontal: 24,
@@ -1304,15 +1304,17 @@ export const BridgeContent = ({
     [fromChain],
   );
 
-  const showLoss = useMemo(() => {
-    const impact = tokenPriceImpact(
-      fromToken,
-      toToken,
-      amount,
-      selectedBridgeQuote?.to_token_amount,
-    );
-    return !!impact?.showLoss;
-  }, [fromToken, amount, selectedBridgeQuote?.to_token_amount, toToken]);
+  const impact = useMemo(
+    () =>
+      tokenPriceImpact(
+        fromToken,
+        toToken,
+        amount,
+        selectedBridgeQuote?.to_token_amount,
+      ),
+    [fromToken, toToken, amount, selectedBridgeQuote?.to_token_amount],
+  );
+  const showLoss = !!impact?.showLoss;
 
   const showRiskTips =
     isSlippageHigh || isSlippageLow || showLoss || miniSignGasFeeTooHigh;
@@ -1401,6 +1403,39 @@ export const BridgeContent = ({
     [setSlippage, setSlippageChanged],
   );
 
+  const quoteStatus = getQuoteStatus({
+    hasAmount:
+      amountAvailable &&
+      !!fromToken &&
+      !!toToken &&
+      isSupportedChain &&
+      !showClosedMarketTip &&
+      !fetchingBridgeQuote &&
+      !miniSignLoading,
+    loading: quoteLoading || amountSlider.pending,
+    insufficient: inSufficient,
+    noQuote,
+    ready: !btnDisabled,
+  });
+  const risk = showRiskConfirm
+    ? getQuoteRisk({
+        showLoss,
+        gasFeeTooHigh: miniSignGasFeeTooHigh,
+        isSlippageLow,
+        isSlippageHigh,
+      })
+    : undefined;
+  const detailTitle = t('page.bridge.detail');
+  const details = useQuoteDetailSheet(
+    sceneActive &&
+      showStickyInfo &&
+      isSupportedChain &&
+      !showClosedMarketTip &&
+      !inSufficient &&
+      amountAvailable,
+    setRiskChecked,
+  );
+
   const stickyInfo = showStickyInfo ? (
     <BridgeShowMore
       insufficient={inSufficient}
@@ -1413,12 +1448,11 @@ export const BridgeContent = ({
       displaySlippage={slippage}
       onSlippageChange={handleSlippageChange}
       fromToken={fromToken}
-      toToken={toToken}
-      amount={amount || 0}
-      toAmount={selectedBridgeQuote?.to_token_amount}
+      impact={impact}
+      visible={details.visible}
+      risk={risk}
       openQuotesList={openQuotesList}
       quoteLoading={quoteLoading}
-      slippageError={isSlippageHigh || isSlippageLow}
       autoSlippage={autoSlippage}
       isCustomSlippage={isCustomSlippage}
       setAutoSlippage={setAutoSlippage}
@@ -1438,23 +1472,18 @@ export const BridgeContent = ({
     />
   ) : null;
 
+  const { safeOffHeader } = useSafeSizes();
+  const [cardHeight, setCardHeight] = useState(0);
+  const columnInset = useSystemColumnInset();
   const footerBottomOffset = getBottomButtonBottomOffset(bottom);
-  /**
-   * The footer grows when extra rows appear above the button (e.g. the risk
-   * confirm checkbox), so a fixed estimate under-reserves and the scroll content
-   * ends up hidden behind it. Measure the real footer height instead; the old
-   * formula stays as the first-frame fallback.
-   */
+  // Keep the sheet flush with the measured action area.
   const [footerHeight, setFooterHeight] = useState(0);
   const handleFooterLayout = useCallback((event: LayoutChangeEvent) => {
     const nextHeight = Math.ceil(event.nativeEvent.layout.height);
     setFooterHeight(prev => (prev === nextHeight ? prev : nextHeight));
   }, []);
   const footerReserveFallback =
-    BOTTOM_BUTTON_TOP_OFFSET +
-    BOTTOM_BUTTON_SINGLE_HEIGHT +
-    footerBottomOffset +
-    (showRiskConfirm ? SIGN_RISK_WARNING_RESERVE_HEIGHT : 0);
+    BOTTOM_BUTTON_TOP_OFFSET + BOTTOM_BUTTON_SINGLE_HEIGHT + footerBottomOffset;
   const footerReserveHeight = footerHeight || footerReserveFallback;
   const accessoryInset = useKeyboardAccessoryInset();
   useBlurKeyboardAccessoryOnRouteBlur();
@@ -1489,7 +1518,9 @@ export const BridgeContent = ({
           extraHeight={200}
           keyboardOpeningTime={0}>
           <View style={styles.card}>
-            <View style={styles.cardContainer}>
+            <View
+              style={styles.cardContainer}
+              onLayout={e => setCardHeight(e.nativeEvent.layout.height)}>
               <BridgeToken
                 type="from"
                 sceneActive={sceneActive}
@@ -1517,6 +1548,11 @@ export const BridgeContent = ({
                 }
                 fromTokenId={fromToken?.id}
                 valueLoading={quoteLoading}
+                skeletonLoading
+                impact={
+                  quoteStatus === 'ready' ? impact?.displayDiff : undefined
+                }
+                priceWarning={risk === 'price'}
                 value={
                   quoteLoading
                     ? undefined
@@ -1560,46 +1596,74 @@ export const BridgeContent = ({
             hidden={hideBridgeProgress}>
             {card => (
               <>
-                <View>
-                  {card ? null : stickyInfo}
-                  {showClosedMarketTip && (
-                    <MarketClosedTip style={styles.marketClosedTip} />
-                  )}
-                  {noQuote && (
-                    <>
-                      <Text style={styles.noRecoomedTokenText}>
-                        {t('page.bridge.no-quote-found')}
-                      </Text>
-                      <View style={{ marginHorizontal: 24, marginTop: 12 }}>
-                        <BridgeSlippage
-                          value={slippage}
-                          displaySlippage={slippage}
-                          onChange={handleSlippageChange}
-                          autoSlippage={autoSlippage}
-                          isCustomSlippage={isCustomSlippage}
-                          setAutoSlippage={setAutoSlippage}
-                          setIsCustomSlippage={setIsCustomSlippage}
-                          type="bridge"
-                          loading={quoteLoading}
-                          onOptionsOpenChange={
-                            setSlippageOptionsQuoteRefreshPaused
-                          }
-                        />
-                      </View>
-                    </>
-                  )}
-                </View>
+                {showClosedMarketTip ? (
+                  <MarketClosedTip style={styles.marketClosedTip} />
+                ) : (
+                  !card && (
+                    <View style={styles.card}>
+                      <QuoteEntry
+                        status={quoteStatus}
+                        title={detailTitle}
+                        sourceLogo={selectedBridgeQuote?.aggregator.logo_url}
+                        risk={risk}
+                        impact={impact?.displayDiff}
+                        slippage={slippage}
+                        onOpen={details.open}
+                        onRetry={() => refresh(e => e + 1)}
+                      />
+                    </View>
+                  )
+                )}
                 {card}
               </>
             )}
           </BridgePendingTxItem>
         </KeyboardAwareScrollView>
         <KeyboardAccessoryOverlay />
+        <QuoteDetailSheet
+          sheet={details}
+          title={detailTitle}
+          footerHeight={footerReserveHeight}
+          compactSummary={{
+            formBottom: safeOffHeader + cardHeight,
+            content:
+              details.visible && fromToken && toToken && selectedBridgeQuote ? (
+                <View style={styles.summary}>
+                  <ChainIconImage chainServerId={fromToken.chain} size={16} />
+                  <Text
+                    style={styles.summaryAmount}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit>
+                    {formatTokenAmount(amount)} {getTokenSymbol(fromToken)}
+                  </Text>
+                  <Text style={styles.summaryAmount}>→</Text>
+                  <ChainIconImage chainServerId={toToken.chain} size={16} />
+                  <Text
+                    style={styles.summaryAmount}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit>
+                    {quoteLoading
+                      ? '—'
+                      : formatTokenAmount(
+                          selectedBridgeQuote.to_token_amount,
+                        )}{' '}
+                    {getTokenSymbol(toToken)}
+                  </Text>
+                </View>
+              ) : null,
+          }}
+          showRisk={showRiskConfirm}
+          checked={riskChecked}
+          onToggle={() => setRiskChecked(checked => !checked)}>
+          {stickyInfo}
+        </QuoteDetailSheet>
 
         <View
           style={[
             styles.buttonContainer,
             {
+              left: columnInset.left,
+              right: columnInset.right,
               paddingBottom: footerBottomOffset,
             },
           ]}
@@ -1609,14 +1673,15 @@ export const BridgeContent = ({
             isVisible={footerTipContent ? undefined : false}
             content={footerTipContent}>
             <View>
-              {showRiskConfirm ? (
-                <SignRiskWarning
-                  checked={riskChecked}
-                  style={styles.riskWarning}
-                  onToggle={() => setRiskChecked(checked => !checked)}
+              {showRiskConfirm &&
+              quoteStatus === 'ready' &&
+              !details.visible ? (
+                <Button
+                  height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                  title={t('global.confirm')}
+                  onPress={details.open}
                 />
-              ) : null}
-              {canShowDirectSubmit ? (
+              ) : canShowDirectSubmit ? (
                 <DirectSignBtn
                   ref={directSignBtnRef}
                   key={`${selectedBridgeQuote?.aggregator.id}-${selectedBridgeQuote?.bridge?.id}-${refreshId}`}

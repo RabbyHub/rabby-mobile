@@ -17,6 +17,7 @@ import {
 import { DEX_WITH_WRAP, getChainDefaultToken } from '@/constant/swap';
 import { swapServiceApi } from '@/core/serviceApi/swap';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
+import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useTheme2024 } from '@/hooks/theme';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -54,7 +55,6 @@ import {
 import { refreshIdAtom, useRabbyFeeVisible } from '../Swap/hooks/atom';
 import { buildDexSwap, dexSwap } from '../Swap/hooks/swap';
 import { Button } from '@/components2024/Button';
-import { SignRiskWarning } from '@/components/SignRiskWarning';
 import type { PropsForAccountSwitchScreen } from '@/hooks/accountsSwitcher';
 import {
   ScreenSceneAccountProvider,
@@ -71,6 +71,9 @@ import {
   SWAP_AMOUNT_ACCESSORY_ID,
 } from '../Swap/components/Token';
 import BridgeSwitchBtn from '../Bridge/components/BridgeSwitchBtn';
+import { QuoteEntry } from './QuoteEntry';
+import { QuoteDetailSheet, useQuoteDetailSheet } from './QuoteDetailSheet';
+import { getQuoteStatus, getQuoteRisk } from './quoteDisplay';
 import BridgeShowMore from '../Bridge/components/BridgeShowMore';
 import { useSwapRecentToTokens } from '../Swap/hooks/recent';
 import { useSwitchSceneAccountOnSelectedTokenWithOwner } from '@/databases/hooks/token';
@@ -116,7 +119,7 @@ import {
 } from '@/components2024/MiniSignV2/state/signatureGuardFlags';
 import { buildFingerprint } from '@/components2024/MiniSignV2/domain/ctx';
 import { MarketClosedTip } from '@/components/Token/MarketClosedTip';
-import { Text } from '@/components/Typography';
+import { tokenPriceImpact } from '../Bridge/hooks/token';
 import { storeApiExpSettingData } from '@/hooks/appSettings';
 import type { FormAmountMode } from '@/utils/form';
 import { FormValuesOnSubmit, createAmountComparer } from '@/utils/form';
@@ -135,7 +138,6 @@ import {
 } from './diagnostics/useSwapFundedRegression';
 
 const BOTTOM_BUTTON_HORIZONTAL_PADDING = 20;
-const SIGN_RISK_WARNING_RESERVE_HEIGHT = 26;
 const BUILD_SWAP_TXS_DEBOUNCE_MS = 500;
 
 type SwapRouteProps = CompositeScreenProps<
@@ -1394,6 +1396,55 @@ const Swap = ({
   ]);
   React.useEffect(() => () => clearBizMockScreenSnapshot('swap'), []);
 
+  const quoteStatus = getQuoteStatus({
+    hasAmount:
+      isPreviewVisible &&
+      !showClosedMarketTip &&
+      Number(payAmount) > 0 &&
+      !isSubmitting &&
+      !miniSignLoading &&
+      !approveTxPending,
+    loading: quoteLoading || amountSlider.pending,
+    insufficient: inSufficient,
+    noQuote,
+    ready: !swapBtnDisabled,
+  });
+  const risk = showRiskConfirm
+    ? getQuoteRisk({
+        showLoss,
+        gasFeeTooHigh: miniSignGasFeeTooHigh,
+        isSlippageLow,
+        isSlippageHigh,
+      })
+    : undefined;
+  const detailTitle = t('page.swap.detail');
+  const details = useQuoteDetailSheet(
+    sceneActive &&
+      isPreviewVisible &&
+      !showClosedMarketTip &&
+      !noQuote &&
+      !inSufficient &&
+      Number(payAmount) > 0,
+    setRiskChecked,
+  );
+  const receiveAmount = isWrapToken
+    ? payAmount
+    : activeProvider?.actualReceiveAmount;
+  const impact = useMemo(
+    () =>
+      activeProvider && !quoteLoading
+        ? tokenPriceImpact(payToken, receiveToken, payAmount, receiveAmount)
+        : undefined,
+    [
+      activeProvider,
+      quoteLoading,
+      payToken,
+      receiveToken,
+      payAmount,
+      receiveAmount,
+    ],
+  );
+
   const swapPreviewInfo = isPreviewVisible ? (
     <BridgeShowMore
       insufficient={inSufficient}
@@ -1406,14 +1457,11 @@ const Swap = ({
       displaySlippage={slippage}
       onSlippageChange={setSlippage}
       fromToken={payToken}
-      toToken={receiveToken}
-      amount={payAmount}
-      toAmount={
-        isWrapToken ? payAmount : activeProvider?.actualReceiveAmount || 0
-      }
+      impact={impact}
+      visible={details.visible}
+      risk={risk}
       openQuotesList={openQuotesList}
       quoteLoading={quoteLoading}
-      slippageError={isSlippageHigh || isSlippageLow}
       autoSlippage={!!autoSlippage}
       isCustomSlippage={isCustomSlippage}
       setAutoSlippage={setAutoSlippage}
@@ -1733,12 +1781,10 @@ const Swap = ({
     [chain, payToken?.id, receiveToken?.id],
   );
 
+  const columnInset = useSystemColumnInset();
   const footerBottomOffset = getBottomButtonBottomOffset(safeOffBottom);
   const footerReserveHeight =
-    BOTTOM_BUTTON_TOP_OFFSET +
-    BOTTOM_BUTTON_SINGLE_HEIGHT +
-    footerBottomOffset +
-    (showRiskConfirm ? SIGN_RISK_WARNING_RESERVE_HEIGHT : 0);
+    BOTTOM_BUTTON_TOP_OFFSET + BOTTOM_BUTTON_SINGLE_HEIGHT + footerBottomOffset;
 
   return (
     <SignatureInstanceProvider instance={instance}>
@@ -1766,10 +1812,8 @@ const Swap = ({
           extraHeight={200}
           keyboardOpeningTime={0}>
           <View style={styles.content}>
-            <Text style={[styles.label, styles.labelWithBottomSpacing]}>
-              {t('page.swap.chain')}
-            </Text>
             <ChainInfo2024
+              style={styles.chainSelector}
               chainEnum={chain}
               onChange={switchChain}
               // supportChains={SWAP_SUPPORT_CHAINS}
@@ -1785,11 +1829,6 @@ const Swap = ({
                 </View>
               }
             />
-            <View style={styles.swapContainer}>
-              <View style={styles.flex1}>
-                <Text style={styles.label}>{t('page.swap.token')}</Text>
-              </View>
-            </View>
             <View style={styles.swapTokenContainer}>
               <View style={styles.swapTokenCard}>
                 <SwapTokenItem
@@ -1810,7 +1849,10 @@ const Swap = ({
 
               <View style={styles.swapTokenCard}>
                 <SwapTokenItem
-                  valueLoading={quoteLoading}
+                  valueLoading={quoteLoading || amountSlider.pending}
+                  skeletonLoading
+                  noQuote={quoteStatus === 'noQuote'}
+                  impact={risk === 'price' ? impact?.displayDiff : undefined}
                   token={receiveToken}
                   onTokenChange={handleReceiveTokenChange}
                   value={
@@ -1840,17 +1882,7 @@ const Swap = ({
               />
             </View>
 
-            {showClosedMarketTip ? (
-              <MarketClosedTip />
-            ) : noQuote ? (
-              <Text style={styles.errorTip}>
-                {t('page.swap.no-quote-found')}
-              </Text>
-            ) : null}
-
-            {!showTwoStepApproveProgress ? (
-              <View style={styles.previewInfoBleed}>{swapPreviewInfo}</View>
-            ) : (
+            {showTwoStepApproveProgress && (
               <View style={styles.twoStepApproveSection}>
                 <ApprovePendingTxItem
                   type="approveSwap"
@@ -1861,8 +1893,21 @@ const Swap = ({
                   showHeaderDivider={false}
                   showFooterDivider
                 />
-                <View style={styles.previewInfoBleed}>{swapPreviewInfo}</View>
               </View>
+            )}
+            {showClosedMarketTip ? (
+              <MarketClosedTip />
+            ) : (
+              <QuoteEntry
+                status={quoteStatus}
+                title={detailTitle}
+                sourceLogo={sourceLogo}
+                risk={risk}
+                impact={impact?.displayDiff}
+                slippage={slippage}
+                onOpen={details.open}
+                onRetry={() => refresh(e => e + 1)}
+              />
             )}
 
             <SwapPendingTransactionsController
@@ -1891,10 +1936,21 @@ const Swap = ({
           </View>
         </KeyboardAwareScrollView>
         <KeyboardAccessoryOverlay />
+        <QuoteDetailSheet
+          sheet={details}
+          title={detailTitle}
+          footerHeight={footerReserveHeight}
+          showRisk={showRiskConfirm}
+          checked={riskChecked}
+          onToggle={() => setRiskChecked(checked => !checked)}>
+          {swapPreviewInfo}
+        </QuoteDetailSheet>
         <View
           style={[
             styles.buttonContainer,
             {
+              left: columnInset.left,
+              right: columnInset.right,
               paddingBottom: footerBottomOffset,
             },
           ]}>
@@ -1905,14 +1961,15 @@ const Swap = ({
                 : undefined
             }>
             <View>
-              {showRiskConfirm ? (
-                <SignRiskWarning
-                  style={styles.riskWarning}
-                  checked={riskChecked}
-                  onToggle={() => setRiskChecked(checked => !checked)}
+              {showRiskConfirm &&
+              quoteStatus === 'ready' &&
+              !details.visible ? (
+                <Button
+                  height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                  title={t('global.Confirm')}
+                  onPress={details.open}
                 />
-              ) : null}
-              {canShowDirectSubmit ? (
+              ) : canShowDirectSubmit ? (
                 <DirectSignBtn
                   ref={directSignBtnRef}
                   // refresh  risk check
@@ -2071,24 +2128,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   content: {
     minHeight: 300,
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-    borderCurve: 'continuous',
+    paddingHorizontal: 20,
     paddingBottom: 30,
   },
-  label: {
-    fontSize: 15,
-    lineHeight: 18,
-    fontWeight: '700',
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
-  },
-  labelWithBottomSpacing: {
-    marginBottom: 12,
-  },
-  previewInfoBleed: {
-    marginHorizontal: -24,
+  chainSelector: {
+    height: 52,
+    paddingVertical: 0,
+    marginBottom: 10,
+    borderRadius: 14,
   },
   twoStepApproveSection: {
     marginTop: 16,
@@ -2111,12 +2158,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 18,
     fontFamily: 'SF Pro Rounded',
   },
-  errorTip: {
-    marginTop: 16,
-    color: colors2024['red-default'],
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 14,
-  },
   rowView: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -2127,16 +2168,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-  },
-  swapContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '100%',
-    marginTop: 16,
-    marginBottom: 12,
-  },
-  flex1: {
-    width: 128,
   },
   swapTokenContainer: {
     position: 'relative',
@@ -2240,15 +2271,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
 
   buttonContainer: {
     position: 'absolute',
-    left: 0,
     bottom: 0,
     paddingHorizontal: BOTTOM_BUTTON_HORIZONTAL_PADDING,
+    paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
     backgroundColor: colors2024['neutral-bg-1'],
-    width: '100%',
-  },
-  riskWarning: {
-    marginTop: 12,
-    marginBottom: 12,
   },
   approveContainer: {
     flexDirection: 'row',

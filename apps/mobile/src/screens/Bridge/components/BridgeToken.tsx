@@ -54,6 +54,8 @@ const BridgeTokenInner = ({
   fromChainId,
   fromTokenId,
   noQuote,
+  impact,
+  priceWarning,
   inSufficient: committedInsufficient,
   skeletonLoading,
   disabled,
@@ -67,6 +69,8 @@ const BridgeTokenInner = ({
   onChangeToken: (token: TokenItem | TokenItemMaybeWithOwner) => void;
   onChangeChain: (chain: CHAINS_ENUM) => void;
   value?: string | number;
+  impact?: string;
+  priceWarning?: boolean;
   onInputChange?: (v: string) => void;
   valueLoading?: boolean;
   fromChainId?: string;
@@ -224,7 +228,7 @@ const BridgeTokenInner = ({
                 (showNoQuote || !value) && styles.showNoQuoteText,
                 valueLoading && styles.loadingOpacity,
               ])}>
-              {showNoQuote ? t('page.bridge.no-quote') : value?.toString() || 0}
+              {showNoQuote ? '—' : value?.toString() || 0}
             </AutoShrinkAmountText>
           ) : (
             <View style={[styles.inputBox]}>
@@ -286,7 +290,20 @@ const BridgeTokenInner = ({
         {
           <View style={[styles.footer, valueLoading && styles.loadingOpacity]}>
             <View style={styles.balanceContainer}>
-              {<Text style={styles.value}>{useValue}</Text>}
+              {!showNoQuote && !(valueLoading && skeletonLoading) && (
+                <Text
+                  style={styles.value}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit>
+                  {useValue}
+                  {!!impact && (
+                    <Text style={priceWarning ? styles.impact : styles.value}>
+                      {' '}
+                      ({impact})
+                    </Text>
+                  )}
+                </Text>
+              )}
             </View>
             <View style={styles.balanceContainer}>
               {
@@ -330,7 +347,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 16,
     // borderWidth: 0.5,
     // borderColor: '#D0D8E0',
-    height: 148,
+    minHeight: 138,
     // width: '100%',
   },
   inSufficient: {
@@ -355,8 +372,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     // justifyContent: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 6,
     borderBottomWidth: 0.5,
     borderColor: colors2024['neutral-line'],
   },
@@ -382,8 +399,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 20,
   },
   body: {
-    // padding: 16,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
+    paddingBottom: 12,
   },
   inputContainer: {
     flexDirection: 'row',
@@ -407,9 +424,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     textAlignVertical: 'center',
     justifyContent: 'center',
     color: colors2024['neutral-title-1'],
-    fontSize: 28,
+    fontSize: 29,
     fontFamily: 'SF Pro Rounded',
-    fontWeight: '700',
+    fontWeight: '800',
     height: 36,
     lineHeight: 36,
     includeFontPadding: false,
@@ -442,25 +459,35 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
   },
   balanceContainer: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  value: {
+  impact: {
+    color: colors2024['orange-default'],
+    fontFamily: 'SF Pro Rounded',
     fontSize: 13,
-    color: '#6A7587',
+    fontWeight: '700',
+  },
+  value: {
+    flexShrink: 1,
+    fontSize: 13,
+    color: colors2024['neutral-foot'],
   },
   infoIcon: {
     marginLeft: 4,
   },
   balanceWrapper: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
   },
   balanceText: {
+    flexShrink: 1,
     fontSize: 13,
-    color: '#6A7587',
+    color: colors2024['neutral-foot'],
     maxWidth: 220,
   },
   loadingOpacity: {

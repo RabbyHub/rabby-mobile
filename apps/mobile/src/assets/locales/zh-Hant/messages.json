@@ -976,6 +976,7 @@
       }
     },
     "bridge": {
+      "detail": "跨鏈詳情",
       "title": "跨鏈",
       "the-following-bridge-route-are-found": "找到以下費率",
       "approve-and-bridge": "授權並跨鏈",
@@ -1129,6 +1130,12 @@
       "requestsReceivedPlural": "收到 {{count}} 個請求"
     },
     "swap": {
+      "detail": "兌換詳情",
+      "fetchingQuotes": "正在取得報價…",
+      "retryQuote": "重試",
+      "highGasFee": "Gas 費過高",
+      "lowSlippage": "滑點過低",
+      "highSlippage": "滑點過高",
       "to": "至",
       "no-transaction-records": "沒有交易記錄",
       "title": "兌換",

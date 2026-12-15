@@ -1048,6 +1048,12 @@
       "moreWallets": "Más carteras"
     },
     "swap": {
+      "detail": "Detalles del swap",
+      "fetchingQuotes": "Obteniendo cotizaciones…",
+      "retryQuote": "Reintentar",
+      "highGasFee": "Comisión de gas alta",
+      "lowSlippage": "Deslizamiento bajo",
+      "highSlippage": "Deslizamiento alto",
       "chain": "Red",
       "to": "A",
       "best": "Mejor",
@@ -1210,6 +1216,7 @@
       }
     },
     "bridge": {
+      "detail": "Detalles del puente",
       "title": "Bridge",
       "the-following-bridge-route-are-found": "Encontradas las siguientes tasas",
       "history": "Historial de Bridge",

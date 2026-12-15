@@ -1,5 +1,6 @@
 import React from 'react';
 import { Keyboard, Platform, TextInput, View } from 'react-native';
+import { PortalProvider } from '@gorhom/portal';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { RootNames } from '@/constant/layout';
@@ -240,7 +241,7 @@ function RouteBoundary({
   });
   return (
     <NavigationContext.Provider value={context}>
-      {children}
+      <PortalProvider>{children}</PortalProvider>
     </NavigationContext.Provider>
   );
 }

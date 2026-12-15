@@ -17,6 +17,7 @@ import { Trans, useTranslation } from 'react-i18next';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { Input } from '@rneui/base';
+import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import RcIconBluePolygon from '@/assets2024/icons/bridge/IconBluePolygon.svg';
 import { formatSpeicalAmount } from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
@@ -32,6 +33,8 @@ const BRIDGE_MAX_SLIPPAGE = 10;
 const SWAP_MAX_SLIPPAGE = 50;
 
 interface SlippageProps {
+  visible: boolean;
+  showWarning: boolean;
   value: string;
   displaySlippage: string;
   onChange: (n: string) => void;
@@ -66,6 +69,8 @@ export const BridgeSlippage = (props: SlippageProps) => {
 
   const {
     value,
+    visible,
+    showWarning,
     displaySlippage,
     onChange,
     recommendValue,
@@ -161,6 +166,9 @@ export const BridgeSlippage = (props: SlippageProps) => {
   ]);
 
   const tips = useMemo(() => {
+    if (!visible || !showWarning) {
+      return null;
+    }
     if (isLow) {
       return t(
         'page.swap.low-slippage-may-cause-failed-transactions-due-to-high-volatility',
@@ -198,7 +206,15 @@ export const BridgeSlippage = (props: SlippageProps) => {
     }
 
     return null;
-  }, [isHigh, isLow, recommendValue, setRecommendValue, t]);
+  }, [
+    visible,
+    showWarning,
+    isHigh,
+    isLow,
+    recommendValue,
+    setRecommendValue,
+    t,
+  ]);
 
   const onInputChange = useCallback(
     (input: string) => {
@@ -215,10 +231,12 @@ export const BridgeSlippage = (props: SlippageProps) => {
   );
 
   useEffect(() => {
-    if (tips) {
+    if (!visible) {
+      setSlippageOptionsOpen(false);
+    } else if (tips) {
       setSlippageOptionsOpen(true);
     }
-  }, [setSlippageOptionsOpen, tips]);
+  }, [setSlippageOptionsOpen, tips, visible]);
 
   useEffect(() => {
     return () => {
@@ -358,6 +376,7 @@ export const BridgeSlippage = (props: SlippageProps) => {
               ]}
               active={isCustomSlippage && !autoSlippage}>
               <Input
+                InputComponent={BottomSheetTextInput}
                 errorStyle={styles.errorStyle}
                 inputContainerStyle={styles.inputContainerStyle}
                 inputStyle={styles.input}
@@ -408,9 +427,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    height: 20,
+    minHeight: 20,
   },
   text: {
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',

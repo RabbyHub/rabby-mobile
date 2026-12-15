@@ -5,16 +5,9 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  View,
-  Image,
-  TouchableOpacity,
-  Animated,
-  Pressable,
-  StyleSheet,
-} from 'react-native';
+import { View, Image, TouchableOpacity, Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { getTokenSymbol } from '@/utils/token';
+import type { QuoteRisk } from '../../SwapBridge/quoteDisplay';
 import {
   GasAccountCheckResult,
   TokenItem,
@@ -24,12 +17,12 @@ import {
   formatBridgeDuration,
   getBridgeDurationColor,
 } from '../utils/duration';
-import { tokenPriceImpact } from '../hooks/token';
+import type { tokenPriceImpact } from '../hooks/token';
 import { AppSwitch } from '@/components';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import RcIconBluePolygon from '@/assets2024/icons/bridge/IconBluePolygon.svg';
-import { formatGasHeaderUsdValue, formatTokenAmount } from '@/utils/number';
+import { formatGasHeaderUsdValue } from '@/utils/number';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import { findChain, findChainByServerID } from '@/utils/chain';
 import { noop } from 'lodash';
@@ -88,9 +81,9 @@ const BridgeShowMore = ({
   displaySlippage,
   onSlippageChange,
   fromToken,
-  toToken,
-  amount,
-  toAmount,
+  impact,
+  risk,
+  visible,
   quoteLoading,
   autoSlippage,
   isCustomSlippage,
@@ -124,11 +117,10 @@ const BridgeShowMore = ({
   displaySlippage: string;
   onSlippageChange: (n: string) => void;
   fromToken?: TokenItem;
-  toToken?: TokenItem;
-  amount?: string | number;
-  toAmount?: string | number;
+  impact?: ReturnType<typeof tokenPriceImpact>;
+  visible: boolean;
+  risk?: QuoteRisk;
   quoteLoading?: boolean;
-  slippageError?: boolean;
   autoSlippage: boolean;
   isCustomSlippage: boolean;
   insufficient?: boolean;
@@ -160,35 +152,9 @@ const BridgeShowMore = ({
 }) => {
   const { t } = useTranslation();
   const { styles, colors2024, colors } = useTheme2024({ getStyle });
-  const [lossImpactOpen, setLossImpactOpen] = useState(false);
   const [swapGasQuoteVisible, setSwapGasQuoteVisible] = useState(false);
 
-  const data = useMemo(() => {
-    if (quoteLoading || (!sourceLogo && !sourceName)) {
-      return {
-        showLoss: false,
-        diff: '',
-        fromUsd: '',
-        toUsd: '',
-        lossUsd: '',
-      };
-    }
-    return tokenPriceImpact(fromToken, toToken, amount, toAmount);
-  }, [
-    fromToken,
-    toToken,
-    amount,
-    toAmount,
-    quoteLoading,
-    sourceLogo,
-    sourceName,
-  ]);
-
-  const showLossInfo = useMemo(
-    () => !quoteLoading && data?.showLoss,
-    [data?.showLoss, quoteLoading],
-  );
-
+  const showLossInfo = risk === 'price' && !!impact?.showLoss && !quoteLoading;
   const showSourceFallback = !!insufficient || !fromToken || !supportDirectSign;
 
   const durationColor = useMemo(
@@ -319,153 +285,134 @@ const BridgeShowMore = ({
     </ListItem>
   ));
 
-  const priceImpactContent = showLossInfo ? (
-    <View style={[styles.lossInfo, { marginBottom: 0 }]}>
+  const priceImpactContent = (
+    <View>
       <View style={styles.flexRow}>
-        <Text style={styles.impactText}>{t('page.bridge.price-impact')}</Text>
-        <TouchableOpacity
-          style={styles.diffBox}
-          onPress={() => setLossImpactOpen(i => !i)}>
-          <Text style={styles.lossAmount}>-{data?.diff}%</Text>
-          <Animated.View
-            style={{
-              transform: [{ rotate: !lossImpactOpen ? '180deg' : '0deg' }],
-            }}>
-            <RcIconBluePolygon color={colors2024['orange-default']} />
-          </Animated.View>
-        </TouchableOpacity>
+        <Text
+          style={[
+            styles.impactText,
+            showLossInfo && styles.impactLabelWarning,
+          ]}>
+          {t('page.bridge.price-impact')}
+        </Text>
+        <Text
+          style={[styles.impactValue, showLossInfo && styles.impactWarning]}>
+          {quoteLoading ? '—' : impact?.displayDiff ?? '—'}
+        </Text>
       </View>
-
-      <WarningText>
-        <Text>{t('page.bridge.loss-tips', { usd: data?.lossUsd })}</Text>
-        {lossImpactOpen && (
-          <>
-            {'\n'}
-            {'\n'}
-            <Text style={styles.impactTooltipText}>
-              {t('page.bridge.est-payment')} {formatTokenAmount(amount || '0')}
-              {getTokenSymbol(fromToken)} ≈ {data?.fromUsd}
-            </Text>
-            {'\n'}
-
-            <Text style={styles.impactTooltipText}>
-              {t('page.bridge.est-receiving')}{' '}
-              {formatTokenAmount(toAmount || '0')}
-              {getTokenSymbol(toToken)} ≈ {data?.toUsd}
-            </Text>
-            {'\n'}
-
-            <Text style={styles.impactTooltipText}>
-              {t('page.bridge.est-difference')} {data?.lossUsd}
-            </Text>
-          </>
-        )}
-      </WarningText>
+      {showLossInfo && (
+        <WarningText
+          style={styles.impactReason}
+          textStyle={styles.impactReasonText}>
+          {t('page.bridge.loss-tips', { usd: impact.lossUsd })}
+        </WarningText>
+      )}
     </View>
-  ) : null;
+  );
 
   return (
-    <View style={StyleSheet.flatten([styles.container])}>
-      <View style={styles.containerContent}>
-        {priceImpactContent}
+    <View style={styles.containerContent}>
+      {type === 'bridge' && sourceContentRender()}
+      {priceImpactContent}
 
-        {type === 'bridge' && sourceContentRender()}
-
-        {!showSourceFallback && fromToken ? (
-          <DirectSignGasInfo
-            supportDirectSign={supportDirectSign}
-            loading={!!quoteLoading}
-            openShowMore={noop}
-            noQuote={!sourceLogo && !sourceName}
-            chainServeId={fromToken?.chain}
-            hideGasLevelInSummary
-            sourceSelector={swapGasRowSourceSelector}
-            fallbackSourceSelector={swapGasRowFallbackSourceSelector}
-            onDepositPopupVisibleChange={onDepositPopupVisibleChange}
-            onGasSettingsOpenChange={onGasSettingsOpenChange}
-            renderSwapQuotes={renderSwapQuotes}
-            onRefreshSwapQuotes={onRefreshSwapQuotes}
-            swapQuotesLoading={swapQuotesLoading}
-            swapGasQuoteVisible={swapGasQuoteVisible}
-            onSwapGasQuoteVisibleChange={setSwapGasQuoteVisible}
-            gasFeeLabel={
-              type === 'swap' ? t('page.signTx.gasSelectorTitle') : undefined
-            }
-          />
-        ) : type === 'swap' ? (
-          sourceContentRender()
-        ) : null}
-
-        <BridgeSlippage
-          autoSuggestSlippage={autoSuggestSlippage}
-          value={slippage}
-          displaySlippage={displaySlippage}
-          onChange={onSlippageChange}
-          autoSlippage={autoSlippage}
-          isCustomSlippage={isCustomSlippage}
-          setAutoSlippage={setAutoSlippage}
-          setIsCustomSlippage={setIsCustomSlippage}
-          type={type}
-          isWrapToken={isWrapToken}
-          recommendValue={recommendValue}
-          loading={quoteLoading}
-          onOptionsOpenChange={onSlippageOptionsOpenChange}
+      {!showSourceFallback && fromToken ? (
+        <DirectSignGasInfo
+          supportDirectSign={supportDirectSign}
+          loading={!!quoteLoading}
+          openShowMore={noop}
+          noQuote={!sourceLogo && !sourceName}
+          chainServeId={fromToken?.chain}
+          hideGasLevelInSummary
+          showGasWarning={risk === 'gas'}
+          textColor={risk === 'gas' ? colors2024['orange-default'] : undefined}
+          sourceSelector={swapGasRowSourceSelector}
+          fallbackSourceSelector={swapGasRowFallbackSourceSelector}
+          onDepositPopupVisibleChange={onDepositPopupVisibleChange}
+          onGasSettingsOpenChange={onGasSettingsOpenChange}
+          renderSwapQuotes={renderSwapQuotes}
+          onRefreshSwapQuotes={onRefreshSwapQuotes}
+          swapQuotesLoading={swapQuotesLoading}
+          swapGasQuoteVisible={swapGasQuoteVisible}
+          onSwapGasQuoteVisibleChange={setSwapGasQuoteVisible}
+          gasFeeLabel={
+            type === 'swap' ? t('page.signTx.gasSelectorTitle') : undefined
+          }
         />
+      ) : type === 'swap' ? (
+        sourceContentRender()
+      ) : null}
 
-        <ListItem name={t('page.swap.rabbyFee.title')}>
-          {isRabbyFeeFree ? (
-            <Pressable onPress={openFeePopup} style={styles.feeValueSlot}>
-              <View style={styles.freeFeeContainer}>
-                <View style={styles.freeFeeLabel}>
-                  <RcIconFeeFreeLogo width={14} height={14} />
-                  <Text style={styles.freeFeeText}>
-                    {t('page.swap.rabbyFee.free')}
-                  </Text>
-                </View>
-                <RcIconFeeQuestion
-                  width={14}
-                  height={14}
-                  color={colors2024['neutral-InvertHighlight']}
-                />
-              </View>
-            </Pressable>
-          ) : isRabbyFeeHalf ? (
-            <Pressable onPress={openFeePopup}>
-              <View style={styles.feeValueSlot}>
-                <View style={styles.halfFeeContainer}>
-                  <Text style={styles.halfOriginalFee}>{RABBY_FEE}</Text>
-                  <View style={styles.halfFeeBadge}>
-                    <Text style={styles.halfFee}>{RABBY_HALF_FEE}</Text>
-                    <RcIconFeeQuestion
-                      width={14}
-                      height={14}
-                      color={colors['green-default']}
-                    />
-                  </View>
-                </View>
-              </View>
-            </Pressable>
-          ) : (
-            <Pressable onPress={openFeePopup}>
-              <View style={styles.feeValueSlot}>
-                <Text style={styles.fee}>{RABBY_FEE}</Text>
-              </View>
-            </Pressable>
-          )}
-        </ListItem>
+      <BridgeSlippage
+        visible={visible}
+        showWarning={!risk || risk === 'low' || risk === 'high'}
+        autoSuggestSlippage={autoSuggestSlippage}
+        value={slippage}
+        displaySlippage={displaySlippage}
+        onChange={onSlippageChange}
+        autoSlippage={autoSlippage}
+        isCustomSlippage={isCustomSlippage}
+        setAutoSlippage={setAutoSlippage}
+        setIsCustomSlippage={setIsCustomSlippage}
+        type={type}
+        isWrapToken={isWrapToken}
+        recommendValue={recommendValue}
+        loading={quoteLoading}
+        onOptionsOpenChange={onSlippageOptionsOpenChange}
+      />
 
-        {showMEVGuardedSwitch && (
-          <ListItem name={t('page.swap.preferMEV')}>
-            <AppSwitch
-              value={originPreferMEVGuarded}
-              onValueChange={switchPreferMEV}
-              barHeight={20}
-              circleBorderInactiveColor={colors2024['neutral-bg-2']}
-              backgroundInactive={colors2024['neutral-bg-2']}
-            />
-          </ListItem>
+      <ListItem name={t('page.swap.rabbyFee.title')}>
+        {isRabbyFeeFree ? (
+          <Pressable onPress={openFeePopup} style={styles.feeValueSlot}>
+            <View style={styles.freeFeeContainer}>
+              <View style={styles.freeFeeLabel}>
+                <RcIconFeeFreeLogo width={14} height={14} />
+                <Text style={styles.freeFeeText}>
+                  {t('page.swap.rabbyFee.free')}
+                </Text>
+              </View>
+              <RcIconFeeQuestion
+                width={14}
+                height={14}
+                color={colors2024['neutral-InvertHighlight']}
+              />
+            </View>
+          </Pressable>
+        ) : isRabbyFeeHalf ? (
+          <Pressable onPress={openFeePopup}>
+            <View style={styles.feeValueSlot}>
+              <View style={styles.halfFeeContainer}>
+                <Text style={styles.halfOriginalFee}>{RABBY_FEE}</Text>
+                <View style={styles.halfFeeBadge}>
+                  <Text style={styles.halfFee}>{RABBY_HALF_FEE}</Text>
+                  <RcIconFeeQuestion
+                    width={14}
+                    height={14}
+                    color={colors['green-default']}
+                  />
+                </View>
+              </View>
+            </View>
+          </Pressable>
+        ) : (
+          <Pressable onPress={openFeePopup}>
+            <View style={styles.feeValueSlot}>
+              <Text style={styles.fee}>{RABBY_FEE}</Text>
+            </View>
+          </Pressable>
         )}
-      </View>
+      </ListItem>
+
+      {showMEVGuardedSwitch && (
+        <ListItem style={styles.switchRow} name={t('page.swap.preferMEV')}>
+          <AppSwitch
+            value={originPreferMEVGuarded}
+            onValueChange={switchPreferMEV}
+            barHeight={24}
+            circleBorderInactiveColor={colors2024['neutral-bg-2']}
+            backgroundInactive={colors2024['neutral-bg-2']}
+          />
+        </ListItem>
+      )}
     </View>
   );
 };
@@ -519,6 +466,7 @@ export const DirectSignGasInfo = ({
   sourceSelector,
   fallbackSourceSelector,
   gasFeeLabel,
+  showGasWarning = true,
 }: {
   supportDirectSign: boolean;
   loading: boolean;
@@ -539,6 +487,7 @@ export const DirectSignGasInfo = ({
   swapGasQuoteVisible?: boolean;
   onSwapGasQuoteVisibleChange?: (visible: boolean) => void;
   gasFeeLabel?: React.ReactNode;
+  showGasWarning?: boolean;
 } & RNViewProps) => {
   const { t } = useTranslation();
   const resolvedGasFeeLabel =
@@ -1010,7 +959,9 @@ export const DirectSignGasInfo = ({
 
       if (config.inlineDeposit) {
         const latest = instance.getState();
-        if (latest.status !== 'ready' || latest.ctx !== ctx) return;
+        if (latest.status !== 'ready' || latest.ctx !== ctx) {
+          return;
+        }
 
         // Funding may have consumed a nonce and changed both fee-payment options.
         instance.clearManualGasMethod();
@@ -1036,7 +987,8 @@ export const DirectSignGasInfo = ({
     },
   );
 
-  const showGasFeeTooHighTips = ctx?.gasFeeTooHigh && !loading && !noQuote;
+  const showGasFeeTooHighTips =
+    showGasWarning && ctx?.gasFeeTooHigh && !loading && !noQuote;
   const showGasLessNotEnoughTip = shouldShowGasLessNotEnough({
     showGasLess,
     isGasNotEnough,
@@ -1260,14 +1212,7 @@ function ListItem({
   const { styles } = useTheme2024({ getStyle });
   return (
     <View style={[styles.listItemContainer, style]}>
-      <View
-        style={[
-          {
-            flexDirection: 'row',
-            alignItems: 'center',
-          },
-          innerStyle,
-        ]}>
+      <View style={[styles.listItemLabel, innerStyle]}>
         <Text style={styles.listItemText}>{name}</Text>
         {LeftIcon}
       </View>
@@ -1277,64 +1222,49 @@ function ListItem({
 }
 
 const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
-  container: { marginHorizontal: 24, marginTop: 10 },
-  containerContent: {
-    gap: 10,
-    paddingHorizontal: 6,
-  },
-  impactTooltipText: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '400',
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
+  containerContent: { gap: 10, paddingVertical: 5 },
+  switchRow: { height: 26 },
+  listItemLabel: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    marginRight: 6,
   },
   listItemText: {
+    flexShrink: 1,
     fontSize: 14,
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
     lineHeight: 18,
     color: colors2024['neutral-secondary'],
   },
-  lossInfo: { marginBottom: 12, fontSize: 12, color: '#5B5B5B' },
-  flexRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  lossAmount: {
-    fontSize: 16,
-    fontWeight: '700',
-    // fontFamily: 'SF Pro ',
-    lineHeight: 20,
-    color: colors2024['orange-default'],
-    marginRight: 4,
+  flexRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: 20,
   },
   impactText: {
-    fontSize: 14,
-    fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
+    fontWeight: '500',
+    fontSize: 13,
     lineHeight: 18,
     color: colors2024['neutral-secondary'],
   },
-  diffBox: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  lossTip: {
-    marginTop: 8,
-    // paddingHorizontal: 4,
-    // backgroundColor: colors2024['red-light-1'],
-    color: colors2024['red-default'],
-    fontSize: 14,
-    marginBottom: 8,
+  impactLabelWarning: { fontSize: 14 },
+  impactValue: {
     fontFamily: 'SF Pro Rounded',
-    fontWeight: '400',
-
-    // paddingHorizontal: 14,
-    // paddingVertical: 8,
-    // borderRadius: 8,
-    // overflow: 'hidden',
+    fontWeight: '700',
+    fontSize: 14,
+    lineHeight: 18,
+    color: colors2024['neutral-title-1'],
   },
+  impactWarning: { color: colors2024['orange-default'] },
+  impactReason: { marginTop: 5 },
+  impactReasonText: { fontWeight: '400' },
+
   listItemContainer: {
-    height: 20,
+    minHeight: 20,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',

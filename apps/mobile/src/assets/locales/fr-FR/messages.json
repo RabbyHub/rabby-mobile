@@ -771,6 +771,12 @@
       "Balance": "Solde"
     },
     "swap": {
+      "detail": "Détails du swap",
+      "fetchingQuotes": "Recherche de devis…",
+      "retryQuote": "Réessayer",
+      "highGasFee": "Frais de gas élevés",
+      "lowSlippage": "Glissement faible",
+      "highSlippage": "Glissement élevé",
       "unable-to-fetch-the-price": "Impossible de récupérer le prix",
       "approve-swap": "Approuver et swapper",
       "Completed": "Terminé",
@@ -907,6 +913,7 @@
       }
     },
     "bridge": {
+      "detail": "Détails du bridge",
       "bridgeFrom": "Bridge depuis",
       "history": "Historique des ponts",
       "title": "Bridge",

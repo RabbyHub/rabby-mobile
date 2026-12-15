@@ -1,5 +1,6 @@
 import React, { useCallback } from 'react';
 import { Keyboard, Platform, Pressable, View } from 'react-native';
+import { PortalHost } from '@gorhom/portal';
 import { useNavigationState } from '@react-navigation/native';
 import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -170,6 +171,7 @@ export function SwapBridgeHeader({
           />
         )}
       </View>
+      <PortalHost name={routeKey} />
     </View>
   );
 }

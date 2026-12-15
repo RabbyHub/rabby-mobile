@@ -830,6 +830,12 @@
       "Balance": "Balance"
     },
     "swap": {
+      "detail": "Swap detail",
+      "fetchingQuotes": "Fetching quotes…",
+      "retryQuote": "Retry",
+      "highGasFee": "High gas fee",
+      "lowSlippage": "Low slippage",
+      "highSlippage": "High slippage",
       "title": "Swap",
       "approve": "Approve",
       "Completed": "Completed",
@@ -895,6 +901,7 @@
       "selectChainModalTitle": "Select Chain"
     },
     "bridge": {
+      "detail": "Bridge detail",
       "showMore": {
         "title": "Show More",
         "source": "Bridge Source",

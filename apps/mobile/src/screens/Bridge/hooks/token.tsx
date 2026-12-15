@@ -87,6 +87,10 @@ export const tokenPriceImpact = (
     showLoss: cut.lte(-5),
     lossUsd: formatUsdValue(toUsdBn.minus(fromUsdBn).abs().toString()),
     diff: cut.abs().toFixed(2),
+    displayDiff:
+      cut.isFinite() && fromToken?.price && toToken?.price
+        ? cut.toFixed(2) + '%'
+        : undefined,
     fromUsd: formatUsdValue(fromUsdBn.toString(10)),
     toUsd: formatUsdValue(toUsdBn.toString(10)),
   };

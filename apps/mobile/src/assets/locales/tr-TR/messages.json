@@ -812,6 +812,12 @@
       "Balance": "Bakiye"
     },
     "swap": {
+      "detail": "Takas ayrıntıları",
+      "fetchingQuotes": "Teklifler alınıyor…",
+      "retryQuote": "Tekrar dene",
+      "highGasFee": "Yüksek gas ücreti",
+      "lowSlippage": "Düşük kayma",
+      "highSlippage": "Yüksek kayma",
       "rabbyFee": {
         "discountTitle": "Rabby Ücret İndirimi",
         "case": "Koşul",
@@ -877,6 +883,7 @@
       "quotes": "Teklifler"
     },
     "bridge": {
+      "detail": "Köprü ayrıntıları",
       "showMore": {
         "title": "Daha Fazla Göster",
         "source": "Köprü kaynağı",
