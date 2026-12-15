@@ -14,7 +14,9 @@ jest.mock('@/components', () => ({ Tip: require('react-native').View }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
-jest.mock('@/hooks/theme', () => ({ useTheme2024: () => ({}) }));
+jest.mock('@/hooks/theme', () => ({
+  useTheme2024: () => ({ classicalColors: { 'red-default': '#ff0000' } }),
+}));
 jest.mock('./TxComponents/GasSelector/styles', () => ({
   getStyles: () => ({}),
 }));
