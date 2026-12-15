@@ -12,7 +12,6 @@ import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { useTheme2024 } from '@/hooks/theme';
 import { useIsTipsPopupVisible, useShowTipsPopup } from '@/hooks/useTipsPopup';
 import {
-  formatPerpsAnnouncementTime,
   formatPerpsAnnouncementTitle,
   getPerpsAnnouncementTone,
   type PerpsAnnouncementTone,
@@ -84,7 +83,6 @@ export const PerpsAnnouncementBanner: React.FC<PerpsAnnouncementBannerProps> =
         desc: (
           <PerpsAnnouncementDetail
             event={event}
-            language={i18n.language}
             title={event.type_label ? `${event.type_label} ${title}` : title}
           />
         ),
@@ -93,7 +91,7 @@ export const PerpsAnnouncementBanner: React.FC<PerpsAnnouncementBannerProps> =
         retainContentOnClose: true,
         owner,
       });
-    }, [event, i18n.language, onOpenMarket, owner, showTipsPopup, t, title]);
+    }, [event, onOpenMarket, owner, showTipsPopup, t, title]);
 
     const toneColor = colors2024[TONE_TEXT[tone]];
 
@@ -153,11 +151,9 @@ const TONE_TEXT = {
 
 const PerpsAnnouncementDetail: React.FC<{
   event: PerpsEvent;
-  language: string;
   title: string;
-}> = ({ event, language, title }) => {
+}> = ({ event, title }) => {
   const { colors2024, styles } = useTheme2024({ getStyle });
-  const { t } = useTranslation();
   const { height } = useWindowDimensions();
   const contentStyle = useMemo(
     () => ({ maxHeight: Math.max(160, height * 0.4) }),
@@ -170,10 +166,6 @@ const PerpsAnnouncementDetail: React.FC<{
         : null,
     [event.content, event.type],
   );
-  const timeRows = [
-    { label: t('page.perps.announcement.startTime'), value: event.start_at },
-    { label: t('page.perps.announcement.endTime'), value: event.end_at },
-  ].filter(row => row.value != null);
 
   return (
     <View testID="perps-announcement-detail">
@@ -193,18 +185,6 @@ const PerpsAnnouncementDetail: React.FC<{
             <Text style={styles.detailContent}>{event.content}</Text>
           </ScrollView>
         )
-      ) : null}
-      {timeRows.length ? (
-        <View style={styles.detailTable}>
-          {timeRows.map(row => (
-            <View key={row.label} style={styles.detailRow}>
-              <Text style={styles.detailRowLabel}>{row.label}</Text>
-              <Text style={styles.detailRowValue}>
-                {formatPerpsAnnouncementTime(row.value as number, language)}
-              </Text>
-            </View>
-          ))}
-        </View>
       ) : null}
     </View>
   );
@@ -266,33 +246,5 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 16,
     fontWeight: '400',
     lineHeight: 22,
-  },
-  detailTable: {
-    backgroundColor: colors2024['neutral-bg-2'],
-    borderRadius: 12,
-    borderCurve: 'continuous',
-    marginTop: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-  },
-  detailRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 8,
-  },
-  detailRowLabel: {
-    color: colors2024['neutral-secondary'],
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 14,
-    fontWeight: '400',
-    lineHeight: 18,
-  },
-  detailRowValue: {
-    color: colors2024['neutral-title-1'],
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 18,
   },
 }));

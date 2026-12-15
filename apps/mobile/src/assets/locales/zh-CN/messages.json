@@ -2316,9 +2316,7 @@
     },
     "perps": {
       "announcement": {
-        "title": "公告",
-        "startTime": "开始时间",
-        "endTime": "结束时间"
+        "title": "公告"
       },
       "pro": {
         "mode": {

@@ -60,10 +60,7 @@ export const pickPerpsAnnouncement = ({
   return picked;
 };
 
-export const formatPerpsAnnouncementTime = (
-  seconds: number,
-  language?: string,
-) => {
+const formatPerpsAnnouncementTime = (seconds: number, language?: string) => {
   const date = new Date(seconds * 1000);
   try {
     return new Intl.DateTimeFormat(language || 'en-US', {

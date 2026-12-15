@@ -2334,9 +2334,7 @@
     },
     "perps": {
       "announcement": {
-        "title": "ประกาศ",
-        "startTime": "เวลาเริ่มต้น",
-        "endTime": "เวลาสิ้นสุด"
+        "title": "ประกาศ"
       },
       "pro": {
         "mode": {

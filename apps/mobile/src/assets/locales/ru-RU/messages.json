@@ -2283,9 +2283,7 @@
     },
     "perps": {
       "announcement": {
-        "title": "Объявление",
-        "startTime": "Время начала",
-        "endTime": "Время окончания"
+        "title": "Объявление"
       },
       "pro": {
         "mode": {

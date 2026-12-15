@@ -2338,9 +2338,7 @@
     },
     "perps": {
       "announcement": {
-        "title": "公告",
-        "startTime": "開始時間",
-        "endTime": "結束時間"
+        "title": "公告"
       },
       "pro": {
         "mode": {

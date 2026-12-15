@@ -2165,9 +2165,7 @@
     },
     "perps": {
       "announcement": {
-        "title": "공지",
-        "startTime": "시작 시간",
-        "endTime": "종료 시간"
+        "title": "공지"
       },
       "pro": {
         "mode": {

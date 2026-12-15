@@ -2244,9 +2244,7 @@
     },
     "perps": {
       "announcement": {
-        "title": "Announcement",
-        "startTime": "Start time",
-        "endTime": "End time"
+        "title": "Announcement"
       },
       "pro": {
         "mode": {

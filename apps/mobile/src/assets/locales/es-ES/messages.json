@@ -2349,9 +2349,7 @@
     },
     "perps": {
       "announcement": {
-        "title": "Anuncio",
-        "startTime": "Hora de inicio",
-        "endTime": "Hora de finalización"
+        "title": "Anuncio"
       },
       "pro": {
         "mode": {
