@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 import { debounce } from 'lodash';
 
+import { isUnlockSessionValid } from '@/core/apis/lock';
 import {
   bindKeyringEvent,
   isKeyringUnlockedSnapshot,
@@ -50,7 +51,9 @@ export function useHomePendingTxCount() {
 export const refreshSuccessAndFailList = makeAvoidParallelAsyncFunc(
   async () => {
     const top10Addresses = getSelectedBalanceAddressesSnapshot();
-    if (!top10Addresses.length) return;
+    if (!top10Addresses.length) {
+      return;
+    }
     const timestamp =
       await transactionHistoryServiceApi.getClearSuccessAndFailListTs();
     const list = await HistoryItemEntity.getUnreadHistoryCount(
@@ -203,7 +206,7 @@ runStartupTask(() => {
       AppState.addEventListener('change', nextState => {
         if (
           nextState !== 'active' ||
-          !isKeyringUnlockedSnapshot() ||
+          (!isKeyringUnlockedSnapshot() && !isUnlockSessionValid()) ||
           !getHomePostStartupReady()
         ) {
           clearPendingPollTimer();

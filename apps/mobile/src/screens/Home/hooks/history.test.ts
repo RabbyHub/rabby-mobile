@@ -47,7 +47,11 @@ let mockAccounts = [
 ];
 
 let mockKeyringUnlocked = true;
+let mockUnlockSessionValid = false;
 
+jest.mock('@/core/apis/lock', () => ({
+  isUnlockSessionValid: () => mockUnlockSessionValid,
+}));
 jest.mock('@/core/serviceApi/keyring', () => ({
   bindKeyringEvent: (event: string, listener: () => void) => {
     if (event === 'lock') {
@@ -149,6 +153,7 @@ describe('Home pending tx count scope', () => {
     jest.useFakeTimers();
     mockPostStartupReady = true;
     mockKeyringUnlocked = true;
+    mockUnlockSessionValid = false;
     mockPostStartupCallbacks.length = 0;
     mockKeyringLockListeners.clear();
     mockAppStateListeners.clear();
@@ -295,10 +300,19 @@ describe('Home pending tx count scope', () => {
     jest.advanceTimersByTime(6000);
     expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(1);
 
-    // 未解锁状态下 AppState 切回 active（如锁屏切前后台或 Face ID 弹窗）不得重启轮询
+    // 未解锁且无有效免密会话时，AppState 切回 active（如锁屏切前后台或 Face ID 弹窗）不得重启轮询
     mockAppStateListeners.forEach(fn => fn('active'));
     await Promise.resolve();
     jest.advanceTimersByTime(6000);
     expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(1);
+
+    // 免密冷启动会话有效时（!isKeyringUnlockedSnapshot && isUnlockSessionValid），切回前台应恢复刷新 Pending 计数
+    mockUnlockSessionValid = true;
+    mockGetPendingsAddresses.mockResolvedValueOnce({ pendingsLength: 2 });
+    mockAppStateListeners.forEach(fn => fn('active'));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(2);
+    expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(2);
   });
 });
