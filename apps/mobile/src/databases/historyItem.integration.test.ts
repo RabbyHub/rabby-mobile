@@ -3,7 +3,6 @@ import type { DataSource } from 'typeorm/browser';
 import { createMemoryAppDataSource } from '../../test-support/database/createMemoryAppDataSource';
 import {
   HistoryItemEntity,
-  toHistoryPageCursor,
   type HistoryPageCursor,
 } from './entities/historyItem';
 
@@ -186,36 +185,107 @@ describe('HistoryItemEntity queries', () => {
     });
     const source = await saveItems([...tokenItems, otherTokenItem]);
 
+    const token = { chain: 'eth', id: tokenId.toUpperCase() };
     const collected: string[] = [];
     let cursor: HistoryPageCursor | null = null;
     for (let guard = 0; guard < 20; guard++) {
-      const page = await HistoryItemEntity.getTokenHistoryItemSortedByTime(
-        OWNER_A,
-        cursor,
-        tokenId,
-        'eth',
-        2,
+      const page = await HistoryItemEntity.getHistoryItemsPaginated(
+        [OWNER_A.toUpperCase()],
+        { token, cursor, pageSize: 2, filterScamAndSmallTx: true },
         source,
       );
-      collected.push(...page.map(item => item._db_id));
-      if (page.length < 2) {
+      collected.push(...page.items.map(item => item._db_id));
+      if (!page.hasMore) {
         break;
       }
-      cursor = toHistoryPageCursor(page[page.length - 1]);
+      cursor = page.nextCursor ?? null;
     }
-    const everything = await HistoryItemEntity.getTokenHistoryItemSortedByTime(
-      OWNER_A,
-      null,
-      tokenId,
-      'eth',
-      100,
-      source,
-    );
+    const { items: everything } =
+      await HistoryItemEntity.getHistoryItemsPaginated(
+        [OWNER_A],
+        { token, pageSize: 100, filterScamAndSmallTx: true },
+        source,
+      );
 
     expect(collected).toEqual(everything.map(item => item._db_id));
     expect(new Set(collected)).toEqual(
       new Set(tokenItems.map(item => item._db_id)),
     );
+  });
+
+  it('filters token history before paging across approvals, sends and trusted receipts', async () => {
+    const token = { chain: 'eth', id: '0xabcd' };
+    const row = (txHash: string, offset: number) =>
+      makeHistoryItem({
+        owner: OWNER_A,
+        txHash,
+        time_at: nowSec() - 60 - offset,
+      });
+    const receipt = (id: string, offset: number, signer: string) => {
+      const item = row(id, offset);
+      item.is_small_tx = true;
+      item.tx_from_address = signer;
+      item.receives = [
+        {
+          token_id: '0xABcd',
+          amount: 0.01,
+          price: 1,
+          from_addr: OWNER_B,
+          token: { ...item.token_approve_item, is_verified: true },
+        },
+      ];
+      return item;
+    };
+    const scam = receipt('scam', 0, OWNER_B);
+    scam.is_scam = true;
+    const otherChain = row('wrong-chain', 1);
+    otherChain.chain = 'bsc';
+    otherChain.token_approve_id = token.id;
+    const approval = row('approve', 3);
+    approval.token_approve_id = '0xABCD';
+    const send = row('sent', 5);
+    send.sends = [
+      {
+        token_id: '0xaBcD',
+        amount: 1,
+        to_addr: OTHER,
+        token: send.token_approve_item,
+      },
+    ];
+    const source = await saveItems([
+      scam,
+      otherChain,
+      receipt('forged-sender', 2, OTHER),
+      approval,
+      receipt('trusted', 4, OWNER_B),
+      send,
+    ]);
+    const options = {
+      token,
+      filterScamAndSmallTx: true,
+      trustedSigners: [OWNER_B.toUpperCase()],
+      pageSize: 2,
+    };
+    const first = await HistoryItemEntity.getHistoryItemsPaginated(
+      [OWNER_A],
+      options,
+      source,
+    );
+    expect(first.items.map(item => item.txHash)).toEqual([
+      'approve',
+      'trusted',
+    ]);
+    expect(first.hasMore).toBe(true);
+    const next = await HistoryItemEntity.getHistoryItemsPaginated(
+      [OWNER_A],
+      {
+        ...options,
+        cursor: first.nextCursor,
+      },
+      source,
+    );
+    expect(next.items.map(item => item.txHash)).toEqual(['sent']);
+    expect(next.hasMore).toBe(false);
   });
 
   it('keeps small txs that a trusted address signed and that gave the user a priced token', async () => {

@@ -1,5 +1,8 @@
-import React, { useCallback, useEffect, useMemo } from 'react';
-import { Platform, TouchableOpacity, View } from 'react-native';
+import React, { useEffect } from 'react';
+import { useIsFocused } from '@react-navigation/native';
+import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
+import { useSendTokenRisks } from '../hooks/useSendTokenRisks';
+import { View } from 'react-native';
 import { useTheme2024 } from '@/hooks/theme';
 import {
   apiSendToken,
@@ -11,30 +14,20 @@ import {
   useSendTokenScreenChainToken,
   useSendTokenScreenStateShallowSelector,
 } from '../hooks/useSendToken';
-import {
-  createGetStyles2024,
-  makeDebugBorder,
-  makeDevOnlyStyle,
-} from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { ModalConfirmAllowTransfer } from '@/components/Address/SheetModalConfirmAllowTransfer';
 import { ModalAddToContacts } from '@/components/Address/SheetModalAddToContacts';
 import { apiBalance } from '@/core/apis';
-import { useSafeAndroidBottomSizes, useSafeSizes } from '@/hooks/useAppLayout';
 import { Button } from '@/components2024/Button';
 import { useTranslation } from 'react-i18next';
 
-import {
-  DirectSignBtn,
-  DirectSignBtnMethods,
-} from '@/components2024/DirectSignBtn';
-import { RiskType, sortRisksDesc, useRisks } from '@/components/SendLike/risk';
+import { DirectSignBtn } from '@/components2024/DirectSignBtn';
 import { useSignatureStore } from '@/components2024/MiniSignV2/state/useSignatureStore';
 import { BottomRiskTip } from '@/components/SendLike/BottomRiskTip';
 import { resolveBgColorByType } from '@/components2024/ScreenContainer/LinearGradientContainer';
 import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
 import { E2E_ID } from '@/constant/e2e';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
-import { Text } from '@/components/Typography';
 import { isGasAccountDepositFlowActive } from '@/screens/GasAccount/utils/depositFlowRuntime';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
@@ -46,21 +39,22 @@ import {
 
 function BottomArea() {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles } = useTheme2024({ getStyle });
+  const isFocused = useIsFocused();
   const canSubmit = useSendTokenCanSubmit();
   const to = useSendTokenFormValuesSelector(values => values.to);
 
   const {
     addressToAddAsContacts,
-    agreeRequiredForToAddress,
-    agreeRequiredForToken,
+    toAddrDesc,
+    toAddrDescFor,
     buildTxsCount,
     initialTokenReady,
     isSubmitLoading,
   } = useSendTokenScreenStateShallowSelector(state => ({
     addressToAddAsContacts: state.addressToAddAsContacts,
-    agreeRequiredForToAddress: state.agreeRequiredChecks.forToAddress,
-    agreeRequiredForToken: state.agreeRequiredChecks.forToken,
+    toAddrDesc: state.toAddrDesc,
+    toAddrDescFor: state.toAddrDescFor,
     buildTxsCount: state.buildTxsCount,
     initialTokenReady: state.initialTokenReady,
     isSubmitLoading: state.isSubmitLoading,
@@ -73,14 +67,14 @@ function BottomArea() {
     disableItemCheck,
     fetchContactAccounts,
     formValuesRef,
-    fromAddress,
+    riskStore,
     handleIgnoreGasFeeChange,
     onBottomAreaLayout,
     onGasInfoDebouncedLoaded,
     saveCurrentFormValuesSnapshot,
     sendTokenEvents,
     submitForm,
-    toAddrCex,
+    submitFormForConfirmation,
     toAddressInContactBook,
     toAddressPositiveTips,
   } = useSendTokenInternalShallowSelector(ctx => ({
@@ -90,14 +84,14 @@ function BottomArea() {
     disableItemCheck: ctx.fns.disableItemCheck,
     fetchContactAccounts: ctx.fns.fetchContactAccounts,
     formValuesRef: ctx.formValuesRef,
-    fromAddress: ctx.computed.fromAddress,
+    riskStore: ctx.riskStore,
     handleIgnoreGasFeeChange: ctx.callbacks.handleIgnoreGasFeeChange,
     onBottomAreaLayout: ctx.callbacks.onBottomAreaLayout,
     onGasInfoDebouncedLoaded: ctx.callbacks.onGasInfoDebouncedLoaded,
     saveCurrentFormValuesSnapshot: ctx.callbacks.saveCurrentFormValuesSnapshot,
     sendTokenEvents: ctx.sendTokenEvents,
     submitForm: ctx.callbacks.submitForm,
-    toAddrCex: ctx.computed.toAddrCex,
+    submitFormForConfirmation: ctx.callbacks.submitFormForConfirmation,
     toAddressInContactBook: ctx.computed.toAddressInContactBook,
     toAddressPositiveTips: ctx.computed.toAddressPositiveTips,
   }));
@@ -118,7 +112,9 @@ function BottomArea() {
   const txsCalcLength = useSignatureStore(state => state.ctx?.txsCalc?.length);
   const debouncedCalcCount = useDebouncedValue(txsCalcLength, 300);
   useEffect(() => {
-    if (!debouncedCalcCount) return;
+    if (!debouncedCalcCount) {
+      return;
+    }
     if (debouncedCalcCount > 0) {
       onGasInfoDebouncedLoaded();
     }
@@ -128,37 +124,34 @@ function BottomArea() {
   const canDirectSign = !signatureDisabledProcess;
   const showRiskTipsForMiniSign = signatureGasFeeTooHigh;
 
+  const addressDesc = isSameAddress(toAddrDescFor, to) ? toAddrDesc : undefined;
+  const tokenCheck =
+    addressDesc && currentToken && disableItemCheck(currentToken);
   const {
+    warning,
+    checked,
+    setChecked,
+    canSubmit: risksConfirmed,
+    forceSignTx,
+    refresh: fetchRisks,
     loading: loadingRisks,
-    risks,
-    fetchRisks,
-  } = useRisks({
-    // balance: !!screenState.toAddrAccountInfo?.account?.balance,
-    fromAddress: fromAddress,
-    toAddress: initialTokenReady ? to : '',
-    cex: toAddrCex,
-    forbiddenCheck: useMemo(() => {
-      return {
-        user_addr: fromAddress || '',
-        to_addr: to || '',
-        chain_id: currentToken?.chain || '',
-        id: currentToken?.id || '',
-      };
-    }, [fromAddress, to, currentToken?.chain, currentToken?.id]),
-    onLoadFinished: useCallback(ctx => {
-      apiSendToken.putScreenState(prev => ({
-        ...prev,
-        agreeRequiredChecks: {
-          ...prev.agreeRequiredChecks,
-          forToAddress: false,
-        },
-      }));
-    }, []),
+  } = useSendTokenRisks({
+    store: riskStore,
+    account,
+    to,
+    token: currentToken,
+    active: isFocused && initialTokenReady,
+    hasPositiveTips: !!toAddressPositiveTips?.hasPositiveTips,
+    addressDesc,
+    tokenRisk: tokenCheck?.disable ? tokenCheck.simpleReason : undefined,
   });
 
   useEffect(() => {
-    const disposeRets = [] as Function[];
-    subscribeEvent(
+    if (!isFocused) {
+      return;
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const dispose = subscribeEvent(
       sendTokenEvents,
       SendTokenEvents.ON_SIGNED_SUCCESS,
       () => {
@@ -166,106 +159,33 @@ function BottomArea() {
           return;
         }
         fetchRisks();
-        setTimeout(() => {
-          if (isGasAccountDepositFlowActive()) {
-            return;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          if (!isGasAccountDepositFlowActive()) {
+            fetchRisks();
           }
-          fetchRisks();
         }, 5000);
       },
-      { disposeRets },
     );
 
     return () => {
-      disposeRets.forEach(dispose => dispose());
+      dispose();
+      clearTimeout(timer);
     };
-  }, [fetchRisks, sendTokenEvents]);
-
-  const { mostImportantRisks, hasRiskForToAddress, hasRiskForToken } =
-    React.useMemo(() => {
-      const ret = {
-        risksForToAddress: [] as { value: string }[],
-        risksForToken: [] as { value: string }[],
-        mostImportantRisks: [] as { value: string }[],
-      };
-      if (risks.length) {
-        const sorted = (
-          !toAddressPositiveTips?.hasPositiveTips
-            ? [...risks]
-            : [...risks].filter(item => item.type !== RiskType.NEVER_SEND)
-        ).sort(sortRisksDesc);
-
-        ret.risksForToAddress = sorted
-          .slice(0, 1)
-          .map(item => ({ value: item.value }));
-      }
-
-      if (!ret.risksForToAddress.length) {
-        const disableCheck = currentToken
-          ? disableItemCheck(currentToken)
-          : null;
-
-        if (disableCheck?.disable) {
-          ret.risksForToken.push({ value: disableCheck.simpleReason });
-        }
-      }
-
-      if (__DEV__) {
-        if (ret.risksForToAddress.length && ret.risksForToken.length) {
-          throw new Error(
-            'Address risk and Token risk should not appear at the same time',
-          );
-        }
-      }
-
-      ret.mostImportantRisks = [
-        ...ret.risksForToAddress,
-        ...ret.risksForToken,
-      ].slice(0, 1);
-
-      return {
-        mostImportantRisks: ret.mostImportantRisks,
-        hasRiskForToAddress: !!ret.risksForToAddress.length,
-        hasRiskForToken: !!ret.risksForToken.length,
-      };
-    }, [
-      currentToken,
-      risks,
-      toAddressPositiveTips?.hasPositiveTips,
-      disableItemCheck,
-    ]);
-
-  const agreeRequiredChecked =
-    (hasRiskForToAddress && agreeRequiredForToAddress) ||
-    (hasRiskForToken && agreeRequiredForToken);
+  }, [fetchRisks, sendTokenEvents, isFocused]);
 
   const disableSubmitDueToBasic =
-    !canSubmit || (!!mostImportantRisks.length && !agreeRequiredChecked);
+    !canSubmit || !risksConfirmed || isSubmitLoading;
 
   return (
     <View onLayout={onBottomAreaLayout} style={[styles.bottomDockArea]}>
       <BottomRiskTip
-        loadingRisks={loadingRisks}
-        mostImportantRisks={mostImportantRisks}
-        agreeRequiredChecked={agreeRequiredChecked}
-        onToggleAgreeRequiredChecked={() => {
-          apiSendToken.putScreenState(prev => {
-            return {
-              ...prev,
-              agreeRequiredChecks: {
-                ...prev.agreeRequiredChecks,
-                ...(hasRiskForToAddress && {
-                  forToAddress: !agreeRequiredChecked,
-                }),
-                ...(hasRiskForToken && {
-                  forToken: !agreeRequiredChecked,
-                }),
-              },
-            };
-          });
-        }}
+        loadingRisks={loadingRisks && !warning}
+        mostImportantRisks={warning ? [warning] : []}
+        agreeRequiredChecked={checked}
+        onToggleAgreeRequiredChecked={setChecked}
       />
-      {canShowDirectSign ? (
+      {canShowDirectSign && !forceSignTx ? (
         <DirectSignBtn
           ref={directSignBtnRef}
           // refresh  risk check
@@ -310,7 +230,10 @@ function BottomArea() {
           loading={isSubmitLoading}
           height={BOTTOM_BUTTON_SINGLE_HEIGHT}
           titleStyle={BOTTOM_BUTTON_TITLE_STYLE}
-          onPress={submitForm}
+          onPress={() => {
+            saveCurrentFormValuesSnapshot();
+            submitFormForConfirmation();
+          }}
           {...makeTestIDProps(E2E_ID.send.confirmButton)}
         />
       )}

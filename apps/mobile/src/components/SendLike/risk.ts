@@ -1,17 +1,20 @@
 import { openapi } from '@/core/request';
+import { getAddressRisks, RiskType, type RiskItem } from './addressRisks';
 import {
   AddrDescResponse,
   ProjectItem,
 } from '@rabby-wallet/rabby-api/dist/types';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import PQueue from 'p-queue';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { getAddrDescWithCexLocalCacheSync } from '@/databases/hooks/cex';
-import { getAccountList, sortAccountList } from '@/core/apis/account';
+import { getAccountList } from '@/core/apis/account';
 import { zCreate } from '@/core/utils/reexports';
 import { resolveValFromUpdater } from '@/core/utils/store';
 import { useMemoizedFn } from 'ahooks';
+
+export { RiskType, sortRisksDesc } from './addressRisks';
 
 const queue = new PQueue({ intervalCap: 5, concurrency: 5, interval: 1000 });
 
@@ -58,15 +61,6 @@ type ForBiddenCheckParams = {
   to_addr: string;
 };
 
-export const enum RiskType {
-  NEVER_SEND = 1,
-  SCAM_ADDRESS = 2,
-  CONTRACT_ADDRESS = 3,
-  CEX_NO_DEPOSIT = 4,
-
-  FORBIDDEN_TIP = 5,
-}
-type RiskItem = { type: RiskType; value: string };
 const addrRisks = zCreate<{
   [address: string]: {
     loading: boolean;
@@ -259,34 +253,8 @@ export const useRisks = (options: {
         if (addressRes) {
           setAddressDesc(toAddress, addressRes);
         }
-        if (addressRes?.is_danger || addressRes?.is_scam) {
-          curRisks.push({
-            type: RiskType.SCAM_ADDRESS,
-            value: t('page.confirmAddress.risks.scamAddress'),
-          });
-          updateRisksAP();
-        }
-        if (addressRes?.cex?.id && !addressRes.cex.is_deposit) {
-          curRisks.push({
-            type: RiskType.CEX_NO_DEPOSIT,
-            value: t('page.confirmAddress.risks.cexNoDeposite'),
-          });
-          updateRisksAP();
-        }
-        const isContract = Object.keys(addressRes?.contract || {}).length > 0;
-        const isSafeAddress = Object.keys(addressRes?.contract || {}).some(
-          key => {
-            const contract = addressRes?.contract?.[key];
-            return !!contract?.multisig;
-          },
-        );
-        if (isContract && !isSafeAddress) {
-          curRisks.push({
-            type: RiskType.CONTRACT_ADDRESS,
-            value: t('page.confirmAddress.risks.contractAddress'),
-          });
-          updateRisksAP();
-        }
+        curRisks.push(...getAddressRisks(addressRes, t));
+        updateRisksAP();
       });
 
       const forbiddenTipPromise = reqForbiddenTip(forbiddenCheck).then(tip => {
@@ -329,18 +297,3 @@ export const useRisks = (options: {
     fetchRisks,
   };
 };
-
-const riskTypePriority = {
-  [RiskType.CEX_NO_DEPOSIT]: 10e-1,
-  [RiskType.NEVER_SEND]: 10,
-  [RiskType.CONTRACT_ADDRESS]: 10e1,
-  [RiskType.SCAM_ADDRESS]: 10e3,
-  [RiskType.FORBIDDEN_TIP]: 10e4,
-};
-
-export function sortRisksDesc(a: { type: RiskType }, b: { type: RiskType }) {
-  return (
-    riskTypePriority[b.type as keyof typeof riskTypePriority] -
-    riskTypePriority[a.type as keyof typeof riskTypePriority]
-  );
-}

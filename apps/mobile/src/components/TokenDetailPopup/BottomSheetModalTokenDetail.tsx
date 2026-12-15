@@ -9,7 +9,8 @@ import type { Ref } from 'react';
 import type { ViewStyle } from 'react-native';
 import { View, Platform, Image, ActivityIndicator } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
-import { last } from 'lodash';
+import { useLocalTokenHistory } from '@/hooks/useLocalTokenHistory';
+import { isSupportDBAccount } from '@/utils/account';
 
 import { useTheme2024 } from '@/hooks/theme';
 import {
@@ -26,12 +27,11 @@ import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import type {
   TokenItem,
   TxDisplayItem,
-  TxHistoryResult,
 } from '@rabby-wallet/rabby-api/dist/types';
 import { openapi } from '@/core/request';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 // import {AbstractPortfolioToken} from '@/screens/home/types';
-import { useInfiniteScroll, useMemoizedFn } from 'ahooks';
+import { useMemoizedFn } from 'ahooks';
 import { HistoryItem } from '@/components/TokenDetailPopup/HistoryItem';
 
 import { BottomSheetHandlableView } from '@/components/customized/BottomSheetHandle';
@@ -75,7 +75,11 @@ import { useManageTokenList } from '@/screens/Home/hooks/useManageToken';
 import { useManageTestnetTokenList } from '@/screens/Home/hooks/useManageTestnetToken';
 import { CustomizedSwitch } from './CustomizedSwitch';
 import { apiCustomTestnet } from '@/core/apis';
-import { openTxExternalUrl } from '@/utils/transaction';
+import {
+  openTxExternalUrl,
+  prepareTxHistoryDisplayUIData,
+} from '@/utils/transaction';
+import type { HistoryDisplayItem } from '@/types/history';
 import { useSwitchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
 import { useSendRoutes } from '@/hooks/useSendRoutes';
 import type { AbstractPortfolioToken } from '@/screens/Home/types';
@@ -603,80 +607,22 @@ export const BottomSheetModalTokenDetail = ({
   // Customized and not added
   const isHiddenButton = isTestnet ? false : !token?.is_core && !isAdded;
 
-  // const [latestData, setLatestData] = React.useState<LoadData>({
-  //   list: [],
-  // });
-
-  type LoadData = {
-    earliest?: TxDisplayItem['time_at'] | undefined;
-    tokenId?: AbstractPortfolioToken['_tokenId'] | null;
-    list: TxDisplayItem[];
-  };
   const {
-    data: latestData,
+    list,
     loading: isLoadingFirst,
     loadingMore: isLoadingMore,
     loadMore,
-    reloadAsync,
-  } = useInfiniteScroll<LoadData>(
-    async currentData => {
-      const lastEarliestTime =
-        currentData?.earliest ?? last(currentData?.list)?.time_at;
-      const tickResult: LoadData = {
-        earliest: lastEarliestTime ?? undefined,
-        tokenId: token?._tokenId,
-        list: [],
-      };
-
-      if (!token || isTestnet) {
-        return tickResult;
-      }
-
-      try {
-        const res: TxHistoryResult = await openapi.listTxHistory({
-          id: finalAccount?.address,
-          chain_id: token?.chain,
-          start_time: lastEarliestTime ?? undefined,
-          page_count: PAGE_COUNT,
-          token_id: token?._tokenId,
-        });
-        const { project_dict, cate_dict, token_dict, history_list: list } = res;
-        // descendent order by time_at
-        const displayList: TxDisplayItem[] = list
-          .map(item => ({
-            ...item,
-            projectDict: project_dict,
-            cateDict: cate_dict,
-            tokenDict: token_dict,
-          }))
-          .sort((v1, v2) => v2.time_at - v1.time_at);
-
-        tickResult.earliest = last(displayList)?.time_at;
-
-        tickResult.list = !lastEarliestTime
-          ? displayList
-          : // find out the items that are earlier than the earliest item in current list
-            displayList.filter(
-              item => !item.time_at || item.time_at <= lastEarliestTime,
-            );
-
-        return tickResult;
-      } catch (error) {
-        console.error(error);
-        return tickResult;
-      }
-    },
-    {
-      // manual: true,
-      reloadDeps: [token, token?._tokenId, isTestnet],
-      isNoMore: d => {
-        if (isTestnet) {
-          return true;
-        }
-        return !d?.earliest || (d?.list.length || 0) < PAGE_COUNT;
-      },
-    },
-  );
+    refresh,
+    refreshing,
+  } = useLocalTokenHistory({
+    account: finalAccount,
+    chain: token?.chain,
+    tokenId: token?._tokenId,
+    enabled: !isTestnet,
+    pageSize: PAGE_COUNT,
+    onError: error =>
+      console.error('[TokenDetail] history query failed', error),
+  });
 
   useEffect(() => {
     if (token && !isTestnet) {
@@ -684,74 +630,45 @@ export const BottomSheetModalTokenDetail = ({
     }
   }, [token, resetHistoryListPosition, isTestnet]);
 
-  const { dataList, shouldRenderLoadingOnEmpty } = useMemo(() => {
-    const res = {
-      dataList: [] as TxDisplayItem[],
-      shouldRenderLoadingOnEmpty: false,
-    };
-
-    const lastTokenIdMatched =
-      !!token?._tokenId && latestData?.tokenId === token?._tokenId;
-    res.dataList = lastTokenIdMatched ? latestData?.list || [] : [];
-
-    // // TODO: leave here for debug
-    // if (__DEV__) {
-    //   if (data?.list) {
-    //     // data.list = [];
-    //     data.list = data.list.slice(0, 5);
-    //   }
-    // }
-    res.shouldRenderLoadingOnEmpty =
-      isLoadingFirst ||
-      (!res.dataList?.length && isLoadingMore) ||
-      (tokenLoad?.isLoading && lastTokenIdMatched);
-
-    if (isTestnet) {
-      res.shouldRenderLoadingOnEmpty = false;
-    }
-
-    return res;
-  }, [
-    latestData?.tokenId,
-    latestData?.list,
-    token?._tokenId,
-    tokenLoad?.isLoading,
-    isLoadingFirst,
-    isLoadingMore,
-    isTestnet,
-  ]);
-
-  const onEndReached = React.useCallback(() => {
-    if (isLoadingFirst) {
-      return;
-    }
-    if (latestData?.tokenId !== token?._tokenId) {
-      if (__DEV__) {
-        console.warn('latestData?.tokenId !== token?._tokenId, skip load more');
-      }
-      return;
-    }
-    loadMore();
-  }, [isLoadingFirst, latestData?.tokenId, token?._tokenId, loadMore]);
+  const shouldRenderLoadingOnEmpty =
+    !isTestnet && (isLoadingFirst || isLoadingMore || tokenLoad.isLoading);
 
   const renderItem = useCallback(
-    ({ item }: { item: TxDisplayItem }) => {
+    ({ item }: { item: HistoryDisplayItem }) => {
+      // Local rows embed their metadata. Adapt only visible rows to the
+      // dictionaries the approval sheet uses, including localized titles.
+      const category = item.cate_id || '';
+      const data: TxDisplayItem = {
+        ...item,
+        projectDict:
+          item.project_id && item.project_item
+            ? { [item.project_id]: item.project_item }
+            : {},
+        cateDict: {
+          [category]: {
+            id: category,
+            name: prepareTxHistoryDisplayUIData(item).formatTitle,
+          },
+        },
+        tokenDict:
+          item.token_approve?.token_id && item.token_approve.token
+            ? { [item.token_approve.token_id]: item.token_approve.token }
+            : {},
+      };
       return (
         <HistoryItem
-          data={item}
+          data={data}
           canClickToken={!isLoadingFirst && canClickToken}
-          projectDict={item.projectDict}
-          cateDict={item.cateDict}
-          tokenDict={item.tokenDict || {}}
+          projectDict={data.projectDict}
+          cateDict={data.cateDict}
+          tokenDict={data.tokenDict}
         />
       );
     },
     [isLoadingFirst, canClickToken],
   );
 
-  const keyExtractor = useCallback((item: TxDisplayItem) => {
-    return `${item.chain}/${item.cate_id}/${item.id}/${item.time_at || '-'}`;
-  }, []);
+  const keyExtractor = useCallback((item: HistoryDisplayItem) => item.key, []);
 
   const navigation = useRabbyAppNavigation();
   const { navigateToSendPolyScreen } = useSendRoutes();
@@ -921,16 +838,26 @@ export const BottomSheetModalTokenDetail = ({
   const ListEmptyComponent = React.useMemo(() => {
     return shouldRenderLoadingOnEmpty ? (
       <SkeletonHistoryListOfTokenDetail />
-    ) : (
+    ) : isTestnet || isSupportDBAccount(finalAccount) ? (
       <View style={[styles.emptyHolderContainer]}>
         <NotFoundHolder
-          text={t('page.dashboard.tokenDetail.noTransactions')}
+          text={t(
+            isTestnet
+              ? 'page.activities.signedTx.empty.testnetNoHistory'
+              : 'page.activities.signedTx.empty.titleLastThreeMonths',
+          )}
           iconSize={52}
           colorVariant="foot"
         />
       </View>
-    );
-  }, [t, styles.emptyHolderContainer, shouldRenderLoadingOnEmpty]);
+    ) : null;
+  }, [
+    t,
+    styles.emptyHolderContainer,
+    shouldRenderLoadingOnEmpty,
+    finalAccount,
+    isTestnet,
+  ]);
 
   const [isShowing, setIsShowing] = React.useState(false);
   const onSnapshotChange = useCallback<BottomSheetProps['onChange'] & object>(
@@ -982,21 +909,12 @@ export const BottomSheetModalTokenDetail = ({
           ListHeaderComponent={ListHeaderComponent}
           ListFooterComponent={ListFooterComponent}
           ListEmptyComponent={ListEmptyComponent}
-          data={dataList}
+          data={list ?? []}
           style={styles.scrollView}
-          onEndReached={onEndReached}
+          onEndReached={loadMore}
           onEndReachedThreshold={0.3}
-          refreshing={isLoadingFirst}
-          onRefresh={reloadAsync}
-          // refreshControl={
-          //   <RefreshControl
-          //     {...(isIOS && {
-          //       progressViewOffset: -12,
-          //     })}
-          //     refreshing={isLoading}
-          //     onRefresh={reloadAsync}
-          //   />
-          // }
+          refreshing={refreshing}
+          onRefresh={refresh}
         />
       </AutoLockView>
     </AppBottomSheetModal>
