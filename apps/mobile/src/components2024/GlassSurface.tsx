@@ -9,9 +9,12 @@ import {
 import { useGetBinaryMode } from '@/hooks/theme';
 
 // The library calls getEnforcing on import. Older binaries may not have the pod.
+// Do not touch it on older iOS: its native compatibility constants crash
+// during scene setup on iOS 17 regression builds.
 function getGlassSurface() {
   if (
     Platform.OS !== 'ios' ||
+    Number(Platform.Version) < 26 ||
     !TurboModuleRegistry.get('NativeLiquidGlassModule')
   ) {
     return View;
