@@ -1328,6 +1328,24 @@ turbo_install_cocoapods() {
     tb_cocoapods_status=$?
   fi
 
+  # Optional recovery knobs, both off by default. A repo or build root that
+  # keeps `ios/Pods` across a React Native version switch carries stale
+  # `Pods/Local Podspecs` (e.g. hermes-engine 0.82.1) and CocoaPods aborts
+  # with "differs from the version stored in Pods/Local Podspecs". Opt in
+  # when confirming that this is what broke `pod install`:
+  #   RABBY_MOBILE_COCOAPODS_CLEAR_LOCAL_PODSPECS_RETRY=true
+  # drops the cached local podspecs and retries the install once.
+  if [ "${RABBY_MOBILE_COCOAPODS_CLEAR_LOCAL_PODSPECS_RETRY:-false}" = "true" ] &&
+    [ -d "$project_dir/ios/Pods/Local Podspecs" ]; then
+    turbo_log "CocoaPods install failed with status $tb_cocoapods_status; RABBY_MOBILE_COCOAPODS_CLEAR_LOCAL_PODSPECS_RETRY=true - clearing Pods/Local Podspecs and retrying once"
+    rm -rf "$project_dir/ios/Pods/Local Podspecs"
+    if (cd "$project_dir/ios" && turbo_bundle_pod install "$@"); then
+      return 0
+    else
+      tb_cocoapods_status=$?
+    fi
+  fi
+
   turbo_log "CocoaPods install failed with status $tb_cocoapods_status; retrying once with CDN requests forced to HTTP/1.1"
   (
     cd "$project_dir/ios" &&
