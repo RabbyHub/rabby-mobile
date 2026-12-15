@@ -36,6 +36,9 @@ export function useQuoteDetailSheet(
     Keyboard.dismiss();
     setRiskChecked(false);
     setVisible(true);
+    // Keep index fixed so quote renders can't write the open position back
+    // while the native sheet is closing and remeasuring its content.
+    ref.current?.snapToIndex(0);
   }, [setRiskChecked]);
   const onClose = useCallback(() => {
     setVisible(false);
@@ -203,7 +206,7 @@ export function QuoteDetailSheet({
           <BottomSheet
             ref={sheet.ref}
             footerComponent={QuoteFooter}
-            index={sheet.visible ? 0 : -1}
+            index={-1}
             animateOnMount={false}
             enableDynamicSizing
             maxDynamicContentSize={Math.max(1, height - 120)}

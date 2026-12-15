@@ -38,6 +38,7 @@ jest.mock('@/components2024/CheckBox', () => ({
 
 // Only the native sheet animation is synchronous here. Keep children mounted
 // when closed so we can detect a remount of the gas selector on open/close.
+const mockSnapToIndex = jest.fn();
 jest.mock('@gorhom/bottom-sheet', () => {
   const ReactModule = require('react');
   const { View, Text: NativeText } = require('react-native');
@@ -55,12 +56,26 @@ jest.mock('@gorhom/bottom-sheet', () => {
           index: number;
           footerComponent: React.ComponentType;
         }>,
-        ref: React.Ref<{ close: () => void }>,
+        ref: React.Ref<{
+          close: () => void;
+          snapToIndex: (index: number) => void;
+        }>,
       ) => {
-        ReactModule.useImperativeHandle(ref, () => ({ close: onClose }));
+        const [position, setPosition] = ReactModule.useState(index);
+        const close = () => {
+          setPosition(-1);
+          onClose();
+        };
+        ReactModule.useImperativeHandle(ref, () => ({
+          close,
+          snapToIndex: (next: number) => {
+            mockSnapToIndex(next);
+            setPosition(next);
+          },
+        }));
         return (
-          <View>
-            {index === 0 && <NativeText onPress={onClose}>Dismiss</NativeText>}
+          <View testID="sheet" index={index}>
+            {position === 0 && <NativeText onPress={close}>Dismiss</NativeText>}
             {children}
             <Footer />
           </View>
@@ -180,6 +195,23 @@ it('does not duplicate an inline quote status and explains a refresh inside the 
   ).toBeTruthy();
   fireEvent.press(view.getByText('Dismiss'));
   expect(view.getAllByText('page.swap.fetchingQuotes')).toHaveLength(1);
+});
+
+it('opens only on request, even if a quote refresh resizes the sheet', () => {
+  mockSnapToIndex.mockClear();
+  const view = render(<Form status="ready" />);
+  fireEvent.press(view.getByText('Open'));
+  expect(mockSnapToIndex).toHaveBeenCalledWith(0);
+  expect(view.getByTestId('sheet').props.index).toBe(-1);
+  view.rerender(<Form status="loading" reason="loading" />);
+  fireEvent.press(view.getByText('Dismiss'));
+  view.rerender(<Form status="ready" />);
+  expect(view.queryByTestId('sheet-action')).toBeNull();
+  expect(view.getByTestId('page-action')).toBeEnabled();
+  expect(mockSnapToIndex).toHaveBeenCalledTimes(1);
+  fireEvent.press(view.getByText('Open'));
+  expect(mockSnapToIndex).toHaveBeenCalledTimes(2);
+  expect(view.getByTestId('sheet-action')).toBeDisabled();
 });
 
 it('resets the acknowledgment on dismissal and keeps gas controls mounted', () => {
