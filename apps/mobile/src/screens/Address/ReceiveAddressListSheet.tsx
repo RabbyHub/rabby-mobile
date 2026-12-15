@@ -10,35 +10,21 @@ import { createGetStyles2024 } from '@/utils/styles';
 
 export function ReceiveAddressListSheet({
   onSelectAccount,
-  selectedAccount,
-  interaction = 'entry',
 }: {
   onSelectAccount?: (account: Account | null) => void;
-  selectedAccount?: Account | null;
-  /** entry：首页前置选址（带二维码图标）；switch：收款页内切址（当前项带绿勾） */
-  interaction?: 'entry' | 'switch';
 }) {
   const { styles } = useTheme2024({ getStyle });
   const { t } = useTranslation();
-  const isSwitch = interaction === 'switch';
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>
-        {isSwitch
-          ? t('component.AccountSelector.selectWalletToReceive')
-          : t('page.receiveAddressList.title')}
+      <Text style={styles.title}>{t('page.receiveAddressList.title')}</Text>
+      <Text style={styles.subtitle}>
+        {t('page.receiveAddressList.subtitle')}
       </Text>
-      {!isSwitch ? (
-        <Text style={styles.subtitle}>
-          {t('page.receiveAddressList.subtitle')}
-        </Text>
-      ) : null}
       <AccountsPanelInSheetModal
         containerStyle={styles.accountRoot}
         onSelectAccount={onSelectAccount}
-        selectedAccount={selectedAccount}
-        showSelectedCheck={isSwitch}
         scene="receive"
         isReceiveSheet
       />

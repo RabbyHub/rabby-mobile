@@ -152,6 +152,18 @@ describe('useApprovalAlert', () => {
     expect(mockApprovalStatus).toHaveBeenCalledWith(addr2);
     expect(renderHook(() => useApprovalAlertTotal()).result.current).toBe(6);
 
+    // 10 分钟内删除其中一个可签名钱包，仍应绕过 TTL 重新计算告警总数（6 -> 3）
+    mockStoreAccounts = [
+      {
+        address: addr1,
+        type: KEYRING_TYPE.HdKeyring,
+        brandName: 'Mnemonic',
+      },
+    ];
+    triggerApprovalAlertCounts(10 * 60 * 1000);
+    await new Promise(resolve => setTimeout(resolve, 20));
+    expect(renderHook(() => useApprovalAlertTotal()).result.current).toBe(3);
+
     // 删除可签名钱包只剩 Watch 地址时，清空旧告警红点
     mockStoreAccounts = [
       {

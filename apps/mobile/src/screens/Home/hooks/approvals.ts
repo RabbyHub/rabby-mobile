@@ -190,6 +190,13 @@ function setAlertInfo(valOrFunc: UpdaterOrPartials<IApprovalsAlert>) {
 }
 
 let lastTimeStamps = 0;
+let lastFetchedAddressKey = '';
+
+function getAccountsAddressKey(accounts: readonly KeyringAccountWithAlias[]) {
+  return Array.from(new Set(accounts.map(acc => acc.address.toLowerCase())))
+    .sort()
+    .join(',');
+}
 
 const alertQueue = new PQueue({
   interval: 1000,
@@ -203,6 +210,7 @@ function getDisplayAccounts(accounts: KeyringAccountWithAlias[]) {
 
 function clearApprovalAlertState() {
   lastTimeStamps = 0;
+  lastFetchedAddressKey = '';
   setAlertInfo({
     total: 0,
     address2count: {},
@@ -273,6 +281,7 @@ async function refreshApprovalAlertCountsForAccounts(
 
     if (!hasFailure) {
       lastTimeStamps = Date.now();
+      lastFetchedAddressKey = getAccountsAddressKey(displayAccounts);
     }
     setAlertInfo({
       total,
@@ -298,16 +307,6 @@ export function useApprovalAlertTotal() {
   );
 }
 
-/** 纯只读告警数映射，供 Approvals 选址弹窗复用首页缓存，不触发额外全量请求 */
-export function useApprovalAlertAddressMap() {
-  return useActivityStore(
-    approvalsAlertStore,
-    state => state.address2count,
-    Object.is,
-    { storeLabel: 'approvals-selector-alert-map' },
-  );
-}
-
 export function triggerApprovalAlertCounts(cacheTime: number) {
   const displayAccounts = getDisplayAccounts(storeApiAccounts.getAccounts());
   if (!displayAccounts.length) {
@@ -317,14 +316,22 @@ export function triggerApprovalAlertCounts(cacheTime: number) {
     return;
   }
   const currentMap = approvalsAlertStore.getState().address2count;
+  const currentAddressKey = getAccountsAddressKey(displayAccounts);
   const hasUncoveredAccount = displayAccounts.some(
     acc =>
       currentMap[acc.address.toLowerCase()] === undefined &&
       currentMap[acc.address] === undefined,
   );
+  const hasAccountSetChanged =
+    lastFetchedAddressKey !== '' && currentAddressKey !== lastFetchedAddressKey;
   const currentTime = Date.now();
   const diff = currentTime - lastTimeStamps;
-  if (!hasUncoveredAccount && lastTimeStamps > 0 && diff <= cacheTime) {
+  if (
+    !hasUncoveredAccount &&
+    !hasAccountSetChanged &&
+    lastTimeStamps > 0 &&
+    diff <= cacheTime
+  ) {
     return;
   }
 

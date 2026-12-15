@@ -13,6 +13,7 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import { useApprovalsPage } from './useApprovalsPage';
 import { Tabs } from 'react-native-collapsible-tab-view';
+import { useFocusEffect } from '@react-navigation/native';
 import { SkeletonListByAssets } from './components/Skeleton';
 import { ApprovalsLayouts } from './layout';
 import { EIP7702Delegated, useEIP7702Approvals } from './useEIP7702Approvals';
@@ -228,6 +229,12 @@ export default function EIP7702RevokeList() {
       return <EIP7702Row item={item} />;
     },
     [],
+  );
+
+  useFocusEffect(
+    React.useCallback(() => {
+      refresh();
+    }, [refresh]),
   );
 
   const ListEmptyComponent = React.useMemo(() => {

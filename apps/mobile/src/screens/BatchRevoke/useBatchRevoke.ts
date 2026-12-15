@@ -7,7 +7,6 @@ import type {
   AssetApprovalSpender,
 } from '../Approvals/useApprovalsPage';
 import { useApprovalsPage } from '../Approvals/useApprovalsPage';
-import { invalidateApprovalCount } from '../Approvals/approvalCountStore';
 import { useApprovalAlertCounts } from '../Home/hooks/approvals';
 import { useRevokeOne } from './useRevokeOne';
 import { findIndexRevokeList } from './utils';
@@ -69,7 +68,6 @@ export const useBatchRevoke = ({
           list: revokeList,
           account: currentAccount,
         });
-        invalidateApprovalCount(currentAccount.address);
         loadApprovals();
         return;
       }
@@ -79,13 +77,11 @@ export const useBatchRevoke = ({
         forceUpdate();
 
         await handleRevokeOne(revokeList[0], currentAccount);
-        invalidateApprovalCount(currentAccount?.address);
         loadApprovals();
         return;
       }
 
       // batch revoke
-      invalidateApprovalCount(currentAccount?.address);
       return handleRevoke(revokeList, dataSource, currentAccount);
     },
     [currentAccount, handleRevoke, forceUpdate, handleRevokeOne, loadApprovals],

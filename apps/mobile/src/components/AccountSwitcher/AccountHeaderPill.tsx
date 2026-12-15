@@ -21,20 +21,10 @@ const AVATAR_RADIUS = 5;
 const PILL_HIT_SLOP = { top: 6, bottom: 6, left: 4, right: 4 } as const;
 const DEFAULT_ALIGN = {
   navigate: 'flex-start',
-  labeled: 'center',
   compact: 'flex-end',
 } as const;
-const PILL_VARIANT_STYLE_KEY = {
-  navigate: 'pillNavigate',
-  compact: 'pillCompact',
-  labeled: 'pillLabeled',
-} as const;
 
-export type AccountHeaderPillVariant =
-  | 'navigate'
-  | 'compact'
-  | 'labeled'
-  | 'static';
+type AccountHeaderPillVariant = 'navigate' | 'compact';
 type AccountHeaderPillAlign = 'flex-start' | 'center' | 'flex-end';
 export type AccountHeaderPillAccount = Pick<
   KeyringAccount,
@@ -46,20 +36,14 @@ export type AccountHeaderPillProps = {
   account?: AccountHeaderPillAccount | null;
   isAllAccounts?: boolean;
   allAccounts?: readonly StackedWalletAvatarAccount[];
-  allLabel?: string;
   isOpen?: boolean;
-  /** 视觉禁用态；未传 `onDisabledPress` 时同步禁用点击 */
   disabled?: boolean;
-  onDisabledPress?: () => void;
   align?: AccountHeaderPillAlign;
   maxWidth?: number;
-  formatDefaultAliasAsAddress?: boolean;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
   testID?: string;
 };
-
-export { resolveAccountDisplayName as resolveAccountHeaderDisplayName };
 
 /** 统一顶部地址指示/切换胶囊（不依赖模糊/液态玻璃） */
 export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
@@ -67,13 +51,10 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
   account,
   isAllAccounts = false,
   allAccounts = EMPTY_ACCOUNTS,
-  allLabel,
   isOpen = false,
   disabled = false,
-  onDisabledPress,
   align,
   maxWidth = 180,
-  formatDefaultAliasAsAddress = false,
   onPress,
   style,
   testID,
@@ -89,9 +70,9 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
   const displayName = useMemo(
     () =>
       isAllAccounts
-        ? allLabel || t('component.AccountSelector.allWallets')
-        : resolveAccountDisplayName(account, formatDefaultAliasAsAddress),
-    [account, allLabel, formatDefaultAliasAsAddress, isAllAccounts, t],
+        ? t('component.AccountSelector.allWallets')
+        : resolveAccountDisplayName(account),
+    [account, isAllAccounts, t],
   );
 
   const isNavigate = variant === 'navigate';
@@ -123,26 +104,6 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
     );
   }
 
-  if (variant === 'static') {
-    return (
-      <View
-        testID={testID}
-        style={[
-          styles.staticContainer,
-          { maxWidth },
-          align ? { alignSelf: align } : null,
-          style,
-        ]}>
-        {avatarNode}
-        {!!displayName && (
-          <Text style={styles.staticName} numberOfLines={1}>
-            {displayName}
-          </Text>
-        )}
-      </View>
-    );
-  }
-
   return (
     <View style={[styles.outerContainer, { maxWidth }, style]}>
       <View
@@ -153,19 +114,17 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
         <TouchableOpacity
           testID={testID}
           hitSlop={PILL_HIT_SLOP}
-          disabled={disabled ? !onDisabledPress : !onPress}
+          disabled={disabled || !onPress}
           activeOpacity={0.7}
           style={[
             styles.pill,
-            styles[PILL_VARIANT_STYLE_KEY[variant]],
+            isNavigate ? styles.pillNavigate : styles.pillCompact,
             disabled && styles.pillDisabled,
           ]}
-          onPress={disabled ? onDisabledPress : onPress}>
+          onPress={onPress}>
           {avatarNode}
-          {variant !== 'compact' && !!displayName && (
-            <Text
-              style={isNavigate ? styles.pillLabelNavigate : styles.pillLabel}
-              numberOfLines={1}>
+          {isNavigate && !!displayName && (
+            <Text style={styles.pillLabelNavigate} numberOfLines={1}>
               {displayName}
             </Text>
           )}
@@ -184,16 +143,6 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
     </View>
   );
 };
-
-const labelBase = {
-  flexShrink: 1,
-  minWidth: 0,
-  fontFamily: 'SF Pro Rounded',
-  fontSize: 14,
-  lineHeight: 18,
-  includeFontPadding: false,
-  textAlignVertical: 'center',
-} as const;
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   outerContainer: { flexShrink: 1, minWidth: 0 },
@@ -216,31 +165,17 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 4,
   },
   pillCompact: { gap: 4, paddingHorizontal: 8, paddingVertical: 5 },
-  pillLabeled: { gap: 6, paddingHorizontal: 10, paddingVertical: 6 },
   pillDisabled: { opacity: 0.7 },
-  pillLabel: {
-    ...labelBase,
-    fontWeight: '700',
-    color: colors2024['neutral-title-1'],
-  },
   pillLabelNavigate: {
-    ...labelBase,
+    flexShrink: 1,
+    minWidth: 0,
+    fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '500',
     color: colors2024['neutral-body'],
-  },
-  staticContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    flexShrink: 1,
-    minWidth: 0,
-  },
-  staticName: {
-    ...labelBase,
-    fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   reverseCaret: { transform: [{ rotate: '180deg' }] },
 }));

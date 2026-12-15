@@ -117,10 +117,8 @@ export function ApprovalsBottomArea({ account }: { account: Account }) {
 
   const onRevoke = async () => {
     if (isEIP7702) {
-      const revokedForCurrentAccount = await handleEIP7702Revoke();
-      if (revokedForCurrentAccount) {
-        refresh();
-      }
+      await handleEIP7702Revoke();
+      refresh();
       return;
     }
     return handleRevoke();

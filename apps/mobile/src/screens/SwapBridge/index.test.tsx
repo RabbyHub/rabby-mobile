@@ -123,12 +123,8 @@ jest.mock('@/components/AccountSwitcher/Modal', () => ({
       testID: 'account-modal-host',
     }),
 }));
-jest.mock('@/components/AccountSwitcher/SceneAccountHeaderPill', () => ({
-  SceneAccountHeaderPill: (props: { forScene: string; variant?: string }) =>
-    require('react').createElement(require('react-native').View, {
-      ...props,
-      testID: 'scene-account-header-pill',
-    }),
+jest.mock('@/components/AccountSwitcher/HeaderAccountSwitcher', () => ({
+  HeaderAccountSwitcher: () => null,
 }));
 jest.mock('../Swap/components/Header', () => ({
   SwapHeader: () =>
@@ -384,9 +380,6 @@ describe('SwapBridge configured header', () => {
     const context = routeProps();
     const view = render(<RouteWithHeader context={context} />);
     expect(view.getByText('Swap')).toBeTruthy();
-    const accountPill = view.getByTestId('scene-account-header-pill');
-    expect(accountPill.props.forScene).toBe('MakeTransactionAbout');
-    expect(accountPill.props.variant).toBe('compact');
     expect(view.getByTestId('swap-header-actions')).toBeTruthy();
     expect(view.queryByTestId('swap-scene')).toBeNull();
     expect(view.queryByTestId('bridge-scene')).toBeNull();
@@ -424,7 +417,6 @@ describe('SwapBridge configured header', () => {
     );
     const firstView = within(view.getByTestId('swap-a'));
     const secondView = within(view.getByTestId('swap-b'));
-    expect(firstView.queryByTestId('scene-account-header-pill')).toBeNull();
     expect(firstView.queryByTestId('swap-header-actions')).toBeNull();
     expect(
       firstView.getByTestId('swap-scene').props.accessibilityState.selected,
@@ -432,9 +424,6 @@ describe('SwapBridge configured header', () => {
     expect(
       firstView.getByTestId('swap-scene').props.accessibilityValue.text,
     ).toBe('selected-tab');
-    expect(
-      secondView.getByTestId('scene-account-header-pill').props.variant,
-    ).toBe('compact');
     expect(secondView.getByTestId('bridge-header-actions')).toBeTruthy();
     expect(
       secondView.getByTestId('bridge-scene').props.accessibilityState.selected,

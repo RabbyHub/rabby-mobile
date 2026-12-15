@@ -1,26 +1,19 @@
 import { findChain, findChainByEnum } from '@/utils/chain';
 import { CHAINS_ENUM } from '@/types/chain';
-import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 
 import PQueue from 'p-queue';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
-import { getAccountIdentityKey } from '@/components/AccountSwitcher/accountSelectHelpers';
 import { apiProvider } from '@/core/apis';
+import useAsync from 'react-use/lib/useAsync';
 import type { Account } from '@/core/startupServices/preference';
 import { getRecommendNonce } from '@/core/apis/provider';
 import { fromHex, zeroAddress } from 'viem';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { appIsProd } from '@/constant/env';
 import { getEIP7702RevokeSupportedChains } from '@/constant/eip7702';
-import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
 import { useMainnetChainList } from '@/hooks/useChainList';
-import {
-  useAccountScopedRequestGuard,
-  type AccountScopedRequestGuard,
-} from './accountRequestGuard';
-import { invalidateApprovalCount } from './approvalCountStore';
 
 const EIP7702SupportedAccountType = [
   KEYRING_TYPE.SimpleKeyring,
@@ -35,17 +28,12 @@ export type EIP7702Delegated = {
   list: EIP7702Delegated[];
 };
 
-type RawDelegationItem = {
-  delegatedAddress: string;
-  chain: CHAINS_ENUM;
-};
-
 async function checkEIP7702Delegation(
   address: string,
   chains: CHAINS_ENUM[],
+  // requestETHRpc: ReturnType<typeof apiProvider>['requestETHRpc'],
   concurrency: number = 10,
-  signal?: AbortSignal,
-): Promise<(RawDelegationItem | undefined)[]> {
+): Promise<({ delegatedAddress: string; chain: CHAINS_ENUM } | undefined)[]> {
   if (!/^0x[a-fA-F0-9]{40}$/.test(address)) {
     throw new Error('Invalid Ethereum address');
   }
@@ -53,22 +41,6 @@ async function checkEIP7702Delegation(
   const requestETHRpc = apiProvider.requestETHRpc;
 
   const queue = new PQueue({ concurrency });
-  let handleAbort: (() => void) | undefined;
-  // p-queue.clear() 不会 settle 排队中的 Promise，用 Promise.race 确保 abort 时立刻结束并走 finally 清理
-  const abortPromise = new Promise<(RawDelegationItem | undefined)[]>(
-    resolve => {
-      if (signal?.aborted) {
-        queue.clear();
-        resolve([]);
-        return;
-      }
-      handleAbort = () => {
-        queue.clear();
-        resolve([]);
-      };
-      signal?.addEventListener('abort', handleAbort, { once: true });
-    },
-  );
 
   const tasks = chains
     .filter(chain => {
@@ -76,9 +48,6 @@ async function checkEIP7702Delegation(
       return !!chainInfo;
     })
     .map(chain => async () => {
-      if (signal?.aborted) {
-        return;
-      }
       const chainInfo = findChainByEnum(chain)!;
 
       try {
@@ -90,16 +59,19 @@ async function checkEIP7702Delegation(
           chainInfo!.serverId,
         );
 
-        if (signal?.aborted) {
-          return;
-        }
-
         if (!code || code === '0x') {
+          console.log(
+            `[${chainInfo.name}] No delegate code found for address ${address}. Likely a plain EOA.`,
+          );
           return;
         }
 
         if (code.startsWith('0xef0100')) {
           const delegatedAddress = '0x' + code.slice(8);
+          console.log(
+            `[${chainInfo.name}] EIP-7702 delegation detected! Delegate address: ${delegatedAddress}`,
+          );
+
           return {
             delegatedAddress,
             chain: chainInfo.enum,
@@ -107,26 +79,15 @@ async function checkEIP7702Delegation(
         }
         return;
       } catch (error) {
-        if (!signal?.aborted) {
-          console.error(
-            `[${chainInfo.name}] Error querying address:`,
-            (error as Error).message,
-          );
-        }
+        console.error(
+          `[${chainInfo.name}] Error querying address:`,
+          (error as Error).message,
+        );
         return;
       }
     });
 
-  try {
-    const addAllPromise = queue.addAll(tasks);
-    addAllPromise.catch(() => undefined);
-    return await Promise.race([addAllPromise, abortPromise]);
-  } finally {
-    if (handleAbort) {
-      signal?.removeEventListener('abort', handleAbort);
-    }
-    queue.clear();
-  }
+  return await queue.addAll(tasks);
 }
 
 export const useEIP7702ApprovalsQuery = ({
@@ -136,7 +97,6 @@ export const useEIP7702ApprovalsQuery = ({
   refreshKey = 0,
   searchKeyword,
   supportedChains,
-  requestGuard: externalGuard,
 }: {
   isActive: boolean;
   chain?: CHAINS_ENUM;
@@ -144,146 +104,36 @@ export const useEIP7702ApprovalsQuery = ({
   refreshKey?: number;
   searchKeyword?: string;
   supportedChains: CHAINS_ENUM[];
-  requestGuard?: AccountScopedRequestGuard;
 }) => {
   const { t } = useTranslation();
   const currentAccount = account;
   const { address: accountAddress } = currentAccount || {};
-  const accountKey = getAccountIdentityKey(currentAccount);
-  const requestGuard = useAccountScopedRequestGuard(
-    currentAccount,
-    externalGuard,
-  );
 
   const [searchEIP7702Kw, setSearchEIP7702Kw] = useState('');
+
+  // const wallet = useWallet();
+
   const [selectedRows, setSelectedRows] = useState<EIP7702Delegated[]>([]);
-  const [queryState, setQueryState] = useState<{
-    accountAddress: string | null;
-    value: (RawDelegationItem | undefined)[];
-    loading: boolean;
-    error?: Error;
-  }>({
-    accountAddress: null,
-    value: [],
-    loading: Boolean(isActive && accountAddress),
-    error: undefined,
-  });
 
-  const supportedChainsKey = useMemo(
-    () => supportedChains.join(','),
-    [supportedChains],
-  );
-  const stableSupportedChains = useMemo(
-    () =>
-      supportedChainsKey
-        ? (supportedChainsKey.split(',') as CHAINS_ENUM[])
-        : [],
-    [supportedChainsKey],
-  );
-
-  // 切地址立即清空选中态与本地搜索词，防止跨账户残留勾选
-  useEffect(() => {
-    setSelectedRows([]);
-    setSearchEIP7702Kw('');
-  }, [accountKey]);
-
-  useEffect(() => {
+  const { value, loading, error } = useAsync(async () => {
     if (!isActive || !accountAddress || !apiProvider.requestETHRpc) {
-      if (!accountAddress) {
-        setQueryState({
-          accountAddress: null,
-          value: [],
-          loading: false,
-          error: undefined,
-        });
-      }
-      return;
+      return [];
     }
-
-    const token = requestGuard.begin(accountAddress, 'eip7702');
-    if (!token.isCurrent()) {
-      return;
-    }
-
-    setQueryState(prev => ({
-      accountAddress:
-        prev.accountAddress &&
-        isSameAddress(prev.accountAddress, accountAddress)
-          ? prev.accountAddress
-          : null,
-      value:
-        prev.accountAddress &&
-        isSameAddress(prev.accountAddress, accountAddress)
-          ? prev.value
-          : [],
-      loading: true,
-      error: undefined,
-    }));
-
-    checkEIP7702Delegation(
+    return await checkEIP7702Delegation(
       accountAddress,
-      stableSupportedChains,
-      10,
-      token.signal,
-    )
-      .then(result => {
-        if (!token.isCurrent()) {
-          return;
-        }
-        setQueryState({
-          accountAddress: accountAddress.toLowerCase(),
-          value: result,
-          loading: false,
-          error: undefined,
-        });
-      })
-      .catch(err => {
-        if (!token.isCurrent()) {
-          return;
-        }
-        setQueryState({
-          accountAddress: accountAddress.toLowerCase(),
-          value: [],
-          loading: false,
-          error: err as Error,
-        });
-      });
+      supportedChains,
+      // wallet.requestETHRpc,
+    );
+  }, [accountAddress, isActive, refreshKey, supportedChains]);
 
-    return () => {
-      if (token.isCurrent()) {
-        requestGuard.cancelScope('eip7702');
-      }
-    };
-  }, [
-    accountAddress,
-    accountKey,
-    isActive,
-    refreshKey,
-    requestGuard,
-    stableSupportedChains,
-  ]);
-
-  const isDataForCurrentAccount =
-    !!accountAddress &&
-    !!queryState.accountAddress &&
-    isSameAddress(queryState.accountAddress, accountAddress);
-
-  const effectiveError = isDataForCurrentAccount ? queryState.error : undefined;
-  const loading =
-    Boolean(isActive && accountAddress) &&
-    (queryState.loading || !isDataForCurrentAccount);
-
-  const debouncedInternalSearchKw = useDebouncedValue(searchEIP7702Kw, 250);
-  // 外部已传入防抖后的 searchKeyword 时直接使用，避免叠加第二次 250ms 防抖
-  const effectiveSearchKeyword =
-    searchKeyword !== undefined ? searchKeyword : debouncedInternalSearchKw;
+  const effectiveSearchKeyword = searchKeyword ?? searchEIP7702Kw;
   const rawDelegationAddresses = useMemo(() => {
-    if (!currentAccount || !isDataForCurrentAccount || effectiveError) {
+    if (!currentAccount) {
       return [];
     }
 
-    return queryState.value
-      .filter(item => !!item && (chain ? item.chain === chain : true))
+    return (error ? [] : value || [])
+      ?.filter(item => !!item && (chain ? item.chain === chain : true))
       .map(
         (e, _, arr) =>
           ({
@@ -293,13 +143,7 @@ export const useEIP7702ApprovalsQuery = ({
             list: arr,
           } as any as EIP7702Delegated),
       );
-  }, [
-    isDataForCurrentAccount,
-    effectiveError,
-    queryState.value,
-    chain,
-    currentAccount,
-  ]);
+  }, [error, value, chain, currentAccount]);
 
   const delegationAddresses = useMemo(() => {
     const keyword = effectiveSearchKeyword?.trim().toLowerCase();
@@ -314,33 +158,25 @@ export const useEIP7702ApprovalsQuery = ({
 
   const totalCount = rawDelegationAddresses.length;
 
-  const clearState = useCallback(() => {
+  const clearState = () => {
     setSelectedRows([]);
-  }, []);
+  };
 
   const handleEIP7702Revoke = async () => {
     if (!accountAddress || !currentAccount) {
-      return false;
+      return;
     }
 
     if (!selectedRows.length) {
-      return false;
+      return;
     }
 
-    const targetAddress = currentAccount.address;
     await revokeEIP7702({
-      chainList: selectedRows.map(e => e.chain),
+      chainList: selectedRows?.map(e => e.chain),
       account: currentAccount,
     });
 
-    invalidateApprovalCount(targetAddress);
-    const activeAddress = requestGuard.getCurrentAddress();
-    if (activeAddress && !isSameAddress(activeAddress, targetAddress)) {
-      return false;
-    }
-
     clearState();
-    return true;
   };
 
   const revokeEIP7702 = async ({
@@ -364,9 +200,7 @@ export const useEIP7702ApprovalsQuery = ({
           const chainId = findChain({
             enum: chain,
           })?.id;
-          if (!chainId) {
-            throw new Error(t('background.error.invalidChainId'));
-          }
+          if (!chainId) throw new Error(t('background.error.invalidChainId'));
 
           const _nonce = await getRecommendNonce({
             from: account.address,
@@ -397,9 +231,7 @@ export const useEIP7702ApprovalsQuery = ({
           });
         } catch (error) {
           abortRevoke.abort();
-          if (!appIsProd) {
-            console.error(error);
-          }
+          if (!appIsProd) console.error(error);
           console.error(`batch revoke ${chain} 7702 error`);
         }
       },
@@ -425,7 +257,7 @@ export const useEIP7702ApprovalsQuery = ({
   return {
     accountAddress,
     isLoading: loading,
-    error: effectiveError,
+    error,
     data: delegationAddresses,
     totalCount,
     searchEIP7702Kw: effectiveSearchKeyword,
@@ -437,9 +269,7 @@ export const useEIP7702ApprovalsQuery = ({
 };
 
 const buildDelegationKey = (item: EIP7702Delegated) =>
-  `${item.address?.toLowerCase() || ''}:${item.chain}:${
-    item.delegatedAddress?.toLowerCase() || ''
-  }`;
+  `${item.chain}:${item.delegatedAddress?.toLowerCase() || ''}`;
 
 type EIP7702ApprovalsContextValue = {
   accountAddress?: string;
@@ -453,7 +283,7 @@ type EIP7702ApprovalsContextValue = {
   toggleSelectedRow: (row: EIP7702Delegated) => void;
   clearSelectedRows: () => void;
   refresh: () => void;
-  handleEIP7702Revoke: () => Promise<boolean>;
+  handleEIP7702Revoke: () => Promise<void>;
 };
 
 const EIP7702ApprovalsContext =
@@ -469,7 +299,7 @@ const EIP7702ApprovalsContext =
     toggleSelectedRow: () => {},
     clearSelectedRows: () => {},
     refresh: () => {},
-    handleEIP7702Revoke: async () => false,
+    handleEIP7702Revoke: async () => {},
   });
 
 export function useEIP7702Approvals() {
@@ -481,14 +311,12 @@ export function EIP7702ApprovalsProvider({
   isActive,
   prefetch = false,
   searchKeyword,
-  requestGuard,
   children,
 }: React.PropsWithChildren<{
   account: Account | null;
   isActive: boolean;
   prefetch?: boolean;
   searchKeyword?: string;
-  requestGuard?: AccountScopedRequestGuard;
 }>) {
   const [refreshKey, setRefreshKey] = useState(0);
   const shouldQuery = isActive || prefetch;
@@ -513,7 +341,6 @@ export function EIP7702ApprovalsProvider({
     refreshKey,
     searchKeyword,
     supportedChains,
-    requestGuard,
   });
   const isSupportedAccount = useMemo(() => {
     if (!account?.type) {

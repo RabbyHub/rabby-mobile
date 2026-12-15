@@ -16,12 +16,7 @@ export const HeaderRight = (props: IProps) => {
   return (
     <CustomTouchableOpacity
       as="RNGHTouchableOpacity"
-      testID={
-        props.isSearching
-          ? 'approvals-header-search-cancel'
-          : 'approvals-header-search-button'
-      }
-      style={[styles.button, !props.isSearching && styles.iconButton]}
+      style={styles.button}
       onPress={props.onTap}>
       {props.isSearching ? (
         <Text style={styles.text}>{t('global.cancel')}</Text>
@@ -39,10 +34,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: '100%',
     alignItems: 'flex-end',
     justifyContent: 'center',
-  },
-  iconButton: {
-    width: 44,
-    alignItems: 'center',
   },
   text: {
     fontFamily: 'SF Pro Rounded',

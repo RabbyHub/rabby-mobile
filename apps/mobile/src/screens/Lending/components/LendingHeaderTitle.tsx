@@ -9,7 +9,7 @@ import { useCustomHeaderTop } from '@/hooks/useAppLayout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import RcIconAAVE from '@/assets2024/icons/lending/IconAAVE.svg';
 import { LendingHistoryHeader } from './Header';
-import { SceneAccountHeaderPill } from '@/components/AccountSwitcher/SceneAccountHeaderPill';
+import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccountSwitcher';
 
 const HEADER_HEIGHT = 58;
 
@@ -36,9 +36,8 @@ const LendingHeaderContent = () => {
         </View>
 
         <View style={styles.headerRight}>
-          <SceneAccountHeaderPill
+          <HeaderAccountSwitcher
             forScene="Lending"
-            variant="compact"
             style={styles.headerAccountSwitcher}
           />
           <LendingHistoryHeader />

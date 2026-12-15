@@ -7,13 +7,11 @@ import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import Clipboard from '@react-native-clipboard/clipboard';
 
 import { default as RcCaretDownCC } from './icons/caret-down-cc.svg';
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useCallback, useMemo } from 'react';
 import {
   AddressItem,
   WalletPin,
 } from '@/components2024/AddressItem/AddressItem';
-import RcIconCorrectCC from '@/components/AccountSwitcher/icons/correct-cc.svg';
-import { isSameAccount } from '@/utils/isSameAccount';
 import { RcIconCopy, RcIconQR } from './icons';
 import type { Account } from '@/core/startupServices/preference';
 import { trigger } from 'react-native-haptic-feedback';
@@ -79,7 +77,6 @@ function AddressItemInSheetModal({
   isCurrent,
   isPinned,
   showCopyAndQR,
-  showSelectedCheck = false,
   replaceNameWithAliasAddress,
   defaultPressAction = showCopyAndQR ? 'copy' : 'asPress',
   onPressAccount: proponPressAddress,
@@ -90,8 +87,6 @@ function AddressItemInSheetModal({
   /** @deprecated */
   isPinned?: boolean;
   showCopyAndQR?: boolean;
-  /** 切换模式展示右侧绿勾，隐藏前置二维码图标 */
-  showSelectedCheck?: boolean;
   /** @deprecated */
   replaceNameWithAliasAddress?: boolean;
   defaultPressAction?: 'copy' | 'asPress';
@@ -208,19 +203,7 @@ function AddressItemInSheetModal({
                     ]}
                   />
                 </View>
-                {showSelectedCheck ? (
-                  isCurrent ? (
-                    <View
-                      style={styles.rightArea}
-                      testID="receive-sheet-selected-check">
-                      <RcIconCorrectCC
-                        width={18}
-                        height={18}
-                        color={colors2024['green-default']}
-                      />
-                    </View>
-                  ) : null
-                ) : showCopyAndQR ? (
+                {showCopyAndQR && (
                   <View style={styles.rightArea}>
                     <View style={styles.iconList}>
                       {/* <TouchableOpacity
@@ -229,7 +212,6 @@ function AddressItemInSheetModal({
                       <RcIconCopy style={styles.icon} />
                     </TouchableOpacity> */}
                       <TouchableOpacity
-                        testID="receive-sheet-qr-action"
                         onPress={evt => {
                           evt.stopPropagation();
                           onPressAccount();
@@ -246,7 +228,7 @@ function AddressItemInSheetModal({
                       </TouchableOpacity>
                     </View>
                   </View>
-                ) : null}
+                )}
               </View>
             );
           }}
@@ -452,16 +434,12 @@ const SectionCollapsableNav = function ({
 export function AccountsPanelInSheetModal({
   containerStyle,
   onSelectAccount,
-  selectedAccount,
-  showSelectedCheck = false,
   scene,
   defaultPressItemAction = 'asPress',
   isReceiveSheet = false,
 }: {
   containerStyle?: StyleProp<ViewStyle>;
   onSelectAccount?: (account: Account | null) => void;
-  selectedAccount?: Account | null;
-  showSelectedCheck?: boolean;
   scene?: 'GasAccount' | 'receive' | 'Lending' | 'TokenDetail' | undefined;
   defaultPressItemAction?: React.ComponentProps<
     typeof AddressItemInSheetModal
@@ -485,37 +463,11 @@ export function AccountsPanelInSheetModal({
     scrollViewRef.current?.scrollToEnd({ animated: true });
   }, [isReceiveSheet]);
 
-  const isSafeSelected = useMemo(
-    () =>
-      !!selectedAccount &&
-      safeAddresses.some(item => isSameAccount(item, selectedAccount)),
-    [safeAddresses, selectedAccount],
-  );
-  const isWatchSelected = useMemo(
-    () =>
-      !!selectedAccount &&
-      watchAddresses.some(item => isSameAccount(item, selectedAccount)),
-    [selectedAccount, watchAddresses],
-  );
-
-  // 若当前选中项位于 Safe / Watch 分组，切换弹窗默认展开对应分组以便可见
   const [safeAddressNavCollapsed, setSafeAddressNavCollapsed] = React.useState(
-    (!isGasAccount && !isReceive) || isSafeSelected,
+    !isGasAccount && !isReceive,
   );
   const [watchAddressNavCollapsed, setWatchAddressNavCollapsed] =
-    React.useState((!isGasAccount && !isReceive) || isWatchSelected);
-
-  useEffect(() => {
-    if (isSafeSelected) {
-      setSafeAddressNavCollapsed(true);
-    }
-  }, [isSafeSelected]);
-
-  useEffect(() => {
-    if (isWatchSelected) {
-      setWatchAddressNavCollapsed(true);
-    }
-  }, [isWatchSelected]);
+    React.useState(!isGasAccount && !isReceive);
   const { t } = useTranslation();
 
   // combine data for a entire Flatlist
@@ -617,18 +569,15 @@ export function AccountsPanelInSheetModal({
 
   const renderAddressItem = useCallback(
     (item: Account, index: number, isReceiveSectionFirstItem = false) => {
-      const isCurrent =
-        !!selectedAccount && isSameAccount(item, selectedAccount);
       const Content = (
         <AddressItemInSheetModal
           addressItemProps={{ account: item }}
-          isCurrent={isCurrent}
+          isCurrent={false}
           isPinned={isPinnedAccount(item)}
           onPressAccount={onSelectAccount}
           replaceNameWithAliasAddress={isReceive}
           isReceive={isReceive}
-          showCopyAndQR={!isGasAccount && !showSelectedCheck}
-          showSelectedCheck={showSelectedCheck}
+          showCopyAndQR={!isGasAccount}
           defaultPressAction={defaultPressItemAction}
           style={isGasAccount ? { backgroundColor: 'transparent' } : {}}
         />
@@ -658,8 +607,6 @@ export function AccountsPanelInSheetModal({
       isPinnedAccount,
       isReceive,
       onSelectAccount,
-      selectedAccount,
-      showSelectedCheck,
       styles.receiveSectionFirstItemGap,
       styles.addressItemTopGap,
     ],

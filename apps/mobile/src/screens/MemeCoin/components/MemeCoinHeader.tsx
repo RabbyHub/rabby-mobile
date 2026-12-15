@@ -1,9 +1,9 @@
-import React, { useCallback } from 'react';
+import React from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import RcMemeCoinTitle from '@/assets2024/memecoin/memecoin-title.svg';
 import RcIconWarning from '@/assets2024/memecoin/warning.svg';
-import { SceneAccountHeaderPill } from '@/components/AccountSwitcher/SceneAccountHeaderPill';
+import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccountSwitcher';
 import { HeaderScrollToTopTarget } from '@/components/HeaderScrollToTopTarget';
 import { toastWithIcon } from '@/components2024/Toast';
 import { ScreenLayouts } from '@/constant/layout';
@@ -24,9 +24,9 @@ export const MemeCoinHeader = ({
   const { styles } = useTheme2024({ getStyle });
   const headerTop = useCustomHeaderTop();
   const columnInset = useSystemColumnInset();
-  const warnSwitchUnsupported = useCallback(() => {
+  const warnSwitchUnsupported = () => {
     toastWarning(t('page.memeCoin.addressSwitchUnsupported'));
-  }, [t]);
+  };
 
   return (
     <View style={[styles.outer, { paddingTop: headerTop }]}>
@@ -47,11 +47,12 @@ export const MemeCoinHeader = ({
           <RcMemeCoinTitle width={115} height={24} />
         </HeaderScrollToTopTarget>
         <View style={[styles.side, styles.right]}>
-          <SceneAccountHeaderPill
+          <HeaderAccountSwitcher
             forScene="MakeTransactionAbout"
-            variant="compact"
             disableSwitch={disableSwitch}
             onDisabledPress={warnSwitchUnsupported}
+            hideAccountName
+            showCaretWhenDisabled
             style={styles.switcher}
           />
         </View>

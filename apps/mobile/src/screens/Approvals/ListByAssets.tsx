@@ -15,11 +15,13 @@ import {
   useRevokeApprovals,
 } from './useApprovalsPage';
 import { Tabs } from 'react-native-collapsible-tab-view';
+import { useFocusEffect } from '@react-navigation/native';
 import { usePsudoPagination } from '@/hooks/common/usePagination';
 import { SectionListProps } from 'react-native';
 import { SkeletonListByAssets } from './components/Skeleton';
 import ApprovalAssetRow from './components/ApprovalAssetRow';
 import { ApprovalsLayouts } from './layout';
+import { IOS_SWIPABLE_LEFT_OFFSET } from './layout';
 
 const isIOS = Platform.OS === 'ios';
 
@@ -27,7 +29,6 @@ export default function ListByAssets() {
   const { styles } = useTheme2024({ getStyle });
 
   const {
-    account,
     isLoading,
     displaySortedAssetApprovalList,
     loadApprovals,
@@ -91,10 +92,11 @@ export default function ListByAssets() {
     }
   }, [resetRevokeMaps, resetPage, loadApprovals]);
 
-  // 切地址重置伪分页页码，拉取由 ApprovalsScreen 统一协调避免双发
-  React.useEffect(() => {
-    resetPage();
-  }, [account?.address, resetPage]);
+  useFocusEffect(
+    React.useCallback(() => {
+      refresh();
+    }, [refresh]),
+  );
 
   const ListEmptyComponent = React.useMemo(() => {
     return isLoading ? (

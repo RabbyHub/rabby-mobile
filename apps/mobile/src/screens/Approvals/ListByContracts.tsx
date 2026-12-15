@@ -19,7 +19,8 @@ import { usePsudoPagination } from '@/hooks/common/usePagination';
 import { SectionListProps } from 'react-native';
 import ApprovalContractRow from './components/ApprovalContractRow';
 import { SkeletonListByContracts } from './components/Skeleton';
-import { ApprovalsLayouts } from './layout';
+import { ApprovalsLayouts, IOS_SWIPABLE_LEFT_OFFSET } from './layout';
+import { useFocusEffect } from '@react-navigation/native';
 
 const isIOS = Platform.OS === 'ios';
 
@@ -27,7 +28,6 @@ export default function ListByContracts() {
   const { styles } = useThemeStyles(getStyles);
 
   const {
-    account,
     isLoading,
     displaySortedContractList,
     loadApprovals,
@@ -94,10 +94,11 @@ export default function ListByContracts() {
     }
   }, [resetRevokeMaps, resetPage, loadApprovals]);
 
-  // 切地址重置伪分页页码，拉取由 ApprovalsScreen 统一协调避免双发
-  React.useEffect(() => {
-    resetPage();
-  }, [account?.address, resetPage]);
+  useFocusEffect(
+    React.useCallback(() => {
+      refresh();
+    }, [refresh]),
+  );
 
   const ListEmptyComponent = React.useMemo(() => {
     return isLoading ? (

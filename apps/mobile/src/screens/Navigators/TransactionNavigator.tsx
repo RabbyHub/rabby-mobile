@@ -32,8 +32,7 @@ import { HistoryDetailHeader } from '../Transaction/components/HistoryDetailHead
 import { TransactionNavigatorParamList } from '@/navigation-type';
 import ApprovalsScreen from '../Approvals';
 import { ApprovalsHeader } from '../Approvals/components/Headers/ApprovalsHeader';
-import ReceiveScreen from '../Receive/Receive';
-import { ReceiveHeader } from '../Receive/components/ReceiveHeader';
+import ReceiveScreen, { ReceiveHeaderTitle } from '../Receive/Receive';
 import SwapBridgeScreen from '../SwapBridge';
 import { renderSwapBridgeHeader } from '../SwapBridge/SwapBridgeHeader';
 import { ConvertDustScreen } from '../ConvertDust';
@@ -43,9 +42,10 @@ import { MemeCoinExecuteScreen } from '../MemeCoin/execute/MemeCoinExecuteScreen
 import { MemeCoinHomeScreen } from '../MemeCoin/home/MemeCoinHomeScreen';
 import { GasAccountScreen } from '../GasAccount';
 import { GasAccountHeader } from '../GasAccount/components/HeaderRight';
-import { SceneAccountHeaderPill } from '@/components/AccountSwitcher/SceneAccountHeaderPill';
+import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccountSwitcher';
 import MultiAddressHistory from '../Transaction/MultiAddressHistory';
-import { HistoryListHeader } from '../Transaction/components/HistoryListHeader';
+import { HistoryListHeaderTitle } from '../Transaction/components/HistoryListHeaderTitle';
+import { HistoryFilterMenu } from '../Transaction/components/HistoryFilterMenu';
 import { GnosisQueueScreen } from '../GnosisQueue';
 import { BatchRevokeScreen } from '../BatchRevoke/BatchRevoke';
 import { useTranslation } from 'react-i18next';
@@ -140,78 +140,13 @@ function ConvertDustHeader({
             {title}
           </Text>
         </View>
-        <SceneAccountHeaderPill
+        <HeaderAccountSwitcher
           forScene="MakeTransactionAbout"
-          variant="compact"
           disableSwitch={disableSwitch}
           style={styles.convertDustHeaderAccountSwitcher}
         />
       </View>
     </View>
-  );
-}
-
-function renderReceiveHeader(
-  route: { params?: TransactionNavigatorParamList['Receive'] },
-  navigation: {
-    setParams: (
-      params: Partial<TransactionNavigatorParamList['Receive']>,
-    ) => void;
-  },
-) {
-  const showName = route.params?.showName ?? true;
-  return () => (
-    <ReceiveHeader
-      account={route.params?.account}
-      showName={showName}
-      onToggleShowName={() =>
-        navigation.setParams({
-          showName: !showName,
-        })
-      }
-      onSelectAccount={account =>
-        navigation.setParams({
-          account,
-        })
-      }
-    />
-  );
-}
-
-function renderApprovalsHeader(
-  route: { params?: TransactionNavigatorParamList['Approvals'] },
-  navigation: {
-    setParams: (
-      params: Partial<TransactionNavigatorParamList['Approvals']>,
-    ) => void;
-  },
-) {
-  return () => (
-    <ApprovalsHeader
-      account={route.params?.account}
-      onSelectAccount={account =>
-        navigation.setParams({
-          account,
-        })
-      }
-    />
-  );
-}
-
-function renderHistoryListHeader(
-  route: { params?: TransactionNavigatorParamList['MultiAddressHistory'] },
-  isForMultipleAddress: boolean,
-  setShowAll: (value: boolean) => void,
-) {
-  return () => (
-    <HistoryListHeader
-      isForMultipleAddress={isForMultipleAddress}
-      isInTokenDetail={route.params?.isInTokenDetail}
-      tokenItem={route.params?.tokenItem}
-      headerIsSupportAccount={route.params?.headerIsSupportAccount}
-      isShowAll={route.params?.isShowAll}
-      onChangeShowAll={setShowAll}
-    />
   );
 }
 
@@ -234,10 +169,36 @@ export default function TransactionNavigator() {
     setShowAll: (value: boolean) => void,
   ) =>
     mergeScreenOptions({
-      header: renderHistoryListHeader(route, isForMultipleAddress, setShowAll),
+      header: renderAppStackHeader(() => {
+        const isShowAll = route.params?.isShowAll ?? false;
+        return {
+          title: 'Transactions',
+          // The filter switch is wider than a back chevron; keep both slots at
+          // the pre-migration 44pt so the title stays optically centred.
+          sideSlotWidth: 44,
+          titleNode: (
+            <HistoryListHeaderTitle
+              isForMultipleAddress={isForMultipleAddress}
+              isInTokenDetail={route.params?.isInTokenDetail}
+              tokenItem={route.params?.tokenItem}
+            />
+          ),
+          right: route.params?.headerIsSupportAccount ? (
+            <HistoryFilterMenu
+              isShowAll={isShowAll}
+              setIsShowAll={next =>
+                setShowAll(typeof next === 'function' ? next(isShowAll) : next)
+              }
+            />
+          ) : undefined,
+        };
+      }),
       headerBackVisible: false,
       headerLeft: () => null,
       unstable_headerLeftItems: () => [],
+      headerStyle: {
+        backgroundColor: makeTxPageBackgroundColors({ isLight, colors2024 }),
+      },
     });
 
   return (
@@ -310,11 +271,30 @@ export default function TransactionNavigator() {
         component={withScreenPropsInjection(RegressionReceiveScreen)}
         options={({ route, navigation }) =>
           mergeScreenOptions({
-            // 路由级 JS 顶栏：左侧标题与隐私显隐 + 右侧带别名地址选择器，均由路由参数驱动
-            header: renderReceiveHeader(route, navigation),
+            // Route-level JS header: the account row + eye toggle come from
+            // params the screen publishes, so the header type never changes.
+            header: renderAppStackHeader(() => ({
+              title: '',
+              titleNode: (
+                <ReceiveHeaderTitle
+                  account={route.params?.account}
+                  showName={route.params?.showName ?? true}
+                  onToggleShowName={() =>
+                    navigation.setParams({
+                      showName: !(route.params?.showName ?? true),
+                    })
+                  }
+                />
+              ),
+            })),
             headerBackVisible: false,
             headerLeft: () => null,
             unstable_headerLeftItems: () => [],
+            headerTitleStyle: {
+              color: colors2024['neutral-title-1'],
+              ...RoundedFontStyles.heavy,
+              fontSize: 20,
+            },
           })
         }
       />
@@ -482,15 +462,21 @@ export default function TransactionNavigator() {
       <TransactionStack.Screen
         name={RootNames.Approvals}
         component={withScreenPropsInjection(ApprovalsScreen)}
-        options={({ route, navigation }) =>
+        options={({ route }) =>
           mergeScreenOptions({
             title: t('page.approvals.title'),
             ...headerPresets.withBgCard2_2024,
-            // 路由级声明式顶栏：非搜索态为返回 + 标题 + 搜索 + 地址胶囊，搜索态展开全宽输入框
-            header: renderApprovalsHeader(route, navigation),
-            headerBackVisible: false,
-            headerLeft: () => null,
-            unstable_headerLeftItems: () => [],
+            // Declarative header contract: the slots are fixed here instead of
+            // being replaced from the screen's mount effect. The row draws its
+            // own back button so the search field starts right after it
+            // (QA 1328), and its search state lives in shared atoms.
+            header: () => (
+              <ApprovalsHeader
+                account={
+                  (route.params as { account?: any } | undefined)?.account
+                }
+              />
+            ),
           })
         }
       />

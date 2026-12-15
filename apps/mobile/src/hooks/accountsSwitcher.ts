@@ -89,7 +89,7 @@ export function usePreFetchBeforeEnterScene() {
   };
 }
 
-export const toggleUseAllAccountsOnScene = (
+const toggleUseAllAccountsOnScene = (
   scene: AccountSwitcherScene,
   useAll: boolean,
 ) => {

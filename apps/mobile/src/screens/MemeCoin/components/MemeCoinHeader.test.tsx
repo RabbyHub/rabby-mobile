@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
-import { SceneAccountHeaderPill } from '@/components/AccountSwitcher/SceneAccountHeaderPill';
+import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccountSwitcher';
 import { MemeCoinHeader } from './MemeCoinHeader';
 
 const mockToastWarning = jest.fn();
@@ -34,7 +34,6 @@ jest.mock('@/components/Typography', () => ({
 jest.mock('@/components/Icons/CaretArrowIconCC', () => ({
   CaretArrowIconCC: () => null,
 }));
-jest.mock('@/assets2024/icons/common/right-cc.svg', () => () => null);
 jest.mock('@/components2024/WalletIcon/WalletIcon', () => ({
   WalletIcon: () => {
     const { Text } = jest.requireActual('react-native');
@@ -47,25 +46,15 @@ jest.mock('@/components2024/Toast', () => ({
     (...args: unknown[]) =>
       mockToastWarning(...args),
 }));
-jest.mock('@/core/apis/contact', () => ({
-  getAliasName: () => '',
+jest.mock('@/core/apis', () => ({
+  apiContact: { getAliasName: () => '' },
 }));
 jest.mock('@/hooks/accountsSwitcher', () => ({
   switchSceneCurrentAccount: jest.fn(),
-  toggleUseAllAccountsOnScene: jest.fn(),
   usePreFetchBeforeEnterScene: () => ({ preFetchData: mockPreFetchData }),
   useSceneAccountInfo: () => ({
     isSceneUsingAllAccounts: false,
-    sceneCurrentAccount: {
-      address: '0xabc',
-      type: 'Simple Key Pair',
-      brandName: 'Rabby',
-    },
-    finalSceneCurrentAccount: {
-      address: '0xabc',
-      type: 'Simple Key Pair',
-      brandName: 'Rabby',
-    },
+    finalSceneCurrentAccount: { address: '0xabc', brandName: 'Rabby' },
   }),
 }));
 jest.mock('@/components/AccountSwitcher/hooks', () => ({
@@ -102,18 +91,14 @@ describe('MemeCoinHeader', () => {
   });
 });
 
-describe('SceneAccountHeaderPill in MemeCoin', () => {
+describe('HeaderAccountSwitcher', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
   it('stays inert when disabled without a handler', () => {
     const { getByText } = render(
-      <SceneAccountHeaderPill
-        forScene="MakeTransactionAbout"
-        variant="compact"
-        disableSwitch
-      />,
+      <HeaderAccountSwitcher forScene="MakeTransactionAbout" disableSwitch />,
     );
     fireEvent.press(getByText('wallet'));
     expect(mockToggleSceneVisible).not.toHaveBeenCalled();

@@ -9,20 +9,12 @@ import { useTheme2024 } from '@/hooks/theme';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
 import { createGetStyles2024 } from '@/utils/styles';
 
-export const LEFT_ALIGNED_HEADER_HORIZONTAL_INSET = 16;
+const LEFT_ALIGNED_HEADER_HORIZONTAL_INSET = 16;
 
-export type LeftAlignedStackHeaderProps = {
+type LeftAlignedStackHeaderProps = {
   title?: string;
-  /** 标题文字前置节点（例如 Token 图标） */
-  titlePrefix?: React.ReactNode;
-  /** 左侧紧随标题后的附属操作（例如隐私显隐按钮） */
-  leftExtra?: React.ReactNode;
   /** 右侧操作区内容 */
   right?: React.ReactNode;
-  /** 整行自定义内容（例如搜索态），复用顶栏安全区与折叠屏边距 */
-  customContent?: React.ReactNode;
-  backgroundColor?: string;
-  rowHeight?: number;
   testID?: string;
   rowTestID?: string;
 };
@@ -33,12 +25,7 @@ export type LeftAlignedStackHeaderProps = {
  */
 export const LeftAlignedStackHeader = ({
   title,
-  titlePrefix,
-  leftExtra,
   right,
-  customContent,
-  backgroundColor = 'transparent',
-  rowHeight = ScreenLayouts.headerAreaHeight,
   testID,
   rowTestID,
 }: LeftAlignedStackHeaderProps) => {
@@ -53,7 +40,6 @@ export const LeftAlignedStackHeader = ({
         styles.outer,
         {
           paddingTop: headerTop,
-          backgroundColor,
         },
       ]}>
       <View
@@ -61,34 +47,25 @@ export const LeftAlignedStackHeader = ({
         style={[
           styles.row,
           {
-            height: rowHeight,
+            height: ScreenLayouts.headerAreaHeight,
             paddingLeft:
               LEFT_ALIGNED_HEADER_HORIZONTAL_INSET + columnInset.left,
             paddingRight:
               LEFT_ALIGNED_HEADER_HORIZONTAL_INSET + columnInset.right,
           },
         ]}>
-        {customContent ?? (
-          <>
-            <View style={styles.left}>
-              <HeaderBackButton
-                style={styles.backButton}
-                tintColor={colors2024['neutral-title-1']}
-              />
-              {titlePrefix}
-              {title ? (
-                <Text
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                  style={styles.title}>
-                  {title}
-                </Text>
-              ) : null}
-              {leftExtra}
-            </View>
-            {right}
-          </>
-        )}
+        <View style={styles.left}>
+          <HeaderBackButton
+            style={styles.backButton}
+            tintColor={colors2024['neutral-title-1']}
+          />
+          {title ? (
+            <Text numberOfLines={1} ellipsizeMode="tail" style={styles.title}>
+              {title}
+            </Text>
+          ) : null}
+        </View>
+        {right}
       </View>
     </View>
   );

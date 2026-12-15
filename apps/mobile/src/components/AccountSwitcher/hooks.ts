@@ -33,7 +33,7 @@ function makeDefaultState(): AccountSwitcherState {
     collapsed: true,
   };
 }
-type CustomModalScene = Exclude<AccountSwitcherScene, 'GasAccount'>;
+type CustomModalScene = Exclude<AccountSwitcherScene, 'Receive' | 'GasAccount'>;
 const DefaultStates: {
   [key in CustomModalScene]?: AccountSwitcherState;
 } = {
@@ -47,9 +47,8 @@ const DefaultStates: {
   MultiHistory: makeDefaultState(),
   Lending: makeDefaultState(),
   TokenDetail: makeDefaultState(),
-  Receive: makeDefaultState(),
-  Approvals: makeDefaultState(),
 
+  // Receive: makeDefaultState(),
   // GasAccount: makeDefaultState(),
 
   '@ActiveDappWebViewModal': makeDefaultState(),

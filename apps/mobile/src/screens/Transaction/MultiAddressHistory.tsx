@@ -99,10 +99,6 @@ function HistoryContent({
   const lastMap = useRef<Record<string, number>>({});
   const dbLastCursorRef = useRef<HistoryPageCursor | null>(null);
   const dbFetchLoadingRef = useRef<boolean>(false);
-  const pendingScopeReloadRef = useRef<boolean>(false);
-  const activeScopeGenerationRef = useRef<number>(0);
-  const isMountedRef = useRef<boolean>(true);
-  const triggerScopeReloadRef = useRef<() => void>(() => undefined);
   const hasMoreMap = useRef<Record<string, boolean>>({});
   const { colors2024, isLight } = useTheme2024({ getStyle });
   const [dbData, setDbData] = useState<HistoryDisplayItem[]>([]);
@@ -159,67 +155,46 @@ function HistoryContent({
           hasMore: true,
         };
       }
-      const requestGeneration = activeScopeGenerationRef.current;
       const isFilter =
         filterScamAndSmallTx === undefined ? !isShowAll : filterScamAndSmallTx;
       dbFetchLoadingRef.current = true;
-      try {
-        const addresses = isSceneUsingAllAccounts
-          ? myTop10Addresses.map(i => i.toLowerCase())
-          : [finalSceneCurrentAccount?.address.toLowerCase() || ''];
-        const trustedSigners = isFilter
-          ? await getHistoryTrustedSigners(rawAllAccounts)
-          : undefined;
-        const {
-          items: historyList,
-          hasMore,
-          nextCursor,
-        } = await HistoryItemEntity.getHistoryItemsPaginated(addresses, {
-          pageSize: 20,
-          cursor: dbLastCursorRef.current,
-          filterScamAndSmallTx: isFilter,
-          trustedSigners,
-        });
+      const addresses = isSceneUsingAllAccounts
+        ? myTop10Addresses.map(i => i.toLowerCase())
+        : [finalSceneCurrentAccount?.address.toLowerCase() || ''];
+      const trustedSigners = isFilter
+        ? await getHistoryTrustedSigners(rawAllAccounts)
+        : undefined;
+      const {
+        items: historyList,
+        hasMore,
+        nextCursor,
+      } = await HistoryItemEntity.getHistoryItemsPaginated(addresses, {
+        pageSize: 20,
+        cursor: dbLastCursorRef.current,
+        filterScamAndSmallTx: isFilter,
+        trustedSigners,
+      });
 
-        // 仅在作用域未变更时提交结果，避免旧账户 DB 响应覆盖新作用域
-        if (requestGeneration !== activeScopeGenerationRef.current) {
-          return { list: [], hasMore: false };
-        }
+      const list = historyList.map(item => {
+        return {
+          ...ensureHistoryListItemFromDb(item),
+          // hidden small and scam no need this prop
+          isSmallUsdTx: isFilter ? false : item.is_small_tx,
+          isShowSuccess: historySuccessList.includes(
+            `${item.owner_addr.toLowerCase()}-${item.txHash}`,
+          ),
+        } as HistoryDisplayItem;
+      });
 
-        const list = historyList.map(item => {
-          return {
-            ...ensureHistoryListItemFromDb(item),
-            // hidden small and scam no need this prop
-            isSmallUsdTx: isFilter ? false : item.is_small_tx,
-            isShowSuccess: historySuccessList.includes(
-              `${item.owner_addr.toLowerCase()}-${item.txHash}`,
-            ),
-          } as HistoryDisplayItem;
-        });
-
-        if (dbLastCursorRef.current === null) {
-          setDbData(list);
-        } else {
-          setDbData(prev => mergeDataWithDeduplication(prev, list, 'back'));
-        }
-        dbLastCursorRef.current = nextCursor ?? null;
-        setFirstFetchDone(true);
-        return { list, hasMore };
-      } finally {
-        dbFetchLoadingRef.current = false;
-        if (!isReady.current) {
-          isReady.current = true;
-        }
-        // 若在 DB 查询期间发生切址，结束后立即按最新作用域补拉
-        if (pendingScopeReloadRef.current) {
-          pendingScopeReloadRef.current = false;
-          Promise.resolve().then(() => {
-            if (isMountedRef.current) {
-              triggerScopeReloadRef.current();
-            }
-          });
-        }
+      if (dbLastCursorRef.current === null) {
+        setDbData(list);
+      } else {
+        setDbData(prev => mergeDataWithDeduplication(prev, list, 'back'));
       }
+      dbLastCursorRef.current = nextCursor ?? null;
+      dbFetchLoadingRef.current = false;
+      setFirstFetchDone(true);
+      return { list, hasMore };
     },
   );
   const batchFetchData = useMemoizedFn(async () => {
@@ -506,38 +481,20 @@ function HistoryContent({
     },
   });
 
-  const triggerScopeReload = useMemoizedFn(() => {
-    if (!isNeedFetchFromApi) {
-      setFirstFetchDone(false);
-      dbLastCursorRef.current = null;
-      reloadAsync();
-      runFetchLocalTx();
-    } else {
-      cancel();
-      refresh();
-    }
-    historyListRef.current?.scrollToTop();
-  });
-  triggerScopeReloadRef.current = triggerScopeReload;
-
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-    };
-  }, []);
-
   // Account changes only: useInfiniteScroll already loads on mount, and the
   // API path sets isReady before this would first run.
   useUpdateEffect(() => {
-    activeScopeGenerationRef.current += 1;
-    // 有在途 DB 查询时挂起，待本次查询落定后按最新作用域重拉
-    if (dbFetchLoadingRef.current) {
-      pendingScopeReloadRef.current = true;
-      return;
-    }
     if (isReady.current) {
-      triggerScopeReload();
+      if (!isNeedFetchFromApi) {
+        setFirstFetchDone(false);
+        dbLastCursorRef.current = null;
+        reloadAsync();
+        runFetchLocalTx();
+      } else {
+        cancel();
+        refresh();
+      }
+      historyListRef.current?.scrollToTop();
     }
   }, [sceneCurrentAccountDepKey, isSceneUsingAllAccounts]);
 

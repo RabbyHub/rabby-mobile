@@ -1,34 +1,20 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, Platform } from 'react-native';
-import type {
-  CollapsibleRef,
-  MaterialTabBar,
-} from 'react-native-collapsible-tab-view';
+import type { MaterialTabBar } from 'react-native-collapsible-tab-view';
 import { Tabs, MaterialTabItem } from 'react-native-collapsible-tab-view';
-import { useFocusEffect, useRoute } from '@react-navigation/native';
 
-import { getAccountIdentityKey } from '@/components/AccountSwitcher/accountSelectHelpers';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
-import { CustomMaterialTabBar } from '@/components2024/CustomTabs/CustomMaterialTabBar';
-import type { Account } from '@/core/startupServices/preference';
-import { switchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
 import { useTheme2024 } from '@/hooks/theme';
-import type { GetNestedScreenRouteProp } from '@/navigation-type';
 import { createGetStyles2024 } from '@/utils/styles';
-
-import { useAccountScopedRequestGuard } from './accountRequestGuard';
-import BottomSheetApprovalAsset from './components/BottomSheetApprovalAsset';
-import BottomSheetApprovalContract from './components/BottomSheetApprovalContract';
-import { ApprovalsBottomArea, NotMatchedHolder } from './components/Layout';
-import EIP7702RevokeList from './EIP7702Revoke';
+import { ApprovalsBottomArea } from './components/Layout';
 import { ApprovalsLayouts } from './layout';
 import ListByAssets from './ListByAssets';
 import ListByContracts from './ListByContracts';
+import EIP7702RevokeList from './EIP7702Revoke';
 import {
   ApprovalsPageContext,
   FILTER_TYPES,
-  setApprovalsHeaderState,
   useApprovalsPage,
   useApprovalsPageOnTop,
 } from './useApprovalsPage';
@@ -36,48 +22,23 @@ import {
   EIP7702ApprovalsProvider,
   useEIP7702Approvals,
 } from './useEIP7702Approvals';
-
+import BottomSheetApprovalContract from './components/BottomSheetApprovalContract';
+import BottomSheetApprovalAsset from './components/BottomSheetApprovalAsset';
+import { CustomMaterialTabBar } from '@/components2024/CustomTabs/CustomMaterialTabBar';
+import type { Account } from '@/core/startupServices/preference';
+import { useRoute } from '@react-navigation/native';
+import type { GetNestedScreenRouteProp } from '@/navigation-type';
 const isAndroid = Platform.OS === 'android';
 const TAB_BAR_BORDER_WIDTH = 0.5;
 
 const ApprovalScreenContainer: React.FC<{
-  account: Account | null;
-  accountKey: string;
-}> = ({ account: currentAccount, accountKey }) => {
+  account: Account;
+}> = ({ account: currentAccount }) => {
   const { styles, colors2024 } = useTheme2024({ getStyle });
-  const { filterType, setFilterType, loadApprovals } = useApprovalsPage();
-  const { totalCount: eip7702TotalCount, refresh: refreshEIP7702 } =
-    useEIP7702Approvals();
-  const tabsRef = React.useRef<CollapsibleRef>(null);
-  const prevAccountKeyRef = React.useRef(accountKey);
-  const hasBlurredRef = React.useRef(false);
-  const latestRefreshRef = React.useRef({ loadApprovals, refreshEIP7702 });
-  latestRefreshRef.current = { loadApprovals, refreshEIP7702 };
+  const { filterType, setFilterType } = useApprovalsPage();
+  const { totalCount: eip7702TotalCount } = useEIP7702Approvals();
 
   const { t } = useTranslation();
-
-  // 切地址时把非受控 Tabs.Container 同步回默认 Contract Tab，避免 UI 与 store 脱节
-  React.useEffect(() => {
-    if (prevAccountKeyRef.current === accountKey) {
-      return;
-    }
-    prevAccountKeyRef.current = accountKey;
-    tabsRef.current?.jumpToTab(FILTER_TYPES.contract);
-  }, [accountKey]);
-
-  // 仅从子页（如 BatchRevoke）返回重新聚焦时刷新，首进或页内切址不重复触发请求
-  useFocusEffect(
-    React.useCallback(() => {
-      if (hasBlurredRef.current) {
-        hasBlurredRef.current = false;
-        latestRefreshRef.current.loadApprovals().catch(() => undefined);
-        latestRefreshRef.current.refreshEIP7702();
-      }
-      return () => {
-        hasBlurredRef.current = true;
-      };
-    }, []),
-  );
 
   const renderTabItem = React.useCallback<
     React.ComponentProps<typeof MaterialTabBar>['TabItemComponent'] & object
@@ -129,26 +90,23 @@ const ApprovalScreenContainer: React.FC<{
   }, [eip7702TotalCount]);
 
   if (!currentAccount?.address) {
-    return (
-      <View testID="approvals-empty-account" style={styles.emptyAccountWrap}>
-        <NotMatchedHolder
-          text={t('component.AccountSelectPopup.noAvailableAddress')}
-        />
-      </View>
-    );
+    return null;
   }
-
   return (
     <Tabs.Container
-      ref={tabsRef}
       initialTabName={filterType}
       onTabChange={({ tabName }) => {
         setFilterType(tabName as any);
       }}
+      // {...(__DEV__ && {
+      //   initialTabName: 'assets',
+      // })}
       lazy
       allowHeaderOverscroll={false}
       containerStyle={[styles.tabContainer]}
       renderTabBar={renderTabBar}
+      // disable horizontal swiping-scroll-to-switch
+      // pagerProps={{ scrollEnabled: false }}
       headerContainerStyle={styles.tabHeaderContainer}>
       <Tabs.Tab
         label={t('page.approvals.tab-switch.contract')}
@@ -176,39 +134,14 @@ export default function ApprovalsScreen() {
       GetNestedScreenRouteProp<'TransactionNavigatorParamList', 'Approvals'>
     >();
 
-  const account = route.params?.account ?? null;
-  const accountKey = React.useMemo(
-    () => getAccountIdentityKey(account),
-    [account],
-  );
-  const requestGuard = useAccountScopedRequestGuard(account);
+  const account = route.params.account;
 
-  // 切地址时同步重置顶栏筛选、搜索关键词和搜索展开态，并同步 Approvals 场景账户
-  const prevSyncedAccountKeyRef = React.useRef(accountKey);
-  React.useEffect(() => {
-    if (account) {
-      switchSceneCurrentAccount('Approvals', account).catch(() => undefined);
-    }
-    if (prevSyncedAccountKeyRef.current !== accountKey) {
-      prevSyncedAccountKeyRef.current = accountKey;
-      setApprovalsHeaderState({
-        filterType: FILTER_TYPES.contract,
-        searchKw: '',
-        isSearching: false,
-      });
-    }
-  }, [account, accountKey]);
-
-  const approvalsPageCtx = useApprovalsPageOnTop({
-    isTestnet: false,
-    account,
-    requestGuard,
-  });
+  const approvalsPageCtx = useApprovalsPageOnTop({ isTestnet: false, account });
 
   const { loadApprovals } = approvalsPageCtx;
 
   React.useEffect(() => {
-    loadApprovals().catch(() => undefined);
+    loadApprovals();
   }, [loadApprovals]);
 
   return (
@@ -218,21 +151,14 @@ export default function ApprovalsScreen() {
           account={account}
           isActive={approvalsPageCtx.filterType === FILTER_TYPES.EIP7702}
           prefetch
-          searchKeyword={approvalsPageCtx.searchKw}
-          requestGuard={requestGuard}>
+          searchKeyword={approvalsPageCtx.searchKw}>
           <View style={styles.verticalContainer}>
-            <ApprovalScreenContainer
-              account={account}
-              accountKey={accountKey}
-            />
+            <ApprovalScreenContainer account={account} />
 
-            {account ? (
-              <>
-                <BottomSheetApprovalContract account={account} />
-                <BottomSheetApprovalAsset account={account} />
-                <ApprovalsBottomArea account={account} />
-              </>
-            ) : null}
+            <BottomSheetApprovalContract account={account} />
+            <BottomSheetApprovalAsset account={account} />
+
+            <ApprovalsBottomArea account={account} />
           </View>
         </EIP7702ApprovalsProvider>
       </ApprovalsPageContext.Provider>
@@ -241,17 +167,13 @@ export default function ApprovalsScreen() {
 }
 
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
-  root: {},
+  root: {
+    // backgroundColor: colors2024['neutral-bg-2'],
+  },
   verticalContainer: {
     flex: 1,
     alignItems: 'center',
     position: 'relative',
-  },
-  emptyAccountWrap: {
-    flex: 1,
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   tabContainer: {
     backgroundColor: isLight
@@ -264,6 +186,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderColor: colors2024['neutral-line'],
   },
   tabBar: {
+    // Tabs are sized by their labels now, so the bottom line lives on the
+    // scroll container; keep the whole bar at tabbarHeight.
     height: ApprovalsLayouts.tabbarHeight - TAB_BAR_BORDER_WIDTH,
     paddingHorizontal: 0,
   },
@@ -287,5 +211,20 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     height: 4,
     borderRadius: 100,
     borderCurve: 'continuous',
+  },
+  netTabs: {
+    marginBottom: 18,
+  },
+  notFound: {
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: '80%',
+  },
+  notFoundText: {
+    fontSize: 14,
+    lineHeight: 17,
+    color: colors2024['neutral-body'],
+    marginTop: 16,
   },
 }));

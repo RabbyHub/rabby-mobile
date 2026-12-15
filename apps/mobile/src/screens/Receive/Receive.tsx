@@ -4,26 +4,24 @@ import type { Chain, CHAINS_ENUM } from '@/constant/chains';
 import { useTheme2024 } from '@/hooks/theme';
 import { findChainByID } from '@/utils/chain';
 import { navigationRef } from '@/utils/navigation';
+import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { ReceiveAddressCard } from '@/components2024/ReceiveAddressCard';
 import { createGetStyles2024 } from '@/utils/styles';
+import { ellipsisAddress } from '@/utils/address';
 import { KEYRING_CLASS, KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useIsFocused, useRoute } from '@react-navigation/native';
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View, ScrollView } from 'react-native';
+import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import { trigger } from 'react-native-haptic-feedback';
 import { default as RcIconMCopy } from '@/assets2024/icons/address/mcopy-cc.svg';
 import { FooterButtonGroup } from '@/components2024/FooterButtonGroup';
 import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
+import { default as RcIconEyeCC } from '@/assets/icons/receive/eye-cc.svg';
+import { default as RcIconEyeCloseCC } from '@/assets/icons/receive/eye-close-cc.svg';
 import { useGnosisNetworks } from '@/hooks/gnosis/useGnosisNetworks';
-import { switchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
 import { GetNestedScreenRouteProp } from '@/navigation-type';
 import { Text } from '@/components/Typography';
 import { BackupReminderCard } from '@/components2024/BackupReminderCard';
@@ -33,15 +31,75 @@ import {
   OfflineChainNotify,
   useOfflineChain,
 } from '@/screens/Home/components/OfflineChainNotify';
-import { getAccountIdentityKey } from '@/components/AccountSwitcher/accountSelectHelpers';
 import { rateGuideLastExposureState } from '@/components/RateModal/hooks';
 import { TrackedModal } from '@/components/Modal/TrackedModal';
-import type { Account } from '@/types/account';
-import { isSameAccount } from '@/utils/isSameAccount';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
 
 function formatSafeAddress(address: string) {
   return `${address.slice(0, 6)}...${address.slice(-4)}`;
+}
+
+/**
+ * Route-level header content for the receive page.
+ *
+ * The row used to compensate for the native title slot (width - 100 and a 65pt
+ * trailing pad). The JS header owns its own slots, so it renders the row at its
+ * natural width and the eye toggle publishes `showName` through route params.
+ */
+export function ReceiveHeaderTitle({
+  account,
+  showName,
+  onToggleShowName,
+}: {
+  account?: {
+    type?: string;
+    address?: string;
+    aliasName?: string;
+  } | null;
+  showName: boolean;
+  onToggleShowName: () => void;
+}) {
+  const { styles, colors2024 } = useTheme2024({ getStyle });
+
+  return (
+    <View style={styles.headerTitle}>
+      {showName ? (
+        <>
+          <WalletIcon
+            type={account?.type as KEYRING_TYPE}
+            address={account?.address}
+            width={styles.walletIcon.width}
+            height={styles.walletIcon.height}
+            style={styles.walletIcon}
+          />
+          <Text numberOfLines={1} ellipsizeMode="tail" style={styles.titleText}>
+            {account?.aliasName || ellipsisAddress(account?.address || '')}
+          </Text>
+        </>
+      ) : (
+        <Text style={styles.titleText}>******</Text>
+      )}
+      <CustomTouchableOpacity
+        as="RNGHTouchableOpacity"
+        style={styles.eyeButton}
+        hitSlop={{ left: 14, right: 14 }}
+        onPress={onToggleShowName}>
+        {showName ? (
+          <RcIconEyeCC
+            width={16}
+            height={16}
+            color={colors2024['neutral-title-1']}
+          />
+        ) : (
+          <RcIconEyeCloseCC
+            width={16}
+            height={16}
+            color={colors2024['neutral-title-1']}
+          />
+        )}
+      </CustomTouchableOpacity>
+    </View>
+  );
 }
 
 function ReceiveScreen(): JSX.Element {
@@ -83,22 +141,7 @@ function ReceiveScreen(): JSX.Element {
     () => account?.type === KEYRING_CLASS.WATCH,
     [account?.type],
   );
-  const accountKey = useMemo(() => getAccountIdentityKey(account), [account]);
-  // 记录已确认风险的观察地址 key，渲染期直接派生弹窗显隐，杜绝切址首帧漏显二维码
-  const [confirmedWatchKey, setConfirmedWatchKey] = useState<string | null>(
-    null,
-  );
-  const isShowWatchModeModal = isWatchMode && confirmedWatchKey !== accountKey;
-  const prevAccountRef = useRef<Account | undefined>(account);
-  const rollbackAccountRef = useRef<Account | null>(null);
-
-  // 切向 Safe 且网络列表未返回或不含旧链时，渲染期同步屏蔽旧链，消除 1 帧闪现
-  const effectiveSelectedChain =
-    isSafe &&
-    selectedChain &&
-    !safeChains.some(chain => chain.enum === selectedChain)
-      ? null
-      : selectedChain;
+  const [isShowWatchModeModal, setIsShowWatchModeModal] = useState(isWatchMode);
 
   const { navigation } = useSafeSetNavigationOptions();
 
@@ -116,40 +159,17 @@ function ReceiveScreen(): JSX.Element {
       !!offlineChainData.displayWillClosedChain &&
       !!offlineChainData.offlineChainInfo);
 
-  // 路由账户变更时同步 Receive 场景状态，保证跨入口和页内切址一致
+  // Publish the eye-toggle state so the route-level header can render it.
   useEffect(() => {
-    if (!account) {
-      return;
-    }
-    switchSceneCurrentAccount('Receive', account).catch(() => undefined);
-  }, [account, accountKey]);
+    navigation.setParams({ showName });
+  }, [navigation, showName]);
 
-  // 页内切址联动：切向 Safe 清空残留链，离开观察地址清掉确认态，切向未确认观察地址记录回退目标
   useEffect(() => {
-    const prevAccount = prevAccountRef.current;
-    if (getAccountIdentityKey(prevAccount) === accountKey) {
-      return;
-    }
-    prevAccountRef.current = account;
-
-    if (isSafe) {
-      setSelectedChain(null);
-    }
-
+    // force disapper when not watch address
     if (!isWatchMode) {
-      rollbackAccountRef.current = null;
-      setConfirmedWatchKey(null);
-      return;
+      setIsShowWatchModeModal(false);
     }
-
-    if (confirmedWatchKey === accountKey) {
-      rollbackAccountRef.current = null;
-      return;
-    }
-
-    rollbackAccountRef.current =
-      prevAccount && !isSameAccount(prevAccount, account) ? prevAccount : null;
-  }, [account, accountKey, confirmedWatchKey, isSafe, isWatchMode]);
+  }, [isWatchMode]);
 
   useEffect(() => {
     if (
@@ -169,14 +189,14 @@ function ReceiveScreen(): JSX.Element {
       assertion: 'receive-address-ready',
       passed: true,
       address: formatSafeAddress(account.address),
-      chain: effectiveSelectedChain || 'all-evm',
+      chain: selectedChain || 'all-evm',
       hasQr: true,
     });
   }, [
     account?.address,
-    effectiveSelectedChain,
     isShowWatchModeModal,
     regressionScenario,
+    selectedChain,
   ]);
 
   // Only the entry chain should seed the selector. `showName` (the header eye
@@ -223,24 +243,6 @@ function ReceiveScreen(): JSX.Element {
       });
     }
   }, []);
-
-  const handleWatchModalCancel = useCallback(() => {
-    const rollbackAccount = rollbackAccountRef.current;
-    if (rollbackAccount) {
-      rollbackAccountRef.current = null;
-      navigation.setParams({ account: rollbackAccount });
-      switchSceneCurrentAccount('Receive', rollbackAccount).catch(
-        () => undefined,
-      );
-      return;
-    }
-    navBack();
-  }, [navBack, navigation]);
-
-  const handleWatchModalConfirm = useCallback(() => {
-    rollbackAccountRef.current = null;
-    setConfirmedWatchKey(accountKey);
-  }, [accountKey]);
 
   const handleCopy = () => {
     if (isShowWatchModeModal) {
@@ -293,7 +295,7 @@ function ReceiveScreen(): JSX.Element {
               ]}>
               <ReceiveAddressCard
                 account={account}
-                selectedChain={effectiveSelectedChain}
+                selectedChain={selectedChain}
                 onSelectChainChange={setSelectedChain}
                 safeChains={safeChains}
                 showAddress={showName}
@@ -307,7 +309,9 @@ function ReceiveScreen(): JSX.Element {
         <TrackedModal
           modalId={MODAL_GATE_IDS.receiveWatchMode}
           visible={isShowWatchModeModal}
-          onRequestClose={handleWatchModalCancel}
+          onRequestClose={() => {
+            setIsShowWatchModeModal(false);
+          }}
           transparent
           animationType="fade">
           <View style={styles.overlay}>
@@ -319,8 +323,10 @@ function ReceiveScreen(): JSX.Element {
               </Text>
               <FooterButtonGroup
                 style={styles.btns}
-                onCancel={handleWatchModalCancel}
-                onConfirm={handleWatchModalConfirm}
+                onCancel={navBack}
+                onConfirm={() => {
+                  setIsShowWatchModeModal(false);
+                }}
               />
             </View>
           </View>
@@ -331,7 +337,17 @@ function ReceiveScreen(): JSX.Element {
 }
 
 const getStyle = createGetStyles2024(({ colors2024 }) => {
+  // Resolved per style build so a fold/rotation is picked up; a module-level
+  // constant would freeze the value from the first import.
   return {
+    headerTitle: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 4,
+      // The width and the native back-item correction are applied per render
+      // (see headerTitle) so they can follow the foldable posture.
+    },
     screen: {
       backgroundColor: colors2024['neutral-bg-0'],
     },
@@ -404,6 +420,43 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       fontFamily: 'SF Pro Rounded',
       textAlign: 'center',
       color: colors2024['neutral-title-1'],
+    },
+    accountBox: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      alignItems: 'center',
+      marginBottom: 9,
+      gap: 8,
+    },
+    titleText: {
+      flexShrink: 1,
+      color: colors2024['neutral-title-1'],
+      fontFamily: 'SF Pro Rounded',
+      fontSize: 18,
+      lineHeight: 22,
+      fontWeight: '700',
+      flexWrap: 'nowrap',
+    },
+    walletIcon: {
+      width: 24,
+      height: 24,
+      borderRadius: 7,
+      borderCurve: 'continuous',
+    },
+    // Inline-header button target: fill the header row vertically, comfortable
+    // width. The 16pt eye hugs the title text (left-aligned) and the extra width
+    // becomes a ~44x56 tap area on its right, so no negative-margin compensation
+    // is needed.
+    eyeButton: {
+      // The native stack bar content is 44pt; using the 56pt custom-header
+      // height here made the whole title row overflow and sit ~6pt lower than
+      // the back control (QA 1423, iOS 26).
+      height: 44,
+      // Keep the layout width at the 16pt glyph so the centred title row is not
+      // pushed left (QA 1424); the extra ~44x44 tap area comes from hitSlop on
+      // the touchable instead of a wider layout box.
+      alignItems: 'center',
+      justifyContent: 'center',
     },
   };
 });

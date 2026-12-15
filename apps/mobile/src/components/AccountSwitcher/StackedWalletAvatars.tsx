@@ -5,7 +5,7 @@ import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 
-import { getAccountIdentityKey } from './accountSelectHelpers';
+import { getAccountIdentityKey } from '@/utils/isSameAccount';
 
 export type StackedWalletAvatarAccount = Pick<
   KeyringAccount,
