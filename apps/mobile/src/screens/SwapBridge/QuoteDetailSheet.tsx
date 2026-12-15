@@ -111,7 +111,7 @@ function QuoteFooter(props: BottomSheetFooterProps) {
 export function QuoteDetailSheet({
   sheet,
   title,
-  footer,
+  renderFooter,
   footerHeight,
   compactSummary,
   children,
@@ -121,7 +121,10 @@ export function QuoteDetailSheet({
 }: React.PropsWithChildren<{
   sheet: ReturnType<typeof useQuoteDetailSheet>;
   title: string;
-  footer: React.ReactElement;
+  renderFooter: (placement: {
+    inSheet: boolean;
+    active: boolean;
+  }) => React.ReactElement;
   footerHeight: number;
   compactSummary?: { formBottom: number; content: React.ReactNode };
   showRisk: boolean;
@@ -159,17 +162,24 @@ export function QuoteDetailSheet({
         />
       )}
       {/* Keep the closed sheet measured without mounting a second sign button. */}
-      {sheet.visible ? footer : <View style={{ height: footerHeight }} />}
+      {sheet.visible ? (
+        renderFooter({ inSheet: true, active: true })
+      ) : (
+        <View style={{ height: footerHeight }} />
+      )}
     </View>
   );
   return (
     <>
-      {!sheet.visible && (
-        <View
-          style={[styles.pageFooter, { left: inset.left, right: inset.right }]}>
-          {footer}
-        </View>
-      )}
+      <View
+        pointerEvents={sheet.visible ? 'none' : 'auto'}
+        accessibilityElementsHidden={sheet.visible}
+        importantForAccessibility={
+          sheet.visible ? 'no-hide-descendants' : 'auto'
+        }
+        style={[styles.pageFooter, { left: inset.left, right: inset.right }]}>
+        {renderFooter({ inSheet: false, active: !sheet.visible })}
+      </View>
       <View
         pointerEvents={sheet.visible ? 'box-none' : 'none'}
         accessibilityElementsHidden={!sheet.visible}

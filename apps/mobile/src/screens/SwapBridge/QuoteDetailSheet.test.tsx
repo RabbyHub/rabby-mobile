@@ -74,15 +74,32 @@ jest.mock('@gorhom/bottom-sheet', () => {
   };
 });
 
+// Match DirectSignBtn's imperative ref so that closing the sheet must hand
+// the ref back to the still-mounted page button.
+const ConfirmAction = React.forwardRef<
+  string,
+  { inSheet: boolean; disabled: boolean; onPress?: () => void }
+>(function ConfirmAction({ inSheet, ...props }, ref) {
+  const id = inSheet ? 'sheet-action' : 'page-action';
+  React.useImperativeHandle(ref, () => id, [id]);
+  return (
+    <Pressable {...props} testID={id}>
+      <Text>Confirm</Text>
+    </Pressable>
+  );
+});
+
 function Form({
   active = true,
   risk = true,
   onConfirm,
+  actionRef,
   children,
 }: React.PropsWithChildren<{
   active?: boolean;
   risk?: boolean;
   onConfirm?: () => void;
+  actionRef?: React.Ref<string>;
 }>) {
   const [checked, setChecked] = React.useState(false);
   const sheet = useQuoteDetailSheet(active, setChecked);
@@ -95,13 +112,14 @@ function Form({
         sheet={sheet}
         title="Swap detail"
         footerHeight={100}
-        footer={
-          <Pressable
-            disabled={sheet.visible && risk && !checked}
-            onPress={risk && !sheet.visible ? sheet.open : onConfirm}>
-            <Text>Confirm</Text>
-          </Pressable>
-        }
+        renderFooter={({ inSheet, active: actionActive }) => (
+          <ConfirmAction
+            inSheet={inSheet}
+            ref={actionActive ? actionRef : undefined}
+            disabled={inSheet && risk && !checked}
+            onPress={risk && !inSheet ? sheet.open : onConfirm}
+          />
+        )}
         checked={checked}
         showRisk={risk}
         onToggle={() => setChecked(!checked)}>
@@ -149,21 +167,15 @@ it('does not request acknowledgment for a normal quote and closes when inactive'
   expect(view.queryByText('Swap detail')).toBeNull();
 });
 
-it('moves the only confirmation action into the fixed footer and preserves the risk gate', () => {
+it('keeps the page action mounted under the sheet and preserves the risk gate', () => {
   const onConfirm = jest.fn();
   const view = render(
     <Form onConfirm={onConfirm}>
       <Text>Quote rows</Text>
     </Form>,
   );
-  const confirm = () => {
-    expect(
-      view.getAllByText('Confirm', { includeHiddenElements: true }),
-    ).toHaveLength(1);
-    return view.getByText('Confirm');
-  };
-
-  fireEvent.press(confirm());
+  const pageAction = view.getByTestId('page-action');
+  fireEvent.press(pageAction);
   expect(onConfirm).not.toHaveBeenCalled();
   const footer = within(view.getByTestId('sheet-footer'));
   const scroll = view.getByTestId('scroll');
@@ -171,7 +183,11 @@ it('moves the only confirmation action into the fixed footer and preserves the r
   expect(within(scroll).getByText('Quote rows')).toBeTruthy();
   expect(within(scroll).queryByText('Confirm')).toBeNull();
   const button = footer.getByText('Confirm');
-  expect(confirm()).toBe(button);
+  expect(view.getByText('Confirm')).toBe(button);
+  expect(view.getByTestId('page-action', { includeHiddenElements: true })).toBe(
+    pageAction,
+  );
+  expect(view.queryByTestId('page-action')).toBeNull();
   fireEvent.press(button);
   expect(onConfirm).not.toHaveBeenCalled();
   fireEvent.press(footer.getByText('unchecked'));
@@ -182,19 +198,33 @@ it('moves the only confirmation action into the fixed footer and preserves the r
 
   fireEvent.press(view.getByText('Dismiss'));
   expect(view.queryByTestId('sheet-footer')).toBeNull();
-  fireEvent.press(confirm());
+  expect(view.getByTestId('page-action')).toBe(pageAction);
+  fireEvent.press(pageAction);
   expect(view.getByText('unchecked')).toBeTruthy();
   expect(onConfirm).toHaveBeenCalledTimes(1);
 });
 
 it('uses the same confirmation handler on the page and in the footer without a warning', () => {
   const onConfirm = jest.fn();
-  const view = render(<Form risk={false} onConfirm={onConfirm} />);
-  fireEvent.press(view.getByText('Confirm'));
+  const actionRef = React.createRef<string>();
+  const view = render(
+    <Form risk={false} onConfirm={onConfirm} actionRef={actionRef} />,
+  );
+  const pageButton = view.getByTestId('page-action');
+  expect(actionRef.current).toBe('page-action');
+  fireEvent.press(pageButton);
   expect(onConfirm).toHaveBeenCalledTimes(1);
   fireEvent.press(view.getByText('Open'));
+  expect(actionRef.current).toBe('sheet-action');
+  fireEvent.press(pageButton);
+  expect(onConfirm).toHaveBeenCalledTimes(1);
   const footer = within(view.getByTestId('sheet-footer'));
   expect(footer.queryByText('unchecked')).toBeNull();
   fireEvent.press(footer.getByText('Confirm'));
   expect(onConfirm).toHaveBeenCalledTimes(2);
+  fireEvent.press(view.getByText('Dismiss'));
+  expect(actionRef.current).toBe('page-action');
+  expect(view.getByTestId('page-action')).toBe(pageButton);
+  fireEvent.press(pageButton);
+  expect(onConfirm).toHaveBeenCalledTimes(3);
 });

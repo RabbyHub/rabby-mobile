@@ -1600,7 +1600,6 @@ export const BridgeContent = ({
                       <QuoteEntry
                         status={quoteStatus}
                         title={detailTitle}
-                        sourceLogo={selectedBridgeQuote?.aggregator.logo_url}
                         risk={risk}
                         impact={impact?.displayDiff}
                         slippage={slippage}
@@ -1651,7 +1650,7 @@ export const BridgeContent = ({
           showRisk={showRiskConfirm}
           checked={riskChecked}
           onToggle={() => setRiskChecked(checked => !checked)}
-          footer={
+          renderFooter={({ inSheet, active }) => (
             <View
               style={[
                 styles.buttonContainer,
@@ -1659,15 +1658,13 @@ export const BridgeContent = ({
                   paddingBottom: footerBottomOffset,
                 },
               ]}
-              onLayout={handleFooterLayout}>
+              onLayout={inSheet ? undefined : handleFooterLayout}>
               <Tip
                 noPressable={!footerTipContent}
                 isVisible={footerTipContent ? undefined : false}
                 content={footerTipContent}>
                 <View>
-                  {showRiskConfirm &&
-                  quoteStatus === 'ready' &&
-                  !details.visible ? (
+                  {showRiskConfirm && quoteStatus === 'ready' && !inSheet ? (
                     <Button
                       height={BOTTOM_BUTTON_SINGLE_HEIGHT}
                       title={t('global.confirm')}
@@ -1675,7 +1672,7 @@ export const BridgeContent = ({
                     />
                   ) : canShowDirectSubmit ? (
                     <DirectSignBtn
-                      ref={directSignBtnRef}
+                      ref={active ? directSignBtnRef : undefined}
                       key={`${selectedBridgeQuote?.aggregator.id}-${selectedBridgeQuote?.bridge?.id}-${refreshId}`}
                       height={BOTTOM_BUTTON_SINGLE_HEIGHT}
                       authTitle={t('page.whitelist.confirmPassword')}
@@ -1725,7 +1722,7 @@ export const BridgeContent = ({
                 </View>
               </Tip>
             </View>
-          }>
+          )}>
           {stickyInfo}
         </QuoteDetailSheet>
 

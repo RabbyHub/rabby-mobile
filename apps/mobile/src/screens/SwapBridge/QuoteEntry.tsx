@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, Image, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import RefreshIcon from '@/assets2024/icons/bridge/IconRefreshCC.svg';
 import Arrow from '@/assets2024/icons/common/arrow-right-cc.svg';
@@ -13,7 +13,6 @@ import type { QuoteRisk, QuoteStatus } from './quoteDisplay';
 type Props = {
   status?: QuoteStatus;
   title: string;
-  sourceLogo?: string;
   risk?: QuoteRisk;
   impact?: string;
   slippage: string;
@@ -24,7 +23,6 @@ type Props = {
 export function QuoteEntry({
   status,
   title,
-  sourceLogo,
   risk,
   impact,
   slippage,
@@ -96,16 +94,7 @@ export function QuoteEntry({
         hitSlop={5}
         onPress={onOpen}
         style={[styles.entry, !!risk && styles.warning]}>
-        {risk ? (
-          <WarningIcon width={23} height={22} />
-        ) : sourceLogo ? (
-          <Image
-            source={
-              typeof sourceLogo === 'string' ? { uri: sourceLogo } : sourceLogo
-            }
-            style={styles.logo}
-          />
-        ) : null}
+        {risk && <WarningIcon width={23} height={22} />}
         <Text
           numberOfLines={2}
           style={[styles.title, !!risk && styles.warningText]}>
@@ -145,7 +134,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     backgroundColor: colors2024['brand-light-1'],
     flexShrink: 1,
   },
-  logo: { width: 18, height: 18, borderRadius: 9 },
   title: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',

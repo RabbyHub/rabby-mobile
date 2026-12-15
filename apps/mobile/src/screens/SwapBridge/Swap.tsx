@@ -1899,7 +1899,6 @@ const Swap = ({
               <QuoteEntry
                 status={quoteStatus}
                 title={detailTitle}
-                sourceLogo={sourceLogo}
                 risk={risk}
                 impact={impact?.displayDiff}
                 slippage={slippage}
@@ -1941,7 +1940,7 @@ const Swap = ({
           showRisk={showRiskConfirm}
           checked={riskChecked}
           onToggle={() => setRiskChecked(checked => !checked)}
-          footer={
+          renderFooter={({ inSheet, active }) => (
             <View
               style={[
                 styles.buttonContainer,
@@ -1956,9 +1955,7 @@ const Swap = ({
                     : undefined
                 }>
                 <View>
-                  {showRiskConfirm &&
-                  quoteStatus === 'ready' &&
-                  !details.visible ? (
+                  {showRiskConfirm && quoteStatus === 'ready' && !inSheet ? (
                     <Button
                       height={BOTTOM_BUTTON_SINGLE_HEIGHT}
                       title={t('global.Confirm')}
@@ -1966,7 +1963,7 @@ const Swap = ({
                     />
                   ) : canShowDirectSubmit ? (
                     <DirectSignBtn
-                      ref={directSignBtnRef}
+                      ref={active ? directSignBtnRef : undefined}
                       // refresh  risk check
                       key={`${refreshId}-${chain}-${payToken?.id}-${receiveToken?.id}-${payAmount}-${activeProvider?.quote?.tx?.data}-${isApprove}`}
                       height={BOTTOM_BUTTON_SINGLE_HEIGHT}
@@ -2037,7 +2034,7 @@ const Swap = ({
                 </View>
               </Tip>
             </View>
-          }>
+          )}>
           {swapPreviewInfo}
         </QuoteDetailSheet>
         <TwpStepApproveModal
