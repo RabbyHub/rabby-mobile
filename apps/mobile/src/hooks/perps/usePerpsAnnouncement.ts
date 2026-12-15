@@ -5,22 +5,15 @@ import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { pickPerpsAnnouncement } from '@/utils/perpsAnnouncement';
 import { useFocusEffect } from '@react-navigation/native';
 import i18next from 'i18next';
+import { isEqual } from 'lodash';
 import { useCallback, useMemo } from 'react';
 
 /** The backend caches for 60s; refetching sooner cannot return new data. */
 const REFRESH_INTERVAL_MS = 60 * 1000;
 
-type PerpsAnnouncementEventsState = {
-  events: PerpsEvent[];
-  fetchedAt: number;
-  lang: string | null;
-};
-
-const eventsStore = zCreate<PerpsAnnouncementEventsState>(() => ({
-  events: [],
-  fetchedAt: 0,
-  lang: null,
-}));
+// Only the rendered list lives in the store: a refresh that changes nothing
+// notifies no screen.
+const eventsStore = zCreate<{ events: PerpsEvent[] }>(() => ({ events: [] }));
 
 const dismissedStore = zustandByMMKV<{ ids: Record<string, true> }>(
   '@PerpsAnnouncementDismissed',
@@ -28,19 +21,20 @@ const dismissedStore = zustandByMMKV<{ ids: Record<string, true> }>(
 );
 
 let pending: Promise<void> | null = null;
+/** The earliest time the list may be requested again for `lang`. */
+let nextRefresh: { at: number; lang: string } | null = null;
 
 export const refreshPerpsAnnouncements = () => {
   const lang = i18next.language || 'en-US';
-  const { fetchedAt, lang: fetchedLang } = eventsStore.getState();
-  if (
-    pending ||
-    (fetchedLang === lang && Date.now() - fetchedAt < REFRESH_INTERVAL_MS)
-  ) {
+  if (pending || (nextRefresh?.lang === lang && Date.now() < nextRefresh.at)) {
     return pending ?? Promise.resolve();
   }
   pending = fetchPerpsEvents(lang)
     .then(events => {
-      eventsStore.setState({ events, fetchedAt: Date.now(), lang });
+      nextRefresh = { at: Date.now() + REFRESH_INTERVAL_MS, lang };
+      eventsStore.setState(prev =>
+        isEqual(prev.events, events) ? prev : { events },
+      );
       // Ids of events the backend no longer returns can never show again.
       const liveIds = new Set(events.map(event => event.id));
       dismissedStore.setState(prev => {

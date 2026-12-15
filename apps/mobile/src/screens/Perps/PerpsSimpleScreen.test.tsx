@@ -187,12 +187,8 @@ jest.mock('./components/PerpsRegionAlert', () => {
   };
 });
 
-jest.mock('@/hooks/perps/usePerpsAnnouncement', () => ({
-  usePerpsAnnouncement: () => null,
-}));
-
 jest.mock('../PerpsShared/components/PerpsAnnouncementBanner', () => ({
-  PerpsAnnouncementBanner: () => null,
+  PerpsAnnouncement: () => null,
 }));
 
 jest.mock('./hooks/usePerpsPopupState', () => ({

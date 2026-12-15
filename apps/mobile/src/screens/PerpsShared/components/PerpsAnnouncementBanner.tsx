@@ -4,7 +4,10 @@ import { MarkdownNative } from '@/components/Markdown/MarkdownNative';
 import { parseMarkdown } from '@/components/Markdown/parseMarkdown';
 import { Text } from '@/components/Typography';
 import type { PerpsEvent } from '@/core/apis/perpsEvents';
-import { dismissPerpsAnnouncement } from '@/hooks/perps/usePerpsAnnouncement';
+import {
+  dismissPerpsAnnouncement,
+  usePerpsAnnouncement,
+} from '@/hooks/perps/usePerpsAnnouncement';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { useTheme2024 } from '@/hooks/theme';
 import { useIsTipsPopupVisible, useShowTipsPopup } from '@/hooks/useTipsPopup';
@@ -119,6 +122,28 @@ export const PerpsAnnouncementBanner: React.FC<PerpsAnnouncementBannerProps> =
   });
 
 PerpsAnnouncementBanner.displayName = 'PerpsAnnouncementBanner';
+
+/**
+ * The current announcement, if any. It subscribes here instead of in the host
+ * screen, so loading, changing or dismissing an announcement re-renders only
+ * this component.
+ */
+export const PerpsAnnouncement: React.FC<
+  Omit<PerpsAnnouncementBannerProps, 'event'>
+> = React.memo(({ onOpenMarket, style }) => {
+  const announcement = usePerpsAnnouncement();
+
+  return announcement ? (
+    <PerpsAnnouncementBanner
+      key={announcement.id}
+      event={announcement}
+      onOpenMarket={onOpenMarket}
+      style={style}
+    />
+  ) : null;
+});
+
+PerpsAnnouncement.displayName = 'PerpsAnnouncement';
 
 const TONE_TEXT = {
   danger: 'red-default',

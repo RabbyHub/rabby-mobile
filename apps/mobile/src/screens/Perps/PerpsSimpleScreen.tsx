@@ -50,8 +50,7 @@ import { usePerpsFundingHistoryJournal } from '@/hooks/perps/funding/usePerpsFun
 import { usePerpsRuntimeStatus } from '@/hooks/perps/runtime/usePerpsRuntimeStatus';
 import { PerpsProKeyboardAccessory } from '@/screens/PerpsPro/components/common/PerpsProKeyboardAccessory';
 import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
-import { usePerpsAnnouncement } from '@/hooks/perps/usePerpsAnnouncement';
-import { PerpsAnnouncementBanner } from '../PerpsShared/components/PerpsAnnouncementBanner';
+import { PerpsAnnouncement } from '../PerpsShared/components/PerpsAnnouncementBanner';
 
 export type PerpsSimpleScreenProps = {
   isModeSwitching: boolean;
@@ -263,8 +262,6 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
     };
   }, [selectedCoin, positionAndOpenOrders, selectedCoinMarketData]);
 
-  const announcement = usePerpsAnnouncement();
-
   const regionAlert = !hasPermission ? (
     <PerpsRegionAlert
       onLayout={onRegionAlertLayout}
@@ -307,18 +304,14 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
               {regionAlert ? (
                 <View style={styles.regionAlertInScroll}>{regionAlert}</View>
               ) : null}
-              {announcement ? (
-                <PerpsAnnouncementBanner
-                  key={announcement.id}
-                  event={announcement}
-                  onOpenMarket={handleHomeItemPress}
-                  style={
-                    regionAlert
-                      ? styles.announcementAfterAlert
-                      : styles.announcement
-                  }
-                />
-              ) : null}
+              <PerpsAnnouncement
+                onOpenMarket={handleHomeItemPress}
+                style={
+                  regionAlert
+                    ? styles.announcementAfterAlert
+                    : styles.announcement
+                }
+              />
               <PerpsAccountCard />
               <PerpsPositionSection
                 handleShowRiskPopup={handleShowRiskPopup}
