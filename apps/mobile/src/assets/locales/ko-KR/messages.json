@@ -2164,6 +2164,11 @@
       "title": "거래 내역"
     },
     "perps": {
+      "announcement": {
+        "title": "공지",
+        "startTime": "시작 시간",
+        "endTime": "종료 시간"
+      },
       "pro": {
         "mode": {
           "new": "신규"

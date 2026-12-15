@@ -2348,6 +2348,11 @@
       "title": "Historial"
     },
     "perps": {
+      "announcement": {
+        "title": "Anuncio",
+        "startTime": "Hora de inicio",
+        "endTime": "Hora de finalización"
+      },
       "pro": {
         "mode": {
           "new": "Nuevo"

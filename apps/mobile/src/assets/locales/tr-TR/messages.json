@@ -2164,6 +2164,11 @@
       "title": "Geçmiş"
     },
     "perps": {
+      "announcement": {
+        "title": "Duyuru",
+        "startTime": "Başlangıç zamanı",
+        "endTime": "Bitiş zamanı"
+      },
       "pro": {
         "mode": {
           "new": "Yeni"

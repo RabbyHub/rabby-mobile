@@ -40,6 +40,7 @@ import {
 import { getDimensionsSnapshot } from '@/core/dimensions';
 
 let mockIsLight = true;
+let mockAnnouncement: { id: string } | null = null;
 const mockUsePerpsProScene = jest.fn();
 const mockUsePerpsProInfoPanel = jest.fn();
 const mockMarketSelectorPresent = jest.fn();
@@ -201,6 +202,9 @@ jest.mock('./usePerpsProAndroidScenePresentation', () => ({
     marketAnimatedStyle: {
       transform: [{ translateY: marketNaturalAnchorY }],
     },
+    announcementAnimatedStyle: {
+      transform: [{ translateY: marketNaturalAnchorY }],
+    },
     regionAlertAnimatedStyle: {
       transform: [{ translateY: marketNaturalAnchorY }],
     },
@@ -223,6 +227,22 @@ jest.mock('@/screens/PerpsShared/components/PerpsWarningAlert', () => {
           props.warning === 'region'
             ? 'perps-region-alert'
             : 'perps-low-volume-alert',
+      }),
+  };
+});
+
+jest.mock('@/hooks/perps/usePerpsAnnouncement', () => ({
+  usePerpsAnnouncement: () => mockAnnouncement,
+}));
+
+jest.mock('@/screens/PerpsShared/components/PerpsAnnouncementBanner', () => {
+  const ReactModule = require('react');
+  const { View } = require('react-native');
+  return {
+    PerpsAnnouncementBanner: (props: object) =>
+      ReactModule.createElement(View, {
+        ...props,
+        testID: 'perps-announcement-banner',
       }),
   };
 });
@@ -411,6 +431,7 @@ jest.mock('@/utils/styles', () => ({
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({
+    i18n: { language: mockLocale },
     t: (key: string) => (mockLocale === 'en' ? key : `${mockLocale}:${key}`),
   }),
 }));
@@ -918,6 +939,7 @@ describe('PerpsProScene market loading states', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockIsLight = true;
+    mockAnnouncement = null;
     mockQueueInfoCallbacks = false;
     mockInfoCallbacks.splice(0);
     mockDismissKeyboardThen.mockReset();
@@ -2605,6 +2627,54 @@ describe('PerpsProScene market loading states', () => {
       expect(screen.queryByTestId('perps-pro-region-alert-slot')).toBeNull();
       expect(screen.getByTestId('perps-pro-market-overlay')).toBeOnTheScreen();
     }
+  });
+
+  it('stacks the announcement above the Market and shifts a market warning below it', () => {
+    mockLiveVolume = '49999';
+    mockAnnouncement = { id: 'event-1' };
+    mockUsePerpsProScene.mockReturnValue(
+      createSceneState({
+        currentMarket: {
+          canonicalCoin: 'BTC',
+          marketKey: 'hyperliquid::BTC',
+          marketData: { maxLeverage: 40, onlyIsolated: false },
+          quoteAsset: 'USDC',
+        },
+      }),
+    );
+    render(
+      <PerpsProScene isModeSwitching={false} onSwitchToSimple={jest.fn()} />,
+    );
+    const layout = (testID: string, height: number) =>
+      fireEvent(screen.getByTestId(testID), 'layout', {
+        nativeEvent: {
+          layout: {
+            height,
+            width: getDimensionsSnapshot('window').width - 32,
+            x: 16,
+            y: 0,
+          },
+        },
+      });
+
+    layout('perps-low-volume-alert', 60);
+    // Overlays wait until the announcement is measured too.
+    expect(screen.queryByTestId('perps-pro-market-overlay')).toBeNull();
+    layout('perps-announcement-banner', 42);
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('perps-pro-announcement-slot').props.style,
+      ).height,
+    ).toBe(54);
+    expect(getLeadInSlotOrder().slice(0, 4)).toEqual([
+      'perps-pro-header-lead-in-spacer',
+      'perps-pro-announcement-slot',
+      'perps-pro-market-lead-in-spacer',
+      'perps-pro-region-alert-slot',
+    ]);
+    expect(getOverlayTranslateY('perps-pro-announcement-overlay')).toBe(56);
+    expect(getOverlayTranslateY('perps-pro-market-overlay')).toBe(110);
+    expect(getOverlayTranslateY('perps-pro-region-alert-overlay')).toBe(150);
   });
 
   it('places the measured region alert above the Market and outside Trade', () => {

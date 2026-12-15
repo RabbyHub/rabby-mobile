@@ -2333,6 +2333,11 @@
       "title": "ประวัติ"
     },
     "perps": {
+      "announcement": {
+        "title": "ประกาศ",
+        "startTime": "เวลาเริ่มต้น",
+        "endTime": "เวลาสิ้นสุด"
+      },
       "pro": {
         "mode": {
           "new": "ใหม่"

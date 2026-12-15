@@ -2164,6 +2164,11 @@
       "title": "Riwayat"
     },
     "perps": {
+      "announcement": {
+        "title": "Pengumuman",
+        "startTime": "Waktu mulai",
+        "endTime": "Waktu berakhir"
+      },
       "pro": {
         "mode": {
           "new": "Baru"

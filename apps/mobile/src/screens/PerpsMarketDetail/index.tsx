@@ -68,6 +68,10 @@ import { Text } from '@/components/Typography';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils/src/types';
 import { withWalletUnlock } from '@/utils/walletUnlockGuard';
 import { PerpsProKeyboardAccessory } from '@/screens/PerpsPro/components/common/PerpsProKeyboardAccessory';
+import { usePerpsAnnouncement } from '@/hooks/perps/usePerpsAnnouncement';
+import { RootNames } from '@/constant/layout';
+import { naviReplace } from '@/utils/navigation';
+import { PerpsAnnouncementBanner } from '../PerpsShared/components/PerpsAnnouncementBanner';
 
 export const PerpsMarketDetailScreen = () => {
   const scrollGesture = useMemo(
@@ -122,14 +126,18 @@ export const PerpsMarketDetailScreen = () => {
     handleEnableUnifiedAccount,
   } = usePerpsState({
     onAgentLimit: () => {
-      if (navigation.isFocused()) setAccountDialog('agentLimit');
+      if (navigation.isFocused()) {
+        setAccountDialog('agentLimit');
+      }
     },
   });
   // The picker can dismiss while unlock or login is still in progress.
   // Keep ownership on this screen so reopening cannot start another login.
   const accountLogin = useRef<ReturnType<typeof login> | null>(null);
   const openAccounts = useCallback(() => {
-    if (!accountLogin.current) setAccountDialog('select');
+    if (!accountLogin.current) {
+      setAccountDialog('select');
+    }
   }, []);
   const selectAccount = useCallback(
     (account: Account) => {
@@ -146,7 +154,9 @@ export const PerpsMarketDetailScreen = () => {
   );
 
   useEffect(() => {
-    if (!focused) setAccountDialog(null);
+    if (!focused) {
+      setAccountDialog(null);
+    }
   }, [focused]);
 
   const currentAssetCtx = perpsStore(s => s.marketDataMap[coin]);
@@ -189,6 +199,18 @@ export const PerpsMarketDetailScreen = () => {
     hasPermission,
     dayNtlVlm: displayAssetCtx?.dayNtlVlm,
   });
+  const announcement = usePerpsAnnouncement();
+  const openAnnouncementMarket = useCallback((nextMarket: string) => {
+    naviReplace(RootNames.StackTransaction, {
+      screen: RootNames.PerpsMarketDetail,
+      params: {
+        market: nextMarket,
+        fromSource: 'marketDetail',
+        showOpenPosition: false,
+        direction: 'Long',
+      },
+    });
+  }, []);
 
   const [positionDirection, setPositionDirection] = React.useState<
     'Long' | 'Short'
@@ -427,19 +449,21 @@ export const PerpsMarketDetailScreen = () => {
       priceNodeRef.current = node;
       const measureId = ++priceMeasureId.current;
       const container = chartContainerRef.current;
-      if (container)
+      if (container) {
         node.measureLayout(
           container,
           (_x, y, _width, height) => {
             if (
               measureId !== priceMeasureId.current ||
               node !== priceNodeRef.current
-            )
+            ) {
               return;
+            }
             headerPresentation.layout(chartContainerY.current + y + height);
           },
           () => {},
         );
+      }
     },
     [headerPresentation],
   );
@@ -492,6 +516,14 @@ export const PerpsMarketDetailScreen = () => {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}>
           {/* Scrolls with the page instead of staying pinned under the header. */}
+          {announcement ? (
+            <PerpsAnnouncementBanner
+              key={announcement.id}
+              event={announcement}
+              onOpenMarket={openAnnouncementMarket}
+              style={styles.announcement}
+            />
+          ) : null}
           {marketWarning ? (
             <View style={styles.warningAlertInScroll}>
               <PerpsWarningAlert warning={marketWarning} />
@@ -503,7 +535,9 @@ export const PerpsMarketDetailScreen = () => {
             style={styles.header}
             onLayout={event => {
               chartContainerY.current = event.nativeEvent.layout.y;
-              if (priceNodeRef.current) onPriceLayout(priceNodeRef.current);
+              if (priceNodeRef.current) {
+                onPriceLayout(priceNodeRef.current);
+              }
             }}>
             <PerpsChart
               onPriceLayout={onPriceLayout}
@@ -826,6 +860,7 @@ const getStyles = createGetStyles2024(ctx => {
       position: 'relative',
     },
     // Cancels the list's side padding so the alert keeps its full width.
+    announcement: { marginBottom: 8, marginTop: 8 },
     warningAlertInScroll: { marginHorizontal: -12 },
     scrollContent: {
       // paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),

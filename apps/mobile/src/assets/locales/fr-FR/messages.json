@@ -2173,6 +2173,11 @@
       "title": "Historique"
     },
     "perps": {
+      "announcement": {
+        "title": "Annonce",
+        "startTime": "Heure de début",
+        "endTime": "Heure de fin"
+      },
       "pro": {
         "mode": {
           "new": "Nouveau"

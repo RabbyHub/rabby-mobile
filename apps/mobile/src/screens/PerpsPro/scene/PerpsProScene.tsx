@@ -170,6 +170,8 @@ import { usePerpsProTransfer } from './usePerpsProTransfer';
 import { usePerpsProAndroidSceneScrollCoordinator } from './usePerpsProAndroidSceneScrollCoordinator';
 import { usePerpsProAndroidScenePresentation } from './usePerpsProAndroidScenePresentation';
 import { usePerpsFundingHistoryJournal } from '@/hooks/perps/funding/usePerpsFundingHistoryJournal';
+import { usePerpsAnnouncement } from '@/hooks/perps/usePerpsAnnouncement';
+import { PerpsAnnouncementBanner } from '@/screens/PerpsShared/components/PerpsAnnouncementBanner';
 
 type PerpsProSceneRow =
   | {
@@ -258,8 +260,9 @@ export const PerpsProScene: React.FC<{
     () => getPerpsProInfoTabsGradientColors(colors2024),
     [colors2024],
   );
-  const { t } = useTranslation();
+  const { i18n, t } = useTranslation();
   const scene = usePerpsProScene();
+  const announcement = usePerpsAnnouncement();
   const activeAsset = useActiveAssetSubscription(
     scene.currentMarket?.canonicalCoin ?? '',
     { enabled: scene.klineEnabled, trackContextFreshness: true },
@@ -419,6 +422,10 @@ export const PerpsProScene: React.FC<{
   const [measuredRegionAlertLayout, setMeasuredRegionAlertLayout] = useState<
     (PerpsRegionAlertLayout & { key: string }) | null
   >(null);
+  const [measuredAnnouncementLayout, setMeasuredAnnouncementLayout] = useState<{
+    height: number;
+    key: string;
+  } | null>(null);
   const [scrollViewportHeight, setScrollViewportHeight] = useState(0);
   const fundingOverlayAccountIdentityRef = useRef(info.accountIdentity);
   const fundingActionContextRef = useRef({
@@ -751,6 +758,24 @@ export const PerpsProScene: React.FC<{
     },
     [warningLayoutKey],
   );
+  const announcementLayoutKey = announcement
+    ? `${announcement.id}:${i18n.language}:${width}`
+    : '';
+  const updateAnnouncementLayout = useCallback(
+    (event: LayoutChangeEvent) => {
+      const height = Math.ceil(event.nativeEvent.layout.height);
+      if (!announcementLayoutKey || height <= 0) {
+        return;
+      }
+      setMeasuredAnnouncementLayout(current =>
+        current?.key === announcementLayoutKey &&
+        Math.abs(current.height - height) <= 1
+          ? current
+          : { height, key: announcementLayoutKey },
+      );
+    },
+    [announcementLayoutKey],
+  );
   const updateScrollViewportHeight = useCallback((event: LayoutChangeEvent) => {
     const measured = Math.ceil(event.nativeEvent.layout.height);
     if (measured <= 0) {
@@ -785,20 +810,43 @@ export const PerpsProScene: React.FC<{
       (regionAlertLayout?.height ?? 0) +
       PERPS_PRO_REGION_ALERT_BOTTOM_SPACING
     : 0;
-  const positionedOverlaysReady = !showWarningAlert || !!regionAlertLayout;
   // The global region warning sits between the header and the market bar; a
   // market's own warning sits below its market bar. Neither sticks: both
   // scroll with the scene lead-in.
   const warningAboveMarket = marketWarning === 'region';
+  const regionAboveMarketExtent =
+    showWarningAlert && warningAboveMarket ? regionAlertExtent : 0;
+  // The announcement follows the region warning above the market bar.
+  const announcementHeight =
+    measuredAnnouncementLayout?.key === announcementLayoutKey
+      ? measuredAnnouncementLayout.height
+      : null;
+  const announcementTopSpacing = regionAboveMarketExtent
+    ? PERPS_PRO_REGION_ALERT_BOTTOM_SPACING
+    : PERPS_REGION_ALERT_HEADER_SPACING;
+  const announcementExtent = announcement
+    ? announcementTopSpacing +
+      (announcementHeight ?? 0) +
+      PERPS_PRO_REGION_ALERT_BOTTOM_SPACING
+    : 0;
+  const positionedOverlaysReady =
+    (!showWarningAlert || !!regionAlertLayout) &&
+    (!announcement || announcementHeight != null);
   const sceneLeadInHeight =
-    PERPS_PRO_SCENE_BASE_LEAD_IN_HEIGHT + regionAlertExtent;
+    PERPS_PRO_SCENE_BASE_LEAD_IN_HEIGHT +
+    regionAlertExtent +
+    announcementExtent;
   const marketNaturalAnchorY = getPerpsProMarketNaturalAnchor({
     headerHeight: PERPS_PRO_HEADER_HEIGHT,
-    regionAlertExtent: warningAboveMarket ? regionAlertExtent : 0,
+    regionAlertExtent: regionAboveMarketExtent + announcementExtent,
   });
   const warningAlertNaturalTop = warningAboveMarket
     ? PERPS_PRO_HEADER_HEIGHT
-    : PERPS_PRO_HEADER_HEIGHT + PERPS_PRO_MARKET_BAR_HEIGHT;
+    : PERPS_PRO_HEADER_HEIGHT +
+      announcementExtent +
+      PERPS_PRO_MARKET_BAR_HEIGHT;
+  const announcementNaturalTop =
+    PERPS_PRO_HEADER_HEIGHT + regionAboveMarketExtent;
   const infoTabsNaturalAnchor = getPerpsProInfoTabsNaturalAnchor({
     leadInHeight: sceneLeadInHeight,
     tradeRowHeight,
@@ -809,6 +857,7 @@ export const PerpsProScene: React.FC<{
     marketBarHeight: PERPS_PRO_MARKET_BAR_HEIGHT,
     marketNaturalAnchorY,
     sceneLeadInHeight,
+    announcementNaturalTop,
     warningAlertNaturalTop,
     scrollOffset: androidScrollCoordinator.visualOffset,
   });
@@ -866,6 +915,14 @@ export const PerpsProScene: React.FC<{
     () => (showWarningAlert ? { height: regionAlertExtent } : null),
     [regionAlertExtent, showWarningAlert],
   );
+  const announcementTranslateY = useMemo(
+    () => Animated.subtract(announcementNaturalTop, headerCollapse.scrollY),
+    [announcementNaturalTop, headerCollapse.scrollY],
+  );
+  const announcementLeadInStyle = useMemo<ViewStyle | null>(
+    () => (announcement ? { height: announcementExtent } : null),
+    [announcement, announcementExtent],
+  );
   const infoTabsTranslateY = useMemo(
     () =>
       createPerpsProInfoTabsTranslateY({
@@ -918,6 +975,16 @@ export const PerpsProScene: React.FC<{
             }
           />
           {showWarningAlert && warningAboveMarket ? warningAlertSlot : null}
+          {announcementLeadInStyle ? (
+            <View
+              style={announcementLeadInStyle}
+              testID={
+                active
+                  ? 'perps-pro-announcement-slot'
+                  : `perps-pro-announcement-slot-${tab}`
+              }
+            />
+          ) : null}
           <View
             style={styles.marketLeadInSpacer}
             testID={
@@ -948,6 +1015,7 @@ export const PerpsProScene: React.FC<{
       );
     },
     [
+      announcementLeadInStyle,
       infoTabsLeadGradient,
       regionAlertLeadInStyle,
       showWarningAlert,
@@ -1554,6 +1622,19 @@ export const PerpsProScene: React.FC<{
       topSpacing={PERPS_REGION_ALERT_HEADER_SPACING}
     />
   ) : null;
+  const announcementMotionStyle =
+    Platform.OS === 'android'
+      ? androidScenePresentation.announcementAnimatedStyle
+      : { transform: [{ translateY: announcementTranslateY }] };
+  const announcementBanner = announcement ? (
+    <PerpsAnnouncementBanner
+      key={announcement.id}
+      event={announcement}
+      onLayout={updateAnnouncementLayout}
+      onOpenMarket={selectCardMarket}
+      style={[styles.announcement, { marginTop: announcementTopSpacing }]}
+    />
+  ) : null;
   const marketOverlayMotionStyle =
     Platform.OS === 'android'
       ? androidScenePresentation.marketAnimatedStyle
@@ -1690,6 +1771,22 @@ export const PerpsProScene: React.FC<{
                 </PerpsProOverlayScrollBridge>
               ) : (
                 warningAlert
+              )}
+            </SceneOverlayView>
+          ) : null}
+          {announcementBanner ? (
+            <SceneOverlayView
+              style={[styles.regionAlertOverlay, announcementMotionStyle]}
+              testID="perps-pro-announcement-overlay">
+              {Platform.OS === 'ios' && positionedOverlaysReady ? (
+                <PerpsProOverlayScrollBridge
+                  controller={infoScrollBridge}
+                  height={announcementExtent}
+                  testID="perps-pro-announcement-scroll-bridge">
+                  {announcementBanner}
+                </PerpsProOverlayScrollBridge>
+              ) : (
+                announcementBanner
               )}
             </SceneOverlayView>
           ) : null}
@@ -1971,6 +2068,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     right: 0,
     top: 0,
     zIndex: 5,
+  },
+  announcement: {
+    marginBottom: PERPS_PRO_REGION_ALERT_BOTTOM_SPACING,
+    marginHorizontal: PERPS_REGION_ALERT_HORIZONTAL_MARGIN,
   },
   regionAlertOverlay: {
     backgroundColor: colors2024['neutral-bg-1'],

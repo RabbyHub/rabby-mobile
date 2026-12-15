@@ -2,6 +2,7 @@ import { getPerpsProHeaderGeometry } from '../components/header/usePerpsProHeade
 import { getPerpsProMarketTop } from '../components/market/perpsProMarketSticky';
 
 export const getPerpsProAndroidScenePresentationGeometry = ({
+  announcementNaturalTop,
   infoTabsAnchorY,
   marketBarHeight,
   marketNaturalAnchorY,
@@ -10,6 +11,8 @@ export const getPerpsProAndroidScenePresentationGeometry = ({
   visibilityProgress,
   warningAlertNaturalTop,
 }: {
+  /** Lead-in position of the announcement; it scrolls and never sticks. */
+  announcementNaturalTop: number;
   infoTabsAnchorY: number;
   marketBarHeight: number;
   marketNaturalAnchorY: number;
@@ -29,6 +32,7 @@ export const getPerpsProAndroidScenePresentationGeometry = ({
   });
 
   return {
+    announcementTranslateY: announcementNaturalTop - offset,
     headerOpacity: header.headerOpacity,
     headerTranslateY: header.headerTranslateY,
     infoTabsTranslateY: Math.max(

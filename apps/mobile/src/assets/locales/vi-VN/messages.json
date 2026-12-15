@@ -2282,6 +2282,11 @@
       "title": "Lịch sử"
     },
     "perps": {
+      "announcement": {
+        "title": "Thông báo",
+        "startTime": "Thời gian bắt đầu",
+        "endTime": "Thời gian kết thúc"
+      },
       "pro": {
         "mode": {
           "new": "Mới"
