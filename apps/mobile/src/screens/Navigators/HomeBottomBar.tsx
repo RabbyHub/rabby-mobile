@@ -1,11 +1,5 @@
 import React from 'react';
-import {
-  PixelRatio,
-  Pressable,
-  StyleSheet,
-  TurboModuleRegistry,
-  View,
-} from 'react-native';
+import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { clamp, useAnimatedStyle } from 'react-native-reanimated';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
@@ -22,7 +16,10 @@ import {
   HOME_BOTTOM_BAR_SIDE_OFFSET,
 } from '@/constant/layout';
 import { useWindowDimensions } from '@/core/dimensions';
-import { IS_IOS } from '@/core/native/utils';
+import {
+  GlassSurface as Surface,
+  hasGlass,
+} from '@/components2024/GlassSurface';
 import {
   HomeTabName,
   TabbarLabels,
@@ -59,19 +56,6 @@ const SLOTS = [
 ] as const;
 const PIXEL_RATIO = PixelRatio.get();
 const SURFACE_RADIUS = HOME_BOTTOM_BAR_HEIGHT / 2;
-
-// The library calls getEnforcing on import. Older binaries may not have the pod.
-function getBarSurface() {
-  if (!IS_IOS || !TurboModuleRegistry.get('NativeLiquidGlassModule')) {
-    return View;
-  }
-  const { LiquidGlassView, isLiquidGlassSupported } =
-    require('@callstack/liquid-glass') as typeof import('@callstack/liquid-glass');
-  return isLiquidGlassSupported ? LiquidGlassView : View;
-}
-
-const Surface = getBarSurface();
-const hasGlass = Surface !== View;
 
 function SlotIcon({ slot }: { slot: number }) {
   const { colors2024 } = useTheme2024();

@@ -12,6 +12,10 @@ jest.mock('@/assets2024/icons/perps/PerpsHeaderBack.svg', () => {
   return (props: object) => ReactModule.createElement(View, props);
 });
 
+jest.mock('@/components/Typography', () => ({
+  Text: require('react-native').Text,
+}));
+
 jest.mock('@/hooks/navigation', () => {
   return {
     navBack: jest.fn(),
@@ -69,7 +73,6 @@ describe('PerpsHeader', () => {
         accountExpanded={false}
         accountLabel="Hongbo"
         activeMode="simple"
-        extendProHitAreaRight
         isModeSwitching={false}
         onPressAccount={onPressAccount}
         onPressInMode={onPressInMode}
@@ -89,6 +92,7 @@ describe('PerpsHeader', () => {
       paddingRight: 16,
       position: 'relative',
     });
+    expect(screen.getByText('Perps')).toBeTruthy();
     expect(screen.queryByTestId('perps-header-bottom-divider')).toBeNull();
     expect(
       StyleSheet.flatten(screen.getByTestId('perps-header-left').props.style),
@@ -108,7 +112,6 @@ describe('PerpsHeader', () => {
     expect(screen.getByTestId('mode-switch').props).toMatchObject({
       activeMode: 'simple',
       disabled: false,
-      extendProHitAreaRight: true,
       onPressInMode,
       onPressOutMode,
       onSelectMode,
@@ -141,7 +144,6 @@ describe('PerpsHeader', () => {
     expect(screen.getByTestId('mode-switch').props).toMatchObject({
       activeMode: 'pro',
       disabled: true,
-      extendProHitAreaRight: false,
     });
     expect(screen.queryByTestId('account-trigger')).toBeNull();
     expect(

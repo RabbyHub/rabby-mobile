@@ -14,6 +14,11 @@ import {
 } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  GlassSurface,
+  glassProps,
+  hasGlass,
+} from '@/components2024/GlassSurface';
 import { Button } from '@/components2024/Button';
 import { PerpsAccountCard } from './components/PerpsAccountCard';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
@@ -335,42 +340,43 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
                   { paddingBottom: getBottomButtonBottomOffset(bottom) },
                 ]}>
                 <View style={styles.footerBtns}>
-                  <View style={styles.footerBtnItem}>
-                    <Button
-                      type="primary"
-                      titleStyle={styles.openPositionBtn}
-                      buttonStyle={styles.longBtn}
-                      title={t('page.perpsDetail.action.long')}
-                      onPress={() => {
-                        naviPush(RootNames.StackTransaction, {
-                          screen: RootNames.PerpsSearch,
-                          params: {
-                            openFromSource: 'openPosition',
-                            direction: 'Long',
-                            autoFocus: false,
-                          },
-                        });
-                      }}
-                    />
-                  </View>
-                  <View style={styles.footerBtnItem}>
-                    <Button
-                      type="primary"
-                      titleStyle={styles.openPositionBtn}
-                      buttonStyle={styles.shortBtn}
-                      title={t('page.perpsDetail.action.short')}
-                      onPress={() => {
-                        naviPush(RootNames.StackTransaction, {
-                          screen: RootNames.PerpsSearch,
-                          params: {
-                            openFromSource: 'openPosition',
-                            direction: 'Short',
-                            autoFocus: false,
-                          },
-                        });
-                      }}
-                    />
-                  </View>
+                  {(['Long', 'Short'] as const).map(direction => {
+                    const long = direction === 'Long';
+                    const tint =
+                      colors2024[long ? 'green-default' : 'red-default'];
+                    return (
+                      <GlassSurface
+                        key={direction}
+                        style={styles.footerBtnItem}
+                        {...glassProps(isLight, tint)}>
+                        <Button
+                          type="primary"
+                          noShadow={hasGlass}
+                          height={BOTTOM_BUTTON_DOUBLE_HEIGHT}
+                          buttonStyle={
+                            hasGlass
+                              ? styles.glassButton
+                              : { backgroundColor: tint }
+                          }
+                          title={
+                            long
+                              ? t('page.perpsDetail.action.long')
+                              : t('page.perpsDetail.action.short')
+                          }
+                          onPress={() => {
+                            naviPush(RootNames.StackTransaction, {
+                              screen: RootNames.PerpsSearch,
+                              params: {
+                                openFromSource: 'openPosition',
+                                direction,
+                                autoFocus: false,
+                              },
+                            });
+                          }}
+                        />
+                      </GlassSurface>
+                    );
+                  })}
                 </View>
               </View>
             )}
@@ -457,18 +463,10 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   footerBtnItem: {
     flex: 1,
+    borderRadius: BOTTOM_BUTTON_DOUBLE_HEIGHT / 2,
   },
-  longBtn: {
-    backgroundColor: colors2024['green-default'],
-    height: BOTTOM_BUTTON_DOUBLE_HEIGHT,
-  },
-  shortBtn: {
-    backgroundColor: colors2024['red-default'],
-    height: BOTTOM_BUTTON_DOUBLE_HEIGHT,
-  },
-  openPositionBtn: {
-    fontSize: 18,
-    lineHeight: 22,
-    fontWeight: '700',
+  glassButton: {
+    backgroundColor: 'transparent',
+    borderRadius: BOTTOM_BUTTON_DOUBLE_HEIGHT / 2,
   },
 }));

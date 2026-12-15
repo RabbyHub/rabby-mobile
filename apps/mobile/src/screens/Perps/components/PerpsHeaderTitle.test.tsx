@@ -27,7 +27,6 @@ jest.mock('../../PerpsShared/components/PerpsHeader', () => {
       accountLabel,
       accountTriggerVariant,
       activeMode,
-      extendProHitAreaRight,
       onPressAccount,
       onPressInMode,
       onPressOutMode,
@@ -39,7 +38,6 @@ jest.mock('../../PerpsShared/components/PerpsHeader', () => {
       accountLabel?: string;
       accountTriggerVariant?: 'compact' | 'wallet';
       activeMode: 'simple' | 'pro';
-      extendProHitAreaRight?: boolean;
       onPressAccount?: () => void;
       onPressInMode?: (mode: 'simple' | 'pro') => void;
       onPressOutMode?: (mode: 'simple' | 'pro') => void;
@@ -54,9 +52,9 @@ jest.mock('../../PerpsShared/components/PerpsHeader', () => {
       return ReactModule.createElement(
         View,
         {
-          accessibilityLabel: `${activeMode}:${String(
-            extendProHitAreaRight,
-          )}:${String(accountLabel)}:${String(showBottomDivider)}`,
+          accessibilityLabel: `${activeMode}:${String(accountLabel)}:${String(
+            showBottomDivider,
+          )}`,
           testID: 'shared-header',
         },
         ReactModule.createElement(Pressable, {
@@ -81,7 +79,7 @@ describe('PerpsSimpleHeader', () => {
     jest.clearAllMocks();
   });
 
-  it('renders the shared page header and preserves the Simple mode corridor', () => {
+  it('renders the shared page header and forwards Simple mode actions', () => {
     const onSwitchToPro = jest.fn();
     const onPressInPro = jest.fn();
     const onPressOutPro = jest.fn();
@@ -101,7 +99,7 @@ describe('PerpsSimpleHeader', () => {
     );
 
     expect(screen.getByTestId('shared-header').props.accessibilityLabel).toBe(
-      'simple:true:Wallet alias:false',
+      'simple:Wallet alias:false',
     );
     expect(mockGetAliasName).toHaveBeenCalledWith(
       '0x1234567890123456789012345678901234567890',
@@ -136,7 +134,7 @@ describe('PerpsSimpleHeader', () => {
     );
 
     expect(screen.getByTestId('shared-header').props.accessibilityLabel).toBe(
-      'simple:true:Contact alias:false',
+      'simple:Contact alias:false',
     );
 
     fireEvent.press(screen.getByTestId('account-trigger'));
