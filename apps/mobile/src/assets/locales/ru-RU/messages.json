@@ -1072,14 +1072,8 @@
     "swap": {
       "detail": "Детали обмена",
       "confirmDisabled": {
-        "selectTokens": "Выберите оба токена",
-        "differentTokens": "Выберите два разных токена",
-        "approving": "Ожидание одобрения…",
-        "processing": "Обработка транзакции…",
         "notEnoughGas": "Недостаточно газа",
-        "gasAccountUnavailable": "GasAccount недоступен. Проверьте настройки газа.",
-        "signingUnavailable": "Подписание недоступно. Проверьте детали транзакции.",
-        "unavailable": "Подтверждение недоступно. Обновите котировку и повторите попытку."
+        "gasAccountUnavailable": "GasAccount недоступен. Проверьте настройки газа."
       },
       "fetchingQuotes": "Загрузка котировок…",
       "retryQuote": "Повторить",

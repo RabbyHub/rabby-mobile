@@ -82,10 +82,17 @@ it('replaces the warning with the blocking gas reason without losing the details
   expect(view.onOpen).toHaveBeenCalledTimes(1);
 });
 
-it('shows a non-interactive explanation before a quote is available', () => {
-  const view = renderEntry({ hasAmount: false }, undefined, 'selectTokens');
-  expect(view.getByText('page.swap.confirmDisabled.selectTokens')).toBeTruthy();
-  expect(view.queryByRole('button')).toBeNull();
+it('renders nothing without a quote or an applicable message', () => {
+  const view = renderEntry({ hasAmount: false });
+  expect(view.toJSON()).toBeNull();
+});
+
+it('keeps the details accessible when GasAccount is unavailable', () => {
+  const view = renderEntry({}, undefined, 'gasAccountUnavailable');
+  fireEvent.press(
+    view.getByText('page.swap.confirmDisabled.gasAccountUnavailable'),
+  );
+  expect(view.onOpen).toHaveBeenCalledTimes(1);
 });
 
 it('keeps the warning entry for an unchecked risk', () => {

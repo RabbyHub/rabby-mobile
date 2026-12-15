@@ -3,12 +3,8 @@ import { GAS_ACCOUNT_INSUFFICIENT_TIP } from '../GasAccount/utils/gasAccountErro
 import type { QuoteStatus } from './quoteDisplay';
 
 export const confirmLabels = {
-  approving: 'page.swap.confirmDisabled.approving',
-  processing: 'page.swap.confirmDisabled.processing',
   noDapps: 'component.externalSwapBrideDappPopup.noDapps',
   marketClosed: 'page.swap.market-closed',
-  selectTokens: 'page.swap.confirmDisabled.selectTokens',
-  differentTokens: 'page.swap.confirmDisabled.differentTokens',
   insufficient: 'page.swap.insufficient-balance',
   loading: 'page.swap.fetchingQuotes',
   noQuote: 'page.swap.no-quote-found',
@@ -17,9 +13,7 @@ export const confirmLabels = {
   customRPC: 'page.signFooterBar.gasAccount.customRPC',
   chainNotSupported: 'page.signFooterBar.gasAccount.chainNotSupported',
   gasLimit: 'page.signTx.gasLimitNotEnough',
-  signingUnavailable: 'page.swap.confirmDisabled.signingUnavailable',
   risk: 'page.bridge.showMore.signWarning',
-  unavailable: 'page.swap.confirmDisabled.unavailable',
 } as const;
 
 export type QuoteConfirmReason = keyof typeof confirmLabels;
@@ -53,7 +47,6 @@ export function selectQuoteSignBlock({ ctx }: SignatureFlowState) {
   ) {
     return 'notEnoughGas';
   }
-  return 'signingUnavailable';
 }
 
 type ConfirmationState = {
@@ -77,14 +70,8 @@ type ConfirmationState = {
 export function getQuoteConfirmReason(
   state: ConfirmationState,
 ): QuoteConfirmReason | undefined {
-  if (!state.disabled) {
+  if (!state.disabled || state.approving || state.submitting) {
     return;
-  }
-  if (state.approving) {
-    return 'approving';
-  }
-  if (state.submitting) {
-    return 'processing';
   }
   if (state.noDapps) {
     return 'noDapps';
@@ -92,14 +79,8 @@ export function getQuoteConfirmReason(
   if (state.marketClosed) {
     return 'marketClosed';
   }
-  if (!state.hasTokens) {
-    return 'selectTokens';
-  }
-  if (state.sameToken) {
-    return 'differentTokens';
-  }
-  // An empty amount is the idle form, even if the last quote was blocked.
-  if (!state.hasAmount) {
+  // Never carry a previous quote's error into an incomplete form.
+  if (!state.hasTokens || state.sameToken || !state.hasAmount) {
     return;
   }
   if (state.insufficient) {
@@ -117,7 +98,6 @@ export function getQuoteConfirmReason(
   if (state.riskUnchecked) {
     return 'risk';
   }
-  return 'unavailable';
 }
 
 // These reasons have actionable rows inside the sheet.

@@ -832,14 +832,8 @@
     "swap": {
       "detail": "Swap detail",
       "confirmDisabled": {
-        "selectTokens": "Select both tokens",
-        "differentTokens": "Select two different tokens",
-        "approving": "Waiting for approval…",
-        "processing": "Processing transaction…",
         "notEnoughGas": "Not enough gas",
-        "gasAccountUnavailable": "GasAccount unavailable. Check gas settings.",
-        "signingUnavailable": "Signing unavailable. Check the transaction details.",
-        "unavailable": "Unable to confirm. Refresh the quote and try again."
+        "gasAccountUnavailable": "GasAccount unavailable. Check gas settings."
       },
       "fetchingQuotes": "Fetching quotes…",
       "retryQuote": "Retry",

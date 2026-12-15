@@ -110,16 +110,12 @@ it('only considers blocking native checks and handles unknown checks', () => {
   ).toBe('gasLimit');
   expect(
     signBlock({ checkErrors: [{ ...error(3006), level: 'warn' }, error(999)] }),
-  ).toBe('signingUnavailable');
+  ).toBeUndefined();
 });
 
 const cases: [Partial<Input>, keyof typeof confirmLabels][] = [
-  [{ approving: true, submitting: true }, 'approving'],
-  [{ submitting: true }, 'processing'],
   [{ noDapps: true, hasTokens: false }, 'noDapps'],
   [{ marketClosed: true, hasQuote: false }, 'marketClosed'],
-  [{ hasTokens: false, insufficient: true }, 'selectTokens'],
-  [{ sameToken: true }, 'differentTokens'],
   [{ insufficient: true, status: 'loading' }, 'insufficient'],
   [{ status: 'loading', hasQuote: false }, 'loading'],
   [{ status: 'noQuote' }, 'noQuote'],
@@ -136,21 +132,27 @@ it.each(cases)(
   },
 );
 
-it('clears the hint when the amount is empty or zero, even after a gas error', () => {
+it.each([
+  { approving: true },
+  { submitting: true },
+  { hasTokens: false },
+  { sameToken: true },
+  { hasAmount: false },
+])('shows no hint for %o, even with a previous quote error', current => {
   expect(
     getQuoteConfirmReason({
       ...quote,
-      hasAmount: false,
-      hasQuote: false,
       status: undefined,
+      hasQuote: false,
       insufficient: true,
       signBlock: 'notEnoughGas',
+      ...current,
     }),
   ).toBeUndefined();
 });
 
-it('explains the risk gate and provides a fallback for disabled quotes', () => {
+it('keeps the risk gate without inventing a fallback for other disabled quotes', () => {
   expect(getQuoteConfirmReason({ ...quote, riskUnchecked: true })).toBe('risk');
-  expect(getQuoteConfirmReason(quote)).toBe('unavailable');
+  expect(getQuoteConfirmReason(quote)).toBeUndefined();
   expect(getQuoteConfirmReason({ ...quote, disabled: false })).toBeUndefined();
 });

@@ -1050,14 +1050,8 @@
     "swap": {
       "detail": "Detalles del swap",
       "confirmDisabled": {
-        "selectTokens": "Selecciona ambos tokens",
-        "differentTokens": "Selecciona dos tokens diferentes",
-        "approving": "Esperando la aprobación…",
-        "processing": "Procesando la transacción…",
         "notEnoughGas": "Gas insuficiente",
-        "gasAccountUnavailable": "GasAccount no disponible. Revisa los ajustes de gas.",
-        "signingUnavailable": "No se puede firmar. Revisa los detalles de la transacción.",
-        "unavailable": "No se puede confirmar. Actualiza la cotización e inténtalo de nuevo."
+        "gasAccountUnavailable": "GasAccount no disponible. Revisa los ajustes de gas."
       },
       "fetchingQuotes": "Obteniendo cotizaciones…",
       "retryQuote": "Reintentar",

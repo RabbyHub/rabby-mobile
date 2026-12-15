@@ -775,14 +775,8 @@
     "swap": {
       "detail": "スワップの詳細",
       "confirmDisabled": {
-        "selectTokens": "両方のトークンを選択してください",
-        "differentTokens": "異なる2つのトークンを選択してください",
-        "approving": "承認待ち…",
-        "processing": "取引を処理中…",
         "notEnoughGas": "ガスが不足しています",
-        "gasAccountUnavailable": "GasAccount を利用できません。ガス設定を確認してください。",
-        "signingUnavailable": "署名できません。取引の詳細を確認してください。",
-        "unavailable": "確定できません。見積もりを更新して再試行してください。"
+        "gasAccountUnavailable": "GasAccount を利用できません。ガス設定を確認してください。"
       },
       "fetchingQuotes": "見積もりを取得中…",
       "retryQuote": "再試行",

@@ -10,12 +10,7 @@ import { confirmLabels, type QuoteConfirmReason } from './quoteConfirmation';
 export function QuoteConfirmHint({ reason }: { reason: QuoteConfirmReason }) {
   const { t } = useTranslation();
   const { styles, colors2024 } = useTheme2024({ getStyle });
-  const error = ![
-    'selectTokens',
-    'processing',
-    'approving',
-    'loading',
-  ].includes(reason);
+  const error = reason !== 'loading';
   return (
     <View style={styles.hint}>
       {error && (

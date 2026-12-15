@@ -1123,14 +1123,8 @@
     "swap": {
       "detail": "รายละเอียดการสวอป",
       "confirmDisabled": {
-        "selectTokens": "เลือกโทเคนทั้งสองรายการ",
-        "differentTokens": "เลือกโทเคนสองรายการที่ต่างกัน",
-        "approving": "กำลังรอการอนุมัติ…",
-        "processing": "กำลังดำเนินการธุรกรรม…",
         "notEnoughGas": "ค่าแก๊สไม่เพียงพอ",
-        "gasAccountUnavailable": "ไม่สามารถใช้ GasAccount ได้ โปรดตรวจสอบการตั้งค่าแก๊ส",
-        "signingUnavailable": "ไม่สามารถลงนามได้ โปรดตรวจสอบรายละเอียดธุรกรรม",
-        "unavailable": "ไม่สามารถยืนยันได้ โปรดรีเฟรชราคาแล้วลองอีกครั้ง"
+        "gasAccountUnavailable": "ไม่สามารถใช้ GasAccount ได้ โปรดตรวจสอบการตั้งค่าแก๊ส"
       },
       "fetchingQuotes": "กำลังรับราคา…",
       "retryQuote": "ลองอีกครั้ง",
