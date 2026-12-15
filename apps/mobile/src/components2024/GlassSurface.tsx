@@ -1,58 +1,20 @@
 import React from 'react';
-import {
-  Platform,
-  TurboModuleRegistry,
-  View,
-  type ColorValue,
-  type ViewProps,
-} from 'react-native';
-import { useGetBinaryMode } from '@/hooks/theme';
+import { View, type ColorValue, type ViewProps } from 'react-native';
 
-// The library calls getEnforcing on import. Older binaries may not have the pod.
-function getGlassSurface() {
-  if (
-    Platform.OS !== 'ios' ||
-    Number.parseInt(String(Platform.Version), 10) < 26 ||
-    !TurboModuleRegistry.get('NativeLiquidGlassModule')
-  ) {
-    return View;
-  }
-  const { LiquidGlassView, isLiquidGlassSupported } =
-    require('@callstack/liquid-glass') as typeof import('@callstack/liquid-glass');
-  return isLiquidGlassSupported ? LiquidGlassView : View;
-}
-
-const NativeGlassSurface = getGlassSurface();
-export const hasGlass = NativeGlassSurface !== View;
+// Temporary diagnostic: disable Liquid Glass to isolate the iOS 17 crash.
+export const hasGlass = false;
 
 type GlassSurfaceProps = ViewProps & {
   interactive?: boolean;
   tintColor?: ColorValue;
-  /** Replaces style when native glass is unavailable. */
   fallbackStyle?: ViewProps['style'];
 };
 
 export function GlassSurface({
   fallbackStyle,
-  interactive = true,
-  tintColor,
+  interactive: _interactive,
+  tintColor: _tintColor,
   ...props
 }: GlassSurfaceProps) {
-  if (!hasGlass) {
-    return <View {...props} style={fallbackStyle ?? props.style} />;
-  }
-  return (
-    <GlassSurfaceInner
-      {...props}
-      interactive={interactive}
-      tintColor={tintColor}
-    />
-  );
-}
-
-function GlassSurfaceInner(props: Omit<GlassSurfaceProps, 'fallbackStyle'>) {
-  const colorScheme = useGetBinaryMode();
-  return (
-    <NativeGlassSurface {...props} effect="regular" colorScheme={colorScheme} />
-  );
+  return <View {...props} style={fallbackStyle ?? props.style} />;
 }
