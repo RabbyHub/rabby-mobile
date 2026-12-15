@@ -1219,18 +1219,20 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
           return nextBalance;
         }
 
-        const selectionScopeKey = getAccountBalanceSelectionScopeKey();
         const selection = getAccountBalanceSelectionSnapshot();
         this.readRefreshAddresses[fetchType] = async () => {
-          const snapshot = await selection;
-          return selectionScopeKey === getAccountBalanceSelectionScopeKey()
-            ? snapshot?.selectedAddresses
+          const resolved = await selection;
+          return resolved &&
+            resolved.scopeKey === getAccountBalanceSelectionScopeKey()
+            ? resolved.snapshot.selectedAddresses
             : undefined;
         };
-        const selectionSnapshot = await selection;
-        if (!selectionSnapshot) {
+        const resolvedSelection = await selection;
+        if (!resolvedSelection) {
           return retBalances;
         }
+        const { snapshot: selectionSnapshot, scopeKey: selectionScopeKey } =
+          resolvedSelection;
         if (selectionScopeKey !== getAccountBalanceSelectionScopeKey()) {
           return retBalances;
         }
@@ -1469,7 +1471,10 @@ async function getAccountBalanceSelectionSnapshot() {
     resolveAccountBalanceSelectionSnapshotGetterReady = null;
   }
 
-  return accountBalanceSelectionSnapshotGetter?.() ?? null;
+  // 在 getter 就绪之后再采样 scopeKey，避免延迟注册期间前后 key 格式不一致导致冷启动余额刷新被误中止
+  const scopeKey = getAccountBalanceSelectionScopeKey();
+  const snapshot = (await accountBalanceSelectionSnapshotGetter?.()) ?? null;
+  return snapshot ? { snapshot, scopeKey } : null;
 }
 
 function getCachedHomeAddresses(

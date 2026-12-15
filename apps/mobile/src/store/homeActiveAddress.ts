@@ -6,9 +6,9 @@ import accountStore from '@/store/account';
 import type { Account, KeyringAccountWithAlias } from '@/types/account';
 import { getAccountIdentityKey, isSameAccount } from '@/utils/isSameAccount';
 
-export type HomeAddressMode = 'all' | 'single';
+type HomeAddressMode = 'all' | 'single';
 
-export type HomeActiveAddressState = {
+type HomeActiveAddressState = {
   mode: HomeAddressMode;
   singleAccount: KeyringAccount | null;
 };
@@ -20,11 +20,9 @@ export type EffectiveHomeAddress<
   singleAccount: TAccount | null;
   canUseAllMode: boolean;
   isUsingAllMode: boolean;
+  /** `useHomeEffectiveAddress` 透出：账户列表是否已完成首轮解析（避免冷启动 1 钱包短暂闪 All Wallets UI） */
+  hasResolvedAccounts?: boolean;
 };
-
-export type SingleAddressEntryDecision<
-  TAccount extends KeyringAccount = KeyringAccountWithAlias,
-> = { action: 'direct'; account: TAccount } | { action: 'select-wallet' };
 
 type ResolveOptions = { hasFetchedAccounts?: boolean };
 
@@ -77,7 +75,6 @@ const sameAccRef = (
   (!!a &&
     !!b &&
     isSameAccount(a, b) &&
-    a.address === b.address &&
     (!checkAlias || a.aliasName === b.aliasName));
 
 const isSameState = (a: HomeActiveAddressState, b: HomeActiveAddressState) => {
@@ -96,7 +93,7 @@ const isSameEffective = (
   a === b ||
   (a.mode === b.mode &&
     a.canUseAllMode === b.canUseAllMode &&
-    a.isUsingAllMode === b.isUsingAllMode &&
+    a.hasResolvedAccounts === b.hasResolvedAccounts &&
     sameAccRef(a.singleAccount, b.singleAccount, true));
 
 export const homeActiveAddressStore = zustandByMMKV<HomeActiveAddressState>(
@@ -149,29 +146,6 @@ export function getHomeActiveStateKey(
   return `single:${getAccountIdentityKey(safe.singleAccount)}`;
 }
 
-/** 首页进入仅单地址功能（Receive / Approvals）的路由判定：全部钱包先选钱包，单地址直入；支持按 keyring 类型排除。 */
-export function resolveSingleAddressFeatureEntry<
-  TAccount extends KeyringAccount = KeyringAccountWithAlias,
->(
-  effectiveHome: Pick<
-    EffectiveHomeAddress<TAccount>,
-    'isUsingAllMode' | 'singleAccount'
-  >,
-  options?: {
-    excludeKeyringTypes?: readonly string[];
-  },
-): SingleAddressEntryDecision<TAccount> {
-  const singleAccount = effectiveHome.singleAccount;
-  if (
-    effectiveHome.isUsingAllMode ||
-    !singleAccount ||
-    options?.excludeKeyringTypes?.includes(singleAccount.type)
-  ) {
-    return { action: 'select-wallet' };
-  }
-  return { action: 'direct', account: singleAccount };
-}
-
 export function setHomeActiveAll() {
   const prev = homeActiveAddressStore.getState();
   if (prev?.mode === 'all' && prev.singleAccount === null) {
@@ -216,27 +190,22 @@ export function reconcileHomeActiveAddress(
     return effective;
   }
 
-  const valid =
-    !!current &&
-    typeof current === 'object' &&
-    ((current.mode === 'all' && current.singleAccount === null) ||
-      (current.mode === 'single' && isValidAccount(current.singleAccount)));
-  if (!valid) {
-    setHomeActiveAll();
+  if (current?.mode === 'all' && current.singleAccount === null) {
     return effective;
   }
-  if (
-    current.mode === 'all' ||
-    accounts.some(acc => isSameAccount(acc, current.singleAccount))
-  ) {
+  if (current?.mode === 'single' && isValidAccount(current.singleAccount)) {
+    if (accounts.some(acc => isSameAccount(acc, current.singleAccount))) {
+      return effective;
+    }
+    if (effective.mode === 'single' && effective.singleAccount) {
+      setHomeActiveSingle(effective.singleAccount);
+    } else {
+      setHomeActiveAll();
+    }
     return effective;
   }
 
-  if (effective.mode === 'single' && effective.singleAccount) {
-    setHomeActiveSingle(effective.singleAccount);
-  } else {
-    setHomeActiveAll();
-  }
+  setHomeActiveAll();
   return effective;
 }
 
@@ -265,10 +234,14 @@ export function useHomeEffectiveAddress(): EffectiveHomeAddress<KeyringAccountWi
   );
   return useActivityStore(
     accountStore.useStore,
-    state =>
-      resolveEffectiveHomeAddress(selection, state.accounts, {
+    state => ({
+      ...resolveEffectiveHomeAddress(selection, state.accounts, {
         hasFetchedAccounts: state.hasFetchedAccounts,
       }),
+      hasResolvedAccounts: Boolean(
+        state.hasFetchedAccounts || state.accounts.length > 0,
+      ),
+    }),
     isSameEffective,
     { storeLabel: 'home-effective-address-accounts' },
   );

@@ -1545,7 +1545,10 @@ const nftListStore = zCreate<NFTListState>((set, get) => ({
       return;
     }
 
-    get().clearUnusedNFTs(addresses);
+    // 显式传入 realTimeAddresses（如首页单地址作用域）时保留其他地址内存快照，避免切回 All Wallets 重读 SQLite
+    if (!options?.realTimeAddresses) {
+      get().clearUnusedNFTs(addresses);
+    }
     if (!options?.ignoreLoading) {
       set(state => ({ ...state, isLoading: true }));
     }

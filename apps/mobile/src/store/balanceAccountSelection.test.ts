@@ -105,10 +105,14 @@ describe('account balance selection lifecycle', () => {
     | ((settings: typeof homeAssetSelectionSettings) => void)
     | undefined;
   let committedAddresses: string[];
+  let mockKeyringUnlocked = true;
+  let mockUnlockSessionValid = false;
 
   beforeEach(() => {
     jest.resetModules();
     jest.clearAllMocks();
+    mockKeyringUnlocked = true;
+    mockUnlockSessionValid = false;
     accountSubscriber = undefined;
     homeActiveAddressSubscriber = undefined;
     homeActiveAddressState = {
@@ -148,9 +152,12 @@ describe('account balance selection lifecycle', () => {
       subscribeHomeAssetSelectionSettings:
         mockSubscribeHomeAssetSelectionSettings,
     }));
+    jest.doMock('@/core/apis/lock', () => ({
+      isUnlockSessionValid: () => mockUnlockSessionValid,
+    }));
     jest.doMock('@/core/serviceApi/keyring', () => ({
       bindKeyringEventAfterRegistration: jest.fn(),
-      isKeyringUnlockedSnapshot: () => true,
+      isKeyringUnlockedSnapshot: () => mockKeyringUnlocked,
     }));
     jest.doMock('@/core/utils/androidTrace', () => ({
       traceAndroidInstant: jest.fn(),
@@ -616,6 +623,51 @@ describe('account balance selection lifecycle', () => {
     expect(committedAddresses).toEqual(['0xccc']);
     expect(mockBatchGetTotalBalance).toHaveBeenCalledWith(
       ['0xccc'],
+      false,
+      expect.objectContaining({
+        scene: 'Home',
+        requester: 'homeActiveAddressSwitch',
+      }),
+    );
+  });
+
+  it('registers Home wallet switch subscription during post-unlock exempt session when keyring is still locked', async () => {
+    mockKeyringUnlocked = false;
+    mockUnlockSessionValid = true;
+    const accountA = {
+      address: '0xAAA',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    const accountB = {
+      address: '0xBBB',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    accountState = {
+      accounts: [accountA, accountB],
+      hasFetchedAccounts: true,
+      isFetchingAccounts: false,
+      pinnedAddresses: [],
+    };
+
+    const { ensureAccountBalanceSelectionLifecycle } =
+      require('./balanceAccountSelection') as typeof import('./balanceAccountSelection');
+
+    await ensureAccountBalanceSelectionLifecycle();
+    expect(committedAddresses).toEqual(['0xaaa', '0xbbb']);
+
+    homeActiveAddressState = {
+      mode: 'single',
+      singleAccount: accountB,
+    };
+    homeActiveAddressSubscriber?.();
+    await flushPromises();
+    await flushPromises();
+
+    expect(committedAddresses).toEqual(['0xbbb']);
+    expect(mockBatchGetTotalBalance).toHaveBeenCalledWith(
+      ['0xbbb'],
       false,
       expect.objectContaining({
         scene: 'Home',

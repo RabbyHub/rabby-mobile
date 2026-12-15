@@ -349,4 +349,19 @@ describe('hooks/useMultiCurve', () => {
     ).toEqual([]);
     await pendingB;
   });
+
+  it('reuses unexpired empty curve cache without refetching getNetCurve for $0 wallets', async () => {
+    curveCache.setCurveCache('0xempty', {
+      data: [],
+      updateTime: Date.now(),
+    });
+    curveStoreModule.sceneCurve24hStore.setHomeCurveExpanded(true);
+
+    await multiCurveModule.refreshDayCurve({ addresses: ['0xempty'] });
+
+    expect(mockGetNetCurve).not.toHaveBeenCalled();
+    expect(
+      curveStoreModule.addressCurve24hStore.getAddressCurve('0xempty'),
+    ).toEqual([]);
+  });
 });

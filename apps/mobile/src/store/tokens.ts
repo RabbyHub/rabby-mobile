@@ -3689,9 +3689,10 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
       new Set(top10Addresses.map(item => item.toLowerCase())),
     );
     const loadStartedAt = Date.now();
+    // 首页资产列表固定按 byAddress 展示，冷启动统一预恢该模式投影，避免老用户持久化偏好导致缓存错位
     const projectionKey = prepareMultiAddressTokenAssetsProjection({
       addresses: lowerAddresses,
-      tokenDisplayMode: get().tokenDisplayMode,
+      tokenDisplayMode: 'byAddress',
     });
     const projectionRestored = await restoreMultiAssetsProjectionForAddresses(
       projectionKey,

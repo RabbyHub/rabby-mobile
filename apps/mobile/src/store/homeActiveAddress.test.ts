@@ -49,7 +49,6 @@ import {
   homeActiveAddressStore,
   reconcileHomeActiveAddress,
   resolveEffectiveHomeAddress,
-  resolveSingleAddressFeatureEntry,
   setHomeActiveAll,
   setHomeActiveSingle,
   useHomeEffectiveAddress,
@@ -198,44 +197,7 @@ describe('homeActiveAddress', () => {
     expect(resolve([accA, accB]).isUsingAllMode).toBe(true);
   });
 
-  it('decides single-address feature entry and reads live snapshot', () => {
-    const entry = resolveSingleAddressFeatureEntry;
-    expect(entry({ isUsingAllMode: true, singleAccount: accA })).toEqual({
-      action: 'select-wallet',
-    });
-    expect(entry({ isUsingAllMode: false, singleAccount: null })).toEqual({
-      action: 'select-wallet',
-    });
-    expect(entry({ isUsingAllMode: false, singleAccount: accA })).toEqual({
-      action: 'direct',
-      account: accA,
-    });
-    expect(
-      entry(
-        { isUsingAllMode: false, singleAccount: watchAcc },
-        { excludeKeyringTypes: [KEYRING_CLASS.WATCH, KEYRING_CLASS.GNOSIS] },
-      ),
-    ).toEqual({
-      action: 'select-wallet',
-    });
-    expect(
-      entry(
-        { isUsingAllMode: false, singleAccount: safeAcc },
-        { excludeKeyringTypes: [KEYRING_CLASS.WATCH, KEYRING_CLASS.GNOSIS] },
-      ),
-    ).toEqual({
-      action: 'select-wallet',
-    });
-    expect(
-      entry(
-        { isUsingAllMode: false, singleAccount: accA },
-        { excludeKeyringTypes: [KEYRING_CLASS.WATCH, KEYRING_CLASS.GNOSIS] },
-      ),
-    ).toEqual({
-      action: 'direct',
-      account: accA,
-    });
-
+  it('reads live snapshot from accountStore or explicit override', () => {
     setHomeActiveSingle(accA);
     expect(getHomeEffectiveAddressSnapshot().singleAccount?.address).toBe(A);
     expect(getHomeEffectiveAddressSnapshot([]).singleAccount).toBeNull();
@@ -277,6 +239,9 @@ describe('homeActiveAddress', () => {
         { ...accB, aliasName: 'B2' },
       ]),
     );
+    expect(renders).toBe(rSingle);
+    expect(result.current).toBe(singleRef);
+    act(() => setAccs([{ ...accA, address: A.toLowerCase() }, accB]));
     expect(renders).toBe(rSingle);
     expect(result.current).toBe(singleRef);
     act(() => setAccs([{ ...accA, aliasName: 'Renamed A' }, accB]));
