@@ -317,6 +317,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "Laufend",
+      "emptyPositions": "Offene Perps-Positionen werden hier angezeigt",
+      "emptyDapps": "Verbundene DApps werden hier angezeigt"
+    },
     "stocks": {
       "cachedAt": "Marktdaten vom {{time}}",
       "connectionIssue": "Marktdaten nicht verfügbar",
@@ -1049,6 +1054,12 @@
       "title": "Genehmigungen"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Übersicht",
+        "assets": "Vermögenswerte",
+        "ongoing": "Laufend",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Passwort festlegen",
         "desc": "Füge ein Passwort für zusätzlichen Schutz hinzu."

@@ -39,6 +39,11 @@
     "IMPORTED_HD_KEYRING": "Importé avec une phrase de récupération"
   },
   "page": {
+    "ongoing": {
+      "title": "En cours",
+      "emptyPositions": "Vos positions ouvertes sur les contrats perpétuels s’afficheront ici",
+      "emptyDapps": "Les DApps connectées s’afficheront ici"
+    },
     "stocks": {
       "cachedAt": "Données de marché du {{time}}",
       "connectionIssue": "Données de marché indisponibles",
@@ -855,6 +860,12 @@
       "moreWallets": "Plus de Portefeuilles"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Vue d’ensemble",
+        "assets": "Actifs",
+        "ongoing": "En cours",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Définir le mot de passe",
         "desc": "Ajoutez un mot de passe pour une protection supplémentaire."
