@@ -27,7 +27,6 @@ jest.mock('../../PerpsShared/components/PerpsHeader', () => {
       accountLabel,
       accountTriggerVariant,
       activeMode,
-      extendProHitAreaRight,
       onPressAccount,
       onPressInMode,
       onPressOutMode,
@@ -37,9 +36,8 @@ jest.mock('../../PerpsShared/components/PerpsHeader', () => {
       accountAddress?: string;
       accountBrandName?: string;
       accountLabel?: string;
-      accountTriggerVariant?: 'compact' | 'wallet';
+      accountTriggerVariant?: string;
       activeMode: 'simple' | 'pro';
-      extendProHitAreaRight?: boolean;
       onPressAccount?: () => void;
       onPressInMode?: (mode: 'simple' | 'pro') => void;
       onPressOutMode?: (mode: 'simple' | 'pro') => void;
@@ -54,9 +52,9 @@ jest.mock('../../PerpsShared/components/PerpsHeader', () => {
       return ReactModule.createElement(
         View,
         {
-          accessibilityLabel: `${activeMode}:${String(
-            extendProHitAreaRight,
-          )}:${String(accountLabel)}:${String(showBottomDivider)}`,
+          accessibilityLabel: `${activeMode}:${String(accountLabel)}:${String(
+            showBottomDivider,
+          )}`,
           testID: 'shared-header',
         },
         ReactModule.createElement(Pressable, {
@@ -101,7 +99,7 @@ describe('PerpsSimpleHeader', () => {
     );
 
     expect(screen.getByTestId('shared-header').props.accessibilityLabel).toBe(
-      'simple:true:Wallet alias:false',
+      'simple:Wallet alias:false',
     );
     expect(mockGetAliasName).toHaveBeenCalledWith(
       '0x1234567890123456789012345678901234567890',
@@ -109,7 +107,7 @@ describe('PerpsSimpleHeader', () => {
     expect(mockSharedHeaderProps.mock.lastCall?.[0]).toMatchObject({
       accountAddress: '0x1234567890123456789012345678901234567890',
       accountBrandName: 'Rabby',
-      accountTriggerVariant: 'wallet-icon',
+      accountTriggerVariant: 'capsule',
     });
 
     fireEvent(screen.getByTestId('switch-to-pro'), 'pressIn');
@@ -136,7 +134,7 @@ describe('PerpsSimpleHeader', () => {
     );
 
     expect(screen.getByTestId('shared-header').props.accessibilityLabel).toBe(
-      'simple:true:Contact alias:false',
+      'simple:Contact alias:false',
     );
 
     fireEvent.press(screen.getByTestId('account-trigger'));

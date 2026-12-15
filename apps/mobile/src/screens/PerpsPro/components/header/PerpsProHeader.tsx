@@ -50,7 +50,7 @@ export const PerpsProHeader: React.FC<{
       accountBrandName={account?.brandName}
       accountExpanded={popupState.isShowLoginPopup}
       accountLabel={accountLabel}
-      accountTriggerVariant="wallet-icon"
+      accountTriggerVariant="capsule"
       activeMode="pro"
       isModeSwitching={isModeSwitching}
       onPressAccount={account ? handlePressAccount : undefined}
