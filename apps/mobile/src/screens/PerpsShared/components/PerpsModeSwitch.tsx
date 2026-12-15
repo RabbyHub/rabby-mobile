@@ -88,7 +88,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   optionTarget: {
     height: 44,
-    width: 48,
+    minWidth: 46,
+    paddingHorizontal: 8,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
@@ -96,7 +97,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   selected: {
     height: 36,
-    width: 82,
     borderRadius: 18,
     backgroundColor: colors2024['neutral-bg-1'],
   },
@@ -118,7 +118,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   activeText: {
     fontFamily: 'SF Pro Rounded',
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '500',
     includeFontPadding: false,
     lineHeight: 16,

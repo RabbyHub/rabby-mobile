@@ -1,11 +1,7 @@
 import RcHeaderBack from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import { Text } from '@/components/Typography';
-import {
-  GlassSurface,
-  glassProps,
-  hasGlass,
-} from '@/components2024/GlassSurface';
+import { GlassSurface, hasGlass } from '@/components2024/GlassSurface';
 import type { PerpsViewMode } from '@/core/services/perpsService';
 import { navBack } from '@/hooks/navigation';
 import { useTheme2024 } from '@/hooks/theme';
@@ -53,7 +49,7 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
     showBottomDivider,
     showProNewBadge = false,
   }) => {
-    const { colors2024, styles, isLight } = useTheme2024({ getStyle });
+    const { colors2024, styles } = useTheme2024({ getStyle });
 
     return (
       <View
@@ -63,9 +59,7 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
         ]}
         testID="perps-header">
         <View style={styles.left} testID="perps-header-left">
-          <GlassSurface
-            {...glassProps(isLight)}
-            style={hasGlass ? styles.backGlass : undefined}>
+          <GlassSurface style={hasGlass ? styles.backGlass : undefined}>
             <CustomTouchableOpacity
               accessibilityRole="button"
               onPress={navBack}

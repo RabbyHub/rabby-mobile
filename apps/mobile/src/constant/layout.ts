@@ -40,11 +40,10 @@ export const HOME_BOTTOM_BAR_INNER_INSET = 4;
 export const HOME_BOTTOM_BAR_SIDE_OFFSET = 16;
 export const HOME_BOTTOM_BAR_GAP = BOTTOM_BUTTON_GAP;
 export const HOME_BOTTOM_BAR_BOTTOM_OFFSET = BOTTOM_BUTTON_GAP;
+export const getHomeBottomBarTravel = (safeAreaBottom = 0) =>
+  HOME_BOTTOM_BAR_HEIGHT + HOME_BOTTOM_BAR_BOTTOM_OFFSET + safeAreaBottom;
 export const getHomeBottomBarSpace = (safeAreaBottom = 0) =>
-  HOME_BOTTOM_BAR_HEIGHT +
-  HOME_BOTTOM_BAR_BOTTOM_OFFSET +
-  safeAreaBottom +
-  BOTTOM_BUTTON_TOP_OFFSET;
+  getHomeBottomBarTravel(safeAreaBottom) + BOTTOM_BUTTON_TOP_OFFSET;
 
 export const ModalLayouts = {
   defaultHeightPercentText: '80%' as `${number}%`,

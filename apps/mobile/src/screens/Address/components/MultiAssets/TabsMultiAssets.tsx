@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState, type ReactNode } from 'react';
+import React, { useEffect, useState, type ReactNode } from 'react';
 import { InteractionManager, PixelRatio, View } from 'react-native';
 import { useWindowDimensions } from '@/core/dimensions';
 import { useIsFocused } from '@react-navigation/native';
@@ -41,11 +41,8 @@ import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
 import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
 import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
 
-interface TabMultiAssetsProps {}
-
-import { HomeTabName as TabName } from '@/hooks/navigation';
 import { MultiAssetsContainer } from '@/components/customized/react-native-collapsible-tab-view/MultiAssetsContainer';
-export { HomeTabName as TabName } from '@/hooks/navigation';
+export { HomeTabName as TabName };
 
 const HEADER_HANDOVER_EPSILON = 0.01;
 const PIXEL_RATIO = PixelRatio.get();
@@ -166,7 +163,7 @@ const NftChromeCopyBoundary = ({ children }: { children: ReactNode }) => {
   const isScreenFocused = useIsFocused();
   const active =
     isScreenFocused &&
-    (focusedTab === TabName.nft || focusedTab === TabName.ongoing);
+    (focusedTab === HomeTabName.nft || focusedTab === HomeTabName.ongoing);
 
   return (
     <RenderActivityBoundary active={active} label="home-nft-chrome-copy">
@@ -204,17 +201,11 @@ function HomeTabsSwipeLock() {
   return null;
 }
 
-export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
+export const TabsMultiAssets = () => {
   const { styles } = useTheme2024({ getStyle: getStyles });
   const isScreenFocused = useIsFocused();
   const eagerTabNames = useHomeEagerTabs();
 
-  const handleTabChange = useCallback(
-    ({ prevIndex, index }: { prevIndex: number; index: number }) => {
-      // 在前两个tab之间切换
-    },
-    [],
-  );
   useRendererDetect({ name: 'TabsMultiAssets' });
 
   const { width } = useWindowDimensions();
@@ -268,22 +259,14 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
       <MultiAssetsContainer
         ref={homeTabScrollerRef}
         onIndexChange={onIndexChange}
-        onTabChange={handleTabChange}
-        // renderHeader={renderTabHeaderStub}
         workletOnIndexDecimalChange={ctx => {
           'worklet';
           headerIndex.value = ctx.frame.headerIndex;
           headerTravel.value = ctx.frame.headerTravel;
-          apisHomeTabIndex.onTabSvsChange(
-            ctx.indexDecimal,
-            ctx.tabName as HomeTabName,
-            ctx.frame,
-            ctx.directJump,
-          );
+          apisHomeTabIndex.onTabSvsChange(ctx);
         }}
         renderHeader={() => null}
         renderTabBar={() => null}
-        // renderTabBar={renderTabBar}
         headerHeight={0}
         minHeaderHeight={0}
         tabBarHeight={0}
@@ -298,37 +281,45 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
           onPageSelected: event => {
             apisHomeTabIndex.publishSettledIndex(event.nativeEvent.position);
           },
-          // scrollEnabled: !accountToShowReceiveTip,
         }}
         eagerTabNames={eagerTabNames}
         containerStyle={styles.tabsContainer}
         headerContainerStyle={styles.headerContainer}>
         <Tabs.Tab
-          key={TabName.overview}
-          name={TabName.overview}
+          key={HomeTabName.overview}
+          name={HomeTabName.overview}
           label={() => null}>
-          <HomeTabActivityBoundary name={TabName.overview}>
+          <HomeTabActivityBoundary name={HomeTabName.overview}>
             <HomeOverview />
           </HomeTabActivityBoundary>
         </Tabs.Tab>
 
-        <Tabs.Tab key={TabName.token} name={TabName.token} label={() => null}>
-          <HomeTabActivityBoundary name={TabName.token}>
+        <Tabs.Tab
+          key={HomeTabName.token}
+          name={HomeTabName.token}
+          label={() => null}>
+          <HomeTabActivityBoundary name={HomeTabName.token}>
             <View style={styles.pageUnderChrome}>
               <TokenList />
             </View>
           </HomeTabActivityBoundary>
         </Tabs.Tab>
-        <Tabs.Tab key={TabName.defi} name={TabName.defi} label={() => null}>
-          <HomeTabActivityBoundary name={TabName.defi}>
+        <Tabs.Tab
+          key={HomeTabName.defi}
+          name={HomeTabName.defi}
+          label={() => null}>
+          <HomeTabActivityBoundary name={HomeTabName.defi}>
             <View style={styles.pageUnderChrome}>
               <ProtocolList />
             </View>
           </HomeTabActivityBoundary>
         </Tabs.Tab>
-        <Tabs.Tab key={TabName.nft} name={TabName.nft} label={() => null}>
+        <Tabs.Tab
+          key={HomeTabName.nft}
+          name={HomeTabName.nft}
+          label={() => null}>
           <View style={styles.page}>
-            <HomeTabActivityBoundary name={TabName.nft}>
+            <HomeTabActivityBoundary name={HomeTabName.nft}>
               <View style={styles.pageUnderChrome}>
                 <NFTList />
               </View>
@@ -336,18 +327,20 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
             <NftChromeCopyBoundary>
               <Animated.View
                 pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
                 style={[styles.chromeCopy, chromeCopyStyle]}>
-                <TabsTopHeader />
+                <TabsTopHeader isCopy />
                 <StaticHomeChromeStrip />
               </Animated.View>
             </NftChromeCopyBoundary>
           </View>
         </Tabs.Tab>
         <Tabs.Tab
-          key={TabName.ongoing}
-          name={TabName.ongoing}
+          key={HomeTabName.ongoing}
+          name={HomeTabName.ongoing}
           label={() => null}>
-          <HomeTabActivityBoundary name={TabName.ongoing}>
+          <HomeTabActivityBoundary name={HomeTabName.ongoing}>
             <OngoingPage />
           </HomeTabActivityBoundary>
         </Tabs.Tab>
@@ -360,12 +353,9 @@ const getStyles = createGetStyles2024(() => ({
   container: {
     position: 'relative',
     flex: 1,
-    // paddingTop: safeAreaInsets.top,
   },
   tabsContainer: {
     flex: 1,
-    // marginTop: safeAreaInsets.top,
-    // ...makeDebugBorder('blue'),
   },
   headerContainer: {
     backgroundColor: 'transparent',

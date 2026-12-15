@@ -75,7 +75,7 @@ const BALANCE_TICKER_FONT_SIZE = {
 
 const HeaderHeight = 30;
 const handleSwitchToTokenTab = (index: number) => {
-  apisHomeTabIndex.setTabIndex(index, true);
+  apisHomeTabIndex.setTabIndex(index);
 };
 
 const HeaderNetWorthTicker = React.memo(function HeaderNetWorthTicker({
@@ -173,8 +173,10 @@ function trackSettingsPress() {
 }
 
 export function TabsTopHeader({
+  isCopy = false,
   indexDecimal = apisHomeTabIndex.svTabIndexDecimal,
 }: {
+  isCopy?: boolean;
   indexDecimal?: Animated.SharedValue<number>;
 }): JSX.Element {
   const { balanceAvailability, totalBalance } = useHomeBalanceProjection(
@@ -367,7 +369,7 @@ export function TabsTopHeader({
   const renderSettingsEntry = (testID: E2ETestID, onPress?: () => void) => (
     <Pressable
       style={styles.settingEntry}
-      {...makeTestIDProps(testID)}
+      {...makeTestIDProps(isCopy ? null : testID)}
       onPress={event => {
         event?.stopPropagation?.();
         onPress?.();
@@ -678,8 +680,5 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   pendingHistoryBox: {
     marginLeft: 16,
-  },
-  pendingHistoryBoxInOverview: {
-    marginLeft: 12,
   },
 }));

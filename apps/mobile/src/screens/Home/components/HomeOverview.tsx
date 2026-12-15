@@ -123,10 +123,8 @@ import { getAppHeight } from '@/core/dimensions';
 import { svsLayout } from '@/hooks/useAppLayout';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 
-import {
-  getBarTravel,
-  useHomeBottomBarScrollPublisher,
-} from '../hooks/useHomeBottomBarScroll';
+import { getHomeBottomBarTravel } from '@/constant/layout';
+import { useHomeBottomBarScrollPublisher } from '../hooks/useHomeBottomBarScroll';
 import type { ScrollHandlerProps } from '@/components/customized/react-native-collapsible-tab-view/hooks';
 import { triggerImpact } from '@/utils/common';
 import type { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
@@ -1106,9 +1104,11 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   },
   // At the actual scroll limit the arrow clears the bar. The hidden line
   // shares its space with the bar until the drawer moves up.
-  scrollContainerHintPeek: {
+  scrollContainerBottomInset: {
     paddingBottom:
-      getBarTravel(safeAreaInsets.bottom) + HINT_GAP - HINT_LINE_HEIGHT,
+      getHomeBottomBarTravel(safeAreaInsets.bottom) +
+      HINT_GAP -
+      HINT_LINE_HEIGHT,
   },
   iosAbsIndicatorOffset: {
     paddingTop: 0,
@@ -1388,7 +1388,7 @@ function HomeTabsScrollView(props: TabsScrollViewProps) {
       {...props}
       contentContainerStyle={[
         styles.scrollContainer,
-        !isEditing && styles.scrollContainerHintPeek,
+        !isEditing && styles.scrollContainerBottomInset,
       ]}
     />
   );

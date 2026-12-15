@@ -8,22 +8,16 @@ import {
   type AppStateStatus,
   RefreshControl,
   ScrollView,
-  TouchableOpacity,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  GlassSurface,
-  glassProps,
-  hasGlass,
-} from '@/components2024/GlassSurface';
+import { GlassSurface, hasGlass } from '@/components2024/GlassSurface';
 import { Button } from '@/components2024/Button';
 import { PerpsAccountCard } from './components/PerpsAccountCard';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { usePerpsState } from '@/hooks/perps/usePerpsState';
-import RcIconBackTopCC from '@/assets2024/icons/perps/IconBackTopCC.svg';
 import { usePerpsPopupState } from './hooks/usePerpsPopupState';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import type { Account } from '@/core/startupServices/preference';
@@ -74,9 +68,8 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
   showProNewBadge = false,
 }) => {
   const tracedReadyRef = useRef(false);
-  const { t } = useTranslation();
 
-  const { styles, isLight, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, isLight } = useTheme2024({ getStyle: getStyles });
   const { bottom } = useSafeAreaInsets();
 
   const navigation = useRabbyAppNavigation();
@@ -141,7 +134,8 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
   const [, setPopupState] = usePerpsPopupState();
 
   const scrollViewRef = useRef<ScrollView>(null);
-  const [showBackToTop, setShowBackToTop] = useState(false);
+  // Keep the scroll listener disabled until the back-to-top button returns.
+  // const [showBackToTop, setShowBackToTop] = useState(false);
   const [selectedCoin, setSelectedCoin] = useState<string | null>(null);
 
   const handleLogin = useMemoizedFn(async (v: Account) => {
@@ -171,16 +165,16 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
     refreshData();
   });
 
-  const handleScroll = useMemoizedFn((event: any) => {
-    const scrollY = event.nativeEvent.contentOffset.y;
-    const shouldShow = scrollY > 200;
-    if (shouldShow !== showBackToTop) {
-      setShowBackToTop(shouldShow);
-    }
-  });
+  // const handleScroll = useMemoizedFn((event: any) => {
+  //   const scrollY = event.nativeEvent.contentOffset.y;
+  //   const shouldShow = scrollY > 200;
+  //   if (shouldShow !== showBackToTop) {
+  //     setShowBackToTop(shouldShow);
+  //   }
+  // });
 
   const scrollToTop = useMemoizedFn(() => {
-    setShowBackToTop(false);
+    // setShowBackToTop(false);
     scrollViewRef.current?.scrollTo({ y: 0, animated: true });
   });
 
@@ -299,8 +293,8 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
               scrollsToTop={SCROLL_TO_TOP_POLICY['perps.simple'].statusBar}
-              onScroll={handleScroll}
-              scrollEventThrottle={16}
+              // onScroll={handleScroll}
+              // scrollEventThrottle={16}
               refreshControl={
                 <RefreshControl refreshing={false} onRefresh={onRefresh} />
               }>
@@ -340,43 +334,8 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
                   { paddingBottom: getBottomButtonBottomOffset(bottom) },
                 ]}>
                 <View style={styles.footerBtns}>
-                  {(['Long', 'Short'] as const).map(direction => {
-                    const long = direction === 'Long';
-                    const tint =
-                      colors2024[long ? 'green-default' : 'red-default'];
-                    return (
-                      <GlassSurface
-                        key={direction}
-                        style={styles.footerBtnItem}
-                        {...glassProps(isLight, tint)}>
-                        <Button
-                          type="primary"
-                          noShadow={hasGlass}
-                          height={BOTTOM_BUTTON_DOUBLE_HEIGHT}
-                          buttonStyle={
-                            hasGlass
-                              ? styles.glassButton
-                              : { backgroundColor: tint }
-                          }
-                          title={
-                            long
-                              ? t('page.perpsDetail.action.long')
-                              : t('page.perpsDetail.action.short')
-                          }
-                          onPress={() => {
-                            naviPush(RootNames.StackTransaction, {
-                              screen: RootNames.PerpsSearch,
-                              params: {
-                                openFromSource: 'openPosition',
-                                direction,
-                                autoFocus: false,
-                              },
-                            });
-                          }}
-                        />
-                      </GlassSurface>
-                    );
-                  })}
+                  <PerpsActionButton direction="Long" />
+                  <PerpsActionButton direction="Short" />
                 </View>
               </View>
             )}
@@ -401,7 +360,44 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const PerpsActionButton = React.memo(function PerpsActionButton({
+  direction,
+}: {
+  direction: 'Long' | 'Short';
+}) {
+  const { t } = useTranslation();
+  const { colors2024, styles } = useTheme2024({ getStyle: getButtonStyles });
+  const long = direction === 'Long';
+  const tint = colors2024[long ? 'green-default' : 'red-default'];
+
+  return (
+    <GlassSurface style={styles.footerBtnItem} tintColor={tint}>
+      <Button
+        type="primary"
+        noShadow={hasGlass}
+        height={BOTTOM_BUTTON_DOUBLE_HEIGHT}
+        buttonStyle={hasGlass ? styles.glassButton : { backgroundColor: tint }}
+        title={
+          long
+            ? t('page.perpsDetail.action.long')
+            : t('page.perpsDetail.action.short')
+        }
+        onPress={() => {
+          naviPush(RootNames.StackTransaction, {
+            screen: RootNames.PerpsSearch,
+            params: {
+              openFromSource: 'openPosition',
+              direction,
+              autoFocus: false,
+            },
+          });
+        }}
+      />
+    </GlassSurface>
+  );
+});
+
+const getStyles = createGetStyles2024(({ colors2024 }) => ({
   container: {
     flex: 1,
     height: '100%',
@@ -411,9 +407,6 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     position: 'relative',
     flex: 1,
     height: '100%',
-  },
-  webviewWrapper: {
-    flex: 1,
   },
   // Cancels the list's side padding and top inset so the alert keeps the
   // position it had above the list.
@@ -426,41 +419,22 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     // top border/shadow halo gets clipped by the ScrollView bounds. Keep a
     // small inset so the card's top edge renders in full.
     paddingTop: 2,
-    // paddingBottom: 10,
   },
   footer: {
     backgroundColor: colors2024['neutral-bg-1'],
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
     paddingHorizontal: 12,
-    paddingBottom: 36,
   },
   emptyPadding: {
     height: 40,
-  },
-  backToTopButton: {
-    position: 'absolute',
-    right: 12,
-    bottom: 140,
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-1'],
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 100,
-  },
-  itemSeparator: {
-    height: 8,
-  },
-  listFooter: {
-    height: 56,
   },
   footerBtns: {
     flexDirection: 'row',
     gap: BOTTOM_BUTTON_GAP,
   },
+}));
+
+const getButtonStyles = createGetStyles2024(() => ({
   footerBtnItem: {
     flex: 1,
     borderRadius: BOTTOM_BUTTON_DOUBLE_HEIGHT / 2,

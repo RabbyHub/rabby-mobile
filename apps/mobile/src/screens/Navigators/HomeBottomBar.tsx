@@ -9,6 +9,7 @@ import RcIconAssets from '@/assets2024/icons/home/bottomBar/assets-cc.svg';
 import RcIconOngoing from '@/assets2024/icons/home/bottomBar/ongoing-cc.svg';
 import RcIconPerps from '@/assets2024/icons/home/bottomBar/perps-cc.svg';
 import {
+  getHomeBottomBarTravel,
   HOME_BOTTOM_BAR_BOTTOM_OFFSET,
   HOME_BOTTOM_BAR_GAP,
   HOME_BOTTOM_BAR_HEIGHT,
@@ -16,21 +17,15 @@ import {
   HOME_BOTTOM_BAR_SIDE_OFFSET,
 } from '@/constant/layout';
 import { useWindowDimensions } from '@/core/dimensions';
-import {
-  GlassSurface as Surface,
-  hasGlass,
-} from '@/components2024/GlassSurface';
+import { GlassSurface, hasGlass } from '@/components2024/GlassSurface';
 import {
   HomeTabName,
   TabbarLabels,
   apisHomeTabIndex,
-  useHomeTabIndex,
+  useHomeBottomBarSlot,
 } from '@/hooks/navigation';
 import { useIsHomeFeatureEditing } from '@/screens/Home/hooks/homeFeatureLayout';
-import {
-  getBarTravel,
-  homeBottomBarOffset,
-} from '@/screens/Home/hooks/useHomeBottomBarScroll';
+import { homeBottomBarOffset } from '@/screens/Home/hooks/useHomeBottomBarScroll';
 import { homeDrawerAnimateMutable } from '@/screens/Home/hooks/useHomeDrawerAnimate';
 import { useTheme2024 } from '@/hooks/theme';
 import { navigateToPerpsHome } from '@/hooks/perps/navigation/navigateToPreferredPerps';
@@ -84,15 +79,12 @@ function handlePerpsPress() {
 
 export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
-  const glassProps = hasGlass
-    ? ({ effect: 'regular', colorScheme: isLight ? 'light' : 'dark' } as const)
-    : {};
+  const { styles, colors2024 } = useTheme2024({ getStyle });
   const { width } = useWindowDimensions();
   const editing = useIsHomeFeatureEditing();
-  const { tabIndex } = useHomeTabIndex();
+  const selectedSlot = useHomeBottomBarSlot();
   const bar = apisHomeTabIndex.svBottomBar;
-  const travel = getBarTravel(insets.bottom);
+  const travel = getHomeBottomBarTravel(insets.bottom);
   const capsuleWidth =
     width -
     HOME_BOTTOM_BAR_SIDE_OFFSET * 2 -
@@ -139,8 +131,8 @@ export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
         containerStyle,
         { bottom: HOME_BOTTOM_BAR_BOTTOM_OFFSET + insets.bottom },
       ]}>
-      <Surface
-        {...glassProps}
+      <GlassSurface
+        interactive={false}
         style={[styles.surface, styles.capsule, { width: capsuleWidth }]}>
         <Animated.View
           pointerEvents="none"
@@ -150,22 +142,15 @@ export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
           <Pressable
             key={name}
             accessibilityRole="tab"
-            accessibilityState={{
-              selected:
-                tabIndex >= page &&
-                tabIndex < (SLOTS[slot + 1]?.page ?? Infinity),
-            }}
+            accessibilityState={{ selected: selectedSlot === slot }}
             accessibilityLabel={t(`page.home.bottomBar.${name}`)}
             style={styles.slot}
             onPress={() => apisHomeTabIndex.setTabIndex(page)}>
             <SlotIcon slot={slot} />
           </Pressable>
         ))}
-      </Surface>
-      <Surface
-        {...glassProps}
-        {...(hasGlass ? { interactive: true } : {})}
-        style={[styles.surface, styles.roundButton]}>
+      </GlassSurface>
+      <GlassSurface style={[styles.surface, styles.roundButton]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('page.home.bottomBar.perps')}
@@ -177,7 +162,7 @@ export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
             color={colors2024['neutral-title-1']}
           />
         </Pressable>
-      </Surface>
+      </GlassSurface>
     </Animated.View>
   );
 }

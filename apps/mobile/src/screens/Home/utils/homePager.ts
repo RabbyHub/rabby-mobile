@@ -10,7 +10,8 @@ export function getHomePagerJump(
     : null;
 }
 
-function pageToSlot(page: number, last: number) {
+// Preserve fractional progress at both ends; all asset pages share slot 1.
+export function getHomeBottomBarSlot(page: number, last: number) {
   'worklet';
   return Math.min(page, 1) + Math.max(0, page - (last - 1));
 }
@@ -27,7 +28,7 @@ export function getHomePagerFrame(
   // until the destination is acknowledged instead of activating another list.
   const page = jump && !isIOS ? jump.to : Math.max(0, Math.min(position, last));
   if (!jump || !isIOS) {
-    const slot = pageToSlot(page, last);
+    const slot = getHomeBottomBarSlot(page, last);
     return {
       focusedIndex: Math.round(page),
       headerIndex: page,
@@ -42,12 +43,12 @@ export function getHomePagerFrame(
   const { from, to } = jump;
   const progress = Math.max(0, Math.min(1, (page - from) / (to - from)));
   const selected = progress < 0.5 ? from : to;
-  const start = pageToSlot(from, last);
+  const start = getHomeBottomBarSlot(from, last);
   return {
     focusedIndex: selected,
     headerIndex: Math.min(from, to),
     headerTravel: to === last ? progress : 1 - progress,
-    slot: start + (pageToSlot(to, last) - start) * progress,
-    selectedSlot: pageToSlot(selected, last),
+    slot: start + (getHomeBottomBarSlot(to, last) - start) * progress,
+    selectedSlot: getHomeBottomBarSlot(selected, last),
   };
 }

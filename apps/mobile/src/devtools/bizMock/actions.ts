@@ -330,7 +330,7 @@ async function createTestWallet(): Promise<BizMockResult> {
     enableBiometrics: false,
   } as any);
   await accountStore.fetchAccounts({ force: true });
-  apisHomeTabIndex.setTabIndex(1, true);
+  apisHomeTabIndex.setTabIndex(1);
   return {
     ok: true,
     action: 'account.create',

@@ -1,11 +1,7 @@
 import RcAccountCaret from '@/assets2024/icons/perps/PerpsHeaderAccountCaret.svg';
 import { CaretArrowIconCC } from '@/components/Icons/CaretArrowIconCC';
 import { Text } from '@/components/Typography';
-import {
-  GlassSurface,
-  glassProps,
-  hasGlass,
-} from '@/components2024/GlassSurface';
+import { GlassSurface, hasGlass } from '@/components2024/GlassSurface';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { FontNames } from '@/core/utils/fonts';
 import { useTheme2024 } from '@/hooks/theme';
@@ -22,7 +18,7 @@ export const PerpsAccountTrigger: React.FC<{
   variant?: 'compact' | 'wallet' | 'wallet-icon';
 }> = React.memo(
   ({ address, brandName, expanded, label, onPress, variant = 'compact' }) => {
-    const { colors2024, styles, isLight } = useTheme2024({ getStyle });
+    const { colors2024, styles } = useTheme2024({ getStyle });
     const walletVariant = variant !== 'compact' && !!address;
     const iconOnly = variant === 'wallet-icon' && walletVariant;
     const content = (
@@ -79,12 +75,12 @@ export const PerpsAccountTrigger: React.FC<{
         testID="perps-account-trigger">
         {iconOnly ? (
           <GlassSurface
-            {...glassProps(isLight)}
-            style={
-              hasGlass
-                ? styles.accountGlass
-                : [styles.trigger, styles.walletTrigger, styles.iconTrigger]
-            }>
+            style={styles.accountGlass}
+            fallbackStyle={[
+              styles.trigger,
+              styles.walletTrigger,
+              styles.iconTrigger,
+            ]}>
             {content}
           </GlassSurface>
         ) : (

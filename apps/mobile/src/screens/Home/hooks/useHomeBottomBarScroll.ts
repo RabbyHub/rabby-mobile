@@ -9,10 +9,7 @@ import {
 } from 'react-native-reanimated';
 import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
 import { HomeTabName } from '@/hooks/navigation';
-import {
-  HOME_BOTTOM_BAR_BOTTOM_OFFSET,
-  HOME_BOTTOM_BAR_HEIGHT,
-} from '@/constant/layout';
+import { getHomeBottomBarTravel } from '@/constant/layout';
 
 const { topHeaderHeight, scrollableListTopOffset } = HOME_TOP_HEADER_SIZES;
 const BOTTOM_TOLERANCE = 2;
@@ -21,14 +18,10 @@ const SNAP_DURATION = 140;
 // The navigator and the focused scroll view are on opposite sides of the pager.
 export const homeBottomBarOffset = makeMutable(0);
 
-export function getBarTravel(bottom: number) {
-  return HOME_BOTTOM_BAR_HEIGHT + HOME_BOTTOM_BAR_BOTTOM_OFFSET + bottom;
-}
-
 export function useHomeBottomBarScrollPublisher() {
   const { index, tabNames, scrollYCurrent, containerHeight, contentHeights } =
     useTabsContext();
-  const travel = getBarTravel(useSafeAreaInsets().bottom);
+  const travel = getHomeBottomBarTravel(useSafeAreaInsets().bottom);
 
   // FlatList/SectionList and the custom ScrollView share this position but not
   // their drag/momentum callbacks. A new sample cancels the pending snap.

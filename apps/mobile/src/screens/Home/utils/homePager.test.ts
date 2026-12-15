@@ -1,8 +1,19 @@
-import { getHomePagerFrame, getHomePagerJump } from './homePager';
+import {
+  getHomeBottomBarSlot,
+  getHomePagerFrame,
+  getHomePagerJump,
+} from './homePager';
 
 // iOS reports a position scaled by the index distance even though only the
 // outgoing and incoming controllers are in the native transition.
 describe('Home pager presentation', () => {
+  it('keeps asset pages in one slot and interpolates only at the edges', () => {
+    const pages = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4];
+    expect(pages.map(page => getHomeBottomBarSlot(page, 4))).toEqual([
+      0, 0.5, 1, 1, 1, 1, 1, 1.5, 2,
+    ]);
+  });
+
   it.each([0, 1, 2])(
     'skips synthetic pages between %i and Ongoing in both directions',
     asset => {

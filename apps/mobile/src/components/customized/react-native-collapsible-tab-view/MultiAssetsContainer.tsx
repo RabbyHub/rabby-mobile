@@ -55,7 +55,11 @@ import {
   TabName,
 } from 'react-native-collapsible-tab-view/src/types';
 import { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
-import type { HomeTabScrollerRef } from '@/hooks/navigation';
+import type {
+  HomePagerChange,
+  HomeTabName,
+  HomeTabScrollerRef,
+} from '@/hooks/navigation';
 import {
   getHomePagerFrame,
   getHomePagerJump,
@@ -74,13 +78,7 @@ const PAGER_VIEW_IMPERATIVE_SCROLL_SUPPORTED = true;
 const AnimatedPagerView = Animated.createAnimatedComponent(PagerView);
 
 type MultiAssetsContainerProps = CollapsibleProps & {
-  workletOnIndexDecimalChange: (ctx: {
-    indexDecimal: number;
-    tabName: TabName;
-    frame: ReturnType<typeof getHomePagerFrame>;
-    directJump: boolean;
-  }) => void;
-} & {
+  workletOnIndexDecimalChange: (ctx: HomePagerChange) => void;
   ref?: Ref<HomeTabScrollerRef>;
   /** Mount these pages before their first focus. */
   eagerTabNames?: string[];
@@ -332,7 +330,7 @@ export const MultiAssetsContainer = React.memo(
         indexDecimal.value = transition ? frame.focusedIndex : position;
         workletOnIndexDecimalChange({
           indexDecimal: visible,
-          tabName: tabNames.value[frame.focusedIndex],
+          tabName: tabNames.value[frame.focusedIndex] as HomeTabName,
           frame,
           directJump,
         });
@@ -547,6 +545,8 @@ export const MultiAssetsContainer = React.memo(
       [onTabPress],
     );
 
+    const pages = React.Children.toArray(children);
+
     return (
       <Context.Provider
         value={{
@@ -648,9 +648,7 @@ export const MultiAssetsContainer = React.memo(
               }}
               style={[pagerProps?.style, StyleSheet.absoluteFill]}>
               {data.map((tabName, i) => {
-                const pageChild = React.Children.toArray(children)[
-                  i
-                ] as React.ReactElement<any>;
+                const pageChild = pages[i] as React.ReactElement<any>;
                 const eager = eagerTabNames?.includes(tabName);
 
                 return (

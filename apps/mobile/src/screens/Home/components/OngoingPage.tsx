@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { View, type ViewProps } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import EmptyDapp from '@/assets2024/icons/home/ongoing/empty-dapp.svg';
@@ -23,23 +23,24 @@ import { createGetStyles2024 } from '@/utils/styles';
 
 const tabKey = (tab: Tab) => tab.id;
 const openTab = (tab: Tab) => browserApis.switchToTab(tab.id);
+const closeTab = (tab: Tab) => browserApis.closeTab(tab.id);
 
-function EmptyPositions() {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
-  const { t } = useTranslation();
-
+function EmptyCard({
+  illustration,
+  description,
+  style,
+  children,
+}: React.PropsWithChildren<{
+  illustration: React.ReactNode;
+  description: string;
+  style?: ViewProps['style'];
+}>) {
+  const { styles } = useTheme2024({ getStyle });
   return (
-    <View style={styles.emptyCard} pointerEvents="none">
-      <EmptyPerps width={98} height={79} />
-      <Text style={styles.description}>{t('page.ongoing.emptyPositions')}</Text>
-      <View style={styles.positionPreview}>
-        <PositionPreview
-          width="100%"
-          height="100%"
-          color={colors2024['neutral-info']}
-          fill={colors2024[isLight ? 'neutral-bg-5' : 'neutral-bg-4']}
-        />
-      </View>
+    <View style={[styles.emptyCard, style]} pointerEvents="none">
+      {illustration}
+      <Text style={styles.description}>{description}</Text>
+      {children}
     </View>
   );
 }
@@ -49,15 +50,17 @@ const EmptyDappWindows = React.memo(function EmptyDappWindows() {
   const { t } = useTranslation();
   const Illustration = isLight ? EmptyDapp : EmptyDappDark;
   const Window = isLight ? WindowPreview : WindowPreviewDark;
-
   return (
-    <View style={[styles.emptyCard, styles.emptyWindows]} pointerEvents="none">
-      <Illustration
-        width={98}
-        height={79}
-        color={isLight ? '#577CFF' : '#7489FF'}
-      />
-      <Text style={styles.description}>{t('page.ongoing.emptyDapps')}</Text>
+    <EmptyCard
+      style={styles.emptyWindows}
+      description={t('page.ongoing.emptyDapps')}
+      illustration={
+        <Illustration
+          width={98}
+          height={79}
+          color={isLight ? '#577CFF' : '#7489FF'}
+        />
+      }>
       <View style={styles.windowRow}>
         {[0, 1].map(index => (
           <View key={index} style={styles.windowPreview}>
@@ -69,19 +72,34 @@ const EmptyDappWindows = React.memo(function EmptyDappWindows() {
           </View>
         ))}
       </View>
-    </View>
+    </EmptyCard>
   );
 });
 
 const OngoingHeader = React.memo(function OngoingHeader() {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const hasPositions = useHasHomePerpsPositions();
 
   return (
     <View style={styles.header}>
       <Text style={styles.title}>{t('page.ongoing.title')}</Text>
-      {hasPositions ? <PerpsMultiAssetPosition /> : <EmptyPositions />}
+      {hasPositions ? (
+        <PerpsMultiAssetPosition />
+      ) : (
+        <EmptyCard
+          illustration={<EmptyPerps width={98} height={79} />}
+          description={t('page.ongoing.emptyPositions')}>
+          <View style={styles.positionPreview}>
+            <PositionPreview
+              width="100%"
+              height="100%"
+              color={colors2024['neutral-info']}
+              fill={colors2024[isLight ? 'neutral-bg-5' : 'neutral-bg-4']}
+            />
+          </View>
+        </EmptyCard>
+      )}
     </View>
   );
 });
@@ -89,13 +107,6 @@ const OngoingHeader = React.memo(function OngoingHeader() {
 export const OngoingPage = React.memo(function OngoingPage() {
   const { styles } = useTheme2024({ getStyle });
   const { displayedTabs } = useOngoingBrowserTabs();
-
-  const closeTab = (tab: Tab) => {
-    if (displayedTabs.length === 1) {
-      browserApis.setPartialBrowserState({ isShowBrowser: false });
-    }
-    browserApis.closeTab(tab.id);
-  };
 
   return (
     <TabsFlatList<Tab>
@@ -134,7 +145,7 @@ const getStyle = createGetStyles2024(
       paddingBottom: getHomeBottomBarSpace(safeAreaInsets.bottom),
     },
     header: {
-      gap: 20,
+      gap: 12,
     },
     title: {
       marginHorizontal: 4,
@@ -145,7 +156,6 @@ const getStyle = createGetStyles2024(
       fontWeight: '700',
     },
     emptyCard: {
-      marginHorizontal: -4,
       paddingHorizontal: 12,
       paddingVertical: 14,
       alignItems: 'center',

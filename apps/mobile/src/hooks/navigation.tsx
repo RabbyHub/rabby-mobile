@@ -50,7 +50,6 @@ import {
   makeAvoidParallelAsyncFunc,
   resolveValFromUpdater,
 } from '@/core/utils/store';
-import { RefLikeObject } from '@/utils/type';
 import { perfEvents } from '@/core/utils/perf';
 import type { CollapsibleRef } from 'react-native-collapsible-tab-view';
 import { autoLockEvent } from '@/core/apis/autoLock';
@@ -82,6 +81,10 @@ import PQueue from 'p-queue';
 import { resolveWalletEntryDestination } from '@/core/utils/walletEntryState';
 import { createAutoUnlockGate } from '@/utils/autoUnlockGate';
 import { logger } from '@/utils/logger';
+import {
+  getHomeBottomBarSlot,
+  type getHomePagerFrame,
+} from '@/screens/Home/utils/homePager';
 
 type NavigationInstance =
   | NativeStackScreenProps<RootStackParamsList>['navigation']
@@ -365,16 +368,12 @@ export function useHomeTabIndex() {
   };
 }
 
-export function useIsHomeAssetTab() {
-  return tabIndexStore(s => s.tabIndex > 0);
-}
-
 export const enum HomeTabName {
   overview = 'overview',
   token = 'token',
   defi = 'defi',
   nft = 'nft',
-  /** The third horizontal screen: positions + open dapp windows. */
+  /** Fifth pager page, third bottom bar slot. */
   ongoing = 'ongoing',
 }
 export const TabbarLabels: {
@@ -389,6 +388,17 @@ export const TabbarLabels: {
   [HomeTabName.nft]: { index: 3, label: 'NFT' },
   [HomeTabName.ongoing]: { index: 4, label: '' },
 };
+
+const homeBottomBarSlot = (page: number) =>
+  getHomeBottomBarSlot(page, TabbarLabels[HomeTabName.ongoing].index);
+
+export function useHomeBottomBarSlot() {
+  return tabIndexStore(s => homeBottomBarSlot(s.tabIndex));
+}
+
+export function useIsHomeAssetTab() {
+  return tabIndexStore(s => homeBottomBarSlot(s.tabIndex) === 1);
+}
 
 // Keep preloaded pages mounted until this Home unmounts, even after swiping back.
 export function useHomeEagerTabs() {
@@ -417,9 +427,14 @@ export type HomeTabScrollerRef = CollapsibleRef<string> & {
   setSwipeEnabled: (enabled: boolean) => void;
 };
 const homeTabScrollerRef = React.createRef<HomeTabScrollerRef>();
-// const tabIndexRef: RefLikeObject<number> = { current: 0 };
+export type HomePagerChange = {
+  indexDecimal: number;
+  tabName: HomeTabName;
+  frame: ReturnType<typeof getHomePagerFrame>;
+  directJump: boolean;
+};
+
 const tabIndexSvs = {
-  current: 0,
   svIndexDecimal: makeMutable(0),
   svTabName: makeMutable(HomeTabName.overview),
   svBottomBar: makeMutable({ slot: 0, selectedSlot: 0 }),
@@ -444,14 +459,11 @@ export const apisHomeTabIndex = {
   get svJumpOffset() {
     return tabIndexSvs.svJumpOffset;
   },
-  onTabSvsChange: (
-    val: number,
-    tabName: HomeTabName,
-    { slot, selectedSlot }: { slot: number; selectedSlot: number },
-    directJump: boolean,
-  ) => {
+  onTabSvsChange: (ctx: HomePagerChange) => {
     'worklet';
-    tabIndexSvs.svIndexDecimal.value = val;
+    const { indexDecimal, tabName, frame, directJump } = ctx;
+    const { slot, selectedSlot } = frame;
+    tabIndexSvs.svIndexDecimal.value = indexDecimal;
     const bar = tabIndexSvs.svBottomBar;
     if (bar.value.slot !== slot || bar.value.selectedSlot !== selectedSlot) {
       const shift = tabIndexSvs.svJumpOffset;
@@ -467,7 +479,6 @@ export const apisHomeTabIndex = {
       }
       bar.value = { slot, selectedSlot };
     }
-    tabIndexSvs.current = Math.floor(val);
     if (tabName) {
       tabIndexSvs.svTabName.value = tabName;
     }
@@ -481,9 +492,8 @@ export const apisHomeTabIndex = {
    * JS write that lands one frame late is exactly what makes the highlight
    * flash back to the previous tab right after a settle.
    */
-  setTabIndex(val: number, _processJump = false) {
+  setTabIndex(val: number) {
     'worklet';
-    tabIndexSvs.current = val;
     runOnJS(() => {
       if (tabIndexStore.getState().tabIndex !== val) {
         tabIndexStore.setState({ tabIndex: val });
@@ -500,9 +510,7 @@ export const apisHomeTabIndex = {
    * with the NFT tab still selected).
    */
   resetTabIndex(val: number, tabName?: HomeTabName) {
-    tabIndexSvs.current = val;
-    const slot =
-      val === TabbarLabels[HomeTabName.ongoing].index ? 2 : Math.min(val, 1);
+    const slot = homeBottomBarSlot(val);
     tabIndexSvs.svJumpOffset.value = 0;
     tabIndexSvs.svBottomBar.value = { slot, selectedSlot: slot };
     tabIndexSvs.svIndexDecimal.value = val;
@@ -520,7 +528,6 @@ export const apisHomeTabIndex = {
    * gesture and can overwrite an in-flight settle.
    */
   publishSettledIndex(val: number) {
-    tabIndexSvs.current = val;
     if (tabIndexStore.getState().tabIndex !== val) {
       tabIndexStore.setState({ tabIndex: val });
     }
