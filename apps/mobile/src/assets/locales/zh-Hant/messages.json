@@ -1131,6 +1131,16 @@
     },
     "swap": {
       "detail": "兌換詳情",
+      "confirmDisabled": {
+        "selectTokens": "請選擇支付和接收代幣",
+        "differentTokens": "請選擇兩種不同的代幣",
+        "approving": "等待授權確認…",
+        "processing": "正在處理交易…",
+        "notEnoughGas": "Gas 不足",
+        "gasAccountUnavailable": "GasAccount 無法使用，請檢查 Gas 設定",
+        "signingUnavailable": "暫時無法簽名，請檢查交易詳情",
+        "unavailable": "暫時無法確認，請重新整理報價後再試"
+      },
       "fetchingQuotes": "正在取得報價…",
       "retryQuote": "重試",
       "highGasFee": "Gas 費過高",

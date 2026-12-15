@@ -813,6 +813,16 @@
     },
     "swap": {
       "detail": "Takas ayrıntıları",
+      "confirmDisabled": {
+        "selectTokens": "Her iki tokeni de seçin",
+        "differentTokens": "İki farklı token seçin",
+        "approving": "Onay bekleniyor…",
+        "processing": "İşlem sürdürülüyor…",
+        "notEnoughGas": "Yetersiz gas",
+        "gasAccountUnavailable": "GasAccount kullanılamıyor. Gas ayarlarını kontrol edin.",
+        "signingUnavailable": "İmzalanamıyor. İşlem ayrıntılarını kontrol edin.",
+        "unavailable": "Onaylanamıyor. Teklifi yenileyip tekrar deneyin."
+      },
       "fetchingQuotes": "Teklifler alınıyor…",
       "retryQuote": "Tekrar dene",
       "highGasFee": "Yüksek gas ücreti",

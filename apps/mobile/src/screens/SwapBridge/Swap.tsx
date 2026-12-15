@@ -70,6 +70,10 @@ import {
   SWAP_AMOUNT_ACCESSORY_ID,
 } from '../Swap/components/Token';
 import BridgeSwitchBtn from '../Bridge/components/BridgeSwitchBtn';
+import {
+  getQuoteConfirmReason,
+  selectQuoteSignBlock,
+} from './quoteConfirmation';
 import { QuoteEntry } from './QuoteEntry';
 import { QuoteDetailSheet, useQuoteDetailSheet } from './QuoteDetailSheet';
 import { getQuoteStatus, getQuoteRisk } from './quoteDisplay';
@@ -551,6 +555,7 @@ const Swap = ({
   );
   const miniSignGasFeeTooHigh = isSignatureGasFeeTooHigh(signatureGuardFlags);
   const canDirectSign = canProcessSignature(signatureGuardFlags);
+  const signBlock = useSignatureStoreOf(instance, selectQuoteSignBlock);
   const miniSignGa = useMemo(
     () => ({
       category: 'Swap',
@@ -940,6 +945,9 @@ const Swap = ({
   const {
     canShowDirectSubmit,
     swapBtnDisabled,
+    hasPayTokenBalance,
+    hasUserInputAmount,
+    isSameTokenPair,
     isPreviewVisible,
     noQuote,
     showClosedMarketTip,
@@ -1408,6 +1416,30 @@ const Swap = ({
     noQuote,
     ready: !swapBtnDisabled,
   });
+  const confirmDisabled = canShowDirectSubmit
+    ? swapBtnDisabled ||
+      !canDirectSign ||
+      miniSignLoading ||
+      approveTxPending ||
+      riskConfirmDisabled
+    : isSupportedChain
+    ? swapBtnDisabled || riskConfirmDisabled
+    : !externalDapps.length || riskConfirmDisabled;
+  const confirmReason = getQuoteConfirmReason({
+    disabled: confirmDisabled,
+    submitting: isSubmitting || (canShowDirectSubmit && miniSignLoading),
+    approving: canShowDirectSubmit && approveTxPending,
+    noDapps: !isSupportedChain && !externalDapps.length,
+    marketClosed: showClosedMarketTip,
+    hasTokens: !!payToken && !!receiveToken,
+    sameToken: isSameTokenPair,
+    hasAmount: hasUserInputAmount,
+    insufficient: inSufficient || !hasPayTokenBalance,
+    status: quoteStatus,
+    hasQuote: !!activeProvider,
+    signBlock: canShowDirectSubmit ? signBlock : undefined,
+    riskUnchecked: riskConfirmDisabled,
+  });
   const risk = showRiskConfirm
     ? getQuoteRisk({
         showLoss,
@@ -1449,6 +1481,7 @@ const Swap = ({
       insufficient={inSufficient}
       autoSuggestSlippage={autoSuggestSlippage}
       supportDirectSign={canShowDirectSubmit}
+      confirmReason={confirmReason}
       openFeePopup={openFeePopup}
       sourceName={sourceName}
       sourceLogo={sourceLogo}
@@ -1898,6 +1931,7 @@ const Swap = ({
             ) : (
               <QuoteEntry
                 status={quoteStatus}
+                confirmReason={confirmReason}
                 title={detailTitle}
                 risk={risk}
                 impact={impact?.displayDiff}
@@ -1937,6 +1971,7 @@ const Swap = ({
           sheet={details}
           title={detailTitle}
           footerHeight={footerReserveHeight}
+          confirmReason={confirmReason}
           showRisk={showRiskConfirm}
           checked={riskChecked}
           onToggle={() => setRiskChecked(checked => !checked)}
@@ -1975,13 +2010,7 @@ const Swap = ({
                       onFinished={() =>
                         handleSwap({ ignoreGasFee: riskChecked })
                       }
-                      disabled={
-                        swapBtnDisabled ||
-                        !canDirectSign ||
-                        miniSignLoading ||
-                        approveTxPending ||
-                        riskConfirmDisabled
-                      }
+                      disabled={confirmDisabled}
                       type={'primary'}
                       syncUnlockTime
                       onBeforeAuth={() => {
@@ -2022,13 +2051,7 @@ const Swap = ({
                         handleSwap({ ignoreGasFee: riskChecked });
                       }}
                       title={btnText}
-                      disabled={
-                        isSupportedChain
-                          ? swapBtnDisabled || riskConfirmDisabled
-                          : externalDapps.length > 0
-                          ? riskConfirmDisabled
-                          : true
-                      }
+                      disabled={confirmDisabled}
                     />
                   )}
                 </View>

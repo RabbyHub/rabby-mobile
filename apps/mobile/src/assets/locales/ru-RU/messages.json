@@ -1071,6 +1071,16 @@
     },
     "swap": {
       "detail": "Детали обмена",
+      "confirmDisabled": {
+        "selectTokens": "Выберите оба токена",
+        "differentTokens": "Выберите два разных токена",
+        "approving": "Ожидание одобрения…",
+        "processing": "Обработка транзакции…",
+        "notEnoughGas": "Недостаточно газа",
+        "gasAccountUnavailable": "GasAccount недоступен. Проверьте настройки газа.",
+        "signingUnavailable": "Подписание недоступно. Проверьте детали транзакции.",
+        "unavailable": "Подтверждение недоступно. Обновите котировку и повторите попытку."
+      },
       "fetchingQuotes": "Загрузка котировок…",
       "retryQuote": "Повторить",
       "highGasFee": "Высокая комиссия за газ",

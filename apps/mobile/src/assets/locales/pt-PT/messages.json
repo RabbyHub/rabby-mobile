@@ -1167,6 +1167,16 @@
     },
     "swap": {
       "detail": "Detalhes da troca",
+      "confirmDisabled": {
+        "selectTokens": "Selecione ambos os tokens",
+        "differentTokens": "Selecione dois tokens diferentes",
+        "approving": "A aguardar aprovação…",
+        "processing": "A processar a transação…",
+        "notEnoughGas": "Gas insuficiente",
+        "gasAccountUnavailable": "GasAccount indisponível. Verifique as definições de gas.",
+        "signingUnavailable": "Não é possível assinar. Verifique os detalhes da transação.",
+        "unavailable": "Não é possível confirmar. Atualize a cotação e tente novamente."
+      },
       "fetchingQuotes": "A obter cotações…",
       "retryQuote": "Tentar novamente",
       "highGasFee": "Taxa de gás elevada",

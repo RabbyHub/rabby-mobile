@@ -126,6 +126,7 @@ const computeSwapScreenRenderState = ({
   return {
     hasPayTokenBalance,
     hasUserInputAmount,
+    isSameTokenPair,
     shouldPrioritizeSwapProgress,
     showClosedMarketTip,
     noQuoteOrigin,

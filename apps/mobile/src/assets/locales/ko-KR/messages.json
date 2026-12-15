@@ -641,6 +641,16 @@
     },
     "swap": {
       "detail": "스왑 상세 정보",
+      "confirmDisabled": {
+        "selectTokens": "두 토큰을 모두 선택하세요",
+        "differentTokens": "서로 다른 두 토큰을 선택하세요",
+        "approving": "승인 대기 중…",
+        "processing": "거래 처리 중…",
+        "notEnoughGas": "가스 부족",
+        "gasAccountUnavailable": "GasAccount를 사용할 수 없습니다. 가스 설정을 확인하세요.",
+        "signingUnavailable": "서명할 수 없습니다. 거래 상세 정보를 확인하세요.",
+        "unavailable": "확인할 수 없습니다. 견적을 새로고침하고 다시 시도하세요."
+      },
       "fetchingQuotes": "견적을 가져오는 중…",
       "retryQuote": "다시 시도",
       "highGasFee": "높은 가스비",

@@ -26,9 +26,11 @@ export const ExternalSwapBridgeDappTips = ({
       <Text style={styles.tipTitle} numberOfLines={1}>
         {t('component.externalSwapBrideDappPopup.noQuotesForChain')}
       </Text>
-      <Text style={styles.tipDesc}>
-        {t('component.externalSwapBrideDappPopup.thirdPartyDappToProceed')}
-      </Text>
+      {dappsAvailable && (
+        <Text style={styles.tipDesc}>
+          {t('component.externalSwapBrideDappPopup.thirdPartyDappToProceed')}
+        </Text>
+      )}
       <RcIconCircleWarning width={18} height={18} style={styles.tipIcon} />
     </View>
   );

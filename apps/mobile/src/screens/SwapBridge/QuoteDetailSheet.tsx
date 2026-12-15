@@ -23,6 +23,8 @@ import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useHandleBackPressClosable } from '@/hooks/useAppGesture';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
+import { QuoteConfirmHint } from './QuoteConfirmHint';
+import { hasGasTip, type QuoteConfirmReason } from './quoteConfirmation';
 
 export function useQuoteDetailSheet(
   active: boolean,
@@ -113,6 +115,7 @@ export function QuoteDetailSheet({
   title,
   renderFooter,
   footerHeight,
+  confirmReason,
   compactSummary,
   children,
   showRisk,
@@ -126,6 +129,7 @@ export function QuoteDetailSheet({
     active: boolean;
   }) => React.ReactElement;
   footerHeight: number;
+  confirmReason?: QuoteConfirmReason;
   compactSummary?: { formBottom: number; content: React.ReactNode };
   showRisk: boolean;
   checked: boolean;
@@ -145,6 +149,9 @@ export function QuoteDetailSheet({
     rowsHeight > 0 &&
     panelHeight - sheetFooterHeight - TITLE_AND_SPACING - rowsHeight <
       compactSummary.formBottom;
+  // The gas row and risk checkbox already explain these blocks.
+  const sheetHint =
+    !hasGasTip(confirmReason) && confirmReason !== 'risk' && confirmReason;
   const sheetFooter = (
     <View
       style={styles.sheetFooter}
@@ -153,6 +160,7 @@ export function QuoteDetailSheet({
           ? e => setSheetFooterHeight(e.nativeEvent.layout.height)
           : undefined
       }>
+      {sheetHint && <QuoteConfirmHint reason={sheetHint} />}
       {showRisk && (
         <SignRiskWarning
           checked={checked}

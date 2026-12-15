@@ -2,6 +2,15 @@ import React from 'react';
 import { Pressable, Text } from 'react-native';
 import { fireEvent, render, within } from '@testing-library/react-native';
 import { QuoteDetailSheet, useQuoteDetailSheet } from './QuoteDetailSheet';
+import type { QuoteConfirmReason } from './quoteConfirmation';
+import { QuoteEntry } from './QuoteEntry';
+import type { QuoteStatus } from './quoteDisplay';
+
+jest.mock('@/assets2024/icons/bridge/IconRefreshCC.svg', () => () => null);
+jest.mock('@/assets2024/icons/common/arrow-right-cc.svg', () => () => null);
+jest.mock('@/assets2024/icons/swap/waring.svg', () => () => null);
+
+jest.mock('@/assets2024/icons/common/warning-circle-cc.svg', () => () => null);
 
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
@@ -92,12 +101,16 @@ const ConfirmAction = React.forwardRef<
 function Form({
   active = true,
   risk = true,
+  reason,
+  status,
   onConfirm,
   actionRef,
   children,
 }: React.PropsWithChildren<{
   active?: boolean;
   risk?: boolean;
+  reason?: QuoteConfirmReason;
+  status?: QuoteStatus;
   onConfirm?: () => void;
   actionRef?: React.Ref<string>;
 }>) {
@@ -108,15 +121,24 @@ function Form({
       <Pressable onPress={sheet.open}>
         <Text>Open</Text>
       </Pressable>
+      <QuoteEntry
+        status={status}
+        confirmReason={reason}
+        title="Swap detail"
+        slippage="3"
+        onOpen={sheet.open}
+        onRetry={jest.fn()}
+      />
       <QuoteDetailSheet
         sheet={sheet}
         title="Swap detail"
         footerHeight={100}
+        confirmReason={reason}
         renderFooter={({ inSheet, active: actionActive }) => (
           <ConfirmAction
             inSheet={inSheet}
             ref={actionActive ? actionRef : undefined}
-            disabled={inSheet && risk && !checked}
+            disabled={!!reason || (inSheet && risk && !checked)}
             onPress={risk && !inSheet ? sheet.open : onConfirm}
           />
         )}
@@ -128,6 +150,37 @@ function Form({
     </>
   );
 }
+
+it('explains insufficient gas in the detail entry and keeps the sheet deposit row accessible', () => {
+  const view = render(
+    <Form risk={false} status="ready" reason="notEnoughGas">
+      <Text>Deposit</Text>
+    </Form>,
+  );
+  const key = 'page.swap.confirmDisabled.notEnoughGas';
+  expect(view.getByTestId('page-action')).toBeDisabled();
+  fireEvent.press(view.getByText(key));
+  expect(view.getByText('Deposit')).toBeTruthy();
+  expect(view.getByTestId('sheet-action')).toBeDisabled();
+  expect(within(view.getByTestId('sheet-footer')).queryByText(key)).toBeNull();
+  fireEvent.press(view.getByText('Dismiss'));
+  view.rerender(<Form risk={false} status="ready" />);
+  expect(view.queryByText(key)).toBeNull();
+  expect(view.getByTestId('page-action')).toBeEnabled();
+});
+
+it('does not duplicate an inline quote status and explains a refresh inside the sheet', () => {
+  const view = render(<Form risk={false} status="ready" />);
+  fireEvent.press(view.getByText('Open'));
+  view.rerender(<Form risk={false} status="loading" reason="loading" />);
+  expect(
+    within(view.getByTestId('sheet-footer')).getByText(
+      'page.swap.fetchingQuotes',
+    ),
+  ).toBeTruthy();
+  fireEvent.press(view.getByText('Dismiss'));
+  expect(view.getAllByText('page.swap.fetchingQuotes')).toHaveLength(1);
+});
 
 it('resets the acknowledgment on dismissal and keeps gas controls mounted', () => {
   const mounted = jest.fn();

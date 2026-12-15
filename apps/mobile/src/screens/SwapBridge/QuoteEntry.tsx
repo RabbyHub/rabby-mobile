@@ -8,10 +8,13 @@ import WarningIcon from '@/assets2024/icons/swap/waring.svg';
 import { Text } from '@/components/Typography';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
+import { QuoteConfirmHint } from './QuoteConfirmHint';
+import { confirmLabels, type QuoteConfirmReason } from './quoteConfirmation';
 import type { QuoteRisk, QuoteStatus } from './quoteDisplay';
 
 type Props = {
   status?: QuoteStatus;
+  confirmReason?: QuoteConfirmReason;
   title: string;
   risk?: QuoteRisk;
   impact?: string;
@@ -22,6 +25,7 @@ type Props = {
 
 export function QuoteEntry({
   status,
+  confirmReason,
   title,
   risk,
   impact,
@@ -31,8 +35,10 @@ export function QuoteEntry({
 }: Props) {
   const { t } = useTranslation();
   const { styles, colors2024 } = useTheme2024({ getStyle });
+  // A risk-only gate keeps its existing warning and opens the checkbox.
+  const block = confirmReason === 'risk' ? undefined : confirmReason;
   if (!status) {
-    return null;
+    return block ? <QuoteConfirmHint reason={block} /> : null;
   }
 
   if (status !== 'ready') {
@@ -71,16 +77,17 @@ export function QuoteEntry({
     );
   }
 
-  const label =
-    risk === 'price'
-      ? t('page.bridge.price-impact')
-      : risk === 'gas'
-      ? t('page.swap.highGasFee')
-      : risk === 'low'
-      ? t('page.swap.lowSlippage')
-      : risk === 'high'
-      ? t('page.swap.highSlippage')
-      : title;
+  const label = block
+    ? t(confirmLabels[block])
+    : risk === 'price'
+    ? t('page.bridge.price-impact')
+    : risk === 'gas'
+    ? t('page.swap.highGasFee')
+    : risk === 'low'
+    ? t('page.swap.lowSlippage')
+    : risk === 'high'
+    ? t('page.swap.highSlippage')
+    : title;
   const value =
     risk === 'price'
       ? impact
@@ -93,19 +100,31 @@ export function QuoteEntry({
         accessibilityRole="button"
         hitSlop={5}
         onPress={onOpen}
-        style={[styles.entry, !!risk && styles.warning]}>
-        {risk && <WarningIcon width={23} height={22} />}
+        style={[styles.entry, block ? styles.blocked : risk && styles.warning]}>
+        {block ? (
+          <ErrorIcon width={16} height={16} color={colors2024['red-default']} />
+        ) : risk ? (
+          <WarningIcon width={23} height={22} />
+        ) : null}
         <Text
-          numberOfLines={2}
-          style={[styles.title, !!risk && styles.warningText]}>
+          accessibilityLiveRegion="polite"
+          numberOfLines={block ? undefined : 2}
+          style={[
+            styles.title,
+            block ? styles.error : risk && styles.warningText,
+          ]}>
           {label}
-          {!!value && <Text style={styles.amount}> {value}</Text>}
+          {!block && !!value && <Text style={styles.amount}> {value}</Text>}
         </Text>
         <Arrow
           width={14}
           height={14}
           color={
-            risk ? colors2024['orange-default'] : colors2024['brand-default']
+            block
+              ? colors2024['red-default']
+              : risk
+              ? colors2024['orange-default']
+              : colors2024['brand-default']
           }
         />
       </Pressable>
@@ -142,6 +161,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     color: colors2024['brand-default'],
     flexShrink: 1,
     textAlign: 'center',
+  },
+  blocked: {
+    backgroundColor: colors2024['red-light-1'],
   },
   warning: {
     backgroundColor: colors2024['orange-light-1'],

@@ -7,6 +7,11 @@ import React, {
 } from 'react';
 import { View, Image, TouchableOpacity, Pressable } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { QuoteConfirmHint } from '../../SwapBridge/QuoteConfirmHint';
+import {
+  hasGasTip,
+  type QuoteConfirmReason,
+} from '../../SwapBridge/quoteConfirmation';
 import type { QuoteRisk } from '../../SwapBridge/quoteDisplay';
 import {
   GasAccountCheckResult,
@@ -83,6 +88,7 @@ const BridgeShowMore = ({
   fromToken,
   impact,
   risk,
+  confirmReason,
   visible,
   quoteLoading,
   autoSlippage,
@@ -120,6 +126,7 @@ const BridgeShowMore = ({
   impact?: ReturnType<typeof tokenPriceImpact>;
   visible: boolean;
   risk?: QuoteRisk;
+  confirmReason?: QuoteConfirmReason;
   quoteLoading?: boolean;
   autoSlippage: boolean;
   isCustomSlippage: boolean;
@@ -318,6 +325,7 @@ const BridgeShowMore = ({
       {!showSourceFallback && fromToken ? (
         <DirectSignGasInfo
           supportDirectSign={supportDirectSign}
+          confirmReason={confirmReason}
           loading={!!quoteLoading}
           openShowMore={noop}
           noQuote={!sourceLogo && !sourceName}
@@ -448,6 +456,7 @@ const StableSignMainnetHeaderContent = ({
 
 export const DirectSignGasInfo = ({
   supportDirectSign,
+  confirmReason,
   loading,
   noQuote,
   chainServeId,
@@ -469,6 +478,7 @@ export const DirectSignGasInfo = ({
   showGasWarning = true,
 }: {
   supportDirectSign: boolean;
+  confirmReason?: QuoteConfirmReason;
   loading: boolean;
   openShowMore: (v: boolean) => void;
   noQuote?: boolean;
@@ -1189,6 +1199,11 @@ export const DirectSignGasInfo = ({
           {t('page.bridge.gasFeeTooHight')}
         </WarningText>
       ) : null}
+      {confirmReason &&
+        hasGasTip(confirmReason) &&
+        !(showGasContent && (showGasLessNotEnoughTip || showGasAccountTip)) && (
+          <QuoteConfirmHint reason={confirmReason} />
+        )}
       {showGasContent && showGasTips ? (
         <View style={{ marginTop: 6 }}>{gasTipsComponent()}</View>
       ) : null}

@@ -813,6 +813,16 @@
     },
     "swap": {
       "detail": "Detail swap",
+      "confirmDisabled": {
+        "selectTokens": "Pilih kedua token",
+        "differentTokens": "Pilih dua token yang berbeda",
+        "approving": "Menunggu persetujuan…",
+        "processing": "Memproses transaksi…",
+        "notEnoughGas": "Gas tidak cukup",
+        "gasAccountUnavailable": "GasAccount tidak tersedia. Periksa pengaturan gas.",
+        "signingUnavailable": "Tidak dapat menandatangani. Periksa detail transaksi.",
+        "unavailable": "Tidak dapat mengonfirmasi. Perbarui penawaran dan coba lagi."
+      },
       "fetchingQuotes": "Mengambil penawaran…",
       "retryQuote": "Coba lagi",
       "highGasFee": "Biaya gas tinggi",

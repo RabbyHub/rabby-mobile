@@ -1049,6 +1049,16 @@
     },
     "swap": {
       "detail": "兑换详情",
+      "confirmDisabled": {
+        "selectTokens": "请选择支付和接收代币",
+        "differentTokens": "请选择两种不同的代币",
+        "approving": "等待授权确认…",
+        "processing": "正在处理交易…",
+        "notEnoughGas": "Gas 不足",
+        "gasAccountUnavailable": "GasAccount 不可用，请检查 Gas 设置",
+        "signingUnavailable": "暂时无法签名，请检查交易详情",
+        "unavailable": "暂时无法确认，请刷新报价后重试"
+      },
       "fetchingQuotes": "正在获取报价…",
       "retryQuote": "重试",
       "highGasFee": "Gas 费过高",

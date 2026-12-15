@@ -74,6 +74,10 @@ import {
   selectSignatureGuardFlags,
 } from '@/components2024/MiniSignV2/state/signatureGuardFlags';
 import { buildFingerprint } from '@/components2024/MiniSignV2/domain/ctx';
+import {
+  getQuoteConfirmReason,
+  selectQuoteSignBlock,
+} from '../../SwapBridge/quoteConfirmation';
 import { QuoteEntry } from '../../SwapBridge/QuoteEntry';
 import {
   QuoteDetailSheet,
@@ -844,6 +848,7 @@ export const BridgeContent = ({
   );
   const miniSignGasFeeTooHigh = isSignatureGasFeeTooHigh(signatureGuardFlags);
   const canDirectSign = canProcessSignature(signatureGuardFlags);
+  const signBlock = useSignatureStoreOf(instance, selectQuoteSignBlock);
 
   const [miniSignLoading, setMiniSignLoading] = useState(false);
   const shouldPauseMiniSignerEffects =
@@ -1414,6 +1419,28 @@ export const BridgeContent = ({
     noQuote,
     ready: !btnDisabled,
   });
+  const confirmDisabled = canShowDirectSubmit
+    ? btnDisabled || !canDirectSign || miniSignLoading || riskConfirmDisabled
+    : !isSupportedChain && externalDapps.length > 0
+    ? riskConfirmDisabled
+    : btnDisabled || riskConfirmDisabled;
+  const submitting = canShowDirectSubmit
+    ? miniSignLoading
+    : fetchingBridgeQuote;
+  const confirmReason = getQuoteConfirmReason({
+    // Button also blocks presses while its loading prop is true.
+    disabled: confirmDisabled || submitting,
+    submitting,
+    noDapps: !isSupportedChain && !externalDapps.length,
+    marketClosed: showClosedMarketTip,
+    hasTokens: !!fromToken && !!toToken,
+    hasAmount: amountAvailable,
+    insufficient: inSufficient,
+    status: quoteStatus,
+    hasQuote: !!selectedBridgeQuote && !!quoteList?.length,
+    signBlock: canShowDirectSubmit ? signBlock : undefined,
+    riskUnchecked: riskConfirmDisabled,
+  });
   const risk = showRiskConfirm
     ? getQuoteRisk({
         showLoss,
@@ -1438,6 +1465,7 @@ export const BridgeContent = ({
       insufficient={inSufficient}
       duration={selectedBridgeQuote?.duration}
       supportDirectSign={canShowDirectSubmit}
+      confirmReason={confirmReason}
       openFeePopup={openFeePopup}
       sourceName={selectedBridgeQuote?.aggregator.name || ''}
       sourceLogo={selectedBridgeQuote?.aggregator.logo_url || ''}
@@ -1595,10 +1623,11 @@ export const BridgeContent = ({
                 {showClosedMarketTip ? (
                   <MarketClosedTip style={styles.marketClosedTip} />
                 ) : (
-                  !card && (
+                  (!card || !!confirmReason) && (
                     <View style={styles.card}>
                       <QuoteEntry
                         status={quoteStatus}
+                        confirmReason={confirmReason}
                         title={detailTitle}
                         risk={risk}
                         impact={impact?.displayDiff}
@@ -1619,6 +1648,7 @@ export const BridgeContent = ({
           sheet={details}
           title={detailTitle}
           footerHeight={footerReserveHeight}
+          confirmReason={confirmReason}
           compactSummary={{
             formBottom: safeOffHeader + cardHeight,
             content:
@@ -1681,12 +1711,7 @@ export const BridgeContent = ({
                       onFinished={() =>
                         handleBridge({ ignoreGasFee: riskChecked })
                       }
-                      disabled={
-                        btnDisabled ||
-                        !canDirectSign ||
-                        miniSignLoading ||
-                        riskConfirmDisabled
-                      }
+                      disabled={confirmDisabled}
                       type={'primary'}
                       syncUnlockTime
                       onBeforeAuth={() => {
@@ -1712,11 +1737,7 @@ export const BridgeContent = ({
                       title={btnText}
                       titleStyle={styles.btnTitle}
                       loading={fetchingBridgeQuote}
-                      disabled={
-                        !isSupportedChain && externalDapps.length > 0
-                          ? riskConfirmDisabled
-                          : btnDisabled || riskConfirmDisabled
-                      }
+                      disabled={confirmDisabled}
                     />
                   )}
                 </View>

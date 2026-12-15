@@ -35,6 +35,7 @@ const warnings = {
 function renderEntry(
   flags: Partial<typeof ready>,
   risk?: React.ComponentProps<typeof QuoteEntry>['risk'],
+  confirmReason?: React.ComponentProps<typeof QuoteEntry>['confirmReason'],
 ) {
   const onOpen = jest.fn();
   const onRetry = jest.fn();
@@ -45,6 +46,7 @@ function renderEntry(
       onOpen={onOpen}
       onRetry={onRetry}
       risk={risk}
+      confirmReason={confirmReason}
       impact="-7.2%"
       slippage="12"
     />,
@@ -70,6 +72,26 @@ it('allows only Retry when no quote was returned', () => {
   fireEvent.press(view.getByRole('button'));
   expect(view.onRetry).toHaveBeenCalledTimes(1);
   expect(view.onOpen).not.toHaveBeenCalled();
+});
+
+it('replaces the warning with the blocking gas reason without losing the details action', () => {
+  const view = renderEntry({}, 'price', 'notEnoughGas');
+  expect(view.queryByText('Swap Detail')).toBeNull();
+  expect(view.queryByText(/price-impact|-7.2%/)).toBeNull();
+  fireEvent.press(view.getByText('page.swap.confirmDisabled.notEnoughGas'));
+  expect(view.onOpen).toHaveBeenCalledTimes(1);
+});
+
+it('shows a non-interactive explanation before a quote is available', () => {
+  const view = renderEntry({ hasAmount: false }, undefined, 'selectTokens');
+  expect(view.getByText('page.swap.confirmDisabled.selectTokens')).toBeTruthy();
+  expect(view.queryByRole('button')).toBeNull();
+});
+
+it('keeps the warning entry for an unchecked risk', () => {
+  const view = renderEntry({}, 'price', 'risk');
+  fireEvent.press(view.getByText('page.bridge.price-impact -7.2%'));
+  expect(view.onOpen).toHaveBeenCalledTimes(1);
 });
 
 it('opens details from an available quote', () => {

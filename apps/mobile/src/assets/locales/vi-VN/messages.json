@@ -881,6 +881,16 @@
     },
     "swap": {
       "detail": "Chi tiết hoán đổi",
+      "confirmDisabled": {
+        "selectTokens": "Chọn cả hai token",
+        "differentTokens": "Chọn hai token khác nhau",
+        "approving": "Đang chờ phê duyệt…",
+        "processing": "Đang xử lý giao dịch…",
+        "notEnoughGas": "Không đủ gas",
+        "gasAccountUnavailable": "GasAccount không khả dụng. Hãy kiểm tra cài đặt gas.",
+        "signingUnavailable": "Không thể ký. Hãy kiểm tra chi tiết giao dịch.",
+        "unavailable": "Không thể xác nhận. Hãy làm mới báo giá và thử lại."
+      },
       "fetchingQuotes": "Đang lấy báo giá…",
       "retryQuote": "Thử lại",
       "highGasFee": "Phí gas cao",

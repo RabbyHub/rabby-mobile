@@ -772,6 +772,16 @@
     },
     "swap": {
       "detail": "Détails du swap",
+      "confirmDisabled": {
+        "selectTokens": "Sélectionnez les deux jetons",
+        "differentTokens": "Sélectionnez deux jetons différents",
+        "approving": "En attente d’approbation…",
+        "processing": "Traitement de la transaction…",
+        "notEnoughGas": "Gas insuffisant",
+        "gasAccountUnavailable": "GasAccount indisponible. Vérifiez les paramètres de gas.",
+        "signingUnavailable": "Signature impossible. Vérifiez les détails de la transaction.",
+        "unavailable": "Confirmation impossible. Actualisez le devis et réessayez."
+      },
       "fetchingQuotes": "Recherche de devis…",
       "retryQuote": "Réessayer",
       "highGasFee": "Frais de gas élevés",
