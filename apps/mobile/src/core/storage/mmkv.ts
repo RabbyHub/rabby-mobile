@@ -2,8 +2,9 @@
 // AsyncStorage 有 bug，会闪白屏
 
 import {
-  MMKV,
+  createMMKV,
   type Configuration as MMKVConfiguration,
+  type MMKV,
 } from 'react-native-mmkv';
 
 import { stringUtils } from '@rabby-wallet/base-utils';
@@ -60,7 +61,7 @@ export function getJsonValueStringCompat(
 }
 
 export function makeMMKVStorage(options?: MMKVConfiguration) {
-  return makeMMKVStorageByInstance(new MMKV(options), options);
+  return makeMMKVStorageByInstance(createMMKV(options), options);
 }
 
 export function makeMMKVStorageByInstance(
@@ -80,7 +81,7 @@ export function makeMMKVStorageByInstance(
   }
 
   function removeItem(key: string): void {
-    mmkv.delete(key);
+    mmkv.remove(key);
   }
 
   function clearAll(): void {

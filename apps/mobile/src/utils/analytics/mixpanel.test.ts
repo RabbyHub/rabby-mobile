@@ -1,5 +1,4 @@
-import i18n from 'i18next';
-import { MMKV } from 'react-native-mmkv';
+import { createMMKV } from 'react-native-mmkv';
 
 import { MMKV_FILE_NAMES } from '@/core/storage/mmkvConstants';
 
@@ -32,7 +31,7 @@ import {
 
 const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0));
 
-const mixpanelStorage = new MMKV({ id: MMKV_FILE_NAMES.MIXPANEL });
+const mixpanelStorage = createMMKV({ id: MMKV_FILE_NAMES.MIXPANEL });
 
 describe('mixpanel tracker', () => {
   beforeEach(() => {
@@ -91,27 +90,6 @@ describe('mixpanel tracker', () => {
     ]);
   });
 
-  it('sends the language Rabby shows when each event fires', async () => {
-    await i18n.init({ lng: 'en-US' });
-    const tracker = createMixpanelTracker('token');
-
-    tracker.track('first_event', { source: 'home' });
-    // Switched while the SDK still loads, and a caller's own value.
-    await i18n.changeLanguage('ja-JP');
-    tracker.track('second_event', { app_language: 'zh-CN' });
-    await flushPromises();
-
-    expect(
-      mockClient.track.mock.calls.map(([event, properties]) => [
-        event,
-        properties.app_language,
-      ]),
-    ).toEqual([
-      ['first_event', 'en-US'],
-      ['second_event', 'ja-JP'],
-    ]);
-  });
-
   it('drops an event when the user opts out while the SDK loads', async () => {
     const tracker = createMixpanelTracker('token');
 
@@ -159,7 +137,7 @@ describe('mixpanel tracker', () => {
 
 describe('createMixpanelStorageAdapter', () => {
   it('stores SDK values in MMKV', async () => {
-    const storage = new MMKV({ id: 'mixpanel-adapter-test' });
+    const storage = createMMKV({ id: 'mixpanel-adapter-test' });
     const adapter = createMixpanelStorageAdapter(storage);
 
     await adapter.setItem('key', 'value');

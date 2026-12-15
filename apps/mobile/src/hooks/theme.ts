@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import {
   ColorSchemeName,
   Appearance,
+  TurboModuleRegistry,
   useColorScheme,
   useWindowDimensions,
   Platform,
@@ -57,14 +58,48 @@ function coerceFinalThemeValue<T extends AppThemeScheme | ColorSchemeName>(
 }
 
 const FORCE_THEME = 'light' as const;
+
+type NativeAppearanceModule = {
+  getColorScheme?: () => 'light' | 'dark' | 'unspecified' | null;
+};
+
+/**
+ * Read the current system colour scheme straight from the native Appearance
+ * module.
+ *
+ * React Native 0.82 changed `Appearance.setColorScheme()` to cache the value it
+ * was given on the JS side (0.81 re-read the native scheme afterwards). The app
+ * calls `setColorScheme('unspecified')` to follow the system, so right after
+ * that `useColorScheme()` reports `'unspecified'` instead of the real scheme.
+ */
+function readSystemColorScheme(): 'light' | 'dark' | null {
+  try {
+    const nativeAppearance = TurboModuleRegistry.get(
+      'Appearance',
+    ) as NativeAppearanceModule | null;
+    const scheme = nativeAppearance?.getColorScheme?.();
+    return scheme === 'dark' || scheme === 'light' ? scheme : null;
+  } catch {
+    return null;
+  }
+}
+
 function coerceBinaryTheme(
   appTheme: AppThemeScheme,
   rnColorScheme: ColorSchemeName = 'light',
-): Exclude<ColorSchemeName, null | void> {
+): 'light' | 'dark' {
   if (SHOULD_SUPPORT_DARK_MODE) {
-    return appTheme === 'system'
-      ? rnColorScheme || 'light'
-      : coerceFinalThemeValue(appTheme, 'light');
+    if (appTheme === 'system') {
+      // RN 0.82 reports 'unspecified' for "no explicit preference" (also right
+      // after Appearance.setColorScheme('unspecified')). Theme tables are keyed
+      // by a binary light/dark value, so resolve 'unspecified' against the real
+      // system scheme instead of falling back to light.
+      if (rnColorScheme === 'dark' || rnColorScheme === 'light') {
+        return rnColorScheme;
+      }
+      return readSystemColorScheme() ?? 'light';
+    }
+    return coerceFinalThemeValue(appTheme, 'light') as 'light' | 'dark';
   }
 
   return FORCE_THEME;
@@ -72,9 +107,9 @@ function coerceBinaryTheme(
 
 function appThemeToColorScheme(appTheme: AppThemeScheme): ColorSchemeName {
   return appTheme === 'system'
-    ? null
+    ? 'unspecified'
     : appTheme === 'dark'
-    ? appTheme
+    ? 'dark'
     : 'light';
 }
 
@@ -127,14 +162,14 @@ function toggleThemeMode(nextTheme?: AppThemeScheme) {
 export function getBinaryMode(appTheme = themeModeStore.getState().appTheme) {
   const colorScheme = Appearance.getColorScheme();
 
-  return coerceBinaryTheme(appTheme, colorScheme);
+  return coerceBinaryTheme(appTheme, colorScheme ?? undefined);
 }
 
 export function useGetBinaryMode() {
   const appTheme = themeModeStore(s => s.appTheme);
   const colorScheme = useColorScheme();
 
-  return coerceBinaryTheme(appTheme, colorScheme);
+  return coerceBinaryTheme(appTheme, colorScheme ?? undefined);
 }
 
 export function makeThemeOptions(t: TFunction) {
@@ -162,7 +197,7 @@ export const useAppTheme = (options?: { isAppTop?: boolean }) => {
   const colorScheme = useColorScheme();
 
   const binaryTheme: ColorSchemeName = React.useMemo(
-    () => coerceBinaryTheme(appTheme, colorScheme),
+    () => coerceBinaryTheme(appTheme, colorScheme ?? undefined),
     [appTheme, colorScheme],
   );
 

@@ -5,7 +5,7 @@ import {
   ScrollViewProps as RNScrollViewProps,
   ScrollView as RNScrollView,
 } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { type AnimatedRef } from 'react-native-reanimated';
 import { ScrollView as RNGHScrollView } from 'react-native-gesture-handler';
 
 import {
@@ -27,12 +27,11 @@ import { ScrollHandlerProps, useScrollHandlerY } from './hooks';
 // type FinalScrolViewType = RNScrollView;
 
 type RNGHScrollViewProps = React.ComponentProps<typeof RNGHScrollView>;
-const AnimatedRNGHScrollView =
-  Animated.createAnimatedComponent<RNGHScrollViewProps>(RNGHScrollView);
+const AnimatedRNGHScrollView = Animated.createAnimatedComponent(RNGHScrollView);
 
 const FinalScrollView = AnimatedRNGHScrollView;
 type FinalScrollViewProps = RNGHScrollViewProps;
-type FinalScrolViewType = RNGHScrollView;
+type FinalScrolViewType = React.ComponentRef<typeof RNGHScrollView>;
 
 /**
  * Used as a memo to prevent rerendering too often when the context changes.
@@ -42,17 +41,19 @@ const ScrollViewMemo = React.memo(
   ({
     ref,
     ...props
-  }: React.PropsWithChildren<FinalScrollViewProps> & {
-    ref?: Ref<FinalScrolViewType>;
+  }: React.PropsWithChildren<Omit<FinalScrollViewProps, 'ref'>> & {
+    ref?: Ref<FinalScrolViewType> | AnimatedRef<FinalScrolViewType>;
   }) => {
-    return <FinalScrollView ref={ref} {...props} />;
+    return <FinalScrollView ref={ref as Ref<FinalScrolViewType>} {...props} />;
   },
 );
 
 export type TabsScrollViewProps = React.PropsWithChildren<
-  Omit<FinalScrollViewProps, 'onScroll'>
+  Omit<FinalScrollViewProps, 'onScroll' | 'ref'>
 > &
-  ScrollHandlerProps & { ref?: Ref<FinalScrolViewType> };
+  ScrollHandlerProps & {
+    ref?: Ref<FinalScrolViewType> | AnimatedRef<FinalScrolViewType>;
+  };
 
 /**
  * Use like a regular ScrollView.
@@ -73,7 +74,9 @@ export function TabsScrollView({
   ...rest
 }: TabsScrollViewProps) {
   const name = useTabNameContext();
-  const innerRef = useSharedAnimatedRef<FinalScrolViewType>(ref ?? null);
+  const innerRef = useSharedAnimatedRef<FinalScrolViewType>(
+    (ref ?? null) as React.Ref<FinalScrolViewType>,
+  );
   const { setRef, contentInset } = useTabsContext();
   const {
     style: _style,
