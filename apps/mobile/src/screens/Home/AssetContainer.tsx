@@ -1,0 +1,350 @@
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  type ReactNode,
+} from 'react';
+import { View } from 'react-native';
+import { createGetStyles2024 } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+
+import { Tabs, useFocusedTab } from 'react-native-collapsible-tab-view';
+import { useIsFocused } from '@react-navigation/native';
+import { useGlobalStatus } from '@/hooks/useGlobalStatus';
+import { NetWorkError } from '@/components2024/GlobalWarning/NetWorkError';
+import { PortfolioList } from './PortfolioList';
+import { TokenList } from './TokenList';
+import { NFTList } from './NFTList';
+import { DynamicCustomMaterialTabBar } from './components/Tabs/CustomTabBar';
+import CustomLabel from './components/Tabs/CustomLabel';
+import {
+  useAddrChainLength,
+  useSingleAddressChainInfoSync,
+} from './hooks/singleAddressChainInfo';
+import { useRendererDetect } from '@/components/Perf/PerfDetector';
+import {
+  apisSingleHome,
+  useSingleHomeAccount,
+  useSingleHomeChain,
+  useSingleHomeHasNoData,
+} from './hooks/singleHome';
+import {
+  apisAddressBalance,
+  useAddressBalanceSnapshot,
+} from '@/hooks/useCurrentBalance';
+import { ReceiveOnNoAssets } from './components/ReceiveOnNoAssets';
+import { useCustomTestnetStore } from '@/store/customTestnet';
+import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
+import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import nftListStore, { useNftListComputedStore } from '@/store/nfts';
+import useProtocols, { useProtocolListComputedStore } from '@/store/protocols';
+import {
+  createSingleAddressAssetDataCoordinator,
+  type SingleAddressAssetDataTab,
+} from './singleAddressAssetDataCoordinator';
+import { ItemLoader } from './components/Skeleton';
+import {
+  getSingleAddressNoAssetsDecisionKey,
+  hasKnownPositiveSingleAddressBalance,
+  resolveSingleAddressAssetViewState,
+} from './singleAddressNoAssetsDecision';
+import {
+  singleAddressNoAssetsDecisionCoordinator,
+  useSingleAddressNoAssetsDecision,
+} from './singleAddressNoAssetsDecisionResource';
+
+const singleAddressAssetDataCoordinator =
+  createSingleAddressAssetDataCoordinator({
+    loadDefi: address => useProtocols.getState().getProtocols(address),
+    loadNftCache: address =>
+      nftListStore.getState().hydrateSingleNftCache(address),
+    loadNftRemote: address =>
+      nftListStore
+        .getState()
+        .getNFTListWithCache(address, false, false, { skipCache: true }),
+    registerDefi: (address, chainServerId) => {
+      useProtocolListComputedStore
+        .getState()
+        .registerSingleProtocols(address, chainServerId);
+    },
+    registerNft: (address, chainServerId) => {
+      useNftListComputedStore
+        .getState()
+        .registerSingleNfts(address, chainServerId);
+    },
+  });
+
+const renderHeader = () => null;
+const NO_ASSETS_DECISION_SKELETONS = ['first', 'second', 'third'];
+
+type SingleAddressTabName = 'tokens' | 'defi' | 'nft';
+
+const SingleAddressTabActivityBoundary = ({
+  children,
+  name,
+}: {
+  children: ReactNode;
+  name: SingleAddressTabName;
+}) => {
+  const focusedTab = useFocusedTab();
+  const isScreenFocused = useIsFocused();
+
+  return (
+    <StoreActivityBoundary
+      active={isScreenFocused && focusedTab === name}
+      label={`single-address-${name}`}>
+      {children}
+    </StoreActivityBoundary>
+  );
+};
+
+export const AssetContainer = () => {
+  const { styles } = useTheme2024({ getStyle: getStyles });
+  const forcedNoAssetsEvidenceKeyRef = useRef<string | null>(null);
+
+  const { currentAccount } = useSingleHomeAccount();
+  const currentAddress = currentAccount?.address ?? undefined;
+  const { selectedChain } = useSingleHomeChain();
+
+  useSingleAddressChainInfoSync(currentAddress);
+
+  useEffect(() => {
+    if (!currentAddress) {
+      return;
+    }
+
+    singleAddressAssetDataCoordinator.prepare({
+      address: currentAddress,
+      chainServerId: selectedChain,
+    });
+  }, [currentAddress, selectedChain]);
+
+  const { isDisConnect } = useGlobalStatus();
+
+  const { chainLength } = useAddrChainLength(currentAddress);
+  const balanceSnapshot = useAddressBalanceSnapshot(currentAddress);
+  const noAssetsDecision = useSingleAddressNoAssetsDecision(currentAccount);
+
+  useRendererDetect({ name: 'Home::AssetContainer' });
+
+  const { hasNoData: hasNoCurveData } = useSingleHomeHasNoData();
+
+  const handleRefresh = useCallback(async () => {
+    if (!currentAddress) {
+      return;
+    }
+    await apisAddressBalance.triggerUpdate({
+      address: currentAddress,
+      force: true,
+      fromScene: 'SingleAddressHome',
+    });
+  }, [currentAddress]);
+
+  const handleForegroundRefreshBalance = useCallback(() => {
+    if (!currentAddress) {
+      return;
+    }
+    apisAddressBalance.triggerUpdate({
+      address: currentAddress,
+      force: false,
+      fromScene: 'SingleAddressHome',
+    });
+  }, [currentAddress]);
+
+  const noAssetsOnAnyChain = chainLength === 0;
+
+  const errorNotAssets = useMemo(() => {
+    return isDisConnect && noAssetsOnAnyChain && hasNoCurveData;
+  }, [hasNoCurveData, noAssetsOnAnyChain, isDisConnect]);
+
+  const renderLabel = useCallback(
+    (name: string) =>
+      // eslint-disable-next-line react/no-unstable-nested-components
+      ({ index, indexDecimal }) =>
+        (
+          <CustomLabel
+            index={index}
+            indexDecimal={indexDecimal}
+            text={name}
+            variant="fade"
+          />
+        ),
+    [],
+  );
+  const customTestnetCount = useActivityStore(
+    useCustomTestnetStore,
+    state => Object.keys(state.customTestnet).length,
+    Object.is,
+    { storeLabel: 'single-address-custom-testnet' },
+  );
+
+  useEffect(() => {
+    const hasFreshPositiveBalance =
+      (typeof balanceSnapshot.balance === 'number' &&
+        balanceSnapshot.balance > 0) ||
+      (typeof balanceSnapshot.evmBalance === 'number' &&
+        balanceSnapshot.evmBalance > 0);
+    if (hasFreshPositiveBalance) {
+      forcedNoAssetsEvidenceKeyRef.current = null;
+      return;
+    }
+
+    if (
+      !currentAccount ||
+      !hasKnownPositiveSingleAddressBalance(currentAccount) ||
+      chainLength > 0 ||
+      customTestnetCount > 0 ||
+      !balanceSnapshot.hasValue ||
+      balanceSnapshot.isLoading ||
+      balanceSnapshot.hasError ||
+      balanceSnapshot.balance !== 0 ||
+      balanceSnapshot.evmBalance !== 0
+    ) {
+      return;
+    }
+
+    const decisionKey = getSingleAddressNoAssetsDecisionKey(currentAccount);
+    if (forcedNoAssetsEvidenceKeyRef.current === decisionKey) {
+      return;
+    }
+    forcedNoAssetsEvidenceKeyRef.current = decisionKey;
+    singleAddressNoAssetsDecisionCoordinator.prepare(currentAccount, {
+      ignoreAccountBalance: true,
+    });
+  }, [
+    balanceSnapshot.balance,
+    balanceSnapshot.evmBalance,
+    balanceSnapshot.hasError,
+    balanceSnapshot.hasValue,
+    balanceSnapshot.isLoading,
+    chainLength,
+    currentAccount,
+    customTestnetCount,
+  ]);
+
+  const assetViewState = resolveSingleAddressAssetViewState({
+    account: currentAccount,
+    hasNetworkError: errorNotAssets,
+    chainLength,
+    customTestnetCount,
+    balance: balanceSnapshot.balance,
+    evmBalance: balanceSnapshot.evmBalance,
+    balanceFlow: balanceSnapshot,
+    noAssetsDecision,
+  });
+
+  if (assetViewState === 'none') {
+    return null;
+  }
+
+  if (assetViewState === 'network-error') {
+    return (
+      <NetWorkError
+        hasError={isDisConnect}
+        onRefresh={handleRefresh}
+        style={styles.netWorkError}
+      />
+    );
+  }
+
+  if (assetViewState === 'pending') {
+    return (
+      <View style={styles.noAssetsDecisionPending}>
+        {NO_ASSETS_DECISION_SKELETONS.map(key => (
+          <ItemLoader key={key} style={styles.noAssetsDecisionSkeleton} />
+        ))}
+      </View>
+    );
+  }
+
+  if (assetViewState === 'receive') {
+    return <ReceiveOnNoAssets account={currentAccount} />;
+  }
+
+  return (
+    <Tabs.Container
+      containerStyle={styles.container}
+      headerHeight={0}
+      lazy
+      renderHeader={renderHeader}
+      tabBarHeight={36}
+      onTabChange={({ tabName }) => {
+        setTimeout(() => {
+          apisSingleHome.setFoldChart(true);
+          // 延迟部分时间，避免tab下面layout计算和顶部高度变化重叠
+        }, 150);
+
+        if (currentAddress && (tabName === 'defi' || tabName === 'nft')) {
+          singleAddressAssetDataCoordinator
+            .ensure(tabName as SingleAddressAssetDataTab, {
+              address: currentAddress,
+              chainServerId: selectedChain,
+            })
+            .catch(error => {
+              console.error(
+                `[SingleAddressAssetData] ${tabName} activation failed`,
+                error,
+              );
+            });
+        }
+      }}
+      renderTabBar={DynamicCustomMaterialTabBar}
+      headerContainerStyle={styles.tabBarWrap}>
+      <Tabs.Tab label={renderLabel('Token')} name="tokens">
+        <SingleAddressTabActivityBoundary name="tokens">
+          <TokenList
+            noAssetsOnAnyChain={noAssetsOnAnyChain}
+            onForeground={handleForegroundRefreshBalance}
+            onRefresh={handleRefresh}
+          />
+        </SingleAddressTabActivityBoundary>
+      </Tabs.Tab>
+      <Tabs.Tab label={renderLabel('DeFi')} name="defi">
+        <SingleAddressTabActivityBoundary name="defi">
+          <PortfolioList
+            onForeground={handleForegroundRefreshBalance}
+            onRefresh={handleRefresh}
+          />
+        </SingleAddressTabActivityBoundary>
+      </Tabs.Tab>
+      <Tabs.Tab label={renderLabel('NFT')} name="nft">
+        <SingleAddressTabActivityBoundary name="nft">
+          <NFTList
+            onForeground={handleForegroundRefreshBalance}
+            onRefresh={handleRefresh}
+          />
+        </SingleAddressTabActivityBoundary>
+      </Tabs.Tab>
+    </Tabs.Container>
+  );
+};
+
+const getStyles = createGetStyles2024(ctx => ({
+  container: {
+    flex: 1,
+  },
+  tabBarWrap: {
+    backgroundColor: ctx.isLight
+      ? ctx.colors2024['neutral-bg-0']
+      : ctx.colors2024['neutral-bg-1'],
+    shadowColor: 'transparent',
+    shadowOpacity: 0,
+    elevation: 0,
+  },
+  noAssetsDecisionPending: {
+    flex: 1,
+    width: '100%',
+    gap: 8,
+    paddingTop: 40,
+    paddingHorizontal: 16,
+  },
+  noAssetsDecisionSkeleton: {
+    marginLeft: 0,
+  },
+  netWorkError: {
+    height: '100%',
+    marginTop: -50,
+    backgroundColor: ctx.colors2024['neutral-bg-0'],
+  },
+}));
