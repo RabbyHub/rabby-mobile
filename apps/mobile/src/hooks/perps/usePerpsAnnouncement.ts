@@ -1,6 +1,10 @@
 import { fetchPerpsEvents, type PerpsEvent } from '@/core/apis/perpsEvents';
 import { zustandByMMKV } from '@/core/storage/mmkv';
 import { zCreate } from '@/core/utils/reexports';
+import {
+  getPerpsAnnouncementScenarioSource,
+  registerPerpsAnnouncementScenarioHandlers,
+} from '@/devtools/perpsAnnouncementScenarios/source';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { pickPerpsAnnouncement } from '@/utils/perpsAnnouncement';
 import { useFocusEffect } from '@react-navigation/native';
@@ -32,7 +36,9 @@ export const refreshPerpsAnnouncements = () => {
   if (pending || (nextRefresh?.lang === lang && Date.now() < nextRefresh.at)) {
     return pending ?? Promise.resolve();
   }
-  pending = fetchPerpsEvents(lang)
+  // Non-production builds may serve a local test scenario instead.
+  const scenario = getPerpsAnnouncementScenarioSource();
+  pending = (scenario ? scenario.load() : fetchPerpsEvents(lang))
     .then(events => {
       nextRefresh = { at: Date.now() + REFRESH_INTERVAL_MS, lang };
       eventsStore.setState(prev =>
@@ -56,6 +62,15 @@ export const refreshPerpsAnnouncements = () => {
     });
   return pending;
 };
+
+registerPerpsAnnouncementScenarioHandlers({
+  refetch: async () => {
+    await pending;
+    nextRefresh = null;
+    await refreshPerpsAnnouncements();
+  },
+  resetDismissed: () => dismissedStore.setState({ ids: {} }),
+});
 
 export const dismissPerpsAnnouncement = (id: string) => {
   dismissedStore.setState(prev =>

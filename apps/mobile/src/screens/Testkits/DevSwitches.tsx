@@ -105,6 +105,7 @@ import { useAppLogFileSwitch } from '@/utils/logging/settings';
 import { APP_LOG_ROOT_PATH, logger } from '@/utils/logger';
 import { useAndroidWeakFaceBiometricsRegressionSwitch } from '@/core/apis/androidBiometricsRegression';
 import { storeApisBiometrics } from '@/hooks/biometrics';
+import { PerpsAnnouncementScenarioSwitch } from '@/devtools/perpsAnnouncementScenarios/ui';
 import {
   resetUpgradePromptExposure,
   useLastPromptedUpgradeVersion,
@@ -1733,6 +1734,7 @@ function DevSwitches(): JSX.Element {
 
         <Text style={styles.areaTitle}>Perps</Text>
         <DevSwitchPerpsWatchAddress />
+        <PerpsAnnouncementScenarioSwitch />
 
         <Text style={styles.areaTitle}>Asset Scale</Text>
         <DevSwitchHomeAssetSelection />

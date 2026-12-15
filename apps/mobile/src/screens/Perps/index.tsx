@@ -19,6 +19,7 @@ import { prewarmPerpsProEntryIntent } from '../PerpsPro/scene/perpsProEntryInten
 import { usePerpsViewMode } from './hooks/usePerpsViewMode';
 import { usePerpsPermissionRefresh } from '@/hooks/perps/usePerpsPermissionRefresh';
 import { PerpsSimpleScreen } from './PerpsSimpleScreen';
+import { PerpsAnnouncementScenarioPicker } from '@/devtools/perpsAnnouncementScenarios/ui';
 import type { PerpsRegionAlertLayout } from './components/PerpsRegionAlert';
 
 export const PerpsOriginScreen = () => {
@@ -180,22 +181,28 @@ export const PerpsOriginScreen = () => {
 
   if (effectiveMode === 'pro') {
     return (
-      <PerpsProScreen
-        initialRegionAlertLayout={regionAlertLayoutRef.current}
-        isModeSwitching={savingMode !== null}
-        onSwitchToSimple={switchToSimple}
-      />
+      <>
+        <PerpsProScreen
+          initialRegionAlertLayout={regionAlertLayoutRef.current}
+          isModeSwitching={savingMode !== null}
+          onSwitchToSimple={switchToSimple}
+        />
+        <PerpsAnnouncementScenarioPicker />
+      </>
     );
   }
 
   return (
-    <PerpsSimpleScreen
-      isModeSwitching={savingMode !== null}
-      onPressInPro={handlePressInPro}
-      onPressOutPro={handlePressOutPro}
-      onRegionAlertLayout={captureRegionAlertLayout}
-      onSwitchToPro={switchToPro}
-      showProNewBadge={!hasVisitedPro}
-    />
+    <>
+      <PerpsSimpleScreen
+        isModeSwitching={savingMode !== null}
+        onPressInPro={handlePressInPro}
+        onPressOutPro={handlePressOutPro}
+        onRegionAlertLayout={captureRegionAlertLayout}
+        onSwitchToPro={switchToPro}
+        showProNewBadge={!hasVisitedPro}
+      />
+      <PerpsAnnouncementScenarioPicker />
+    </>
   );
 };

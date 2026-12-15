@@ -3,6 +3,10 @@ import React from 'react';
 
 import { PerpsOriginScreen } from './index';
 
+jest.mock('@/devtools/perpsAnnouncementScenarios/ui', () => ({
+  PerpsAnnouncementScenarioPicker: () => null,
+}));
+
 const mockSetViewMode = jest.fn(async () => true);
 const mockUseEnsurePerpsRuntime = jest.fn();
 const mockPrefetchBaseline = jest.fn();

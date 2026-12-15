@@ -78,11 +78,8 @@ const toPerpsEvent = (raw: unknown): PerpsEvent | null => {
   };
 };
 
-export async function fetchPerpsEvents(language?: string | null) {
-  const { data } = await openapi.request.get<unknown>(
-    '/v1/token/hyperliquid_events',
-    { params: { lang: toPerpsEventsLang(language) }, timeout: 10000 },
-  );
+/** Validates a `hyperliquid_events` response body. */
+export const parsePerpsEvents = (data: unknown) => {
   // An unexpected body is a failure, not "no events": callers keep their
   // last list and the dismissals that belong to it.
   if (!Array.isArray(data)) {
@@ -91,4 +88,12 @@ export async function fetchPerpsEvents(language?: string | null) {
   return data
     .map(toPerpsEvent)
     .filter((event): event is PerpsEvent => event !== null);
+};
+
+export async function fetchPerpsEvents(language?: string | null) {
+  const { data } = await openapi.request.get<unknown>(
+    '/v1/token/hyperliquid_events',
+    { params: { lang: toPerpsEventsLang(language) }, timeout: 10000 },
+  );
+  return parsePerpsEvents(data);
 }
