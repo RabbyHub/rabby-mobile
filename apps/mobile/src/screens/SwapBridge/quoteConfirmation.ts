@@ -12,7 +12,7 @@ export const confirmLabels = {
   gasAccountUnavailable: 'page.swap.confirmDisabled.gasAccountUnavailable',
   customRPC: 'page.signFooterBar.gasAccount.customRPC',
   chainNotSupported: 'page.signFooterBar.gasAccount.chainNotSupported',
-  gasLimit: 'page.signTx.gasLimitNotEnough',
+  gasLimit: 'page.signTx.errorRetry.gasLimitTooLow',
 } as const;
 
 export type QuoteConfirmReason = keyof typeof confirmLabels;
