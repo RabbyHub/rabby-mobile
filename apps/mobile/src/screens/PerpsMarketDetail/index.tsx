@@ -199,6 +199,15 @@ export const PerpsMarketDetailScreen = () => {
     dayNtlVlm: displayAssetCtx?.dayNtlVlm,
   });
   usePerpsPermissionRefresh();
+  const openAnnouncementMarket = useCallback(
+    (nextMarket: string) => {
+      // A listing for the market already open only dismisses itself.
+      if (nextMarket !== coin) {
+        replacePerpsMarketDetail(nextMarket);
+      }
+    },
+    [coin],
+  );
 
   const [positionDirection, setPositionDirection] = React.useState<
     'Long' | 'Short'
@@ -505,7 +514,7 @@ export const PerpsMarketDetailScreen = () => {
           contentContainerStyle={styles.scrollContent}>
           {/* Scrolls with the page instead of staying pinned under the header. */}
           <PerpsAnnouncement
-            onOpenMarket={replacePerpsMarketDetail}
+            onOpenMarket={openAnnouncementMarket}
             style={styles.announcement}
           />
           {marketWarning ? (
