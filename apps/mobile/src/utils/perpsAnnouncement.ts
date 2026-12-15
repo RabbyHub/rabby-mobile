@@ -47,7 +47,7 @@ export const pickPerpsAnnouncement = ({
     }
     if (
       HOLDER_ONLY_TYPES.has(event.type) &&
-      !event.symbols?.some(symbol => heldCoins.has(symbol))
+      !event.symbols.some(symbol => heldCoins.has(symbol))
     ) {
       continue;
     }

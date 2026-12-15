@@ -67,7 +67,7 @@ export const PerpsAnnouncementBanner: React.FC<PerpsAnnouncementBannerProps> =
     const handlePress = useCallback(() => {
       if (event.type === 'listing') {
         dismissPerpsAnnouncement(event.id);
-        const coin = event.symbols?.find(
+        const coin = event.symbols.find(
           symbol => !!perpsStore.getState().marketDataMap[symbol],
         );
         if (coin) {
@@ -81,7 +81,7 @@ export const PerpsAnnouncementBanner: React.FC<PerpsAnnouncementBannerProps> =
           <PerpsAnnouncementDetail
             event={event}
             language={i18n.language}
-            title={`${event.type_label} ${title}`}
+            title={event.type_label ? `${event.type_label} ${title}` : title}
           />
         ),
         buttonType: 'hyperliquid',
@@ -104,7 +104,12 @@ export const PerpsAnnouncementBanner: React.FC<PerpsAnnouncementBannerProps> =
           <RcNoticeWarning color={toneColor} height={14} width={14} />
         </View>
         <Text numberOfLines={1} style={[styles.text, { color: toneColor }]}>
-          <Text style={styles.label}>{event.type_label}</Text> {title}
+          {event.type_label ? (
+            <>
+              <Text style={styles.label}>{event.type_label}</Text>{' '}
+            </>
+          ) : null}
+          {title}
         </Text>
         <View style={styles.arrow}>
           <RcArrowRight color={toneColor} height={12} width={12} />
