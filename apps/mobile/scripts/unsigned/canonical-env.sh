@@ -23,13 +23,14 @@ unsigned_apply_canonical_env() {
   fi
   umask 0022
 
-  # Keep only the required business inputs and explicit build controls.
   local ambient
   while IFS= read -r ambient; do
     [ -n "$ambient" ] || continue
     unset "$ambient" || true
   done <<EOF
-$(env | sed -n 's/^\(RABBY_MOBILE_[A-Z0-9_]*\)=.*/\1/p' | grep -vE '^RABBY_MOBILE_(CODE|KR_PWD|SAFE_API_KEY|WALLETCONNECT_PROJECT_ID|MIXPANEL_TOKEN|UNSIGNED_.*|IOS_UNSIGNED_.*|IOS_BUILD_UNSIGNED|IOS_DERIVED_DATA|IOS_DERIVED_DATA_CHECK|IOS_BUILD_ROOT|IOS_LANE|IOS_ARCHIVE_CHECK|COCOAPODS_SKIP_REPO_UPDATE|COCOAPODS_ALWAYS_INSTALL|COCOAPODS_CLEAR_LOCAL_PODSPECS_RETRY)$' || true)
+# Business inputs the bundle script requires (the iOS lane aborts without the
+# Korean password, for instance) stay; everything else is builder state.
+$(env | sed -n 's/^\(RABBY_MOBILE_[A-Z0-9_]*\)=.*/\1/p' | grep -vE '^RABBY_MOBILE_(CODE|KR_PWD|SAFE_API_KEY|WALLETCONNECT_PROJECT_ID|MIXPANEL_TOKEN|UNSIGNED_.*|IOS_UNSIGNED_.*|IOS_BUILD_UNSIGNED|IOS_DERIVED_DATA|IOS_DERIVED_DATA_CHECK|IOS_BUILD_ROOT|IOS_LANE|IOS_ARCHIVE_CHECK|COCOAPODS_SKIP_REPO_UPDATE|COCOAPODS_ALWAYS_INSTALL)$' || true)
 EOF
 
   unset APP_ENV WITH_ROZENITE I18N_LIVE_PREVIEW LOCAL_PACK 2>/dev/null || true
