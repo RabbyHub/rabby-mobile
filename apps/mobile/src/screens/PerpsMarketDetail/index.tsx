@@ -198,6 +198,14 @@ export const PerpsMarketDetailScreen = () => {
     hasPermission,
     dayNtlVlm: displayAssetCtx?.dayNtlVlm,
   });
+  // As in Simple and Pro, the region warning sits above the announcement and
+  // a market's own warning below it.
+  const regionWarningFirst = marketWarning === 'region';
+  const warningAlert = marketWarning ? (
+    <View style={styles.warningAlertInScroll}>
+      <PerpsWarningAlert warning={marketWarning} />
+    </View>
+  ) : null;
   usePerpsPermissionRefresh();
   const openAnnouncementMarket = useCallback(
     (nextMarket: string) => {
@@ -513,15 +521,16 @@ export const PerpsMarketDetailScreen = () => {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}>
           {/* Scrolls with the page instead of staying pinned under the header. */}
+          {regionWarningFirst ? warningAlert : null}
           <PerpsAnnouncement
             onOpenMarket={openAnnouncementMarket}
-            style={styles.announcement}
+            style={
+              regionWarningFirst
+                ? styles.announcementAfterAlert
+                : styles.announcement
+            }
           />
-          {marketWarning ? (
-            <View style={styles.warningAlertInScroll}>
-              <PerpsWarningAlert warning={marketWarning} />
-            </View>
-          ) : null}
+          {regionWarningFirst ? null : warningAlert}
           <View
             ref={chartContainerRef}
             collapsable={false}
@@ -852,8 +861,10 @@ const getStyles = createGetStyles2024(ctx => {
       paddingHorizontal: 12,
       position: 'relative',
     },
-    // Cancels the list's side padding so the alert keeps its full width.
     announcement: { marginBottom: 8, marginTop: 8 },
+    // The region warning above already leaves its own bottom spacing.
+    announcementAfterAlert: { marginBottom: 8 },
+    // Cancels the list's side padding so the alert keeps its full width.
     warningAlertInScroll: { marginHorizontal: -12 },
     scrollContent: {
       // paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
