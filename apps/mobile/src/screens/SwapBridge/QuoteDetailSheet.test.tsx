@@ -1,6 +1,6 @@
 import React from 'react';
 import { Pressable, Text } from 'react-native';
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
 import { QuoteDetailSheet, useQuoteDetailSheet } from './QuoteDetailSheet';
 
 jest.mock('react-native-reanimated', () => ({
@@ -40,7 +40,12 @@ jest.mock('@gorhom/bottom-sheet', () => {
           children,
           onClose,
           index,
-        }: React.PropsWithChildren<{ onClose: () => void; index: number }>,
+          footerComponent: Footer,
+        }: React.PropsWithChildren<{
+          onClose: () => void;
+          index: number;
+          footerComponent: React.ComponentType;
+        }>,
         ref: React.Ref<{ close: () => void }>,
       ) => {
         ReactModule.useImperativeHandle(ref, () => ({ close: onClose }));
@@ -48,21 +53,36 @@ jest.mock('@gorhom/bottom-sheet', () => {
           <View>
             {index === 0 && <NativeText onPress={onClose}>Dismiss</NativeText>}
             {children}
+            <Footer />
           </View>
         );
       },
     ),
-    BottomSheetScrollView: View,
+    BottomSheetScrollView: ({
+      children,
+      enableFooterMarginAdjustment,
+    }: React.PropsWithChildren<{ enableFooterMarginAdjustment: boolean }>) => (
+      <View
+        testID="scroll"
+        enableFooterMarginAdjustment={enableFooterMarginAdjustment}>
+        {children}
+      </View>
+    ),
+    BottomSheetFooter: ({ children }: React.PropsWithChildren) => (
+      <View testID="sheet-footer">{children}</View>
+    ),
   };
 });
 
 function Form({
   active = true,
   risk = true,
+  onConfirm,
   children,
 }: React.PropsWithChildren<{
   active?: boolean;
   risk?: boolean;
+  onConfirm?: () => void;
 }>) {
   const [checked, setChecked] = React.useState(false);
   const sheet = useQuoteDetailSheet(active, setChecked);
@@ -75,6 +95,13 @@ function Form({
         sheet={sheet}
         title="Swap detail"
         footerHeight={100}
+        footer={
+          <Pressable
+            disabled={sheet.visible && risk && !checked}
+            onPress={risk && !sheet.visible ? sheet.open : onConfirm}>
+            <Text>Confirm</Text>
+          </Pressable>
+        }
         checked={checked}
         showRisk={risk}
         onToggle={() => setChecked(!checked)}>
@@ -120,4 +147,54 @@ it('does not request acknowledgment for a normal quote and closes when inactive'
   expect(view.queryByText('unchecked')).toBeNull();
   view.rerender(<Form risk={false} active={false} />);
   expect(view.queryByText('Swap detail')).toBeNull();
+});
+
+it('moves the only confirmation action into the fixed footer and preserves the risk gate', () => {
+  const onConfirm = jest.fn();
+  const view = render(
+    <Form onConfirm={onConfirm}>
+      <Text>Quote rows</Text>
+    </Form>,
+  );
+  const confirm = () => {
+    expect(
+      view.getAllByText('Confirm', { includeHiddenElements: true }),
+    ).toHaveLength(1);
+    return view.getByText('Confirm');
+  };
+
+  fireEvent.press(confirm());
+  expect(onConfirm).not.toHaveBeenCalled();
+  const footer = within(view.getByTestId('sheet-footer'));
+  const scroll = view.getByTestId('scroll');
+  expect(scroll.props.enableFooterMarginAdjustment).toBe(true);
+  expect(within(scroll).getByText('Quote rows')).toBeTruthy();
+  expect(within(scroll).queryByText('Confirm')).toBeNull();
+  const button = footer.getByText('Confirm');
+  expect(confirm()).toBe(button);
+  fireEvent.press(button);
+  expect(onConfirm).not.toHaveBeenCalled();
+  fireEvent.press(footer.getByText('unchecked'));
+  expect(footer.getByText('checked')).toBeTruthy();
+  expect(footer.getByText('Confirm')).toBe(button);
+  fireEvent.press(button);
+  expect(onConfirm).toHaveBeenCalledTimes(1);
+
+  fireEvent.press(view.getByText('Dismiss'));
+  expect(view.queryByTestId('sheet-footer')).toBeNull();
+  fireEvent.press(confirm());
+  expect(view.getByText('unchecked')).toBeTruthy();
+  expect(onConfirm).toHaveBeenCalledTimes(1);
+});
+
+it('uses the same confirmation handler on the page and in the footer without a warning', () => {
+  const onConfirm = jest.fn();
+  const view = render(<Form risk={false} onConfirm={onConfirm} />);
+  fireEvent.press(view.getByText('Confirm'));
+  expect(onConfirm).toHaveBeenCalledTimes(1);
+  fireEvent.press(view.getByText('Open'));
+  const footer = within(view.getByTestId('sheet-footer'));
+  expect(footer.queryByText('unchecked')).toBeNull();
+  fireEvent.press(footer.getByText('Confirm'));
+  expect(onConfirm).toHaveBeenCalledTimes(2);
 });

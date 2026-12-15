@@ -17,7 +17,6 @@ import {
 import { DEX_WITH_WRAP, getChainDefaultToken } from '@/constant/swap';
 import { swapServiceApi } from '@/core/serviceApi/swap';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
-import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useTheme2024 } from '@/hooks/theme';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -1781,7 +1780,6 @@ const Swap = ({
     [chain, payToken?.id, receiveToken?.id],
   );
 
-  const columnInset = useSystemColumnInset();
   const footerBottomOffset = getBottomButtonBottomOffset(safeOffBottom);
   const footerReserveHeight =
     BOTTOM_BUTTON_TOP_OFFSET + BOTTOM_BUTTON_SINGLE_HEIGHT + footerBottomOffset;
@@ -1942,104 +1940,106 @@ const Swap = ({
           footerHeight={footerReserveHeight}
           showRisk={showRiskConfirm}
           checked={riskChecked}
-          onToggle={() => setRiskChecked(checked => !checked)}>
+          onToggle={() => setRiskChecked(checked => !checked)}
+          footer={
+            <View
+              style={[
+                styles.buttonContainer,
+                {
+                  paddingBottom: footerBottomOffset,
+                },
+              ]}>
+              <Tip
+                content={
+                  !isSupportedChain && externalDapps.length < 1
+                    ? t('component.externalSwapBrideDappPopup.noDapps')
+                    : undefined
+                }>
+                <View>
+                  {showRiskConfirm &&
+                  quoteStatus === 'ready' &&
+                  !details.visible ? (
+                    <Button
+                      height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                      title={t('global.Confirm')}
+                      onPress={details.open}
+                    />
+                  ) : canShowDirectSubmit ? (
+                    <DirectSignBtn
+                      ref={directSignBtnRef}
+                      // refresh  risk check
+                      key={`${refreshId}-${chain}-${payToken?.id}-${receiveToken?.id}-${payAmount}-${activeProvider?.quote?.tx?.data}-${isApprove}`}
+                      height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                      loading={miniSignLoading}
+                      loadingType="circle"
+                      showTextOnLoading
+                      authTitle={t('page.whitelist.confirmPassword')}
+                      title={btnText}
+                      onFinished={() =>
+                        handleSwap({ ignoreGasFee: riskChecked })
+                      }
+                      disabled={
+                        swapBtnDisabled ||
+                        !canDirectSign ||
+                        miniSignLoading ||
+                        approveTxPending ||
+                        riskConfirmDisabled
+                      }
+                      type={'primary'}
+                      syncUnlockTime
+                      onBeforeAuth={() => {
+                        clearExpiredTimer();
+                        formValuesRef.current.save(buildFormSnapshot());
+                      }}
+                      onCancel={() => {
+                        formValuesRef.current.clear();
+                        refresh(e => e + 1);
+                      }}
+                      onAuthModalDismiss={() => {
+                        formValuesRef.current.clear();
+                      }}
+                      account={currentAccount}
+                      showHardWalletProcess
+                    />
+                  ) : (
+                    <Button
+                      height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                      onPress={() => {
+                        if (!isSupportedChain && !externalDapps.length) {
+                          return;
+                        }
+                        if (!isSupportedChain && externalDapps.length > 0) {
+                          setSwapDappOpen(true);
+                          return;
+                        }
+                        if (!activeProvider || slippageChanged) {
+                          refresh(e => e + 1);
+
+                          return;
+                        }
+                        if (activeProvider?.shouldTwoStepApprove) {
+                          setTwoStepApproveModalVisible(true);
+                          return;
+                        }
+                        // gotoSwap();
+                        handleSwap({ ignoreGasFee: riskChecked });
+                      }}
+                      title={btnText}
+                      disabled={
+                        isSupportedChain
+                          ? swapBtnDisabled || riskConfirmDisabled
+                          : externalDapps.length > 0
+                          ? riskConfirmDisabled
+                          : true
+                      }
+                    />
+                  )}
+                </View>
+              </Tip>
+            </View>
+          }>
           {swapPreviewInfo}
         </QuoteDetailSheet>
-        <View
-          style={[
-            styles.buttonContainer,
-            {
-              left: columnInset.left,
-              right: columnInset.right,
-              paddingBottom: footerBottomOffset,
-            },
-          ]}>
-          <Tip
-            content={
-              !isSupportedChain && externalDapps.length < 1
-                ? t('component.externalSwapBrideDappPopup.noDapps')
-                : undefined
-            }>
-            <View>
-              {showRiskConfirm &&
-              quoteStatus === 'ready' &&
-              !details.visible ? (
-                <Button
-                  height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-                  title={t('global.Confirm')}
-                  onPress={details.open}
-                />
-              ) : canShowDirectSubmit ? (
-                <DirectSignBtn
-                  ref={directSignBtnRef}
-                  // refresh  risk check
-                  key={`${refreshId}-${chain}-${payToken?.id}-${receiveToken?.id}-${payAmount}-${activeProvider?.quote?.tx?.data}-${isApprove}`}
-                  height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-                  loading={miniSignLoading}
-                  loadingType="circle"
-                  showTextOnLoading
-                  authTitle={t('page.whitelist.confirmPassword')}
-                  title={btnText}
-                  onFinished={() => handleSwap({ ignoreGasFee: riskChecked })}
-                  disabled={
-                    swapBtnDisabled ||
-                    !canDirectSign ||
-                    miniSignLoading ||
-                    approveTxPending ||
-                    riskConfirmDisabled
-                  }
-                  type={'primary'}
-                  syncUnlockTime
-                  onBeforeAuth={() => {
-                    clearExpiredTimer();
-                    formValuesRef.current.save(buildFormSnapshot());
-                  }}
-                  onCancel={() => {
-                    formValuesRef.current.clear();
-                    refresh(e => e + 1);
-                  }}
-                  onAuthModalDismiss={() => {
-                    formValuesRef.current.clear();
-                  }}
-                  account={currentAccount}
-                  showHardWalletProcess
-                />
-              ) : (
-                <Button
-                  height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-                  onPress={() => {
-                    if (!isSupportedChain && !externalDapps.length) {
-                      return;
-                    }
-                    if (!isSupportedChain && externalDapps.length > 0) {
-                      setSwapDappOpen(true);
-                      return;
-                    }
-                    if (!activeProvider || slippageChanged) {
-                      refresh(e => e + 1);
-
-                      return;
-                    }
-                    if (activeProvider?.shouldTwoStepApprove) {
-                      setTwoStepApproveModalVisible(true);
-                      return;
-                    }
-                    // gotoSwap();
-                    handleSwap({ ignoreGasFee: riskChecked });
-                  }}
-                  title={btnText}
-                  disabled={
-                    isSupportedChain
-                      ? swapBtnDisabled || riskConfirmDisabled
-                      : externalDapps.length > 0
-                      ? riskConfirmDisabled
-                      : true
-                  }
-                />
-              )}
-            </View>
-          </Tip>
-        </View>
         <TwpStepApproveModal
           open={twoStepApproveModalVisible}
           onCancel={() => {
@@ -2270,8 +2270,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
 
   buttonContainer: {
-    position: 'absolute',
-    bottom: 0,
     paddingHorizontal: BOTTOM_BUTTON_HORIZONTAL_PADDING,
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
     backgroundColor: colors2024['neutral-bg-1'],

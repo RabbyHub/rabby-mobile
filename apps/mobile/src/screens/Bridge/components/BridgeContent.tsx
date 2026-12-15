@@ -9,7 +9,6 @@ import React, {
 import { View, Alert, type LayoutChangeEvent } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
-import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import {
@@ -232,8 +231,6 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     color: colors['neutral-foot'],
   },
   buttonContainer: {
-    position: 'absolute',
-    bottom: 0,
     backgroundColor: colors2024['neutral-bg-1'],
     paddingHorizontal: BOTTOM_BUTTON_HORIZONTAL_PADDING,
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
@@ -1474,9 +1471,8 @@ export const BridgeContent = ({
 
   const { safeOffHeader } = useSafeSizes();
   const [cardHeight, setCardHeight] = useState(0);
-  const columnInset = useSystemColumnInset();
   const footerBottomOffset = getBottomButtonBottomOffset(bottom);
-  // Keep the sheet flush with the measured action area.
+  // Reserve the actual button height in the page scroll view.
   const [footerHeight, setFooterHeight] = useState(0);
   const handleFooterLayout = useCallback((event: LayoutChangeEvent) => {
     const nextHeight = Math.ceil(event.nativeEvent.layout.height);
@@ -1654,83 +1650,84 @@ export const BridgeContent = ({
           }}
           showRisk={showRiskConfirm}
           checked={riskChecked}
-          onToggle={() => setRiskChecked(checked => !checked)}>
+          onToggle={() => setRiskChecked(checked => !checked)}
+          footer={
+            <View
+              style={[
+                styles.buttonContainer,
+                {
+                  paddingBottom: footerBottomOffset,
+                },
+              ]}
+              onLayout={handleFooterLayout}>
+              <Tip
+                noPressable={!footerTipContent}
+                isVisible={footerTipContent ? undefined : false}
+                content={footerTipContent}>
+                <View>
+                  {showRiskConfirm &&
+                  quoteStatus === 'ready' &&
+                  !details.visible ? (
+                    <Button
+                      height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                      title={t('global.confirm')}
+                      onPress={details.open}
+                    />
+                  ) : canShowDirectSubmit ? (
+                    <DirectSignBtn
+                      ref={directSignBtnRef}
+                      key={`${selectedBridgeQuote?.aggregator.id}-${selectedBridgeQuote?.bridge?.id}-${refreshId}`}
+                      height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                      authTitle={t('page.whitelist.confirmPassword')}
+                      title={t('global.confirm')}
+                      loadingType="circle"
+                      onFinished={() =>
+                        handleBridge({ ignoreGasFee: riskChecked })
+                      }
+                      disabled={
+                        btnDisabled ||
+                        !canDirectSign ||
+                        miniSignLoading ||
+                        riskConfirmDisabled
+                      }
+                      type={'primary'}
+                      syncUnlockTime
+                      onBeforeAuth={() => {
+                        clearExpiredTimer();
+                        formValuesRef.current.save(buildFormSnapshot());
+                      }}
+                      onCancel={() => {
+                        formValuesRef.current.clear();
+                        refresh(e => e + 1);
+                      }}
+                      onAuthModalDismiss={() => {
+                        formValuesRef.current.clear();
+                      }}
+                      account={currentAccount}
+                      showHardWalletProcess
+                      loading={miniSignLoading}
+                      showTextOnLoading
+                    />
+                  ) : (
+                    <Button
+                      height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                      onPress={handleConfirm}
+                      title={btnText}
+                      titleStyle={styles.btnTitle}
+                      loading={fetchingBridgeQuote}
+                      disabled={
+                        !isSupportedChain && externalDapps.length > 0
+                          ? riskConfirmDisabled
+                          : btnDisabled || riskConfirmDisabled
+                      }
+                    />
+                  )}
+                </View>
+              </Tip>
+            </View>
+          }>
           {stickyInfo}
         </QuoteDetailSheet>
-
-        <View
-          style={[
-            styles.buttonContainer,
-            {
-              left: columnInset.left,
-              right: columnInset.right,
-              paddingBottom: footerBottomOffset,
-            },
-          ]}
-          onLayout={handleFooterLayout}>
-          <Tip
-            noPressable={!footerTipContent}
-            isVisible={footerTipContent ? undefined : false}
-            content={footerTipContent}>
-            <View>
-              {showRiskConfirm &&
-              quoteStatus === 'ready' &&
-              !details.visible ? (
-                <Button
-                  height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-                  title={t('global.confirm')}
-                  onPress={details.open}
-                />
-              ) : canShowDirectSubmit ? (
-                <DirectSignBtn
-                  ref={directSignBtnRef}
-                  key={`${selectedBridgeQuote?.aggregator.id}-${selectedBridgeQuote?.bridge?.id}-${refreshId}`}
-                  height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-                  authTitle={t('page.whitelist.confirmPassword')}
-                  title={t('global.confirm')}
-                  loadingType="circle"
-                  onFinished={() => handleBridge({ ignoreGasFee: riskChecked })}
-                  disabled={
-                    btnDisabled ||
-                    !canDirectSign ||
-                    miniSignLoading ||
-                    riskConfirmDisabled
-                  }
-                  type={'primary'}
-                  syncUnlockTime
-                  onBeforeAuth={() => {
-                    clearExpiredTimer();
-                    formValuesRef.current.save(buildFormSnapshot());
-                  }}
-                  onCancel={() => {
-                    formValuesRef.current.clear();
-                    refresh(e => e + 1);
-                  }}
-                  onAuthModalDismiss={() => {
-                    formValuesRef.current.clear();
-                  }}
-                  account={currentAccount}
-                  showHardWalletProcess
-                  loading={miniSignLoading}
-                  showTextOnLoading
-                />
-              ) : (
-                <Button
-                  height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-                  onPress={handleConfirm}
-                  title={btnText}
-                  titleStyle={styles.btnTitle}
-                  loading={fetchingBridgeQuote}
-                  disabled={
-                    !isSupportedChain && externalDapps.length > 0
-                      ? riskConfirmDisabled
-                      : btnDisabled || riskConfirmDisabled
-                  }
-                />
-              )}
-            </View>
-          </Tip>
-        </View>
 
         <TwpStepApproveModal
           open={twoStepApproveModalVisible}

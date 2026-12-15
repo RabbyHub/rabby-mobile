@@ -11,6 +11,8 @@ import { Portal } from '@gorhom/portal';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import BottomSheet, {
   BottomSheetBackdrop,
+  BottomSheetFooter,
+  type BottomSheetFooterProps,
   BottomSheetScrollView,
   useBottomSheet,
   type BottomSheetBackdropProps,
@@ -97,11 +99,19 @@ const stylesHeader = StyleSheet.create({
   backdrop: { backgroundColor: 'black' },
 });
 
-// Keep gas selection under the screen's SignatureInstanceProvider and keep
-// the same authentication button mounted while the detail rows are open.
+// Gorhom mounts footerComponent as a component type. Pass current content via
+// context so changing the checkbox or quote does not remount DirectSignBtn.
+const FooterContent = React.createContext<React.ReactNode>(null);
+
+function QuoteFooter(props: BottomSheetFooterProps) {
+  const content = React.useContext(FooterContent);
+  return <BottomSheetFooter {...props}>{content}</BottomSheetFooter>;
+}
+
 export function QuoteDetailSheet({
   sheet,
   title,
+  footer,
   footerHeight,
   compactSummary,
   children,
@@ -111,6 +121,7 @@ export function QuoteDetailSheet({
 }: React.PropsWithChildren<{
   sheet: ReturnType<typeof useQuoteDetailSheet>;
   title: string;
+  footer: React.ReactElement;
   footerHeight: number;
   compactSummary?: { formBottom: number; content: React.ReactNode };
   showRisk: boolean;
@@ -122,83 +133,105 @@ export function QuoteDetailSheet({
   const inset = useSystemColumnInset();
   const [panelHeight, setPanelHeight] = useState(0);
   const [rowsHeight, setRowsHeight] = useState(0);
+  const [sheetFooterHeight, setSheetFooterHeight] = useState(footerHeight);
   // Measure the rows without the summary, so inserting it cannot change the decision.
   const showSummary =
     compactSummary &&
     sheet.visible &&
     panelHeight > 0 &&
     rowsHeight > 0 &&
-    panelHeight - TITLE_AND_SPACING - rowsHeight < compactSummary.formBottom;
-  return (
+    panelHeight - sheetFooterHeight - TITLE_AND_SPACING - rowsHeight <
+      compactSummary.formBottom;
+  const sheetFooter = (
     <View
-      pointerEvents={sheet.visible ? 'box-none' : 'none'}
-      accessibilityElementsHidden={!sheet.visible}
-      importantForAccessibility={sheet.visible ? 'yes' : 'no-hide-descendants'}
-      style={[styles.overlay, { bottom: footerHeight }]}>
+      style={styles.sheetFooter}
+      onLayout={
+        compactSummary
+          ? e => setSheetFooterHeight(e.nativeEvent.layout.height)
+          : undefined
+      }>
+      {showRisk && (
+        <SignRiskWarning
+          checked={checked}
+          onToggle={onToggle}
+          style={styles.review}
+          textStyle={styles.reviewLabel}
+        />
+      )}
+      {/* Keep the closed sheet measured without mounting a second sign button. */}
+      {sheet.visible ? footer : <View style={{ height: footerHeight }} />}
+    </View>
+  );
+  return (
+    <>
+      {!sheet.visible && (
+        <View
+          style={[styles.pageFooter, { left: inset.left, right: inset.right }]}>
+          {footer}
+        </View>
+      )}
       <View
-        style={styles.panel}
-        pointerEvents="box-none"
+        pointerEvents={sheet.visible ? 'box-none' : 'none'}
+        accessibilityElementsHidden={!sheet.visible}
+        importantForAccessibility={
+          sheet.visible ? 'yes' : 'no-hide-descendants'
+        }
+        style={styles.overlay}
         onLayout={
           compactSummary
             ? e => setPanelHeight(e.nativeEvent.layout.height)
             : undefined
         }>
-        <BottomSheet
-          ref={sheet.ref}
-          index={sheet.visible ? 0 : -1}
-          animateOnMount={false}
-          enableDynamicSizing
-          maxDynamicContentSize={Math.max(1, height - footerHeight - 120)}
-          enablePanDownToClose
-          onClose={sheet.onClose}
-          backdropComponent={sheet.visible ? Backdrop : undefined}
-          style={{ marginLeft: inset.left, marginRight: inset.right }}
-          backgroundStyle={styles.background}
-          handleStyle={styles.handle}
-          handleIndicatorStyle={styles.indicator}
-          keyboardBlurBehavior="restore">
-          <BottomSheetScrollView
-            keyboardShouldPersistTaps="handled"
-            contentContainerStyle={styles.content}>
-            <Text
-              accessibilityRole="header"
-              style={[styles.title, showSummary && styles.compactTitle]}>
-              {title}
-            </Text>
-            {showSummary && compactSummary.content}
-            <View
-              onLayout={
-                compactSummary
-                  ? e => setRowsHeight(e.nativeEvent.layout.height)
-                  : undefined
-              }>
-              {children}
-            </View>
-          </BottomSheetScrollView>
-        </BottomSheet>
+        <FooterContent.Provider value={sheetFooter}>
+          <BottomSheet
+            ref={sheet.ref}
+            footerComponent={QuoteFooter}
+            index={sheet.visible ? 0 : -1}
+            animateOnMount={false}
+            enableDynamicSizing
+            maxDynamicContentSize={Math.max(1, height - 120)}
+            enablePanDownToClose
+            onClose={sheet.onClose}
+            backdropComponent={sheet.visible ? Backdrop : undefined}
+            style={{ marginLeft: inset.left, marginRight: inset.right }}
+            backgroundStyle={styles.background}
+            handleStyle={styles.handle}
+            handleIndicatorStyle={styles.indicator}
+            keyboardBlurBehavior="restore">
+            <BottomSheetScrollView
+              enableFooterMarginAdjustment
+              keyboardShouldPersistTaps="handled"
+              contentContainerStyle={styles.content}>
+              <Text
+                accessibilityRole="header"
+                style={[styles.title, showSummary && styles.compactTitle]}>
+                {title}
+              </Text>
+              {showSummary && compactSummary.content}
+              <View
+                onLayout={
+                  compactSummary
+                    ? e => setRowsHeight(e.nativeEvent.layout.height)
+                    : undefined
+                }>
+                {children}
+              </View>
+            </BottomSheetScrollView>
+          </BottomSheet>
+        </FooterContent.Provider>
       </View>
-      {sheet.visible && showRisk && (
-        <SignRiskWarning
-          checked={checked}
-          onToggle={onToggle}
-          style={[
-            styles.review,
-            { paddingLeft: 20 + inset.left, paddingRight: 20 + inset.right },
-          ]}
-          textStyle={styles.reviewLabel}
-        />
-      )}
-    </View>
+    </>
   );
 }
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
-  panel: { flex: 1, overflow: 'hidden' },
+  pageFooter: { position: 'absolute', bottom: 0 },
+  sheetFooter: { backgroundColor: colors2024['neutral-bg-1'] },
   review: {
     minHeight: 44,
     marginBottom: 0,
     gap: 8,
-    backgroundColor: colors2024['neutral-bg-1'],
+    paddingHorizontal: 20,
   },
   reviewLabel: {
     flexShrink: 1,
