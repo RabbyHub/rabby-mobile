@@ -842,6 +842,7 @@ export default function AppNavigation() {
                                     | undefined
                                 )?.account
                               }
+                              routeParams={route.params}
                               isCustomTestnetToken={
                                 (
                                   route.params as

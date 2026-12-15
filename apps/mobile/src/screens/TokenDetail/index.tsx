@@ -74,10 +74,8 @@ const TokenDetailContent = () => {
 
   const setIsFromBack = useSetAtom(isFromBackAtom);
 
-  const currentTokenKey = `${token.chain}:${token.id}`;
   const { effectiveAccount } = useTokenDetailSceneAccount(
     account,
-    currentTokenKey,
     route.params,
   );
   const effectiveAddressRef = React.useRef(effectiveAccount?.address);
