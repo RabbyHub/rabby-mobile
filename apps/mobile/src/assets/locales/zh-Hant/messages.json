@@ -2348,6 +2348,11 @@
       "title": "歷史記錄"
     },
     "perps": {
+      "announcement": {
+        "title": "公告",
+        "startTime": "開始時間",
+        "endTime": "結束時間"
+      },
       "pro": {
         "mode": {
           "new": "新"

@@ -50,6 +50,7 @@ import { usePerpsFundingHistoryJournal } from '@/hooks/perps/funding/usePerpsFun
 import { usePerpsRuntimeStatus } from '@/hooks/perps/runtime/usePerpsRuntimeStatus';
 import { PerpsProKeyboardAccessory } from '@/screens/PerpsPro/components/common/PerpsProKeyboardAccessory';
 import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
+import { PerpsAnnouncement } from '../PerpsShared/components/PerpsAnnouncementBanner';
 
 export type PerpsSimpleScreenProps = {
   isModeSwitching: boolean;
@@ -303,6 +304,14 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
               {regionAlert ? (
                 <View style={styles.regionAlertInScroll}>{regionAlert}</View>
               ) : null}
+              <PerpsAnnouncement
+                onOpenMarket={handleHomeItemPress}
+                style={
+                  regionAlert
+                    ? styles.announcementAfterAlert
+                    : styles.announcement
+                }
+              />
               <PerpsAccountCard />
               <PerpsPositionSection
                 handleShowRiskPopup={handleShowRiskPopup}
@@ -411,6 +420,13 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   // Cancels the list's side padding and top inset so the alert keeps the
   // position it had above the list.
+  announcement: {
+    marginBottom: 12,
+    marginTop: 6,
+  },
+  announcementAfterAlert: {
+    marginBottom: 12,
+  },
   regionAlertInScroll: {
     marginHorizontal: -12,
     marginTop: -2,

@@ -2225,6 +2225,11 @@
       "title": "履歴"
     },
     "perps": {
+      "announcement": {
+        "title": "お知らせ",
+        "startTime": "開始時刻",
+        "endTime": "終了時刻"
+      },
       "pro": {
         "mode": {
           "new": "新規"

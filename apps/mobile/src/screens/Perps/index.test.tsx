@@ -3,6 +3,10 @@ import React from 'react';
 
 import { PerpsOriginScreen } from './index';
 
+jest.mock('@/devtools/perpsAnnouncementScenarios/ui', () => ({
+  PerpsAnnouncementScenarioPicker: () => null,
+}));
+
 const mockSetViewMode = jest.fn(async () => true);
 const mockUseEnsurePerpsRuntime = jest.fn();
 const mockPrefetchBaseline = jest.fn();
@@ -50,6 +54,10 @@ jest.mock('@/hooks/navigation', () => ({
 jest.mock('@/hooks/useTipsPopup', () => ({
   useHideTipsPopup: () => mockHidePortfolioBreakdown,
   useIsTipsPopupVisible: () => mockPortfolioBreakdownVisible,
+}));
+
+jest.mock('@/hooks/perps/usePerpsPermissionRefresh', () => ({
+  usePerpsPermissionRefresh: jest.fn(),
 }));
 
 jest.mock('@/hooks/perps/usePerpsStore', () => {

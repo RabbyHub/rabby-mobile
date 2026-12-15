@@ -187,6 +187,10 @@ jest.mock('./components/PerpsRegionAlert', () => {
   };
 });
 
+jest.mock('../PerpsShared/components/PerpsAnnouncementBanner', () => ({
+  PerpsAnnouncement: () => null,
+}));
+
 jest.mock('./hooks/usePerpsPopupState', () => ({
   usePerpsPopupState: () => [{}, jest.fn()],
 }));

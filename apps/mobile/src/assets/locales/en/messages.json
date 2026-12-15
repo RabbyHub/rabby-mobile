@@ -2254,6 +2254,11 @@
       }
     },
     "perps": {
+      "announcement": {
+        "title": "Announcement",
+        "startTime": "Start time",
+        "endTime": "End time"
+      },
       "pro": {
         "mode": {
           "new": "New"

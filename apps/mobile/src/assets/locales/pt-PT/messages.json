@@ -2462,6 +2462,11 @@
       "title": "Histórico"
     },
     "perps": {
+      "announcement": {
+        "title": "Anúncio",
+        "startTime": "Hora de início",
+        "endTime": "Hora de fim"
+      },
       "pro": {
         "mode": {
           "new": "Novo"

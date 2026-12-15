@@ -36,7 +36,6 @@ jest.mock('../../../PerpsShared/components/PerpsHeader', () => {
       const {
         accountLabel,
         activeMode,
-        extendProHitAreaRight,
         onPressAccount,
         onSelectMode,
         showBottomDivider,
@@ -44,9 +43,9 @@ jest.mock('../../../PerpsShared/components/PerpsHeader', () => {
       return ReactModule.createElement(
         View,
         {
-          accessibilityLabel: `${activeMode}:${String(
-            extendProHitAreaRight,
-          )}:${String(accountLabel)}:${String(showBottomDivider)}`,
+          accessibilityLabel: `${activeMode}:${String(accountLabel)}:${String(
+            showBottomDivider,
+          )}`,
           testID: 'shared-header',
         },
         ReactModule.createElement(Pressable, {
@@ -85,13 +84,13 @@ describe('PerpsProHeader', () => {
     );
 
     expect(screen.getByTestId('shared-header').props.accessibilityLabel).toBe(
-      'pro:undefined:Contact alias:false',
+      'pro:Contact alias:false',
     );
     expect(mockGetAliasName).toHaveBeenCalledWith(mockAccount.address);
     expect(mockSharedHeaderProps.mock.lastCall?.[0]).toMatchObject({
       accountAddress: mockAccount.address,
       accountBrandName: 'metamask',
-      accountTriggerVariant: 'wallet-icon',
+      accountTriggerVariant: 'capsule',
     });
 
     fireEvent.press(screen.getByTestId('switch-to-simple'));
@@ -113,7 +112,7 @@ describe('PerpsProHeader', () => {
     );
 
     expect(screen.getByTestId('shared-header').props.accessibilityLabel).toBe(
-      'pro:undefined:Wallet alias:false',
+      'pro:Wallet alias:false',
     );
   });
 });

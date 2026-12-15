@@ -8,16 +8,53 @@ import { createGetStyles2024 } from '@/utils/styles';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 
+import { PerpsHeaderCapsule } from './PerpsHeaderCapsule';
+
+export type PerpsAccountTriggerVariant =
+  | 'capsule'
+  | 'compact'
+  | 'wallet'
+  | 'wallet-icon';
+
 export const PerpsAccountTrigger: React.FC<{
   address?: string;
   brandName?: string;
   expanded: boolean;
   label: string;
   onPress?: () => void;
-  variant?: 'compact' | 'wallet' | 'wallet-icon';
+  variant?: PerpsAccountTriggerVariant;
 }> = React.memo(
   ({ address, brandName, expanded, label, onPress, variant = 'compact' }) => {
     const { colors2024, styles } = useTheme2024({ getStyle });
+    if (variant === 'capsule' && address) {
+      // Simple/Pro header (Figma 90701:430179): avatar + caret in a capsule.
+      return (
+        <Pressable
+          accessibilityLabel={label}
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          disabled={onPress ? undefined : true}
+          onPress={onPress}
+          testID="perps-account-trigger">
+          <PerpsHeaderCapsule style={styles.capsule}>
+            <WalletIcon
+              address={address}
+              height={18}
+              type={brandName}
+              width={18}
+            />
+            <CaretArrowIconCC
+              bgColor={colors2024['neutral-bg-5']}
+              dir="down"
+              height={18}
+              lineColor={colors2024['neutral-title-1']}
+              style={expanded ? styles.walletExpandedCaret : null}
+              width={18}
+            />
+          </PerpsHeaderCapsule>
+        </Pressable>
+      );
+    }
     const walletVariant = variant !== 'compact' && !!address;
     const iconOnly = variant === 'wallet-icon' && walletVariant;
     const content = (
@@ -88,6 +125,11 @@ export const PerpsAccountTrigger: React.FC<{
 PerpsAccountTrigger.displayName = 'PerpsAccountTrigger';
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
+  capsule: {
+    gap: 4,
+    paddingHorizontal: 8,
+    width: 56,
+  },
   trigger: {
     alignItems: 'center',
     borderColor: colors2024['neutral-line'],

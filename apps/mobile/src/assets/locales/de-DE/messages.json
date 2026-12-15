@@ -2462,6 +2462,11 @@
       "title": "Verlauf"
     },
     "perps": {
+      "announcement": {
+        "title": "Ankündigung",
+        "startTime": "Beginn",
+        "endTime": "Ende"
+      },
       "pro": {
         "mode": {
           "new": "Neu"

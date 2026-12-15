@@ -6,7 +6,12 @@ import { navBack } from '@/hooks/navigation';
 import { PERPS_HEADER_HEIGHT } from '../constants';
 import { PerpsHeader } from './PerpsHeader';
 
-jest.mock('@/assets2024/icons/perps/PerpsHeaderBack.svg', () => {
+jest.mock('@/components/Typography', () => {
+  const { Text } = require('react-native');
+  return { Text };
+});
+
+jest.mock('@/assets2024/icons/perps/PerpsHeaderBackCapsule.svg', () => {
   const ReactModule = require('react');
   const { View } = require('react-native');
   return (props: object) => ReactModule.createElement(View, props);
@@ -69,7 +74,6 @@ describe('PerpsHeader', () => {
         accountExpanded={false}
         accountLabel="Hongbo"
         activeMode="simple"
-        extendProHitAreaRight
         isModeSwitching={false}
         onPressAccount={onPressAccount}
         onPressInMode={onPressInMode}
@@ -85,30 +89,19 @@ describe('PerpsHeader', () => {
       backgroundColor: 'transparent',
       gap: 8,
       height: PERPS_HEADER_HEIGHT,
-      paddingLeft: 16,
+      paddingLeft: 20,
       paddingRight: 16,
       position: 'relative',
     });
     expect(screen.queryByTestId('perps-header-bottom-divider')).toBeNull();
     expect(
       StyleSheet.flatten(screen.getByTestId('perps-header-left').props.style),
-    ).toMatchObject({ flex: 1, gap: 4, minWidth: 0 });
-    expect(
-      StyleSheet.flatten(
-        screen.getByTestId('perps-header-identity').props.style,
-      ),
-    ).toMatchObject({ flex: 1, minWidth: 0 });
-    expect(
-      StyleSheet.flatten(screen.getByTestId('perps-header-back').props.style),
-    ).toMatchObject({
-      height: 44,
-      width: 24,
-    });
+    ).toMatchObject({ flex: 1, gap: 8, minWidth: 0 });
+    expect(screen.getByText('Perps')).toBeTruthy();
     expect(screen.queryByTestId('perps-header-background-mark')).toBeNull();
     expect(screen.getByTestId('mode-switch').props).toMatchObject({
       activeMode: 'simple',
       disabled: false,
-      extendProHitAreaRight: true,
       onPressInMode,
       onPressOutMode,
       onSelectMode,
@@ -141,7 +134,6 @@ describe('PerpsHeader', () => {
     expect(screen.getByTestId('mode-switch').props).toMatchObject({
       activeMode: 'pro',
       disabled: true,
-      extendProHitAreaRight: false,
     });
     expect(screen.queryByTestId('account-trigger')).toBeNull();
     expect(

@@ -1,8 +1,7 @@
 import React, { useCallback, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
-import { RootNames } from '@/constant/layout';
-import { naviReplace } from '@/utils/navigation';
+import { replacePerpsMarketDetail } from '../replacePerpsMarketDetail';
 import { PerpsHeaderTitle } from './PerpsHeaderTitle';
 import {
   PerpsMarketSelectorSheet,
@@ -44,18 +43,6 @@ export function PerpsMarketDetailHeader({
     [routeKey],
   );
 
-  const selectMarket = useCallback((nextMarket: string) => {
-    naviReplace(RootNames.StackTransaction, {
-      screen: RootNames.PerpsMarketDetail,
-      params: {
-        market: nextMarket,
-        fromSource: 'marketDetail',
-        showOpenPosition: false,
-        direction: 'Long',
-      },
-    });
-  }, []);
-
   return (
     <>
       <PerpsHeaderTitle
@@ -78,7 +65,7 @@ export function PerpsMarketDetailHeader({
       />
       <PerpsMarketSelectorSheet
         currentMarket={market}
-        onSelect={selectMarket}
+        onSelect={replacePerpsMarketDetail}
         ref={marketSelectorRef}
       />
     </>

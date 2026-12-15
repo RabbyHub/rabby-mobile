@@ -2293,6 +2293,11 @@
       "title": "История"
     },
     "perps": {
+      "announcement": {
+        "title": "Объявление",
+        "startTime": "Время начала",
+        "endTime": "Время окончания"
+      },
       "pro": {
         "mode": {
           "new": "Новое"

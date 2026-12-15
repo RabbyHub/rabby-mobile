@@ -2,6 +2,7 @@ import { getPerpsProAndroidScenePresentationGeometry } from './perpsProAndroidSc
 
 describe('getPerpsProAndroidScenePresentationGeometry', () => {
   const base = {
+    announcementNaturalTop: 56,
     infoTabsAnchorY: 536,
     marketBarHeight: 40,
     marketNaturalAnchorY: 56,
@@ -17,6 +18,7 @@ describe('getPerpsProAndroidScenePresentationGeometry', () => {
         visibilityProgress: 1,
       }),
     ).toEqual({
+      announcementTranslateY: 56,
       headerOpacity: 1,
       headerTranslateY: 0,
       infoTabsTranslateY: 536,
@@ -34,6 +36,7 @@ describe('getPerpsProAndroidScenePresentationGeometry', () => {
         visibilityProgress: 0,
       }),
     ).toEqual({
+      announcementTranslateY: -444,
       headerOpacity: 0,
       headerTranslateY: -56,
       infoTabsTranslateY: 40,
@@ -55,6 +58,7 @@ describe('getPerpsProAndroidScenePresentationGeometry', () => {
         warningAlertNaturalTop: 56,
       }),
     ).toEqual({
+      announcementTranslateY: -444,
       headerOpacity: 0,
       headerTranslateY: -56,
       infoTabsTranslateY: 100,
