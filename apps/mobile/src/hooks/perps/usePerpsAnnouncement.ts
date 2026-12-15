@@ -7,9 +7,12 @@ import { useFocusEffect } from '@react-navigation/native';
 import i18next from 'i18next';
 import { isEqual } from 'lodash';
 import { useCallback, useMemo } from 'react';
+import { AppState } from 'react-native';
 
 /** The backend caches for 60s; refetching sooner cannot return new data. */
 const REFRESH_INTERVAL_MS = 60 * 1000;
+/** A failed request waits this long instead of retrying on every focus. */
+const RETRY_INTERVAL_MS = 15 * 1000;
 
 // Only the rendered list lives in the store: a refresh that changes nothing
 // notifies no screen.
@@ -46,6 +49,7 @@ export const refreshPerpsAnnouncements = () => {
     })
     .catch(() => {
       // The endpoint is optional for Perps; keep the last known list.
+      nextRefresh = { at: Date.now() + RETRY_INTERVAL_MS, lang };
     })
     .finally(() => {
       pending = null;
@@ -66,13 +70,20 @@ const selectHeldCoinsKey = (state: ReturnType<typeof perpsStore.getState>) =>
     .join('\n');
 
 /**
- * The single Perps announcement for the focused screen. Fetches on focus;
- * events and dismissals are shared by Simple, Pro and Market Detail.
+ * The single Perps announcement for the focused screen. Refreshes on focus and
+ * whenever the app returns to the foreground; events and dismissals are shared
+ * by Simple, Pro and Market Detail.
  */
 export const usePerpsAnnouncement = (): PerpsEvent | null => {
   useFocusEffect(
     useCallback(() => {
       refreshPerpsAnnouncements();
+      const subscription = AppState.addEventListener('change', status => {
+        if (status === 'active') {
+          refreshPerpsAnnouncements();
+        }
+      });
+      return () => subscription.remove();
     }, []),
   );
   const events = eventsStore(state => state.events);

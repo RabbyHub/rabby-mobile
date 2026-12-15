@@ -59,4 +59,17 @@ describe('refreshPerpsAnnouncements', () => {
     expect(mockFetch).toHaveBeenCalledTimes(2);
     expect(result.current).toBe(first);
   });
+
+  it('waits before retrying a failed request', async () => {
+    jest.setSystemTime(new Date('2030-01-02T00:00:00Z'));
+    mockFetch.mockRejectedValue(new Error('unavailable'));
+
+    await refreshPerpsAnnouncements();
+    await refreshPerpsAnnouncements();
+    expect(mockFetch).toHaveBeenCalledTimes(1);
+
+    jest.advanceTimersByTime(15 * 1000);
+    await refreshPerpsAnnouncements();
+    expect(mockFetch).toHaveBeenCalledTimes(2);
+  });
 });
