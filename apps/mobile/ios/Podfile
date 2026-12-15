@@ -226,4 +226,14 @@ def patch_build_settings(installer)
 
     project.save()
   end
+
+  # The hermes-engine pod unpacks the debug prebuilt framework during
+  # `pod install`, and RN's Xcode phase only swaps in the release framework
+  # when Pods/.last_build_configuration differs from the current configuration.
+  # CocoaPods does not clear that stamp, so a warm Pods tree reused across an
+  # RN version switch can keep the debug framework while the stamp still says
+  # Release; the archive then embeds debug Hermes and crashes at startup in
+  # HermesRuntimeImpl::debugJavaScript. Drop the stamp on every install so the
+  # next build re-selects the framework matching its configuration.
+  FileUtils.rm_f(File.join(installer.sandbox.root.to_s, '.last_build_configuration'))
 end

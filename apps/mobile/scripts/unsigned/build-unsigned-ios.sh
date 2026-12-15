@@ -142,9 +142,23 @@ unsigned_prepare_ios_artifacts || exit $?
 unsigned_prepare_ios_native_deps || exit $?
 bash "$script_dir/patch-swift-file-literals.sh" || exit $?
 sh ./ios/patches/override-xcconfig-release.sh
-# NOTE: do not delete Pods/.last_build_configuration here — it forces a full
-# `pod install` on every build, which invalidates every pod target and defeats
-# the DerivedData/CAS caches. Readiness is decided by turbo_cocoapods_ready.
+
+# A warm Pods tree reused across RN versions can hold the debug Hermes prebuilt
+# while Pods/.last_build_configuration still says Release; RN's Xcode phase then
+# skips the swap and the Release/Regression archive embeds debug Hermes
+# (startup crash in HermesRuntimeImpl::debugJavaScript). Invalidate the stamp
+# only when the installed framework is still the debug one, so the phase
+# re-materializes the release framework for this configuration.
+hermes_pod_framework="$project_dir/ios/Pods/hermes-engine/destroot/Library/Frameworks/universal/hermes.xcframework/ios-arm64/hermes.framework/hermes"
+if [ -f "$hermes_pod_framework" ]; then
+  hermes_symbols="$(nm "$hermes_pod_framework" 2>/dev/null || true)"
+  case "$hermes_symbols" in
+    *debugJavaScript*)
+      echo "[unsigned] debug Hermes framework detected in Pods; clearing .last_build_configuration"
+      rm -f "$project_dir/ios/Pods/.last_build_configuration"
+      ;;
+  esac
+fi
 
 # Optionally produce the JS bundle concurrently with the archive's compile step;
 # the bundle phase then waits for it and copies it in instead of bundling again.
@@ -287,6 +301,21 @@ if [ "$ios_lane" = "build" ]; then
   rm -rf "$app"
   cp -R "$built_app" "$app"
 fi
+
+# Refuse to hash/publish an unsigned archive that embedded the debug Hermes
+# prebuilt; production and regression channels must ship the release framework.
+for hermes_framework in \
+  "$built_app/Frameworks/hermes.framework/hermes" \
+  "$built_app/Frameworks/hermesvm.framework/hermesvm"; do
+  [ -f "$hermes_framework" ] || continue
+  hermes_symbols="$(nm "$hermes_framework" 2>/dev/null || true)"
+  case "$hermes_symbols" in
+    *debugJavaScript*)
+      echo "[unsigned] ERROR: debug Hermes framework embedded in $hermes_framework" >&2
+      exit 1
+      ;;
+  esac
+done
 
 got_summary="$(RABBY_CANONICALIZE_DEBUG=1 node "$script_dir/canonicalize-got.mjs" \
   "$app/RabbyMobile" --root "$current_root")" || exit $?
