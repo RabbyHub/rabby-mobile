@@ -63,16 +63,10 @@ type NativeAppearanceModule = {
   getColorScheme?: () => 'light' | 'dark' | 'unspecified' | null;
 };
 
-/**
- * Read the current system colour scheme straight from the native Appearance
- * module.
- *
- * React Native 0.82 changed `Appearance.setColorScheme()` to cache the value it
- * was given on the JS side (0.81 re-read the native scheme afterwards). The app
- * calls `setColorScheme('unspecified')` to follow the system, so right after
- * that `useColorScheme()` reports `'unspecified'` instead of the real scheme.
- */
-function readSystemColorScheme(): 'light' | 'dark' | null {
+let cachedSystemColorScheme: 'light' | 'dark' | null = null;
+let didSubscribeSystemColorScheme = false;
+
+function readNativeSystemColorScheme(): 'light' | 'dark' | null {
   try {
     const nativeAppearance = TurboModuleRegistry.get(
       'Appearance',
@@ -82,6 +76,43 @@ function readSystemColorScheme(): 'light' | 'dark' | null {
   } catch {
     return null;
   }
+}
+
+function subscribeSystemColorScheme() {
+  if (didSubscribeSystemColorScheme) {
+    return;
+  }
+  didSubscribeSystemColorScheme = true;
+  try {
+    // Keep the cached fallback in sync with the native appearance events; clear
+    // it when RN reports 'unspecified' so the next read re-queries native.
+    Appearance.addChangeListener(pref => {
+      const scheme = pref?.colorScheme as string | undefined;
+      cachedSystemColorScheme =
+        scheme === 'dark' || scheme === 'light' ? scheme : null;
+    });
+  } catch {
+    // ignore: the cache still refreshes lazily on the next read
+  }
+}
+
+/**
+ * Resolve the current system colour scheme, cached in the theme owner so theme
+ * consumers (useTheme2024 / useThemeColors) do not synchronously hit native on
+ * every render.
+ *
+ * React Native 0.82 changed `Appearance.setColorScheme()` to cache the value it
+ * was given on the JS side (0.81 re-read the native scheme afterwards). The app
+ * calls `setColorScheme('unspecified')` to follow the system, so right after
+ * that `useColorScheme()` reports `'unspecified'` instead of the real scheme.
+ */
+function getSystemColorScheme(): 'light' | 'dark' | null {
+  subscribeSystemColorScheme();
+  if (cachedSystemColorScheme) {
+    return cachedSystemColorScheme;
+  }
+  cachedSystemColorScheme = readNativeSystemColorScheme();
+  return cachedSystemColorScheme;
 }
 
 function coerceBinaryTheme(
@@ -97,7 +128,7 @@ function coerceBinaryTheme(
       if (rnColorScheme === 'dark' || rnColorScheme === 'light') {
         return rnColorScheme;
       }
-      return readSystemColorScheme() ?? 'light';
+      return getSystemColorScheme() ?? 'light';
     }
     return coerceFinalThemeValue(appTheme, 'light') as 'light' | 'dark';
   }
