@@ -69,9 +69,8 @@ import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils/src/types';
 import { withWalletUnlock } from '@/utils/walletUnlockGuard';
 import { PerpsProKeyboardAccessory } from '@/screens/PerpsPro/components/common/PerpsProKeyboardAccessory';
 import { usePerpsPermissionRefresh } from '@/hooks/perps/usePerpsPermissionRefresh';
-import { RootNames } from '@/constant/layout';
-import { naviReplace } from '@/utils/navigation';
 import { PerpsAnnouncement } from '../PerpsShared/components/PerpsAnnouncementBanner';
+import { replacePerpsMarketDetail } from './replacePerpsMarketDetail';
 
 export const PerpsMarketDetailScreen = () => {
   const scrollGesture = useMemo(
@@ -200,17 +199,6 @@ export const PerpsMarketDetailScreen = () => {
     dayNtlVlm: displayAssetCtx?.dayNtlVlm,
   });
   usePerpsPermissionRefresh();
-  const openAnnouncementMarket = useCallback((nextMarket: string) => {
-    naviReplace(RootNames.StackTransaction, {
-      screen: RootNames.PerpsMarketDetail,
-      params: {
-        market: nextMarket,
-        fromSource: 'marketDetail',
-        showOpenPosition: false,
-        direction: 'Long',
-      },
-    });
-  }, []);
 
   const [positionDirection, setPositionDirection] = React.useState<
     'Long' | 'Short'
@@ -517,7 +505,7 @@ export const PerpsMarketDetailScreen = () => {
           contentContainerStyle={styles.scrollContent}>
           {/* Scrolls with the page instead of staying pinned under the header. */}
           <PerpsAnnouncement
-            onOpenMarket={openAnnouncementMarket}
+            onOpenMarket={replacePerpsMarketDetail}
             style={styles.announcement}
           />
           {marketWarning ? (
