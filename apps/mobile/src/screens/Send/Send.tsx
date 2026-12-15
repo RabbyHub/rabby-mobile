@@ -33,6 +33,7 @@ import {
   useSendTokenCanSubmit,
   useSendTokenForm,
   useSendTokenFormValuesShallowSelector,
+  useSendTokenInternalSelector,
   useSendTokenInternalShallowSelector,
   useSendTokenScreenChainToken,
   useSendTokenScreenStateShallowSelector,
@@ -90,6 +91,8 @@ import { useRecentSendPendingTx } from './hooks/useRecentSend';
 import { useClearMiniGasStateEffect } from '@/hooks/miniSignGasStore';
 import { globalSupportCexList } from '@/hooks/useCexSupportList';
 import { isValidHexAddress } from '@metamask/utils';
+import { isValidAddress } from '@ethereumjs/util';
+import { useStore } from 'zustand';
 import { type ITokenCheck } from '@/components/Token/TokenSelectorSheetModal';
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
 import { E2E_ID } from '@/constant/e2e';
@@ -240,7 +243,16 @@ function SendTransferRegressionProbe() {
         'Send' | 'MultiSend'
       >
     >();
-  const canSubmit = useSendTokenCanSubmit();
+  const riskStore = useSendTokenInternalSelector(ctx => ctx.riskStore);
+  const risksConfirmed = useStore(
+    riskStore,
+    state =>
+      regressionScenario.active &&
+      !!state.decision &&
+      (!state.decision.warning ||
+        state.decision.warning === state.acknowledged),
+  );
+  const canSubmit = useSendTokenCanSubmit() && risksConfirmed;
   const { chainItem, currentToken } = useSendTokenScreenChainToken();
   const { balanceError, initialTokenReady, isLoading } =
     useSendTokenScreenStateShallowSelector(state => ({
@@ -805,6 +817,7 @@ function SendScreen({
     directSignBtnRef,
     formValuesRef,
     formValuesStore,
+    riskStore,
     saveCurrentFormValuesSnapshot,
 
     computed: { canDirectSign },
@@ -824,16 +837,22 @@ function SendScreen({
   });
 
   useEffect(() => {
-    if (!formValues.to) return;
-    if (!isValidHexAddress(formValues.to as `0x${string}`)) return;
-
     const session = sendScreenSessionRef.current;
-    if (!isFocused || !session || !isSendScreenSessionActive(session)) {
+    if (
+      !currentAccountAddress ||
+      !isFocused ||
+      !session ||
+      !isSendScreenSessionActive(session)
+    ) {
       return;
     }
 
     let disposed = false;
 
+    apiSendToken.putScreenState({ toAddrDesc: null, toAddrDescFor: '' });
+    if (!isValidAddress(formValues.to)) {
+      return;
+    }
     markSendScreenPerf('to_addr_desc_start');
     getAddrDescWithCexLocalCacheSync(formValues.to).then(res => {
       if (disposed || !isSendScreenSessionActive(session)) {
@@ -844,14 +863,15 @@ function SendScreen({
         contractChainCount: Object.keys(res?.contract || {}).length,
       });
       apiSendToken.putScreenState({
-        toAddrDesc: res,
+        toAddrDesc: res ?? null,
+        toAddrDescFor: formValues.to.toLowerCase(),
       });
     });
 
     return () => {
       disposed = true;
     };
-  }, [formValues.to, isFocused]);
+  }, [currentAccountAddress, formValues.to, isFocused]);
 
   const { fetchOrderedChainList } = useLoadMatteredChainBalances({
     account: currentAccount,
@@ -1309,6 +1329,7 @@ function SendScreen({
       directSignBtnRef,
       formValuesRef,
       formValuesStore,
+      riskStore,
       callbacks: {
         handleCurrentTokenChange,
         submitForm,
@@ -1337,6 +1358,7 @@ function SendScreen({
       disableItemCheck,
       formValuesRef,
       formValuesStore,
+      riskStore,
       handleClickMaxButton,
       handleCurrentTokenChange,
       submitForm,

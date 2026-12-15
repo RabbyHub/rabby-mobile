@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, render, waitFor } from '@testing-library/react-native';
+import { syncSingleAddress, syncTop10History } from '@/databases/hooks/history';
 import HistoryScreen from './MultiAddressHistory';
 
 // Component coverage: keep the real ahooks pagination and the screen's own
@@ -12,6 +13,7 @@ const mockGetWhitelist = jest.fn();
 let mockAccount: { address: string; type: string };
 let mockAllAccounts: { address: string; type: string }[];
 let mockSceneAccountKey: string;
+let mockRouteParams: Record<string, unknown>;
 let mockOnHistorySynced: (ctx: { taskFor: string }) => void;
 
 jest.mock('@react-navigation/native', () => {
@@ -29,7 +31,7 @@ jest.mock('@react-navigation/native', () => {
     getRootState: () => undefined,
   };
   return {
-    useRoute: () => ({ params: {} }),
+    useRoute: () => ({ params: mockRouteParams }),
     createNavigationContainerRef: () => navigationRef,
     CommonActions: {
       reset: jest.fn(() => ({})),
@@ -272,6 +274,7 @@ const shownIds = () =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockSceneAccountKey = 'scene-account';
+  mockRouteParams = {};
   mockAllAccounts = [];
   mockGetWhitelist.mockResolvedValue([]);
 });
@@ -367,4 +370,29 @@ it('still loads the DB-backed list when the whitelist cannot be read', async () 
     ADDRESS,
   ]);
   consoleError.mockRestore();
+});
+
+it('reads only filtered local pages for a token route, even for an empty watch account', async () => {
+  mockAccount = { address: ADDRESS, type: 'Watch Address' };
+  mockRouteParams = {
+    isInTokenDetail: true,
+    isShowAll: true,
+    tokenItem: { chain: 'eth', _tokenId: '0xToken' },
+  };
+  mockGetHistoryItemsPaginated
+    .mockResolvedValueOnce({ items: [], hasMore: false })
+    .mockResolvedValueOnce(dbPage('refreshed'));
+  render(<HistoryScreen.ForSingleAddress />);
+  await waitFor(() =>
+    expect(mockGetHistoryItemsPaginated).toHaveBeenCalledTimes(1),
+  );
+  expect(mockGetHistoryItemsPaginated.mock.calls[0][1]).toMatchObject({
+    filterScamAndSmallTx: true,
+    token: { chain: 'eth', id: '0xToken' },
+  });
+  await act(async () => mockHistoryList.mock.calls.at(-1)![0].onRefresh());
+  await waitFor(() => expect(shownIds()).toEqual(['refreshed-0']));
+  expect(mockListTxHistory).not.toHaveBeenCalled();
+  expect(syncSingleAddress).not.toHaveBeenCalled();
+  expect(syncTop10History).not.toHaveBeenCalled();
 });
