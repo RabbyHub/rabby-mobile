@@ -30,6 +30,7 @@ export interface AdvancedSettingsChange {
 }
 
 interface GasSelectorProps {
+  minimumGasLimit?: number;
   gasLimit: string | undefined;
   onChange(gas: AdvancedSettingsChange): void;
   isReady: boolean;
@@ -42,6 +43,7 @@ interface GasSelectorProps {
 }
 
 export const SignAdvancedSettings = ({
+  minimumGasLimit = MINIMUM_GAS_LIMIT,
   gasLimit,
   onChange,
   isReady,
@@ -56,6 +58,9 @@ export const SignAdvancedSettings = ({
   const { t } = useTranslation();
   const [gasLimitDraft, setGasLimitDraft] = React.useState<string>();
   const afterGasLimit = gasLimitDraft ?? Number(gasLimit);
+  const validGasLimit =
+    Number.isSafeInteger(Number(afterGasLimit)) &&
+    Number(afterGasLimit) >= minimumGasLimit;
   const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const [nonceDraft, setNonceDraft] = React.useState<number>();
@@ -107,10 +112,12 @@ export const SignAdvancedSettings = ({
         status: 'error',
         message: t('page.signTx.gasLimitEmptyAlert'),
       };
-    } else if (Number(afterGasLimit) < MINIMUM_GAS_LIMIT) {
+    } else if (!validGasLimit) {
       newValue.gasLimit = {
         status: 'error',
-        message: t('page.signTx.gasLimitMinValueAlert'),
+        message: t('page.signTx.gasLimitMinValueAlert', {
+          min: minimumGasLimit,
+        }),
       };
     }
     if (new BigNumber(customNonce).lt(recommendNonce) && !disableNonce) {
@@ -152,6 +159,7 @@ export const SignAdvancedSettings = ({
   };
 
   const handleModalConfirmGas = () => {
+    if (!validGasLimit) return;
     handleConfirmGas();
     setVisible(false);
   };
@@ -159,7 +167,7 @@ export const SignAdvancedSettings = ({
   React.useEffect(() => {
     formValidator();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [afterGasLimit, customNonce]);
+  }, [minimumGasLimit, validGasLimit, afterGasLimit, customNonce]);
 
   React.useEffect(() => {
     if (isReady && isFirstTimeLoad) {
@@ -313,7 +321,7 @@ export const SignAdvancedSettings = ({
             footerStyle={styles.footer}
             title={t('global.confirm')}
             onPress={handleModalConfirmGas}
-            disabled={!isReady}
+            disabled={!isReady || !validGasLimit}
           />
         </BottomSheetView>
       </AppBottomSheetModal>

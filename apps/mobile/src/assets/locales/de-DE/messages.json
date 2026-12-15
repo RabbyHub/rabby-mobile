@@ -505,7 +505,7 @@
       }
     },
     "signTx": {
-      "gasLimitEmptyAlert": "Bitte Gas-Limit eingeben",
+      "gasLimitEmptyAlert": "Bitte Gas Limit eingeben",
       "chain": "Netzwerk",
       "crossChain": {
         "title": "Cross-Chain"
@@ -530,7 +530,7 @@
       "revokePermit": {
         "title": "Genehmigung für die Erlaubnis des Tokens widerrufen"
       },
-      "gasLimitNotEnough": "Das Gas-Limit liegt unter 21000. Die Transaktion kann nicht übermittelt werden.",
+      "gasLimitNotEnough": "Das Gas Limit muss mindestens {{min}} betragen.",
       "viewRaw": "Rohdaten anzeigen",
       "nativeTokenNotEngouthForGas": "Gas-Saldo ist nicht ausreichend",
       "batchRevokePermit2": {
@@ -547,7 +547,7 @@
       "maxPriorityFee": "Max. Prioritätsgebühr (Gwei)",
       "myMarkWithContract": "Mein Zeichen auf dem {{chainName}}-Vertrag",
       "myNativeTokenBalance": "Mein Gas-Guthaben:",
-      "gasLimitTitle": "Gas-Limit",
+      "gasLimitTitle": "Gas Limit",
       "failToFetchGasCost": "Fehler bei der Schätzung von Gas",
       "blocked": "Blockiert",
       "sendNFT": {
@@ -579,7 +579,7 @@
         "title": "Token-Genehmigung widerrufen"
       },
       "gasNotRequireForSafeTransaction": "Für Safe-Transaktionen ist keine Gasgebühr erforderlich",
-      "manuallySetGasLimitAlert": "Sie haben das Gas-Limit manuell festgelegt auf",
+      "manuallySetGasLimitAlert": "Sie haben das Gas Limit manuell festgelegt auf",
       "transferOwner": {
         "description": "Beschreibung",
         "title": "Übertragung des Vermögensbesitzes"
@@ -601,7 +601,7 @@
       },
       "gasLimitModifyOnlyNecessaryAlert": "Nur bei Bedarf ändern",
       "speedUpTooltip": "Diese beschleunigte Transaktion und die ursprüngliche Transaktion, von denen letztendlich nur eine abgeschlossen wird.",
-      "gasLimitLessThanExpect": "Das Gas-Limit ist niedrig. Die Transaktion kann mit einer Wahrscheinlichkeit von 1 % fehlschlagen.",
+      "gasLimitLessThanExpect": "Das Gas Limit liegt unter dem empfohlenen Wert.",
       "balanceChange": {
         "notSupport": "Simulation nicht unterstützt",
         "successTitle": "Simulationsergebnisse",
@@ -649,7 +649,7 @@
         "maxPay": "Maximale Zahlung",
         "title": "Maximalzahlung beim Token-Swap"
       },
-      "gasLimitLessThanGasUsed": "Das Gas-Limit ist zu niedrig. Die Transaktion kann mit einer Wahrscheinlichkeit von 95 % fehlschlagen.",
+      "gasLimitLessThanGasUsed": "Das Gas Limit liegt unter dem geschätzten Verbrauch. Die Transaktion kann fehlschlagen.",
       "hardwareSupport1559Alert": "Stellen Sie sicher, dass die Firmware Ihres Hardware Wallets auf die Version aktualisiert wurde, die EIP 1559 unterstützt.",
       "swap": {
         "valueDiff": "Wertunterschied",
@@ -668,7 +668,7 @@
       },
       "addressNote": "Adressnotiz",
       "nonceLowerThanExpect": "Nonce ist zu niedrig, das Minimum sollte {{0}} sein.",
-      "gasLimitMinValueAlert": "Das Gas-Limit muss über 21000 liegen",
+      "gasLimitMinValueAlert": "Das Gas Limit muss mindestens {{min}} betragen.",
       "customRPCErrorModal": {
         "title": "Benutzerdefinierter RPC-Fehler",
         "button": "Benutzerdefiniertes RPC deaktivieren",
@@ -784,9 +784,9 @@
       "l2GasEstimateTooltip": "Die Kostenschätzung für L2-Chain enthält nicht die L1-Gebühr. Die tatsächlichen Kosten werden höher sein als die aktuelle Schätzung.",
       "errorRetry": {
         "InvalidTx": "Ungültige Transaktion.",
-        "gasLimitTooLow": "Gas-Limit zu niedrig",
+        "gasLimitTooLow": "Gas Limit zu niedrig",
         "alreadySubmitted": "Transaktion bereits eingereicht. Duplikat-Transaktion erkannt.",
-        "gasExceedsBlockGasLimit": "Der Gasbetrag überschreitet das Blockgaslimit. Bitte passen Sie es an und versuchen Sie es erneut.",
+        "gasExceedsBlockGasLimit": "Der Gasbetrag überschreitet das Gas Limit des Blocks. Bitte passen Sie es an und versuchen Sie es erneut.",
         "nonceTooLow": "Nonce zu niedrig. Wir werden es auf {{nonce}} aktualisieren. Klicken Sie auf „Wiederholen“, um zu bestätigen und es erneut zu versuchen.",
         "gasPriceTooLow": "Gas-Preis zu niedrig. Wir werden ihn um 30 % anpassen, um Ihnen bei der Bestätigung Ihrer Transaktion zu helfen. Klicken Sie auf \"Wiederholen\", um zu bestätigen und es erneut zu versuchen.",
         "defaultTips": "Etwas stimmt nicht. Bitte versuchen Sie es später erneut.",
@@ -3771,7 +3771,7 @@
       "receiveSummary": {
         "progress": "Konvertierungsfortschritt",
         "priceImpact": "Preisauswirkungsobergrenze",
-        "gasLimit": "Gas-Limit pro Transaktion",
+        "gasLimit": "Gas Limit pro Transaktion",
         "estimateReceive": "Gesch. Empfang:",
         "actualReceive": "Empfangen"
       },

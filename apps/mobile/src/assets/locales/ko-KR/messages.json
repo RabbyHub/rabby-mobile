@@ -340,8 +340,8 @@
       }
     },
     "signTx": {
-      "gasLimitLessThanExpect": "Gas 한도가 낮습니다. 거래가 실패할 가능성이 1% 있습니다.",
-      "gasLimitTitle": "Gas 한도",
+      "gasLimitLessThanExpect": "Gas Limit가 권장값보다 낮습니다.",
+      "gasLimitTitle": "Gas Limit",
       "gasPriceMedian": "마지막 100번의 온체인 거래의 중위수:",
       "gasLimitModifyOnlyNecessaryAlert": "필요한 경우에만 수정하세요",
       "nonceTitle": "Nonce",
@@ -353,16 +353,16 @@
         "instant": "즉시"
       },
       "gasPriceTitle": "Gas 가격(Gwei)",
-      "gasLimitMinValueAlert": "Gas 한도는 21000보다 커야 합니다.",
+      "gasLimitMinValueAlert": "Gas Limit는 {{min}} 이상이어야 합니다.",
       "maxPriorityFee": "최대 우선 수수료(Gwei)",
       "safeAddressNotSupportChain": "현재 Safe 주소는 {{0}} 체인에서 지원되지 않습니다",
       "gasNotRequireForSafeTransaction": "Safe 거래에는 Gas 수수료가 필요하지 않습니다.",
       "nativeTokenNotEngouthForGas": "Gas 잔액이 충분하지 않습니다.",
-      "manuallySetGasLimitAlert": "Gas 한도를 수동으로 설정했습니다:",
+      "manuallySetGasLimitAlert": "Gas Limit를 수동으로 설정했습니다:",
       "recommendGasLimitTip": "{{est}} 예측, 현재 {{current}}배, 추천",
       "failToFetchGasCost": "가스 비용 추정 실패",
       "nonceLowerThanExpect": "Nonce가 너무 낮습니다. 최소값은 {{0}}이어야 합니다.",
-      "gasLimitEmptyAlert": "Gas 한도를 입력해 주세요",
+      "gasLimitEmptyAlert": "Gas Limit를 입력해 주세요",
       "nativeTokenForGas": "{{chainName}}에서 가스 비용을 지불하려면 {{tokenName}} 토큰을 사용하세요.",
       "myNativeTokenBalance": "내 Gas 잔액:",
       "hardwareSupport1559Alert": "하드웨어 지갑의 펌웨어가 EIP 1559를 지원하는 버전으로 업그레이드되었는지 확인하세요.",
@@ -374,7 +374,7 @@
         "gasCost": "귀하의 주소로 가스를 전송하는 가스 비용:",
         "description": "GasAccount으로 가스 요금을 지불합니다. 아래에서 결제 세부정보를 확인하세요:"
       },
-      "gasLimitLessThanGasUsed": "Gas 한도가 너무 낮습니다. 거래가 실패할 확률이 95%입니다.",
+      "gasLimitLessThanGasUsed": "Gas Limit가 예상 사용량보다 낮아 거래가 실패할 수 있습니다.",
       "multiSigChainNotMatch": "다중 서명 주소는 이 체인에 없으며 트랜잭션을 시작할 수 없습니다.",
       "crossChain": {
         "title": "크로스 체인"
@@ -396,7 +396,7 @@
         "errorTitle": "잔액 변동을 가져오는 데 실패했습니다.",
         "notSupport": "시뮬레이션이 지원되지 않음"
       },
-      "gasLimitNotEnough": "Gas 한도가 21000보다 낮습니다. 거래를 제출할 수 없습니다.",
+      "gasLimitNotEnough": "Gas Limit는 {{min}} 이상이어야 합니다.",
       "customRPCErrorModal": {
         "button": "사용자 정의 RPC 비활성화",
         "content": "귀하의 사용자 지정 RPC는 현재 사용할 수 없습니다. 이를 비활성화하고 Rabby의 공식 RPC를 사용하여 서명을 계속할 수 있습니다.",
@@ -619,10 +619,10 @@
       "blocked": "차단됨",
       "errorRetry": {
         "alreadySubmitted": "거래가 이미 제출되었습니다. 중복 거래가 감지되었습니다.",
-        "gasLimitTooLow": "Gas 한도가 너무 낮습니다",
+        "gasLimitTooLow": "Gas Limit가 너무 낮습니다",
         "defaultTips": "문제가 발생했습니다. 나중에 다시 시도해 주세요.",
         "nonceTooHigh": "Nonce가 너무 높습니다. nonce를 조정하고 다시 시도하세요.",
-        "gasExceedsBlockGasLimit": "Gas가 블록 Gas 한도를 초과합니다. 조정한 후 다시 시도해 주세요.",
+        "gasExceedsBlockGasLimit": "Gas가 블록 Gas Limit를 초과합니다. 조정한 후 다시 시도해 주세요.",
         "nonceTooLow": "Nonce가 너무 낮습니다. {{nonce}}로 업데이트하겠습니다. \"다시 시도\"를 클릭하여 확인하고 다시 시도하세요.",
         "InvalidTx": "잘못된 거래입니다.",
         "insufficient": "귀하의 가스 잔액이 네트워크 가스 요금을 충당하기에 충분하지 않습니다. 가스를 위한 자금을 추가하고 다시 시도하세요.",
@@ -3484,7 +3484,7 @@
       "receiveSummary": {
         "progress": "전환 진행률",
         "priceImpact": "가격 충격 상한",
-        "gasLimit": "단일 거래 Gas 한도",
+        "gasLimit": "단일 거래 Gas Limit",
         "estimateReceive": "예상 수령:",
         "actualReceive": "수령"
       },

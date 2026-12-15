@@ -469,7 +469,7 @@
       "crossChain": {
         "title": "跨鏈"
       },
-      "gasLimitNotEnough": "Gas limit 小於 21000，交易無法提交",
+      "gasLimitNotEnough": "Gas Limit 不能低於 {{min}}。",
       "sendNFT": {
         "nftNotSupport": "不支援 NFT",
         "title": "發送 NFT"
@@ -508,10 +508,10 @@
         "title": "NFT 系列授權",
         "approveCollection": "授權系列"
       },
-      "gasLimitTitle": "Gas 上限",
+      "gasLimitTitle": "Gas Limit",
       "markAsBlock": "標記為已封鎖",
       "sigCantDecode": "此簽名無法被 Rabby Wallet 解碼",
-      "gasLimitEmptyAlert": "請輸入 Gas limit",
+      "gasLimitEmptyAlert": "請輸入 Gas Limit",
       "addressTypeTitle": "地址類型",
       "viewRaw": "檢視原始內容",
       "nonceLowerThanExpect": "Nonce 太低，最小值應為 {{0}}",
@@ -530,7 +530,7 @@
         "description": "描述"
       },
       "gasPriceTitle": "Gas 單價（Gwei）",
-      "manuallySetGasLimitAlert": "你已手動設定 Gas limit 為",
+      "manuallySetGasLimitAlert": "你已手動設定 Gas Limit 為",
       "gasAccount": {
         "estimatedGas": "預估 Gas：",
         "sendGas": "本次交易向你轉入的 Gas：",
@@ -541,12 +541,12 @@
       "contractAddress": "合約地址",
       "addressNote": "地址備註",
       "wrapToken": "封裝代幣",
-      "gasLimitMinValueAlert": "Gas limit 應大於 21000",
+      "gasLimitMinValueAlert": "Gas Limit 不能低於 {{min}}。",
       "speedUpTooltip": "這筆加速交易和原始交易，最終只有一筆會被完成。",
       "swapAndCross": {
         "title": "兌換代幣及跨鏈"
       },
-      "gasLimitLessThanExpect": "Gas limit 偏低，交易約有 1% 的失敗機率。",
+      "gasLimitLessThanExpect": "Gas Limit 低於建議值。",
       "assetOrder": {
         "receiveAsset": "接收資產",
         "listAsset": "掛單資產",
@@ -558,7 +558,7 @@
       "batchRevokePermit2": {
         "title": "批量撤銷 Permit2 授權"
       },
-      "gasLimitLessThanGasUsed": "Gas limit 太低，交易約有 95% 的失敗機率。",
+      "gasLimitLessThanGasUsed": "Gas Limit 低於預估用量，交易可能失敗。",
       "markRemoved": "標記已移除",
       "recommendGasLimitTip": "估算 {{est}}。目前 {{current}}x，推薦",
       "balanceChange": {
@@ -741,10 +741,10 @@
         "defaultTips": "出現了問題。請稍後重試。",
         "nonceTooHigh": "Nonce 太高。請調整 nonce 並再試一次。",
         "alreadySubmitted": "交易已提交。檢測到重複交易。",
-        "gasExceedsBlockGasLimit": "Gas 超出區塊 Gas 限制。請調整後重試。",
+        "gasExceedsBlockGasLimit": "Gas 超出區塊 Gas Limit。請調整後重試。",
         "insufficient": "你的 Gas 餘額不足以支付網路 Gas 費用。請補充 Gas 後重試。",
         "nonceTooLow": "Nonce 過低。我們會將其更新為 {{nonce}}。點選「重試」確認並再試一次。",
-        "gasLimitTooLow": "Gas limit 過低",
+        "gasLimitTooLow": "Gas Limit 過低",
         "gasPriceTooLow": "Gas 單價過低。我們會自動上調 30%，以提高交易確認成功率。點選「重試」確認並重新提交。"
       },
       "addLiquidity": {
@@ -3657,7 +3657,7 @@
       "receiveSummary": {
         "progress": "兌換進度",
         "priceImpact": "價格影響上限",
-        "gasLimit": "單筆交易 Gas 上限",
+        "gasLimit": "單筆交易 Gas Limit",
         "estimateReceive": "預計收到：",
         "actualReceive": "收到"
       },
