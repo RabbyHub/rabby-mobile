@@ -22,6 +22,10 @@ import { cleanSpecialSoloWeightFont } from '@/core/utils/fonts';
 import { Text } from '@/components/Typography';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useBizMockModalRegistration } from '@/devtools/bizMock/useBizMockModalRegistration';
+import {
+  PresentationEntryFreeze,
+  usePresentationEntryGate,
+} from '@/utils/presentationEntryGate';
 import type { BizMockModalKind } from '@/devtools/bizMock/modalRegistry';
 
 export const getBottomSheetHandleStyles = (colors: AppColorsVariants) => {
@@ -104,6 +108,7 @@ export const AppBottomSheetModal = ({
   bizMockName,
   bizMockKind = 'standalone',
   testID,
+  children,
   ...props
 }: React.ComponentProps<typeof BottomSheetModal> & {
   backdropProps?: Partial<BottomSheetDefaultBackdropProps>;
@@ -152,6 +157,22 @@ export const AppBottomSheetModal = ({
     setActive: setBizMockModalActive,
     markDismissed: markBizMockModalDismissed,
   } = bizMockModal;
+
+  const childrenIsContentComponent = typeof children === 'function';
+  const presentationGate = usePresentationEntryGate({
+    // Dynamic sizing measures the sheet from its children, so an empty frozen
+    // body would collapse the sheet; leave those sheets untouched. A sheet
+    // mounted without the opening animation never reports an index change.
+    enabled:
+      props.enableDynamicSizing !== true &&
+      props.animateOnMount !== false &&
+      !childrenIsContentComponent,
+    name: bizMockName || bizMockId,
+  });
+  const {
+    markOpened: markPresentationOpened,
+    markClosed: markPresentationClosed,
+  } = presentationGate;
   const mergedRef = useCallback(
     (instance: BottomSheetModal | null) => {
       setBizMockModalInstance(instance);
@@ -169,13 +190,24 @@ export const AppBottomSheetModal = ({
     (index, position, type) => {
       setBizMockModalActive(index >= 0);
       handleChange(index, position, type);
+      if (index >= 0) {
+        markPresentationOpened();
+      } else {
+        markPresentationClosed();
+      }
     },
-    [handleChange, setBizMockModalActive],
+    [
+      handleChange,
+      markPresentationClosed,
+      markPresentationOpened,
+      setBizMockModalActive,
+    ],
   );
   const handleDismissWithBizMock = useCallback(() => {
     markBizMockModalDismissed();
+    markPresentationClosed();
     onDismiss?.();
-  }, [markBizMockModalDismissed, onDismiss]);
+  }, [markBizMockModalDismissed, markPresentationClosed, onDismiss]);
 
   useEffect(() => {
     const sub = perfEvents.subscribe(
@@ -215,8 +247,18 @@ export const AppBottomSheetModal = ({
           styles.handleIndicatorStyle,
           props.handleIndicatorStyle,
         ]),
-      ]}
-    />
+      ]}>
+      {childrenIsContentComponent ? (
+        children
+      ) : (
+        <PresentationEntryFreeze
+          gate={presentationGate}
+          surface="bottom-sheet"
+          name={bizMockName || bizMockId}>
+          {children}
+        </PresentationEntryFreeze>
+      )}
+    </BottomSheetModal>
   );
 };
 
