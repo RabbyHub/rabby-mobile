@@ -12,6 +12,7 @@ import { useGetBinaryMode } from '@/hooks/theme';
 function getGlassSurface() {
   if (
     Platform.OS !== 'ios' ||
+    Number.parseInt(String(Platform.Version), 10) < 26 ||
     !TurboModuleRegistry.get('NativeLiquidGlassModule')
   ) {
     return View;
