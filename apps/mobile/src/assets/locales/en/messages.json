@@ -31,7 +31,9 @@
   },
   "page": {
     "ongoing": {
-      "title": "Ongoing"
+      "title": "Ongoing",
+      "emptyPositions": "Open perp positions will appear here",
+      "emptyDapps": "Connected DApps will appear here"
     },
     "stocks": {
       "cachedAt": "Market data as of {{time}}",

@@ -9,12 +9,8 @@ import {
 } from './useBrowser';
 
 function Windows() {
-  const { displayedTabs, activeTabId } = useOngoingBrowserTabs();
-  return (
-    <Text>{`${activeTabId}:${displayedTabs
-      .map(tab => tab.id)
-      .join(',')}`}</Text>
-  );
+  const { displayedTabs } = useOngoingBrowserTabs();
+  return <Text>{displayedTabs.map(tab => tab.id).join(',')}</Text>;
 }
 
 function scene(active: boolean) {
@@ -44,9 +40,9 @@ it('pauses hidden Ongoing windows and catches up to the latest Dapp tabs', async
       await restore('second');
       await restore('latest');
     });
-    expect(screen.getByText('first:first')).toBeTruthy();
+    expect(screen.getByText('first')).toBeTruthy();
     view.rerender(scene(true));
-    expect(screen.getByText('latest:latest')).toBeTruthy();
+    expect(screen.getByText('latest')).toBeTruthy();
   } finally {
     view.unmount();
     resetTabsStore();

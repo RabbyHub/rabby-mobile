@@ -260,8 +260,7 @@ export function useOngoingBrowserTabs() {
     shallow,
     { storeLabel: 'home-ongoing-tabs' },
   );
-  const activeTabId = useActivityStore(tabsStore, state => state.activeTabId);
-  return { displayedTabs, activeTabId };
+  return { displayedTabs };
 }
 
 function useDisplayedTabs() {

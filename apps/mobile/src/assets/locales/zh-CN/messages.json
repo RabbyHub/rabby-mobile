@@ -158,7 +158,9 @@
   },
   "page": {
     "ongoing": {
-      "title": "进行中"
+      "title": "进行中",
+      "emptyPositions": "持有的永续合约仓位将显示在这里",
+      "emptyDapps": "已连接的 DApp 将显示在这里"
     },
     "stocks": {
       "cachedAt": "行情数据更新于 {{time}}",

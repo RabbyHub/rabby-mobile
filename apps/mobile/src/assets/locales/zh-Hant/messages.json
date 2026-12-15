@@ -204,7 +204,9 @@
   },
   "page": {
     "ongoing": {
-      "title": "進行中"
+      "title": "進行中",
+      "emptyPositions": "持有的永續合約倉位將顯示在這裡",
+      "emptyDapps": "已連接的 DApp 將顯示在這裡"
     },
     "stocks": {
       "cachedAt": "行情資料更新於 {{time}}",
