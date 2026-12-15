@@ -340,7 +340,9 @@ export const PortfolioList = ({ onForeground, onRefresh }: Props) => {
         style={[styles.bgContainer, styles.list]}
         windowSize={4}
         maxToRenderPerBatch={15}
-        removeClippedSubviews
+        removeClippedSubviews={
+          false
+        } /* RN 0.82 Fabric: clipped rows left blank areas (QA 1615/1616) */
         maintainVisibleContentPosition={
           suspendVisibleAnchor ? undefined : { minIndexForVisible: 0 }
         }
