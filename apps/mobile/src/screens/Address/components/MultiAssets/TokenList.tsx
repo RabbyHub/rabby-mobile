@@ -42,7 +42,7 @@ import useTokenList, {
   getMultiAssetsCacheKey,
   getTokenAssetsIndexRowKey,
   ITokenItem,
-  TokenAssetsIndexRow,
+  type TokenEntityId,
   tokenEntityResourceStore,
   useTokenAssetsIndexStore,
 } from '@/store/tokens';
@@ -73,6 +73,7 @@ import { AccountOverview } from '@/screens/Home/components/AccountOverview';
 import { useIsFocused } from '@react-navigation/native';
 import { apiCustomTestnet } from '@/core/apis';
 import { toast } from '@/components2024/Toast';
+import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import { TokenRowContextMenu } from '@/screens/Home/components/TokenRowContextMenu';
@@ -89,10 +90,6 @@ import {
 } from '@/screens/Home/components/TokenProjectionSectionList';
 import { resolveAssetProjectionViewState } from '@/store/assetProjectionAvailability';
 
-const MemoizedTokenRow = React.memo(TokenRowV2);
-const MemoizedScamTokenHeader = React.memo(ScamTokenHeader);
-const MemoizedTokenRowSectionHeader = React.memo(TokenRowSectionLpTokenHeader);
-
 const MemoizedItemLoader = React.memo(ItemLoader);
 // SectionList counts its synthetic section cells against initialNumToRender.
 // Inside the collapsible tab, follow-up batches can wait for the first scroll
@@ -106,7 +103,7 @@ const TOKEN_LIST_BATCHING_PERIOD_MS = 32;
 const FIXED_TOKEN_PROJECTION_MODE = 'byAddress' as const;
 
 type TokenResourceRowProps = {
-  row: TokenAssetsIndexRow;
+  tokenId: TokenEntityId;
   showAccount: boolean;
   getAccountByAddress(address?: string): KeyringAccountWithAlias | undefined;
   onTokenPress(token: ITokenItem): void;
@@ -115,16 +112,15 @@ type TokenResourceRowProps = {
 
 const TokenResourceRowContent = React.memo(
   ({
-    row,
+    tokenId,
     showAccount,
     getAccountByAddress,
     onTokenPress,
     style,
   }: TokenResourceRowProps) => {
-    const tokenId = row.type === 'token' ? row.tokenId : undefined;
     const token = useActivityStore(
       tokenEntityResourceStore.useStore,
-      state => (tokenId ? state.valueMap[tokenId] : undefined),
+      state => state.valueMap[tokenId],
       Object.is,
       { storeLabel: 'home-multi-assets-token-entities' },
     );
@@ -143,7 +139,7 @@ const TokenResourceRowContent = React.memo(
     }
 
     return (
-      <MemoizedTokenRow
+      <TokenRowV2
         data={token}
         hasContextMenu
         onTokenPress={handlePress}
@@ -163,20 +159,14 @@ const TokenResourceRow = React.memo(
     ...rowProps
   }: TokenResourceRowProps & {
     onRemoveToken(token: ITokenItem): void;
-  }) => {
-    const content = <TokenResourceRowContent {...rowProps} />;
-    if (rowProps.row.type !== 'token') {
-      return content;
-    }
+  }) => (
     // 菜单壳不订阅余额变化，由子组件独自承接单币实体刷新
-    return (
-      <TokenRowContextMenu
-        tokenId={rowProps.row.tokenId}
-        onRemoveToken={onRemoveToken}>
-        {content}
-      </TokenRowContextMenu>
-    );
-  },
+    <TokenRowContextMenu
+      tokenId={rowProps.tokenId}
+      onRemoveToken={onRemoveToken}>
+      <TokenResourceRowContent {...rowProps} />
+    </TokenRowContextMenu>
+  ),
 );
 
 type TokenListExtraItem =
@@ -243,9 +233,7 @@ export const TokenList = () => {
     getAccountByAddress,
   } = useHomeAssetsScope();
   const selectedChainItem = useSelectedChainItem();
-  const chain = useMemo(() => {
-    return selectedChainItem?.chain;
-  }, [selectedChainItem?.chain]);
+  const chain = selectedChainItem?.chain;
 
   const [showAllTokens, setShowAllTokens] = useState(false);
   const [showLowValueTokens, setShowLowValueTokens] = useState(false);
@@ -261,7 +249,17 @@ export const TokenList = () => {
     loadTokens: loadCustomTestnetTokens,
     loadToken: loadCustomTestnetToken,
   } = useCustomTestnetAssetSections(scopedAddresses);
-  const shouldShowCustomTestnetSections = !chain && !isLpTokenEnabled;
+  // Watch/Safe 单地址与空地址集不展示自定义测试网（与旧单地址首页及选择器口径一致，避免引入 @/utils/account 重依赖）
+  const isWatchOrSafeSingle =
+    isSingleMode &&
+    !!singleAccount &&
+    (singleAccount.type === KEYRING_CLASS.WATCH ||
+      singleAccount.type === KEYRING_CLASS.GNOSIS);
+  const shouldShowCustomTestnetSections =
+    !chain &&
+    !isLpTokenEnabled &&
+    scopedAddresses.length > 0 &&
+    !isWatchOrSafeSingle;
   const isCustomTestnetSnapshotPending =
     shouldShowCustomTestnetSections &&
     customTestnetHydrationState !== 'ready' &&
@@ -437,6 +435,9 @@ export const TokenList = () => {
   });
 
   useEffect(() => {
+    if (!scopedAddresses.length) {
+      return;
+    }
     batchGetTokenList(scopedAddresses, false, {
       preferredMultiAssetsProjectionKey: multiAssetsKey,
     });
@@ -611,36 +612,20 @@ export const TokenList = () => {
     [],
   );
 
-  const resolveAccountForToken = useCallback(
-    (token: ITokenItem) =>
-      isSingleMode
-        ? singleAccount ?? getAccountByAddress(token.owner_addr)
-        : getAccountByAddress(token.owner_addr),
-    [getAccountByAddress, isSingleMode, singleAccount],
-  );
-
   const handleTokenPress = useCallback(
     (token: ITokenItem) => {
-      if (isTabsSwiping.value) {
-        return;
-      }
-
-      handleOpenTokenDetail(token, resolveAccountForToken(token));
+      handleOpenTokenDetail(token, getAccountByAddress(token.owner_addr));
     },
-    [handleOpenTokenDetail, resolveAccountForToken],
+    [getAccountByAddress, handleOpenTokenDetail],
   );
 
   const handleCustomTestnetTokenPress = useCallback(
     (token: ITokenItem) => {
-      if (isTabsSwiping.value) {
-        return;
-      }
-
-      handleOpenTokenDetail(token, resolveAccountForToken(token), {
+      handleOpenTokenDetail(token, getAccountByAddress(token.owner_addr), {
         isCustomTestnetToken: true,
       });
     },
-    [handleOpenTokenDetail, resolveAccountForToken],
+    [getAccountByAddress, handleOpenTokenDetail],
   );
 
   const renderCustomTestnetAccount = useCallback(
@@ -691,7 +676,9 @@ export const TokenList = () => {
 
   const onRefresh = useCallback(async () => {
     const balanceRefresh = triggerUpdate(true);
-    const tokenRefresh = batchGetTokenList(scopedAddresses, true);
+    const tokenRefresh = scopedAddresses.length
+      ? batchGetTokenList(scopedAddresses, true)
+      : Promise.resolve();
 
     withAnimatedTickerRefreshNudge(() => balanceRefresh).catch(error => {
       console.error('Refresh balance failed:', error);
@@ -818,13 +805,12 @@ export const TokenList = () => {
   >(
     ({ item, index, section }) => {
       switch (item.type) {
-        case 'token':
-        case 'group': {
+        case 'token': {
           const isLast = index === section.data.length - 1;
           return (
             <View style={[styles.rowWrap, isLast ? styles.lastRowWrap : null]}>
               <TokenResourceRow
-                row={item}
+                tokenId={item.tokenId}
                 showAccount={!isSingleMode}
                 getAccountByAddress={getAccountByAddress}
                 onTokenPress={handleTokenPress}
@@ -836,7 +822,7 @@ export const TokenList = () => {
         }
         case 'additional_token_toggle':
           return (
-            <MemoizedTokenRowSectionHeader
+            <TokenRowSectionLpTokenHeader
               style={styles.tokenSectionHeader}
               fold={!showAllTokens}
               str={additionalTokenUsdValue}
@@ -848,7 +834,7 @@ export const TokenList = () => {
         case 'low_value_tokens':
           return (
             <View style={styles.rowWrap}>
-              <MemoizedScamTokenHeader
+              <ScamTokenHeader
                 total={item.data.total}
                 logoUrls={item.data.logoUrls}
                 style={{ ...styles.renderItemWrapper, flexGrow: 0 }}
@@ -912,7 +898,7 @@ export const TokenList = () => {
   );
 
   const keyExtractor = useCallback((item: TokenListItem) => {
-    if (item.type === 'token' || item.type === 'group') {
+    if (item.type === 'token') {
       return `token-${getTokenAssetsIndexRowKey(item)}`;
     }
     if (item.type === 'custom_testnet_assets') {

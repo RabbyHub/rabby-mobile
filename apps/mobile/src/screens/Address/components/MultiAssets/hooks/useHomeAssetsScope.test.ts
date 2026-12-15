@@ -158,4 +158,33 @@ describe('useHomeAssetsScope', () => {
     expect(result.current.scopeKey).toBe(initialScopeKey);
     expect(result.current.getAccountByAddress).toBe(initialLookup);
   });
+
+  it('keeps scopeKey stable in All mode when the same Top-10 addresses only change order', () => {
+    mockEffectiveHome = {
+      mode: 'all',
+      singleAccount: null,
+      canUseAllMode: true,
+      isUsingAllMode: true,
+    };
+    mockHomeAssetAccountInfo = {
+      myTop10Accounts: [HD_ACCOUNT, SIMPLE_ACCOUNT],
+      myTop10Addresses: [ADDR_HD.toLowerCase(), ADDR_SIMPLE.toLowerCase()],
+    };
+
+    const { result, rerender } = renderHook(() => useHomeAssetsScope());
+    const initialScopeKey = result.current.scopeKey;
+
+    // 同一组 Top-10 仅顺序调整（如余额/置顶微调）时 scopeKey 不变，避免重置折叠与滚动位置
+    mockHomeAssetAccountInfo = {
+      myTop10Accounts: [SIMPLE_ACCOUNT, HD_ACCOUNT],
+      myTop10Addresses: [ADDR_SIMPLE.toLowerCase(), ADDR_HD.toLowerCase()],
+    };
+    rerender({});
+
+    expect(result.current.scopeKey).toBe(initialScopeKey);
+    expect(result.current.scopedAddresses).toEqual([
+      ADDR_SIMPLE.toLowerCase(),
+      ADDR_HD.toLowerCase(),
+    ]);
+  });
 });

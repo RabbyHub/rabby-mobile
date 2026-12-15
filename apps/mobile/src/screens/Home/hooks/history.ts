@@ -1,7 +1,10 @@
 import { AppState } from 'react-native';
 import { debounce } from 'lodash';
 
-import { bindKeyringEvent } from '@/core/serviceApi/keyring';
+import {
+  bindKeyringEvent,
+  isKeyringUnlockedSnapshot,
+} from '@/core/serviceApi/keyring';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import { makeAvoidParallelAsyncFunc } from '@/core/utils/concurrency';
 import {
@@ -90,14 +93,6 @@ function resolvePendingTxTargetAddresses(): string[] {
   if (isAllBalanceScope && balanceState.selectedAddresses.length) {
     return balanceState.selectedAddresses;
   }
-  const balanceAddresses = isAllBalanceScope
-    ? Object.keys(balanceState.balance)
-    : [];
-  if (balanceAddresses.length) {
-    return Array.from(
-      new Set(balanceAddresses.map(addr => addr.toLowerCase())),
-    );
-  }
 
   const allAccounts = accountStore.getState().accounts;
   const myAccounts = filterMyAccounts(allAccounts);
@@ -111,7 +106,6 @@ const timeRef: RefLikeObject<ReturnType<typeof setTimeout> | null> = {
   current: null,
 };
 let fetchVersion = 0;
-let lastResolvedAddressesKey = '';
 
 function clearPendingPollTimer() {
   if (timeRef.current) {
@@ -125,9 +119,7 @@ export const resetFetchHistoryTxCount = async () => {
   clearPendingPollTimer();
 
   const addresses = resolvePendingTxTargetAddresses();
-  const nextAddressesKey = addresses.join(',');
   if (!addresses.length) {
-    lastResolvedAddressesKey = '';
     setPendingTxCount(0);
     return;
   }
@@ -139,21 +131,8 @@ export const resetFetchHistoryTxCount = async () => {
     );
     pendingsLength = res.pendingsLength;
   } catch {
-    if (currentVersion !== fetchVersion) {
-      return;
-    }
-    if (nextAddressesKey !== lastResolvedAddressesKey) {
-      lastResolvedAddressesKey = nextAddressesKey;
+    if (currentVersion === fetchVersion) {
       setPendingTxCount(0);
-      return;
-    }
-    if (
-      homeHistoryStore.getState().pendingTxCount > 0 &&
-      AppState.currentState === 'active'
-    ) {
-      timeRef.current = setTimeout(() => {
-        resetFetchHistoryTxCount().catch(() => {});
-      }, 5000);
     }
     return;
   }
@@ -161,7 +140,6 @@ export const resetFetchHistoryTxCount = async () => {
     return;
   }
 
-  lastResolvedAddressesKey = nextAddressesKey;
   setPendingTxCount(pendingsLength);
   if (pendingsLength > 0 && AppState.currentState === 'active') {
     timeRef.current = setTimeout(() => {
@@ -223,7 +201,11 @@ runStartupTask(() => {
   runAfterHomePostStartupReady(
     () => {
       AppState.addEventListener('change', nextState => {
-        if (nextState !== 'active') {
+        if (
+          nextState !== 'active' ||
+          !isKeyringUnlockedSnapshot() ||
+          !getHomePostStartupReady()
+        ) {
           clearPendingPollTimer();
           return;
         }

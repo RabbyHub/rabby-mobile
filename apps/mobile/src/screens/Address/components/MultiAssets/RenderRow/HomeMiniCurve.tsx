@@ -6,9 +6,16 @@ import React, {
   useMemo,
   useRef,
 } from 'react';
-import { GestureResponderEvent, Image, Pressable, View } from 'react-native';
+import {
+  GestureResponderEvent,
+  Image,
+  PixelRatio,
+  Pressable,
+  View,
+} from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -76,7 +83,7 @@ export function buildMiniCurvePaths(
   const count = normalizedValues.length;
 
   const coords: [number, number][] = normalizedValues.map((v, index) => {
-    const x = PAD_X + (count > 1 ? (index / (count - 1)) * plotWidth : 0);
+    const x = PAD_X + (index / (count - 1)) * plotWidth;
     const y =
       span > 0
         ? PAD_TOP + (1 - (v - min) / span) * plotHeight
@@ -88,11 +95,11 @@ export function buildMiniCurvePaths(
   const slopes: number[] = new Array(count - 1);
   for (let i = 0; i < count - 1; i += 1) {
     const dx = coords[i + 1]![0] - coords[i]![0];
-    slopes[i] = dx !== 0 ? (coords[i + 1]![1] - coords[i]![1]) / dx : 0;
+    slopes[i] = (coords[i + 1]![1] - coords[i]![1]) / dx;
   }
   const tangents: number[] = new Array(count);
-  tangents[0] = slopes[0] ?? 0;
-  tangents[count - 1] = slopes[count - 2] ?? 0;
+  tangents[0] = slopes[0]!;
+  tangents[count - 1] = slopes[count - 2]!;
   for (let i = 1; i < count - 1; i += 1) {
     const prev = slopes[i - 1]!;
     const next = slopes[i]!;
@@ -148,26 +155,41 @@ const MiniCurveRevealBox = memo(function MiniCurveRevealBox({
   children: React.ReactNode;
 }) {
   const { styles } = useTheme2024({ getStyle });
-  const drawProgress = useSharedValue(skipAnimation ? 1 : 0);
+  // 仅按挂载初始值决定本次是否跳过绘线动画，防止 700-900ms 动画途中因父组件重渲染把进度直接打断跳到 100%
+  const initialSkipRef = useRef(skipAnimation);
+  const drawProgress = useSharedValue(initialSkipRef.current ? 1 : 0);
 
   useEffect(() => {
     onReveal?.();
-    if (skipAnimation) {
-      drawProgress.value = 1;
+    if (initialSkipRef.current) {
       return;
     }
     drawProgress.value = withTiming(1, {
       duration,
       easing: Easing.bezier(0.4, 0, 0.2, 1),
     });
-  }, [drawProgress, duration, onReveal, skipAnimation]);
+    return () => {
+      cancelAnimation(drawProgress);
+    };
+  }, [drawProgress, duration, onReveal]);
 
-  const drawStyle = useAnimatedStyle(
-    () => ({
-      width: drawProgress.value * width,
-    }),
-    [width],
-  );
+  const pixelRatio = PixelRatio.get();
+  // 双层反方向 translateX 裁剪：纯 transform 合成，避免 worklet 逐帧写 width 触发 Yoga 布局重算
+  const clipMaskStyle = useAnimatedStyle(() => {
+    const rawOffset = (1 - drawProgress.value) * width;
+    const snapped = Math.round(rawOffset * pixelRatio) / pixelRatio;
+    return {
+      transform: [{ translateX: -snapped }],
+    };
+  }, [pixelRatio, width]);
+
+  const contentCounterStyle = useAnimatedStyle(() => {
+    const rawOffset = (1 - drawProgress.value) * width;
+    const snapped = Math.round(rawOffset * pixelRatio) / pixelRatio;
+    return {
+      transform: [{ translateX: snapped }],
+    };
+  }, [pixelRatio, width]);
 
   return (
     <Pressable
@@ -182,8 +204,10 @@ const MiniCurveRevealBox = memo(function MiniCurveRevealBox({
       ]}>
       <Animated.View
         testID={clipTestID}
-        style={[styles.chartClip, { height }, drawStyle]}>
-        {children}
+        style={[styles.chartClip, { width, height }, clipMaskStyle]}>
+        <Animated.View style={[{ width, height }, contentCounterStyle]}>
+          {children}
+        </Animated.View>
       </Animated.View>
     </Pressable>
   );
@@ -245,7 +269,6 @@ const SingleAddressMiniCurve = memo(function SingleAddressMiniCurve({
   curveList,
   curveSelectionSignature,
   isCurveFetchingRemote,
-  startupReady,
   skipRevealAnimation,
   onReveal,
   onPress,
@@ -259,37 +282,21 @@ const SingleAddressMiniCurve = memo(function SingleAddressMiniCurve({
   curveList: CurvePoint[];
   curveSelectionSignature: string;
   isCurveFetchingRemote: boolean;
-  startupReady: boolean;
   skipRevealAnimation: boolean;
   onReveal: () => void;
   onPress: (event: GestureResponderEvent) => void;
 }) {
   const { styles, colors2024 } = useTheme2024({ getStyle });
 
-  // 单地址模式下主动按需请求该单地址 24h 曲线（SWR + 本地缓存去重）
-  useEffect(() => {
-    if (!startupReady || !address) {
-      return;
-    }
-    Promise.resolve(
-      refreshDayCurve({
-        addresses: [address],
-        force: false,
-        reason: 'manual_refresh',
-      }),
-    ).catch(() => {});
-  }, [address, startupReady]);
-
   // 切址瞬间平衡 Store 可能尚未追平，仅当曲线投影归属与当前单地址一致时才渲染，防止跨账户串图
-  const isAddressMatched = curveSelectionSignature.toLowerCase() === address;
-  const activeList =
-    startupReady && isAddressMatched ? curveList : EMPTY_HOME_CURVE_LIST;
+  const isAddressMatched =
+    curveSelectionSignature.toLowerCase() === address.toLowerCase();
+  const activeList = isAddressMatched ? curveList : EMPTY_HOME_CURVE_LIST;
   const values = useMemo(
     () => activeList.map(item => item.value),
     [activeList],
   );
   const isWaitingForFirstCurve =
-    !startupReady ||
     !isAddressMatched ||
     ((isCurveFetchingRemote ||
       isHomeProjectionWaitingForValue(curveAvailability)) &&
@@ -333,45 +340,6 @@ const SingleAddressMiniCurve = memo(function SingleAddressMiniCurve({
   );
 });
 
-const AllWalletsMiniCurvePlaceholder = memo(
-  function AllWalletsMiniCurvePlaceholder({
-    width,
-    height,
-    isLoss,
-    hideType,
-    skipRevealAnimation,
-    onReveal,
-    onPress,
-  }: {
-    width: number;
-    height: number;
-    isLoss: boolean;
-    hideType: BALANCE_HIDE_TYPE;
-    skipRevealAnimation: boolean;
-    onReveal: () => void;
-    onPress: (event: GestureResponderEvent) => void;
-  }) {
-    return (
-      <MiniCurveRevealBox
-        width={width}
-        height={height}
-        duration={700}
-        skipAnimation={skipRevealAnimation}
-        onReveal={onReveal}
-        hideType={hideType}
-        onPress={onPress}
-        triggerTestID="home-mini-curve-placeholder-trigger">
-        <Image
-          testID="home-mini-curve-placeholder"
-          source={isLoss ? ImgMiniCurveLoss : ImgMiniCurveUp}
-          style={{ width, height }}
-          resizeMode="contain"
-        />
-      </MiniCurveRevealBox>
-    );
-  },
-);
-
 /**
  * 首页余额卡片右侧迷你曲线槽位（收起态展示，展开下方完整曲线时消失）：
  * - 单地址模式：复用外层受活跃边界约束的曲线投影，按需请求并渲染该单地址真实 24h 曲线；
@@ -413,6 +381,34 @@ export const HomeMiniCurveSlot = memo(function HomeMiniCurveSlot({
   const slotKey = singleAddress || 'all';
   // 记录已完整展示或已展开过下方大曲线的槽位，收起大曲线时直接展示完整迷你曲线、不重播从左到右绘线动画
   const revealedSlotKeyRef = useRef<string | null>(null);
+  const latestCurveStateRef = useRef({
+    curveSelectionSignature,
+    isCurveFetchingRemote,
+  });
+  latestCurveStateRef.current = {
+    curveSelectionSignature,
+    isCurveFetchingRemote,
+  };
+
+  // 单地址按需补拉上提到常驻的 HomeMiniCurveSlot：展开/收起大曲线不再卸载重触发（避免 $0 钱包收起闪骨架屏），
+  // 且当 SELECTION_CHANGED 已同步发起该地址在途请求时不重复发起二次刷新；冷启动缓存水合态仍放行做 TTL 校验。
+  useEffect(() => {
+    if (!startupReady || !singleAddress) {
+      return;
+    }
+    const { curveSelectionSignature: sig, isCurveFetchingRemote: fetching } =
+      latestCurveStateRef.current;
+    if (sig.toLowerCase() === singleAddress && fetching) {
+      return;
+    }
+    Promise.resolve(
+      refreshDayCurve({
+        addresses: [singleAddress],
+        force: false,
+        reason: 'manual_refresh',
+      }),
+    ).catch(() => {});
+  }, [singleAddress, startupReady]);
 
   useEffect(() => {
     if (!isFolded) {
@@ -438,8 +434,10 @@ export const HomeMiniCurveSlot = memo(function HomeMiniCurveSlot({
     );
   }
 
-  // 冷启动账户尚未解析完成前先展示骨架屏，避免单钱包用户短暂闪现 All Wallets 静态 PNG
-  if (!startupReady || (!singleAddress && curveAvailability === 'unresolved')) {
+  // 冷启动账户列表尚未完成解析前先展示骨架屏，避免 1 钱包用户短暂闪现 All Wallets 静态 PNG
+  const hasResolvedAccounts =
+    effectiveHome.hasResolvedAccounts ?? curveAvailability !== 'unresolved';
+  if (!startupReady || (!singleAddress && !hasResolvedAccounts)) {
     return (
       <Skeleton
         testID="home-mini-curve-loading"
@@ -465,7 +463,6 @@ export const HomeMiniCurveSlot = memo(function HomeMiniCurveSlot({
         curveList={curveList}
         curveSelectionSignature={curveSelectionSignature}
         isCurveFetchingRemote={isCurveFetchingRemote}
-        startupReady={startupReady}
         skipRevealAnimation={skipRevealAnimation}
         onReveal={handleSlotRevealed}
         onPress={onPress}
@@ -474,15 +471,22 @@ export const HomeMiniCurveSlot = memo(function HomeMiniCurveSlot({
   }
 
   return (
-    <AllWalletsMiniCurvePlaceholder
+    <MiniCurveRevealBox
       width={slotWidth}
       height={MINI_CURVE_HEIGHT}
-      isLoss={isLoss}
-      hideType={hideType}
-      skipRevealAnimation={skipRevealAnimation}
+      duration={700}
+      skipAnimation={skipRevealAnimation}
       onReveal={handleSlotRevealed}
+      hideType={hideType}
       onPress={onPress}
-    />
+      triggerTestID="home-mini-curve-placeholder-trigger">
+      <Image
+        testID="home-mini-curve-placeholder"
+        source={isLoss ? ImgMiniCurveLoss : ImgMiniCurveUp}
+        style={{ width: slotWidth, height: MINI_CURVE_HEIGHT }}
+        resizeMode="contain"
+      />
+    </MiniCurveRevealBox>
   );
 });
 

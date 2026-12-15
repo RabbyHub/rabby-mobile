@@ -6,8 +6,13 @@ import {
   formatCurrencyValueParts,
   formatSmallCurrencyValueParts,
 } from '@/utils/currency';
-import React, { memo, useCallback, useEffect, useMemo } from 'react';
-import { GestureResponderEvent, Pressable, View } from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  GestureResponderEvent,
+  PixelRatio,
+  Pressable,
+  View,
+} from 'react-native';
 import { useWindowDimensions } from '@/core/dimensions';
 import { createGetStyles2024 } from '@/utils/styles';
 import Animated, {
@@ -51,6 +56,8 @@ import { HomeMiniCurveSlot } from './HomeMiniCurve';
 
 const AnimatedSVG = Animated.createAnimatedComponent(Svg);
 const CHART_HORIZONTAL_INSET = 66;
+const CHART_EXPAND_DURATION_MS = 300;
+const CHART_COLLAPSE_UNMOUNT_DELAY_MS = CHART_EXPAND_DURATION_MS + 20;
 
 const MAX_NETWORTH_FS = 38;
 const MIN_NETWORTH_FS = 24;
@@ -73,8 +80,7 @@ const svIsFoldMultiChart = makeMutable(
 );
 
 export function setIsFoldMultiChart(valOrFunc: UpdaterOrPartials<boolean>) {
-  const prevVal = getIsFoldMultiChart();
-  const { newVal } = resolveValFromUpdater(prevVal, valOrFunc, {
+  const { newVal } = resolveValFromUpdater(getIsFoldMultiChart(), valOrFunc, {
     strict: false,
   });
   sceneCurve24hStore.setHomeCurveExpanded(!newVal);
@@ -106,11 +112,36 @@ const ChartContent = memo(function ChartContent({
 
   const CHART_HEIGHT = 114;
   const chartWidth = Math.max(winWidth - CHART_HORIZONTAL_INSET, 0);
+  const pixelRatio = PixelRatio.get();
+
+  // 默认折叠态不挂载重型 <LineChart>（单地址冷启动也会拉回曲线数据），仅展开时挂载、收起动画结束后卸载
+  const isExpanded = sceneCurve24hStore.useHomeCurveExpanded();
+  const [keepLineChartMounted, setKeepLineChartMounted] = useState(isExpanded);
+
+  // 保持模块级共享值与 store 折叠态单向兜底同步（如锁屏直接重置 store 时避免 114px 空白脱节）
+  useEffect(() => {
+    if (svIsFoldMultiChart.value === isExpanded) {
+      svIsFoldMultiChart.value = !isExpanded;
+    }
+  }, [isExpanded]);
+  if (isExpanded && !keepLineChartMounted) {
+    setKeepLineChartMounted(true);
+  }
+  useEffect(() => {
+    if (isExpanded || !keepLineChartMounted) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setKeepLineChartMounted(false);
+    }, CHART_COLLAPSE_UNMOUNT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [isExpanded, keepLineChartMounted]);
+  const shouldMountLineChart = isExpanded || keepLineChartMounted;
 
   // 对齐 PerpsAccountCard：Material 标准缓动 + 高度与错峰透明度（展开先撑高再淡入，收起先淡出再合拢）
   const expandProgress = useDerivedValue(() =>
     withTiming(svIsFoldMultiChart.value ? 0 : 1, {
-      duration: 300,
+      duration: CHART_EXPAND_DURATION_MS,
       easing: Easing.bezier(0.4, 0, 0.2, 1),
     }),
   );
@@ -148,46 +179,85 @@ const ChartContent = memo(function ChartContent({
     };
   });
 
-  const chartRevealStyle = useAnimatedStyle(
-    () => ({
-      width: drawProgress.value * chartWidth,
-      overflow: 'hidden',
-    }),
+  // 双层反方向 translateX 裁剪：纯 transform 合成，避免 600ms 绘线期间每帧触发 Yoga 布局重算
+  const chartClipMaskStyle = useAnimatedStyle(() => {
+    const rawOffset = (1 - drawProgress.value) * chartWidth;
+    const snapped = Math.round(rawOffset * pixelRatio) / pixelRatio;
+    return {
+      transform: [{ translateX: -snapped }],
+    };
+  }, [chartWidth, pixelRatio]);
+
+  const chartContentCounterStyle = useAnimatedStyle(() => {
+    const rawOffset = (1 - drawProgress.value) * chartWidth;
+    const snapped = Math.round(rawOffset * pixelRatio) / pixelRatio;
+    return {
+      transform: [{ translateX: snapped }],
+    };
+  }, [chartWidth, pixelRatio]);
+
+  const chartFrameStyle = useMemo(
+    () => ({ width: chartWidth, height: CHART_HEIGHT }),
     [chartWidth],
   );
 
   return (
     <Animated.View style={[animatedContainerStyle]}>
-      {isAnyAddrLoading ? (
+      {!shouldMountLineChart ? null : isAnyAddrLoading ? (
         <CurveLoader
           {...makeTestIDProps(E2E_ID.home.portfolioCurveLoading)}
           style={styles.loading}
         />
       ) : chartsData.length ? (
-        <Animated.View style={chartRevealStyle}>
-          <LineChart
-            height={CHART_HEIGHT}
-            width={chartWidth}
-            shape={d3Shape.curveCatmullRom}
-            style={[
-              styles.relative,
-              hideType === 'HIDE' && styles.balanceOpacity,
-            ]}>
-            <LineChart.Path
-              showInactivePath={false}
-              color={pathColor}
-              width={2}>
-              <LineChart.Gradient color={pathColor} />
-            </LineChart.Path>
-            <LineChart.CursorLine color={colors['neutral-line']} />
-            <LineChart.CursorCrosshair
-              color={pathColor}
-              outerSize={12}
-              size={8}
+        <View
+          testID="home-expanded-line-chart"
+          style={[styles.chartClip, chartFrameStyle]}>
+          <Animated.View
+            style={[styles.chartClip, chartFrameStyle, chartClipMaskStyle]}>
+            <Animated.View style={[chartFrameStyle, chartContentCounterStyle]}>
+              <LineChart
+                height={CHART_HEIGHT}
+                width={chartWidth}
+                shape={d3Shape.curveCatmullRom}
+                style={[
+                  styles.relative,
+                  hideType === 'HIDE' && styles.balanceOpacity,
+                ]}>
+                <LineChart.Path
+                  showInactivePath={false}
+                  color={pathColor}
+                  width={2}>
+                  <LineChart.Gradient color={pathColor} />
+                </LineChart.Path>
+                <LineChart.CursorLine color={colors['neutral-line']} />
+                <LineChart.CursorCrosshair
+                  color={pathColor}
+                  outerSize={12}
+                  size={8}
+                />
+              </LineChart>
+            </Animated.View>
+          </Animated.View>
+        </View>
+      ) : (
+        <View
+          testID="home-expanded-flat-chart"
+          style={[
+            styles.chartClip,
+            chartFrameStyle,
+            hideType === 'HIDE' && styles.balanceOpacity,
+          ]}>
+          <Svg width={chartWidth} height={CHART_HEIGHT}>
+            <Path
+              d={`M0,${CHART_HEIGHT / 2} L${chartWidth},${CHART_HEIGHT / 2}`}
+              stroke={pathColor}
+              strokeWidth={2}
+              strokeOpacity={0.6}
+              fill="none"
             />
-          </LineChart>
-        </Animated.View>
-      ) : null}
+          </Svg>
+        </View>
+      )}
     </Animated.View>
   );
 });
@@ -227,9 +297,14 @@ export const MultiChart = memo(function MultiChart({
   const chartsData = startupReady ? curveList : EMPTY_HOME_CURVE_LIST;
   const isCurveLoading =
     startupReady &&
+    chartsData.length === 0 &&
     (isCurveFetchingRemote ||
-      (chartsData.length === 0 &&
-        isHomeProjectionWaitingForValue(curveAvailability)));
+      isHomeProjectionWaitingForValue(curveAvailability));
+
+  const handlePressNetWorth = useCallback(() => {
+    setIsFoldMultiChart(true);
+    onPressNetWorth?.();
+  }, [onPressNetWorth]);
 
   const handleToggleCurve = useCallback(
     (e: GestureResponderEvent) => {
@@ -262,7 +337,7 @@ export const MultiChart = memo(function MultiChart({
                 tabName={tabName}
                 data={chartsData}
                 hideType={hideType}
-                onPressNetWorth={onPressNetWorth}
+                onPressNetWorth={handlePressNetWorth}
                 onToggleCurve={handleToggleCurve}
               />
             </StoreActivityBoundary>
@@ -283,7 +358,7 @@ export const MultiChart = memo(function MultiChart({
                 styles.portfolioArrowButton,
                 pressed && styles.portfolioArrowPressed,
               ]}
-              onPress={onPressNetWorth}
+              onPress={handlePressNetWorth}
               hitSlop={PORTFOLIO_ARROW_HIT_SLOP}>
               <ArrowCircleCC
                 width={26}
@@ -362,29 +437,33 @@ const ChartHeader = React.memo(
       }).text;
     }, [currency, debouncedRawChange]);
 
+    const isExpanded = sceneCurve24hStore.useHomeCurveExpanded();
     const data = useMemo(() => {
-      return (
-        _data?.map(item => {
-          return {
-            ...item,
-            netWorth: formatSmallCurrencyValueParts(item.value, {
-              currency,
-              formatMillion: false,
-              decimalOverMillion: 2,
-            }).text,
-            change: formatCurrencyValueParts(Math.abs(item.rawChange), {
-              currency,
-            }).text,
-          };
-        }) || []
-      );
-    }, [_data, currency]);
+      // 收起态无法手势拖动大曲线，跳过对 ~286 个点的全量金额格式化与 worklet 序列化
+      if (!isExpanded || !_data?.length) {
+        return EMPTY_HOME_CURVE_LIST;
+      }
+      return _data.map(item => {
+        return {
+          ...item,
+          netWorth: formatSmallCurrencyValueParts(item.value, {
+            currency,
+            formatMillion: false,
+            decimalOverMillion: 2,
+          }).text,
+          change: formatCurrencyValueParts(Math.abs(item.rawChange), {
+            currency,
+          }).text,
+        };
+      });
+    }, [_data, currency, isExpanded]);
 
     const percentChange = useDerivedValue(() => {
       if (hideType === 'HIDE') {
         return '***';
       }
       const isActiveIndexData =
+        !svIsFoldMultiChart.value &&
         data?.[currentIndex?.value]?.changePercent !== undefined;
       const formatChangeValue = isActiveIndexData
         ? data?.[currentIndex.value]?.change ?? change
@@ -404,6 +483,9 @@ const ChartHeader = React.memo(
     }, [data, currentIndex.value, change, changePercent, isLoss, hideType]);
 
     const dateTime = useDerivedValue(() => {
+      if (svIsFoldMultiChart.value) {
+        return '24h';
+      }
       return (
         (data?.[currentIndex?.value]?.netWorth
           ? data?.[currentIndex?.value]?.clockTimeString
@@ -429,7 +511,7 @@ const ChartHeader = React.memo(
           color: colors2024['neutral-body'],
         };
       }
-      if (data?.[currentIndex?.value]) {
+      if (!svIsFoldMultiChart.value && data?.[currentIndex?.value]) {
         return {
           ...styles.changePercent,
           display: 'flex',
@@ -647,6 +729,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     // ...makeDebugBorder('red'),
   },
   chartContainer: {},
+  chartClip: {
+    overflow: 'hidden',
+  },
   loading: {
     width: '100%',
     height: 114,

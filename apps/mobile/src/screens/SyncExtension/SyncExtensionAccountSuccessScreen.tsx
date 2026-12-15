@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
@@ -36,7 +36,7 @@ export const SyncExtensionAccountSuccessfulScreen = () => {
     >();
   const navState = route.params;
 
-  const { accounts: acc } = useAccounts();
+  const { accounts: acc, fetchAccounts } = useAccounts();
 
   const list = useSortAddressList(acc);
   const newAccounts = useMemo(
@@ -140,10 +140,23 @@ export const SyncExtensionAccountSuccessfulScreen = () => {
   );
 
   const singleAccount = sortedList.length === 1 ? sortedList[0] : null;
+  const confirmingRef = useRef(false);
 
-  const handleConfirm = () => {
-    navigateToHomeWithAccount(singleAccount, { navigation });
-  };
+  const handleConfirm = useCallback(async () => {
+    if (confirmingRef.current) {
+      return;
+    }
+    confirmingRef.current = true;
+    try {
+      // 确保新同步账户已进入 accountStore，避免多钱包场景下 resolveEffectiveHomeAddress 找不到新地址而退回 All Wallets
+      if (singleAccount) {
+        await fetchAccounts();
+      }
+      navigateToHomeWithAccount(singleAccount, { navigation });
+    } finally {
+      confirmingRef.current = false;
+    }
+  }, [fetchAccounts, navigation, singleAccount]);
 
   return (
     <KeyboardAvoidingView

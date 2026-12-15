@@ -5,7 +5,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 
 import RightArrowSVG from '@/assets2024/icons/common/right-cc.svg';
-import { getAccountIdentityKey } from '@/components/AccountSwitcher/accountSelectHelpers';
 import RcIconCorrectCC from '@/components/AccountSwitcher/icons/correct-cc.svg';
 import { StackedWalletAvatars } from '@/components/AccountSwitcher/StackedWalletAvatars';
 import { Text } from '@/components/Typography';
@@ -35,7 +34,7 @@ import {
   setHomeActiveSingle,
   useHomeEffectiveAddress,
 } from '@/store/homeActiveAddress';
-import { isSameAccount } from '@/utils/isSameAccount';
+import { getAccountIdentityKey, isSameAccount } from '@/utils/isSameAccount';
 import { naviPush, redirectToAddAddressEntry } from '@/utils/navigation';
 import { createGetStyles2024 } from '@/utils/styles';
 
@@ -78,9 +77,14 @@ export function AddressListScreen(): JSX.Element {
 
   // 单地址模式冷启动进入 Wallets 时，首页只拉取了当前单地址；按需补齐其他 Top 钱包的当前余额与 24h 涨跌（TTL 内零请求）
   const hydratedBalanceKeyRef = useRef('');
+  const isLeavingRef = useRef(false);
   useEffect(() => {
     if (!isFocused) {
+      isLeavingRef.current = false;
       hydratedBalanceKeyRef.current = '';
+      return;
+    }
+    if (isLeavingRef.current) {
       return;
     }
     if (!myTop10Accounts.length) {
@@ -174,12 +178,14 @@ export function AddressListScreen(): JSX.Element {
   }, [navigation]);
 
   const handleSelectAllWallets = useCallback(() => {
+    isLeavingRef.current = true;
     setHomeActiveAll();
     returnToHome();
   }, [returnToHome]);
 
   const handleSelectSingleAccount = useCallback(
     (account: KeyringAccountWithAlias) => {
+      isLeavingRef.current = true;
       setHomeActiveSingle(account);
       returnToHome();
     },
@@ -204,7 +210,20 @@ export function AddressListScreen(): JSX.Element {
     if (moreWalletsModalIdRef.current) {
       return;
     }
-    const modalId = createGlobalBottomSheetModal2024({
+    let createdModalId: MODAL_ID | undefined;
+    const clearModalRef = () => {
+      if (createdModalId && moreWalletsModalIdRef.current === createdModalId) {
+        moreWalletsModalIdRef.current = undefined;
+      }
+    };
+    const closeModal = () => {
+      const closingId = createdModalId;
+      clearModalRef();
+      if (closingId) {
+        removeGlobalBottomSheetModal2024(closingId, { duration: 0 });
+      }
+    };
+    createdModalId = createGlobalBottomSheetModal2024({
       name: MODAL_NAMES.NOT_MATTER_ADDRESS_DIALOG,
       showBackArrow: false,
       isShowBackupBadge: true,
@@ -212,30 +231,18 @@ export function AddressListScreen(): JSX.Element {
         ? null
         : effectiveHome.singleAccount,
       onSelectAccount: account => {
-        if (moreWalletsModalIdRef.current === modalId) {
-          moreWalletsModalIdRef.current = undefined;
-        }
-        removeGlobalBottomSheetModal2024(modalId, { duration: 0 });
+        closeModal();
         handleSelectSingleAccount(account);
       },
-      onDone: () => {
-        if (moreWalletsModalIdRef.current === modalId) {
-          moreWalletsModalIdRef.current = undefined;
-        }
-        removeGlobalBottomSheetModal2024(modalId, { duration: 0 });
-      },
+      onDone: closeModal,
       bottomSheetModalProps: {
-        onDismiss: () => {
-          if (moreWalletsModalIdRef.current === modalId) {
-            moreWalletsModalIdRef.current = undefined;
-          }
-        },
+        onDismiss: clearModalRef,
         handleStyle: {
           backgroundColor: screenBgColor,
         },
       },
     });
-    moreWalletsModalIdRef.current = modalId;
+    moreWalletsModalIdRef.current = createdModalId;
   }, [
     effectiveHome.isUsingAllMode,
     effectiveHome.singleAccount,
@@ -358,7 +365,7 @@ export function AddressListScreen(): JSX.Element {
                   size={24}
                   maxCount={3}
                   overlap={8}
-                  borderColor={colors2024['neutral-bg-1']}
+                  borderColor={screenBgColor}
                 />
                 <Text style={styles.moreWalletsButtonText}>
                   {t('page.addressDetail.addressListScreen.moreWallets')}
@@ -380,6 +387,7 @@ export function AddressListScreen(): JSX.Element {
     handleOpenMoreWallets,
     notMatterAvatarList,
     notMatteredAccounts.length,
+    screenBgColor,
     styles,
     t,
   ]);

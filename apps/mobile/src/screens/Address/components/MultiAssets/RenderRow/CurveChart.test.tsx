@@ -91,6 +91,7 @@ jest.mock('react-native-reanimated', () => ({
     View: require('react-native').View,
     createAnimatedComponent: (component: unknown) => component,
   },
+  cancelAnimation: jest.fn(),
   Easing: {
     inOut: (fn: unknown) => fn,
     out: (fn: unknown) => fn,
@@ -392,6 +393,9 @@ describe('MultiChart balance presentation', () => {
         </ScreenStoreActivityProvider>
       );
       const view = render(renderTree(true));
+      act(() => {
+        setIsFoldMultiChart(false);
+      });
       expect(
         view.getByTestId(E2E_ID.home.portfolioBalanceLoading),
       ).toBeTruthy();
@@ -458,9 +462,10 @@ describe('MultiChart balance presentation', () => {
       view.queryByTestId(E2E_ID.home.portfolioCurveLoading, includingHidden),
     ).toBeNull();
 
-    act(() =>
-      mockCurveStore.setState({ activity: { isFetchingRemote: true } }),
-    );
+    act(() => {
+      setIsFoldMultiChart(false);
+      mockCurveStore.setState({ activity: { isFetchingRemote: true } });
+    });
     view.rerender(tree());
     expect(
       view.getByTestId(E2E_ID.home.portfolioCurveLoading, includingHidden),
@@ -1015,7 +1020,7 @@ describe('MultiChart balance presentation', () => {
     expect(view.getByTestId('home-mini-curve-loading')).toBeTruthy();
     expect(view.queryByTestId('home-mini-curve-placeholder')).toBeNull();
 
-    // All Wallets 展开且曲线数据为空、处于 loading（含 200ms debounce）时展示 CurveLoader 而非 114px 空白
+    // 收起态即使曲线处于 loading 也不得挂载隐藏的 CurveLoader，避免骨架屏动画永久空转
     act(() => {
       mockCurveStore.setState({
         availability: 'loading',
@@ -1024,8 +1029,188 @@ describe('MultiChart balance presentation', () => {
       });
     });
     expect(
+      view.queryByTestId(E2E_ID.home.portfolioCurveLoading, includingHidden),
+    ).toBeNull();
+    expect(view.getByTestId('home-mini-curve-placeholder')).toBeTruthy();
+
+    // All Wallets 展开且曲线数据为空、处于 loading（含 200ms debounce）时展示 CurveLoader 而非 114px 空白
+    act(() => {
+      setIsFoldMultiChart(false);
+    });
+    expect(
       view.getByTestId(E2E_ID.home.portfolioCurveLoading, includingHidden),
     ).toBeTruthy();
+  });
+
+  it('keeps expanded LineChart unmounted while collapsed in Single Address mode, mounts on expand, unmounts after collapse, and uses transform-only mini-curve reveal', () => {
+    jest.useFakeTimers();
+    try {
+      const singleAddr = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+      act(() => {
+        mockEffectiveHomeStore.setState({
+          mode: 'single',
+          singleAccount: {
+            address: singleAddr,
+            type: 'Simple Key Pair',
+            brandName: 'Private Key',
+          },
+          canUseAllMode: true,
+          isUsingAllMode: false,
+        });
+      });
+      mockCurveList = [
+        {
+          timestamp: 1,
+          value: 100,
+          rawChange: 0,
+          changePercent: '0%',
+          isLoss: false,
+          clockTimeString: '00:00',
+        },
+        {
+          timestamp: 2,
+          value: 120,
+          rawChange: 20,
+          changePercent: '20%',
+          isLoss: false,
+          clockTimeString: '12:00',
+        },
+      ];
+      act(() => {
+        mockCurveStore.setState({
+          availability: 'ready',
+          selectionSignature: singleAddr,
+          activity: { isFetchingRemote: false },
+        });
+      });
+
+      const view = render(tree());
+
+      // 默认折叠态即使单地址已有曲线数据，也不挂载重型大 <LineChart>
+      expect(
+        view.queryByTestId('home-expanded-line-chart', includingHidden),
+      ).toBeNull();
+      // 迷你曲线遮罩使用纯 transform，不在 worklet 里动画 width
+      const sparklineStyle = StyleSheet.flatten(
+        view.getByTestId('home-mini-curve-sparkline').props.style,
+      );
+      expect(sparklineStyle.transform).toEqual([
+        { translateX: expect.any(Number) },
+      ]);
+
+      // 点击展开后立刻挂载大 <LineChart>
+      const mockedRefreshDayCurve = jest.mocked(refreshDayCurve);
+      mockedRefreshDayCurve.mockClear();
+      fireEvent.press(view.getByTestId('home-mini-curve-trigger'), {
+        stopPropagation: jest.fn(),
+      });
+      expect(
+        view.getByTestId('home-expanded-line-chart', includingHidden),
+      ).toBeTruthy();
+      expect(mockedRefreshDayCurve).toHaveBeenCalledTimes(1);
+
+      // 收起期间短暂保留用于 300ms 合拢动画，动画结束后自动卸载；收起重新展示迷你曲线不得重复触发 refreshDayCurve
+      act(() => {
+        setIsFoldMultiChart(true);
+      });
+      expect(
+        view.getByTestId('home-expanded-line-chart', includingHidden),
+      ).toBeTruthy();
+      act(() => {
+        jest.advanceTimersByTime(320);
+      });
+      expect(
+        view.queryByTestId('home-expanded-line-chart', includingHidden),
+      ).toBeNull();
+      expect(mockedRefreshDayCurve).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps Skeleton instead of flashing All-Wallets PNG when accounts are not resolved yet even if curveAvailability is loading', () => {
+    act(() => {
+      mockEffectiveHomeStore.setState({
+        mode: 'all',
+        singleAccount: null,
+        canUseAllMode: true,
+        isUsingAllMode: true,
+        hasResolvedAccounts: false,
+      } as any);
+      mockCurveStore.setState({
+        availability: 'loading',
+        selectionSignature: '',
+        activity: { isFetchingRemote: false },
+      });
+    });
+
+    const view = render(tree());
+    expect(view.getByTestId('home-mini-curve-loading')).toBeTruthy();
+    expect(view.queryByTestId('home-mini-curve-placeholder')).toBeNull();
+
+    // 账户解析完成后才展示 All Wallets 静态 PNG
+    act(() => {
+      mockEffectiveHomeStore.setState({
+        mode: 'all',
+        singleAccount: null,
+        canUseAllMode: true,
+        isUsingAllMode: true,
+        hasResolvedAccounts: true,
+      } as any);
+    });
     expect(view.getByTestId('home-mini-curve-placeholder')).toBeTruthy();
+  });
+
+  it('keeps expanded LineChart mounted during background refresh, renders flat line when empty, and folds on balance arrow press', () => {
+    const onPressNetWorth = jest.fn();
+    mockCurveList = [
+      {
+        timestamp: 1,
+        value: 100,
+        rawChange: 0,
+        changePercent: '0%',
+        isLoss: false,
+        clockTimeString: '00:00',
+      },
+      {
+        timestamp: 2,
+        value: 120,
+        rawChange: 20,
+        changePercent: '20%',
+        isLoss: false,
+        clockTimeString: '12:00',
+      },
+    ];
+    const view = render(tree({ onPressNetWorth }));
+    act(() => {
+      setIsFoldMultiChart(false);
+      mockCurveStore.setState({ activity: { isFetchingRemote: true } });
+    });
+
+    // 已有曲线数据时后台刷新不得卸载 LineChart 闪骨架屏
+    expect(
+      view.getByTestId('home-expanded-line-chart', includingHidden),
+    ).toBeTruthy();
+    expect(
+      view.queryByTestId(E2E_ID.home.portfolioCurveLoading, includingHidden),
+    ).toBeNull();
+
+    // 空数据且非 loading 展开态展示平直线兜底而非空白
+    mockCurveList = [];
+    act(() => {
+      mockCurveStore.setState({
+        availability: 'empty',
+        activity: { isFetchingRemote: false },
+      });
+    });
+    view.rerender(tree({ onPressNetWorth }));
+    expect(
+      view.getByTestId('home-expanded-flat-chart', includingHidden),
+    ).toBeTruthy();
+
+    // 点余额卡右侧箭头跳转资产页时同步收起曲线
+    fireEvent.press(view.getByTestId('home-balance-card-arrow'));
+    expect(onPressNetWorth).toHaveBeenCalledTimes(1);
+    expect(getIsFoldMultiChart()).toBe(true);
   });
 });

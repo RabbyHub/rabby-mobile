@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -188,13 +189,8 @@ const NFTListInner = () => {
   const regressionScenarioReport = regressionScenario.active
     ? regressionScenario.report
     : null;
-  const {
-    isSingleMode,
-    singleAccount,
-    scopedAddresses,
-    scopeKey,
-    getAccountByAddress,
-  } = useHomeAssetsScope();
+  const { isSingleMode, scopedAddresses, scopeKey, getAccountByAddress } =
+    useHomeAssetsScope();
   const [showAllNfts, setShowAllNfts] = useState(false);
 
   const selectedChainItem = useSelectedChainItem();
@@ -291,10 +287,6 @@ const NFTListInner = () => {
       .flat();
   }, [nftIndex, nftProjectionViewState, showAllNfts, t]);
 
-  const hasNotAssets = useMemo(() => {
-    return nftProjectionViewState === 'empty' && isFocused;
-  }, [nftProjectionViewState, isFocused]);
-
   const [scenarioReadyCheckTick, setScenarioReadyCheckTick] = useState(0);
   useEffect(() => {
     if (
@@ -365,22 +357,22 @@ const NFTListInner = () => {
     nftIndex.rows.length,
   ]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     useNftListComputedStore
       .getState()
       .registerMultiNfts(scopedAddresses, chain);
   }, [chain, scopedAddresses]);
 
   useEffect(() => {
-    if (!isFocused || !scopedAddresses.length) {
+    if (!isFocusing || !scopedAddresses.length) {
       return;
     }
-    // 作用域变更（含单地址 A -> 单地址 B）或重新切回 NFT Tab 时按真实地址集刷新
+    // 作用域变更（含单地址 A -> 单地址 B）或重新切回 NFT Tab 时按真实地址集刷新（离开 Tab 不触发）；
+    // 不传 updateReturn: true，避免已有新鲜内存快照的地址每次切回 Tab 都强制重读 SQLite。
     batchGetNFTList(false, {
       realTimeAddresses: scopedAddresses,
-      updateReturn: true,
     });
-  }, [batchGetNFTList, isFocused, isFocusing, scopedAddresses]);
+  }, [batchGetNFTList, isFocusing, scopedAddresses]);
 
   const handlePressNft = useCallback(
     (item: NftItemWithCollection) => {
@@ -390,9 +382,7 @@ const NFTListInner = () => {
       if (isTabsSwiping.value) {
         return;
       }
-      const currentAccount = isSingleMode
-        ? singleAccount ?? getAccountByAddress(item.address || '')
-        : getAccountByAddress(item.address || '');
+      const currentAccount = getAccountByAddress(item.address);
       if ('nft_list' in item && item.nft_list.length) {
         const id = createGlobalBottomSheetModal2024({
           name: MODAL_NAMES.COLLECTION_NFTS,
@@ -426,8 +416,21 @@ const NFTListInner = () => {
         });
       }
     },
-    [colors2024, getAccountByAddress, isSingleMode, singleAccount],
+    [colors2024, getAccountByAddress],
   );
+
+  const nftRowStyle = useMemo(
+    () =>
+      StyleSheet.flatten([styles.renderItemWrapper, !isLight && styles.bg2]),
+    [isLight, styles.bg2, styles.renderItemWrapper],
+  );
+  const nftButtonHeaderStyle = useMemo(
+    () => StyleSheet.flatten([styles.buttonHeader, !isLight && styles.bg2]),
+    [isLight, styles.bg2, styles.buttonHeader],
+  );
+  const handleToggleAllNfts = useCallback(() => {
+    setShowAllNfts(visible => !visible);
+  }, []);
 
   const renderItem = useCallback(
     ({ item }) => {
@@ -439,10 +442,7 @@ const NFTListInner = () => {
             <View style={styles.rowWrap}>
               <NftResourceRow
                 row={item as NftAssetsIndexRow}
-                rowStyle={StyleSheet.flatten([
-                  styles.renderItemWrapper,
-                  !isLight && styles.bg2,
-                ])}
+                rowStyle={nftRowStyle}
                 loaderStyle={styles.loadingItem}
                 showAccount={!isSingleMode}
                 getAccountByAddress={getAccountByAddress}
@@ -458,11 +458,8 @@ const NFTListInner = () => {
               )}
               fold={!showAllNfts}
               style={styles.sectionHeader}
-              buttonStyle={StyleSheet.flatten([
-                styles.buttonHeader,
-                !isLight && styles.bg2,
-              ])}
-              onPressFold={() => setShowAllNfts(visible => !visible)}
+              buttonStyle={nftButtonHeaderStyle}
+              onPressFold={handleToggleAllNfts}
             />
           );
         case 'empty-nft':
@@ -482,9 +479,11 @@ const NFTListInner = () => {
     [
       getAccountByAddress,
       handlePressNft,
-      isLight,
+      handleToggleAllNfts,
       isSingleMode,
+      nftButtonHeaderStyle,
       nftIndex,
+      nftRowStyle,
       showAllNfts,
       styles,
     ],
@@ -562,22 +561,10 @@ const NFTListInner = () => {
     <GestureDetector gesture={panGestureRef.current}>
       <TabsFlatList
         keyExtractor={getNftListItemId}
-        data={
-          hasNotAssets
-            ? [
-                {
-                  type: 'empty-nft',
-                  data: t('page.singleHome.sectionHeader.NoData', {
-                    name: t('page.singleHome.sectionHeader.Nft'),
-                  }),
-                },
-              ]
-            : dataList
-        }
+        data={dataList}
         renderItem={renderItem}
         initialNumToRender={NFT_LIST_INITIAL_RENDER_COUNT}
         windowSize={NFT_LIST_WINDOW_SIZE}
-        key={isFocused ? 'nft-focused' : 'nft-unfocused'}
         maxToRenderPerBatch={NFT_LIST_RENDER_BATCH_SIZE}
         updateCellsBatchingPeriod={NFT_LIST_BATCHING_PERIOD_MS}
         removeClippedSubviews={IS_ANDROID}

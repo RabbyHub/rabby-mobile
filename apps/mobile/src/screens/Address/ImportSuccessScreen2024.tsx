@@ -207,9 +207,13 @@ export const ImportSuccessScreen2024 = () => {
   const handleDone = React.useCallback(async () => {
     await saveFirstAddressAlias();
     Keyboard.dismiss();
+    // 确保新导入/创建的地址已进入 accountStore，避免多钱包场景下 resolveEffectiveHomeAddress 找不到新地址而退回 All Wallets
+    if (onlyFirstAccount) {
+      await fetchAccounts();
+    }
 
     navigateToHomeWithAccount(onlyFirstAccount, { navigation });
-  }, [onlyFirstAccount, navigation, saveFirstAddressAlias]);
+  }, [fetchAccounts, onlyFirstAccount, navigation, saveFirstAddressAlias]);
 
   const isFocus = useIsFocused();
 

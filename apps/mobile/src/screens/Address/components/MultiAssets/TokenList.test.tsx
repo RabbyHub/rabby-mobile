@@ -303,17 +303,26 @@ jest.mock('@/screens/Home/components/TokenRowContextMenu', () => ({
 jest.mock('@/screens/Home/components/AccountOverview', () => ({
   AccountOverview: () => null,
 }));
+let mockCustomTestnetSections: any[] = [];
+
 jest.mock('./CustomTestnetAssets/useCustomTestnetAssetSections', () => ({
   useCustomTestnetAssetSections: () => ({
-    sections: [],
+    sections: mockCustomTestnetSections,
     hydrationState: 'ready',
     loadTokens: jest.fn(),
     loadToken: jest.fn(),
   }),
 }));
-jest.mock('./CustomTestnetAssets/CustomTestnetAssetSection', () => ({
-  CustomTestnetAssetSection: () => null,
-}));
+jest.mock('./CustomTestnetAssets/CustomTestnetAssetSection', () => {
+  const ReactModule = require('react');
+  const { View } = require('react-native');
+  return {
+    CustomTestnetAssetSection: ({ data }: any) =>
+      ReactModule.createElement(View, {
+        testID: `custom-testnet-section-${data.chain.serverId}`,
+      }),
+  };
+});
 jest.mock('./CustomTestnetAssets/CustomTestnetAssetDivider', () => ({
   CustomTestnetAssetDivider: () => null,
 }));
@@ -493,5 +502,92 @@ describe('TokenList LP-only empty state & scope scroll reset', () => {
         'single:HD Key Tree:Mnemonic:0x2222222222222222222222222222222222222222:ready',
       isCurrentTab: true,
     });
+  });
+
+  it('hides custom testnet sections for Watch and Safe single accounts and empty scopedAddresses', () => {
+    mockCustomTestnetSections = [
+      {
+        chain: { id: 999, serverId: 'custom-999', name: 'Custom 999' },
+        ownerAddresses: ['0x1111111111111111111111111111111111111111'],
+        tokens: [],
+      },
+    ];
+    mockProjectionState = {
+      availability: 'ready',
+      result: {
+        additionalCoreUsdValue: 0,
+        lowValueTokenPreviewLogoUrls: [],
+        lpLowValueTokenPreviewLogoUrls: [],
+        hasAdditionalTokens: false,
+        hasLpTokens: false,
+        segments: {
+          primary: { tokenIds: [], rows: [] },
+          additionalDefault: { tokenIds: [], rows: [] },
+          additionalLp: { tokenIds: [], rows: [] },
+          lowValueDefault: { tokenIds: [], rows: [] },
+          lowValueLp: { tokenIds: [], rows: [] },
+        },
+      },
+    };
+
+    try {
+      // 普通自有钱包单地址展示自定义测试网
+      mockScope = {
+        ...mockScope,
+        isSingleMode: true,
+        singleAccount: {
+          address: '0x1111111111111111111111111111111111111111',
+          type: 'HD Key Tree',
+          brandName: 'Mnemonic',
+        },
+        scopedAddresses: ['0x1111111111111111111111111111111111111111'],
+      };
+      const view = render(<TokenList />);
+      expect(
+        screen.getByTestId('custom-testnet-section-custom-999'),
+      ).toBeTruthy();
+
+      // Watch 单地址不展示自定义测试网
+      mockScope = {
+        ...mockScope,
+        singleAccount: {
+          address: '0x1111111111111111111111111111111111111111',
+          type: 'Watch Address',
+          brandName: 'Watch Address',
+        },
+      };
+      view.rerender(<TokenList />);
+      expect(
+        screen.queryByTestId('custom-testnet-section-custom-999'),
+      ).toBeNull();
+
+      // Safe 单地址不展示自定义测试网
+      mockScope = {
+        ...mockScope,
+        singleAccount: {
+          address: '0x1111111111111111111111111111111111111111',
+          type: 'Gnosis',
+          brandName: 'Gnosis',
+        },
+      };
+      view.rerender(<TokenList />);
+      expect(
+        screen.queryByTestId('custom-testnet-section-custom-999'),
+      ).toBeNull();
+
+      // 空地址集也不展示自定义测试网
+      mockScope = {
+        ...mockScope,
+        isSingleMode: false,
+        singleAccount: null,
+        scopedAddresses: [],
+      };
+      view.rerender(<TokenList />);
+      expect(
+        screen.queryByTestId('custom-testnet-section-custom-999'),
+      ).toBeNull();
+    } finally {
+      mockCustomTestnetSections = [];
+    }
   });
 });

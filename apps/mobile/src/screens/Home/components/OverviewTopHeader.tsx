@@ -185,55 +185,47 @@ const HomeHeaderPendingEntry = React.memo(function HomeHeaderPendingEntry() {
 
   const animatedStyle = useAnimatedStyle(() => {
     const tabOpacity =
-      1 - formOpacity(apisHomeTabIndex.svTabIndexDecimal.value, 0);
+      1 - overviewOpacity(apisHomeTabIndex.svTabIndexDecimal.value);
     return {
       opacity: tabOpacity * mountOpacity.value,
       pointerEvents: tabOpacity > 0.5 ? 'auto' : 'none',
     };
   });
 
-  const handlePress = useCallback(
-    async (event?: GestureResponderEvent) => {
-      event?.stopPropagation?.();
-      if (navigatingRef.current) {
-        return;
-      }
-      navigatingRef.current = true;
-      try {
-        const effectiveHome = getHomeEffectiveAddressSnapshot();
-        if (!effectiveHome.isUsingAllMode && effectiveHome.singleAccount) {
-          await switchSceneCurrentAccount(
-            'History',
-            effectiveHome.singleAccount,
-          );
-          navigation.dispatch(
-            StackActions.push(RootNames.StackTransaction, {
-              screen: RootNames.History,
-              params: {
-                currentAddress:
-                  effectiveHome.singleAccount.address.toLowerCase(),
-              },
-            }),
-          );
-          return;
-        }
-
-        storeApiAccountsSwitcher.toggleUseAllAccountsOnScene(
-          'MultiHistory',
-          true,
-        );
+  const handlePress = useCallback(async () => {
+    if (navigatingRef.current) {
+      return;
+    }
+    navigatingRef.current = true;
+    try {
+      const effectiveHome = getHomeEffectiveAddressSnapshot();
+      if (!effectiveHome.isUsingAllMode && effectiveHome.singleAccount) {
+        await switchSceneCurrentAccount('History', effectiveHome.singleAccount);
         navigation.dispatch(
           StackActions.push(RootNames.StackTransaction, {
-            screen: RootNames.MultiAddressHistory,
-            params: {},
+            screen: RootNames.History,
+            params: {
+              currentAddress: effectiveHome.singleAccount.address.toLowerCase(),
+            },
           }),
         );
-      } finally {
-        navigatingRef.current = false;
+        return;
       }
-    },
-    [navigation],
-  );
+
+      storeApiAccountsSwitcher.toggleUseAllAccountsOnScene(
+        'MultiHistory',
+        true,
+      );
+      navigation.dispatch(
+        StackActions.push(RootNames.StackTransaction, {
+          screen: RootNames.MultiAddressHistory,
+          params: {},
+        }),
+      );
+    } finally {
+      navigatingRef.current = false;
+    }
+  }, [navigation]);
 
   if (!shouldShow) {
     return null;
@@ -286,19 +278,10 @@ function smoothstep(t: number) {
   return t * t * (3 - 2 * t);
 }
 
-function formOpacity(p: number, index: number) {
+function overviewOpacity(p: number) {
   'worklet';
-  // defi and nft share one form: freeze the track at 2 so it never fades out.
-  const q = clamp(p, 0, 2);
-  const rise = smoothstep(
-    clamp((q - (index - 0.5 - FORM_BAND / 2)) / FORM_BAND, 0, 1),
-  );
-  const fall = smoothstep(
-    clamp((q - (index + 0.5 - FORM_BAND / 2)) / FORM_BAND, 0, 1),
-  );
-  // The eased flanks spend less time near 50/50, so the two forms never sit
-  // half-and-half over each other for long.
-  return rise * (1 - fall);
+  const fall = smoothstep(clamp((p - (0.5 - FORM_BAND / 2)) / FORM_BAND, 0, 1));
+  return 1 - fall;
 }
 
 export function TabsTopHeader(): JSX.Element {
@@ -321,23 +304,18 @@ export function TabsTopHeader(): JSX.Element {
     isHomeProjectionWaitingForValue(balanceAvailability);
   const showChangeLoadingWithoutLocal =
     isHomeProjectionWaitingForValue(changeAvailability);
-  const data = changeData;
 
   const { t } = useTranslation();
   const { styles, colors2024 } = useTheme2024({ getStyle });
 
   const [hideType, setHideType] = useHideBalance();
-  const handleHideTypeChange = useMemoizedFn(
-    (event?: GestureResponderEvent) => {
-      event?.stopPropagation?.();
-      const nextHideType = hideType === 'HIDE' ? 'SHOW' : 'HIDE';
-      setHideType(nextHideType);
-      trackHomeControlClick('balance_visibility', {
-        balance_visibility_after:
-          nextHideType === 'HIDE' ? 'hidden' : 'visible',
-      });
-    },
-  );
+  const handleHideTypeChange = useMemoizedFn(() => {
+    const nextHideType = hideType === 'HIDE' ? 'SHOW' : 'HIDE';
+    setHideType(nextHideType);
+    trackHomeControlClick('balance_visibility', {
+      balance_visibility_after: nextHideType === 'HIDE' ? 'hidden' : 'visible',
+    });
+  });
   const { currency } = useCurrency();
 
   const netWorth = useMemo(() => {
@@ -352,19 +330,17 @@ export function TabsTopHeader(): JSX.Element {
     netWorthValue.value = netWorth;
   }, [netWorth, netWorthValue]);
   const changePercent = useMemo(() => {
-    if (!data.changePercent) {
+    if (!changeData.changePercent) {
       return '';
     }
-    return `${data.isLoss ? '-' : '+'}${data.changePercent}`;
-  }, [data.changePercent, data.isLoss]);
-  const showChangeLoading = showChangeLoadingWithoutLocal;
-  const showHeaderSideLoadingIndicator = useMemo(() => {
-    return showBalanceLoadingWithoutLocal || isBalanceOrChangeRefreshing;
-  }, [isBalanceOrChangeRefreshing, showBalanceLoadingWithoutLocal]);
+    return `${changeData.isLoss ? '-' : '+'}${changeData.changePercent}`;
+  }, [changeData.changePercent, changeData.isLoss]);
+  const showHeaderSideLoadingIndicator =
+    showBalanceLoadingWithoutLocal || isBalanceOrChangeRefreshing;
   const showNetWorthSideLoadingIndicator =
     showHeaderSideLoadingIndicator &&
     !showBalanceLoadingWithoutLocal &&
-    !showChangeLoading;
+    !showChangeLoadingWithoutLocal;
 
   // The header is a scene overlay now: it collapses with the shared scene
   // offset and only fades while the dapp drawer is pulled up.
@@ -387,7 +363,7 @@ export function TabsTopHeader(): JSX.Element {
   // asset page on. Same band as the right-hand forms so both halves of the
   // header turn at the same moment.
   const totalBalanceStyle = useAnimatedStyle(() => {
-    const opacity = formOpacity(apisHomeTabIndex.svTabIndexDecimal.value, 0);
+    const opacity = overviewOpacity(apisHomeTabIndex.svTabIndexDecimal.value);
     return {
       opacity,
       pointerEvents: opacity > 0.5 ? 'auto' : 'none',
@@ -395,7 +371,7 @@ export function TabsTopHeader(): JSX.Element {
   });
   const netWorthStyle = useAnimatedStyle(() => {
     const opacity =
-      1 - formOpacity(apisHomeTabIndex.svTabIndexDecimal.value, 0);
+      1 - overviewOpacity(apisHomeTabIndex.svTabIndexDecimal.value);
     return {
       opacity,
       pointerEvents: opacity > 0.5 ? 'auto' : 'none',
@@ -407,9 +383,9 @@ export function TabsTopHeader(): JSX.Element {
     if (event.target !== event.currentTarget) {
       return;
     }
-    // The finger owns the pager mid-swipe; never start a jump then.
+    // 仅在稳定停留在 Tab 0（Overview）时点击顶栏空白区才切到 Token Tab，避免在 DeFi/NFT 或滑动中误跳
     const position = apisHomeTabIndex.svTabIndexDecimal.value;
-    if (position > 0.05 && position < 0.95) {
+    if (position > 0.05) {
       return;
     }
     handleSwitchToTokenTab(1);
@@ -473,7 +449,7 @@ export function TabsTopHeader(): JSX.Element {
                 style={[
                   styles.changePercentText,
                   {
-                    color: data.isLoss
+                    color: changeData.isLoss
                       ? colors2024['red-default']
                       : colors2024['green-default'],
                   },
@@ -481,7 +457,7 @@ export function TabsTopHeader(): JSX.Element {
                 {changePercent}
               </Text>
             ) : null}
-            {showChangeLoading ? (
+            {showChangeLoadingWithoutLocal ? (
               <View style={styles.changeLoadingBox}>
                 <LoadingCircle />
               </View>

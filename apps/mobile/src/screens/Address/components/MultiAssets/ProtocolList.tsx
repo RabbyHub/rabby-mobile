@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -89,7 +90,6 @@ const ProtocolResourceRow = React.memo(
   ({
     protocolId,
     showAccount,
-    singleAccount,
     getAccountByAddress,
     style,
     disableAction,
@@ -97,7 +97,6 @@ const ProtocolResourceRow = React.memo(
   }: {
     protocolId: ProtocolEntityId;
     showAccount: boolean;
-    singleAccount: KeyringAccountWithAlias | null;
     getAccountByAddress(address?: string): KeyringAccountWithAlias | undefined;
     style: ViewStyle;
     disableAction: boolean;
@@ -114,10 +113,6 @@ const ProtocolResourceRow = React.memo(
       return <MemoizedDefiItemLoader />;
     }
 
-    // 单地址模式隐藏行内钱包标签，但仍必须传完整 account 供 FullDefiRenderItem 渲染与操作
-    const resolvedAccount =
-      singleAccount ?? getAccountByAddress(protocol.owner_addr);
-
     return (
       <MemoizedFullDefiRenderItem
         data={protocol}
@@ -125,7 +120,7 @@ const ProtocolResourceRow = React.memo(
         style={style}
         disableAction={disableAction}
         defaultExpand={defaultExpand}
-        account={resolvedAccount}
+        account={getAccountByAddress(protocol.owner_addr)}
       />
     );
   },
@@ -158,13 +153,8 @@ export const ProtocolList = () => {
     !!regressionScenarioRunId &&
     !!regressionScenarioReport;
 
-  const {
-    isSingleMode,
-    singleAccount,
-    scopedAddresses,
-    scopeKey,
-    getAccountByAddress,
-  } = useHomeAssetsScope();
+  const { isSingleMode, scopedAddresses, scopeKey, getAccountByAddress } =
+    useHomeAssetsScope();
   const selectedChainItem = useSelectedChainItem();
   const chain = selectedChainItem?.chain;
   const [showAllProtocols, setShowAllProtocols] = useState(false);
@@ -524,10 +514,6 @@ export const ProtocolList = () => {
     regressionScenarioRunId,
   ]);
 
-  const hasNotAssets = useMemo(() => {
-    return protocolProjectionViewState === 'empty' && isFocused;
-  }, [protocolProjectionViewState, isFocused]);
-
   const [scenarioReadyCheckTick, setScenarioReadyCheckTick] = useState(0);
   useEffect(() => {
     if (
@@ -597,11 +583,14 @@ export const ProtocolList = () => {
     scenarioReadyCheckTick,
   ]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     registerMultiAssets(scopedAddresses, chain);
   }, [scopedAddresses, chain, registerMultiAssets]);
 
   useEffect(() => {
+    if (!scopedAddresses.length) {
+      return;
+    }
     batchGetProtocols(scopedAddresses);
   }, [scopedAddresses]);
 
@@ -618,6 +607,10 @@ export const ProtocolList = () => {
     onForeground: handleForeground,
   });
 
+  const handleToggleAllProtocols = useCallback(() => {
+    setShowAllProtocols(visible => !visible);
+  }, []);
+
   const renderItem = useCallback<ListRenderItem<ProtocolListItem>>(
     ({ item }) => {
       const { type } = item;
@@ -627,7 +620,6 @@ export const ProtocolList = () => {
             <ProtocolResourceRow
               protocolId={item.protocolId}
               showAccount={!isSingleMode}
-              singleAccount={singleAccount}
               getAccountByAddress={getAccountByAddress}
               style={styles.fullDefi}
               disableAction={isLoading}
@@ -640,7 +632,7 @@ export const ProtocolList = () => {
               style={styles.tokenSectionHeader}
               str={item.data}
               fold={!showAllProtocols}
-              onPressFold={() => setShowAllProtocols(visible => !visible)}
+              onPressFold={handleToggleAllProtocols}
             />
           );
         case 'folded-defi':
@@ -648,7 +640,6 @@ export const ProtocolList = () => {
             <ProtocolResourceRow
               protocolId={item.protocolId}
               showAccount={!isSingleMode}
-              singleAccount={singleAccount}
               getAccountByAddress={getAccountByAddress}
               style={styles.fullDefi}
               disableAction={isLoading}
@@ -674,18 +665,20 @@ export const ProtocolList = () => {
       styles.emptyAssets,
       styles.fullDefi,
       getAccountByAddress,
+      handleToggleAllProtocols,
       isLoading,
       isSingleMode,
       showAllProtocols,
       shouldDefaultExpand,
-      singleAccount,
       styles.tokenSectionHeader,
     ],
   );
 
   const onRefresh = useCallback(async () => {
     const balanceRefresh = triggerUpdate(true);
-    const protocolRefresh = batchGetProtocols(scopedAddresses, true);
+    const protocolRefresh = scopedAddresses.length
+      ? batchGetProtocols(scopedAddresses, true)
+      : Promise.resolve();
 
     withAnimatedTickerRefreshNudge(() => balanceRefresh).catch(error => {
       console.error('Refresh balance failed:', error);
@@ -746,18 +739,7 @@ export const ProtocolList = () => {
     <GestureDetector gesture={panGestureRef.current}>
       <TabsFlatList
         keyExtractor={getProtocolListItemId}
-        data={
-          hasNotAssets
-            ? [
-                {
-                  type: 'empty-defi',
-                  data: t('page.singleHome.sectionHeader.NoData', {
-                    name: t('page.singleHome.sectionHeader.Defi'),
-                  }),
-                },
-              ]
-            : portfolioListData
-        }
+        data={portfolioListData}
         key={isFocused ? 'defi-focused' : 'defi-unfocused'}
         renderItem={renderItem}
         initialNumToRender={10}

@@ -140,7 +140,9 @@ export type RootStackParamsList = {
  * based on the react-navigation's bottom tab navigator.
  */
 export type HomeNavigatorParamsList = {
-  [RootNames.Home]?: {};
+  [RootNames.Home]?: {
+    initialTabName?: 'overview' | 'token' | 'defi' | 'nft';
+  };
   /** @deprecated */
   [RootNames.DappWebViewStubOnHome]?: {
     dappsWebViewFromRoute?:

@@ -3,7 +3,7 @@ import { View, Pressable } from 'react-native';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import type { KeyringAccount } from '@rabby-wallet/keyring-utils';
 import { useTheme2024 } from '@/hooks/theme';
-import { isSameAccount } from '@/utils/isSameAccount';
+import { getAccountIdentityKey, isSameAccount } from '@/utils/isSameAccount';
 import { AddressItemEntry } from './components/AddressItem';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,7 +12,6 @@ import { useEnsurePinnedAddressesHydrated } from '@/hooks/useEnsurePinnedAddress
 import { useTranslation } from 'react-i18next';
 import AutoLockView from '@/components/AutoLockView';
 import { BottomSheetSectionList } from '@gorhom/bottom-sheet';
-import { getAccountIdentityKey } from '@/components/AccountSwitcher/accountSelectHelpers';
 import { IS_IOS } from '@/core/native/utils';
 import ArrowLeftSVG from '@/components/AccountSelectModalTx/icons/nav-left-cc.svg';
 import { naviPush } from '@/utils/navigation';

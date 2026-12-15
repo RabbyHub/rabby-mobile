@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, FlatList } from 'react-native';
-import { KeyringAccountWithAlias, useAccounts } from '@/hooks/account';
+import { useAccounts } from '@/hooks/account';
 import { useTheme2024 } from '@/hooks/theme';
 import { AddressItemEntry } from './components/AddressItem';
 import { KeyringTypeName } from '@rabby-wallet/keyring-utils';

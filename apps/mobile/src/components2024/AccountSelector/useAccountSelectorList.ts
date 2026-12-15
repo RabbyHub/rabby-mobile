@@ -5,18 +5,8 @@ import {
   usePinAddresses,
 } from '@/hooks/account';
 import { getAccountSelectorDisplayGroups } from '@/utils/accountSelectorList';
+import { isSameAccount } from '@/utils/isSameAccount';
 import { useMemo } from 'react';
-
-// todo move to single file
-function isSameAccount(account: Account, saccount?: Account) {
-  if (!saccount) return false;
-
-  return (
-    saccount?.address === account.address &&
-    saccount?.brandName === account.brandName &&
-    saccount?.type === account.type
-  );
-}
 
 function computeAccountInfo({
   accounts = [],

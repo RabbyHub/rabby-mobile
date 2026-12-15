@@ -46,6 +46,8 @@ let mockAccounts = [
   { address: WATCH_C, type: 'Watch Address', brandName: 'Watch Address' },
 ];
 
+let mockKeyringUnlocked = true;
+
 jest.mock('@/core/serviceApi/keyring', () => ({
   bindKeyringEvent: (event: string, listener: () => void) => {
     if (event === 'lock') {
@@ -53,6 +55,7 @@ jest.mock('@/core/serviceApi/keyring', () => ({
     }
     return Promise.resolve();
   },
+  isKeyringUnlockedSnapshot: () => mockKeyringUnlocked,
 }));
 jest.mock('@/core/utils/homeStartupReady', () => ({
   getHomePostStartupReady: () => mockPostStartupReady,
@@ -145,6 +148,7 @@ describe('Home pending tx count scope', () => {
     mockGetPendingsAddresses.mockReset();
     jest.useFakeTimers();
     mockPostStartupReady = true;
+    mockKeyringUnlocked = true;
     mockPostStartupCallbacks.length = 0;
     mockKeyringLockListeners.clear();
     mockAppStateListeners.clear();
@@ -285,8 +289,15 @@ describe('Home pending tx count scope', () => {
     expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(1);
 
     // 锁屏后清空 Pending 计数并停止 5s 轮询
+    mockKeyringUnlocked = false;
     mockKeyringLockListeners.forEach(fn => fn());
     expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(0);
+    jest.advanceTimersByTime(6000);
+    expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(1);
+
+    // 未解锁状态下 AppState 切回 active（如锁屏切前后台或 Face ID 弹窗）不得重启轮询
+    mockAppStateListeners.forEach(fn => fn('active'));
+    await Promise.resolve();
     jest.advanceTimersByTime(6000);
     expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(1);
   });

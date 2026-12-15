@@ -682,4 +682,18 @@ describe('Home header pending entry (tabs 2-4)', () => {
     expect(mockSwitchSceneCurrentAccount).toHaveBeenCalledTimes(1);
     expect(mockDispatch).toHaveBeenCalledTimes(1);
   });
+
+  it('does not jump back to Token tab when tapping empty rightArea on DeFi or NFT tab', () => {
+    mockTabIndex = 2;
+    apisHomeTabIndex.svTabIndexDecimal.value = 2;
+    render(<TabsTopHeader />);
+
+    const rightArea = screen.getByTestId('home-header-right-area');
+    fireEvent.press(rightArea, { target: rightArea, currentTarget: rightArea });
+    expect(apisHomeTabIndex.setTabIndex).not.toHaveBeenCalled();
+
+    apisHomeTabIndex.svTabIndexDecimal.value = 3;
+    fireEvent.press(rightArea, { target: rightArea, currentTarget: rightArea });
+    expect(apisHomeTabIndex.setTabIndex).not.toHaveBeenCalled();
+  });
 });

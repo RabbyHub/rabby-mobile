@@ -9,7 +9,11 @@ import { useRendererDetect } from '@/components/Perf/PerfDetector';
 import { perfEvents } from '@/core/utils/perf';
 import { runStartupTask } from '@/core/utils/startupScheduler';
 import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
-import { apisHomeTabIndex, HomeTabName } from '@/hooks/navigation';
+import {
+  apisHomeTabIndex,
+  HomeTabName,
+  TabbarLabels,
+} from '@/hooks/navigation';
 import { HomeCustomMaterialTabBar } from '@/screens/Home/components/CustomTabBar';
 import { TabsTopHeader } from '@/screens/Home/components/OverviewTopHeader';
 import { Tabs, useFocusedTab } from 'react-native-collapsible-tab-view';
@@ -25,7 +29,9 @@ import { runOnJS, useAnimatedReaction } from 'react-native-reanimated';
 import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
 import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
 
-interface TabMultiAssetsProps {}
+interface TabMultiAssetsProps {
+  initialTabName?: HomeTabName;
+}
 
 import { HomeTabName as TabName } from '@/hooks/navigation';
 import { MultiAssetsContainer } from '@/components/customized/react-native-collapsible-tab-view/MultiAssetsContainer';
@@ -170,9 +176,19 @@ function HomeTabsSwipeLock() {
   return null;
 }
 
-export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
+export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
+  initialTabName = HomeTabName.overview,
+}) => {
   const { styles } = useTheme2024({ getStyle: getStyles });
   const isScreenFocused = useIsFocused();
+
+  // 直接挂载在非 Overview Tab（如创建/导入后直达 Token Tab）时不会触发 onIndexChange，主动预热对应可读 Store
+  useEffect(() => {
+    const initialIndex = TabbarLabels[initialTabName]?.index ?? 0;
+    if (initialIndex > 0) {
+      scheduleReadableAccountStoreWarmupForTab(initialIndex);
+    }
+  }, [initialTabName]);
 
   const handleTabChange = useCallback(
     ({ prevIndex, index }: { prevIndex: number; index: number }) => {
@@ -193,6 +209,7 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = () => {
       <HomeTabsSwipeLock />
       <MultiAssetsContainer
         ref={homeTabScrollerRef}
+        initialTabName={initialTabName}
         onIndexChange={onIndexChange}
         onTabChange={handleTabChange}
         // renderHeader={renderTabHeaderStub}

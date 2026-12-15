@@ -5,14 +5,12 @@ import {
 } from '@/core/apis/account';
 import { openapi } from '@/core/request';
 import { perfEvents } from '@/core/utils/perf';
-import {
-  KeyringAccountWithAlias,
-  storeApiAccounts,
-  useAccounts,
-} from '@/hooks/account';
+import { KeyringAccountWithAlias, storeApiAccounts } from '@/hooks/account';
 import { useHomeAssetSelectionSettings } from '@/hooks/appSettings';
 import { DEFAULT_HOME_ASSET_TOP_N } from '@/constant/homeAssetSelection';
 import { useCreationWithShallowCompare } from '@/hooks/common/useMemozied';
+import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import accountStore from '@/store/account';
 import addressBalanceStore, { balanceAccountsStore } from '@/store/balance';
 import {
   pickHomeAccountSelectionFromAddresses,
@@ -31,15 +29,23 @@ export const isTabsSwiping = {
 };
 
 const EMPTY_SELECTED_ADDRESSES: string[] = [];
+const EMPTY_ACCOUNTS: KeyringAccountWithAlias[] = [];
 
 type UseAccountInfoOptions = {
   useHomeAssetSelectionPolicy?: boolean;
+  /** 传 false 时跳过全量账户与 balanceAccountsStore 订阅/排序（用于首页单地址模式） */
+  enabled?: boolean;
 };
 
 export function useAccountInfo(options?: UseAccountInfoOptions) {
-  const { accounts, fetchAccounts } = useAccounts({
-    disableAutoFetch: true,
-  });
+  const enabled = options?.enabled ?? true;
+  const accounts = useActivityStore(
+    accountStore.useStore,
+    state => (enabled ? state.accounts : EMPTY_ACCOUNTS),
+    Object.is,
+    { storeLabel: 'account-info-accounts' },
+  );
+  const fetchAccounts = storeApiAccounts.fetchAccounts;
   const {
     topN: configuredTopN,
     includeWatchAddresses: configuredIncludeWatchAddresses,
@@ -52,19 +58,27 @@ export function useAccountInfo(options?: UseAccountInfoOptions) {
   const includeWatchAddresses =
     useHomeAssetSelectionPolicy && configuredIncludeWatchAddresses;
   const isHomeAssetSelectionExperimentEnabled =
+    enabled &&
     useHomeAssetSelectionPolicy &&
     configuredHomeAssetSelectionExperimentEnabled;
-  const selectedAddresses = balanceAccountsStore(state =>
-    isHomeAssetSelectionExperimentEnabled
-      ? state.selectedAddresses
-      : EMPTY_SELECTED_ADDRESSES,
+  const selectedAddresses = useActivityStore(
+    balanceAccountsStore,
+    state =>
+      isHomeAssetSelectionExperimentEnabled
+        ? state.selectedAddresses
+        : EMPTY_SELECTED_ADDRESSES,
+    Object.is,
+    { storeLabel: 'account-info-selected-addresses' },
   );
   // 仅当 balanceAccountsStore 的提交快照属于「全部钱包」作用域时才复用，避免切回全地址时短暂读到旧单地址
-  const hasResolvedAllModeSelection = balanceAccountsStore(
+  const hasResolvedAllModeSelection = useActivityStore(
+    balanceAccountsStore,
     state =>
       isHomeAssetSelectionExperimentEnabled &&
       state.hasResolvedSelection &&
       (!state.selectionScopeKey || state.selectionScopeKey.endsWith('::all')),
+    Object.is,
+    { storeLabel: 'account-info-all-selection-ready' },
   );
 
   const myAccounts = useCreationWithShallowCompare(
@@ -161,8 +175,11 @@ export function useAccountInfo(options?: UseAccountInfoOptions) {
   };
 }
 
-export function useHomeAssetAccountInfo() {
-  return useAccountInfo({ useHomeAssetSelectionPolicy: true });
+export function useHomeAssetAccountInfo(options?: { enabled?: boolean }) {
+  return useAccountInfo({
+    useHomeAssetSelectionPolicy: true,
+    enabled: options?.enabled,
+  });
 }
 
 function isAccountToShowReceiveTip(account: KeyringAccountWithAlias) {

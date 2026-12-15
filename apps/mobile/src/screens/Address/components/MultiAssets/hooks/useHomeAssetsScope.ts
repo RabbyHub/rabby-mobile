@@ -32,9 +32,11 @@ const EMPTY_ADDRESSES: string[] = [];
  */
 export function useHomeAssetsScope(): HomeAssetsScope {
   const effectiveHome = useHomeEffectiveAddress();
-  const { myTop10Accounts, myTop10Addresses } = useHomeAssetAccountInfo();
-
   const isSingleMode = !effectiveHome.isUsingAllMode;
+  const { myTop10Accounts, myTop10Addresses } = useHomeAssetAccountInfo({
+    enabled: !isSingleMode,
+  });
+
   const singleAccount = isSingleMode ? effectiveHome.singleAccount : null;
   const singleLowerAddress = singleAccount?.address?.trim().toLowerCase() || '';
 
@@ -55,8 +57,9 @@ export function useHomeAssetsScope(): HomeAssetsScope {
     const identityKey = getAccountIdentityKey(singleAccount);
     return identityKey ? `single:${identityKey}` : 'single:empty';
   }, [singleAccount]);
+  // 排序后再拼接，避免同组 Top-10 仅因余额/置顶微调换序就触发折叠态与滚动位置复位
   const allScopeKey = useMemo(
-    () => `all:${myTop10Addresses.join(',')}`,
+    () => `all:${[...myTop10Addresses].sort().join(',')}`,
     [myTop10Addresses],
   );
   const scopeKey = isSingleMode ? singleScopeKey : allScopeKey;

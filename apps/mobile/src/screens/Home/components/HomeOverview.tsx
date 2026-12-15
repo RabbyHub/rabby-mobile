@@ -92,10 +92,7 @@ import {
 } from '../hooks/homeFeatureLayout';
 import { canSwipeToSecondFloor } from '../utils/homeFeatureLayout';
 import { MultiAddressHomeHeader } from '../components/MultiAddressHomeHeader';
-import {
-  refreshSuccessAndFailList,
-  resetFetchHistoryTxCount,
-} from '../hooks/history';
+import { refreshSuccessAndFailList } from '../hooks/history';
 import type { TabsScrollViewProps } from '@/components/customized/react-native-collapsible-tab-view/ScrollView';
 import { TabsScrollView } from '@/components/customized/react-native-collapsible-tab-view/ScrollView';
 import type { RNGHScrollView } from '@/components/customized/reexports';
@@ -1365,12 +1362,6 @@ function HomeOverviewPostStartupEffects({
   useFocusEffect(
     useCallback(() => {
       refreshSuccessAndFailList();
-    }, []),
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      resetFetchHistoryTxCount();
     }, []),
   );
 

@@ -158,7 +158,14 @@ jest.mock('@/components/AccountSwitcher/icons/correct-cc.svg', () => {
 });
 
 jest.mock('@/components/AccountSwitcher/StackedWalletAvatars', () => ({
-  StackedWalletAvatars: () => null,
+  StackedWalletAvatars: (props: Record<string, unknown>) => {
+    const ReactModule = require('react');
+    const { View } = require('react-native');
+    return ReactModule.createElement(View, {
+      testID: 'stacked-wallet-avatars',
+      ...props,
+    });
+  },
 }));
 
 jest.mock('./AddressListScreenButton', () => ({
@@ -466,6 +473,32 @@ describe('AddressListScreen & AddressListHeader', () => {
       expect.objectContaining({ requester: 'AddressListScreen' }),
       { cacheAlreadyHydrated: true },
     );
+  });
+
+  it('does not trigger Top-10 balance refreshes while leaving after selecting a single wallet and matches More Wallets avatar border to screen bg', () => {
+    const view = render(<AddressListScreen />);
+    const avatars = screen.getAllByTestId('stacked-wallet-avatars');
+    // All Wallets 卡片内用卡片背景色，More Wallets 透明按钮内用页面底色
+    expect(avatars[0].props.borderColor).toBe('neutral-bg-1');
+    expect(avatars[1].props.borderColor).toBe('neutral-bg-0');
+
+    jest.clearAllMocks();
+
+    fireEvent.press(
+      screen.getByTestId(`wallet-select-${ACCOUNT_B.address.toLowerCase()}`),
+    );
+    // 模拟退场动画尚未失焦时 homeActiveAddressStore 已切到单地址的重渲染
+    mockEffectiveHome = {
+      mode: 'single',
+      singleAccount: ACCOUNT_B,
+      canUseAllMode: true,
+      isUsingAllMode: false,
+    };
+    view.rerender(<AddressListScreen />);
+
+    expect(mockHydrateCachedBalancesForAccounts).not.toHaveBeenCalled();
+    expect(mockBatchGetTotalBalance).not.toHaveBeenCalled();
+    expect(mockRefreshAddress24hBalance).not.toHaveBeenCalled();
   });
 
   it('redirects to add-address entry only when focused, accounts have been fetched, and become empty', () => {
