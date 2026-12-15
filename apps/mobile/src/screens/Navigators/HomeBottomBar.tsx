@@ -1,5 +1,11 @@
 import React from 'react';
-import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
+import {
+  PixelRatio,
+  Pressable,
+  StyleSheet,
+  TurboModuleRegistry,
+  View,
+} from 'react-native';
 import Animated, { clamp, useAnimatedStyle } from 'react-native-reanimated';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
@@ -16,6 +22,7 @@ import {
   HOME_BOTTOM_BAR_SIDE_OFFSET,
 } from '@/constant/layout';
 import { useWindowDimensions } from '@/core/dimensions';
+import { IS_IOS } from '@/core/native/utils';
 import {
   HomeTabName,
   TabbarLabels,
@@ -53,6 +60,19 @@ const SLOTS = [
 const PIXEL_RATIO = PixelRatio.get();
 const SURFACE_RADIUS = HOME_BOTTOM_BAR_HEIGHT / 2;
 
+// The library calls getEnforcing on import. Older binaries may not have the pod.
+function getBarSurface() {
+  if (!IS_IOS || !TurboModuleRegistry.get('NativeLiquidGlassModule')) {
+    return View;
+  }
+  const { LiquidGlassView, isLiquidGlassSupported } =
+    require('@callstack/liquid-glass') as typeof import('@callstack/liquid-glass');
+  return isLiquidGlassSupported ? LiquidGlassView : View;
+}
+
+const Surface = getBarSurface();
+const hasGlass = Surface !== View;
+
 function SlotIcon({ slot }: { slot: number }) {
   const { colors2024 } = useTheme2024();
   const { Icon } = SLOTS[slot];
@@ -80,7 +100,10 @@ function handlePerpsPress() {
 
 export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const glassProps = hasGlass
+    ? ({ effect: 'regular', colorScheme: isLight ? 'light' : 'dark' } as const)
+    : {};
   const { width } = useWindowDimensions();
   const editing = useIsHomeFeatureEditing();
   const { tabIndex } = useHomeTabIndex();
@@ -105,7 +128,7 @@ export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
     );
     return {
       transform: [{ translateY: y }],
-      opacity: Math.max(0, 1 - y / (travel * 0.85)),
+      opacity: hasGlass ? 1 : Math.max(0, 1 - y / (travel * 0.85)),
       pointerEvents: y > 0.5 ? 'none' : 'box-none',
     };
   });
@@ -132,7 +155,9 @@ export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
         containerStyle,
         { bottom: HOME_BOTTOM_BAR_BOTTOM_OFFSET + insets.bottom },
       ]}>
-      <View style={[styles.surface, styles.capsule, { width: capsuleWidth }]}>
+      <Surface
+        {...glassProps}
+        style={[styles.surface, styles.capsule, { width: capsuleWidth }]}>
         <Animated.View
           pointerEvents="none"
           style={[styles.indicator, { width: slotWidth }, indicatorStyle]}
@@ -152,18 +177,23 @@ export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
             <SlotIcon slot={slot} />
           </Pressable>
         ))}
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('page.home.bottomBar.perps')}
-        style={[styles.surface, styles.roundButton]}
-        onPress={handlePerpsPress}>
-        <RcIconPerps
-          width={24}
-          height={24}
-          color={colors2024['neutral-title-1']}
-        />
-      </Pressable>
+      </Surface>
+      <Surface
+        {...glassProps}
+        {...(hasGlass ? { interactive: true } : {})}
+        style={[styles.surface, styles.roundButton]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('page.home.bottomBar.perps')}
+          style={styles.perpsAction}
+          onPress={handlePerpsPress}>
+          <RcIconPerps
+            width={24}
+            height={24}
+            color={colors2024['neutral-title-1']}
+          />
+        </Pressable>
+      </Surface>
     </Animated.View>
   );
 }
@@ -182,9 +212,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: SURFACE_RADIUS,
     borderCurve: 'continuous',
     alignItems: 'center',
-    backgroundColor: colors2024['neutral-bg-1'],
+    backgroundColor: hasGlass ? 'transparent' : colors2024['neutral-bg-1'],
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors2024['neutral-line'],
+    borderColor: hasGlass ? 'transparent' : colors2024['neutral-line'],
   },
   capsule: {
     flexDirection: 'row',
@@ -207,6 +237,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   roundButton: {
     width: HOME_BOTTOM_BAR_HEIGHT,
+  },
+  perpsAction: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
     justifyContent: 'center',
   },
 }));
