@@ -31,7 +31,6 @@ import {
   KeyboardAccessoryHost,
   useKeyboardAccessoryInput,
 } from '@/components/KeyboardAccessory';
-import usePrevious from 'react-use/lib/usePrevious';
 import { Text, type TextInput } from '@/components/Typography';
 import {
   AutoShrinkAmountText,
@@ -39,7 +38,7 @@ import {
 } from '@/components/AutoShrinkAmountTextInput';
 
 /** iOS accessory id prefix; `useKeyboardAccessoryInput` adds the per-input suffix. */
-export const SWAP_AMOUNT_ACCESSORY_ID = 'swap-amount-accessory';
+const SWAP_AMOUNT_ACCESSORY_ID = 'swap-amount-accessory';
 
 type SwapTokenItemProps = (
   | { type: 'from'; slider: AmountSlider }
@@ -51,8 +50,6 @@ type SwapTokenItemProps = (
   chainId: string;
   onTokenChange: (token: TokenItem) => void;
   onValueChange?: (s: string) => void;
-  label?: React.ReactNode;
-  excludeTokens?: string[];
   inSufficient?: boolean;
   valueLoading?: boolean;
   currentQuote?: QuoteProvider;
@@ -469,10 +466,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 10,
     borderRadius: 10,
     backgroundColor: colors2024['brand-default'],
-  },
-
-  insufficient: {
-    color: colors2024['red-default'],
   },
 
   thumbStyle: {

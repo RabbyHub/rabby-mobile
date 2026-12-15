@@ -17,7 +17,6 @@ const quote: Input = {
   insufficient: false,
   hasQuote: true,
   status: 'ready',
-  riskUnchecked: false,
 };
 
 function signBlock(ctx: Partial<NonNullable<SignatureFlowState['ctx']>>) {
@@ -40,7 +39,6 @@ it('uses the MiniSign result for the native-zero, Free Gas ineligible, empty Gas
     getQuoteConfirmReason({
       ...quote,
       signBlock: blocked,
-      riskUnchecked: true,
     }),
   ).toBe('notEnoughGas');
   expect(
@@ -151,8 +149,7 @@ it.each([
   ).toBeUndefined();
 });
 
-it('keeps the risk gate without inventing a fallback for other disabled quotes', () => {
-  expect(getQuoteConfirmReason({ ...quote, riskUnchecked: true })).toBe('risk');
+it('does not invent a fallback message for other disabled quotes', () => {
   expect(getQuoteConfirmReason(quote)).toBeUndefined();
   expect(getQuoteConfirmReason({ ...quote, disabled: false })).toBeUndefined();
 });

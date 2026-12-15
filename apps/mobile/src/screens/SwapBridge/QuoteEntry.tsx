@@ -25,7 +25,7 @@ type Props = {
 
 export function QuoteEntry({
   status,
-  confirmReason,
+  confirmReason: block,
   title,
   risk,
   impact,
@@ -35,8 +35,6 @@ export function QuoteEntry({
 }: Props) {
   const { t } = useTranslation();
   const { styles, colors2024 } = useTheme2024({ getStyle });
-  // A risk-only gate keeps its existing warning and opens the checkbox.
-  const block = confirmReason === 'risk' ? undefined : confirmReason;
   if (!status) {
     return block ? <QuoteConfirmHint reason={block} /> : null;
   }
@@ -53,11 +51,7 @@ export function QuoteEntry({
         <Text
           style={[styles.status, !loading && styles.error]}
           accessibilityLiveRegion="polite">
-          {loading
-            ? t('page.swap.fetchingQuotes')
-            : status === 'insufficient'
-            ? t('page.swap.insufficient-balance')
-            : t('page.swap.no-quote-found')}
+          {t(confirmLabels[status])}
         </Text>
         {status === 'noQuote' && (
           <Pressable

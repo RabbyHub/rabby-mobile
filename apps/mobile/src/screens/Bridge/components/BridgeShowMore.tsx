@@ -30,7 +30,6 @@ import RcIconBluePolygon from '@/assets2024/icons/bridge/IconBluePolygon.svg';
 import { formatGasHeaderUsdValue } from '@/utils/number';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import { findChain, findChainByServerID } from '@/utils/chain';
-import { noop } from 'lodash';
 import { WarningText } from './WarningText';
 import { getMiniSignGaslessDisplay } from '@/components2024/MiniSignV2/state/gasPaymentState';
 import { resolveStoredGasSelection } from '@/components2024/MiniSignV2/domain/gasSelection';
@@ -149,7 +148,6 @@ const BridgeShowMore = ({
   autoSuggestSlippage?: string;
   isRabbyFeeFree?: boolean;
   isRabbyFeeHalf?: boolean;
-  textColor?: string;
   onDepositPopupVisibleChange?: (visible: boolean) => void;
   onSlippageOptionsOpenChange?: (open: boolean) => void;
   onGasSettingsOpenChange?: (open: boolean) => void;
@@ -327,7 +325,6 @@ const BridgeShowMore = ({
           supportDirectSign={supportDirectSign}
           confirmReason={confirmReason}
           loading={!!quoteLoading}
-          openShowMore={noop}
           noQuote={!sourceLogo && !sourceName}
           chainServeId={fromToken?.chain}
           hideGasLevelInSummary
@@ -480,7 +477,7 @@ export const DirectSignGasInfo = ({
   supportDirectSign: boolean;
   confirmReason?: QuoteConfirmReason;
   loading: boolean;
-  openShowMore: (v: boolean) => void;
+  openShowMore?: (v: boolean) => void;
   noQuote?: boolean;
   chainServeId: string;
   gasFeeListItemStyle?: RNViewProps['style'];
@@ -1062,11 +1059,6 @@ export const DirectSignGasInfo = ({
           gasAccountCost={ctx?.gasAccount as any}
           onDepositPopupVisibleChange={onDepositPopupVisibleChange}
           onWaitDepositResult={handleTopUpWaitResult}
-          onDeposit={() => {
-            // onDeposit?.();
-            // handleGasChange(ctx?.selectedGas);
-            // handleChangeGasMethod('gasAccount');
-          }}
         />
       ) : null}
 
@@ -1081,11 +1073,6 @@ export const DirectSignGasInfo = ({
           nativeTokenInsufficient={isGasNotEnough}
           onDepositPopupVisibleChange={onDepositPopupVisibleChange}
           onWaitDepositResult={handleTopUpWaitResult}
-          onDeposit={() => {
-            //   // onDeposit?.();
-            //   handleGasChange(ctx?.selectedGas);
-            // handleChangeGasMethod('gasAccount');
-          }}
         />
       ) : null}
     </>
@@ -1369,12 +1356,6 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     gap: 4,
     height: 20,
   },
-
-  afterLabel: {
-    fontSize: 14,
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-body'],
-  },
   noQuotePlaceholder: {
     color: colors2024['neutral-foot'],
     fontSize: 12,
@@ -1412,16 +1393,6 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   },
   arrowIcon: {
     transform: [{ rotate: '-90deg' }],
-  },
-
-  gasAccountTip: {
-    fontSize: 13,
-    fontWeight: '400',
-    color: colors['neutral-title-2'],
-  },
-  gasAccountTipsBox: {
-    paddingHorizontal: 12,
-    paddingVertical: 8,
   },
 
   bestQuoteWrapper: {

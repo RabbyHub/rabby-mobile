@@ -149,9 +149,8 @@ export function QuoteDetailSheet({
     rowsHeight > 0 &&
     panelHeight - sheetFooterHeight - TITLE_AND_SPACING - rowsHeight <
       compactSummary.formBottom;
-  // The gas row and risk checkbox already explain these blocks.
-  const sheetHint =
-    !hasGasTip(confirmReason) && confirmReason !== 'risk' && confirmReason;
+  // The gas row already explains these blocks.
+  const sheetHint = !hasGasTip(confirmReason) && confirmReason;
   const sheetFooter = (
     <View
       style={styles.sheetFooter}

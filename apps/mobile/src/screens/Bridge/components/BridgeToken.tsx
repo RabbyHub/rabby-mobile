@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
@@ -39,7 +39,7 @@ import {
 } from '@/components/AutoShrinkAmountTextInput';
 
 /** iOS accessory id prefix; `useKeyboardAccessoryInput` adds the per-input suffix. */
-export const BRIDGE_AMOUNT_ACCESSORY_ID = 'bridge-amount-accessory';
+const BRIDGE_AMOUNT_ACCESSORY_ID = 'bridge-amount-accessory';
 
 const BridgeTokenInner = ({
   type = 'from',
@@ -60,12 +60,10 @@ const BridgeTokenInner = ({
   skeletonLoading,
   disabled,
   sceneActive = true,
-  clearOnDisabled,
   slider,
 }: {
   account: Account | null;
   chain?: CHAINS_ENUM;
-  excludeChains?: CHAINS_ENUM[];
   onChangeToken: (token: TokenItem | TokenItemMaybeWithOwner) => void;
   onChangeChain: (chain: CHAINS_ENUM) => void;
   value?: string | number;
@@ -80,7 +78,6 @@ const BridgeTokenInner = ({
   skeletonLoading?: boolean;
   disabled?: boolean;
   sceneActive?: boolean;
-  clearOnDisabled?: boolean;
 } & (
   | {
       type?: 'from';
@@ -147,11 +144,6 @@ const BridgeTokenInner = ({
   }, [colors2024]);
 
   const sliderTrackRef = useRef<View>(null);
-  useEffect(() => {
-    if (isFromToken && disabled && clearOnDisabled) {
-      onInputChange?.('');
-    }
-  }, [isFromToken, disabled, clearOnDisabled, onInputChange]);
 
   return (
     <View style={styles.container}>
@@ -164,8 +156,6 @@ const BridgeTokenInner = ({
           chainEnum={chain}
           onChange={onChangeChain}
           account={account!}
-          // excludeChains={excludeChains}
-          // supportChains={supportedChains}
         />
         {/*
           Keep the slider on screen for the whole pager transition; only the
@@ -274,15 +264,12 @@ const BridgeTokenInner = ({
             ) : (
               <TokenSelect
                 deferModalMount
-                // fromChainId={fromChainId!}
-                // fromTokenId={fromTokenId!}
                 accountInScreen={account}
                 token={token}
                 onTokenChange={onChangeToken}
                 chainId={chainObj?.serverId!}
                 type={'bridgeFrom'}
                 placeholder={t('page.swap.search-by-name-address')}
-                // supportChains={supportedChains}
               />
             )}
           </View>
@@ -350,18 +337,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     minHeight: 138,
     // width: '100%',
   },
-  inSufficient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    // marginTop: 16,
-    // marginHorizontal: 20,
-  },
-  inSufficientText: {
-    fontSize: 12,
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['red-default'],
-    fontWeight: '400',
-  },
   tokenSelectBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -377,7 +352,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderBottomWidth: 0.5,
     borderColor: colors2024['neutral-line'],
   },
-  headerRight: {},
   chainSelector: {
     height: 32,
     marginLeft: 8,
@@ -473,9 +447,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexShrink: 1,
     fontSize: 13,
     color: colors2024['neutral-foot'],
-  },
-  infoIcon: {
-    marginLeft: 4,
   },
   balanceWrapper: {
     flexShrink: 1,

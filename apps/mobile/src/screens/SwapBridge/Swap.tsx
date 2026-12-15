@@ -1,5 +1,4 @@
 import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
-import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import {
   KeyboardAccessoryOverlay,
   useBlurKeyboardAccessoryOnRouteBlur,
@@ -65,10 +64,7 @@ import {
   SwapPendingTransactionsController,
   type SwapPendingTransactionsControllerRef,
 } from '../Swap/components/SwapPendingTransactionsController';
-import {
-  SwapTokenItem,
-  SWAP_AMOUNT_ACCESSORY_ID,
-} from '../Swap/components/Token';
+import { SwapTokenItem } from '../Swap/components/Token';
 import BridgeSwitchBtn from '../Bridge/components/BridgeSwitchBtn';
 import {
   getQuoteConfirmReason,
@@ -522,14 +518,6 @@ const Swap = ({
       setLowCreditVisible(true);
     }
   });
-  const payTokenExcludes = useMemo(
-    () => (receiveToken?.id ? [receiveToken.id] : undefined),
-    [receiveToken?.id],
-  );
-  const receiveTokenExcludes = useMemo(
-    () => (payToken?.id ? [payToken.id] : undefined),
-    [payToken?.id],
-  );
   const buildFormSnapshot = useCallback(
     (): SwapFormSnapshot => ({
       amount: payAmount || '',
@@ -1438,7 +1426,6 @@ const Swap = ({
     status: quoteStatus,
     hasQuote: !!activeProvider,
     signBlock: canShowDirectSubmit ? signBlock : undefined,
-    riskUnchecked: riskConfirmDisabled,
   });
   const risk = showRiskConfirm
     ? getQuoteRisk({
@@ -1838,7 +1825,6 @@ const Swap = ({
           ]}
           contentContainerStyle={{ paddingBottom: accessoryInset }}
           ref={keyboardAwareRef}
-          // contentContainerStyle={styles.container}
           enableOnAndroid
           extraHeight={200}
           keyboardOpeningTime={0}>
@@ -1847,7 +1833,6 @@ const Swap = ({
               style={styles.chainSelector}
               chainEnum={chain}
               onChange={switchChain}
-              // supportChains={SWAP_SUPPORT_CHAINS}
               hideTestnetTab
               account={currentAccount!}
               rightArrowIcon={
@@ -1874,7 +1859,6 @@ const Swap = ({
                   account={currentAccount}
                   chainId={chainServerId}
                   type={'from'}
-                  excludeTokens={payTokenExcludes}
                 />
               </View>
 
@@ -1899,8 +1883,6 @@ const Swap = ({
                   chainId={chainServerId}
                   type={'to'}
                   currentQuote={activeProvider}
-                  // placeholder={t('page.swap.search-by-name-address')}
-                  excludeTokens={receiveTokenExcludes}
                 />
               </View>
               <BridgeSwitchBtn
@@ -2047,7 +2029,6 @@ const Swap = ({
                           setTwoStepApproveModalVisible(true);
                           return;
                         }
-                        // gotoSwap();
                         handleSwap({ ignoreGasFee: riskChecked });
                       }}
                       title={btnText}
@@ -2171,24 +2152,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
       ? 'rgba(0, 0, 0, 0.1)'
       : colors2024['neutral-line'],
   },
-  balanceText: {
-    color: colors2024['neutral-foot'],
-    fontSize: 14,
-    fontWeight: '400',
-    lineHeight: 18,
-    fontFamily: 'SF Pro Rounded',
-  },
-  rowView: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    width: '100%',
-  },
-  flexRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
   swapTokenContainer: {
     position: 'relative',
     gap: 10,
@@ -2206,123 +2169,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     zIndex: 1,
     transform: [{ translateX: -18 }, { translateY: -18 }],
   },
-  amountInContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '100%',
-    marginTop: 20,
-    marginBottom: 8,
-    justifyContent: 'space-between',
-  },
-
-  inputContainer: {
-    flexDirection: 'column',
-    height: 98,
-    paddingLeft: 13,
-    paddingTop: 4,
-    paddingBottom: 16,
-    borderRadius: 30,
-    borderCurve: 'continuous',
-    justifyContent: 'space-between',
-    backgroundColor: colors2024['neutral-bg-2'],
-  },
-  inputWrapper: {
-    height: 60,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    paddingVertical: 0,
-  },
-  input: {
-    flex: 1,
-    fontSize: 28,
-    lineHeight: 36,
-    paddingVertical: 0,
-    paddingBottom: 0,
-    textAlignVertical: 'center',
-    justifyContent: 'center',
-    fontWeight: '700',
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
-  },
-  inputUsdValue: {
-    fontSize: 14,
-    lineHeight: 18,
-    height: 18,
-    fontWeight: '400',
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-info'],
-  },
-  loadingQuoteContainer: {
-    borderWidth: 1,
-    paddingBottom: 16,
-    borderColor: colors2024['neutral-line'],
-    borderRadius: 24,
-    borderCurve: 'continuous',
-    marginTop: 24,
-    backgroundColor: colors2024['neutral-bg-1'],
-  },
-
-  afterWrapper: {
-    marginTop: 20,
-    gap: 20,
-  },
-  afterLabel: {
-    fontSize: 14,
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-body'],
-  },
-  afterValue: {
-    fontSize: 14,
-    fontWeight: '500',
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-title-1'],
-  },
-  inSufficient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 26,
-    marginHorizontal: 20,
-  },
-  inSufficientText: {
-    color: colors2024['red-default'],
-    fontSize: 15,
-    fontWeight: '500',
-  },
 
   buttonContainer: {
     paddingHorizontal: BOTTOM_BUTTON_HORIZONTAL_PADDING,
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
     backgroundColor: colors2024['neutral-bg-1'],
-  },
-  approveContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  approveSwitchContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  unlimitedText: {
-    fontSize: 13,
-    fontWeight: '500',
-    color: colors2024['neutral-foot'],
-  },
-  maxBtn: {
-    marginLeft: 12,
-    padding: 4,
-    backgroundColor: colors2024['brand-light-1'],
-    borderRadius: 8,
-    borderCurve: 'continuous',
-  },
-  maxButtonText: {
-    color: colors2024['brand-default'],
-    fontSize: 14,
-    fontWeight: '700',
-    lineHeight: 18,
-    fontFamily: 'SF Pro Rounded',
   },
 }));
 

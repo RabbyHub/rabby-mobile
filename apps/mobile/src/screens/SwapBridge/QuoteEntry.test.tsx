@@ -96,7 +96,7 @@ it('keeps the details accessible when GasAccount is unavailable', () => {
 });
 
 it('keeps the warning entry for an unchecked risk', () => {
-  const view = renderEntry({}, 'price', 'risk');
+  const view = renderEntry({}, 'price');
   fireEvent.press(view.getByText('page.bridge.price-impact -7.2%'));
   expect(view.onOpen).toHaveBeenCalledTimes(1);
 });

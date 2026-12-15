@@ -29,14 +29,12 @@ import pRetry, { AbortError } from 'p-retry';
 import { bridgeToken, buildBridgeToken } from '../hooks/bridge';
 import { toast } from '@/components2024/Toast';
 import { useMemoizedFn, useRequest } from 'ahooks';
-import { useRoute } from '@react-navigation/native';
-import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import {
   KeyboardAccessoryOverlay,
   useBlurKeyboardAccessoryOnRouteBlur,
   useKeyboardAccessoryInset,
 } from '@/components/KeyboardAccessory';
-import BridgeToken, { BRIDGE_AMOUNT_ACCESSORY_ID } from './BridgeToken';
+import BridgeToken from './BridgeToken';
 import BridgeSwitchBtn from './BridgeSwitchBtn';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import BridgeShowMore from './BridgeShowMore';
@@ -148,22 +146,6 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     top: '50%',
     transform: [{ translateX: -18 }, { translateY: -18 }],
   },
-  switchButton: {
-    padding: 10,
-    backgroundColor: '#007bff',
-    borderRadius: 5,
-    borderCurve: 'continuous',
-    alignItems: 'center',
-  },
-  innerContainer: {
-    flex: 1,
-  },
-  pb130: {
-    paddingBottom: 130,
-  },
-  pb110: {
-    paddingBottom: 110,
-  },
   card: { marginHorizontal: 20 },
   summary: {
     flexDirection: 'row',
@@ -179,60 +161,6 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     fontSize: 16,
     lineHeight: 20,
     color: colors2024['neutral-secondary'],
-  },
-  subTitle: {
-    fontSize: 14,
-    color: colors['neutral-body'],
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  chainSelector: {
-    height: 52,
-    fontSize: 16,
-    fontWeight: '500',
-  },
-  flexRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  tipsContainer: {
-    justifyContent: 'space-between',
-  },
-  balanceContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  hidden: {
-    display: 'none',
-  },
-  maxBtn: {
-    marginLeft: 6,
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    height: 52,
-    borderRadius: 4,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    borderColor: colors['neutral-line'],
-    paddingHorizontal: 12,
-    alignItems: 'center',
-  },
-  input: {
-    paddingRight: 10,
-    fontSize: 20,
-    fontWeight: '500',
-    position: 'relative',
-    flex: 1,
-    color: colors['neutral-title-1'],
-    backgroundColor: 'transparent',
-  },
-  inputUsdValue: {
-    fontSize: 12,
-    fontWeight: '400',
-    color: colors['neutral-foot'],
   },
   buttonContainer: {
     backgroundColor: colors2024['neutral-bg-1'],
@@ -1297,14 +1225,6 @@ export const BridgeContent = ({
   const handleToChainChange = useMemoizedFn((chain: CHAINS_ENUM) => {
     setToChain(chain);
   });
-  const fromTokenExcludeChains = useMemo(
-    () => (toChain ? [toChain] : undefined),
-    [toChain],
-  );
-  const toTokenExcludeChains = useMemo(
-    () => (fromChain ? [fromChain] : undefined),
-    [fromChain],
-  );
 
   const impact = useMemo(
     () =>
@@ -1439,7 +1359,6 @@ export const BridgeContent = ({
     status: quoteStatus,
     hasQuote: !!selectedBridgeQuote && !!quoteList?.length,
     signBlock: canShowDirectSubmit ? signBlock : undefined,
-    riskUnchecked: riskConfirmDisabled,
   });
   const risk = showRiskConfirm
     ? getQuoteRisk({
@@ -1558,7 +1477,6 @@ export const BridgeContent = ({
                 onChangeChain={handleFromChainChange}
                 value={amount}
                 onInputChange={handleBridgeAmountChange}
-                excludeChains={fromTokenExcludeChains}
               />
               <BridgeToken
                 type="to"
@@ -1582,7 +1500,6 @@ export const BridgeContent = ({
                     ? undefined
                     : selectedBridgeQuote?.to_token_amount
                 }
-                excludeChains={toTokenExcludeChains}
                 noQuote={noQuote}
               />
               <BridgeSwitchBtn
@@ -1764,7 +1681,6 @@ export const BridgeContent = ({
               setQuoteVisible(false);
             }}
             userAddress={currentAccount?.address || ''}
-            // chain={chain}
             payToken={fromToken}
             payAmount={amount}
             receiveToken={toToken}

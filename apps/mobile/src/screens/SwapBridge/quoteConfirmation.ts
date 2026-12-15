@@ -13,7 +13,6 @@ export const confirmLabels = {
   customRPC: 'page.signFooterBar.gasAccount.customRPC',
   chainNotSupported: 'page.signFooterBar.gasAccount.chainNotSupported',
   gasLimit: 'page.signTx.gasLimitNotEnough',
-  risk: 'page.bridge.showMore.signWarning',
 } as const;
 
 export type QuoteConfirmReason = keyof typeof confirmLabels;
@@ -62,7 +61,6 @@ type ConfirmationState = {
   status?: QuoteStatus;
   hasQuote: boolean;
   signBlock?: ReturnType<typeof selectQuoteSignBlock>;
-  riskUnchecked: boolean;
 };
 
 // Never authorize a submit from a message. Prefer the current form and quote
@@ -92,12 +90,7 @@ export function getQuoteConfirmReason(
   if (state.status === 'noQuote' || !state.hasQuote) {
     return 'noQuote';
   }
-  if (state.signBlock) {
-    return state.signBlock;
-  }
-  if (state.riskUnchecked) {
-    return 'risk';
-  }
+  return state.signBlock;
 }
 
 // These reasons have actionable rows inside the sheet.
