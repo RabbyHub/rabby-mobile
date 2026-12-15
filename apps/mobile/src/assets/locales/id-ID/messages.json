@@ -812,6 +812,16 @@
       "Balance": "Saldo"
     },
     "swap": {
+      "detail": "Detail swap",
+      "confirmDisabled": {
+        "notEnoughGas": "Gas tidak cukup",
+        "gasAccountUnavailable": "GasAccount tidak tersedia. Periksa pengaturan gas."
+      },
+      "fetchingQuotes": "Mengambil penawaran…",
+      "retryQuote": "Coba lagi",
+      "highGasFee": "Biaya gas tinggi",
+      "lowSlippage": "Slippage rendah",
+      "highSlippage": "Slippage tinggi",
       "rabbyFee": {
         "discountTitle": "Diskon Biaya Rabby",
         "case": "Kondisi",
@@ -877,6 +887,7 @@
       "quotes": "Penawaran"
     },
     "bridge": {
+      "detail": "Detail bridge",
       "showMore": {
         "source": "Sumber bridge",
         "title": "Tampilkan Lebih Banyak",

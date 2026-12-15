@@ -773,6 +773,16 @@
       }
     },
     "swap": {
+      "detail": "スワップの詳細",
+      "confirmDisabled": {
+        "notEnoughGas": "ガスが不足しています",
+        "gasAccountUnavailable": "GasAccount を利用できません。ガス設定を確認してください。"
+      },
+      "fetchingQuotes": "見積もりを取得中…",
+      "retryQuote": "再試行",
+      "highGasFee": "ガス代が高すぎます",
+      "lowSlippage": "スリッページが低すぎます",
+      "highSlippage": "スリッページが高すぎます",
       "hidden-no-quote-rates_other": "{{count}} のレートが利用できません。",
       "preferMEV": "MEV保護",
       "unable-to-fetch-the-price": "価格を取得できません",
@@ -1031,6 +1041,7 @@
       "requestsReceivedPlural": "{{count}} 件のリクエストを受信しました。"
     },
     "bridge": {
+      "detail": "ブリッジの詳細",
       "price-impact": "価格影響",
       "bridgeTo": "ブリッジ先",
       "showMore": {

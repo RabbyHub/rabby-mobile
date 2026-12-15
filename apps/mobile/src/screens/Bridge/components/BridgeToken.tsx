@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
@@ -39,7 +39,7 @@ import {
 } from '@/components/AutoShrinkAmountTextInput';
 
 /** iOS accessory id prefix; `useKeyboardAccessoryInput` adds the per-input suffix. */
-export const BRIDGE_AMOUNT_ACCESSORY_ID = 'bridge-amount-accessory';
+const BRIDGE_AMOUNT_ACCESSORY_ID = 'bridge-amount-accessory';
 
 const BridgeTokenInner = ({
   type = 'from',
@@ -54,19 +54,21 @@ const BridgeTokenInner = ({
   fromChainId,
   fromTokenId,
   noQuote,
+  impact,
+  priceWarning,
   inSufficient: committedInsufficient,
   skeletonLoading,
   disabled,
   sceneActive = true,
-  clearOnDisabled,
   slider,
 }: {
   account: Account | null;
   chain?: CHAINS_ENUM;
-  excludeChains?: CHAINS_ENUM[];
   onChangeToken: (token: TokenItem | TokenItemMaybeWithOwner) => void;
   onChangeChain: (chain: CHAINS_ENUM) => void;
   value?: string | number;
+  impact?: string;
+  priceWarning?: boolean;
   onInputChange?: (v: string) => void;
   valueLoading?: boolean;
   fromChainId?: string;
@@ -76,7 +78,6 @@ const BridgeTokenInner = ({
   skeletonLoading?: boolean;
   disabled?: boolean;
   sceneActive?: boolean;
-  clearOnDisabled?: boolean;
 } & (
   | {
       type?: 'from';
@@ -143,11 +144,6 @@ const BridgeTokenInner = ({
   }, [colors2024]);
 
   const sliderTrackRef = useRef<View>(null);
-  useEffect(() => {
-    if (isFromToken && disabled && clearOnDisabled) {
-      onInputChange?.('');
-    }
-  }, [isFromToken, disabled, clearOnDisabled, onInputChange]);
 
   return (
     <View style={styles.container}>
@@ -160,8 +156,6 @@ const BridgeTokenInner = ({
           chainEnum={chain}
           onChange={onChangeChain}
           account={account!}
-          // excludeChains={excludeChains}
-          // supportChains={supportedChains}
         />
         {/*
           Keep the slider on screen for the whole pager transition; only the
@@ -224,7 +218,7 @@ const BridgeTokenInner = ({
                 (showNoQuote || !value) && styles.showNoQuoteText,
                 valueLoading && styles.loadingOpacity,
               ])}>
-              {showNoQuote ? t('page.bridge.no-quote') : value?.toString() || 0}
+              {showNoQuote ? '—' : value?.toString() || 0}
             </AutoShrinkAmountText>
           ) : (
             <View style={[styles.inputBox]}>
@@ -270,15 +264,12 @@ const BridgeTokenInner = ({
             ) : (
               <TokenSelect
                 deferModalMount
-                // fromChainId={fromChainId!}
-                // fromTokenId={fromTokenId!}
                 accountInScreen={account}
                 token={token}
                 onTokenChange={onChangeToken}
                 chainId={chainObj?.serverId!}
                 type={'bridgeFrom'}
                 placeholder={t('page.swap.search-by-name-address')}
-                // supportChains={supportedChains}
               />
             )}
           </View>
@@ -286,7 +277,20 @@ const BridgeTokenInner = ({
         {
           <View style={[styles.footer, valueLoading && styles.loadingOpacity]}>
             <View style={styles.balanceContainer}>
-              {<Text style={styles.value}>{useValue}</Text>}
+              {!showNoQuote && !(valueLoading && skeletonLoading) && (
+                <Text
+                  style={styles.value}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit>
+                  {useValue}
+                  {!!impact && (
+                    <Text style={priceWarning ? styles.impact : styles.value}>
+                      {' '}
+                      ({impact})
+                    </Text>
+                  )}
+                </Text>
+              )}
             </View>
             <View style={styles.balanceContainer}>
               {
@@ -330,20 +334,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderRadius: 16,
     // borderWidth: 0.5,
     // borderColor: '#D0D8E0',
-    height: 148,
+    minHeight: 138,
     // width: '100%',
-  },
-  inSufficient: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    // marginTop: 16,
-    // marginHorizontal: 20,
-  },
-  inSufficientText: {
-    fontSize: 12,
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['red-default'],
-    fontWeight: '400',
   },
   tokenSelectBox: {
     flexDirection: 'row',
@@ -355,12 +347,11 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     // justifyContent: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 6,
     borderBottomWidth: 0.5,
     borderColor: colors2024['neutral-line'],
   },
-  headerRight: {},
   chainSelector: {
     height: 32,
     marginLeft: 8,
@@ -382,8 +373,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 20,
   },
   body: {
-    // padding: 16,
-    paddingHorizontal: 16,
+    paddingHorizontal: 18,
+    paddingBottom: 12,
   },
   inputContainer: {
     flexDirection: 'row',
@@ -407,9 +398,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     textAlignVertical: 'center',
     justifyContent: 'center',
     color: colors2024['neutral-title-1'],
-    fontSize: 28,
+    fontSize: 29,
     fontFamily: 'SF Pro Rounded',
-    fontWeight: '700',
+    fontWeight: '800',
     height: 36,
     lineHeight: 36,
     includeFontPadding: false,
@@ -442,25 +433,32 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
   },
   balanceContainer: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
   },
-  value: {
+  impact: {
+    color: colors2024['orange-default'],
+    fontFamily: 'SF Pro Rounded',
     fontSize: 13,
-    color: '#6A7587',
+    fontWeight: '700',
   },
-  infoIcon: {
-    marginLeft: 4,
+  value: {
+    flexShrink: 1,
+    fontSize: 13,
+    color: colors2024['neutral-foot'],
   },
   balanceWrapper: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
   },
   balanceText: {
+    flexShrink: 1,
     fontSize: 13,
-    color: '#6A7587',
+    color: colors2024['neutral-foot'],
     maxWidth: 220,
   },
   loadingOpacity: {

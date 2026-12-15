@@ -880,6 +880,7 @@
       "Balance": "Баланс"
     },
     "bridge": {
+      "detail": "Детали моста",
       "best": "Лучший",
       "bridgeTo": "Перевести в",
       "need-to-approve-token-before-bridge": "Необходимо утвердить токен перед использованием моста",
@@ -1069,6 +1070,16 @@
       }
     },
     "swap": {
+      "detail": "Детали обмена",
+      "confirmDisabled": {
+        "notEnoughGas": "Недостаточно газа",
+        "gasAccountUnavailable": "GasAccount недоступен. Проверьте настройки газа."
+      },
+      "fetchingQuotes": "Загрузка котировок…",
+      "retryQuote": "Повторить",
+      "highGasFee": "Высокая комиссия за газ",
+      "lowSlippage": "Низкое проскальзывание",
+      "highSlippage": "Высокое проскальзывание",
       "no-slippage-for-wrap": "Нет проскальзывания при обёртывании",
       "best": "Лучший",
       "title": "Своп",

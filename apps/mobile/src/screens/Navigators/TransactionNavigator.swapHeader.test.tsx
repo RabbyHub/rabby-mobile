@@ -1,4 +1,5 @@
 import React from 'react';
+import { PortalProvider } from '@gorhom/portal';
 import { fireEvent, render } from '@testing-library/react-native';
 import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { RootNames } from '@/constant/layout';
@@ -226,7 +227,7 @@ function getInitialHeader(
   // A later screen effect cannot rescue the first descriptor in this test.
   expect(options.header).toEqual(expect.any(Function));
   const element = options.header!({ route, navigation, options });
-  return { element, navigation };
+  return { element: <PortalProvider>{element}</PortalProvider>, navigation };
 }
 
 describe('SwapBridge initial route header', () => {

@@ -10,7 +10,6 @@ import RcIconExternalCC from '@/assets2024/icons/common/external-link-cc.svg';
 import { AppBottomSheetModal } from '../customized/BottomSheet';
 import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 import { Text } from '@/components/Typography';
 
 export const ExternalSwapBridgeDappTips = ({
@@ -26,9 +25,11 @@ export const ExternalSwapBridgeDappTips = ({
       <Text style={styles.tipTitle} numberOfLines={1}>
         {t('component.externalSwapBrideDappPopup.noQuotesForChain')}
       </Text>
-      <Text style={styles.tipDesc}>
-        {t('component.externalSwapBrideDappPopup.thirdPartyDappToProceed')}
-      </Text>
+      {dappsAvailable && (
+        <Text style={styles.tipDesc}>
+          {t('component.externalSwapBrideDappPopup.thirdPartyDappToProceed')}
+        </Text>
+      )}
       <RcIconCircleWarning width={18} height={18} style={styles.tipIcon} />
     </View>
   );

@@ -1,0 +1,315 @@
+import React from 'react';
+import { Pressable, Text } from 'react-native';
+import { fireEvent, render, within } from '@testing-library/react-native';
+import { QuoteDetailSheet, useQuoteDetailSheet } from './QuoteDetailSheet';
+import type { QuoteConfirmReason } from './quoteConfirmation';
+import { QuoteEntry } from './QuoteEntry';
+import type { QuoteStatus } from './quoteDisplay';
+
+jest.mock('@/assets2024/icons/bridge/IconRefreshCC.svg', () => () => null);
+jest.mock('@/assets2024/icons/common/arrow-right-cc.svg', () => () => null);
+jest.mock('@/assets2024/icons/swap/waring.svg', () => () => null);
+
+jest.mock('@/assets2024/icons/common/warning-circle-cc.svg', () => () => null);
+
+jest.mock('react-native-reanimated', () => ({
+  __esModule: true,
+  default: { View: require('react-native').View },
+}));
+jest.mock('@react-navigation/native', () => ({
+  useRoute: () => ({ key: 'quotes' }),
+}));
+jest.mock('@/hooks/theme', () => ({
+  useTheme2024: () => ({ styles: {}, colors2024: {} }),
+}));
+jest.mock('@/utils/styles', () => ({ createGetStyles2024: () => () => ({}) }));
+jest.mock('@/components/Typography', () => ({
+  Text: require('react-native').Text,
+}));
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
+jest.mock('@/components2024/CheckBox', () => ({
+  CheckBoxRect: ({ checked }: { checked: boolean }) => {
+    const NativeText = require('react-native').Text;
+    return <NativeText>{checked ? 'checked' : 'unchecked'}</NativeText>;
+  },
+}));
+
+// Only the native sheet animation is synchronous here. Keep children mounted
+// when closed so we can detect a remount of the gas selector on open/close.
+const mockSnapToIndex = jest.fn();
+jest.mock('@gorhom/bottom-sheet', () => {
+  const ReactModule = require('react');
+  const { View, Text: NativeText } = require('react-native');
+  return {
+    __esModule: true,
+    default: ReactModule.forwardRef(
+      (
+        {
+          children,
+          onClose,
+          index,
+          footerComponent: Footer,
+        }: React.PropsWithChildren<{
+          onClose: () => void;
+          index: number;
+          footerComponent: React.ComponentType;
+        }>,
+        ref: React.Ref<{
+          close: () => void;
+          snapToIndex: (index: number) => void;
+        }>,
+      ) => {
+        const [position, setPosition] = ReactModule.useState(index);
+        const close = () => {
+          setPosition(-1);
+          onClose();
+        };
+        ReactModule.useImperativeHandle(ref, () => ({
+          close,
+          snapToIndex: (next: number) => {
+            mockSnapToIndex(next);
+            setPosition(next);
+          },
+        }));
+        return (
+          <View testID="sheet" index={index}>
+            {position === 0 && <NativeText onPress={close}>Dismiss</NativeText>}
+            {children}
+            <Footer />
+          </View>
+        );
+      },
+    ),
+    BottomSheetScrollView: ({
+      children,
+      enableFooterMarginAdjustment,
+    }: React.PropsWithChildren<{ enableFooterMarginAdjustment: boolean }>) => (
+      <View
+        testID="scroll"
+        enableFooterMarginAdjustment={enableFooterMarginAdjustment}>
+        {children}
+      </View>
+    ),
+    BottomSheetFooter: ({ children }: React.PropsWithChildren) => (
+      <View testID="sheet-footer">{children}</View>
+    ),
+  };
+});
+
+// Match DirectSignBtn's imperative ref so that closing the sheet must hand
+// the ref back to the still-mounted page button.
+const ConfirmAction = React.forwardRef<
+  string,
+  { inSheet: boolean; disabled: boolean; onPress?: () => void }
+>(function ConfirmAction({ inSheet, ...props }, ref) {
+  const id = inSheet ? 'sheet-action' : 'page-action';
+  React.useImperativeHandle(ref, () => id, [id]);
+  return (
+    <Pressable {...props} testID={id}>
+      <Text>Confirm</Text>
+    </Pressable>
+  );
+});
+
+function Form({
+  active = true,
+  risk = true,
+  reason,
+  status,
+  onConfirm,
+  actionRef,
+  children,
+}: React.PropsWithChildren<{
+  active?: boolean;
+  risk?: boolean;
+  reason?: QuoteConfirmReason;
+  status?: QuoteStatus;
+  onConfirm?: () => void;
+  actionRef?: React.Ref<string>;
+}>) {
+  const [checked, setChecked] = React.useState(false);
+  const sheet = useQuoteDetailSheet(active, setChecked);
+  return (
+    <>
+      <Pressable onPress={sheet.open}>
+        <Text>Open</Text>
+      </Pressable>
+      <QuoteEntry
+        status={status}
+        confirmReason={reason}
+        title="Swap detail"
+        slippage="3"
+        onOpen={sheet.open}
+        onRetry={jest.fn()}
+      />
+      <QuoteDetailSheet
+        sheet={sheet}
+        title="Swap detail"
+        footerHeight={100}
+        confirmReason={reason}
+        renderFooter={({ inSheet, active: actionActive }) => (
+          <ConfirmAction
+            inSheet={inSheet}
+            ref={actionActive ? actionRef : undefined}
+            disabled={!!reason || (inSheet && risk && !checked)}
+            onPress={risk && !inSheet ? sheet.open : onConfirm}
+          />
+        )}
+        checked={checked}
+        showRisk={risk}
+        onToggle={() => setChecked(!checked)}>
+        {children}
+      </QuoteDetailSheet>
+    </>
+  );
+}
+
+it('explains insufficient gas in the detail entry and keeps the sheet deposit row accessible', () => {
+  const view = render(
+    <Form risk={false} status="ready" reason="notEnoughGas">
+      <Text>Deposit</Text>
+    </Form>,
+  );
+  const key = 'page.swap.confirmDisabled.notEnoughGas';
+  expect(view.getByTestId('page-action')).toBeDisabled();
+  fireEvent.press(view.getByText(key));
+  expect(view.getByText('Deposit')).toBeTruthy();
+  expect(view.getByTestId('sheet-action')).toBeDisabled();
+  expect(within(view.getByTestId('sheet-footer')).queryByText(key)).toBeNull();
+  fireEvent.press(view.getByText('Dismiss'));
+  view.rerender(<Form risk={false} status="ready" />);
+  expect(view.queryByText(key)).toBeNull();
+  expect(view.getByTestId('page-action')).toBeEnabled();
+});
+
+it('does not duplicate an inline quote status and explains a refresh inside the sheet', () => {
+  const view = render(<Form risk={false} status="ready" />);
+  fireEvent.press(view.getByText('Open'));
+  view.rerender(<Form risk={false} status="loading" reason="loading" />);
+  expect(
+    within(view.getByTestId('sheet-footer')).getByText(
+      'page.swap.fetchingQuotes',
+    ),
+  ).toBeTruthy();
+  fireEvent.press(view.getByText('Dismiss'));
+  expect(view.getAllByText('page.swap.fetchingQuotes')).toHaveLength(1);
+});
+
+it('opens only on request, even if a quote refresh resizes the sheet', () => {
+  mockSnapToIndex.mockClear();
+  const view = render(<Form status="ready" />);
+  fireEvent.press(view.getByText('Open'));
+  expect(mockSnapToIndex).toHaveBeenCalledWith(0);
+  expect(view.getByTestId('sheet').props.index).toBe(-1);
+  view.rerender(<Form status="loading" reason="loading" />);
+  fireEvent.press(view.getByText('Dismiss'));
+  view.rerender(<Form status="ready" />);
+  expect(view.queryByTestId('sheet-action')).toBeNull();
+  expect(view.getByTestId('page-action')).toBeEnabled();
+  expect(mockSnapToIndex).toHaveBeenCalledTimes(1);
+  fireEvent.press(view.getByText('Open'));
+  expect(mockSnapToIndex).toHaveBeenCalledTimes(2);
+  expect(view.getByTestId('sheet-action')).toBeDisabled();
+});
+
+it('resets the acknowledgment on dismissal and keeps gas controls mounted', () => {
+  const mounted = jest.fn();
+  const unmounted = jest.fn();
+  function GasRow() {
+    React.useEffect(() => {
+      mounted();
+      return () => unmounted();
+    }, []);
+    return <Text>Gas</Text>;
+  }
+  const view = render(
+    <Form>
+      <GasRow />
+    </Form>,
+  );
+  expect(mounted).toHaveBeenCalledTimes(1);
+  expect(view.queryByText('Gas')).toBeNull();
+  fireEvent.press(view.getByText('Open'));
+  expect(view.getByText('Gas')).toBeTruthy();
+  fireEvent.press(view.getByText('unchecked'));
+  expect(view.getByText('checked')).toBeTruthy();
+  fireEvent.press(view.getByText('Dismiss'));
+  expect(view.queryByText('checked')).toBeNull();
+  fireEvent.press(view.getByText('Open'));
+  expect(view.getByText('unchecked')).toBeTruthy();
+  expect(mounted).toHaveBeenCalledTimes(1);
+  expect(unmounted).not.toHaveBeenCalled();
+});
+
+it('does not request acknowledgment for a normal quote and closes when inactive', () => {
+  const view = render(<Form risk={false} />);
+  fireEvent.press(view.getByText('Open'));
+  expect(view.getByText('Swap detail')).toBeTruthy();
+  expect(view.queryByText('unchecked')).toBeNull();
+  view.rerender(<Form risk={false} active={false} />);
+  expect(view.queryByText('Swap detail')).toBeNull();
+});
+
+it('keeps the page action mounted under the sheet and preserves the risk gate', () => {
+  const onConfirm = jest.fn();
+  const view = render(
+    <Form onConfirm={onConfirm}>
+      <Text>Quote rows</Text>
+    </Form>,
+  );
+  const pageAction = view.getByTestId('page-action');
+  fireEvent.press(pageAction);
+  expect(onConfirm).not.toHaveBeenCalled();
+  const footer = within(view.getByTestId('sheet-footer'));
+  const scroll = view.getByTestId('scroll');
+  expect(scroll.props.enableFooterMarginAdjustment).toBe(true);
+  expect(within(scroll).getByText('Quote rows')).toBeTruthy();
+  expect(within(scroll).queryByText('Confirm')).toBeNull();
+  const button = footer.getByText('Confirm');
+  expect(view.getByText('Confirm')).toBe(button);
+  expect(view.getByTestId('page-action', { includeHiddenElements: true })).toBe(
+    pageAction,
+  );
+  expect(view.queryByTestId('page-action')).toBeNull();
+  fireEvent.press(button);
+  expect(onConfirm).not.toHaveBeenCalled();
+  fireEvent.press(footer.getByText('unchecked'));
+  expect(footer.getByText('checked')).toBeTruthy();
+  expect(footer.getByText('Confirm')).toBe(button);
+  fireEvent.press(button);
+  expect(onConfirm).toHaveBeenCalledTimes(1);
+
+  fireEvent.press(view.getByText('Dismiss'));
+  expect(view.queryByTestId('sheet-footer')).toBeNull();
+  expect(view.getByTestId('page-action')).toBe(pageAction);
+  fireEvent.press(pageAction);
+  expect(view.getByText('unchecked')).toBeTruthy();
+  expect(onConfirm).toHaveBeenCalledTimes(1);
+});
+
+it('uses the same confirmation handler on the page and in the footer without a warning', () => {
+  const onConfirm = jest.fn();
+  const actionRef = React.createRef<string>();
+  const view = render(
+    <Form risk={false} onConfirm={onConfirm} actionRef={actionRef} />,
+  );
+  const pageButton = view.getByTestId('page-action');
+  expect(actionRef.current).toBe('page-action');
+  fireEvent.press(pageButton);
+  expect(onConfirm).toHaveBeenCalledTimes(1);
+  fireEvent.press(view.getByText('Open'));
+  expect(actionRef.current).toBe('sheet-action');
+  fireEvent.press(pageButton);
+  expect(onConfirm).toHaveBeenCalledTimes(1);
+  const footer = within(view.getByTestId('sheet-footer'));
+  expect(footer.queryByText('unchecked')).toBeNull();
+  fireEvent.press(footer.getByText('Confirm'));
+  expect(onConfirm).toHaveBeenCalledTimes(2);
+  fireEvent.press(view.getByText('Dismiss'));
+  expect(actionRef.current).toBe('page-action');
+  expect(view.getByTestId('page-action')).toBe(pageButton);
+  fireEvent.press(pageButton);
+  expect(onConfirm).toHaveBeenCalledTimes(3);
+});

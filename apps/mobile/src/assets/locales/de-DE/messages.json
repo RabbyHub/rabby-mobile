@@ -1120,6 +1120,16 @@
       "moreWallets": "Mehr Wallets"
     },
     "swap": {
+      "detail": "Swap-Details",
+      "confirmDisabled": {
+        "notEnoughGas": "Nicht genug Gas",
+        "gasAccountUnavailable": "GasAccount nicht verfügbar. Gas-Einstellungen prüfen."
+      },
+      "fetchingQuotes": "Angebote werden geladen…",
+      "retryQuote": "Erneut versuchen",
+      "highGasFee": "Hohe Gasgebühr",
+      "lowSlippage": "Niedrige Slippage",
+      "highSlippage": "Hohe Slippage",
       "no-transaction-records": "Keine Transaktionsaufzeichnungen",
       "hidden-no-quote-rates_other": "{{count}} Raten nicht verfügbar",
       "preferMEV": "MEV-Schutz",
@@ -1185,6 +1195,7 @@
       "quotes": "Angebote"
     },
     "bridge": {
+      "detail": "Bridge-Details",
       "From": "Von",
       "Select": "Auswählen",
       "no-route-found": "Keine Route gefunden",

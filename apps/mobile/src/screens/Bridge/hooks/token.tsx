@@ -86,9 +86,10 @@ export const tokenPriceImpact = (
   return {
     showLoss: cut.lte(-5),
     lossUsd: formatUsdValue(toUsdBn.minus(fromUsdBn).abs().toString()),
-    diff: cut.abs().toFixed(2),
-    fromUsd: formatUsdValue(fromUsdBn.toString(10)),
-    toUsd: formatUsdValue(toUsdBn.toString(10)),
+    displayDiff:
+      cut.isFinite() && fromToken?.price && toToken?.price
+        ? cut.toFixed(2) + '%'
+        : undefined,
   };
 };
 
@@ -518,18 +519,6 @@ export const useBridge = (
   const openQuotesList = useCallback(() => {
     openQuote(true);
   }, [openQuote]);
-
-  const showLoss = useMemo(() => {
-    if (selectedBridgeQuote) {
-      return !!tokenPriceImpact(
-        fromToken,
-        toToken,
-        amount,
-        selectedBridgeQuote?.to_token_amount,
-      )?.showLoss;
-    }
-    return false;
-  }, [fromToken, toToken, amount, selectedBridgeQuote]);
 
   const chainInfo = useMemo(
     () => findChainByEnum(fromChain, { fallback: true })!,
@@ -1324,7 +1313,6 @@ export const useBridge = (
     handleAmountChange,
     feeRate,
     feeTier,
-    showLoss,
 
     openQuotesList,
     quoteLoading: quoteDisplayLoading,
