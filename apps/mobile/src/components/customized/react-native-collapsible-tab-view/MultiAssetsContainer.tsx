@@ -346,18 +346,27 @@ export const MultiAssetsContainer = React.memo(
       [indexDecimal, jump, lastIndex, tabNames, workletOnIndexDecimalChange],
     );
 
+    const scrollTabToTop = React.useCallback(
+      (name: TabName) => {
+        runOnUI(scrollToImpl)(
+          refMap[name],
+          0,
+          headerScrollDistance.value - contentInset.value,
+          true,
+        );
+      },
+      [contentInset, headerScrollDistance, refMap],
+    );
+
+    // A new native tab tap can arrive before the previous selection callback.
+    const nativeTabTarget = React.useRef<number | null>(null);
     const onTabPress = React.useCallback(
       (name: TabName) => {
+        nativeTabTarget.current = null;
         const i = tabNames.value.findIndex(n => n === name);
 
         if (name === focusedTab.value) {
-          const ref = refMap[name];
-          runOnUI(scrollToImpl)(
-            ref,
-            0,
-            headerScrollDistance.value - contentInset.value,
-            true,
-          );
+          scrollTabToTop(name);
         } else {
           const transition = getHomePagerJump(index.value, i, lastIndex);
           if (!IS_IOS && transition) {
@@ -379,11 +388,9 @@ export const MultiAssetsContainer = React.memo(
       },
       [
         containerRef,
-        refMap,
-        contentInset,
+        scrollTabToTop,
         tabNames,
         focusedTab,
-        headerScrollDistance,
         index,
         jump,
         lastIndex,
@@ -537,6 +544,21 @@ export const MultiAssetsContainer = React.memo(
           onTabPress(name);
           return true;
         },
+        setIndexWithoutAnimation: (page: number) => {
+          const previous = nativeTabTarget.current ?? index.value;
+          nativeTabTarget.current = page;
+          // UIKit animates the pill. A non-animated PagerView command need not
+          // emit a final scroll sample, so publish the exact header frame here.
+          runOnUI((target: number) => {
+            'worklet';
+            jump.value = null;
+            publishPage(target);
+            dispatchCommand(containerRef, 'setPageWithoutAnimation', [target]);
+          })(page);
+          if (previous === page) {
+            scrollTabToTop(tabNamesArray[page]);
+          }
+        },
         jumpToTab: name => {
           onTabPress(name);
           return true;
@@ -550,7 +572,7 @@ export const MultiAssetsContainer = React.memo(
         setSwipeEnabled: setPagerSwipeEnabled,
       }),
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      [onTabPress],
+      [onTabPress, publishPage, scrollTabToTop, tabNamesArray],
     );
 
     const pages = React.Children.toArray(children);
@@ -637,20 +659,28 @@ export const MultiAssetsContainer = React.memo(
               {...pagerProps}
               onPageSelected={event => {
                 const { position } = event.nativeEvent;
+                const target = nativeTabTarget.current;
+                if (target !== null && position !== target) {
+                  return;
+                }
                 // iOS setViewControllers completion can omit the final scroll sample.
                 if (IS_IOS) {
-                  runOnUI((selected: number) => {
+                  runOnUI((selected: number, nativeTap: boolean) => {
                     'worklet';
-                    if (jump.value?.to === selected) {
+                    if (
+                      jump.value?.to === selected ||
+                      (nativeTap && indexDecimal.value !== selected)
+                    ) {
                       jump.value = null;
                       publishPage(selected);
                     }
-                  })(position);
+                  })(position, target !== null);
                 }
                 pagerProps?.onPageSelected?.(event);
               }}
               onPageScrollStateChanged={event => {
                 if (event.nativeEvent.pageScrollState === 'dragging') {
+                  nativeTabTarget.current = null;
                   jump.value = null;
                 }
                 pagerProps?.onPageScrollStateChanged?.(event);

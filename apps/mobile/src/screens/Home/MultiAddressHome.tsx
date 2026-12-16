@@ -5,6 +5,7 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { useFocusEffect, useRoute } from '@react-navigation/native';
 import React, { useCallback, useEffect } from 'react';
 import { View } from 'react-native';
+import Animated, { clamp, useAnimatedStyle } from 'react-native-reanimated';
 
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import * as apisAccount from '@/core/apis/account';
@@ -20,6 +21,7 @@ import {
   resetNavigationTo,
   TabbarLabels,
 } from '@/hooks/navigation';
+import { useSubscribePosition } from '@/hooks/perps/usePerpsStore';
 import type { GetNestedScreenRouteProp } from '@/navigation-type';
 import addressBalanceStore from '@/store/balance';
 import { scene24hBalanceStore } from '@/store/balance24h';
@@ -31,6 +33,8 @@ import { deleteLongTimeCurveCache } from '@/utils/24balanceCurveCache';
 import { deleteLongTime24hBalanceCache } from '@/utils/24hBalanceCache';
 import { setIsFoldMultiChart } from '../Address/components/MultiAssets/RenderRow/CurveChart';
 import { TabsMultiAssets } from '../Address/components/MultiAssets/TabsMultiAssets';
+import { useSortAddressList } from '../Address/useSortAddressList';
+import { useHomePositionAccounts } from '../Perps/components/PerpsMultiAssetPosition/useHomePositionAccounts';
 import { useInitDetectDBAssets } from '../Search/useAssets';
 import { storeApiAccounts } from '@/hooks/account';
 import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
@@ -164,6 +168,16 @@ function startHomeDbLowPriorityHold() {
     cancelStartupTaskHandle(releaseHandle);
     releaseCriticalMode();
   };
+}
+
+// Overview and Ongoing share positions. Don't wait for either lazy tab or post-startup readiness.
+function HomePerpsPositionSubscription() {
+  const accounts = useHomePositionAccounts();
+  const sortedAccounts = useSortAddressList(accounts);
+
+  useSubscribePosition(sortedAccounts);
+
+  return null;
 }
 
 function HomeDeferredLifecycle() {
@@ -355,6 +369,12 @@ function MultiAddressHome(): JSX.Element {
     HomeTabName.overview;
   const initialTabIndex = TabbarLabels[initialTabName]?.index ?? 0;
   const { safeHeaderTop } = useSafeSizes();
+  const pageBackground = colors2024[isLight ? 'neutral-bg-2' : 'neutral-bg-1'];
+  const bar = apisHomeTabIndex.svBottomBar;
+  // The pager starts below the status bar. Extend Ongoing's fill over that inset.
+  const ongoingInsetStyle = useAnimatedStyle(() => ({
+    opacity: clamp(bar.value.slot - 1, 0, 1),
+  }));
   useRendererDetect({ name: 'MultiAddressHome' });
 
   useEffect(() => {
@@ -370,9 +390,7 @@ function MultiAddressHome(): JSX.Element {
       type="linear"
       noHeader
       linearProp={{
-        colors: isLight
-          ? [colors2024['neutral-bg-1'], colors2024['neutral-bg-2']]
-          : [colors2024['neutral-bg-1'], colors2024['neutral-bg-1']],
+        colors: [colors2024['neutral-bg-1'], pageBackground],
         locations: [0, 1],
         start: { x: 0.5, y: 0 },
         end: { x: 0.5, y: 0.26 },
@@ -382,6 +400,14 @@ function MultiAddressHome(): JSX.Element {
       // header still reserves ~38pt, so use the same effective value as the
       // container instead of the raw safe-area top.
       overwriteStyle={{ paddingTop: safeHeaderTop }}>
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.statusBarInset,
+          { height: safeHeaderTop, backgroundColor: pageBackground },
+          ongoingInsetStyle,
+        ]}
+      />
       <View
         style={[styles.paddingContainer]}
         onTouchStart={() => {
@@ -390,6 +416,7 @@ function MultiAddressHome(): JSX.Element {
         <TabsMultiAssets initialTabName={initialTabName} />
       </View>
 
+      <HomePerpsPositionSubscription />
       <HomeStartupReadyScheduler />
       <HomeContentReadyScheduler />
       <HomeReadableAccountStoresBootstrap />
@@ -399,6 +426,12 @@ function MultiAddressHome(): JSX.Element {
 }
 
 const getStyle = createGetStyles2024(() => ({
+  statusBarInset: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
   paddingContainer: {
     paddingHorizontal: 0,
     flex: 1,
