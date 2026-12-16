@@ -1,5 +1,6 @@
 import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInjection';
 import { RoundedFontStyles } from '@/core/utils/fonts';
+import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import {
   DarkTheme,
@@ -71,6 +72,7 @@ import {
   BrowserFavoritePopup,
   BrowserManagePopup,
   DuplicateAddressModal,
+  EntryFreezeSlowToastHost,
   FloatingDbSyncSummaryPanel,
   FloatingDiagnosticsPanel,
   FloatingKeyringRuntimePanel,
@@ -106,6 +108,10 @@ import {
   withScreenErrorBoundary,
 } from '@/devtools/regressionScenarios/react';
 import { createAutoUnlockPresentationPolicy } from '@/utils/autoUnlockPresentationPolicy';
+import {
+  entryFreezeScreenLayout,
+  markEntryFreezeTransition,
+} from '@/utils/entryFreezeGate';
 import { browserPerpsNavigation } from '@/hooks/browser/browserPerpsNavigation';
 
 const RootStack = createNativeStackNavigator<RootStackParamsList>();
@@ -406,6 +412,7 @@ function AppNavigationOverlayGlobals({
       {postUnlockGlobalsEnabled && (
         <GlobalSignerPortal key="global-signer-portal" />
       )}
+      {isNonProductionDiagnosticsEnabled && <EntryFreezeSlowToastHost />}
     </>
   );
 }
@@ -547,6 +554,7 @@ export default function AppNavigation() {
                     navigationBarColor: 'transparent',
                     freezeOnBlur: false,
                   }}
+                  screenLayout={entryFreezeScreenLayout}
                   screenListeners={({ route }) => ({
                     transitionStart: event => {
                       autoUnlockPresentationPolicy.onTransitionStart({
@@ -559,6 +567,7 @@ export default function AppNavigation() {
                         isUnlockRoute: route.name === RootNames.Unlock,
                         closing: event.data.closing,
                       });
+                      markEntryFreezeTransition(route, event.data.closing);
                     },
                   })}
                   initialRouteName={initialRouteName}>

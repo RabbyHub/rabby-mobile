@@ -1,0 +1,176 @@
+import React from 'react';
+import { StyleSheet } from 'react-native';
+import { act, render, screen } from '@testing-library/react-native';
+
+import {
+  reportEntryFreezeTiming,
+  resetEntryFreezeSlowReportForTests,
+  type EntryFreezeSlowReport,
+} from '@/utils/entryFreezeDiagnostics';
+
+import { EntryFreezeSlowToastContent, EntryFreezeSlowToastHost } from './index';
+
+jest.mock('react-native-reanimated', () => {
+  const { View } = require('react-native');
+
+  return {
+    __esModule: true,
+    default: { View },
+    useSharedValue: (initial: number) => ({ value: initial }),
+    useAnimatedStyle: (fn: () => object) => fn(),
+    withTiming: (value: number) => value,
+    withSpring: (value: number) => value,
+  };
+});
+
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+
+jest.mock('@/hooks/theme', () => ({
+  useTheme2024: ({ getStyle }: any) => {
+    const colors2024 = {
+      'neutral-black': '#000000',
+      'neutral-title-2': '#ffffff',
+      'orange-default': '#ff9f0a',
+    };
+    return { colors2024, styles: getStyle.getStyles({ colors2024 }) };
+  },
+}));
+
+jest.mock('@/utils/styles', () => ({
+  createGetStyles2024: (getStyles: any) => ({ getStyles }),
+}));
+
+jest.mock('@/components/Typography', () => ({
+  Text: require('react-native').Text,
+}));
+
+const WARNING_COLOR = '#ff9f0a';
+const NORMAL_COLOR = '#ffffff';
+
+function makeReport(
+  overrides: Partial<EntryFreezeSlowReport> = {},
+): EntryFreezeSlowReport {
+  return {
+    id: 1,
+    surface: 'screen',
+    name: 'TokenDetail',
+    key: 'token-1',
+    totalMs: 120,
+    postEntryMs: 40,
+    totalThresholdMs: 500,
+    postEntryThresholdMs: 200,
+    totalExceeded: false,
+    postEntryExceeded: false,
+    ...overrides,
+  };
+}
+
+describe('EntryFreezeSlowToastContent', () => {
+  it('shows both clocks and highlights only the exceeded total', () => {
+    render(
+      <EntryFreezeSlowToastContent
+        report={makeReport({ totalMs: 820, totalExceeded: true })}
+      />,
+    );
+
+    expect(screen.getByText(/TokenDetail/)).toBeTruthy();
+    expect(screen.getByText(/🧪 Entry Freeze: slow white screen/)).toBeTruthy();
+    expect(
+      screen.getByText('Non-production diagnostic only — hidden in production'),
+    ).toBeTruthy();
+    expect(screen.getByText('Total white')).toBeTruthy();
+    expect(screen.getByText('Post-entry')).toBeTruthy();
+    expect(screen.getByTestId('entry-freeze-slow-total')).toHaveTextContent(
+      '820ms',
+    );
+    expect(
+      screen.getByTestId('entry-freeze-slow-post-entry'),
+    ).toHaveTextContent('40ms');
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('entry-freeze-slow-total').props.style,
+      ).color,
+    ).toBe(WARNING_COLOR);
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('entry-freeze-slow-post-entry').props.style,
+      ).color,
+    ).toBe(NORMAL_COLOR);
+  });
+
+  it('highlights only post-entry when only that clock exceeds', () => {
+    render(
+      <EntryFreezeSlowToastContent
+        report={makeReport({
+          postEntryMs: 320,
+          postEntryExceeded: true,
+        })}
+      />,
+    );
+
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('entry-freeze-slow-total').props.style,
+      ).color,
+    ).toBe(NORMAL_COLOR);
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('entry-freeze-slow-post-entry').props.style,
+      ).color,
+    ).toBe(WARNING_COLOR);
+  });
+
+  it('highlights both clocks when both exceed', () => {
+    render(
+      <EntryFreezeSlowToastContent
+        report={makeReport({
+          totalMs: 820,
+          postEntryMs: 320,
+          totalExceeded: true,
+          postEntryExceeded: true,
+        })}
+      />,
+    );
+
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('entry-freeze-slow-total').props.style,
+      ).color,
+    ).toBe(WARNING_COLOR);
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('entry-freeze-slow-post-entry').props.style,
+      ).color,
+    ).toBe(WARNING_COLOR);
+  });
+});
+
+describe('EntryFreezeSlowToastHost', () => {
+  beforeEach(() => {
+    resetEntryFreezeSlowReportForTests();
+  });
+
+  it('renders a slow report as a toast', async () => {
+    render(<EntryFreezeSlowToastHost />);
+
+    act(() => {
+      reportEntryFreezeTiming({
+        surface: 'screen',
+        name: 'TokenDetail',
+        key: 'token-1',
+        totalMs: 820,
+        postEntryMs: 40,
+      });
+    });
+
+    expect(await screen.findByTestId('entry-freeze-slow-toast')).toBeTruthy();
+    expect(screen.getByTestId('entry-freeze-slow-total')).toHaveTextContent(
+      '820ms',
+    );
+    expect(
+      screen.getByTestId('entry-freeze-slow-post-entry'),
+    ).toHaveTextContent('40ms');
+  });
+});

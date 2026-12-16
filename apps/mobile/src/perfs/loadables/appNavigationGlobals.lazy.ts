@@ -178,6 +178,15 @@ export const WideScreenDebugPanel = registerAppScreen<
     })),
 });
 
+export const EntryFreezeSlowToastHost = registerAppScreen<
+  typeof import('@/components2024/EntryFreezeSlowToast').EntryFreezeSlowToastHost
+>({
+  loader: () =>
+    import('@/components2024/EntryFreezeSlowToast').then(m => ({
+      default: m.EntryFreezeSlowToastHost,
+    })),
+});
+
 export const GlobalMiniApproval = registerAppScreen<
   typeof import('@/components/Approval/components/MiniSignTx/GlobalMiniApproval').GlobalMiniApproval
 >({
