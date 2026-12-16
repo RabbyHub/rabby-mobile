@@ -118,7 +118,9 @@ Implication:
 
 ### 7. Verify Android auth-bound StrongBox keys before switching credentials
 
-The production v9 fork prefers StrongBox for authenticated AES-GCM writes.
+The production v9 fork and the v10 comparison backend both prefer StrongBox for
+authenticated AES-GCM writes and implement the same verified-write, TEE
+fallback and alternate-slot policy.
 On some devices key generation succeeds, the prompt succeeds, and then the
 StrongBox rejects the operation:
 
@@ -149,9 +151,9 @@ StrongBox rejects the operation:
   until the replacement commits. Explicit reset clears both aliases.
 - Keep reads non-destructive. Offer recovery through user-verified password
   re-enrollment only when the password origin is known to be user-set.
-- Preserve the slot format when upgrading the fork or enabling the v10
-  comparison backend in production. Older builds cannot resolve an alternate
-  alias without this metadata support.
+- Preserve the slot format when upgrading either line or enabling the v10
+  comparison backend in production. Older builds that predate the slot
+  metadata cannot resolve an alternate alias.
 - Test a fresh enrollment, a second interactive unlock after the five-second
   window, a process restart, and a cancelled replacement. Verify the actual
   key location on affected and unaffected hardware.
@@ -172,11 +174,66 @@ Production stays on v9. Regression and development builds can switch the
 current facade between v9 and v10 from the Keychain testkit. A persisted v8
 selection is coerced to v9; v8 is no longer linked into either native app.
 
+The v10 patch mirrors the v9 auth-bound StrongBox policy and its tests:
+`CipherStorageKeystoreAesGcm.encryptVerified` verifies the StrongBox candidate
+before publishing it, `VerifiedKeyWrite.kt` owns the slot and fallback policy,
+and `DataStorePrefsStorage.kt` commits credentials and slot in one snapshot.
+Both lines use `stagedAndroidWrites` so a failed read or write keeps the live
+entry.
+
 If you rename Android package classes in either line, also keep:
 
 - [`apps/mobile/react-native.config.js`](../react-native.config.js)
 
 in sync, because this repo already hit autolinking collisions between the local fork and the official package.
+
+## Keeping v9 And v10 In Parity
+
+The two lines share the same business contract. **When you change one line,
+check whether the other line needs the same change and port it in the same
+branch.** Do not leave a v9-only fix waiting for a later "sync" task: the
+facade can switch to v10 in any non-production build, so a missing port shows
+up as a regression on the Keychain testkit.
+
+What "port it" means, depending on the change:
+
+- Android Kotlin behavior (cipher storage, `VerifiedKeyWrite`, `KeychainModule`,
+  prefs/slot state, result handlers): apply the same edit to the v10 native
+  sources inside
+  [`.yarn/patches/react-native-keychain-npm-10.0.0-rabby.patch`](../../../.yarn/patches/react-native-keychain-npm-10.0.0-rabby.patch)
+  and to the v9 fork under `packages/react-native-keychain-9`.
+- Android unit tests: port the matching test files into the v10 patch
+  (`android/src/test/java/com/oblador/keychain/...`). The v9 tests use package
+  `com.rabbywallet.keychain9`; the v10 patch uses `com.oblador.keychain`, so
+  rename the package instead of copying blindly.
+- JS adapter changes: mirror `apps/mobile/src/core/apis/keychainV9_0_0.ts` in
+  `keychainV10_0_0.ts` (for example both set `stagedAndroidWrites`), and mirror
+  the matching test edits in `keychainV10_0_0.test.ts`.
+- Policy docs: update this file when the shared policy changes, so the next
+  session sees the same description for both lines.
+
+The two lines are not byte-identical: v9 is a fork, v10 is a Yarn patch. Rebuild
+the v10 patch from the pristine package instead of hand-editing the patch file:
+
+1. Unpack pristine `react-native-keychain@10.0.0` (from the Yarn cache or the
+   published tarball) and keep a working copy of the patched package.
+2. Apply the changes to the working copy.
+3. Regenerate the patch with `git diff --cached --binary` in a repo whose base
+   commit is the pristine package, then replace the patch file under
+   `.yarn/patches/`.
+4. Verify the patch applies cleanly to a fresh pristine copy with
+   `patch -p1`, and diff the result against the working copy.
+5. Refresh the patch checksum in `yarn.lock` with
+   `yarn install --mode=update-lockfile`, then run a full `yarn install` so the
+   linked package matches the new patch.
+6. Re-run the Android unit tests (`./gradlew :react-native-keychain:testDebugUnitTest`),
+   the keychain/biometrics JS suites, and `tsc -p tsconfig.typecheck.json --noEmit`.
+
+Do not add state that only one line has. The StrongBox retry policy for example
+stores nothing between writes on either line (`fd460f4069`): every auth-bound
+write tries StrongBox first. If a v9 change introduces new persisted state,
+either port it to v10 or explain in the PR why the two lines intentionally
+diverge.
 
 ## Upgrade Checklist
 
