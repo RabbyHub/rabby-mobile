@@ -103,7 +103,9 @@ describe('PerpsHeader', () => {
       ),
     ).toMatchObject({ flex: 1, minWidth: 0 });
     expect(
-      StyleSheet.flatten(screen.getByTestId('perps-header-back').props.style),
+      StyleSheet.flatten(
+        screen.getByTestId('perps-header-back-surface').props.style,
+      ),
     ).toMatchObject({
       height: 44,
       width: 24,

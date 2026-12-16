@@ -7,7 +7,7 @@ import { navBack } from '@/hooks/navigation';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import React from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { PERPS_HEADER_HEIGHT } from '../constants';
 import { PerpsAccountTrigger } from './PerpsAccountTrigger';
@@ -59,7 +59,10 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
         ]}
         testID="perps-header">
         <View style={styles.left} testID="perps-header-left">
-          <GlassSurface style={hasGlass ? styles.backGlass : undefined}>
+          <GlassSurface
+            style={styles.backGlass}
+            fallbackStyle={styles.backFallback}
+            testID="perps-header-back-surface">
             <CustomTouchableOpacity
               accessibilityRole="button"
               onPress={navBack}
@@ -147,12 +150,23 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 24,
     color: colors2024['neutral-title-1'],
   },
-  backGlass: { borderRadius: 22 },
-  backButton: {
+  backGlass: {
+    alignItems: 'center',
+    borderRadius: 22,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
+  },
+  backFallback: {
     alignItems: 'center',
     height: 44,
     justifyContent: 'center',
-    width: hasGlass ? 44 : 24,
+    width: 24,
+  },
+  backButton: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   backIcon: { transform: [{ rotate: '180deg' }] },
   identity: {
