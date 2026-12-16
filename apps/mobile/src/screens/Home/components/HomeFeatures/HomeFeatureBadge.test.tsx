@@ -11,6 +11,7 @@ import {
 let mockStartupReady = true;
 let mockFeedbackUnreadCount = 0;
 let mockPendingTxCount = 0;
+let mockApprovalAlertCount = 0;
 let mockCouldUpgrade = false;
 
 jest.mock('@/hooks/theme', () => ({
@@ -40,7 +41,7 @@ jest.mock('@/hooks/version', () => ({
 }));
 
 jest.mock('../../hooks/approvals', () => ({
-  useApprovalAlertTotal: () => 0,
+  useHomeApprovalAlertCount: () => mockApprovalAlertCount,
 }));
 
 jest.mock('../../hooks/history', () => ({
@@ -83,6 +84,7 @@ describe('HomeFeatureBadge & SupportTitleUnreadDot', () => {
     mockStartupReady = true;
     mockFeedbackUnreadCount = 0;
     mockPendingTxCount = 0;
+    mockApprovalAlertCount = 0;
     mockCouldUpgrade = false;
   });
 
@@ -92,6 +94,14 @@ describe('HomeFeatureBadge & SupportTitleUnreadDot', () => {
     expect(
       screen.getByTestId('home-feature-history-pending-badge').props.children,
     ).toBe('2');
+  });
+
+  it('renders Approvals badge from active scope approvalAlertCount', () => {
+    mockApprovalAlertCount = 3;
+    render(<HomeFeatureBadge featureKey={MultiHomeFeatTitle.Approvals} />);
+    expect(screen.getByTestId('home-feature-badge-text').props.children).toBe(
+      '3',
+    );
   });
 
   it('does not render card top-right count badge on Support or Settings cards', () => {
