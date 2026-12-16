@@ -107,8 +107,13 @@ export function EntryFreezeSlowToastContent({
         label="Total white"
         testID="entry-freeze-slow-total"
         valueMs={report.totalMs}
-        thresholdMs={report.totalThresholdMs}
-        exceeded={report.totalExceeded}
+      />
+      <MetricRow
+        label="Load time"
+        testID="entry-freeze-slow-load"
+        valueMs={report.loadMs}
+        thresholdMs={report.loadThresholdMs}
+        exceeded={report.loadExceeded}
       />
       <MetricRow
         label="Entry transition"

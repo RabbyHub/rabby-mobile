@@ -171,8 +171,9 @@ function PresentationMountedProbe({
           freezeKey,
           totalMs: report.totalMs,
           entryMs: report.entryMs,
+          loadMs: report.loadMs,
           postEntryMs: report.postEntryMs,
-          totalExceeded: report.totalExceeded,
+          loadExceeded: report.loadExceeded,
           postEntryExceeded: report.postEntryExceeded,
         });
       }
