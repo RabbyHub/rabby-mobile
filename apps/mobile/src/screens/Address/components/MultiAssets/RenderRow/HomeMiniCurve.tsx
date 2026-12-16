@@ -338,12 +338,14 @@ export const HomeMiniCurveSlot = memo(function HomeMiniCurveSlot({
     ).catch(() => {});
   }, [singleAddress, startupReady]);
 
-  // 展开下方完整曲线时隐藏小曲线/PNG，但保留等宽占位，防止左侧余额 fitWidth 突然放大跳动
+  // 展开下方完整曲线时隐藏小曲线/PNG，但保留等宽可点击占位：防止左侧余额 fitWidth 跳动，且再次点击同区域可直接收起曲线
   if (!isFolded) {
     return (
-      <View
+      <Pressable
         testID="home-mini-curve-spacer"
-        pointerEvents="none"
+        accessibilityRole="button"
+        onPress={onPress}
+        hitSlop={MINI_CURVE_HIT_SLOP}
         style={[
           styles.miniWrap,
           { width: slotWidth, height: MINI_CURVE_HEIGHT },

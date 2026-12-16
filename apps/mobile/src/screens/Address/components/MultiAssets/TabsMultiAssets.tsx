@@ -346,8 +346,8 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
           active={isScreenFocused}
           label="home-multi-assets-header">
           <TabsTopHeader indexDecimal={headerIndex} />
+          <HomeCustomMaterialTabBar indexDecimal={headerIndex} />
         </RenderActivityBoundary>
-        <HomeCustomMaterialTabBar indexDecimal={headerIndex} />
       </Animated.View>
       <HomeTabsSwipeLock />
       <HomeSingleAssetPrefetcher />

@@ -861,6 +861,80 @@ describe('MultiChart balance presentation', () => {
     ).toBe(false);
   });
 
+  it('toggles expand and collapse when tapping the right-side preview or expanded spacer in both All Wallets and Single Address modes', () => {
+    const view = render(tree());
+
+    // All Wallets：点击右侧预览图展开 -> 再点击空占位框收起 -> 再点预览图重新展开
+    expect(getIsFoldMultiChart()).toBe(true);
+    fireEvent.press(view.getByTestId('home-mini-curve-placeholder-trigger'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(false);
+    expect(view.queryByTestId('home-mini-curve-placeholder')).toBeNull();
+
+    fireEvent.press(view.getByTestId('home-mini-curve-spacer'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(true);
+    expect(view.getByTestId('home-mini-curve-placeholder')).toBeTruthy();
+
+    fireEvent.press(view.getByTestId('home-mini-curve-placeholder-trigger'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(false);
+
+    // 切到单地址并复位折叠态：点击迷你曲线展开 -> 再点击空占位框收起
+    const singleAddr = '0xAbCd000000000000000000000000000000001234';
+    mockCurveList = [
+      {
+        timestamp: 1,
+        value: 100,
+        rawChange: 0,
+        changePercent: '0%',
+        isLoss: false,
+        clockTimeString: '00:00',
+      },
+      {
+        timestamp: 2,
+        value: 120,
+        rawChange: 20,
+        changePercent: '20%',
+        isLoss: false,
+        clockTimeString: '12:00',
+      },
+    ];
+    act(() => {
+      setIsFoldMultiChart(true);
+      mockEffectiveHomeStore.setState({
+        mode: 'single',
+        singleAccount: {
+          address: singleAddr,
+          type: 'Simple Key Pair',
+          brandName: 'Private Key',
+        },
+        canUseAllMode: true,
+        isUsingAllMode: false,
+      });
+      mockCurveStore.setState({
+        availability: 'ready',
+        selectionSignature: singleAddr.toLowerCase(),
+        activity: { isFetchingRemote: false },
+      });
+    });
+
+    fireEvent.press(view.getByTestId('home-mini-curve-trigger'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(false);
+    expect(view.queryByTestId('home-mini-curve-sparkline')).toBeNull();
+
+    fireEvent.press(view.getByTestId('home-mini-curve-spacer'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(true);
+    expect(view.getByTestId('home-mini-curve-sparkline')).toBeTruthy();
+  });
+
   it('shows loading skeleton instead of drawing previous address curve when switching Single Address A -> B', () => {
     const addrA = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
     const addrB = '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
