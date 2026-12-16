@@ -40,15 +40,15 @@ const DEFAULT_HOME = [
   Receive,
   Perps,
   History,
-  Stocks,
+  GasAccount,
   Approvals,
+  Stocks,
   ConvertDust,
-  MemeCoin,
 ];
-const DEFAULT_MORE = [Lending, Watchlist, GasAccount, Points];
+const DEFAULT_MORE = [Lending, Watchlist, MemeCoin, Points];
 
 describe('getHomeFeatureLayout', () => {
-  it('starts with Lending, Watchlist, Gas deposit and Rabby Points on the second floor', () => {
+  it('starts with Lending, Watchlist, Memecoin and Rabby Points on the second floor', () => {
     expect(getHomeFeatureLayout(getEmptyHomeFeatureChoices())).toEqual({
       home: [
         Swap,
@@ -57,12 +57,12 @@ describe('getHomeFeatureLayout', () => {
         Receive,
         Perps,
         History,
-        Stocks,
+        GasAccount,
         Approvals,
+        Stocks,
         ConvertDust,
-        MemeCoin,
       ],
-      more: [Lending, Watchlist, GasAccount, Points],
+      more: [Lending, Watchlist, MemeCoin, Points],
     });
   });
 
@@ -79,10 +79,10 @@ describe('getHomeFeatureLayout', () => {
       Send,
       Receive,
       Perps,
-      Stocks,
+      GasAccount,
       Approvals,
+      Stocks,
       ConvertDust,
-      MemeCoin,
     ]);
     expect(layout.more).toEqual([History, ...DEFAULT_MORE]);
   });
@@ -91,13 +91,13 @@ describe('getHomeFeatureLayout', () => {
     const layout = getHomeFeatureLayout({ home: [Watchlist], more: [] });
 
     expect(layout.home).toEqual([...DEFAULT_HOME, Watchlist]);
-    expect(layout.more).toEqual([Lending, GasAccount, Points]);
+    expect(layout.more).toEqual([Lending, MemeCoin, Points]);
   });
 
   it('shows each floor in the order of the full list, whatever the order of the choices', () => {
     const layout = getHomeFeatureLayout({
       home: [Points, Lending],
-      more: [MemeCoin, Swap, History],
+      more: [GasAccount, Swap, History],
     });
 
     expect(layout.home).toEqual([
@@ -105,8 +105,8 @@ describe('getHomeFeatureLayout', () => {
       Send,
       Receive,
       Perps,
-      Stocks,
       Approvals,
+      Stocks,
       ConvertDust,
       Lending,
       Points,
@@ -114,9 +114,9 @@ describe('getHomeFeatureLayout', () => {
     expect(layout.more).toEqual([
       Swap,
       History,
-      MemeCoin,
-      Watchlist,
       GasAccount,
+      Watchlist,
+      MemeCoin,
     ]);
   });
 
@@ -128,10 +128,10 @@ describe('getHomeFeatureLayout', () => {
       Send,
       Receive,
       History,
-      Stocks,
+      GasAccount,
       Approvals,
+      Stocks,
       ConvertDust,
-      MemeCoin,
     ]);
     expect(layout.more).toEqual([Swap, Perps, ...DEFAULT_MORE]);
   });
@@ -159,7 +159,7 @@ describe('getHomeFeatureLayout', () => {
 
   it('always accounts for every card exactly once', () => {
     const layout = getHomeFeatureLayout({
-      home: [GasAccount],
+      home: [MemeCoin],
       more: [History, Points],
     });
     const all = [...layout.home, ...layout.more];
@@ -207,21 +207,21 @@ describe('moveHomeFeature', () => {
     expect(moved).toEqual({ home: [Watchlist], more: [] });
     expect(getHomeFeatureLayout(moved).more).toEqual([
       Lending,
-      GasAccount,
+      MemeCoin,
       Points,
     ]);
   });
 
   it('keeps the choices in the order of the full list', () => {
     let choices = getEmptyHomeFeatureChoices();
-    choices = moveHomeFeature(choices, MemeCoin, 'more');
+    choices = moveHomeFeature(choices, GasAccount, 'more');
     choices = moveHomeFeature(choices, History, 'more');
     choices = moveHomeFeature(choices, Points, 'home');
     choices = moveHomeFeature(choices, Lending, 'home');
 
     expect(choices).toEqual({
       home: [Lending, Points],
-      more: [History, MemeCoin],
+      more: [History, GasAccount],
     });
   });
 
@@ -234,7 +234,7 @@ describe('moveHomeFeature', () => {
     );
     // Already on the target floor.
     expect(moveHomeFeature(choices, History, 'home')).toBe(choices);
-    expect(moveHomeFeature(choices, GasAccount, 'more')).toBe(choices);
+    expect(moveHomeFeature(choices, MemeCoin, 'more')).toBe(choices);
   });
 
   it('does not mutate its input', () => {
@@ -250,7 +250,7 @@ describe('moveHomeFeature', () => {
 
 describe('normalizeHomeFeatureChoices', () => {
   it('keeps valid stored choices as they are', () => {
-    const stored = { home: [Approvals, GasAccount], more: [History, MemeCoin] };
+    const stored = { home: [Approvals, MemeCoin], more: [History, GasAccount] };
 
     expect(normalizeHomeFeatureChoices(stored)).toEqual(stored);
   });
@@ -267,10 +267,10 @@ describe('normalizeHomeFeatureChoices', () => {
   it('drops unknown and duplicated keys and puts the rest in order', () => {
     expect(
       normalizeHomeFeatureChoices({
-        home: [Approvals, 'Removed Feature', GasAccount, Approvals],
-        more: [MemeCoin, History, MemeCoin],
+        home: [Approvals, 'Removed Feature', MemeCoin, Approvals],
+        more: [GasAccount, History, GasAccount],
       }),
-    ).toEqual({ home: [Approvals, GasAccount], more: [History, MemeCoin] });
+    ).toEqual({ home: [Approvals, MemeCoin], more: [History, GasAccount] });
   });
 
   it('keeps a card stored on both sides as a choice for Home', () => {
@@ -286,7 +286,7 @@ describe('normalizeHomeFeatureChoices', () => {
     // As if the other cards shipped after these choices were saved: they
     // show where they start.
     const layout = getHomeFeatureLayout(
-      normalizeHomeFeatureChoices({ home: [GasAccount], more: [History] }),
+      normalizeHomeFeatureChoices({ home: [MemeCoin], more: [History] }),
     );
 
     expect(layout.home).toEqual([
@@ -295,11 +295,11 @@ describe('normalizeHomeFeatureChoices', () => {
       Send,
       Receive,
       Perps,
-      Stocks,
+      GasAccount,
       Approvals,
+      Stocks,
       ConvertDust,
       MemeCoin,
-      GasAccount,
     ]);
     expect(layout.more).toEqual([History, Lending, Watchlist, Points]);
   });
@@ -333,7 +333,7 @@ describe('isSameHomeFeatureChoices', () => {
 });
 
 describe('edit session', () => {
-  const saved = { home: [GasAccount], more: [Watchlist] };
+  const saved = { home: [MemeCoin], more: [Watchlist] };
   const idle = () => getHomeFeatureEditSession(saved);
   const editing = () => startHomeFeatureEditing(idle());
   const FIRST = 1;
@@ -362,7 +362,7 @@ describe('edit session', () => {
 
     expect(session.isEditing).toBe(true);
     expect(session.shown).toEqual({
-      home: [GasAccount],
+      home: [MemeCoin],
       more: [History, Watchlist],
     });
     expect(session.saved).toBe(saved);
@@ -396,7 +396,7 @@ describe('edit session', () => {
 
     expect(session.isEditing).toBe(false);
     expect(session.shown).toEqual({
-      home: [GasAccount],
+      home: [MemeCoin],
       more: [History, Watchlist],
     });
     expect(session.saved).toBe(session.shown);
@@ -424,7 +424,7 @@ describe('edit session', () => {
     // The new session's own moves still land.
     expect(
       moveHomeFeatureInSession(restarted, History, 'more', SECOND).shown,
-    ).toEqual({ home: [GasAccount], more: [History, Watchlist] });
+    ).toEqual({ home: [MemeCoin], more: [History, Watchlist] });
   });
 
   it('stores a confirmed move that lands in the session that follows', () => {
@@ -432,7 +432,7 @@ describe('edit session', () => {
       confirmHomeFeatureEditing(editing()),
     );
     const late = moveHomeFeatureInSession(restarted, History, 'more', FIRST);
-    const expected = { home: [GasAccount], more: [History, Watchlist] };
+    const expected = { home: [MemeCoin], more: [History, Watchlist] };
 
     expect(late.isEditing).toBe(true);
     expect(late.saved).toEqual(expected);
@@ -444,19 +444,19 @@ describe('edit session', () => {
   it('keeps a confirmed move apart from what the next session changed', () => {
     const restarted = moveHomeFeatureInSession(
       startHomeFeatureEditing(confirmHomeFeatureEditing(editing())),
-      GasAccount,
+      MemeCoin,
       'more',
       SECOND,
     );
     const late = moveHomeFeatureInSession(restarted, History, 'more', FIRST);
 
     expect(late.saved).toEqual({
-      home: [GasAccount],
+      home: [MemeCoin],
       more: [History, Watchlist],
     });
     expect(late.shown).toEqual({
       home: [],
-      more: [History, Watchlist, GasAccount],
+      more: [History, Watchlist, MemeCoin],
     });
   });
 
@@ -467,7 +467,7 @@ describe('edit session', () => {
     const late = moveHomeFeatureInSession(cancelled, History, 'more', FIRST);
 
     expect(late.saved).toEqual({
-      home: [GasAccount],
+      home: [MemeCoin],
       more: [History, Watchlist],
     });
     expect(late.shown).toBe(late.saved);
@@ -497,7 +497,7 @@ describe('edit session', () => {
     expect(moveHomeFeatureInSession(session, Watchlist, 'more', FIRST)).toBe(
       session,
     );
-    expect(moveHomeFeatureInSession(session, GasAccount, 'home', FIRST)).toBe(
+    expect(moveHomeFeatureInSession(session, MemeCoin, 'home', FIRST)).toBe(
       session,
     );
   });

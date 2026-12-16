@@ -29,11 +29,6 @@ import Animated, {
 
 import { currencyServiceApi } from '@/core/serviceApi/currency';
 import { storeApiAccounts } from '@/hooks/account';
-import { storeApiAccountsSwitcher } from '@/hooks/accountsSwitcher';
-import {
-  refreshMemeHoldings,
-  refreshMemeHoldingsIfStale,
-} from '@/screens/MemeCoin/data/memeHoldingsStore';
 import { apisHomeTabIndex } from '@/hooks/navigation';
 import addressBalanceStore, {
   balanceAccountsStore,
@@ -148,13 +143,6 @@ import { withAnimatedTickerRefreshNudge } from '@/components/Animated/RefreshNud
 
 function couldDoRefresh() {
   return apisHomeTabIndex.isHomeAtFirstTab();
-}
-
-/** the account the Memecoin entry shows */
-function getMemeEntryAddress() {
-  return storeApiAccountsSwitcher.getSceneAccountInfo({
-    forScene: 'MakeTransactionAbout',
-  }).finalSceneCurrentAccount?.address;
 }
 
 function cancelStartupTaskHandle(
@@ -1418,10 +1406,6 @@ function HomeOverviewPostStartupEffects({
       }
 
       triggerApprovalAlertCounts(HOME_REFRESH_INTERVAL);
-      const memeAddress = getMemeEntryAddress();
-      if (memeAddress) {
-        refreshMemeHoldingsIfStale(memeAddress, HOME_REFRESH_INTERVAL);
-      }
       // // leave here to measure perf impact
       // isNonPublicProductionEnv && apisLending.fetchLendingData({ persistOnly: true });
     }, [triggerUpdate]),
@@ -1694,11 +1678,6 @@ export const HomeOverview = React.memo(() => {
     // update at background
     forceUpdateApprovalAlertCounts();
     apisLending.fetchLendingData();
-    // keep the wallet entry balance in sync with the account it shows
-    const memeAddress = getMemeEntryAddress();
-    if (memeAddress) {
-      refreshMemeHoldings(memeAddress);
-    }
     const forceRefresh = true;
     void currencyServiceApi.syncCurrencyList(forceRefresh).catch(error => {
       console.error('[HomeOverview] refresh currency list failed', error);
