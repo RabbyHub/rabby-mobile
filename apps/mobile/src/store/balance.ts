@@ -1219,19 +1219,21 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
           return nextBalance;
         }
 
-        const selectionPolicyKey = getHomeAssetSelectionSettingsKey();
         const selection = getAccountBalanceSelectionSnapshot();
         this.readRefreshAddresses[fetchType] = async () => {
-          const snapshot = await selection;
-          return selectionPolicyKey === getHomeAssetSelectionSettingsKey()
-            ? snapshot?.selectedAddresses
+          const resolved = await selection;
+          return resolved &&
+            resolved.scopeKey === getAccountBalanceSelectionScopeKey()
+            ? resolved.snapshot.selectedAddresses
             : undefined;
         };
-        const selectionSnapshot = await selection;
-        if (!selectionSnapshot) {
+        const resolvedSelection = await selection;
+        if (!resolvedSelection) {
           return retBalances;
         }
-        if (selectionPolicyKey !== getHomeAssetSelectionSettingsKey()) {
+        const { snapshot: selectionSnapshot, scopeKey: selectionScopeKey } =
+          resolvedSelection;
+        if (selectionScopeKey !== getAccountBalanceSelectionScopeKey()) {
           return retBalances;
         }
         const { selectedAccounts, selectedAddresses } = selectionSnapshot;
@@ -1248,7 +1250,7 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
           );
         }
 
-        if (selectionPolicyKey !== getHomeAssetSelectionSettingsKey()) {
+        if (selectionScopeKey !== getAccountBalanceSelectionScopeKey()) {
           return retBalances;
         }
 
@@ -1268,7 +1270,9 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
       return retBalances;
     },
     ctx => {
-      return `fetchTotalBalance-${ctx.args[0]}`;
+      return `fetchTotalBalance-${
+        ctx.args[0]
+      }-${getAccountBalanceSelectionScopeKey()}`;
     },
   );
 
@@ -1337,6 +1341,7 @@ export interface BalanceAccountType {
 export type AccountsBalanceState = {
   balance: Record<string, BalanceAccountType>;
   selectedAddresses: string[];
+  selectionScopeKey: string;
   hasResolvedSelection: boolean;
   hasResolvedMatteredAccountLength: boolean;
   matteredAccountLength: number;
@@ -1356,6 +1361,7 @@ export type AccountBalanceSelectionSnapshot = {
 
 type AccountBalanceSelectionSnapshotGetter =
   () => Promise<AccountBalanceSelectionSnapshot>;
+type AccountBalanceSelectionScopeKeyGetter = () => string;
 
 export type LoadBalanceStage = 'idle' | 'loading' | 'finished';
 
@@ -1395,6 +1401,7 @@ export const balanceAccountsStore = zCreate(
   zMutative<AccountsBalanceState>(() => ({
     balance: {},
     selectedAddresses: getCachedHomeSelectedAddresses(),
+    selectionScopeKey: '',
     hasResolvedSelection: false,
     hasResolvedMatteredAccountLength: false,
     matteredAccountLength: 0,
@@ -1413,6 +1420,8 @@ const CACHE_TIME = HOME_REFRESH_INTERVAL;
 const ACCOUNT_BALANCE_SELECTION_GETTER_WAIT_TIMEOUT_MS = 3000;
 let hasStartedAddressBalanceLifecycle = false;
 let accountBalanceSelectionSnapshotGetter: AccountBalanceSelectionSnapshotGetter | null =
+  null;
+let accountBalanceSelectionScopeKeyGetter: AccountBalanceSelectionScopeKeyGetter | null =
   null;
 // Wait briefly for deferred selection registration, then fail open.
 let resolveAccountBalanceSelectionSnapshotGetterReady: (() => void) | null =
@@ -1434,6 +1443,19 @@ export function setAccountBalanceSelectionSnapshotGetter(
   resolveAccountBalanceSelectionSnapshotGetterReady = null;
 }
 
+export function setAccountBalanceSelectionScopeKeyGetter(
+  getter: AccountBalanceSelectionScopeKeyGetter,
+) {
+  accountBalanceSelectionScopeKeyGetter = getter;
+}
+
+function getAccountBalanceSelectionScopeKey() {
+  return (
+    accountBalanceSelectionScopeKeyGetter?.() ??
+    getHomeAssetSelectionSettingsKey()
+  );
+}
+
 async function getAccountBalanceSelectionSnapshot() {
   if (!accountBalanceSelectionSnapshotGetter) {
     if (__DEV__) {
@@ -1449,7 +1471,10 @@ async function getAccountBalanceSelectionSnapshot() {
     resolveAccountBalanceSelectionSnapshotGetterReady = null;
   }
 
-  return accountBalanceSelectionSnapshotGetter?.() ?? null;
+  // 在 getter 就绪之后再采样 scopeKey，避免延迟注册期间前后 key 格式不一致导致冷启动余额刷新被误中止
+  const scopeKey = getAccountBalanceSelectionScopeKey();
+  const snapshot = (await accountBalanceSelectionSnapshotGetter?.()) ?? null;
+  return snapshot ? { snapshot, scopeKey } : null;
 }
 
 function getCachedHomeAddresses(
@@ -1710,6 +1735,7 @@ export function commitAccountBalanceSelectionSnapshot(
       ...prev,
       balance: nextBalance,
       selectedAddresses,
+      selectionScopeKey: getAccountBalanceSelectionScopeKey(),
       hasResolvedSelection: true,
       hasResolvedMatteredAccountLength: true,
       matteredAccountLength,

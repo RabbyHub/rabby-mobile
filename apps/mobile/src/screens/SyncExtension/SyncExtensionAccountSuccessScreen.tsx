@@ -1,22 +1,18 @@
-import { useEffect, useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { KeyboardAvoidingView, Platform, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
-import {
-  apisHomeTabIndex,
-  resetNavigationTo,
-  useRabbyAppNavigation,
-} from '@/hooks/navigation';
+import { useRabbyAppNavigation } from '@/hooks/navigation';
+import { navigateToHomeWithAccount } from '@/hooks/homeNavigation';
 import type { GetNestedScreenRouteProp } from '@/navigation-type';
 import { useRoute } from '@react-navigation/native';
 import { useAccounts } from '@/hooks/account';
 import { useSortAddressList } from '../Address/useSortAddressList';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import addressBalanceStore from '@/store/balance';
-import { apisSingleHome } from '../Home/hooks/singleHome';
 import { syncMultiAddressesHistory } from '@/databases/hooks/history';
 import { accountEvents } from '@/core/apis/account';
 import { Button } from '@/components2024/Button';
@@ -40,7 +36,7 @@ export const SyncExtensionAccountSuccessfulScreen = () => {
     >();
   const navState = route.params;
 
-  const { accounts: acc } = useAccounts();
+  const { accounts: acc, fetchAccounts } = useAccounts();
 
   const list = useSortAddressList(acc);
   const newAccounts = useMemo(
@@ -144,15 +140,23 @@ export const SyncExtensionAccountSuccessfulScreen = () => {
   );
 
   const singleAccount = sortedList.length === 1 ? sortedList[0] : null;
+  const confirmingRef = useRef(false);
 
-  const handleConfirm = () => {
-    if (singleAccount) {
-      apisSingleHome.navigateToSingleHome(singleAccount, { replace: true });
-    } else {
-      resetNavigationTo(navigation, 'Home');
+  const handleConfirm = useCallback(async () => {
+    if (confirmingRef.current) {
+      return;
     }
-    apisHomeTabIndex.setTabIndex(0);
-  };
+    confirmingRef.current = true;
+    try {
+      // 确保新同步账户已进入 accountStore，避免多钱包场景下 resolveEffectiveHomeAddress 找不到新地址而退回 All Wallets
+      if (singleAccount) {
+        await fetchAccounts();
+      }
+      navigateToHomeWithAccount(singleAccount, { navigation });
+    } finally {
+      confirmingRef.current = false;
+    }
+  }, [fetchAccounts, navigation, singleAccount]);
 
   return (
     <KeyboardAvoidingView

@@ -340,6 +340,26 @@ export const usePinAddresses = (opts?: { disableAutoFetch?: boolean }) => {
   };
 };
 
+/** 按 brandName + 小写地址构建置顶查表函数，供各选址面板复用。 */
+export function useIsPinnedAccount(pinAddresses: readonly IPinAddress[]) {
+  const pinAddressesDict = useMemo(() => {
+    const dict: Record<string, boolean> = {};
+    pinAddresses.forEach(pinAddress => {
+      dict[`${pinAddress.brandName}-${pinAddress.address.toLowerCase()}`] =
+        true;
+    });
+    return dict;
+  }, [pinAddresses]);
+
+  return useCallback(
+    (account: Pick<Account, 'address' | 'brandName'>) =>
+      !!pinAddressesDict[
+        `${account.brandName}-${account.address.toLowerCase()}`
+      ],
+    [pinAddressesDict],
+  );
+}
+
 export const usePinnedAccountList = () => {
   const { pinAddresses, accounts } = useActivityStore(
     accountStore.useStore,

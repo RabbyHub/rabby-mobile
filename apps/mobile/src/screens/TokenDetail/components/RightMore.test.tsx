@@ -144,4 +144,37 @@ describe('RightMore native header trigger', () => {
     act(() => mockTipProps.onModalDismiss());
     expect(mockRemoveToken).toHaveBeenCalledTimes(1);
   });
+
+  it('narrows the trigger width, stretches the Tip wrapper height, and preserves >=44pt vertical/horizontal hitSlop in compact mode', () => {
+    const { rerender } = render(
+      <RightMore token={token} refreshTags={jest.fn()} />,
+    );
+    const defaultTrigger = screen.UNSAFE_getByType(CustomTouchableOpacity);
+    expect(defaultTrigger.props.hitSlop).toBe(10);
+    expect(mockTipProps.parentWrapperStyle).toBeUndefined();
+    expect(defaultTrigger.props.style).toEqual([
+      expect.objectContaining({ width: 44 }),
+      false,
+    ]);
+
+    rerender(<RightMore token={token} refreshTags={jest.fn()} compact />);
+    const compactTrigger = screen.UNSAFE_getByType(CustomTouchableOpacity);
+    expect(mockTipProps.parentWrapperStyle).toEqual(
+      expect.objectContaining({
+        height: '100%',
+        alignSelf: 'stretch',
+        justifyContent: 'center',
+      }),
+    );
+    expect(compactTrigger.props.hitSlop).toEqual({
+      top: 10,
+      bottom: 10,
+      left: 4,
+      right: 14,
+    });
+    expect(compactTrigger.props.style).toEqual([
+      expect.objectContaining({ width: 44 }),
+      expect.objectContaining({ width: 28 }),
+    ]);
+  });
 });

@@ -13,7 +13,6 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, TouchableOpacity, View } from 'react-native';
 import { ClearinghouseState } from '@rabby-wallet/hyperliquid-sdk';
 import { Text } from '@/components/Typography';
-import { getBottomButtonBottomOffset } from '@/constant/layout';
 import { getLatestPortfolioValue } from '@/hooks/perps/perpsPortfolio';
 import { usePerpsPortfolio } from '@/hooks/perps/usePerpsPortfolioStore';
 import { usePerpsPortfolioLiveValue } from '@/hooks/perps/usePerpsPortfolioLiveValue';
@@ -192,52 +191,16 @@ export const PerpsAccountSelectorItem: React.FC<{
 const getStyle = createGetStyles2024(ctx => {
   const { colors2024 } = ctx;
   return {
-    handleStyle: {
-      backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-0']
-        : ctx.colors2024['neutral-bg-1'],
-      paddingTop: 10,
-      height: 36,
-    },
-    container: {
-      // height: '100%',
-      minHeight: 364,
-      backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-0']
-        : ctx.colors2024['neutral-bg-1'],
-      paddingHorizontal: 20,
-      // display: 'flex',
-      // flexDirection: 'column',
-      paddingBottom: 36,
-    },
-    title: {
-      fontSize: 20,
-      lineHeight: 24,
-      fontWeight: '800',
-      color: colors2024['neutral-title-1'],
-      fontFamily: 'SF Pro Rounded',
-      marginBottom: 20,
-      textAlign: 'center',
-    },
-    list: {
-      // flex: 1,
-      // height: '100%',
-      paddingBottom: getBottomButtonBottomOffset(ctx.safeAreaInsets.bottom),
-    },
-    listContent: {
-      // paddingBottom: 36,
-    },
-    panelContainer: {
-      position: 'relative',
-      width: '100%',
-    },
     addressItemView: {
       backgroundColor: ctx.isLight
         ? ctx.colors2024['neutral-bg-1']
         : ctx.colors2024['neutral-bg-2'],
-      padding: 16,
+      borderColor: ctx.isLight
+        ? ctx.colors2024['neutral-bg-1']
+        : ctx.colors2024['neutral-bg-2'],
+      padding: 14,
       marginBottom: 12,
-      borderRadius: 20,
+      borderRadius: 16,
       borderCurve: 'continuous',
     },
     addressItemInner: {
@@ -271,15 +234,6 @@ const getStyle = createGetStyles2024(ctx => {
       flex: 1,
       // overflow: 'hidden',
     },
-    addressAliasName: {
-      flexShrink: 1,
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 16,
-      lineHeight: 20,
-      fontStyle: 'normal',
-      fontWeight: '500',
-      color: ctx.colors2024['neutral-foot'],
-    },
     balanceText: {
       fontSize: 16,
       lineHeight: 20,
@@ -293,26 +247,6 @@ const getStyle = createGetStyles2024(ctx => {
       alignItems: 'center',
       width: '100%',
       marginTop: 6,
-    },
-    divider: {
-      height: 12,
-      maxHeight: '100%',
-      width: 1,
-      backgroundColor: ctx.colors2024['brand-light-1'],
-      marginHorizontal: 8,
-    },
-    addressUsdValue: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 16,
-      fontStyle: 'normal',
-      fontWeight: '700',
-      lineHeight: 20,
-      color: ctx.colors2024['neutral-title-1'],
-    },
-    addressUsdValueCurrent: {
-      // color: ctx.colors2024['brand-default'],
-      color: ctx.colors2024['neutral-title-1'],
-      fontWeight: '700',
     },
     rightArea: {
       justifyContent: 'center',

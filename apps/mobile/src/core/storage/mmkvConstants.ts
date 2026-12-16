@@ -37,6 +37,7 @@ export const APP_MMKV_WEAK_KEYS = {
   FAILED_UNLOCK: '@failed_unlock',
   HOME_TOP10_ADDRESSES: '@homeTop10Addresses',
   HOME_NONPROD_ASSET_SELECTION: '@homeNonprodAssetSelectionV1',
+  HOME_ACTIVE_ADDRESS: '@homeActiveAddressV1',
   WALLETCONNECT_SETTINGS: '@walletConnectSettings',
   WALLETCONNECT_LAST_APPROVED_ACCOUNTS: '@walletConnectLastApprovedAccounts',
   WALLETCONNECT_APPROVED_ACCOUNTS_BY_TOPIC:

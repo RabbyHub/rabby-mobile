@@ -1,9 +1,13 @@
 import React from 'react';
+import { View } from 'react-native';
 
+import { useFeedbackUnreadCount } from '@/components/Screenshot/useFeedbackUnreadCount';
 import { MultiHomeFeatTitle } from '@/constant/newStyle';
 import { useHomePostStartupReady } from '@/core/utils/homeStartupReady';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import { useApprovalAlertTotal } from '../../hooks/approvals';
-import { useHomePendingTxCount } from '../../hooks/history';
+import { useHomeAllPendingTxCount } from '../../hooks/history';
 import { BadgeText } from '../BadgeText';
 import { HomePendingBadge } from '../HomePending';
 import { LendingHF } from '../LendingHF';
@@ -11,7 +15,7 @@ import { MemeCoinBalance } from '../MemeCoinBalance';
 import { PerpsPnl } from '../PerpsPnl';
 
 function HistoryBadge() {
-  const pendingTxCount = useHomePendingTxCount();
+  const pendingTxCount = useHomeAllPendingTxCount();
 
   return pendingTxCount > 0 ? (
     <HomePendingBadge number={pendingTxCount} />
@@ -23,6 +27,32 @@ function ApprovalBadge() {
 
   return approvalTotal > 0 ? <BadgeText count={approvalTotal} /> : null;
 }
+
+function SupportUnreadDotInner() {
+  const unreadCount = useFeedbackUnreadCount();
+  const { styles } = useTheme2024({ getStyle });
+
+  return unreadCount > 0 ? (
+    <View
+      pointerEvents="none"
+      testID="home-feature-support-unread-dot"
+      style={styles.supportUnreadDot}
+    />
+  ) : null;
+}
+
+/** 仅 Support 卡片挂载：在 Support 文案右上角展示未读红点，无未读时不渲染。 */
+export const SupportTitleUnreadDot = React.memo(
+  function SupportTitleUnreadDot() {
+    const startupReady = useHomePostStartupReady();
+
+    if (!startupReady) {
+      return null;
+    }
+
+    return <SupportUnreadDotInner />;
+  },
+);
 
 /**
  * The top-right figure of a feature card. Every badge subscribes on its own,
@@ -54,3 +84,16 @@ export const HomeFeatureBadge = React.memo(function HomeFeatureBadge({
       return null;
   }
 });
+
+const getStyle = createGetStyles2024(({ colors2024 }) => ({
+  supportUnreadDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 3,
+    borderCurve: 'continuous',
+    backgroundColor: colors2024['red-default'],
+    position: 'absolute',
+    top: 2,
+    right: -5,
+  },
+}));

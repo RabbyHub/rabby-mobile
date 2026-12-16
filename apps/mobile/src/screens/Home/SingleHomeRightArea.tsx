@@ -17,8 +17,6 @@ import RcIconSettingCC from '@/assets2024/icons/common/IconSetting.svg';
 import { naviPush } from '@/utils/navigation';
 import { HeaderRightHistoryButton } from './components/HeaderRightHistoryButton';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
-import { scheduleSingleAddressHistoryBadgeWarmup } from './singleAddressSecondaryDataWarmup';
-import type { StartupTaskHandle } from '@/core/utils/startupScheduler';
 
 const hitSlop = {
   top: 10,
@@ -65,8 +63,6 @@ export const HeaderRightHistory: React.FC<HeaderRightHistoryProps> = ({
 }) => {
   const [pendingTxCount, setPendingTxCount] = useState(0);
   const timeRef = useRef<null | ReturnType<typeof setInterval>>(null);
-  const scheduledInitialLoadRef = useRef<StartupTaskHandle | null>(null);
-  const initialLoadStartedForRef = useRef<string | null>(null);
   const isFocusedRef = useRef(false);
   const activeRequestKeyRef = useRef<string | null>(null);
   const inFlightRequestRef = useRef<{
@@ -145,34 +141,19 @@ export const HeaderRightHistory: React.FC<HeaderRightHistoryProps> = ({
   useEffect(() => {
     if (refreshId !== observedRefreshIdRef.current) {
       observedRefreshIdRef.current = refreshId;
-      scheduledInitialLoadRef.current?.cancel();
-      scheduledInitialLoadRef.current = null;
-      initialLoadStartedForRef.current = currentAddress;
       void fetchHistory().catch(console.error);
     }
-  }, [currentAddress, fetchHistory, refreshId]);
+  }, [fetchHistory, refreshId]);
 
   useFocusEffect(
     useCallback(() => {
       isFocusedRef.current = true;
       if (currentAddress) {
-        if (initialLoadStartedForRef.current === currentAddress) {
-          void fetchHistory().catch(console.error);
-        } else {
-          const scheduledAddress = currentAddress;
-          scheduledInitialLoadRef.current =
-            scheduleSingleAddressHistoryBadgeWarmup(async () => {
-              scheduledInitialLoadRef.current = null;
-              initialLoadStartedForRef.current = scheduledAddress;
-              await fetchHistory();
-            }) ?? null;
-        }
+        void fetchHistory().catch(console.error);
       }
 
       return () => {
         isFocusedRef.current = false;
-        scheduledInitialLoadRef.current?.cancel();
-        scheduledInitialLoadRef.current = null;
         if (timeRef.current) {
           clearInterval(timeRef.current);
           timeRef.current = null;

@@ -537,10 +537,15 @@ export const apisHomeTabIndex = {
 export function resetNavigationTo(
   navigation: NavigationInstance,
   type: 'Home' | 'Unlock' | 'GetStarted' = 'Home',
+  homeParams?: {
+    initialTabName?: HomeTabName;
+  },
 ) {
   switch (type) {
     default:
     case 'Home': {
+      const initialTabName = homeParams?.initialTabName ?? HomeTabName.overview;
+      const initialTabIndex = TabbarLabels[initialTabName]?.index ?? 0;
       navigation.reset({
         index: 0,
         routes: [
@@ -548,11 +553,12 @@ export function resetNavigationTo(
             name: RootNames.StackRoot,
             params: {
               screen: RootNames.Home,
+              ...(homeParams ? { params: homeParams } : undefined),
             },
           },
         ],
       });
-      apisHomeTabIndex.setTabIndex(0);
+      apisHomeTabIndex.resetTabIndex(initialTabIndex, initialTabName);
       break;
     }
     case 'Unlock': {

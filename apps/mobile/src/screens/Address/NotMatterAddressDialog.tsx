@@ -1,18 +1,17 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { View, Pressable } from 'react-native';
 import { KeyringAccountWithAlias } from '@/hooks/account';
+import type { KeyringAccount } from '@rabby-wallet/keyring-utils';
 import { useTheme2024 } from '@/hooks/theme';
+import { getAccountIdentityKey, isSameAccount } from '@/utils/isSameAccount';
 import { AddressItemEntry } from './components/AddressItem';
 import { createGetStyles2024 } from '@/utils/styles';
-import HelpIcon from '@/assets2024/icons/common/help.svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useHomeAssetAccountInfo } from './components/MultiAssets/hooks';
+import { useEnsurePinnedAddressesHydrated } from '@/hooks/useEnsurePinnedAddressesHydrated';
 import { useTranslation } from 'react-i18next';
 import AutoLockView from '@/components/AutoLockView';
 import { BottomSheetSectionList } from '@gorhom/bottom-sheet';
-import { TouchableOpacity } from 'react-native';
-import { createGlobalBottomSheetModal2024 } from '@/components2024/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import { IS_IOS } from '@/core/native/utils';
 import ArrowLeftSVG from '@/components/AccountSelectModalTx/icons/nav-left-cc.svg';
 import { naviPush } from '@/utils/navigation';
@@ -26,7 +25,17 @@ export const NotMatterAddressDialog: React.FC<{
   showBackArrow?: boolean;
   variant?: 'manage';
   isShowBackupBadge?: boolean;
-}> = ({ onDone, onBack, showBackArrow = true, variant, isShowBackupBadge }) => {
+  onSelectAccount?: (account: KeyringAccountWithAlias) => void;
+  selectedAccount?: KeyringAccount | null;
+}> = ({
+  onDone,
+  onBack,
+  showBackArrow = true,
+  variant,
+  isShowBackupBadge,
+  onSelectAccount,
+  selectedAccount,
+}) => {
   const { myNotTop10Accounts, gnosisAccounts, watchAccounts, fetchAccounts } =
     useHomeAssetAccountInfo();
   const { bottom } = useSafeAreaInsets();
@@ -35,6 +44,7 @@ export const NotMatterAddressDialog: React.FC<{
   const [isScrolling, setIsScrolling] = React.useState(false);
   const scrollTimeoutRef = React.useRef<NodeJS.Timeout>(undefined);
 
+  useEnsurePinnedAddressesHydrated();
   useEffect(() => {
     fetchAccounts();
   }, [fetchAccounts]);
@@ -104,37 +114,9 @@ export const NotMatterAddressDialog: React.FC<{
     ({ section }) => (
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionHeaderText}>{section.title}</Text>
-        {section.type === 'notTop10Accounts' && (
-          <TouchableOpacity
-            onPress={() => {
-              const modalId = createGlobalBottomSheetModal2024({
-                name: MODAL_NAMES.DESCRIPTION,
-                title: t('page.addressDetail.notMatterAddressDialog.helpTitle'),
-                bottomSheetModalProps: {
-                  enableContentPanningGesture: true,
-                  enablePanDownToClose: true,
-                  snapPoints: [300],
-                },
-                sections: [
-                  {
-                    description: t(
-                      'page.addressDetail.notMatterAddressDialog.helpDescription1',
-                    ),
-                  },
-                  {
-                    description: t(
-                      'page.addressDetail.notMatterAddressDialog.helpDescription2',
-                    ),
-                  },
-                ],
-              });
-            }}>
-            <HelpIcon width={20} height={20} />
-          </TouchableOpacity>
-        )}
       </View>
     ),
-    [styles.sectionHeader, styles.sectionHeaderText, t],
+    [styles.sectionHeader, styles.sectionHeaderText],
   );
 
   const renderItem = useCallback(
@@ -154,23 +136,46 @@ export const NotMatterAddressDialog: React.FC<{
         );
       };
 
+      const isPickMode = Boolean(onSelectAccount) && variant !== 'manage';
+      const isSelected = Boolean(
+        selectedAccount && isSameAccount(item, selectedAccount),
+      );
+
       return (
         <View style={styles.itemGap}>
           <AddressItemEntry
             showMarkIfNewlyAdded
-            handleGoDetail={variant === 'manage' ? gotoAddressDetail : onDone}
+            handleGoDetail={
+              variant === 'manage'
+                ? gotoAddressDetail
+                : isPickMode
+                ? undefined
+                : onDone
+            }
+            onSelect={isPickMode ? () => onSelectAccount?.(item) : undefined}
             account={item}
             isScrolling={isScrolling}
             useLongPressing={true}
             onManage={variant === 'manage' ? undefined : gotoAddressDetail}
             manageAccessibilityLabel={t('component.portfolios.manage')}
-            disableNavigate={variant === 'manage'}
+            disableNavigate={variant === 'manage' || isPickMode}
+            hiddenArrow={isPickMode}
+            isSelected={isSelected}
             isShowBackupBadge={isShowBackupBadge}
           />
         </View>
       );
     },
-    [isScrolling, isShowBackupBadge, onDone, styles.itemGap, t, variant],
+    [
+      isScrolling,
+      isShowBackupBadge,
+      onDone,
+      onSelectAccount,
+      selectedAccount,
+      styles.itemGap,
+      t,
+      variant,
+    ],
   );
 
   return (
@@ -193,7 +198,7 @@ export const NotMatterAddressDialog: React.FC<{
       </View>
       <BottomSheetSectionList
         sections={sections}
-        keyExtractor={item => `${item.address}-${item.type}-${item.brandName}`}
+        keyExtractor={getAccountIdentityKey}
         style={styles.listContainer}
         renderItem={renderItem}
         renderSectionHeader={renderSectionHeader}
@@ -254,11 +259,6 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     color: colors2024['neutral-title-1'],
     // textAlign: 'center',
   },
-  horizontalLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors2024['neutral-line'],
-  },
   sectionHeader: {
     paddingVertical: 12,
     flexDirection: 'row',
@@ -270,25 +270,5 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     lineHeight: 20,
     fontFamily: 'SF Pro Rounded',
     color: colors2024['neutral-secondary'],
-  },
-  footer: {
-    backgroundColor: colors2024['neutral-bg-2'],
-    padding: 16,
-    borderRadius: 20,
-    borderCurve: 'continuous',
-  },
-  footerMain: {
-    height: 46,
-    justifyContent: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  footerText: {
-    color: colors2024['neutral-secondary'],
-    fontSize: 16,
-    fontWeight: '500',
-    lineHeight: 20,
-    fontFamily: 'SF Pro Rounded',
   },
 }));

@@ -1,124 +1,20 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-
-import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024 } from '@/utils/styles';
+import RNLinearGradient from 'react-native-linear-gradient';
 
 import { BlurShadowView } from '@/components2024/BluerShadow';
 import { GlobalWarning } from '@/components2024/GlobalWarning/Warining';
-import { usePinnedAccountList } from '@/hooks/account';
-import { useGlobalStatus } from '@/hooks/useGlobalStatus';
-import { sortBy } from 'lodash';
-import RNLinearGradient from 'react-native-linear-gradient';
-import { BALANCE_HIDE_TYPE, useHideBalance } from '../hooks/useHideBalance';
-import { HomeAddressItem } from './HomeAddressItem';
-import { trackHomeControlClick } from '../utils/homeEntryAnalytics';
-import {
-  MultiChart,
-  setIsFoldMultiChart,
-} from '@/screens/Address/components/MultiAssets/RenderRow/CurveChart';
-import {
-  createGlobalBottomSheetModal2024,
-  removeGlobalBottomSheetModal2024,
-} from '@/components2024/GlobalBottomSheetModal';
 import { apisHomeTabIndex, HomeTabName } from '@/hooks/navigation';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
-import { apiGlobalModal } from '@/components2024/GlobalBottomSheetModal/apiGlobalModal';
-import { balance24hStore } from '@/store/balance24h';
-import { buildPortfolioAddressChange } from '@/store/homePortfolio/consistency';
-import Animated, { Easing, FadeInUp } from 'react-native-reanimated';
-import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
-import { useShallow } from 'zustand/react/shallow';
-import { useNavigation } from '@react-navigation/native';
+import { useTheme2024 } from '@/hooks/theme';
+import { useGlobalStatus } from '@/hooks/useGlobalStatus';
+import { MultiChart } from '@/screens/Address/components/MultiAssets/RenderRow/CurveChart';
+import { createGetStyles2024 } from '@/utils/styles';
 
-const PINNED_ADDRESS_LIST_ENTERING = FadeInUp.duration(460).easing(
-  Easing.out(Easing.cubic),
-);
+import { useHideBalance } from '../hooks/useHideBalance';
+import { trackHomeControlClick } from '../utils/homeEntryAnalytics';
 
-function MultiPinnedAddressList({
-  pinnedAccountList,
-  hideType,
-}: {
-  pinnedAccountList: ReturnType<typeof usePinnedAccountList>;
-  hideType: BALANCE_HIDE_TYPE;
-}) {
-  const { styles } = useTheme2024({ getStyle });
-  const pinnedAddresses = useMemo(() => {
-    return pinnedAccountList.map(item => item.address.toLowerCase());
-  }, [pinnedAccountList]);
-  const balance24hValues = useActivityStore(
-    balance24hStore.useStore,
-    useShallow(state =>
-      pinnedAddresses.map(address => state.valueMap[address]),
-    ),
-    Object.is,
-    { storeLabel: 'home-pinned-account-24h-balances' },
-  );
-
-  const addressListData = useMemo(() => {
-    const multi24hBalance = pinnedAddresses.reduce(
-      (acc, address, index) => {
-        const balance24h = balance24hValues[index];
-        if (balance24h) {
-          acc[address] = balance24h;
-        }
-        return acc;
-      },
-      {} as Record<
-        string,
-        {
-          total_usd_value?: number;
-          updateTime?: number;
-        }
-      >,
-    );
-
-    return sortBy(
-      pinnedAccountList.map(item => {
-        const lcAddr = item.address.toLowerCase();
-        const address24hBalanceData = multi24hBalance[lcAddr];
-        const change = buildPortfolioAddressChange({
-          currentEvmBalance: item.evmBalance,
-          previousEvmBalance: address24hBalanceData?.total_usd_value,
-        });
-
-        return {
-          ...item,
-          updateTime: address24hBalanceData?.updateTime,
-          balance: item.balance ?? 0,
-          evmBalance: item.evmBalance ?? 0,
-          changePercent: change?.changePercent,
-          isLoss: change?.isLoss,
-        };
-      }),
-      item => -(item.balance || 0),
-    ).slice(0, 3);
-  }, [balance24hValues, pinnedAccountList, pinnedAddresses]);
-
-  return (
-    <View style={styles.accountList}>
-      <Animated.View
-        entering={PINNED_ADDRESS_LIST_ENTERING}
-        style={styles.accountListContent}>
-        {addressListData?.map(item => {
-          return (
-            <HomeAddressItem
-              hideType={hideType}
-              account={item}
-              updateTime={item.updateTime}
-              key={`${item.type}-${item.address}`}
-              isLoss={item.isLoss}
-              changePercent={item.changePercent}
-            />
-          );
-        })}
-      </Animated.View>
-    </View>
-  );
-}
-
-// A tap on the balance opens the Portfolio page; swiping there is not a tap.
+// 点击 Balance 或右侧箭头跳到首页第二个 Tab（资产页）
 function handlePressNetWorth() {
   trackHomeControlClick('portfolio_expand');
   apisHomeTabIndex.homeTabScrollerRef.current?.setIndex(1);
@@ -137,66 +33,14 @@ export function MultiAddressHomeHeader(
 ): JSX.Element {
   const { style, onRefresh } = props;
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, isLight } = useTheme2024({ getStyle });
   const { isDisConnect } = useGlobalStatus();
-  const navigation = useNavigation();
-
-  const pinnedAccountList = usePinnedAccountList();
   const [hideType] = useHideBalance();
-
-  const modalRef =
-    useRef<ReturnType<typeof createGlobalBottomSheetModal2024>>(undefined);
-
-  useEffect(
-    () => () => {
-      modalRef.current = undefined;
-    },
-    [],
-  );
-
-  const handleWalletsListPress = useCallback(() => {
-    trackHomeControlClick('wallet_selector');
-    setIsFoldMultiChart(true);
-    if (modalRef.current) {
-      removeGlobalBottomSheetModal2024(modalRef.current);
-    }
-    let addAddressRequested = false;
-    const modalId = createGlobalBottomSheetModal2024({
-      name: MODAL_NAMES.ADDRESS_LiST,
-      onAddAddressPress: () => {
-        if (modalRef.current !== modalId || addAddressRequested) return;
-        addAddressRequested = true;
-        // Do not start a stack transition while the address sheet is sliding.
-        removeGlobalBottomSheetModal2024(modalId, { waitForDismiss: true });
-      },
-      bottomSheetModalProps: {
-        onDismiss: () => {
-          if (modalRef.current !== modalId) return;
-          modalRef.current = undefined;
-          if (addAddressRequested && navigation.isFocused()) {
-            apiGlobalModal.showAddSelectMethodModal();
-          }
-        },
-        handleStyle: {
-          backgroundColor: isLight
-            ? colors2024['neutral-bg-0']
-            : colors2024['neutral-bg-1'],
-        },
-      },
-      onDone: () => {
-        removeGlobalBottomSheetModal2024(modalRef.current, { duration: 0 });
-        modalRef.current = undefined;
-      },
-    });
-    modalRef.current = modalId;
-  }, [colors2024, isLight, navigation]);
 
   return (
     <View style={[styles.container, style]}>
       <GlobalWarning
         hasError={isDisConnect}
-        // // leave here for debug
-        // {...__DEV__ && { hasError: true }}
         description={t('component.globalWarning.networkError.globalDesc')}
         style={styles.globalWarning}
         onRefresh={() => {
@@ -209,13 +53,7 @@ export function MultiAddressHomeHeader(
         viewProps={{
           style: [styles.homecardWrapper],
         }}>
-        <View
-          style={[
-            styles.curveBoxChildMH,
-            styles.curveBox,
-            // loading && styles.curveBoxLoading,
-            {},
-          ]}>
+        <View style={[styles.curveBoxChildMH, styles.curveBox]}>
           {/* Keep border props on the native view, not the legacy gradient. */}
           <View pointerEvents="none" style={styles.curveCardGradientBg}>
             {isLight && (
@@ -227,29 +65,14 @@ export function MultiAddressHomeHeader(
               />
             )}
           </View>
-          <View
-            style={[
-              styles.curveCard,
-              styles.shadowView,
-              // !pinnedAccountList.length && styles.noAddressCard,
-            ]}>
+          <View style={[styles.curveCard, styles.shadowView]}>
             <MultiChart
               tabName={HomeTabName.overview}
               hideType={hideType}
               onPressNetWorth={handlePressNetWorth}
-              onPressWalletList={handleWalletsListPress}
               onToggleCurve={trackCurveToggle}
-              style={[
-                styles.multiChart,
-                !pinnedAccountList?.length && styles.multiChartNoAccountsFollow,
-              ]}
+              style={styles.multiChart}
             />
-            {pinnedAccountList?.length ? (
-              <MultiPinnedAddressList
-                hideType={hideType}
-                pinnedAccountList={pinnedAccountList}
-              />
-            ) : null}
           </View>
         </View>
       </BlurShadowView>
@@ -257,22 +80,9 @@ export function MultiAddressHomeHeader(
   );
 }
 
-const SIZES = {
-  cardLayoutPaddingHorizontal: 16,
-  cardContentRadius: 20,
-  curveBoxWrapperPy: 0,
-  curveBoxPx: 0,
-  curveBoxPy: 0,
-  curveCardMinHeight: 62,
-  get curveBoxMinHeight() {
-    return SIZES.curveCardMinHeight;
-  },
-  get homecardMinHeight() {
-    return SIZES.curveCardMinHeight + SIZES.curveBoxWrapperPy * 2;
-  },
-  // pratical value, to keep padding inside curve box
-  curveCardPy: 0,
-};
+const CARD_HORIZONTAL_PADDING = 16;
+const CARD_CONTENT_RADIUS = 20;
+const CARD_MIN_HEIGHT = 62;
 
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
   const curveCardBorderWidth = !isLight ? 2 : 1;
@@ -288,25 +98,24 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       paddingTop: 0,
       backgroundColor: 'transparent',
       paddingVertical: 0,
-      paddingHorizontal: SIZES.cardLayoutPaddingHorizontal,
-      minHeight: SIZES.homecardMinHeight,
-      borderRadius: SIZES.cardContentRadius,
+      paddingHorizontal: CARD_HORIZONTAL_PADDING,
+      minHeight: CARD_MIN_HEIGHT,
+      borderRadius: CARD_CONTENT_RADIUS,
       borderCurve: 'continuous',
       alignItems: 'center',
       justifyContent: 'center',
       width: '100%',
       maxWidth: '100%',
     },
-    curveBoxWrapperLoading: {},
     curveBoxChildMH: {
-      minHeight: SIZES.curveBoxMinHeight,
+      minHeight: CARD_MIN_HEIGHT,
     },
     curveBox: {
-      paddingHorizontal: SIZES.curveBoxPx,
-      paddingVertical: SIZES.curveBoxPy,
+      paddingHorizontal: 0,
+      paddingVertical: 0,
       borderWidth: isLight ? curveCardBorderWidth : 0,
       borderColor: 'transparent',
-      borderRadius: SIZES.cardContentRadius,
+      borderRadius: CARD_CONTENT_RADIUS,
       borderCurve: 'continuous',
       width: '100%',
       maxWidth: '100%',
@@ -314,7 +123,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       alignItems: 'center',
       position: 'relative',
     },
-    curveBoxLoading: {},
     curveCard: {
       overflow: 'visible',
       borderStyle: 'solid',
@@ -325,15 +133,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       width: '100%',
       maxWidth: '100%',
       borderRadius: 0,
-      minHeight: SIZES.curveCardMinHeight,
-      paddingVertical: SIZES.curveCardPy,
+      minHeight: CARD_MIN_HEIGHT,
+      paddingVertical: 0,
       paddingHorizontal: 0,
       borderWidth: 0,
       backgroundColor: 'transparent',
-      // ...makeDebugBorder('purple'),
-    },
-    noAddressCard: {
-      paddingBottom: 20,
     },
     curveCardGradientBg: {
       position: 'absolute',
@@ -341,7 +145,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       bottom: 0,
       left: 0,
       right: 0,
-      borderRadius: SIZES.cardContentRadius,
+      borderRadius: CARD_CONTENT_RADIUS,
       borderCurve: 'continuous',
       overflow: isLight ? 'hidden' : 'visible',
       backgroundColor: isLight ? 'transparent' : colors2024['neutral-bg-2'],
@@ -368,34 +172,12 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       marginHorizontal: 16,
       marginBottom: 16,
     },
-
     multiChart: {
       paddingTop: 16,
       paddingHorizontal: 16,
+      marginBottom: 20,
       width: '100%',
       maxWidth: '100%',
-    },
-
-    multiChartNoAccountsFollow: {
-      marginBottom: 20,
-    },
-
-    accountList: {
-      display: 'flex',
-      flexDirection: 'column',
-      width: '100%',
-      marginTop: 20,
-      paddingHorizontal: 8,
-      marginBottom: 12,
-    },
-    accountListContent: {
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 8,
-      width: '100%',
-    },
-    hidden: {
-      display: 'none',
     },
   };
 });

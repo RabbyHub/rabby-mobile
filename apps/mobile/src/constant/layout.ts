@@ -202,6 +202,7 @@ export const RootNames = {
 
   StackSettings: 'StackSettings',
   Settings: 'Settings',
+  FeedbackChat: 'FeedbackChat',
   SetPassword: 'SetPassword',
   WalletConnect: 'WalletConnect',
   CustomTestnet: 'CustomTestnet',
@@ -320,9 +321,6 @@ export const RootNames = {
   RestoreFromCloud: 'RestoreFromCloud',
   WatchAddressList: 'WatchAddressList',
   SafeAddressList: 'SafeAddressList',
-
-  SingleAddressStack: 'SingleAddressStack',
-  SingleAddressHome: 'SingleAddressHome',
 
   DappWebViewStubOnHome: 'DappWebViewStubOnHome',
   TokenDetail: 'TokenDetail',
@@ -455,6 +453,7 @@ function makeScreenSpecConfig() {
 
       // StackSettings
       [RootNames.Settings]: transparentDefault2024Conf,
+      [RootNames.FeedbackChat]: bg1Default2024Conf,
       [RootNames.SetPassword]: blueLightConf,
       [RootNames.WalletConnect]: transparentDefault2024Conf,
       [RootNames.CustomTestnet]: card2DefaultConf,
@@ -563,9 +562,6 @@ function makeScreenSpecConfig() {
       [RootNames.RestoreFromCloud]: bg1Default2024Conf,
       [RootNames.WatchAddressList]: bg1Default2024Conf,
       [RootNames.SafeAddressList]: bg1Default2024Conf,
-
-      [RootNames.SingleAddressStack]: bg1Default2024Conf,
-      [RootNames.SingleAddressHome]: transparentDefault2024Conf,
 
       [RootNames.DappWebViewStubOnHome]: {
         statusBarStyle,

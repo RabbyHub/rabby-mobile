@@ -101,7 +101,9 @@ const normalizeAddresses = (addresses: string[]) =>
   addresses.map(address => address.toLowerCase());
 
 const getAddressesKey = (addresses: string[]) =>
-  normalizeAddresses(addresses).join('|');
+  Array.from(new Set(normalizeAddresses(addresses)))
+    .sort()
+    .join('|');
 
 export const getMultiProtocolsCacheKey = (
   addresses: string[],

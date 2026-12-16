@@ -9,11 +9,7 @@ import { View } from 'react-native';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 
-import {
-  Tabs,
-  useFocusedTab,
-  type CollapsibleRef,
-} from 'react-native-collapsible-tab-view';
+import { Tabs, useFocusedTab } from 'react-native-collapsible-tab-view';
 import { useIsFocused } from '@react-navigation/native';
 import { useGlobalStatus } from '@/hooks/useGlobalStatus';
 import { NetWorkError } from '@/components2024/GlobalWarning/NetWorkError';
@@ -22,7 +18,10 @@ import { TokenList } from './TokenList';
 import { NFTList } from './NFTList';
 import { DynamicCustomMaterialTabBar } from './components/Tabs/CustomTabBar';
 import CustomLabel from './components/Tabs/CustomLabel';
-import { apisAddrChainStatics, useAddrChainLength } from './useChainInfo';
+import {
+  useAddrChainLength,
+  useSingleAddressChainInfoSync,
+} from './hooks/singleAddressChainInfo';
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
 import {
   apisSingleHome,
@@ -38,16 +37,12 @@ import { ReceiveOnNoAssets } from './components/ReceiveOnNoAssets';
 import { useCustomTestnetStore } from '@/store/customTestnet';
 import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import nftListStore, { useNftListComputedStore } from '@/store/nfts';
+import useProtocols, { useProtocolListComputedStore } from '@/store/protocols';
 import {
-  useRegressionScenario,
-  useRegressionScenarioAssertion,
-  useRegressionScenarioComponentAction,
-} from '@/devtools/regressionScenarios/react';
-import {
-  scheduleSingleAddressAssetDataWarmup,
-  singleAddressAssetDataCoordinator,
+  createSingleAddressAssetDataCoordinator,
   type SingleAddressAssetDataTab,
-} from './singleAddressAssetDataWarmup';
+} from './singleAddressAssetDataCoordinator';
 import { ItemLoader } from './components/Skeleton';
 import {
   getSingleAddressNoAssetsDecisionKey,
@@ -58,6 +53,27 @@ import {
   singleAddressNoAssetsDecisionCoordinator,
   useSingleAddressNoAssetsDecision,
 } from './singleAddressNoAssetsDecisionResource';
+
+const singleAddressAssetDataCoordinator =
+  createSingleAddressAssetDataCoordinator({
+    loadDefi: address => useProtocols.getState().getProtocols(address),
+    loadNftCache: address =>
+      nftListStore.getState().hydrateSingleNftCache(address),
+    loadNftRemote: address =>
+      nftListStore
+        .getState()
+        .getNFTListWithCache(address, false, false, { skipCache: true }),
+    registerDefi: (address, chainServerId) => {
+      useProtocolListComputedStore
+        .getState()
+        .registerSingleProtocols(address, chainServerId);
+    },
+    registerNft: (address, chainServerId) => {
+      useNftListComputedStore
+        .getState()
+        .registerSingleNfts(address, chainServerId);
+    },
+  });
 
 const renderHeader = () => null;
 const NO_ASSETS_DECISION_SKELETONS = ['first', 'second', 'third'];
@@ -85,76 +101,23 @@ const SingleAddressTabActivityBoundary = ({
 
 export const AssetContainer = () => {
   const { styles } = useTheme2024({ getStyle: getStyles });
-  const tabsRef = useRef<CollapsibleRef<string>>(null);
   const forcedNoAssetsEvidenceKeyRef = useRef<string | null>(null);
-  const regressionScenario = useRegressionScenario<'SingleAddressHome'>();
-
-  const activateTabForRegression = useCallback(
-    async (name: SingleAddressTabName) => {
-      tabsRef.current?.jumpToTab(name);
-      await new Promise<void>(resolve => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      });
-    },
-    [],
-  );
-  const activateTokensForRegression = useCallback(
-    () => activateTabForRegression('tokens'),
-    [activateTabForRegression],
-  );
-  const activateDefiForRegression = useCallback(
-    () => activateTabForRegression('defi'),
-    [activateTabForRegression],
-  );
-  const activateNftForRegression = useCallback(
-    () => activateTabForRegression('nft'),
-    [activateTabForRegression],
-  );
-
-  useRegressionScenarioComponentAction(
-    'single-address.activate-tokens',
-    activateTokensForRegression,
-  );
-  useRegressionScenarioComponentAction(
-    'single-address.activate-defi',
-    activateDefiForRegression,
-  );
-  useRegressionScenarioComponentAction(
-    'single-address.activate-nft',
-    activateNftForRegression,
-  );
 
   const { currentAccount } = useSingleHomeAccount();
   const currentAddress = currentAccount?.address ?? undefined;
   const { selectedChain } = useSingleHomeChain();
 
-  useEffect(() => {
-    if (currentAddress) {
-      apisAddrChainStatics.syncAddress(currentAddress);
-    }
-  }, [currentAddress]);
+  useSingleAddressChainInfoSync(currentAddress);
 
   useEffect(() => {
     if (!currentAddress) {
       return;
     }
 
-    const input = {
+    singleAddressAssetDataCoordinator.prepare({
       address: currentAddress,
       chainServerId: selectedChain,
-    };
-    singleAddressAssetDataCoordinator.prepare(input);
-    const warmupHandle = scheduleSingleAddressAssetDataWarmup(input);
-
-    return () => {
-      if (
-        warmupHandle &&
-        typeof warmupHandle === 'object' &&
-        'cancel' in warmupHandle
-      ) {
-        warmupHandle.cancel();
-      }
-    };
+    });
   }, [currentAddress, selectedChain]);
 
   const { isDisConnect } = useGlobalStatus();
@@ -271,15 +234,6 @@ export const AssetContainer = () => {
     noAssetsDecision,
   });
 
-  useRegressionScenarioAssertion(
-    'single-address-asset-view-settled',
-    regressionScenario.active &&
-      regressionScenario.scenario === 'single-address' &&
-      (assetViewState === 'assets' || assetViewState === 'receive')
-      ? { viewState: assetViewState }
-      : null,
-  );
-
   if (assetViewState === 'none') {
     return null;
   }
@@ -310,7 +264,6 @@ export const AssetContainer = () => {
 
   return (
     <Tabs.Container
-      ref={tabsRef}
       containerStyle={styles.container}
       headerHeight={0}
       lazy

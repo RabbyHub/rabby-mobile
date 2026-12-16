@@ -53,6 +53,14 @@ describe('hooks/useMultiCurve', () => {
         myTop10Addresses: [],
       })),
     }));
+    jest.doMock('@/store/homeActiveAddress', () => ({
+      getHomeEffectiveAddressSnapshot: () => ({
+        mode: 'all',
+        singleAccount: null,
+        canUseAllMode: true,
+        isUsingAllMode: true,
+      }),
+    }));
     jest.doMock('@/store/balance', () => ({
       __esModule: true,
       default: {
@@ -272,5 +280,88 @@ describe('hooks/useMultiCurve', () => {
     await curveStoreModule.addressCurve24hStore.warmupAddressCurve('0xabc');
 
     expect(mockGetNetCurve).toHaveBeenCalledWith('0xabc', 1);
+  });
+
+  it('recovers Home scene addresses on rapid A -> B -> A switch while A is still in flight', async () => {
+    let resolveA!: (
+      value: Array<{ timestamp: number; usd_value: number }>,
+    ) => void;
+    let resolveB!: (
+      value: Array<{ timestamp: number; usd_value: number }>,
+    ) => void;
+    mockGetNetCurve.mockImplementation((address: string) => {
+      if (address === '0xaaa') {
+        return new Promise(resolve => {
+          resolveA = resolve;
+        });
+      }
+      return new Promise(resolve => {
+        resolveB = resolve;
+      });
+    });
+    curveStoreModule.sceneCurve24hStore.setHomeCurveExpanded(true);
+
+    const reqA1 = multiCurveModule.refreshDayCurve({ addresses: ['0xaaa'] });
+    const reqB = multiCurveModule.refreshDayCurve({ addresses: ['0xbbb'] });
+    const reqA2 = multiCurveModule.refreshDayCurve({ addresses: ['0xaaa'] });
+
+    expect(
+      curveStoreModule.sceneCurve24hStore.getState().addresses.Home,
+    ).toEqual(['0xaaa']);
+
+    resolveA([{ timestamp: 1, usd_value: 100 }]);
+    resolveB([{ timestamp: 1, usd_value: 200 }]);
+    await Promise.all([reqA1, reqB, reqA2]);
+
+    expect(
+      curveStoreModule.sceneCurve24hStore.getState().addresses.Home,
+    ).toEqual(['0xaaa']);
+    expect(
+      curveStoreModule.sceneCurve24hStore.getState().sceneLoading.Home,
+    ).toBe(false);
+  });
+
+  it('clears previous combined curve immediately when Home scene addresses change', async () => {
+    curveCache.setCurveCache('0xaaa', {
+      data: [
+        { timestamp: 1, usd_value: 100 },
+        { timestamp: 2, usd_value: 120 },
+      ],
+      updateTime: Date.now(),
+    });
+    curveStoreModule.sceneCurve24hStore.setHomeCurveExpanded(true);
+
+    await multiCurveModule.refreshDayCurve({ addresses: ['0xaaa'] });
+    // 推进 200ms debounce，确认 A 的曲线已提交
+    jest.advanceTimersByTime(250);
+    expect(
+      curveStoreModule.sceneCurve24hStore.getState().combinedData.Home.list
+        .length,
+    ).toBeGreaterThan(0);
+
+    // 切到 B 的瞬间（200ms debounce 触发前），旧的 A 合并曲线必须立刻清空，防止短暂串图
+    const pendingB = multiCurveModule.refreshDayCurve({ addresses: ['0xbbb'] });
+    expect(
+      curveStoreModule.sceneCurve24hStore.getState().addresses.Home,
+    ).toEqual(['0xbbb']);
+    expect(
+      curveStoreModule.sceneCurve24hStore.getState().combinedData.Home.list,
+    ).toEqual([]);
+    await pendingB;
+  });
+
+  it('reuses unexpired empty curve cache without refetching getNetCurve for $0 wallets', async () => {
+    curveCache.setCurveCache('0xempty', {
+      data: [],
+      updateTime: Date.now(),
+    });
+    curveStoreModule.sceneCurve24hStore.setHomeCurveExpanded(true);
+
+    await multiCurveModule.refreshDayCurve({ addresses: ['0xempty'] });
+
+    expect(mockGetNetCurve).not.toHaveBeenCalled();
+    expect(
+      curveStoreModule.addressCurve24hStore.getAddressCurve('0xempty'),
+    ).toEqual([]);
   });
 });

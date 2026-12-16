@@ -17,11 +17,15 @@ import { MODAL_GATE_IDS } from '@/utils/modalGate';
 import { createRemoveTokenConfirmPopup } from '@/components2024/RemoveTokenConfirmPopup';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 
+const COMPACT_HIT_SLOP = { top: 10, bottom: 10, left: 4, right: 14 } as const;
+
 /** Token header actions with a confirmation before removal. */
 export const RightMore: React.FC<{
   token: ITokenItem;
   refreshTags: () => void;
-}> = ({ token, refreshTags }) => {
+  /** 紧邻右侧地址切换胶囊时收窄占位宽度，同时保持 >= 44pt 触控区且不重叠胶囊 */
+  compact?: boolean;
+}> = ({ token, refreshTags, compact = false }) => {
   const { styles, colors2024, isLight } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const isPinned = useIsUserTokenPinned(token);
@@ -69,6 +73,7 @@ export const RightMore: React.FC<{
       onClose={() => setVisible(false)}
       closeOnContentInteraction={false}
       displayInsets={{ top: 12, bottom: 12, left: 12, right: 12 }}
+      parentWrapperStyle={compact ? styles.compactTooltipWrapper : undefined}
       contentStyle={styles.popup}
       tooltipStyle={styles.popupShadow}
       content={
@@ -121,10 +126,10 @@ export const RightMore: React.FC<{
       }>
       <CustomTouchableOpacity
         as="RNGHTouchableOpacity"
-        style={[styles.trigger]}
+        style={[styles.trigger, compact && styles.triggerCompact]}
         accessibilityRole="button"
         accessibilityLabel={t('page.tokenDetail.removed.more')}
-        hitSlop={10}
+        hitSlop={compact ? COMPACT_HIT_SLOP : 10}
         onPress={() => setVisible(true)}>
         <RcMore color={colors2024['neutral-body']} />
       </CustomTouchableOpacity>
@@ -141,6 +146,16 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     width: 44,
     height: '100%',
     alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+  triggerCompact: {
+    width: 28,
+  },
+  compactTooltipWrapper: {
+    // Tip 外层 childWrapper 默认高度为 auto，在 alignItems: 'center' 顶栏内会让
+    // trigger 的 height: '100%' 塌缩为图标固有高度（24pt），显式撑满顶栏高度
+    height: '100%',
+    alignSelf: 'stretch',
     justifyContent: 'center',
   },
   popup: {

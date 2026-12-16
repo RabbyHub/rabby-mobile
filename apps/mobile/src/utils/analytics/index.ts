@@ -35,6 +35,8 @@ export type HomeEntryId =
   | 'gas_deposit'
   | 'convert_dust'
   | 'rabby_points'
+  | 'settings'
+  | 'support'
   | 'perps_card'
   | 'bottom_home'
   | 'search_website';
