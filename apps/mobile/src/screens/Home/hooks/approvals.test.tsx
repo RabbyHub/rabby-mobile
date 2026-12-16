@@ -40,11 +40,13 @@ jest.mock('@/hooks/account', () => ({
 }));
 
 jest.mock('@/store/homeActiveAddress', () => ({
+  getHomeEffectiveAddressSnapshot: () => mockEffectiveHome,
   useHomeEffectiveAddress: () => mockEffectiveHome,
 }));
 
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import {
+  forceUpdateApprovalAlertCounts,
   triggerApprovalAlertCounts,
   useApprovalAlert,
   useApprovalAlertTotal,
@@ -198,9 +200,18 @@ describe('useApprovalAlert', () => {
     const watchAddr = '0x00000000000000000000000000000000000000d3';
     const safeAddr = '0x00000000000000000000000000000000000000d4';
 
+    let safeDangerCnt = 4;
     mockApprovalStatus.mockImplementation(async (addr: string) => {
       if (addr === addr1) {
         return [{ nft_approval_danger_cnt: 2, token_approval_danger_cnt: 1 }];
+      }
+      if (addr === safeAddr) {
+        return [
+          {
+            nft_approval_danger_cnt: safeDangerCnt,
+            token_approval_danger_cnt: 0,
+          },
+        ];
       }
       return [{ nft_approval_danger_cnt: 0, token_approval_danger_cnt: 0 }];
     });
@@ -280,13 +291,93 @@ describe('useApprovalAlert', () => {
       0,
     );
 
-    // 切到 Safe 单地址时不串入其他自有钱包的 total
+    // 切到 Safe 单地址时按需拉取该 Safe 地址自己的危险授权数（4），不污染 All Wallets total（仍为 3）
+    mockApprovalStatus.mockClear();
     mockEffectiveHome = {
       isUsingAllMode: false,
       singleAccount: mockStoreAccounts[3]!,
     };
-    expect(renderHook(() => useHomeApprovalAlertCount()).result.current).toBe(
-      0,
-    );
+    const safeHook = renderHook(() => useHomeApprovalAlertCount());
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+    expect(mockApprovalStatus).toHaveBeenCalledTimes(1);
+    expect(mockApprovalStatus).toHaveBeenCalledWith(safeAddr);
+    expect(safeHook.result.current).toBe(4);
+    expect(renderHook(() => useApprovalAlertTotal()).result.current).toBe(3);
+
+    // TTL 内重新挂载不会重复请求同一 Safe 地址
+    mockApprovalStatus.mockClear();
+    const cachedSafeHook = renderHook(() => useHomeApprovalAlertCount());
+    await act(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20));
+    });
+    expect(mockApprovalStatus).not.toHaveBeenCalled();
+    expect(cachedSafeHook.result.current).toBe(4);
+
+    // 首页下拉强刷时同步刷新当前 Safe 单地址的危险授权数（4 -> 1）
+    safeDangerCnt = 1;
+    await act(async () => {
+      await forceUpdateApprovalAlertCounts();
+    });
+    expect(cachedSafeHook.result.current).toBe(1);
+    expect(renderHook(() => useApprovalAlertTotal()).result.current).toBe(3);
+
+    // 竞态验证：自动请求 A 晚于下拉强刷请求 B 返回时，旧结果不得覆盖新结果
+    const raceSafeAddr = '0x00000000000000000000000000000000000000d5';
+    let resolveStaleAuto!: (
+      v: Array<{
+        nft_approval_danger_cnt: number;
+        token_approval_danger_cnt: number;
+      }>,
+    ) => void;
+    let resolveFreshManual!: (
+      v: Array<{
+        nft_approval_danger_cnt: number;
+        token_approval_danger_cnt: number;
+      }>,
+    ) => void;
+    let raceCall = 0;
+    mockApprovalStatus.mockImplementation(async (addr: string) => {
+      if (addr === raceSafeAddr) {
+        raceCall += 1;
+        return new Promise(resolve => {
+          if (raceCall === 1) {
+            resolveStaleAuto = resolve;
+          } else {
+            resolveFreshManual = resolve;
+          }
+        });
+      }
+      return [{ nft_approval_danger_cnt: 0, token_approval_danger_cnt: 0 }];
+    });
+    mockEffectiveHome = {
+      isUsingAllMode: false,
+      singleAccount: {
+        address: raceSafeAddr,
+        type: KEYRING_TYPE.GnosisKeyring,
+        brandName: 'Safe',
+      },
+    };
+    const raceHook = renderHook(() => useHomeApprovalAlertCount());
+    const forcePromise = forceUpdateApprovalAlertCounts();
+
+    // B（下拉强刷）先返回 3
+    await act(async () => {
+      resolveFreshManual([
+        { nft_approval_danger_cnt: 3, token_approval_danger_cnt: 0 },
+      ]);
+      await forcePromise;
+    });
+    expect(raceHook.result.current).toBe(3);
+
+    // A（旧自动请求）后返回 0，不能覆盖最新结果 3
+    await act(async () => {
+      resolveStaleAuto([
+        { nft_approval_danger_cnt: 0, token_approval_danger_cnt: 0 },
+      ]);
+      await Promise.resolve();
+    });
+    expect(raceHook.result.current).toBe(3);
   });
 });

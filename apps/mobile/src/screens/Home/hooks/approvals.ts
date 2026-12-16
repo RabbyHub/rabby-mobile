@@ -15,8 +15,19 @@ import { zCreate } from '@/core/utils/reexports';
 import type { UpdaterOrPartials } from '@/core/utils/store';
 import { resolveValFromUpdater } from '@/core/utils/store';
 import { useCreationWithShallowCompare } from '@/hooks/common/useMemozied';
+import { HOME_REFRESH_INTERVAL } from '@/constant/home';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
-import { useHomeEffectiveAddress } from '@/store/homeActiveAddress';
+import {
+  getHomeEffectiveAddressSnapshot,
+  useHomeEffectiveAddress,
+} from '@/store/homeActiveAddress';
+
+const getApprovalDangerCount = (data: ApprovalStatus[]) =>
+  data.reduce(
+    (sum, item) =>
+      sum + item.nft_approval_danger_cnt + item.token_approval_danger_cnt,
+    0,
+  );
 
 type SingleAddressApprovalStatus = {
   address: string | null;
@@ -83,11 +94,7 @@ export function useApprovalAlert({
       return 0;
     }
 
-    return approvalState.data.reduce(
-      (pre, now) =>
-        pre + now.nft_approval_danger_cnt + now.token_approval_danger_cnt,
-      0,
-    );
+    return getApprovalDangerCount(approvalState.data);
   }, [approvalState, currentAddress]);
 
   return {
@@ -101,6 +108,9 @@ export const FILTER_ACCOUNT_TYPES = [KEYRING_CLASS.WATCH, KEYRING_CLASS.GNOSIS];
 interface IApprovalsAlert {
   total: number;
   address2count: {
+    [address: string]: number;
+  };
+  safeAddress2count: {
     [address: string]: number;
   };
   loading: boolean;
@@ -178,6 +188,7 @@ export const useApprovalsCount = () => {
 const approvalsAlertStore = zCreate<IApprovalsAlert>(() => ({
   total: 0,
   address2count: {},
+  safeAddress2count: {},
   loading: false,
 }));
 function setAlertInfo(valOrFunc: UpdaterOrPartials<IApprovalsAlert>) {
@@ -256,13 +267,7 @@ async function refreshApprovalAlertCountsForAccounts(
         try {
           const data = await openapi.approvalStatus(lowerAddr);
           if (data) {
-            const alertCount = data.reduce(
-              (pre, now) =>
-                pre +
-                now.nft_approval_danger_cnt +
-                now.token_approval_danger_cnt,
-              0,
-            );
+            const alertCount = getApprovalDangerCount(data);
             address2count[lowerAddr] = alertCount;
             accGroup.forEach(acc => {
               address2count[acc.address] = alertCount;
@@ -308,32 +313,86 @@ export function useApprovalAlertTotal() {
   );
 }
 
+const safeAlertFetchedAt = new Map<string, number>();
+const safeAlertRequestSeq = new Map<string, number>();
+
+function getActiveSafeSingleAddress() {
+  const { isUsingAllMode, singleAccount } = getHomeEffectiveAddressSnapshot();
+  return !isUsingAllMode && singleAccount?.type === KEYRING_TYPE.GnosisKeyring
+    ? singleAccount.address.toLowerCase()
+    : null;
+}
+
+async function fetchSafeApprovalAlertCount(
+  address: string,
+  cacheTime = HOME_REFRESH_INTERVAL,
+) {
+  const lowerAddr = address.toLowerCase();
+  if (!lowerAddr) {
+    return;
+  }
+  const lastAt = safeAlertFetchedAt.get(lowerAddr) ?? 0;
+  if (cacheTime > 0 && Date.now() - lastAt <= cacheTime) {
+    return;
+  }
+  const seq = (safeAlertRequestSeq.get(lowerAddr) ?? 0) + 1;
+  safeAlertRequestSeq.set(lowerAddr, seq);
+  safeAlertFetchedAt.set(lowerAddr, Date.now());
+  try {
+    const data = await openapi.approvalStatus(lowerAddr);
+    if (!data || safeAlertRequestSeq.get(lowerAddr) !== seq) {
+      return;
+    }
+    const count = getApprovalDangerCount(data);
+    approvalsAlertStore.setState(prev =>
+      prev.safeAddress2count[lowerAddr] === count
+        ? prev
+        : {
+            ...prev,
+            safeAddress2count: {
+              ...prev.safeAddress2count,
+              [lowerAddr]: count,
+            },
+          },
+    );
+  } catch (error) {
+    if (safeAlertRequestSeq.get(lowerAddr) === seq) {
+      safeAlertFetchedAt.delete(lowerAddr);
+    }
+    console.error(`Error fetching safe approval amount for ${lowerAddr}:`, {
+      error,
+    });
+  }
+}
+
 /**
  * 首页 Approvals 卡片角标：
- * - 单地址模式点击直达该钱包 Approvals 页：Watch 不展示告警红标，其余单地址展示该地址自己的风险授权数；
- * - All Wallets 模式点击弹全部自有钱包选择器，展示全部自有钱包总数。
+ * - 单地址模式沿用旧单地址页逻辑：Watch 不展示红标，普通钱包和 Safe 展示当前地址自己的风险授权数；
+ * - All Wallets 模式沿用旧多地址逻辑：展示全部非 Watch/Safe 自有钱包风险授权总数。
  */
 export function useHomeApprovalAlertCount() {
-  const effectiveHome = useHomeEffectiveAddress();
-  const isSingleMode =
-    !effectiveHome.isUsingAllMode && Boolean(effectiveHome.singleAccount);
-  const isWatchSingle =
-    isSingleMode &&
-    effectiveHome.singleAccount?.type === KEYRING_TYPE.WatchAddressKeyring;
-  const scopedAddress =
-    isSingleMode && !isWatchSingle && effectiveHome.singleAccount
-      ? effectiveHome.singleAccount.address.toLowerCase()
-      : null;
+  const { isUsingAllMode, singleAccount } = useHomeEffectiveAddress();
+  const address = singleAccount?.address.toLowerCase();
+  const type = singleAccount?.type;
+
+  useEffect(() => {
+    if (!isUsingAllMode && address && type === KEYRING_TYPE.GnosisKeyring) {
+      fetchSafeApprovalAlertCount(address);
+    }
+  }, [address, isUsingAllMode, type]);
 
   return useActivityStore(
     approvalsAlertStore,
     state => {
-      if (isWatchSingle) {
+      if (isUsingAllMode) {
+        return state.total;
+      }
+      if (!address || type === KEYRING_TYPE.WatchAddressKeyring) {
         return 0;
       }
-      return scopedAddress
-        ? state.address2count[scopedAddress] ?? 0
-        : state.total;
+      return type === KEYRING_TYPE.GnosisKeyring
+        ? state.safeAddress2count[address] ?? 0
+        : state.address2count[address] ?? 0;
     },
     Object.is,
     { storeLabel: 'home-approval-badge' },
@@ -341,6 +400,11 @@ export function useHomeApprovalAlertCount() {
 }
 
 export function triggerApprovalAlertCounts(cacheTime: number) {
+  const activeSafeAddress = getActiveSafeSingleAddress();
+  if (activeSafeAddress) {
+    fetchSafeApprovalAlertCount(activeSafeAddress, cacheTime);
+  }
+
   const displayAccounts = getDisplayAccounts(storeApiAccounts.getAccounts());
   if (!displayAccounts.length) {
     if (accountStore.getState().hasFetchedAccounts) {
@@ -372,9 +436,17 @@ export function triggerApprovalAlertCounts(cacheTime: number) {
 }
 
 export function forceUpdateApprovalAlertCounts() {
-  return refreshApprovalAlertCountsForAccounts(
+  const activeSafeAddress = getActiveSafeSingleAddress();
+  const regularTask = refreshApprovalAlertCountsForAccounts(
     getDisplayAccounts(storeApiAccounts.getAccounts()),
   );
+  if (!activeSafeAddress) {
+    return regularTask;
+  }
+  return Promise.all([
+    regularTask,
+    fetchSafeApprovalAlertCount(activeSafeAddress, 0),
+  ]);
 }
 
 export const useApprovalAlertCounts = (cacheTime: number) => {
