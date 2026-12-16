@@ -88,7 +88,6 @@ export function useQuoteDetailSheet(
 }
 
 const HEADER_HEIGHT = 48;
-const TITLE_AND_SPACING = HEADER_HEIGHT + 24 + 20;
 
 function QuoteHandle(props: BottomSheetHandleProps) {
   const { close } = useBottomSheet();
@@ -188,7 +187,6 @@ export function QuoteDetailSheet({
   renderFooter,
   footerHeight,
   confirmReason,
-  compactSummary,
   children,
   showRisk,
   checked,
@@ -202,7 +200,6 @@ export function QuoteDetailSheet({
   }) => React.ReactElement;
   footerHeight: number;
   confirmReason?: QuoteConfirmReason;
-  compactSummary?: { formBottom: number; content: React.ReactNode };
   showRisk: boolean;
   checked: boolean;
   onToggle: () => void;
@@ -212,27 +209,10 @@ export function QuoteDetailSheet({
   const [editingSlippage, setEditingSlippage] = useState(false);
   const { height } = useWindowDimensions();
   const inset = useSystemColumnInset();
-  const [panelHeight, setPanelHeight] = useState(0);
-  const [rowsHeight, setRowsHeight] = useState(0);
-  const [sheetFooterHeight, setSheetFooterHeight] = useState(footerHeight);
-  // Measure the rows without the summary, so inserting it cannot change the decision.
-  const showSummary =
-    compactSummary &&
-    sheet.visible &&
-    panelHeight > 0 &&
-    rowsHeight > 0 &&
-    panelHeight - sheetFooterHeight - TITLE_AND_SPACING - rowsHeight <
-      compactSummary.formBottom;
   // The gas row already explains these blocks.
   const sheetHint = !hasGasTip(confirmReason) && confirmReason;
   const sheetFooter = (
-    <View
-      style={styles.sheetFooter}
-      onLayout={
-        compactSummary
-          ? e => setSheetFooterHeight(e.nativeEvent.layout.height)
-          : undefined
-      }>
+    <View style={styles.sheetFooter}>
       {sheetHint && <QuoteConfirmHint reason={sheetHint} />}
       {showRisk && (
         <SignRiskWarning
@@ -276,12 +256,7 @@ export function QuoteDetailSheet({
         importantForAccessibility={
           sheet.visible ? 'yes' : 'no-hide-descendants'
         }
-        style={styles.overlay}
-        onLayout={
-          compactSummary
-            ? e => setPanelHeight(e.nativeEvent.layout.height)
-            : undefined
-        }>
+        style={styles.overlay}>
         <FooterContent.Provider value={sheetFooter}>
           <BottomSheet
             ref={sheet.ref}
@@ -303,22 +278,12 @@ export function QuoteDetailSheet({
               enableFooterMarginAdjustment
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.content}>
-              <Text
-                accessibilityRole="header"
-                style={[styles.title, showSummary && styles.compactTitle]}>
+              <Text accessibilityRole="header" style={styles.title}>
                 {title}
               </Text>
-              {showSummary && compactSummary.content}
-              <View
-                onLayout={
-                  compactSummary
-                    ? e => setRowsHeight(e.nativeEvent.layout.height)
-                    : undefined
-                }>
-                <SlippageEditingContext.Provider value={setEditingSlippage}>
-                  {children}
-                </SlippageEditingContext.Provider>
-              </View>
+              <SlippageEditingContext.Provider value={setEditingSlippage}>
+                {children}
+              </SlippageEditingContext.Provider>
             </BottomSheetScrollView>
           </BottomSheet>
         </FooterContent.Provider>
@@ -360,7 +325,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     backgroundColor: colors2024['neutral-secondary'],
   },
   content: { paddingHorizontal: 20 },
-  compactTitle: { marginBottom: 12 },
   title: {
     fontFamily: 'SF Pro Rounded',
     fontWeight: '800',
