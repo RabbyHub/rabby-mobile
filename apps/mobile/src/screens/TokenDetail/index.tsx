@@ -1,11 +1,8 @@
 /* eslint-disable react-native/no-inline-styles */
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
-import { apiCustomTestnet } from '@/core/apis';
-import { openapi } from '@/core/request';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useRoute, useFocusEffect } from '@react-navigation/native';
-import { useDebounceFn } from 'ahooks';
 import React, { useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -37,20 +34,15 @@ import {
 } from '@/hooks/accountsSwitcher';
 import { AccountSwitcher } from './components/InScreenSwitch';
 import RcIconRightArrowCC from '@/assets2024/icons/copyTrading/IconRightCC.svg';
-import { patchSingleToken } from '@/databases/sync/token';
 import { BG_FULL_HEIGHT } from '../Home/hooks/useBgSize';
-import { ITokenItem } from '@/store/tokens';
 import { Text } from '@/components/Typography';
 import { IconRightCC } from './components/IconRightCC';
 import { TokenDetailWalletCard } from './components/TokenDetailWalletCard';
-import { findChainByServerID } from '@/utils/chain';
-import { customTestnetTokenToTokenItem } from '@/utils/token';
-import { mergeTokenSecurityFields } from '@/utils/tokenSecurityFlags';
 import {
-  getTokenDetailRequestKey,
-  getTokenDetailBalanceStatus,
+  TOKEN_DETAIL_INFO_REUSE_MS,
   useTokenDetailTokenInfo,
 } from './useTokenDetailTokenInfo';
+import { ensureTokenDetailInfo } from '@/store/tokenDetail';
 export type { RelatedDeFiType, TokenFromAddressItem } from './types';
 
 const isAndroid = Platform.OS === 'android';
@@ -125,99 +117,18 @@ const TokenDetailContent = () => {
     ? currentAccount
     : account || currentAccount;
 
-  const fetchBaseTokenInfo = useCallback(async () => {
-    if (isCustomTestnetToken) {
-      const chainItem = findChainByServerID(token.chain);
-      if (!chainItem) {
-        return token;
-      }
-      const res = await apiCustomTestnet.getCustomTestnetToken({
-        chainId: chainItem.id,
-        address: effectiveAccount?.address!,
-        tokenId: token.id,
-      });
-      const tokenItem = customTestnetTokenToTokenItem(res);
-
-      return {
-        ...token,
-        ...tokenItem,
-        owner_addr: effectiveAccount?.address!,
-        usd_value: 0,
-        cex_ids: [],
-      } as ITokenItem;
-    }
-
-    const res = await openapi.getToken(
-      effectiveAccount?.address!,
-      token.chain,
-      token.id,
-    );
-    patchSingleToken(effectiveAccount?.address!, res);
-
-    return {
-      ...token,
-      amount: res?.amount,
-      price_24h_change: res?.price_24h_change,
-      usd_value: res?.usd_value,
-      price: res?.price,
-      ...mergeTokenSecurityFields(token, res),
-    } as ITokenItem;
-  }, [effectiveAccount?.address, isCustomTestnetToken, token]);
-
   const {
     tokenInfo: baseTokenInfo,
     refreshAsync: refreshBaseTokenInfo,
-    initialLoading: baseTokenInitialLoading,
+    balanceStatus,
   } = useTokenDetailTokenInfo({
-    requestKey: getTokenDetailRequestKey({
-      address: effectiveAccount?.address,
-      chain: token.chain,
-      tokenId: token.id,
-      isCustomTestnetToken,
-    }),
-    fetchToken: fetchBaseTokenInfo,
-  });
-  // History/search entry points pass amount: 0 as a placeholder, not as a
-  // fetched balance. Normal asset-list entries keep showing their real cache.
-  const balanceStatus = getTokenDetailBalanceStatus({
+    address: effectiveAccount?.address,
+    token,
+    isCustomTestnetToken,
     needUseCacheToken,
-    hasTokenInfo: !!baseTokenInfo,
-    initialLoading: baseTokenInitialLoading,
-    routeTokenAmount: token.amount,
   });
   const [manualBaseTokenRefreshing, setManualBaseTokenRefreshing] =
     React.useState(false);
-
-  const {
-    run: runDebouncedRefreshBaseTokenInfo,
-    cancel: cancelDebouncedRefreshBaseTokenInfo,
-  } = useDebounceFn(
-    () => {
-      if (!effectiveAccount?.address) {
-        return;
-      }
-      return refreshBaseTokenInfo().finally(() => {
-        setManualBaseTokenRefreshing(false);
-      });
-    },
-    { wait: 200 },
-  );
-
-  useEffect(() => {
-    if (effectiveAccount?.address) {
-      runDebouncedRefreshBaseTokenInfo();
-    }
-
-    return () => {
-      cancelDebouncedRefreshBaseTokenInfo();
-    };
-  }, [
-    cancelDebouncedRefreshBaseTokenInfo,
-    effectiveAccount?.address,
-    runDebouncedRefreshBaseTokenInfo,
-    token.chain,
-    token.id,
-  ]);
 
   const handleOpenTokenMarketInfo = useCallback(() => {
     navigateDeprecated(RootNames.TokenMarketInfo, {
@@ -230,20 +141,25 @@ const TokenDetailContent = () => {
   useFocusEffect(
     useCallback(() => {
       if (effectiveAccount?.address) {
-        runDebouncedRefreshBaseTokenInfo();
+        // Reuse a prefetch that is already in flight/fresh; refresh on a
+        // later focus once it is stale.
+        void ensureTokenDetailInfo(
+          {
+            address: effectiveAccount.address,
+            chain: token.chain,
+            tokenId: token.id,
+            isCustomTestnetToken,
+            baseToken: token,
+          },
+          { maxAgeMs: TOKEN_DETAIL_INFO_REUSE_MS },
+        );
       }
 
       return () => {
-        cancelDebouncedRefreshBaseTokenInfo();
         // 页面失焦（返回/左滑/点击返回按钮）时统一副作用
         setIsFromBack(true);
       };
-    }, [
-      cancelDebouncedRefreshBaseTokenInfo,
-      effectiveAccount?.address,
-      runDebouncedRefreshBaseTokenInfo,
-      setIsFromBack,
-    ]),
+    }, [effectiveAccount?.address, isCustomTestnetToken, setIsFromBack, token]),
   );
 
   const {
