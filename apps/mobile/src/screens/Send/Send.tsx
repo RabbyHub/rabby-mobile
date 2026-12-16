@@ -504,6 +504,7 @@ const SendScreenBody = React.memo(function SendScreenBody({
   isShowBlockedTransactionDialog: boolean;
   localPendingTxData: SendTxHistoryItem | null;
 }) {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const { styles } = useTheme2024({ getStyle });
   const { scrollViewRef, scrollViewStyle, sendTokenEvents } =
@@ -559,7 +560,11 @@ const SendScreenBody = React.memo(function SendScreenBody({
         type="bg1"
         // overwriteStyle={styles.screenContainer}
       >
-        <AccountSwitcherModal forScene="MakeTransactionAbout" inScreen />
+        <AccountSwitcherModal
+          forScene="MakeTransactionAbout"
+          inScreen
+          title={t('component.AccountSelector.selectWalletToSend')}
+        />
         <TouchableWithoutFeedback onPress={handlePressDismiss}>
           <ScrollView contentContainerStyle={styles.sendScreen}>
             <AnimatedKeyboardAwareScrollView

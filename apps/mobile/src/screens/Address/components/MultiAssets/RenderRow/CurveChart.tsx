@@ -55,6 +55,9 @@ import { HomeMiniCurveSlot } from './HomeMiniCurve';
 
 const AnimatedSVG = Animated.createAnimatedComponent(Svg);
 const CHART_HORIZONTAL_INSET = 66;
+const CROSSHAIR_OUTER_SIZE = 12;
+// 左右各留半个手势外圈宽度，避免滑到首/尾数据点时圆点被外层 overflow:hidden 裁剪
+const CHART_CURSOR_INSET = CROSSHAIR_OUTER_SIZE / 2;
 const CHART_EXPAND_DURATION_MS = 300;
 const CHART_COLLAPSE_UNMOUNT_DELAY_MS = CHART_EXPAND_DURATION_MS + 20;
 
@@ -72,6 +75,20 @@ const PORTFOLIO_ARROW_HIT_SLOP = {
   bottom: 10,
   left: 4,
   right: 10,
+} as const;
+
+const CARD_HEADER_HIT_SLOP_COLLAPSED = {
+  top: 16,
+  bottom: 20,
+  left: 16,
+  right: 16,
+} as const;
+
+const CARD_HEADER_HIT_SLOP_EXPANDED = {
+  top: 16,
+  bottom: 0,
+  left: 16,
+  right: 16,
 } as const;
 
 const svIsFoldMultiChart = makeMutable(
@@ -111,6 +128,7 @@ const ChartContent = memo(function ChartContent({
 
   const CHART_HEIGHT = 114;
   const chartWidth = Math.max(winWidth - CHART_HORIZONTAL_INSET, 0);
+  const plotWidth = Math.max(chartWidth - CHART_CURSOR_INSET * 2, 0);
   const pixelRatio = PixelRatio.get();
 
   // 默认折叠态不挂载重型 <LineChart>（单地址冷启动也会拉回曲线数据），仅展开时挂载、收起动画结束后卸载
@@ -213,10 +231,16 @@ const ChartContent = memo(function ChartContent({
           style={[styles.chartClip, chartFrameStyle]}>
           <Animated.View
             style={[styles.chartClip, chartFrameStyle, chartClipMaskStyle]}>
-            <Animated.View style={[chartFrameStyle, chartContentCounterStyle]}>
+            <Animated.View
+              testID="home-expanded-line-chart-plot"
+              style={[
+                chartFrameStyle,
+                chartContentCounterStyle,
+                styles.chartPlotInset,
+              ]}>
               <LineChart
                 height={CHART_HEIGHT}
-                width={chartWidth}
+                width={plotWidth}
                 shape={d3Shape.curveCatmullRom}
                 style={[
                   styles.relative,
@@ -231,7 +255,7 @@ const ChartContent = memo(function ChartContent({
                 <LineChart.CursorLine color={colors['neutral-line']} />
                 <LineChart.CursorCrosshair
                   color={pathColor}
-                  outerSize={12}
+                  outerSize={CROSSHAIR_OUTER_SIZE}
                   size={8}
                 />
               </LineChart>
@@ -274,7 +298,7 @@ export const MultiChart = memo(function MultiChart({
   /** A tap on the 24h change opened (`true`) or closed the 24h chart. */
   onToggleCurve?: (expanded: boolean) => void;
 } & RNViewProps) {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colors2024 } = useTheme2024({ getStyle });
   const {
     curveAvailability,
     curveList,
@@ -290,6 +314,7 @@ export const MultiChart = memo(function MultiChart({
   );
   const isLoss = useHome24hProjection(state => state.value?.isLoss || false);
   const startupReady = useHomeStartupReady();
+  const isExpanded = sceneCurve24hStore.useHomeCurveExpanded();
 
   useRendererDetect({ name: 'MultiAssets-MultiChart' });
 
@@ -300,14 +325,18 @@ export const MultiChart = memo(function MultiChart({
     (isCurveFetchingRemote ||
       isHomeProjectionWaitingForValue(curveAvailability));
 
-  const handlePressNetWorth = useCallback(() => {
-    setIsFoldMultiChart(true);
-    onPressNetWorth?.();
-  }, [onPressNetWorth]);
+  const handlePressNetWorth = useCallback(
+    (e?: GestureResponderEvent) => {
+      e?.stopPropagation?.();
+      setIsFoldMultiChart(true);
+      onPressNetWorth?.();
+    },
+    [onPressNetWorth],
+  );
 
   const handleToggleCurve = useCallback(
-    (e: GestureResponderEvent) => {
-      e.stopPropagation();
+    (e?: GestureResponderEvent) => {
+      e?.stopPropagation?.();
       const nextValue = !getIsFoldMultiChart();
       setIsFoldMultiChart(nextValue);
       onToggleCurve?.(!nextValue);
@@ -329,7 +358,15 @@ export const MultiChart = memo(function MultiChart({
       }}>
       <View style={styles.chartContainer}>
         <LineChart.Provider data={chartsData}>
-          <View style={styles.charHeader}>
+          <Pressable
+            testID="home-balance-card-header"
+            onPress={handlePressNetWorth}
+            hitSlop={
+              isExpanded
+                ? CARD_HEADER_HIT_SLOP_EXPANDED
+                : CARD_HEADER_HIT_SLOP_COLLAPSED
+            }
+            style={styles.charHeader}>
             {/* Keep the summary current even after leaving Home. */}
             <StoreActivityBoundary active label="home-overview-balance">
               <ChartHeader
@@ -348,7 +385,7 @@ export const MultiChart = memo(function MultiChart({
               curveSelectionSignature={curveSelectionSignature}
               isCurveFetchingRemote={isCurveFetchingRemote}
               startupReady={startupReady}
-              onPress={handleToggleCurve}
+              onPress={handlePressNetWorth}
             />
             <Pressable
               testID="home-balance-card-arrow"
@@ -363,12 +400,10 @@ export const MultiChart = memo(function MultiChart({
                 width={26}
                 height={26}
                 color={colors2024['neutral-body']}
-                backgroundColor={
-                  colors2024[isLight ? 'neutral-bg-2' : 'neutral-bg-1']
-                }
+                backgroundColor={colors2024['neutral-bg-5']}
               />
             </Pressable>
-          </View>
+          </Pressable>
           <ChartContent
             data={chartsData}
             hideType={hideType}
@@ -408,8 +443,8 @@ interface IHeaderProps {
   tabName: string;
   data: CurvePoint[];
   hideType: BALANCE_HIDE_TYPE;
-  onPressNetWorth?: () => void;
-  onToggleCurve: (event: GestureResponderEvent) => void;
+  onPressNetWorth?: (event?: GestureResponderEvent) => void;
+  onToggleCurve: (event?: GestureResponderEvent) => void;
 }
 const ChartHeader = React.memo(
   ({
@@ -770,6 +805,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   chartContainer: {},
   chartClip: {
     overflow: 'hidden',
+  },
+  chartPlotInset: {
+    paddingHorizontal: CHART_CURSOR_INSET,
   },
   loading: {
     width: '100%',

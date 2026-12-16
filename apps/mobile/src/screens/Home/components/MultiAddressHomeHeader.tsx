@@ -174,8 +174,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
     },
     multiChart: {
       paddingTop: 16,
+      paddingBottom: 20,
       paddingHorizontal: 16,
-      marginBottom: 20,
       width: '100%',
       maxWidth: '100%',
     },

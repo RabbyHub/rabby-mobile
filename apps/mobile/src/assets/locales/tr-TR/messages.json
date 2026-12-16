@@ -1534,13 +1534,10 @@
       "delete-address": "Cüzdanı silin",
       "delete-desc": "Bu cüzdanı silmek istediğinizden emin misiniz?",
       "notMatterAddressDialog": {
-        "helpTitle": "En iyi 10'un altında sıralanan cüzdanlar",
         "safeWallet": "Safe Cüzdanı",
         "notTop10Address": "En fazla 10'un altında sıralanan cüzdanlar.",
         "watchOnlyWallet": "Sadece İzleme Cüzdanı",
-        "title": "Aşağıdaki cüzdanlar Toplam Bakiye'ye dahil edilmemiştir.",
-        "helpDescription2": "Cüzdanları sabitlemek ve hangilerinin dahil edileceğini ayarlamak için uzun basabilirsiniz.",
-        "helpDescription1": "Zamanında ve doğru veri güncellemelerini sağlamak için, yalnızca en iyi 10 cüzdanınız Toplam Bakiyeye ve Portföye dahil edilmiştir."
+        "title": "Aşağıdaki cüzdanlar Toplam Bakiye'ye dahil edilmemiştir."
       },
       "basicInfo": "Temel Bilgiler",
       "backup": "Yedekle",
@@ -3650,6 +3647,10 @@
     },
     "AccountSelector": {
       "title": "Cüzdan Seçin",
+      "selectWalletToSwap": "Takas İçin Cüzdan Seçin",
+      "selectWalletToBridge": "Köprü İçin Cüzdan Seçin",
+      "selectWalletToSend": "Göndermek İçin Cüzdan Seçin",
+      "selectWalletToConvert": "Dönüştürmek İçin Cüzdan Seçin",
       "allWallets": "Tüm Cüzdanlar"
     },
     "globalWarning": {

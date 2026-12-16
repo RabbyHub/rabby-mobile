@@ -1537,9 +1537,6 @@
         "safeWallet": "Dompet Safe",
         "watchOnlyWallet": "Dompet Pantauan",
         "title": "Dompet berikut tidak termasuk dalam Total Saldo",
-        "helpDescription2": "Anda dapat menekan lama untuk menyematkan dompet dan menyesuaikan dompet mana yang disertakan.",
-        "helpDescription1": "Agar data diperbarui dengan cepat dan akurat, hanya 10 dompet teratas yang disertakan dalam Saldo Total dan Portofolio.",
-        "helpTitle": "Dompet yang berada di peringkat di bawah 10 besar",
         "notTop10Address": "Dompet yang terdaftar di bawah 10 besar"
       },
       "backup": "Cadangan",
@@ -3650,6 +3647,10 @@
     },
     "AccountSelector": {
       "title": "Pilih Dompet",
+      "selectWalletToSwap": "Pilih Dompet untuk Swap",
+      "selectWalletToBridge": "Pilih Dompet untuk Bridge",
+      "selectWalletToSend": "Pilih Dompet untuk Mengirim",
+      "selectWalletToConvert": "Pilih Dompet untuk Konversi",
       "allWallets": "Semua Dompet"
     },
     "globalWarning": {

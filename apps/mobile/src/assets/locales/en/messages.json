@@ -1580,10 +1580,7 @@
         "title": "The following wallets are not Included in Total Balance",
         "notTop10Address": "Wallets ranked below the top 10",
         "safeWallet": "Safe Wallet",
-        "watchOnlyWallet": "Watch-Only Wallet",
-        "helpTitle": "Wallets ranked below the top 10",
-        "helpDescription1": "To ensure timely and accurate data updates, only your top 10 wallets are included in Total Balance and Portfolio.",
-        "helpDescription2": "You can long-press to pin wallets and adjust which ones are included."
+        "watchOnlyWallet": "Watch-Only Wallet"
       },
       "addressListScreen": {
         "moreWallets": "More Wallets",
@@ -3691,6 +3688,10 @@
     },
     "AccountSelector": {
       "title": "Select Wallet",
+      "selectWalletToSwap": "Select Wallet to Swap",
+      "selectWalletToBridge": "Select Wallet to Bridge",
+      "selectWalletToSend": "Select Wallet to Send",
+      "selectWalletToConvert": "Select Wallet to Convert",
       "allWallets": "All Wallets"
     },
     "globalWarning": {

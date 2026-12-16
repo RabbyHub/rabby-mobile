@@ -290,7 +290,7 @@ describe('AccountHeaderPill', () => {
         .backgroundColor,
     ).toBe(COLORS['neutral-bg-5']);
     expect(screen.getByTestId('caret-down-icon').props.bgColor).toBe(
-      COLORS['neutral-bg-5'],
+      COLORS['neutral-line'],
     );
 
     // iOS 26+: hasGlass === true 且传入 glass 时切到毛玻璃胶囊
@@ -314,14 +314,14 @@ describe('AccountHeaderPill', () => {
     expect(
       StyleSheet.flatten(screen.getByText('Hongbo').props.style),
     ).toMatchObject({
-      fontSize: 16,
-      lineHeight: 20,
+      fontSize: 14,
+      lineHeight: 18,
       color: COLORS['neutral-body'],
     });
     expect(screen.getByTestId('caret-down-icon').props.width).toBe(18);
     expect(screen.getByTestId('caret-down-icon').props.height).toBe(18);
     expect(screen.getByTestId('caret-down-icon').props.bgColor).toBe(
-      'transparent',
+      COLORS['neutral-line'],
     );
     fireEvent.press(screen.getByTestId('pill'));
     expect(onPress).toHaveBeenCalledTimes(1);
@@ -336,5 +336,8 @@ describe('AccountHeaderPill', () => {
       />,
     );
     expect(screen.queryByTestId('glass-surface')).toBeNull();
+    expect(screen.getByTestId('caret-down-icon').props.bgColor).toBe(
+      COLORS['neutral-bg-5'],
+    );
   });
 });

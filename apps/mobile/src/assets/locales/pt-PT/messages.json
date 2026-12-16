@@ -153,6 +153,10 @@
     },
     "AccountSelector": {
       "title": "Selecionar carteira",
+      "selectWalletToSwap": "Selecionar carteira para trocar",
+      "selectWalletToBridge": "Selecionar carteira para transferir entre redes",
+      "selectWalletToSend": "Selecionar carteira para enviar",
+      "selectWalletToConvert": "Selecionar carteira para converter",
       "allWallets": "Todas as carteiras"
     },
     "globalWarning": {
@@ -1813,10 +1817,7 @@
         "safeWallet": "Carteira Safe",
         "title": "As seguintes carteiras não estão incluídas no saldo total",
         "watchOnlyWallet": "Carteira só de leitura",
-        "helpTitle": "Carteiras fora das 10 principais",
-        "notTop10Address": "Carteiras fora das 10 principais",
-        "helpDescription2": "Pode manter premida uma carteira para a afixar e escolher quais são incluídas.",
-        "helpDescription1": "Para garantir atualizações de dados rápidas e precisas, apenas as suas 10 principais carteiras são incluídas no saldo total e no portefólio."
+        "notTop10Address": "Carteiras fora das 10 principais"
       },
       "basicInfo": "Informações básicas",
       "backup": "Cópia de segurança",

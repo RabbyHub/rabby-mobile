@@ -1706,10 +1706,7 @@
         "notTop10Address": "排名在前10名之外的钱包",
         "title": "以下钱包未计入总余额",
         "safeWallet": "Safe 钱包",
-        "helpDescription1": "为确保数据及时、准确，只有排名前 10 的钱包会计入总余额和投资组合。",
-        "helpTitle": "排名在前10之外的钱包",
-        "watchOnlyWallet": "仅查看钱包",
-        "helpDescription2": "您可以长按以固定钱包并调整包含哪些钱包。"
+        "watchOnlyWallet": "仅查看钱包"
       },
       "basicInfo": "基本信息",
       "backup": "备份",
@@ -3777,6 +3774,10 @@
     },
     "AccountSelector": {
       "title": "选择钱包",
+      "selectWalletToSwap": "选择钱包兑换",
+      "selectWalletToBridge": "选择钱包跨链",
+      "selectWalletToSend": "选择钱包发送",
+      "selectWalletToConvert": "选择钱包转换",
       "allWallets": "全部钱包"
     },
     "globalWarning": {

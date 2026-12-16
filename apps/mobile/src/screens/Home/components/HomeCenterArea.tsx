@@ -10,7 +10,10 @@ import {
 } from '@/components/RateModal/hooks';
 import { ScreenshotFeedbackHomeTip } from '@/components/Screenshot/SubmitFeedback/HomeTip';
 import { useViewedHomeTip } from '@/components/Screenshot/hooks';
+import { BackupReminderCard } from '@/components2024/BackupReminderCard';
 import { ITEM_LAYOUT_PADDING_HORIZONTAL } from '@/constant/home';
+import { useBackupReminder } from '@/hooks/account';
+import { useHomeEffectiveAddress } from '@/store/homeActiveAddress';
 import {
   OfflineChainNotify,
   useOfflineChain,
@@ -50,6 +53,11 @@ export function HomeCenterArea() {
     onConfirmSetPassword,
     onCloseSetPasswordSheet,
   } = useSetPasswordGuide();
+  const effectiveHome = useHomeEffectiveAddress();
+  const singleAccount = !effectiveHome.isUsingAllMode
+    ? effectiveHome.singleAccount
+    : null;
+  const shouldShowBackupReminder = useBackupReminder(singleAccount);
   const homeCenterEntering =
     IS_ANDROID &&
     (global as typeof global & { RN$Bridgeless?: boolean }).RN$Bridgeless
@@ -86,6 +94,7 @@ export function HomeCenterArea() {
       viewedScreenShotReportTip,
       shouldShowRateGuideOnHome,
       shouldShowSetPasswordGuide,
+      shouldShowBackupReminder,
     });
 
     if (!isLoadingAccountToShowReceiveTip) {
@@ -102,6 +111,7 @@ export function HomeCenterArea() {
     txCount,
     forceShowDepositAssetsCard,
     shouldShowSetPasswordGuide,
+    shouldShowBackupReminder,
   ]);
 
   return (
@@ -115,6 +125,16 @@ export function HomeCenterArea() {
       {blocksVisibility.setPasswordGuide && (
         <Animated.View entering={homeCenterEntering}>
           <SetPasswordHomeTip onPress={onPressSetPasswordGuide} />
+        </Animated.View>
+      )}
+
+      {blocksVisibility.backupReminder && singleAccount && (
+        <Animated.View entering={homeCenterEntering}>
+          <BackupReminderCard
+            visible
+            account={singleAccount}
+            style={styles.backupReminderCard}
+          />
         </Animated.View>
       )}
 
@@ -173,5 +193,8 @@ const getStyle = createGetStyles2024(() => ({
   },
   contentBetweenHeaderAndMatrixOnlyOne: {
     paddingTop: 0,
+  },
+  backupReminderCard: {
+    marginBottom: 0,
   },
 }));

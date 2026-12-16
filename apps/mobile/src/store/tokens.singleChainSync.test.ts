@@ -57,6 +57,7 @@ jest.mock('react-native-haptic-feedback', () => ({
 }));
 
 import tokenListStore from './tokens';
+import { openapi } from '@/core/request';
 import { queryTokensCache } from '@/core/apis/tokenCache';
 import { requestOpenApiWithChainId } from '@/utils/openapi';
 import {
@@ -100,6 +101,7 @@ const deferred = <T>() => {
 
 describe('tokens single-chain sync isolation', () => {
   const mockedRequest = jest.mocked(requestOpenApiWithChainId);
+  const mockedUsedChainList = jest.mocked(openapi.usedChainList);
   const mockedCache = jest.mocked(queryTokensCache);
   const mockedSyncRemoteTokens = jest.mocked(syncRemoteTokens);
   const mockedSyncRemoteTokensForAddresses = jest.mocked(
@@ -361,5 +363,47 @@ describe('tokens single-chain sync isolation', () => {
     );
     expect(ethUsdc?.amount).toBe(80);
     expect(mockedSyncRemoteTokens).not.toHaveBeenCalled();
+  });
+
+  it('treats freshly synced empty address as non-expired for non-forced follow-up refreshes while still honoring force=true and retrying failures', async () => {
+    // 首次失败不得写入空地址新鲜态，后续应正常重试
+    mockedUsedChainList.mockRejectedValueOnce(new Error('429'));
+    await tokenListStore.getState().batchGetTokenList([ADDR], false);
+    expect(mockedUsedChainList).toHaveBeenCalledTimes(1);
+
+    // 重试成功返回空链列表
+    mockedUsedChainList.mockResolvedValueOnce([]);
+    await tokenListStore.getState().batchGetTokenList([ADDR], false);
+    expect(mockedUsedChainList).toHaveBeenCalledTimes(2);
+    expect(tokenListStore.getState().sourceSnapshotReadyByAddress[ADDR]).toBe(
+      true,
+    );
+
+    // 紧接着切前台等非强制刷新，即便 SQLite 0 行判过期也不得同秒重打 used_chain_list
+    await tokenListStore.getState().batchGetTokenList([ADDR], false);
+    await tokenListStore.getState().getTokenList(ADDR, false);
+    expect(mockedUsedChainList).toHaveBeenCalledTimes(2);
+
+    // 下拉强刷 force=true 仍正常请求远端
+    mockedUsedChainList.mockResolvedValueOnce([]);
+    await tokenListStore.getState().batchGetTokenList([ADDR], true);
+    expect(mockedUsedChainList).toHaveBeenCalledTimes(3);
+  });
+
+  it('deduplicates concurrent usedChainList requests between getTokenList and batchGetTokenList for the same address', async () => {
+    const usedChains = deferred<Array<{ id: string }>>();
+    mockedUsedChainList.mockReturnValueOnce(usedChains.promise as never);
+
+    const singlePromise = tokenListStore.getState().getTokenList(ADDR, false);
+    const batchPromise = tokenListStore
+      .getState()
+      .batchGetTokenList([ADDR], false);
+    await new Promise(resolve => setTimeout(resolve, 10));
+
+    expect(mockedUsedChainList).toHaveBeenCalledTimes(1);
+
+    usedChains.resolve([]);
+    await Promise.all([singlePromise, batchPromise]);
+    expect(mockedUsedChainList).toHaveBeenCalledTimes(1);
   });
 });

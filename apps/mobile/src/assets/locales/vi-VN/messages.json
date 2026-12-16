@@ -1602,13 +1602,10 @@
       "delete-address": "Xóa ví",
       "delete-desc": "Bạn có chắc chắn muốn xóa ví này không?",
       "notMatterAddressDialog": {
-        "helpTitle": "Ví nằm ngoài top 10",
         "notTop10Address": "Ví nằm ngoài top 10",
         "safeWallet": "Safe Wallet",
         "title": "Các ví sau không được tính vào tổng số dư",
-        "helpDescription2": "Bạn có thể nhấn giữ để ghim ví và điều chỉnh các ví nào được bao gồm.",
-        "watchOnlyWallet": "Ví chỉ xem",
-        "helpDescription1": "Để dữ liệu được cập nhật nhanh chóng và chính xác, chỉ 10 ví đứng đầu mới được tính vào tổng số dư và danh mục đầu tư."
+        "watchOnlyWallet": "Ví chỉ xem"
       },
       "backup": "Sao lưu",
       "basicInfo": "Thông tin cơ bản",
@@ -3768,6 +3765,10 @@
     },
     "AccountSelector": {
       "title": "Chọn Ví",
+      "selectWalletToSwap": "Chọn ví để hoán đổi",
+      "selectWalletToBridge": "Chọn ví để cầu nối",
+      "selectWalletToSend": "Chọn ví để gửi",
+      "selectWalletToConvert": "Chọn ví để chuyển đổi",
       "allWallets": "Tất cả ví"
     },
     "globalWarning": {

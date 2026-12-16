@@ -1191,11 +1191,8 @@
       "notMatterAddressDialog": {
         "safeWallet": "Portefeuille Safe",
         "watchOnlyWallet": "Portefeuille en lecture seule",
-        "helpTitle": "Portefeuilles hors du top 10",
         "title": "Les portefeuilles suivants ne sont pas inclus dans le solde total",
-        "helpDescription1": "Pour garantir des mises à jour rapides et précises, seuls vos 10 principaux portefeuilles sont inclus dans le solde total et le portefeuille.",
-        "notTop10Address": "Portefeuilles hors du top 10",
-        "helpDescription2": "Vous pouvez appuyer longuement pour épingler les portefeuilles et ajuster lesquels sont inclus."
+        "notTop10Address": "Portefeuilles hors du top 10"
       },
       "basicInfo": "Informations de base",
       "backup": "Sauvegarde",
@@ -3695,6 +3692,10 @@
     },
     "AccountSelector": {
       "title": "Sélectionner le portefeuille",
+      "selectWalletToSwap": "Sélectionner un portefeuille pour échanger",
+      "selectWalletToBridge": "Sélectionner un portefeuille pour transférer",
+      "selectWalletToSend": "Sélectionner un portefeuille pour envoyer",
+      "selectWalletToConvert": "Sélectionner un portefeuille pour convertir",
       "allWallets": "Tous les portefeuilles"
     },
     "globalWarning": {

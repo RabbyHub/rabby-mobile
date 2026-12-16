@@ -24,7 +24,7 @@ export const AddressListHeader = () => {
       title={t('component.multiAddressModal.title')}
       right={
         <View testID="wallets-header-right" style={styles.right}>
-          <AddressListScreenButton type="address" />
+          <AddressListScreenButton type="address" glass />
         </View>
       }
     />

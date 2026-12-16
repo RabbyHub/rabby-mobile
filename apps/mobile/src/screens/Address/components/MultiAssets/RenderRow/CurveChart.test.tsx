@@ -73,12 +73,18 @@ const mockWithTiming = jest.fn((value: unknown, _config?: unknown) => value);
 const includingHidden = { includeHiddenElements: true };
 const mockLightTheme = {
   isLight: true,
-  colors2024: { 'neutral-title-1': '#192945' },
+  colors2024: {
+    'neutral-title-1': '#192945',
+    'neutral-bg-5': '#E0E5EC',
+  },
   colors: {},
 };
 const mockDarkTheme = {
   isLight: false,
-  colors2024: { 'neutral-title-1': '#F7FAFC' },
+  colors2024: {
+    'neutral-title-1': '#F7FAFC',
+    'neutral-bg-5': '#2A2C34',
+  },
   colors: {},
 };
 const mockThemeContext = React.createContext(mockLightTheme);
@@ -135,8 +141,12 @@ jest.mock('react-native-reanimated', () => ({
 jest.mock('react-native-wagmi-charts', () => {
   const { View } = require('react-native');
   const LineChart = Object.assign(
-    ({ children }: { children?: React.ReactNode }) =>
-      require('react').createElement(View, null, children),
+    ({ children, ...rest }: { children?: React.ReactNode; width?: number }) =>
+      require('react').createElement(
+        View,
+        { testID: 'mock-line-chart', ...rest },
+        children,
+      ),
     {
       Provider: ({ children }: { children: React.ReactNode }) => {
         mockCurveProviderRender();
@@ -146,7 +156,11 @@ jest.mock('react-native-wagmi-charts', () => {
       Path: View,
       Gradient: View,
       CursorLine: View,
-      CursorCrosshair: View,
+      CursorCrosshair: (props: Record<string, unknown>) =>
+        require('react').createElement(View, {
+          testID: 'mock-cursor-crosshair',
+          ...props,
+        }),
     },
   );
   return { LineChart };
@@ -180,7 +194,10 @@ jest.mock('@rneui/base', () => ({
   Skeleton: require('react-native').View,
 }));
 jest.mock('@/assets2024/icons/address', () => ({
-  ArrowCircleCC: require('react-native').View,
+  ArrowCircleCC: (props: Record<string, unknown>) => {
+    const { View } = require('react-native');
+    return <View testID="arrow-circle-icon" {...props} />;
+  },
 }));
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: ({ getStyle }: { getStyle: (theme: object) => object }) => {
@@ -711,7 +728,11 @@ describe('MultiChart balance presentation', () => {
   it('navigates to Home asset tab when pressing the right arrow button', () => {
     const onPressNetWorth = jest.fn();
     const view = render(tree({ onPressNetWorth }));
-    fireEvent.press(view.getByTestId('home-balance-card-arrow'));
+    const arrowBtn = view.getByTestId('home-balance-card-arrow');
+    expect(view.getByTestId('arrow-circle-icon').props.backgroundColor).toBe(
+      mockLightTheme.colors2024['neutral-bg-5'],
+    );
+    fireEvent.press(arrowBtn);
     expect(onPressNetWorth).toHaveBeenCalledTimes(1);
   });
 
@@ -831,11 +852,11 @@ describe('MultiChart balance presentation', () => {
     expect(view.getByTestId('home-mini-curve-sparkline')).toBeTruthy();
     expect(view.queryByTestId('home-mini-curve-placeholder')).toBeNull();
 
-    // 点击展开完整曲线时，上方小曲线消失但保留等宽占位
+    // 点击 24h change 展开完整曲线时，上方小曲线消失但保留等宽占位
     const singleCollapsedWidth = StyleSheet.flatten(
       view.getByTestId('home-mini-curve-trigger').props.style,
     ).width;
-    fireEvent.press(view.getByTestId('home-mini-curve-trigger'), {
+    fireEvent.press(view.getByTestId(E2E_ID.home.portfolioCurveToggle), {
       stopPropagation: jest.fn(),
     });
     expect(getIsFoldMultiChart()).toBe(false);
@@ -861,29 +882,44 @@ describe('MultiChart balance presentation', () => {
     ).toBe(false);
   });
 
-  it('toggles expand and collapse when tapping the right-side preview or expanded spacer in both All Wallets and Single Address modes', () => {
-    const view = render(tree());
+  it('navigates to assets tab on right-side preview, card header, or expanded spacer press and reserves only 24h change row for toggling curve', () => {
+    const onPressNetWorth = jest.fn();
+    const onToggleCurve = jest.fn();
+    const view = render(tree({ onPressNetWorth, onToggleCurve }));
 
-    // All Wallets：点击右侧预览图展开 -> 再点击空占位框收起 -> 再点预览图重新展开
+    // All Wallets 收起态：点击右侧预览图或卡片空白区应进入资产页，不展开大曲线
     expect(getIsFoldMultiChart()).toBe(true);
     fireEvent.press(view.getByTestId('home-mini-curve-placeholder-trigger'), {
       stopPropagation: jest.fn(),
     });
+    expect(getIsFoldMultiChart()).toBe(true);
+    expect(onPressNetWorth).toHaveBeenCalledTimes(1);
+    expect(onToggleCurve).not.toHaveBeenCalled();
+
+    fireEvent.press(view.getByTestId('home-balance-card-header'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(true);
+    expect(onPressNetWorth).toHaveBeenCalledTimes(2);
+    expect(onToggleCurve).not.toHaveBeenCalled();
+
+    // 仅 24h change 行用于展开/收起大曲线，不触发进入资产页
+    fireEvent.press(view.getByTestId(E2E_ID.home.portfolioCurveToggle), {
+      stopPropagation: jest.fn(),
+    });
     expect(getIsFoldMultiChart()).toBe(false);
+    expect(onToggleCurve).toHaveBeenCalledWith(true);
+    expect(onPressNetWorth).toHaveBeenCalledTimes(2);
     expect(view.queryByTestId('home-mini-curve-placeholder')).toBeNull();
 
+    // 展开态点击右侧占位框同样收起曲线并进入资产页
     fireEvent.press(view.getByTestId('home-mini-curve-spacer'), {
       stopPropagation: jest.fn(),
     });
     expect(getIsFoldMultiChart()).toBe(true);
-    expect(view.getByTestId('home-mini-curve-placeholder')).toBeTruthy();
+    expect(onPressNetWorth).toHaveBeenCalledTimes(3);
 
-    fireEvent.press(view.getByTestId('home-mini-curve-placeholder-trigger'), {
-      stopPropagation: jest.fn(),
-    });
-    expect(getIsFoldMultiChart()).toBe(false);
-
-    // 切到单地址并复位折叠态：点击迷你曲线展开 -> 再点击空占位框收起
+    // 单地址收起态：点击右侧迷你曲线进入资产页，不展开大曲线
     const singleAddr = '0xAbCd000000000000000000000000000000001234';
     mockCurveList = [
       {
@@ -925,14 +961,10 @@ describe('MultiChart balance presentation', () => {
     fireEvent.press(view.getByTestId('home-mini-curve-trigger'), {
       stopPropagation: jest.fn(),
     });
-    expect(getIsFoldMultiChart()).toBe(false);
-    expect(view.queryByTestId('home-mini-curve-sparkline')).toBeNull();
-
-    fireEvent.press(view.getByTestId('home-mini-curve-spacer'), {
-      stopPropagation: jest.fn(),
-    });
     expect(getIsFoldMultiChart()).toBe(true);
     expect(view.getByTestId('home-mini-curve-sparkline')).toBeTruthy();
+    expect(onPressNetWorth).toHaveBeenCalledTimes(4);
+    expect(onToggleCurve).toHaveBeenCalledTimes(1);
   });
 
   it('shows loading skeleton instead of drawing previous address curve when switching Single Address A -> B', () => {
@@ -1171,10 +1203,10 @@ describe('MultiChart balance presentation', () => {
       );
       expect(sparklineStyle.transform).toBeUndefined();
 
-      // 点击展开后立刻挂载大 <LineChart>
+      // 点击 24h change 展开后立刻挂载大 <LineChart>
       const mockedRefreshDayCurve = jest.mocked(refreshDayCurve);
       mockedRefreshDayCurve.mockClear();
-      fireEvent.press(view.getByTestId('home-mini-curve-trigger'), {
+      fireEvent.press(view.getByTestId(E2E_ID.home.portfolioCurveToggle), {
         stopPropagation: jest.fn(),
       });
       expect(
@@ -1334,5 +1366,67 @@ describe('MultiChart balance presentation', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('insets expanded LineChart plot width by half the crosshair outerSize so edge dots are not clipped', () => {
+    mockCurveList = [
+      {
+        timestamp: 1,
+        value: 100,
+        rawChange: 0,
+        change: '$0.00',
+        changePercent: '0.00%',
+        isLoss: false,
+        clockTimeString: '00:00',
+        dateTimeString: '01/01 00:00',
+      },
+      {
+        timestamp: 2,
+        value: 120,
+        rawChange: 20,
+        change: '$20.00',
+        changePercent: '20.00%',
+        isLoss: false,
+        clockTimeString: '01:00',
+        dateTimeString: '01/01 01:00',
+      },
+    ];
+    act(() => {
+      mockCurveStore.setState({
+        availability: 'ready',
+        activity: { isFetchingRemote: false },
+      });
+    });
+
+    const view = render(tree());
+    act(() => {
+      setIsFoldMultiChart(false);
+    });
+
+    const clipContainer = view.getByTestId(
+      'home-expanded-line-chart',
+      includingHidden,
+    );
+    const lineChart = view.getByTestId('mock-line-chart', includingHidden);
+    const crosshair = view.getByTestId(
+      'mock-cursor-crosshair',
+      includingHidden,
+    );
+
+    const clipWidth = StyleSheet.flatten(clipContainer.props.style).width;
+    const outerSize = crosshair.props.outerSize as number;
+    const inset = outerSize / 2;
+
+    const plotContainer = view.getByTestId(
+      'home-expanded-line-chart-plot',
+      includingHidden,
+    );
+
+    expect(outerSize).toBe(12);
+    expect(lineChart.props.width).toBe(clipWidth - outerSize);
+    expect(StyleSheet.flatten(plotContainer.props.style)).toMatchObject({
+      width: clipWidth,
+      paddingHorizontal: inset,
+    });
   });
 });

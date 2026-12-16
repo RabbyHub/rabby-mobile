@@ -209,7 +209,14 @@ async function initAccountBalanceSelectionLifecycle() {
       const pinSignature = state.pinnedAddresses
         .map(item => `${item.address.toLowerCase()}::${item.brandName}`)
         .join('|');
-      return `${accountsSignature}##${pinSignature}##${getHomeActiveAddressKey()}`;
+      const effectiveHome = resolveEffectiveHomeAddress(
+        homeActiveAddressStore.getState(),
+        state.accounts,
+        { hasFetchedAccounts: state.hasFetchedAccounts },
+      );
+      return `${accountsSignature}##${pinSignature}##${getHomeActiveStateKey(
+        effectiveHome,
+      )}`;
     };
 
     const reconcileAccountsIfNeeded = (

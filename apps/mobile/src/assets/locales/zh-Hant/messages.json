@@ -2062,11 +2062,8 @@
       "notMatterAddressDialog": {
         "title": "以下錢包未計入總餘額",
         "watchOnlyWallet": "只讀錢包",
-        "helpTitle": "排名在前 10 名以外的錢包",
         "safeWallet": "Safe 錢包",
-        "notTop10Address": "排名在前 10 名以外的錢包",
-        "helpDescription2": "你可以長按置頂錢包，並調整納入計算的錢包。",
-        "helpDescription1": "為了確保資料更新及時準確，只有前 10 個錢包會計入總餘額和投資組合。"
+        "notTop10Address": "排名在前 10 名以外的錢包"
       },
       "basicInfo": "基本資訊",
       "backup": "備份",
@@ -3823,6 +3820,10 @@
     },
     "AccountSelector": {
       "title": "選擇錢包",
+      "selectWalletToSwap": "選擇錢包以兌換",
+      "selectWalletToBridge": "選擇錢包以跨鏈",
+      "selectWalletToSend": "選擇錢包以發送",
+      "selectWalletToConvert": "選擇錢包以轉換",
       "allWallets": "全部錢包"
     },
     "globalWarning": {

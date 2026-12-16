@@ -65,6 +65,12 @@ jest.mock('react-i18next', () => ({
 }));
 
 jest.mock('@react-navigation/native', () => ({
+  StackActions: {
+    push: (name: string, params?: object) => ({
+      type: 'PUSH',
+      payload: { name, params },
+    }),
+  },
   useIsFocused: () => true,
 }));
 
@@ -83,6 +89,9 @@ jest.mock('@/hooks/navigation', () => ({
     defi: 'defi',
     nft: 'nft',
   },
+  useRabbyAppNavigation: () => ({
+    dispatch: jest.fn(),
+  }),
 }));
 
 jest.mock('@/hooks/theme', () => ({
@@ -306,6 +315,9 @@ jest.mock('@/screens/Home/components/TokenRowContextMenu', () => ({
 }));
 jest.mock('@/screens/Home/components/AccountOverview', () => ({
   AccountOverview: () => null,
+}));
+jest.mock('@/components/Typography', () => ({
+  Text: require('react-native').Text,
 }));
 let mockCustomTestnetSections: any[] = [];
 

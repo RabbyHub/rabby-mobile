@@ -1,8 +1,6 @@
 import { CurveDayType } from '@/utils/curveDayType';
 import { useMemo } from 'react';
-import { balance24hStore } from '@/store/balance24h';
 import { addressCurve24hStore } from '@/store/curve24h';
-import { apisAddressBalance } from './useCurrentBalance';
 import {
   CurveList,
   CurvePoint,
@@ -24,8 +22,6 @@ export {
   makeDefaultSelectData,
 };
 export type { CurveList, CurvePoint };
-
-const EMPTY_CURVE_LIST: CurveList = [];
 
 function lcAddr(address?: string) {
   return address?.toLowerCase() || '';
@@ -98,31 +94,4 @@ export function warmupCurveForAddress(
       endpoint: 'openapi.getNetCurve',
     },
   });
-}
-
-export function useCurveDataByAddress(address: string) {
-  const lowerAddress = lcAddr(address);
-  const curveList =
-    addressCurve24hStore.useAddressCurve(lowerAddress) ?? EMPTY_CURVE_LIST;
-  const flow = addressCurve24hStore.useAddressCurveFlowState(lowerAddress);
-  const meta = addressCurve24hStore.useAddressResourceState(lowerAddress);
-  const balanceState = apisAddressBalance.getBalanceState(lowerAddress);
-  const baseUsdValue =
-    balance24hStore.getAddress24hBalance(lowerAddress)?.total_usd_value;
-  const selectData = useAddressCurveSelectData(lowerAddress, {
-    realtimeNetWorth: balanceState?.evmBalance ?? 0,
-    staticBalance: balanceState?.balance ?? 0,
-    baseUsdValue,
-  });
-
-  return {
-    curveState: {
-      curveList,
-      loadedFromApi: meta?.sourceOfCurrentValue === 'remote',
-      updateTime: meta?.lastRemoteAt || meta?.lastHydratedAt || 0,
-      loadingCurve: flow.isLoading,
-      selectData,
-      isDecrease: selectData.isLoss,
-    },
-  };
 }

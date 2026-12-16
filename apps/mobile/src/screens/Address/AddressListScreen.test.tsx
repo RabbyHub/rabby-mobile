@@ -192,8 +192,18 @@ jest.mock('@/components/Typography', () => ({
 jest.mock('@/components2024/ScreenContainer/NormalScreenContainer', () => {
   const ReactModule = require('react');
   const { View } = require('react-native');
-  return ({ children }: { children: React.ReactNode }) =>
-    ReactModule.createElement(View, null, children);
+  return ({
+    children,
+    overwriteStyle,
+  }: {
+    children: React.ReactNode;
+    overwriteStyle?: unknown;
+  }) =>
+    ReactModule.createElement(
+      View,
+      { testID: 'wallets-screen-container', style: overwriteStyle },
+      children,
+    );
 });
 
 jest.mock('@/assets2024/icons/common/right-cc.svg', () => () => null);
@@ -216,11 +226,12 @@ jest.mock('@/components/AccountSwitcher/StackedWalletAvatars', () => ({
 }));
 
 jest.mock('./AddressListScreenButton', () => ({
-  AddressListScreenButton: (props: { type: string }) => {
+  AddressListScreenButton: (props: { type: string; glass?: boolean }) => {
     const ReactModule = require('react');
     const { View } = require('react-native');
     return ReactModule.createElement(View, {
       testID: `address-list-add-btn-${props.type}`,
+      glass: props.glass,
     });
   },
 }));
@@ -357,9 +368,14 @@ describe('AddressListScreen & AddressListHeader', () => {
     render(<AddressListHeader />);
 
     expect(screen.queryByTestId('wallets-header-settings-button')).toBeNull();
-    expect(screen.getByTestId('address-list-add-btn-address')).toBeTruthy();
+    const addBtn = screen.getByTestId('address-list-add-btn-address');
+    expect(addBtn).toBeTruthy();
+    expect(addBtn.props.glass).toBe(true);
     expect(screen.queryByTestId('wallets-back-glass-surface')).toBeNull();
     expect(screen.getByTestId('wallets-header-back')).toBeTruthy();
+    expect(
+      StyleSheet.flatten(screen.getByTestId('wallets-header-row').props.style),
+    ).toMatchObject({ height: 44 });
   });
 
   it('uses circular Liquid Glass back button in AddressListHeader only when hasGlass is true', () => {
@@ -412,6 +428,16 @@ describe('AddressListScreen & AddressListHeader', () => {
     render(<AddressListScreen />);
 
     expect(mockEnsurePinnedAddressesHydrated).toHaveBeenCalledTimes(1);
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('wallets-screen-container').props.style,
+      ),
+    ).toMatchObject({ paddingTop: 44 + 44 });
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('wallets-flat-list').props.contentContainerStyle,
+      ),
+    ).toMatchObject({ paddingHorizontal: 16, paddingTop: 16 });
     expect(screen.getByTestId('wallets-all-wallets-row')).toBeTruthy();
     expect(screen.getByTestId('wallets-all-wallets-check')).toBeTruthy();
     const allRowStyle = StyleSheet.flatten(

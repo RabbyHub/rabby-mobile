@@ -13,6 +13,7 @@ const defaultParams = {
   viewedScreenShotReportTip: true,
   shouldShowRateGuideOnHome: false,
   shouldShowSetPasswordGuide: false,
+  shouldShowBackupReminder: false,
 };
 
 describe('resolveHomeCenterAreaVisibility', () => {
@@ -25,6 +26,7 @@ describe('resolveHomeCenterAreaVisibility', () => {
     expect(result).toEqual({
       blocksVisibility: {
         setPasswordGuide: false,
+        backupReminder: false,
         soloAccountToShowReceiveTip: false,
         rateGuideOnHome: false,
         offlineChainData: false,
@@ -69,6 +71,7 @@ describe('resolveHomeCenterAreaVisibility', () => {
 
     expect(result.blocksVisibility).toEqual({
       setPasswordGuide: false,
+      backupReminder: false,
       soloAccountToShowReceiveTip: false,
       rateGuideOnHome: false,
       offlineChainData: true,
@@ -82,6 +85,7 @@ describe('resolveHomeCenterAreaVisibility', () => {
     const result = resolveHomeCenterAreaVisibility({
       ...defaultParams,
       shouldShowSetPasswordGuide: true,
+      shouldShowBackupReminder: true,
       hasAccountToShowReceiveTip: true,
       forceShowDepositAssetsCard: true,
       hasCompletedTransaction: true,
@@ -93,6 +97,7 @@ describe('resolveHomeCenterAreaVisibility', () => {
     expect(result).toEqual({
       blocksVisibility: {
         setPasswordGuide: true,
+        backupReminder: false,
         soloAccountToShowReceiveTip: false,
         rateGuideOnHome: false,
         offlineChainData: false,
@@ -138,5 +143,58 @@ describe('resolveHomeCenterAreaVisibility', () => {
 
     expect(result.blocksVisibility.setPasswordGuide).toBe(false);
     expect(result.blocksVisibility.soloAccountToShowReceiveTip).toBe(true);
+  });
+
+  it('shows backup reminder over deposit and lower-priority cards without waiting for account-tip check', () => {
+    const result = resolveHomeCenterAreaVisibility({
+      ...defaultParams,
+      isLoadingAccountToShowReceiveTip: true,
+      shouldShowBackupReminder: true,
+      hasAccountToShowReceiveTip: true,
+      forceShowDepositAssetsCard: true,
+      hasCompletedTransaction: true,
+      hasOfflineChainData: true,
+      viewedScreenShotReportTip: false,
+      shouldShowRateGuideOnHome: true,
+    });
+
+    expect(result).toEqual({
+      blocksVisibility: {
+        setPasswordGuide: false,
+        backupReminder: true,
+        soloAccountToShowReceiveTip: false,
+        rateGuideOnHome: false,
+        offlineChainData: false,
+        tipScreenshot: false,
+      },
+      noBetweenContent: false,
+      onlyOneContent: true,
+    });
+  });
+
+  it('drops backup reminder during refresh once backup completes or mode switches, then restores other cards', () => {
+    const withBackup = resolveHomeCenterAreaVisibility({
+      ...defaultParams,
+      shouldShowBackupReminder: true,
+    });
+
+    const refreshing = resolveHomeCenterAreaVisibility({
+      ...defaultParams,
+      previousResolvedVisibility: withBackup,
+      isLoadingAccountToShowReceiveTip: true,
+      shouldShowBackupReminder: false,
+    });
+    expect(refreshing.blocksVisibility.backupReminder).toBe(false);
+    expect(refreshing.noBetweenContent).toBe(true);
+
+    const afterRefresh = resolveHomeCenterAreaVisibility({
+      ...defaultParams,
+      previousResolvedVisibility: refreshing,
+      hasAccountToShowReceiveTip: true,
+    });
+    expect(afterRefresh.blocksVisibility.backupReminder).toBe(false);
+    expect(afterRefresh.blocksVisibility.soloAccountToShowReceiveTip).toBe(
+      true,
+    );
   });
 });

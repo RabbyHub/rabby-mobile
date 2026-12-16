@@ -1539,11 +1539,8 @@
       "notMatterAddressDialog": {
         "watchOnlyWallet": "閲覧専用ウォレット",
         "safeWallet": "Safeウォレット",
-        "helpTitle": "トップ10圏外のウォレット",
         "title": "以下のウォレットは総残高に含まれていません。",
-        "notTop10Address": "トップ10にランクインしていないウォレット",
-        "helpDescription2": "ウォレットをピン留めするには、長押しして、含めたいウォレットを調整してください。",
-        "helpDescription1": "データを迅速かつ正確に更新するため、合計残高とポートフォリオには上位10個のウォレットのみが含まれます。"
+        "notTop10Address": "トップ10にランクインしていないウォレット"
       },
       "backup": "バックアップ",
       "basicInfo": "基本情報",
@@ -3823,6 +3820,10 @@
     },
     "AccountSelector": {
       "title": "ウォレットを選択",
+      "selectWalletToSwap": "スワップするウォレットを選択",
+      "selectWalletToBridge": "ブリッジするウォレットを選択",
+      "selectWalletToSend": "送信するウォレットを選択",
+      "selectWalletToConvert": "変換するウォレットを選択",
       "allWallets": "すべてのウォレット"
     },
     "globalWarning": {

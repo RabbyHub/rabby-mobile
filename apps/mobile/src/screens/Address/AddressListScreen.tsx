@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import RightArrowSVG from '@/assets2024/icons/common/right-cc.svg';
 import RcIconCorrectCC from '@/components/AccountSwitcher/icons/correct-cc.svg';
 import { StackedWalletAvatars } from '@/components/AccountSwitcher/StackedWalletAvatars';
+import { LEFT_ALIGNED_HEADER_HEIGHT } from '@/components/LeftAlignedStackHeader';
 import { Text } from '@/components/Typography';
 import {
   createGlobalBottomSheetModal2024,
@@ -26,6 +27,7 @@ import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { useEnsurePinnedAddressesHydrated } from '@/hooks/useEnsurePinnedAddressesHydrated';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import { useTheme2024 } from '@/hooks/theme';
+import { useCustomHeaderTop } from '@/hooks/useAppLayout';
 import accountStore from '@/store/account';
 import addressBalanceStore from '@/store/balance';
 import { balance24hStore } from '@/store/balance24h';
@@ -55,6 +57,11 @@ export function AddressListScreen(): JSX.Element {
   const navigation = useRabbyAppNavigation();
   const isFocused = useIsFocused();
   const { bottom } = useSafeAreaInsets();
+  const headerTop = useCustomHeaderTop();
+  const screenContainerStyle = useMemo(
+    () => ({ paddingTop: headerTop + LEFT_ALIGNED_HEADER_HEIGHT }),
+    [headerTop],
+  );
   const effectiveHome = useHomeEffectiveAddress();
   const hasFetchedAccounts = useActivityStore(
     accountStore.useStore,
@@ -393,7 +400,9 @@ export function AddressListScreen(): JSX.Element {
   ]);
 
   return (
-    <NormalScreenContainer2024 type={isLight ? 'bg0' : 'bg1'}>
+    <NormalScreenContainer2024
+      type={isLight ? 'bg0' : 'bg1'}
+      overwriteStyle={screenContainerStyle}>
       <FlatList
         testID="wallets-flat-list"
         data={addressListData}
@@ -416,7 +425,7 @@ export function AddressListScreen(): JSX.Element {
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   listContent: {
     paddingHorizontal: 16,
-    paddingTop: 12,
+    paddingTop: 16,
   },
   allWalletsCard: {
     flexDirection: 'row',
