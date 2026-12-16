@@ -1968,6 +1968,7 @@
       "clearPendingResetDesc": "Réinitialiser également mes données de nonce locales et mon enregistrement de signature.",
       "clearBrowserData": "Effacer les données du navigateur",
       "searchCurrency": "Rechercher une devise",
+      "transactionNotification": "Notifications",
       "screenshotReportSwitch": "Capture d'écran pour signaler un bug",
       "currency": "Monnaie",
       "dataAnalysis": "Aider à améliorer Rabby",

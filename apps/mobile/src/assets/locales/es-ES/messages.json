@@ -2056,6 +2056,7 @@
       "clearPendingWarning": "La transacción eliminada todavía puede ser confirmada en la cadena a menos que sea reemplazada.",
       "clearBrowserData": "Borrar datos del navegador",
       "searchCurrency": "Buscar moneda",
+      "transactionNotification": "Notificaciones",
       "currency": "Moneda",
       "screenshotReportSwitch": "Captura de pantalla para informar un error",
       "dataAnalysis": "Ayuda a mejorar Rabby",

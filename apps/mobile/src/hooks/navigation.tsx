@@ -811,6 +811,10 @@ export function startSubscribeRemoteNotification() {
         parsedData,
       );
 
+      // Only transaction notifications have a detail page to open. Tapping any
+      // other notification just brings the app to the foreground.
+      if (parsedData.bizType !== 'transaction_created') return;
+
       notificationProcessQueue.add(async () => {
         console.debug(
           '[notifications] [startSubscribeRemoteNotification] queue start processing parsedData',
