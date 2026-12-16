@@ -295,13 +295,14 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
   const isScreenFocused = useIsFocused();
   const eagerTabNames = useHomeEagerTabs();
 
+  const initialIndex = TabbarLabels[initialTabName]?.index ?? 0;
+
   // 直接挂载在非 Overview Tab（如创建/导入后直达 Token Tab）时不会触发 onIndexChange，主动预热对应可读 Store
   useEffect(() => {
-    const initialIndex = TabbarLabels[initialTabName]?.index ?? 0;
     if (initialIndex > 0) {
       scheduleReadableAccountStoreWarmupForTab(initialIndex);
     }
-  }, [initialTabName]);
+  }, [initialIndex]);
   useRendererDetect({ name: 'TabsMultiAssets' });
 
   const { width } = useWindowDimensions();
@@ -322,8 +323,13 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
       },
     ],
   }));
-  const headerIndex = useSharedValue(0);
+  const headerIndex = useSharedValue(initialIndex);
   const headerTravel = useSharedValue(0);
+
+  useEffect(() => {
+    headerIndex.value = initialIndex;
+    headerTravel.value = 0;
+  }, [headerIndex, headerTravel, initialIndex]);
   const handoverAt =
     TabbarLabels[HomeTabName.nft].index + HEADER_HANDOVER_EPSILON;
 
