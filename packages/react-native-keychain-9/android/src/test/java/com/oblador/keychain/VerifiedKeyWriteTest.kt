@@ -103,6 +103,59 @@ class VerifiedKeyWriteTest {
     assertFalse(matchesKeystoreVerificationError("User not authenticated"))
   }
 
+  @Test fun strongBoxRejectingAFreshAuthTokenCountsAsIncompatible() {
+    // Galaxy Z Flip7 / S26, Pixel and Seeker report this right after the prompt.
+    assertTrue(
+      matchesRejectedAuthTokenError(
+        "Key user not authenticated (internal Keystore code: -26 message: " +
+          "system/security/keystore2/src/operation.rs:892: KeystoreOperation::update\n\n" +
+          "Caused by:\n    0: system/security/keystore2/src/operation.rs:415: Update failed\n" +
+          "    1: Error::Km(r#KEY_USER_NOT_AUTHENTICATED))"
+      )
+    )
+    assertTrue(matchesRejectedAuthTokenError("Error::Km(r#KEY_USER_NOT_AUTHENTICATED)"))
+    // An expired token fails when the operation begins, as UserNotAuthenticatedException.
+    assertFalse(matchesRejectedAuthTokenError("User not authenticated"))
+    assertFalse(matchesRejectedAuthTokenError("internal Keystore code: -260 message: update"))
+    assertFalse(matchesRejectedAuthTokenError("internal Keystore code: -30 message: update"))
+  }
+
+  @Test fun anyStrongBoxGenerationFailureUsesTheTeeOnceWithoutCaching() {
+    val generationFailure = ProviderException("Keystore key generation failed")
+    val unavailable = mutableListOf<Exception>()
+    verifiedAuthBoundWrite(true, null, "current", attempt = { target ->
+      attempts.add(target)
+      provisionCandidate(target, onUnavailable = { unavailable.add(it) }) {
+        if (target == STRONGBOX) throw generationFailure
+        target
+      }
+    }, commit = { target, build -> commits.add(target to build) })
+    assertEquals(listOf(STRONGBOX, TEE), attempts)
+    assertEquals(listOf(TEE to null), commits)
+    assertEquals(listOf<Exception>(generationFailure), unavailable)
+  }
+
+  @Test fun failedCandidateChecksAlsoLeaveStrongBox() {
+    val wrongLocation = IOException("Unexpected key location for STRONGBOX: tee")
+    val error = assertThrows(StrongBoxUnavailable::class.java) {
+      provisionCandidate(STRONGBOX) { throw wrongLocation }
+    }
+    assertSame(wrongLocation, error.cause)
+    assertEquals(STRONGBOX, provisionCandidate(STRONGBOX) { STRONGBOX })
+  }
+
+  @Test fun teeAndDefaultGenerationFailuresAreNotRetried() {
+    for (target in listOf(TEE, DEFAULT)) {
+      val locked = ProviderException("Device is locked")
+      val unavailable = mutableListOf<Exception>()
+      val thrown = assertThrows(ProviderException::class.java) {
+        provisionCandidate(target, onUnavailable = { unavailable.add(it) }) { throw locked }
+      }
+      assertSame(locked, thrown)
+      assertTrue(unavailable.isEmpty())
+    }
+  }
+
   @Test fun legacyEntryUsesOriginalAliasAndFirstInstallPreservesIt() {
     assertEquals("com.debank", primary.alias)
     assertNotEquals(primary.alias, secondary.alias)
