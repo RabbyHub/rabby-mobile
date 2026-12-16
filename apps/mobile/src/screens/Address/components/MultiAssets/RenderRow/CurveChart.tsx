@@ -74,6 +74,20 @@ const PORTFOLIO_ARROW_HIT_SLOP = {
   right: 10,
 } as const;
 
+const CARD_HEADER_HIT_SLOP_COLLAPSED = {
+  top: 16,
+  bottom: 20,
+  left: 16,
+  right: 16,
+} as const;
+
+const CARD_HEADER_HIT_SLOP_EXPANDED = {
+  top: 16,
+  bottom: 0,
+  left: 16,
+  right: 16,
+} as const;
+
 const svIsFoldMultiChart = makeMutable(
   !sceneCurve24hStore.getHomeCurveExpanded(),
 );
@@ -290,6 +304,7 @@ export const MultiChart = memo(function MultiChart({
   );
   const isLoss = useHome24hProjection(state => state.value?.isLoss || false);
   const startupReady = useHomeStartupReady();
+  const isExpanded = sceneCurve24hStore.useHomeCurveExpanded();
 
   useRendererDetect({ name: 'MultiAssets-MultiChart' });
 
@@ -300,14 +315,18 @@ export const MultiChart = memo(function MultiChart({
     (isCurveFetchingRemote ||
       isHomeProjectionWaitingForValue(curveAvailability));
 
-  const handlePressNetWorth = useCallback(() => {
-    setIsFoldMultiChart(true);
-    onPressNetWorth?.();
-  }, [onPressNetWorth]);
+  const handlePressNetWorth = useCallback(
+    (e?: GestureResponderEvent) => {
+      e?.stopPropagation?.();
+      setIsFoldMultiChart(true);
+      onPressNetWorth?.();
+    },
+    [onPressNetWorth],
+  );
 
   const handleToggleCurve = useCallback(
-    (e: GestureResponderEvent) => {
-      e.stopPropagation();
+    (e?: GestureResponderEvent) => {
+      e?.stopPropagation?.();
       const nextValue = !getIsFoldMultiChart();
       setIsFoldMultiChart(nextValue);
       onToggleCurve?.(!nextValue);
@@ -329,7 +348,15 @@ export const MultiChart = memo(function MultiChart({
       }}>
       <View style={styles.chartContainer}>
         <LineChart.Provider data={chartsData}>
-          <View style={styles.charHeader}>
+          <Pressable
+            testID="home-balance-card-header"
+            onPress={handlePressNetWorth}
+            hitSlop={
+              isExpanded
+                ? CARD_HEADER_HIT_SLOP_EXPANDED
+                : CARD_HEADER_HIT_SLOP_COLLAPSED
+            }
+            style={styles.charHeader}>
             {/* Keep the summary current even after leaving Home. */}
             <StoreActivityBoundary active label="home-overview-balance">
               <ChartHeader
@@ -348,7 +375,7 @@ export const MultiChart = memo(function MultiChart({
               curveSelectionSignature={curveSelectionSignature}
               isCurveFetchingRemote={isCurveFetchingRemote}
               startupReady={startupReady}
-              onPress={handleToggleCurve}
+              onPress={handlePressNetWorth}
             />
             <Pressable
               testID="home-balance-card-arrow"
@@ -366,7 +393,7 @@ export const MultiChart = memo(function MultiChart({
                 backgroundColor={colors2024['neutral-bg-5']}
               />
             </Pressable>
-          </View>
+          </Pressable>
           <ChartContent
             data={chartsData}
             hideType={hideType}
@@ -406,8 +433,8 @@ interface IHeaderProps {
   tabName: string;
   data: CurvePoint[];
   hideType: BALANCE_HIDE_TYPE;
-  onPressNetWorth?: () => void;
-  onToggleCurve: (event: GestureResponderEvent) => void;
+  onPressNetWorth?: (event?: GestureResponderEvent) => void;
+  onToggleCurve: (event?: GestureResponderEvent) => void;
 }
 const ChartHeader = React.memo(
   ({

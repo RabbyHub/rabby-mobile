@@ -844,11 +844,11 @@ describe('MultiChart balance presentation', () => {
     expect(view.getByTestId('home-mini-curve-sparkline')).toBeTruthy();
     expect(view.queryByTestId('home-mini-curve-placeholder')).toBeNull();
 
-    // 点击展开完整曲线时，上方小曲线消失但保留等宽占位
+    // 点击 24h change 展开完整曲线时，上方小曲线消失但保留等宽占位
     const singleCollapsedWidth = StyleSheet.flatten(
       view.getByTestId('home-mini-curve-trigger').props.style,
     ).width;
-    fireEvent.press(view.getByTestId('home-mini-curve-trigger'), {
+    fireEvent.press(view.getByTestId(E2E_ID.home.portfolioCurveToggle), {
       stopPropagation: jest.fn(),
     });
     expect(getIsFoldMultiChart()).toBe(false);
@@ -874,29 +874,44 @@ describe('MultiChart balance presentation', () => {
     ).toBe(false);
   });
 
-  it('toggles expand and collapse when tapping the right-side preview or expanded spacer in both All Wallets and Single Address modes', () => {
-    const view = render(tree());
+  it('navigates to assets tab on right-side preview, card header, or expanded spacer press and reserves only 24h change row for toggling curve', () => {
+    const onPressNetWorth = jest.fn();
+    const onToggleCurve = jest.fn();
+    const view = render(tree({ onPressNetWorth, onToggleCurve }));
 
-    // All Wallets：点击右侧预览图展开 -> 再点击空占位框收起 -> 再点预览图重新展开
+    // All Wallets 收起态：点击右侧预览图或卡片空白区应进入资产页，不展开大曲线
     expect(getIsFoldMultiChart()).toBe(true);
     fireEvent.press(view.getByTestId('home-mini-curve-placeholder-trigger'), {
       stopPropagation: jest.fn(),
     });
+    expect(getIsFoldMultiChart()).toBe(true);
+    expect(onPressNetWorth).toHaveBeenCalledTimes(1);
+    expect(onToggleCurve).not.toHaveBeenCalled();
+
+    fireEvent.press(view.getByTestId('home-balance-card-header'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(true);
+    expect(onPressNetWorth).toHaveBeenCalledTimes(2);
+    expect(onToggleCurve).not.toHaveBeenCalled();
+
+    // 仅 24h change 行用于展开/收起大曲线，不触发进入资产页
+    fireEvent.press(view.getByTestId(E2E_ID.home.portfolioCurveToggle), {
+      stopPropagation: jest.fn(),
+    });
     expect(getIsFoldMultiChart()).toBe(false);
+    expect(onToggleCurve).toHaveBeenCalledWith(true);
+    expect(onPressNetWorth).toHaveBeenCalledTimes(2);
     expect(view.queryByTestId('home-mini-curve-placeholder')).toBeNull();
 
+    // 展开态点击右侧占位框同样收起曲线并进入资产页
     fireEvent.press(view.getByTestId('home-mini-curve-spacer'), {
       stopPropagation: jest.fn(),
     });
     expect(getIsFoldMultiChart()).toBe(true);
-    expect(view.getByTestId('home-mini-curve-placeholder')).toBeTruthy();
+    expect(onPressNetWorth).toHaveBeenCalledTimes(3);
 
-    fireEvent.press(view.getByTestId('home-mini-curve-placeholder-trigger'), {
-      stopPropagation: jest.fn(),
-    });
-    expect(getIsFoldMultiChart()).toBe(false);
-
-    // 切到单地址并复位折叠态：点击迷你曲线展开 -> 再点击空占位框收起
+    // 单地址收起态：点击右侧迷你曲线进入资产页，不展开大曲线
     const singleAddr = '0xAbCd000000000000000000000000000000001234';
     mockCurveList = [
       {
@@ -938,14 +953,10 @@ describe('MultiChart balance presentation', () => {
     fireEvent.press(view.getByTestId('home-mini-curve-trigger'), {
       stopPropagation: jest.fn(),
     });
-    expect(getIsFoldMultiChart()).toBe(false);
-    expect(view.queryByTestId('home-mini-curve-sparkline')).toBeNull();
-
-    fireEvent.press(view.getByTestId('home-mini-curve-spacer'), {
-      stopPropagation: jest.fn(),
-    });
     expect(getIsFoldMultiChart()).toBe(true);
     expect(view.getByTestId('home-mini-curve-sparkline')).toBeTruthy();
+    expect(onPressNetWorth).toHaveBeenCalledTimes(4);
+    expect(onToggleCurve).toHaveBeenCalledTimes(1);
   });
 
   it('shows loading skeleton instead of drawing previous address curve when switching Single Address A -> B', () => {
@@ -1184,10 +1195,10 @@ describe('MultiChart balance presentation', () => {
       );
       expect(sparklineStyle.transform).toBeUndefined();
 
-      // 点击展开后立刻挂载大 <LineChart>
+      // 点击 24h change 展开后立刻挂载大 <LineChart>
       const mockedRefreshDayCurve = jest.mocked(refreshDayCurve);
       mockedRefreshDayCurve.mockClear();
-      fireEvent.press(view.getByTestId('home-mini-curve-trigger'), {
+      fireEvent.press(view.getByTestId(E2E_ID.home.portfolioCurveToggle), {
         stopPropagation: jest.fn(),
       });
       expect(

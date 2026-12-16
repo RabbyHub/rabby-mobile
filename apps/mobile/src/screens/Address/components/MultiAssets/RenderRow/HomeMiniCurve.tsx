@@ -338,7 +338,7 @@ export const HomeMiniCurveSlot = memo(function HomeMiniCurveSlot({
     ).catch(() => {});
   }, [singleAddress, startupReady]);
 
-  // 展开下方完整曲线时隐藏小曲线/PNG，但保留等宽可点击占位：防止左侧余额 fitWidth 跳动，且再次点击同区域可直接收起曲线
+  // 展开下方完整曲线时隐藏小曲线/PNG，但保留等宽可点击占位：防止左侧余额 fitWidth 跳动，且点击该区域仍进入资产页
   if (!isFolded) {
     return (
       <Pressable
