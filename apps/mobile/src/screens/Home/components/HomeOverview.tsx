@@ -119,7 +119,6 @@ import { svsLayout } from '@/hooks/useAppLayout';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 
 import { getHomeBottomBarTravel } from '@/constant/layout';
-import { useHomeBottomBarScrollPublisher } from '../hooks/useHomeBottomBarScroll';
 import type { ScrollHandlerProps } from '@/components/customized/react-native-collapsible-tab-view/hooks';
 import { triggerImpact } from '@/utils/common';
 import type { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
@@ -1548,8 +1547,6 @@ export const HomeOverview = React.memo(() => {
   const { styles } = useTheme2024({
     getStyle,
   });
-
-  useHomeBottomBarScrollPublisher();
 
   const { triggerUpdate } = addressBalanceStore.useAccountsBalanceTrigger();
 
