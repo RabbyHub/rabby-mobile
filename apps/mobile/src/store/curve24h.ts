@@ -156,7 +156,7 @@ function normalizeCurveData(curve: ITIME_STEP_ITEM[]) {
 
   return result.map(item => {
     return {
-      timestamp: dayjs(item.timestamp).unix(),
+      timestamp: Math.floor(item.timestamp / 1000),
       usd_value: item.price,
     };
   });
