@@ -91,14 +91,6 @@ export const homeDrawerAnimateMutable = {
    * Whoever owns the list consumes the request and resets it.
    */
   secondFloorAutoOpen: makeMutable(false),
-
-  /**
-   * Page position of the second floor's own pager: 0 is "More Features",
-   * 1 and up are the website categories. Written by the drawer's tab bar,
-   * read by whatever sits outside that pager (the open-tab count in the
-   * drawer footer).
-   */
-  drawerTabPosition: makeMutable(0),
 };
 
 /**

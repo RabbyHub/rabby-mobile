@@ -21,7 +21,7 @@ import {
   SCROLLABLE_DECELERATION_RATE_MAPPER,
   SCROLLABLE_STATUS,
 } from '../../hooks/useHomeDrawerAnimate';
-import { DRAWER_DAPP_CARD_GAP } from './constants';
+import { DRAWER_CONTENT_GAP, DRAWER_DAPP_CARD_GAP } from './constants';
 import { HomeDrawerDappCard } from './HomeDrawerDappCard';
 
 type HotDappListItem = (typeof dappList)[number];
@@ -175,7 +175,7 @@ const getStyle = createGetStyles2024(() => ({
   list: {},
   listContentContainer: {
     flexGrow: 1,
-    paddingTop: DRAWER_DAPP_CARD_GAP,
+    paddingTop: DRAWER_CONTENT_GAP,
     paddingBottom: 8,
   },
   emptyListContentContainer: {
