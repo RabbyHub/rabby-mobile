@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { KeyringAccountWithAlias } from '@/types/account';
 
-const mockNavigateToSingleHome = jest.fn();
+const mockNavigateToHomeWithAccount = jest.fn();
 
 jest.mock('@/assets/icons/home/more-cc.svg', () => () => null);
 
@@ -13,11 +13,9 @@ jest.mock('@/hooks/theme', () => ({
   }),
 }));
 
-jest.mock('@/screens/Home/hooks/singleHome', () => ({
-  apisSingleHome: {
-    navigateToSingleHome: (...args: unknown[]) =>
-      mockNavigateToSingleHome(...args),
-  },
+jest.mock('@/hooks/homeNavigation', () => ({
+  navigateToHomeWithAccount: (...args: unknown[]) =>
+    mockNavigateToHomeWithAccount(...args),
 }));
 
 jest.mock('@/utils/styles', () => ({
@@ -82,13 +80,11 @@ describe('AddressItemEntry', () => {
     fireEvent.press(screen.getByLabelText('Manage wallet'));
 
     expect(onManage).toHaveBeenCalledTimes(1);
-    expect(mockNavigateToSingleHome).not.toHaveBeenCalled();
+    expect(mockNavigateToHomeWithAccount).not.toHaveBeenCalled();
 
     fireEvent.press(screen.getByText(account.address));
 
-    expect(mockNavigateToSingleHome).toHaveBeenCalledWith(account, {
-      activationCycleId: expect.any(Number),
-    });
+    expect(mockNavigateToHomeWithAccount).toHaveBeenCalledWith(account);
     expect(onManage).toHaveBeenCalledTimes(1);
   });
 });

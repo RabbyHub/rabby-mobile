@@ -2,9 +2,9 @@ import { useTheme2024 } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { autoLoginGasAccountIfNeeded } from '@/utils/autoLoginGasAccount';
 import { createGetStyles2024 } from '@/utils/styles';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useRoute } from '@react-navigation/native';
 import React, { useCallback, useEffect } from 'react';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import * as apisAccount from '@/core/apis/account';
@@ -18,8 +18,13 @@ import {
   apisHomeTabIndex,
   HomeTabName,
   resetNavigationTo,
+  TabbarLabels,
 } from '@/hooks/navigation';
 import { useSubscribePosition } from '@/hooks/perps/usePerpsStore';
+import type { GetNestedScreenRouteProp } from '@/navigation-type';
+import addressBalanceStore from '@/store/balance';
+import { scene24hBalanceStore } from '@/store/balance24h';
+import { resetFetchHistoryTxCount } from './hooks/history';
 import { getReadyNavigationInstance } from '@/utils/navigation';
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
 import { HomeGuidanceMultipleTabs } from '@/components2024/Animations/HomeGuidanceMultipleTabs';
@@ -30,15 +35,11 @@ import { TabsMultiAssets } from '../Address/components/MultiAssets/TabsMultiAsse
 import { useSortAddressList } from '../Address/useSortAddressList';
 import { useHomePositionAccounts } from '../Perps/components/PerpsMultiAssetPosition/useHomePositionAccounts';
 import { useInitDetectDBAssets } from '../Search/useAssets';
-import { TmpHomeRefresher } from './components/TmpHomeRefresher';
 import { storeApiAccounts } from '@/hooks/account';
 import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
 import { scheduleStartupTask } from '@/core/utils/startupScheduler';
 import { markHomeContentReady } from '@/core/utils/homeStartupMilestones';
-import {
-  useHome24hProjection,
-  useHomeContentReadinessProjection,
-} from '@/store/homePortfolio';
+import { useHomeContentReadinessProjection } from '@/store/homePortfolio';
 
 let hasStartedInitReadableAccountStoresIdleWarmup = false;
 let hasStartedHomeSceneDerivedDataActivation = false;
@@ -257,12 +258,31 @@ function HomeReadableAccountStoresBootstrap() {
   return null;
 }
 
-function HomePostStartupEffects() {
+function HomePostStartupEffects({
+  initialTabName,
+}: {
+  initialTabName: HomeTabName;
+}) {
   const homePostStartupReady = useHomePostStartupReady();
 
   useEffect(() => {
     if (!homePostStartupReady) {
       return;
+    }
+
+    if (initialTabName !== HomeTabName.overview) {
+      // 直接落到资产 Tab 时 Tab 0（HomeOverview）懒挂载未触发，补刷当前余额与 24h 涨跌以保持顶栏数据同步
+      addressBalanceStore
+        .fetchTotalBalance('from_cache')
+        .catch(() => ({}))
+        .then(balanceAccounts => {
+          const balanceAddresses = Object.keys(balanceAccounts || {});
+          scene24hBalanceStore.refresh24hAssets({
+            addresses: balanceAddresses.length ? balanceAddresses : undefined,
+            force: false,
+            reason: 'manual_refresh',
+          });
+        });
     }
 
     const timeoutId = setTimeout(() => {
@@ -271,13 +291,16 @@ function HomePostStartupEffects() {
     }, 0);
 
     return () => clearTimeout(timeoutId);
-  }, [homePostStartupReady]);
+  }, [homePostStartupReady, initialTabName]);
 
   useFocusEffect(
     useCallback(() => {
       if (!homePostStartupReady) {
         return;
       }
+
+      // 上提到 MultiAddressHome，确保直达 Tab 2（HomeOverview 未挂载）时聚焦也能刷新 Pending 计数
+      resetFetchHistoryTxCount().catch(() => {});
 
       (async () => {
         traceHomeStartupReady('home_has_visible_accounts_start');
@@ -334,40 +357,31 @@ function HomePostStartupEffects() {
   );
 }
 
-// Pixel size of up-home.png / loss-home.png. The overview background box
-// follows this ratio so cover does not crop a shorter asset.
-const HOME_OVERVIEW_BG_IMAGE_WIDTH = 786;
-const HOME_OVERVIEW_BG_IMAGE_HEIGHT = 434;
-
 function MultiAddressHome(): JSX.Element {
   const { styles, colors2024, isLight } = useTheme2024({
     getStyle,
   });
-  const { width: windowWidth } = useWindowDimensions();
-  const bgImageHeight =
-    (windowWidth * HOME_OVERVIEW_BG_IMAGE_HEIGHT) /
-    HOME_OVERVIEW_BG_IMAGE_WIDTH;
+  const route =
+    useRoute<GetNestedScreenRouteProp<'HomeNavigatorParamsList', 'Home'>>();
+  const initialTabName =
+    (route.params?.initialTabName as HomeTabName | undefined) ??
+    HomeTabName.overview;
+  const initialTabIndex = TabbarLabels[initialTabName]?.index ?? 0;
   const { safeHeaderTop } = useSafeSizes();
-  const isLoss = useHome24hProjection(state => !!state.value?.isLoss);
   useRendererDetect({ name: 'MultiAddressHome' });
 
   useEffect(() => {
-    // The pager mounts already at index 0, so it never reports a settle here;
-    // publish the reset so the shared index/name cannot keep the tab the user
-    // came from.
-    apisHomeTabIndex.resetTabIndex(0, HomeTabName.overview);
-  }, []);
+    // The pager mounts already at initialTabIndex, so it never reports a settle
+    // here; publish the reset so the shared index/name matches the target tab.
+    apisHomeTabIndex.resetTabIndex(initialTabIndex, initialTabName);
+    // 首页重新挂载（含锁屏解锁重进）时收起大曲线，避免 All Wallets 解锁误发 Top 10 曲线请求
+    setIsFoldMultiChart(true);
+  }, [initialTabIndex, initialTabName]);
 
   return (
     <NormalScreenContainer2024
       type="linear"
       noHeader
-      bgImageSource={
-        isLoss
-          ? require('@/assets2024/singleHome/loss-home.png')
-          : require('@/assets2024/singleHome/up-home.png')
-      }
-      bgImageHeight={bgImageHeight}
       linearProp={{
         colors: isLight
           ? [colors2024['neutral-bg-1'], colors2024['neutral-bg-2']]
@@ -386,21 +400,19 @@ function MultiAddressHome(): JSX.Element {
         onTouchStart={() => {
           setIsFoldMultiChart(true);
         }}>
-        <TabsMultiAssets />
+        <TabsMultiAssets initialTabName={initialTabName} />
       </View>
 
       <HomePerpsPositionSubscription />
       <HomeStartupReadyScheduler />
       <HomeContentReadyScheduler />
       <HomeReadableAccountStoresBootstrap />
-      <HomePostStartupEffects />
-
-      <TmpHomeRefresher />
+      <HomePostStartupEffects initialTabName={initialTabName} />
     </NormalScreenContainer2024>
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStyles2024(() => ({
   paddingContainer: {
     paddingHorizontal: 0,
     flex: 1,

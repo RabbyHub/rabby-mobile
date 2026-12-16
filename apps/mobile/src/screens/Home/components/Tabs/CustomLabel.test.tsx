@@ -79,10 +79,20 @@ describe('CustomLabel variants', () => {
     );
   });
 
-  it('renders the multi-address moving plate with its pinned text layer', () => {
+  it('renders the multi-address moving plate with its compact 62px chip and 14px typography', () => {
     render(<CustomLabel index={0} indexDecimal={track(1)} text="Token" />);
 
-    // Grey label plus the white label inside the moving/clipped plate.
-    expect(screen.getAllByText('Token')).toHaveLength(2);
+    const labels = screen.getAllByText('Token');
+    expect(labels).toHaveLength(2);
+    expect(StyleSheet.flatten(labels[0].props.style)).toMatchObject({
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: '500',
+    });
+    expect(StyleSheet.flatten(labels[1].props.style)).toMatchObject({
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: '700',
+    });
   });
 });

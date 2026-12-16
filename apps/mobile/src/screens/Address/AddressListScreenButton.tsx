@@ -22,16 +22,10 @@ const hitSlop = {
   right: 10,
 };
 
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
+const getStyle = createGetStyles2024(() => ({
   headerRight: {
     paddingHorizontal: 8,
     paddingVertical: 4,
-  },
-  headerRightText: {
-    color: colors2024['brand-default'],
-    fontSize: 16,
-    fontWeight: '700',
-    fontFamily: 'SF Pro Rounded',
   },
 }));
 

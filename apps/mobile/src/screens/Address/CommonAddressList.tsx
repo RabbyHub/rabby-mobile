@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, FlatList } from 'react-native';
-import { KeyringAccountWithAlias, useAccounts } from '@/hooks/account';
+import { useAccounts } from '@/hooks/account';
 import { useTheme2024 } from '@/hooks/theme';
 import { AddressItemEntry } from './components/AddressItem';
 import { KeyringTypeName } from '@rabby-wallet/keyring-utils';
@@ -10,6 +10,7 @@ import { Card } from '@/components2024/Card';
 import PlusSVG from '@/assets2024/icons/common/plus-cc.svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Typography';
+import { useEnsurePinnedAddressesHydrated } from '@/hooks/useEnsurePinnedAddressesHydrated';
 
 interface Props {
   type: KeyringTypeName;
@@ -25,6 +26,7 @@ export const CommonAddressList: React.FC<Props> = ({
   const { accounts } = useAccounts({
     disableAutoFetch: true,
   });
+  useEnsurePinnedAddressesHydrated();
   const { bottom } = useSafeAreaInsets();
 
   const { styles, colors2024 } = useTheme2024({ getStyle });

@@ -17,7 +17,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>0.7.3</string>
+	<string>0.7.4</string>
 	<key>CFBundleSignature</key>
 	<string>????</string>
 	<key>CFBundleURLTypes</key>
@@ -44,14 +44,6 @@
 				<string>$(RABBYGO_SCHEMA)</string>
 			</array>
 		</dict>
-#if RABBYMOCK_SCHEME_ENABLED
-		<dict>
-			<key>CFBundleURLSchemes</key>
-			<array>
-				<string>$(RABBYMOCK_SCHEMA)</string>
-			</array>
-		</dict>
-#endif
 	</array>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>

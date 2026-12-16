@@ -87,6 +87,8 @@ type TokenAssetsProjectionResult = TokenAssetsResult & {
 const multiAddressTokenRequests = new LatestAsyncRequest();
 const multiAddressTokenBatchRefreshes = new AddressBatchRefreshCoordinator();
 const tokenAddressRequests = new LatestAddressRequest();
+// 单链刷新独立版本通道，避免 Swap/Bridge 单链拉取误杀首页在途的全链 batchGetTokenList
+const tokenChainRequests = new LatestAddressRequest();
 const tokenProjectionPersistenceGate = new TokenProjectionPersistenceGate();
 
 const buildTokenListMapFromEntities = (
@@ -1844,7 +1846,7 @@ const getTokenAssetsProjectionAvailability = (
 
   return resolveAssetProjectionAvailability({
     hasProjection: !!config && !!result,
-    hasData: !!result?.rows.length,
+    hasData: !!result?.rows.length || !!result?.hasLpTokens,
     hasCompleteSource:
       !!config &&
       hasConfirmedAssetProjectionSources(
@@ -3687,9 +3689,10 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
       new Set(top10Addresses.map(item => item.toLowerCase())),
     );
     const loadStartedAt = Date.now();
+    // 首页资产列表固定按 byAddress 展示，冷启动统一预恢该模式投影，避免老用户持久化偏好导致缓存错位
     const projectionKey = prepareMultiAddressTokenAssetsProjection({
       addresses: lowerAddresses,
-      tokenDisplayMode: get().tokenDisplayMode,
+      tokenDisplayMode: 'byAddress',
     });
     const projectionRestored = await restoreMultiAssetsProjectionForAddresses(
       projectionKey,
@@ -4179,15 +4182,22 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
 
   async getTokenList(address: string, force = false, chainServerId?: string) {
     const normalizedAddress = address.toLowerCase();
-    const addressRequest = tokenAddressRequests.reserve([normalizedAddress]);
+    const targetChainServerId = chainServerId || undefined;
+    const requestCoordinator = targetChainServerId
+      ? tokenChainRequests
+      : tokenAddressRequests;
+    const requestKey = targetChainServerId
+      ? `${normalizedAddress}::${targetChainServerId.toLowerCase()}`
+      : normalizedAddress;
+    const addressRequest = requestCoordinator.reserve([requestKey]);
     const isCurrentRequest = () =>
-      tokenAddressRequests.isCurrent(addressRequest, normalizedAddress);
+      requestCoordinator.isCurrent(addressRequest, requestKey);
     const trace = beginAssetDataLoadDiagnostic(
       'single-address-token',
       normalizedAddress,
       {
         force,
-        chainServerId: chainServerId || null,
+        chainServerId: targetChainServerId || null,
       },
     );
     let isExpired: boolean;
@@ -4204,11 +4214,12 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
       get().tokenListMap,
       normalizedAddress,
     );
-    const targetChainServerId = chainServerId || undefined;
 
-    // 如果本地有数据且未过期（目的：避免缓存接口的延迟问题），或者本地有数据且指定了链（目的：单链刷新就一个接口，没必要走缓存接口），可跳过缓存接口
+    // 单链刷新仅需 1 次 listToken，直接跳过延迟且不完整的 cache_token_list；
+    // 全链刷新若本地有有效数据，也跳过缓存接口避免闪烁。
     const isRefreshingWithValidLocalTokens =
-      hasCurrentAddressTokens && (force || !isExpired || !!targetChainServerId);
+      !!targetChainServerId ||
+      (hasCurrentAddressTokens && (force || !isExpired));
 
     /**
      * 阶段一： 校验有效期，有效期内直接用本地数据
@@ -4235,11 +4246,14 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
       }
     }
 
-    if (!tokenAddressRequests.activate(addressRequest).length) {
+    if (!requestCoordinator.activate(addressRequest).length) {
       trace.finish({ path: 'stale-before-remote' });
       return;
     }
-    tokenCacheHydrator.invalidate([normalizedAddress]);
+    // 全链刷新直接作废旧水合；单链刷新保留水合机会，避免冷启动纯投影态丢掉其他链本地快照
+    if (!targetChainServerId) {
+      tokenCacheHydrator.invalidate([normalizedAddress]);
+    }
 
     set(state => ({
       isLoadingByAddress: {
@@ -4250,7 +4264,8 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
 
     try {
       const shouldHydrateStaleLocalTokens =
-        !force && isExpired && !hasCurrentAddressSnapshot;
+        !hasCurrentAddressSnapshot &&
+        (!!targetChainServerId || (!force && isExpired));
       const cacheListPromise = isRefreshingWithValidLocalTokens
         ? null
         : queryTokensCache(address);
@@ -4442,10 +4457,12 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
         set(() => ({
           tokenListMap: nextTokenListMap,
         }));
+        // 单链刷新只持久化目标链增量，避免整地址其他链 token 被重复写入 SQLite
         settleTokenProjectionPersistence(
           persistenceTicket,
-          syncRemoteTokens(normalizedAddress, nextAddressTokens, {
+          syncRemoteTokens(normalizedAddress, results, {
             cleanupStale: false,
+            cleanupStaleChainServerId: targetChainServerId,
           }),
         );
       } else {

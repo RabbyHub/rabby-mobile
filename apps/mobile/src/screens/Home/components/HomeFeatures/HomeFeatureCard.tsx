@@ -4,14 +4,14 @@ import { View } from 'react-native';
 import RcIconMoveDownCC from '@/assets2024/icons/home/IconMoveDownCC.svg';
 import { FastTouchable } from '@/components/Perf/FastTouchable';
 import { Text } from '@/components/Typography';
-import type { MultiHomeFeatTitle } from '@/constant/newStyle';
+import { MultiHomeFeatTitle } from '@/constant/newStyle';
 import { useAppLanguage } from '@/hooks/lang';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useHomeFeatureNewTag } from '../../hooks/useHomeFeatureNewTag';
 import { NewTag } from '../NewTag';
 import { HOME_FEATURE_LIFT_SCALE } from './constants';
-import { HomeFeatureBadge } from './HomeFeatureBadge';
+import { HomeFeatureBadge, SupportTitleUnreadDot } from './HomeFeatureBadge';
 import { useHomeFeatureLongPressArea } from './HomeFeatureLongPressArea';
 import type { HomeFeatureItem } from './useHomeFeatureMenu';
 
@@ -82,12 +82,17 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
       </View>
       <View
         style={[styles.titleWithNewTagRow, editing && styles.titleRowEditing]}>
-        <Text
-          style={[styles.title, isZhLang && styles.titleZh]}
-          numberOfLines={1}
-          ellipsizeMode="tail">
-          {item.title}
-        </Text>
+        <View style={styles.titleTextWrapper}>
+          <Text
+            style={[styles.title, isZhLang && styles.titleZh]}
+            numberOfLines={1}
+            ellipsizeMode="tail">
+            {item.title}
+          </Text>
+          {!editing && item.key === MultiHomeFeatTitle.Support ? (
+            <SupportTitleUnreadDot />
+          ) : null}
+        </View>
         {shouldShowNewTag ? (
           <View style={styles.newTagWrapper}>
             <NewTag />
@@ -149,6 +154,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   titleWithNewTagRow: {
     flexDirection: 'row',
     alignItems: 'center',
+  },
+  titleTextWrapper: {
+    position: 'relative',
+    flexShrink: 1,
+    alignSelf: 'flex-start',
   },
   // Keep a long title clear of the move arrow in the bottom-right corner.
   titleRowEditing: {

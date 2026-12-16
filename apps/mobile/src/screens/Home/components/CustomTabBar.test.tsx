@@ -1,7 +1,10 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, View } from 'react-native';
+import { createStore } from 'zustand';
+import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
+import { RootNames } from '@/constant/layout';
 import { apisHomeTabIndex } from '@/hooks/navigation';
 import { homeDrawerAnimateMutable } from '../hooks/useHomeDrawerAnimate';
 import { HomeCustomMaterialTabBar } from './CustomTabBar';
@@ -46,6 +49,38 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
+let mockIsFocused = true;
+let mockTabIndex = 0;
+let mockSelectedAddresses: string[] = [];
+let mockTokensConfirmed = true;
+const mockBatchGetTokenList = jest.fn();
+const mockNavigationDispatch = jest.fn();
+type MockEffectiveHome = {
+  isUsingAllMode: boolean;
+  singleAccount: {
+    address: string;
+    type: KEYRING_TYPE;
+    brandName: string;
+  } | null;
+};
+const mockEffectiveHomeStore = createStore<MockEffectiveHome>(() => ({
+  isUsingAllMode: true,
+  singleAccount: null,
+}));
+
+jest.mock('@react-navigation/native', () => ({
+  StackActions: {
+    push: (name: string, params?: object) => ({
+      type: 'PUSH',
+      payload: { name, params },
+    }),
+  },
+  useIsFocused: () => mockIsFocused,
+}));
+jest.mock('@/store/homeActiveAddress', () => ({
+  useHomeEffectiveAddress: () =>
+    require('zustand').useStore(mockEffectiveHomeStore),
+}));
 jest.mock('@/core/native/utils', () => ({ IS_ANDROID: true, IS_IOS: false }));
 jest.mock('react-native-collapsible-tab-view', () => ({}));
 jest.mock('@/components/Typography', () => ({
@@ -75,6 +110,13 @@ jest.mock('@/hooks/navigation', () => ({
     nft: { index: 3, label: 'NFTs' },
     ongoing: { index: 4, label: '' },
   },
+  useHomeTabIndex: () => ({
+    tabIndex: mockTabIndex,
+    setTabIndex: jest.fn(),
+  }),
+  useRabbyAppNavigation: () => ({
+    dispatch: mockNavigationDispatch,
+  }),
 }));
 
 // Keep the component's own static and animated style factories. The theme
@@ -132,12 +174,22 @@ jest.mock('@/store/balance', () => ({
   balanceAccountsStore: {
     hasResolvedSelection: true,
     isAnyBalanceLoadingWithoutValue: false,
-    selectedAddresses: [],
+    get selectedAddresses() {
+      return mockSelectedAddresses;
+    },
   },
 }));
-jest.mock('@/store/tokens', () => ({ sourceSnapshotReadyByAddress: {} }));
+jest.mock('@/store/tokens', () => ({
+  __esModule: true,
+  default: {
+    sourceSnapshotReadyByAddress: {},
+    getState: () => ({
+      batchGetTokenList: mockBatchGetTokenList,
+    }),
+  },
+}));
 jest.mock('@/store/assetProjectionAvailability', () => ({
-  hasConfirmedAssetProjectionSources: () => true,
+  hasConfirmedAssetProjectionSources: () => mockTokensConfirmed,
 }));
 jest.mock('@/hooks/storeActivity/useActivityStore', () => ({
   useActivityStore: (store: object, selector: (state: object) => unknown) =>
@@ -186,6 +238,15 @@ function getAssetsRowStyle() {
 
 describe('HomeCustomMaterialTabBar presentation contract', () => {
   beforeEach(() => {
+    jest.clearAllMocks();
+    mockIsFocused = true;
+    mockTabIndex = 0;
+    mockSelectedAddresses = [];
+    mockTokensConfirmed = true;
+    mockEffectiveHomeStore.setState({
+      isUsingAllMode: true,
+      singleAccount: null,
+    });
     apisHomeTabIndex.svTabIndexDecimal.value = 0;
     homeDrawerAnimateMutable.tabsOpacity.value = 1;
   });
@@ -248,5 +309,97 @@ describe('HomeCustomMaterialTabBar presentation contract', () => {
         index > 0.99 ? 'auto' : 'none',
       );
     }
+  });
+
+  it('backfills token snapshots when switching wallets on DeFi/NFT tabs without affecting Overview or Token tabs', () => {
+    mockSelectedAddresses = ['0xbbb'];
+    mockTokensConfirmed = false;
+
+    // Overview (0) 与 Token (1) 不触发补拉（前者不影响冷启动，后者由 TokenList 自己拉）
+    mockTabIndex = 0;
+    const view = render(<HomeCustomMaterialTabBar />);
+    expect(mockBatchGetTokenList).not.toHaveBeenCalled();
+
+    mockTabIndex = 1;
+    view.rerender(<HomeCustomMaterialTabBar />);
+    expect(mockBatchGetTokenList).not.toHaveBeenCalled();
+
+    // 停在 DeFi Tab 但首页失焦（例如正在 Wallets 选钱包）时不提前拉
+    mockTabIndex = 2;
+    mockIsFocused = false;
+    view.rerender(<HomeCustomMaterialTabBar />);
+    expect(mockBatchGetTokenList).not.toHaveBeenCalled();
+
+    // 选完钱包回到 DeFi Tab 聚焦后，按 TTL 补拉一次以解除链筛选器 loading
+    mockIsFocused = true;
+    view.rerender(<HomeCustomMaterialTabBar />);
+    expect(mockBatchGetTokenList).toHaveBeenCalledTimes(1);
+    expect(mockBatchGetTokenList).toHaveBeenCalledWith(['0xbbb'], false);
+
+    // 切换到 NFT Tab 下再换新钱包，补拉新地址集合
+    mockTabIndex = 3;
+    mockSelectedAddresses = ['0xccc'];
+    view.rerender(<HomeCustomMaterialTabBar />);
+    expect(mockBatchGetTokenList).toHaveBeenCalledTimes(2);
+    expect(mockBatchGetTokenList).toHaveBeenLastCalledWith(['0xccc'], false);
+
+    // 停留在 Ongoing (4) Tab 不触发补拉
+    mockTabIndex = 4;
+    mockSelectedAddresses = ['0xddd'];
+    view.rerender(<HomeCustomMaterialTabBar />);
+    expect(mockBatchGetTokenList).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows Queue entry only for Safe single-address mode and opens GnosisTransactionQueue', () => {
+    const safeAccount = {
+      address: '0x1111111111111111111111111111111111111111',
+      type: KEYRING_TYPE.GnosisKeyring,
+      brandName: 'Gnosis',
+    };
+    const hdAccount = {
+      address: '0x2222222222222222222222222222222222222222',
+      type: KEYRING_TYPE.HdKeyring,
+      brandName: 'MetaMask',
+    };
+
+    // 停留在资产 Tab（Token）下验证 Queue 显隐与点击跳转
+    apisHomeTabIndex.svTabIndexDecimal.value = 1;
+
+    // All Wallets 模式不展示 Queue
+    render(<HomeCustomMaterialTabBar />);
+    expect(screen.queryByTestId('home-safe-queue-entry')).toBeNull();
+
+    // 普通单地址不展示 Queue
+    act(() => {
+      mockEffectiveHomeStore.setState({
+        isUsingAllMode: false,
+        singleAccount: hdAccount,
+      });
+    });
+    expect(screen.queryByTestId('home-safe-queue-entry')).toBeNull();
+
+    // Safe 单地址展示 Queue，点击跳转 GnosisTransactionQueue 并传入该 Safe 账户
+    act(() => {
+      mockEffectiveHomeStore.setState({
+        isUsingAllMode: false,
+        singleAccount: safeAccount,
+      });
+    });
+    const queueBtn = screen.getByTestId('home-safe-queue-entry');
+    expect(queueBtn).toBeTruthy();
+
+    fireEvent.press(queueBtn);
+    expect(mockNavigationDispatch).toHaveBeenCalledWith({
+      type: 'PUSH',
+      payload: {
+        name: RootNames.StackTransaction,
+        params: {
+          screen: RootNames.GnosisTransactionQueue,
+          params: {
+            account: safeAccount,
+          },
+        },
+      },
+    });
   });
 });

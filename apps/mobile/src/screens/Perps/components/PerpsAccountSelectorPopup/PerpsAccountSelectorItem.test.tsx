@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import React from 'react';
+import { StyleSheet } from 'react-native';
 
 import type { PortfolioEntry } from '@/hooks/perps/usePerpsPortfolioStore';
 
@@ -14,6 +15,7 @@ const mockT = jest.fn((key: string, params?: { count?: number }) =>
 let mockPortfolioEntry: PortfolioEntry | null = null;
 let mockLiveValue: number | null = null;
 let mockIsSameAddress = false;
+let mockIsLight = true;
 
 jest.mock('@/assets/icons/common', () => ({
   RcIconCorrectCC: require('react-native').View,
@@ -39,12 +41,19 @@ jest.mock('@/hooks/theme', () => ({
     const colors2024 = new Proxy({}, { get: (_target, key) => String(key) });
     return {
       colors2024,
-      styles: getStyle({ colors2024, isLight: true, safeAreaInsets: {} }),
+      styles: getStyle({
+        colors2024,
+        isLight: mockIsLight,
+        safeAreaInsets: {},
+      }),
     };
   },
 }));
 jest.mock('@/screens/Address/components/AddressItemShadowView', () => ({
-  AddressItemShadowView: require('react-native').View,
+  AddressItemShadowView: (props: Record<string, unknown>) => {
+    const { View } = require('react-native');
+    return <View testID="perps-account-item-card" {...props} />;
+  },
 }));
 jest.mock('@/utils/address', () => ({ ellipsisAddress: () => '0xabc...def' }));
 jest.mock('@/utils/number', () => ({
@@ -94,6 +103,7 @@ describe('PerpsAccountSelectorItem', () => {
     mockPortfolioEntry = null;
     mockLiveValue = null;
     mockIsSameAddress = false;
+    mockIsLight = true;
   });
 
   it.each([
@@ -159,5 +169,26 @@ describe('PerpsAccountSelectorItem', () => {
     render(<PerpsAccountSelectorItem account={funded} info={info(0)} />);
 
     expect(screen.queryByText('$0.00')).toBeNull();
+  });
+
+  it('matches card border color to fill in light and dark themes with 16px radius', () => {
+    const { rerender } = render(
+      <PerpsAccountSelectorItem account={account} info={null} />,
+    );
+    const lightStyle = StyleSheet.flatten(
+      screen.getByTestId('perps-account-item-card').props.style,
+    );
+    expect(lightStyle.backgroundColor).toBe('neutral-bg-1');
+    expect(lightStyle.borderColor).toBe('neutral-bg-1');
+    expect(lightStyle.borderRadius).toBe(16);
+    expect(lightStyle.padding).toBe(14);
+
+    mockIsLight = false;
+    rerender(<PerpsAccountSelectorItem account={account} info={null} />);
+    const darkStyle = StyleSheet.flatten(
+      screen.getByTestId('perps-account-item-card').props.style,
+    );
+    expect(darkStyle.backgroundColor).toBe('neutral-bg-2');
+    expect(darkStyle.borderColor).toBe('neutral-bg-2');
   });
 });

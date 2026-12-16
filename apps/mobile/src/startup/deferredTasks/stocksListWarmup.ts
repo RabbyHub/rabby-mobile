@@ -8,7 +8,7 @@ const mayWarm = () => {
   return (
     AppState.currentState === 'active' &&
     getAppLockStateSnapshot().appUnlocked &&
-    (route === RootNames.Home || route === RootNames.SingleAddressHome)
+    route === RootNames.Home
   );
 };
 

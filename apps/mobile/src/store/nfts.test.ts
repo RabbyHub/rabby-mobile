@@ -804,4 +804,91 @@ describe('NFT list refresh semantics', () => {
     await batch1;
     addSpy.mockRestore();
   });
+
+  it('retains other addresses in nftsMap when batchGetNFTList runs with explicit realTimeAddresses', async () => {
+    const addrA = ADDRESS;
+    const addrB = '0x2222222222222222222222222222222222222222';
+    const nftA = {
+      id: 'nft-a',
+      chain: 'eth',
+      contract_id: '0xcontract-a',
+      inner_id: '1',
+      name: 'NFT A',
+      owner_addr: addrA,
+    } as any;
+    const nftB = {
+      id: 'nft-b',
+      chain: 'eth',
+      contract_id: '0xcontract-b',
+      inner_id: '2',
+      name: 'NFT B',
+      owner_addr: addrB,
+    } as any;
+
+    nftListStore.setState({
+      nftsMap: {
+        [addrA]: [nftA],
+        [addrB]: [nftB],
+      },
+      sourceSnapshotReadyByAddress: {
+        [addrA]: true,
+        [addrB]: true,
+      },
+    });
+    mockedNftEntity.getExpirationByAddresses.mockResolvedValueOnce({
+      [addrB]: false,
+    });
+
+    await nftListStore.getState().batchGetNFTList(false, {
+      realTimeAddresses: [addrB],
+    });
+
+    expect(nftListStore.getState().nftsMap[addrA]).toEqual([nftA]);
+    expect(nftListStore.getState().nftsMap[addrB]).toEqual([nftB]);
+    expect(mockedSyncNFTs).not.toHaveBeenCalled();
+  });
+
+  it('coalesces concurrent non-force batchGetNFTList calls for the same realTimeAddresses', async () => {
+    const addrB = '0x3333333333333333333333333333333333333333';
+    const nftB = {
+      id: 'nft-b',
+      chain: 'eth',
+      contract_id: '0xcontract-b',
+      inner_id: '2',
+      name: 'NFT B',
+      owner_addr: addrB,
+    } as any;
+    const deferred = createDeferred<{
+      status: 'snapshot';
+      nfts: DisplayNftItem[];
+      remoteNfts: DisplayNftItem[];
+    }>();
+    mockedSyncNFTs.mockImplementation(
+      async (_address, _force, _only, options) => {
+        expect(options?.beforeRemote?.()).toBe(true);
+        return deferred.promise;
+      },
+    );
+
+    const p1 = nftListStore.getState().batchGetNFTList(false, {
+      realTimeAddresses: [addrB],
+    });
+    const p2 = nftListStore.getState().batchGetNFTList(false, {
+      realTimeAddresses: [addrB],
+    });
+
+    await waitFor(() => mockedSyncNFTs.mock.calls.length === 1);
+    deferred.resolve({
+      status: 'snapshot',
+      nfts: [nftB],
+      remoteNfts: [nftB],
+    });
+    await Promise.all([p1, p2]);
+
+    expect(mockedSyncNFTs).toHaveBeenCalledTimes(1);
+    expect(nftListStore.getState().nftsMap[addrB]).toEqual([nftB]);
+    expect(nftListStore.getState().sourceSnapshotReadyByAddress[addrB]).toBe(
+      true,
+    );
+  });
 });

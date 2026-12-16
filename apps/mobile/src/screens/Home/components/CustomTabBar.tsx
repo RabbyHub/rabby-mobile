@@ -4,6 +4,8 @@ import { IS_ANDROID } from '@/core/native/utils';
 import { MaterialTabBar } from 'react-native-collapsible-tab-view';
 
 import React, { useCallback, useEffect, useRef } from 'react';
+import { StackActions, useIsFocused } from '@react-navigation/native';
+import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import Animated, {
   Easing,
   executeOnUIRuntimeSync,
@@ -21,11 +23,11 @@ import Animated, {
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import { useMeasureLayoutForHomeGuidanceMultipleTabs } from '@/components2024/Animations/HomeGuidanceMultipleTabs';
-import {
-  CHAIN_SELECTOR_SLOT_WIDTH,
-  ChainSelector,
-} from '@/screens/Home/components/AssetRenderItems/SectionHeaders';
+import { ChainSelector } from '@/screens/Home/components/AssetRenderItems/SectionHeaders';
+import { Text } from '@/components/Typography';
+import { RootNames } from '@/constant/layout';
 import { balanceAccountsStore } from '@/store/balance';
+import { useHomeEffectiveAddress } from '@/store/homeActiveAddress';
 import tokenStore from '@/store/tokens';
 import { hasConfirmedAssetProjectionSources } from '@/store/assetProjectionAvailability';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
@@ -55,6 +57,8 @@ import {
   apisHomeTabIndex,
   HomeTabName,
   TabbarLabels,
+  useHomeTabIndex,
+  useRabbyAppNavigation,
 } from '@/hooks/navigation';
 import CustomLabel from './Tabs/CustomLabel';
 import { getHomeTabIndicatorWidth } from '../utils/homeTabIndicator';
@@ -275,6 +279,53 @@ const indicatorStyles = createGetStyles2024(
     };
   },
 );
+const SAFE_QUEUE_HIT_SLOP = { top: 8, bottom: 8, left: 6, right: 6 } as const;
+
+const SafeQueueEntry = React.memo(function SafeQueueEntry() {
+  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { t } = useTranslation();
+  const navigation = useRabbyAppNavigation();
+  const effectiveHome = useHomeEffectiveAddress();
+
+  const safeAccount =
+    !effectiveHome.isUsingAllMode &&
+    effectiveHome.singleAccount?.type === KEYRING_TYPE.GnosisKeyring
+      ? effectiveHome.singleAccount
+      : null;
+
+  const handlePress = useCallback(() => {
+    if (!safeAccount) {
+      return;
+    }
+    navigation.dispatch(
+      StackActions.push(RootNames.StackTransaction, {
+        screen: RootNames.GnosisTransactionQueue,
+        params: {
+          account: safeAccount,
+        },
+      }),
+    );
+  }, [navigation, safeAccount]);
+
+  if (!safeAccount) {
+    return null;
+  }
+
+  return (
+    <Pressable
+      testID="home-safe-queue-entry"
+      accessibilityRole="button"
+      hitSlop={SAFE_QUEUE_HIT_SLOP}
+      style={({ pressed }) => [
+        styles.safeQueueButton,
+        pressed && styles.safeQueueButtonPressed,
+      ]}
+      onPress={handlePress}>
+      <Text style={styles.safeQueueText}>{t('page.home.services.queue')}</Text>
+    </Pressable>
+  );
+});
+
 function SideChainSelector() {
   const { styles, isLight, colors2024 } = useTheme2024({ getStyle: getStyles });
   const chainStatsLoading = useChainStatsLoading();
@@ -346,6 +397,8 @@ function SideChainSelector() {
     balanceAccountsStore,
     state => state.selectedAddresses,
   );
+  const isScreenFocused = useIsFocused();
+  const { tabIndex } = useHomeTabIndex();
   const sourceSnapshotReady = useActivityStore(
     tokenStore,
     state => state.sourceSnapshotReadyByAddress,
@@ -359,6 +412,24 @@ function SideChainSelector() {
     selectedAddresses,
     sourceSnapshotReady,
   );
+  const selectedAddressesKey = selectedAddresses.join(',');
+  const shouldBackfillTokens =
+    isScreenFocused &&
+    (tabIndex === TabbarLabels[HomeTabName.defi].index ||
+      tabIndex === TabbarLabels[HomeTabName.nft].index) &&
+    selectedAddresses.length > 0 &&
+    tokensLoading;
+
+  // 在 DeFi/NFT Tab 直接切换钱包时，TokenList 处于非活跃冻结态不会拉取 Token 快照，
+  // 这里按缓存 TTL 补调一次，避免 SideChainSelector 永久卡在 loading 状态（不触碰 Overview 冷启动）。
+  useEffect(() => {
+    if (!shouldBackfillTokens) {
+      return;
+    }
+    tokenStore.getState().batchGetTokenList(selectedAddresses, false);
+    // 仅在进入 DeFi/NFT Tab 缺快照或选中地址集合变化时触发，避免同地址下反复重拉
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedAddressesKey, shouldBackfillTokens]);
   const loading =
     !projectionReady ||
     !hasResolvedSelection ||
@@ -396,11 +467,16 @@ function SideChainSelector() {
   return (
     <Animated.View
       pointerEvents={hidden ? 'none' : 'auto'}
-      style={[fadeStyle, styles.chainSelectorSlot]}>
+      style={[
+        fadeStyle,
+        styles.chainSelectorSlot,
+        hidden && styles.chainSelectorSlotHidden,
+      ]}>
       <ChainSelector
         top3Chains={top3Chains}
         onChainClick={handleOnChainClick}
         chainServerId={selectedChainItem?.chain}
+        style={styles.chainSelector}
         loading={loading}
       />
     </Animated.View>
@@ -498,24 +574,29 @@ function AssetsTabBar({
   return (
     <Animated.View
       style={[styles.portfolioContainer, stylez, tabbarContainerStyle]}>
-      {AssetsTabLabels.map(({ index, label }) => {
-        const key = `tab-label-${index}`;
-        return (
-          <Pressable
-            key={key}
-            style={styles.assetTabItem}
-            onPress={() => {
-              apisHomeTabIndex.setTabIndex(index);
-            }}>
-            <CustomLabel
-              index={index}
-              indexDecimal={indexDecimal}
-              text={label}
-            />
-          </Pressable>
-        );
-      })}
-      <SideChainSelector />
+      <View style={styles.assetTabsGroup}>
+        {AssetsTabLabels.map(({ index, label }) => {
+          const key = `tab-label-${index}`;
+          return (
+            <Pressable
+              key={key}
+              style={styles.assetTabItem}
+              onPress={() => {
+                apisHomeTabIndex.setTabIndex(index);
+              }}>
+              <CustomLabel
+                index={index}
+                indexDecimal={indexDecimal}
+                text={label}
+              />
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={styles.rightControlsGroup}>
+        <SafeQueueEntry />
+        <SideChainSelector />
+      </View>
     </Animated.View>
   );
 }
@@ -754,7 +835,7 @@ export const HomeCustomMaterialTabBar = ({
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStyles2024(({ colors2024 }) => ({
   container: {
     position: 'absolute',
     top: HOME_TOP_HEADER_SIZES.headerHeight,
@@ -770,10 +851,35 @@ const getStyles = createGetStyles2024(() => ({
   },
   // Keep the slot (so the tabs do not grow) while hiding the empty filter.
   chainSelectorSlot: {
-    width: CHAIN_SELECTOR_SLOT_WIDTH,
     flexShrink: 0,
     alignItems: 'flex-end',
     justifyContent: 'center',
+  },
+  chainSelectorSlotHidden: {
+    display: 'none',
+  },
+  chainSelector: {
+    height: 30,
+  },
+  safeQueueButton: {
+    height: 30,
+    paddingHorizontal: 6,
+    borderRadius: 6,
+    borderCurve: 'continuous',
+    backgroundColor: colors2024['brand-light-1'],
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  safeQueueButtonPressed: {
+    opacity: 0.7,
+  },
+  safeQueueText: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '700',
+    color: colors2024['brand-default'],
   },
   portfolioContainer: {
     position: 'relative',
@@ -787,6 +893,18 @@ const getStyles = createGetStyles2024(() => ({
     //   backgroundColor: colors2024['red-light-1'],
     // }),
     // height: HOME_TOP_HEADER_SIZES.tabItemLineHeight,
+  },
+  assetTabsGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 0,
+  },
+  rightControlsGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    flexShrink: 0,
+    paddingBottom: HOME_TOP_HEADER_SIZES.headerTabItemPaddingBottom,
   },
   assetTabItem: {
     paddingBottom: HOME_TOP_HEADER_SIZES.headerTabItemPaddingBottom,

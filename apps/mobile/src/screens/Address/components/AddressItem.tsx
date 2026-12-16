@@ -2,7 +2,7 @@ import { KeyringAccountWithAlias } from '@/hooks/account';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import MoreSVG from '@/assets/icons/home/more-cc.svg';
-import { addressUtils } from '@rabby-wallet/base-utils';
+import RcIconCorrectCC from '@/components/AccountSwitcher/icons/correct-cc.svg';
 import React, { useCallback } from 'react';
 import {
   Platform,
@@ -18,10 +18,7 @@ import { AddressItemContextMenu } from './AddressItemContextMenu';
 import { AddressItemInner2024 } from './AddressItemInner2024';
 import { AddressItemShadowView } from './AddressItemShadowView';
 import { isTabsSwiping } from './MultiAssets/hooks';
-import { apisSingleHome } from '@/screens/Home/hooks/singleHome';
-import { beginFeatureActivation } from '@/core/utils/featureActivationDiagnostics';
-
-const { isSameAddress } = addressUtils;
+import { navigateToHomeWithAccount } from '@/hooks/homeNavigation';
 
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   root: {
@@ -30,12 +27,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   itemContainer: {
     position: 'relative',
   },
-  itemWithManageButton: {
-    borderRadius: 20,
-    borderCurve: 'continuous',
-  },
   shadowWithManageButton: {
-    borderRadius: 20,
+    borderRadius: 16,
     borderCurve: 'continuous',
     ...Platform.select({
       ios: {
@@ -48,16 +41,32 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   manageButton: {
     position: 'absolute',
-    top: 26,
-    right: 24,
+    top: 24,
+    right: 16,
     width: 26,
     height: 26,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1,
   },
+  selectedCheckIcon: {
+    position: 'absolute',
+    top: 28,
+    right: 16,
+    zIndex: 1,
+  },
+  selectedCheckIconWithManage: {
+    right: 54,
+  },
+  itemWithSelectedCheck: {
+    // 无管理按钮时避开勾选图标；有管理按钮时配合 rootItemWithInlineArrow 的 marginRight(36) 共留白 88
+    paddingRight: 52,
+  },
   shadow: {
     backgroundColor: isLight
+      ? colors2024['neutral-bg-1']
+      : colors2024['neutral-bg-2'],
+    borderColor: isLight
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
   },
@@ -71,7 +80,6 @@ interface AddressItemProps {
   account: KeyringAccountWithAlias;
   changePercent?: string;
   isLoss?: boolean;
-  lastSelectedAccount?: KeyringAccountWithAlias;
   style?: StyleProp<ViewStyle>;
   isScrolling?: boolean;
   disableMenu?: boolean;
@@ -85,11 +93,12 @@ interface AddressItemProps {
   >['showMarkIfNewlyAdded'];
   disableNavigate?: boolean;
   isShowBackupBadge?: boolean;
+  isSelected?: boolean;
+  hiddenArrow?: boolean;
 }
 export const AddressItemEntry = (props: AddressItemProps) => {
   const {
     account,
-    lastSelectedAccount,
     onSelect,
     changePercent,
     isLoss,
@@ -102,6 +111,8 @@ export const AddressItemEntry = (props: AddressItemProps) => {
     showMarkIfNewlyAdded,
     disableNavigate,
     isShowBackupBadge = false,
+    isSelected = false,
+    hiddenArrow = false,
   } = props;
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const [isPressing, setIsPressing] = React.useState(false);
@@ -110,10 +121,6 @@ export const AddressItemEntry = (props: AddressItemProps) => {
     if (isTabsSwiping.value) {
       return;
     }
-    const activationCycleId = beginFeatureActivation(
-      'single-address',
-      'address_list_item_pressed',
-    );
     trigger('impactLight', {
       enableVibrateFallback: true,
       ignoreAndroidSystemSettings: false,
@@ -121,17 +128,9 @@ export const AddressItemEntry = (props: AddressItemProps) => {
     onSelect?.();
     handleGoDetail?.();
     if (!disableNavigate) {
-      apisSingleHome.navigateToSingleHome(account, { activationCycleId });
+      navigateToHomeWithAccount(account);
     }
   }, [onSelect, handleGoDetail, disableNavigate, account]);
-
-  const isCurrentAccount = React.useMemo(() => {
-    return (
-      lastSelectedAccount &&
-      isSameAddress(lastSelectedAccount.address, account.address) &&
-      lastSelectedAccount.type === account.type
-    );
-  }, [lastSelectedAccount, account]);
 
   const children = (
     <AddressItemShadowView
@@ -156,9 +155,10 @@ export const AddressItemEntry = (props: AddressItemProps) => {
             });
           }}>
           <AddressItemInner2024
-            style={onManage ? styles.itemWithManageButton : undefined}
+            style={isSelected ? styles.itemWithSelectedCheck : undefined}
             inlineArrow={Boolean(onManage)}
-            isPressing={isCurrentAccount || isPressing}
+            hiddenArrow={hiddenArrow}
+            isPressing={isPressing}
             account={account}
             changePercent={changePercent}
             isLoss={isLoss}
@@ -166,6 +166,21 @@ export const AddressItemEntry = (props: AddressItemProps) => {
             isShowBackupBadge={isShowBackupBadge}
           />
         </TouchableOpacity>
+        {isSelected ? (
+          <View
+            pointerEvents="none"
+            testID="address-item-selected-check"
+            style={[
+              styles.selectedCheckIcon,
+              onManage && styles.selectedCheckIconWithManage,
+            ]}>
+            <RcIconCorrectCC
+              color={colors2024['green-default']}
+              width={18}
+              height={18}
+            />
+          </View>
+        ) : null}
         {onManage ? (
           <Pressable
             accessibilityRole="button"
@@ -189,7 +204,7 @@ export const AddressItemEntry = (props: AddressItemProps) => {
   return (
     <AddressItemContextMenu
       account={account}
-      preViewBorderRadius={onManage ? 20 : 16}
+      preViewBorderRadius={16}
       actions={['copy', 'pin', 'edit', 'delete']}>
       {children}
     </AddressItemContextMenu>

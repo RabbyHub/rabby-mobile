@@ -880,6 +880,87 @@ export class TokenItemEntity extends EntityAddressAssetBase {
     }
   }
 
+  /** 单链刷新后仅清理该链下已归零或消失的旧币，不影响其他链与全地址过期时间 */
+  static async cleanupStaleTokensByChain(
+    owner_addr: string,
+    chain: string,
+    keepTokenIds: string[],
+  ) {
+    const normalizedChain = chain.trim().toLowerCase();
+    if (!normalizedChain) {
+      return {
+        deletedCount: 0,
+        success: true,
+      };
+    }
+    try {
+      await prepareAppDataSource();
+      const repo = this.getRepository();
+      const normalizedKeepIds = Array.from(
+        new Set(
+          keepTokenIds
+            .map(id => (typeof id === 'string' ? id.trim().toLowerCase() : ''))
+            .filter(Boolean),
+        ),
+      );
+      if (normalizedKeepIds.length > 500) {
+        const existingRows = await repo
+          .createQueryBuilder('tokenitem')
+          .select(['tokenitem._db_id', 'tokenitem.id'])
+          .where('lower(tokenitem.owner_addr) = lower(:owner_addr)', {
+            owner_addr,
+          })
+          .andWhere('lower(tokenitem.chain) = :chain', {
+            chain: normalizedChain,
+          })
+          .getMany();
+        const keepSet = new Set(normalizedKeepIds);
+        const staleDbIds = existingRows
+          .filter(row => !keepSet.has((row.id || '').toLowerCase()))
+          .map(row => row._db_id);
+        if (!staleDbIds.length) {
+          return { deletedCount: 0, success: true };
+        }
+        let deletedCount = 0;
+        for (let i = 0; i < staleDbIds.length; i += 400) {
+          const deleteResult = await repo
+            .createQueryBuilder()
+            .delete()
+            .from(TokenItemEntity)
+            .where('_db_id IN (:...dbIds)', {
+              dbIds: staleDbIds.slice(i, i + 400),
+            })
+            .execute();
+          deletedCount += deleteResult.affected || 0;
+        }
+        return { deletedCount, success: true };
+      }
+
+      const queryBuilder = repo
+        .createQueryBuilder()
+        .delete()
+        .from(TokenItemEntity)
+        .where('lower(owner_addr) = lower(:owner_addr)', { owner_addr })
+        .andWhere('lower(chain) = :chain', { chain: normalizedChain });
+      if (normalizedKeepIds.length > 0) {
+        queryBuilder.andWhere('lower(id) NOT IN (:...keepIds)', {
+          keepIds: normalizedKeepIds,
+        });
+      }
+      const deleteResult = await queryBuilder.execute();
+      return {
+        deletedCount: deleteResult.affected || 0,
+        success: true,
+      };
+    } catch (error) {
+      console.error(
+        `❌ Failed to cleanup stale tokens for ${owner_addr} on ${chain}:`,
+        error,
+      );
+      throw error;
+    }
+  }
+
   static async getTokenListAmount({
     owner_addr,
     tokenList,

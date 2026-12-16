@@ -24,6 +24,8 @@ const {
   Points,
   ConvertDust,
   MemeCoin,
+  Settings,
+  Support,
   Stocks,
   Swap,
   Bridge,
@@ -45,10 +47,17 @@ const DEFAULT_HOME = [
   ConvertDust,
   MemeCoin,
 ];
-const DEFAULT_MORE = [Lending, Watchlist, GasAccount, Points];
+const DEFAULT_MORE = [
+  Lending,
+  Watchlist,
+  GasAccount,
+  Points,
+  Settings,
+  Support,
+];
 
 describe('getHomeFeatureLayout', () => {
-  it('starts with Lending, Watchlist, Gas deposit and Rabby Points on the second floor', () => {
+  it('starts with Lending, Watchlist, Gas deposit, Rabby Points, Settings and Support on the second floor', () => {
     expect(getHomeFeatureLayout(getEmptyHomeFeatureChoices())).toEqual({
       home: [
         Swap,
@@ -62,7 +71,7 @@ describe('getHomeFeatureLayout', () => {
         ConvertDust,
         MemeCoin,
       ],
-      more: [Lending, Watchlist, GasAccount, Points],
+      more: [Lending, Watchlist, GasAccount, Points, Settings, Support],
     });
   });
 
@@ -91,7 +100,13 @@ describe('getHomeFeatureLayout', () => {
     const layout = getHomeFeatureLayout({ home: [Watchlist], more: [] });
 
     expect(layout.home).toEqual([...DEFAULT_HOME, Watchlist]);
-    expect(layout.more).toEqual([Lending, GasAccount, Points]);
+    expect(layout.more).toEqual([
+      Lending,
+      GasAccount,
+      Points,
+      Settings,
+      Support,
+    ]);
   });
 
   it('shows each floor in the order of the full list, whatever the order of the choices', () => {
@@ -117,6 +132,8 @@ describe('getHomeFeatureLayout', () => {
       MemeCoin,
       Watchlist,
       GasAccount,
+      Settings,
+      Support,
     ]);
   });
 
@@ -209,6 +226,8 @@ describe('moveHomeFeature', () => {
       Lending,
       GasAccount,
       Points,
+      Settings,
+      Support,
     ]);
   });
 
@@ -301,7 +320,14 @@ describe('normalizeHomeFeatureChoices', () => {
       MemeCoin,
       GasAccount,
     ]);
-    expect(layout.more).toEqual([History, Lending, Watchlist, Points]);
+    expect(layout.more).toEqual([
+      History,
+      Lending,
+      Watchlist,
+      Points,
+      Settings,
+      Support,
+    ]);
   });
 });
 

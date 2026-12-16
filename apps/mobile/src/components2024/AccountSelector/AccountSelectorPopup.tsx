@@ -3,6 +3,7 @@ import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import type { Account } from '@/core/startupServices/preference';
 import { useTheme2024 } from '@/hooks/theme';
+import { useEnsurePinnedAddressesHydrated } from '@/hooks/useEnsurePinnedAddressesHydrated';
 import { createGetStyles2024 } from '@/utils/styles';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import type { ComponentProps } from 'react';
@@ -57,12 +58,12 @@ export const AccountSelectorPopup: React.FC<{
     return height - 200;
   }, [height]);
 
-  const snapPoints = useMemo(() => [Math.max(maxHeight, 400)], [maxHeight]);
   const scrollViewRef = React.useRef<ScrollView>(null);
   const scrollToBottom = useCallback(() => {
     scrollViewRef.current?.scrollToEnd({ animated: true });
   }, []);
 
+  useEnsurePinnedAddressesHydrated(!!visible);
   useEffect(() => {
     if (visible) {
       modalRef.current?.present();
@@ -107,13 +108,6 @@ export const AccountSelectorPopup: React.FC<{
 
 const getModalStyle = createGetStyles2024(ctx => {
   return {
-    handleStyle: {
-      backgroundColor: ctx.isLight
-        ? ctx.colors2024['neutral-bg-0']
-        : ctx.colors2024['neutral-bg-1'],
-      paddingTop: 10,
-      height: 36,
-    },
     container: {
       height: '100%',
       minHeight: 364,

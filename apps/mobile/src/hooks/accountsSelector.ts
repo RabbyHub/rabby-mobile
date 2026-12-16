@@ -1,6 +1,6 @@
-import type { Account, IPinAddress } from '@/core/startupServices/preference';
-import { useAccounts, usePinAddresses } from './account';
-import { useCallback, useMemo } from 'react';
+import type { Account } from '@/core/startupServices/preference';
+import { useAccounts, useIsPinnedAccount, usePinAddresses } from './account';
+import { useMemo } from 'react';
 import { useSortAddressList } from '@/screens/Address/useSortAddressList';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 
@@ -22,21 +22,7 @@ export function useSortAccountOnSelector() {
   const { pinAddresses } = usePinAddresses({
     disableAutoFetch: true,
   });
-
-  const pinAddressesDict = useMemo(() => {
-    type MapKey = `${IPinAddress['brandName']}-${IPinAddress['address']}}`;
-    return pinAddresses.reduce((acc, pinAddress) => {
-      acc[pinAddress.brandName + '-' + pinAddress.address] = true;
-      return acc;
-    }, {} as Record<MapKey, boolean>);
-  }, [pinAddresses]);
-
-  const isPinnedAccount = useCallback(
-    (account: Account) => {
-      return !!pinAddressesDict[account.brandName + '-' + account.address];
-    },
-    [pinAddressesDict],
-  );
+  const isPinnedAccount = useIsPinnedAccount(pinAddresses);
 
   const stableRets = useMemo(() => {
     const ret = {

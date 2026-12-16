@@ -62,10 +62,6 @@ import { isWatchOrSafeAccount } from '@/utils/account';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import { TokenRowContextMenu } from './components/TokenRowContextMenu';
 import { createRemoveTokenConfirmPopup } from '@/components2024/RemoveTokenConfirmPopup';
-import {
-  useRegressionScenario,
-  useRegressionScenarioAssertion,
-} from '@/devtools/regressionScenarios/react';
 import { IS_ANDROID } from '@/core/native/utils';
 import { formatAssetNetworth } from '@/utils/math';
 import { useScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
@@ -233,9 +229,6 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
   const [customTestnetCollapseKey, setCustomTestnetCollapseKey] = useState(0);
   const [hasRequestedTokenList, setHasRequestedTokenList] = useState(false);
-  const [isTokenListRequestSettled, setIsTokenListRequestSettled] =
-    useState(false);
-  const tokenListRequestIdRef = useRef(0);
   const customTestnetAddTokenModalIdRef = useRef<ReturnType<
     typeof createGlobalBottomSheetModal2024
   > | null>(null);
@@ -279,9 +272,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
   const currentAddress = currentAccount?.address;
   const lowerAddress = currentAddress?.toLowerCase();
   useEffect(() => {
-    tokenListRequestIdRef.current += 1;
     setHasRequestedTokenList(false);
-    setIsTokenListRequestSettled(false);
   }, [lowerAddress]);
 
   const {
@@ -401,38 +392,14 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     !shouldHideCustomTestnetSectionsWhileLoading
       ? customTestnetSections
       : EMPTY_CUSTOM_TESTNET_SECTIONS;
-  const hasVisibleTokenContent =
-    hasDefaultTokenData || visibleCustomTestnetSections.length > 0;
-  const isTokenContentReady =
-    isTokenProjectionReady &&
-    !isCustomTestnetSnapshotPending &&
-    (hasVisibleTokenContent ||
-      (hasRequestedTokenList &&
-        isTokenListRequestSettled &&
-        !isLoading &&
-        !isAllLoading));
   const getTokenList = useTokenList.getState().getTokenList;
 
   const refreshTokenList = useCallback(() => {
     if (!currentAddress) {
       return;
     }
-    const requestId = tokenListRequestIdRef.current + 1;
-    tokenListRequestIdRef.current = requestId;
     setHasRequestedTokenList(true);
-    setIsTokenListRequestSettled(false);
-    void getTokenList(currentAddress).then(
-      () => {
-        if (tokenListRequestIdRef.current === requestId) {
-          setIsTokenListRequestSettled(true);
-        }
-      },
-      () => {
-        if (tokenListRequestIdRef.current === requestId) {
-          setIsTokenListRequestSettled(true);
-        }
-      },
-    );
+    void getTokenList(currentAddress);
   }, [currentAddress, getTokenList]);
 
   useEffect(() => {
@@ -560,47 +527,6 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     showAllTokens,
     showLowValueTokens,
   ]);
-
-  const regressionScenario = useRegressionScenario<'SingleAddressHome'>();
-  const regressionRunId = regressionScenario.active
-    ? regressionScenario.runId
-    : null;
-  const isSingleAddressRegression =
-    regressionScenario.active &&
-    regressionScenario.scenario === 'single-address';
-  const [readyRegressionRunId, setReadyRegressionRunId] = useState<
-    string | null
-  >(null);
-  useEffect(() => {
-    if (!isSingleAddressRegression || !isFocused || !isTokenContentReady) {
-      setReadyRegressionRunId(null);
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      setReadyRegressionRunId(regressionRunId);
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [
-    isFocused,
-    isSingleAddressRegression,
-    isTokenContentReady,
-    regressionRunId,
-    projectedTokenCount,
-  ]);
-  useRegressionScenarioAssertion(
-    'single-address-tokens-ready',
-    isSingleAddressRegression &&
-      readyRegressionRunId === regressionRunId &&
-      isFocused &&
-      isTokenContentReady
-      ? {
-          backgroundRefreshing: isLoading || isAllLoading,
-          requestSettled: isTokenListRequestSettled,
-          tokenCount: projectedTokenCount,
-        }
-      : null,
-  );
 
   const tokenRowStyle = useMemo(
     () =>

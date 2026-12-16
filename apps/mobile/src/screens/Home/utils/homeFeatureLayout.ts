@@ -36,6 +36,8 @@ export const HOME_FEATURES: readonly MultiHomeFeatTitle[] = [
   MultiHomeFeatTitle.Watchlist,
   MultiHomeFeatTitle.GasAccount,
   MultiHomeFeatTitle.Points,
+  MultiHomeFeatTitle.Settings,
+  MultiHomeFeatTitle.Support,
 ];
 
 /**
