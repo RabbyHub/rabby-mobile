@@ -10,6 +10,7 @@ import type { LayoutChangeEvent } from 'react-native';
 import { RootNames } from '@/constant/layout';
 import type { TransactionNavigatorParamList } from '@/navigation-type';
 import { PerpsProScreen } from '../PerpsPro';
+import { PerpsModeTransitionVeil } from '../PerpsShared/components/PerpsModeTransitionVeil';
 import { PERPS_PORTFOLIO_BREAKDOWN_TIPS_OWNER } from '../PerpsShared/constants';
 import {
   PerpsModeProgressProvider,
@@ -39,7 +40,7 @@ export const PerpsOriginScreen = () => {
     usePerpsViewMode();
   const [initialMode, setInitialMode] = useState(route.params?.initialViewMode);
   const effectiveMode = initialMode ?? viewMode;
-  const { animateToMode, progress: modeProgress } = usePerpsModeTransition(
+  const { switchMode, values: modeTransition } = usePerpsModeTransition(
     hydrated || initialMode ? effectiveMode : null,
   );
   const marketDataStatus = perpsStore(state => state.marketDataStatus);
@@ -156,35 +157,37 @@ export const PerpsOriginScreen = () => {
       startProIntent();
       proIntentCommittedRef.current = true;
     }
-    animateToMode('pro');
-    setViewMode('pro').then(success => {
-      if (!success) {
-        cancelProIntent();
-        animateToMode('simple');
-      } else {
-        setInitialMode(undefined);
-      }
-    });
+    // The mode is saved, and the scenes exchanged, once the switch is at rest.
+    switchMode('pro', () =>
+      setViewMode('pro').then(success => {
+        if (success) {
+          setInitialMode(undefined);
+        } else {
+          cancelProIntent();
+        }
+        return success;
+      }),
+    );
   }, [
-    animateToMode,
     cancelProIntent,
     hidePortfolioBreakdown,
     setViewMode,
     startProIntent,
+    switchMode,
   ]);
 
   const switchToSimple = useCallback(() => {
     hidePortfolioBreakdown();
     cancelProIntent();
-    animateToMode('simple');
-    void setViewMode('simple').then(success => {
-      if (success) {
-        setInitialMode(undefined);
-      } else {
-        animateToMode('pro');
-      }
-    });
-  }, [animateToMode, cancelProIntent, hidePortfolioBreakdown, setViewMode]);
+    switchMode('simple', () =>
+      setViewMode('simple').then(success => {
+        if (success) {
+          setInitialMode(undefined);
+        }
+        return success;
+      }),
+    );
+  }, [cancelProIntent, hidePortfolioBreakdown, setViewMode, switchMode]);
 
   const captureRegionAlertLayout = useCallback((event: LayoutChangeEvent) => {
     const height = Math.ceil(event.nativeEvent.layout.height);
@@ -195,12 +198,12 @@ export const PerpsOriginScreen = () => {
     regionAlertLayoutRef.current = { height, width };
   }, []);
 
-  if (!modeProgress) {
+  if (!modeTransition) {
     return null;
   }
 
   return (
-    <PerpsModeProgressProvider value={modeProgress}>
+    <PerpsModeProgressProvider value={modeTransition.progress}>
       {effectiveMode === 'pro' ? (
         <PerpsProScreen
           initialRegionAlertLayout={regionAlertLayoutRef.current}
@@ -217,6 +220,10 @@ export const PerpsOriginScreen = () => {
           showProNewBadge={!hasVisitedPro}
         />
       )}
+      <PerpsModeTransitionVeil
+        progress={modeTransition.progress}
+        veil={modeTransition.veil}
+      />
       <PerpsAnnouncementScenarioPicker />
     </PerpsModeProgressProvider>
   );

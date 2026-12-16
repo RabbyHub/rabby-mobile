@@ -7,15 +7,35 @@ jest.mock('@/devtools/perpsAnnouncementScenarios/ui', () => ({
   PerpsAnnouncementScenarioPicker: () => null,
 }));
 
+jest.mock('../PerpsShared/components/PerpsModeTransitionVeil', () => ({
+  PerpsModeTransitionVeil: () => null,
+}));
+
 const mockWithTiming = jest.fn((value: number) => value);
 const mockMakeMutable = jest.fn((value: number) => ({ value }));
+// A travel ends at once unless a test holds it to act while it is in flight.
+let mockHoldTravel = false;
+let mockFinishTravel: (() => void) | null = null;
 
 jest.mock('react-native-reanimated', () => ({
   Easing: { cubic: 'cubic', out: (easing: unknown) => easing },
   ReduceMotion: { System: 'system' },
   cancelAnimation: jest.fn(),
   makeMutable: (value: number) => mockMakeMutable(value),
-  withTiming: (value: number) => mockWithTiming(value),
+  runOnJS: (fn: unknown) => fn,
+  withTiming: (
+    value: number,
+    _config: unknown,
+    onFinish?: (finished: boolean) => void,
+  ) => {
+    mockWithTiming(value);
+    if (onFinish && mockHoldTravel) {
+      mockFinishTravel = () => onFinish(true);
+    } else {
+      onFinish?.(true);
+    }
+    return value;
+  },
 }));
 
 const mockSetViewMode = jest.fn(async () => true);
@@ -203,6 +223,8 @@ describe('PerpsOriginScreen', () => {
     mockMarketDataStatus = 'idle';
     mockNavigationListeners.clear();
     mockPortfolioBreakdownVisible = false;
+    mockHoldTravel = false;
+    mockFinishTravel = null;
     mockViewModeState = {
       hydrated: false,
       hasVisitedPro: false,
@@ -260,7 +282,7 @@ describe('PerpsOriginScreen', () => {
     );
   });
 
-  it('switches mutually exclusive scenes without remounting the route Runtime', () => {
+  it('switches mutually exclusive scenes without remounting the route Runtime', async () => {
     mockViewModeState = {
       ...mockViewModeState,
       hydrated: true,
@@ -275,7 +297,8 @@ describe('PerpsOriginScreen', () => {
       nativeEvent: { layout: { height: 52, width: 361, x: 16, y: 56 } },
     });
 
-    fireEvent.press(screen.getByTestId('switch-to-pro'));
+    // Let the save settle: a press during a switch in progress is ignored.
+    await act(async () => fireEvent.press(screen.getByTestId('switch-to-pro')));
     expect(mockSetViewMode).toHaveBeenCalledWith('pro');
     expect(mockHidePortfolioBreakdown).toHaveBeenCalledTimes(1);
 
@@ -307,19 +330,29 @@ describe('PerpsOriginScreen', () => {
     };
     screen.rerender(<PerpsOriginScreen />);
 
-    expect(mockMakeMutable).toHaveBeenCalledTimes(1);
-    expect(mockMakeMutable).toHaveBeenCalledWith(1);
+    // The switch starts at Pro and the veil starts clear.
+    expect(mockMakeMutable.mock.calls).toEqual([[1], [0]]);
     expect(mockWithTiming).not.toHaveBeenCalled();
   });
 
-  it('moves the switch on press and returns it when the save fails', async () => {
+  it('saves the mode once the switch is at rest and returns it when the save fails', async () => {
+    mockHoldTravel = true;
     mockSetViewMode.mockResolvedValueOnce(false);
     mockViewModeState = { ...mockViewModeState, hydrated: true };
     const screen = render(<PerpsOriginScreen />);
 
-    await act(async () => fireEvent.press(screen.getByTestId('switch-to-pro')));
+    fireEvent.press(screen.getByTestId('switch-to-pro'));
+    fireEvent.press(screen.getByTestId('switch-to-pro'));
 
-    expect(mockWithTiming.mock.calls).toEqual([[1], [0]]);
+    // Veil and switch travel once; nothing is saved while they move.
+    expect(mockWithTiming.mock.calls).toEqual([[1], [1]]);
+    expect(mockSetViewMode).not.toHaveBeenCalled();
+
+    await act(async () => mockFinishTravel?.());
+
+    expect(mockSetViewMode).toHaveBeenCalledTimes(1);
+    expect(mockSetViewMode).toHaveBeenCalledWith('pro');
+    expect(mockWithTiming.mock.calls).toEqual([[1], [1], [0], [0]]);
   });
 
   it('starts the exact Pro intent on press-in and cancels an abandoned press', () => {
