@@ -141,8 +141,12 @@ jest.mock('react-native-reanimated', () => ({
 jest.mock('react-native-wagmi-charts', () => {
   const { View } = require('react-native');
   const LineChart = Object.assign(
-    ({ children }: { children?: React.ReactNode }) =>
-      require('react').createElement(View, null, children),
+    ({ children, ...rest }: { children?: React.ReactNode; width?: number }) =>
+      require('react').createElement(
+        View,
+        { testID: 'mock-line-chart', ...rest },
+        children,
+      ),
     {
       Provider: ({ children }: { children: React.ReactNode }) => {
         mockCurveProviderRender();
@@ -152,7 +156,11 @@ jest.mock('react-native-wagmi-charts', () => {
       Path: View,
       Gradient: View,
       CursorLine: View,
-      CursorCrosshair: View,
+      CursorCrosshair: (props: Record<string, unknown>) =>
+        require('react').createElement(View, {
+          testID: 'mock-cursor-crosshair',
+          ...props,
+        }),
     },
   );
   return { LineChart };
@@ -1358,5 +1366,67 @@ describe('MultiChart balance presentation', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('insets expanded LineChart plot width by half the crosshair outerSize so edge dots are not clipped', () => {
+    mockCurveList = [
+      {
+        timestamp: 1,
+        value: 100,
+        rawChange: 0,
+        change: '$0.00',
+        changePercent: '0.00%',
+        isLoss: false,
+        clockTimeString: '00:00',
+        dateTimeString: '01/01 00:00',
+      },
+      {
+        timestamp: 2,
+        value: 120,
+        rawChange: 20,
+        change: '$20.00',
+        changePercent: '20.00%',
+        isLoss: false,
+        clockTimeString: '01:00',
+        dateTimeString: '01/01 01:00',
+      },
+    ];
+    act(() => {
+      mockCurveStore.setState({
+        availability: 'ready',
+        activity: { isFetchingRemote: false },
+      });
+    });
+
+    const view = render(tree());
+    act(() => {
+      setIsFoldMultiChart(false);
+    });
+
+    const clipContainer = view.getByTestId(
+      'home-expanded-line-chart',
+      includingHidden,
+    );
+    const lineChart = view.getByTestId('mock-line-chart', includingHidden);
+    const crosshair = view.getByTestId(
+      'mock-cursor-crosshair',
+      includingHidden,
+    );
+
+    const clipWidth = StyleSheet.flatten(clipContainer.props.style).width;
+    const outerSize = crosshair.props.outerSize as number;
+    const inset = outerSize / 2;
+
+    const plotContainer = view.getByTestId(
+      'home-expanded-line-chart-plot',
+      includingHidden,
+    );
+
+    expect(outerSize).toBe(12);
+    expect(lineChart.props.width).toBe(clipWidth - outerSize);
+    expect(StyleSheet.flatten(plotContainer.props.style)).toMatchObject({
+      width: clipWidth,
+      paddingHorizontal: inset,
+    });
   });
 });

@@ -55,6 +55,9 @@ import { HomeMiniCurveSlot } from './HomeMiniCurve';
 
 const AnimatedSVG = Animated.createAnimatedComponent(Svg);
 const CHART_HORIZONTAL_INSET = 66;
+const CROSSHAIR_OUTER_SIZE = 12;
+// 左右各留半个手势外圈宽度，避免滑到首/尾数据点时圆点被外层 overflow:hidden 裁剪
+const CHART_CURSOR_INSET = CROSSHAIR_OUTER_SIZE / 2;
 const CHART_EXPAND_DURATION_MS = 300;
 const CHART_COLLAPSE_UNMOUNT_DELAY_MS = CHART_EXPAND_DURATION_MS + 20;
 
@@ -125,6 +128,7 @@ const ChartContent = memo(function ChartContent({
 
   const CHART_HEIGHT = 114;
   const chartWidth = Math.max(winWidth - CHART_HORIZONTAL_INSET, 0);
+  const plotWidth = Math.max(chartWidth - CHART_CURSOR_INSET * 2, 0);
   const pixelRatio = PixelRatio.get();
 
   // 默认折叠态不挂载重型 <LineChart>（单地址冷启动也会拉回曲线数据），仅展开时挂载、收起动画结束后卸载
@@ -227,10 +231,16 @@ const ChartContent = memo(function ChartContent({
           style={[styles.chartClip, chartFrameStyle]}>
           <Animated.View
             style={[styles.chartClip, chartFrameStyle, chartClipMaskStyle]}>
-            <Animated.View style={[chartFrameStyle, chartContentCounterStyle]}>
+            <Animated.View
+              testID="home-expanded-line-chart-plot"
+              style={[
+                chartFrameStyle,
+                chartContentCounterStyle,
+                styles.chartPlotInset,
+              ]}>
               <LineChart
                 height={CHART_HEIGHT}
-                width={chartWidth}
+                width={plotWidth}
                 shape={d3Shape.curveCatmullRom}
                 style={[
                   styles.relative,
@@ -245,7 +255,7 @@ const ChartContent = memo(function ChartContent({
                 <LineChart.CursorLine color={colors['neutral-line']} />
                 <LineChart.CursorCrosshair
                   color={pathColor}
-                  outerSize={12}
+                  outerSize={CROSSHAIR_OUTER_SIZE}
                   size={8}
                 />
               </LineChart>
@@ -795,6 +805,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   chartContainer: {},
   chartClip: {
     overflow: 'hidden',
+  },
+  chartPlotInset: {
+    paddingHorizontal: CHART_CURSOR_INSET,
   },
   loading: {
     width: '100%',
