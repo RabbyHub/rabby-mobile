@@ -207,6 +207,7 @@ it('awaits fetchAccounts before navigating to Home Tab 2 when pressing View Wall
   await Promise.resolve();
   // fetchAccounts 尚未完成前不得抢先切单地址并跳首页，避免多钱包场景回退 All Wallets
   expect(mockFetchAccounts).toHaveBeenCalledTimes(1);
+  expect(mockFetchAccounts).toHaveBeenCalledWith({ force: true });
   expect(navigateToHomeWithAccount).not.toHaveBeenCalled();
 
   resolveFetch();
@@ -218,6 +219,29 @@ it('awaits fetchAccounts before navigating to Home Tab 2 when pressing View Wall
       type: KEYRING_TYPE.HdKeyring,
       brandName: KEYRING_TYPE.HdKeyring,
     }),
+    expect.objectContaining({ navigation: expect.anything() }),
+  );
+});
+
+it('also forces fetchAccounts before navigating on batch (2+) import completion', async () => {
+  const { navigateToHomeWithAccount } = require('@/hooks/homeNavigation');
+  mockParams.type = KEYRING_TYPE.HdKeyring;
+  mockParams.brandName = KEYRING_TYPE.HdKeyring;
+  mockParams.address = [
+    '0x0000000000000000000000000000000000000011',
+    '0x0000000000000000000000000000000000000012',
+  ];
+  mockFetchAccounts.mockResolvedValueOnce([]);
+
+  render(<ImportSuccessScreen2024 />);
+  const doneBtnProps = mockButton.mock.calls[0][0];
+  expect(doneBtnProps.title).toBe('global.Done');
+
+  await doneBtnProps.onPress();
+
+  expect(mockFetchAccounts).toHaveBeenCalledWith({ force: true });
+  expect(navigateToHomeWithAccount).toHaveBeenCalledWith(
+    null,
     expect.objectContaining({ navigation: expect.anything() }),
   );
 });

@@ -148,10 +148,8 @@ export const SyncExtensionAccountSuccessfulScreen = () => {
     }
     confirmingRef.current = true;
     try {
-      // 确保新同步账户已进入 accountStore，避免多钱包场景下 resolveEffectiveHomeAddress 找不到新地址而退回 All Wallets
-      if (singleAccount) {
-        await fetchAccounts();
-      }
+      // 强制刷新 accountStore（覆盖 2s 缓存与批量同步场景），避免新同步账户或备注在首页丢失
+      await fetchAccounts({ force: true });
       navigateToHomeWithAccount(singleAccount, { navigation });
     } finally {
       confirmingRef.current = false;

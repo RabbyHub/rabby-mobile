@@ -23,6 +23,7 @@ import {
 } from '@/core/serviceApi/preference';
 import { KEYRING_CLASS, KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { navigateToHomeWithAccount } from '@/hooks/homeNavigation';
+import accountStore from '@/store/account';
 import { useBiometrics } from '@/hooks/biometrics';
 import { fetchLockInfo } from '@/hooks/useLock';
 import { toast } from '@/components2024/Toast';
@@ -314,9 +315,10 @@ async function submitCreateWallet(
     needsBackupReminder: true,
   });
 
-  // 8. Refresh lock info before navigating
+  // 8. Refresh lock info & accountStore before navigating
   await fetchLockInfo();
   await persistWalletAuthPreferenceBeforeNavigation(formValues, 'create');
+  await accountStore.fetchAccounts({ force: true });
 
   // 9. Show success toast (will appear on Home page after navigation due to delay)
   toast.success(
@@ -432,12 +434,13 @@ async function submitImportSeedPhrase(
     scene: 'memonics',
   });
 
-  // 9. Refresh lock info before navigating
+  // 9. Refresh lock info & accountStore before navigating
   await fetchLockInfo();
   await persistWalletAuthPreferenceBeforeNavigation(
     formValues,
     'importSeedPhrase',
   );
+  await accountStore.fetchAccounts({ force: true });
 
   // 10. Show success toast (will appear on Home page after navigation due to delay)
   toast.success(
@@ -586,6 +589,7 @@ async function submitImportPrivateKey(
     'importPrivateKey',
     operationId,
   );
+  await accountStore.fetchAccounts({ force: true });
 
   // 9. Show success toast (will appear on Home page after navigation due to delay)
   toast.success(

@@ -207,10 +207,8 @@ export const ImportSuccessScreen2024 = () => {
   const handleDone = React.useCallback(async () => {
     await saveFirstAddressAlias();
     Keyboard.dismiss();
-    // 确保新导入/创建的地址已进入 accountStore，避免多钱包场景下 resolveEffectiveHomeAddress 找不到新地址而退回 All Wallets
-    if (onlyFirstAccount) {
-      await fetchAccounts();
-    }
+    // 强制刷新 accountStore（覆盖 2s 缓存与批量导入场景），避免 Watch/Safe 落错地址或新备注丢失
+    await fetchAccounts({ force: true });
 
     navigateToHomeWithAccount(onlyFirstAccount, { navigation });
   }, [fetchAccounts, onlyFirstAccount, navigation, saveFirstAddressAlias]);
@@ -243,7 +241,7 @@ export const ImportSuccessScreen2024 = () => {
     }
   }, [state, t, resolveImportAddresses]);
   React.useEffect(() => {
-    setTimeout(() => fetchAccounts(), 0);
+    setTimeout(() => fetchAccounts({ force: true }), 0);
   }, [fetchAccounts]);
 
   React.useEffect(() => {
