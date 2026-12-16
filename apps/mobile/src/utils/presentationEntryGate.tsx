@@ -10,6 +10,7 @@ import React, {
 import { Freeze } from '@/components/Freeze';
 import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 import { useEntryFreezeEnabled } from '@/store/entryFreeze';
+import { reportEntryFreezeTiming } from '@/utils/entryFreezeDiagnostics';
 
 export type PresentationSurface = 'bottom-sheet' | 'modal';
 
@@ -71,28 +72,30 @@ export function usePresentationEntryGate(
     ? `${options.name}:${instanceKeyRef.current}`
     : instanceKeyRef.current;
 
-  const [opened, setOpened] = useState(false);
+  const [openedAt, setOpenedAt] = useState<number | null>(null);
+  const opened = openedAt != null;
 
   const markOpened = useCallback(() => {
     if (!supported) {
       return;
     }
-    setOpened(true);
+    setOpenedAt(prev => prev ?? performance.now());
   }, [supported]);
 
   const markClosed = useCallback(() => {
-    setOpened(false);
+    setOpenedAt(null);
   }, []);
 
   useEffect(() => {
     if (!supported) {
-      setOpened(false);
+      setOpenedAt(null);
     }
   }, [supported]);
 
   return {
     supported,
     opened,
+    openedAt,
     frozen: supported && !opened,
     freezeKey,
     markOpened,
@@ -106,20 +109,60 @@ function PresentationMountedProbe({
   surface,
   name,
   freezeKey,
+  startedAt,
+  openedAt,
   children,
 }: {
   surface: PresentationSurface;
   name?: string;
   freezeKey: string;
+  startedAt: number;
+  openedAt: number | null;
   children: ReactNode;
 }) {
+  const reportedRef = useRef(false);
+
   useLayoutEffect(() => {
     logPresentationFreeze('[PresentationFreeze] mounted', {
       surface,
       name,
       freezeKey,
     });
-  }, [surface, name, freezeKey]);
+
+    if (!isNonProductionDiagnosticsEnabled || reportedRef.current) {
+      return;
+    }
+
+    const frame = requestAnimationFrame(() => {
+      if (reportedRef.current) {
+        return;
+      }
+      reportedRef.current = true;
+
+      const firstPaintAt = performance.now();
+      const report = reportEntryFreezeTiming({
+        surface,
+        name: name || 'presentation',
+        key: freezeKey,
+        totalMs: firstPaintAt - startedAt,
+        postEntryMs: openedAt == null ? 0 : firstPaintAt - openedAt,
+      });
+
+      if (report) {
+        logPresentationFreeze('[PresentationFreeze] slow', {
+          surface,
+          name,
+          freezeKey,
+          totalMs: report.totalMs,
+          postEntryMs: report.postEntryMs,
+          totalExceeded: report.totalExceeded,
+          postEntryExceeded: report.postEntryExceeded,
+        });
+      }
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [freezeKey, name, openedAt, startedAt, surface]);
 
   return <>{children}</>;
 }
@@ -140,6 +183,7 @@ export function PresentationEntryFreeze({
   name?: string;
   children: ReactNode;
 }) {
+  const [startedAt] = useState(() => performance.now());
   const wasFrozenRef = useRef(gate.frozen);
 
   useEffect(() => {
@@ -165,7 +209,9 @@ export function PresentationEntryFreeze({
       <PresentationMountedProbe
         surface={surface}
         name={name}
-        freezeKey={gate.freezeKey}>
+        freezeKey={gate.freezeKey}
+        startedAt={startedAt}
+        openedAt={gate.openedAt}>
         {children}
       </PresentationMountedProbe>
     </Freeze>

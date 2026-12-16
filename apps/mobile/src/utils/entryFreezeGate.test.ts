@@ -8,7 +8,10 @@ import {
 
 describe('entryFreezeGate', () => {
   beforeEach(() => {
-    useScreenEntryStore.setState({ enteredByRouteKey: {} });
+    useScreenEntryStore.setState({
+      enteredByRouteKey: {},
+      enteredAtByRouteKey: {},
+    });
   });
 
   it('gates the Home-entry screens but leaves unrelated routes unchanged', () => {
@@ -43,10 +46,16 @@ describe('entryFreezeGate', () => {
     expect(useScreenEntryStore.getState().enteredByRouteKey['token-1']).toBe(
       true,
     );
+    expect(
+      typeof useScreenEntryStore.getState().enteredAtByRouteKey['token-1'],
+    ).toBe('number');
 
     markEntryFreezeTransition({ name: RootNames.Search, key: 'search-1' });
     expect(
       useScreenEntryStore.getState().enteredByRouteKey['search-1'],
+    ).toBeUndefined();
+    expect(
+      useScreenEntryStore.getState().enteredAtByRouteKey['search-1'],
     ).toBeUndefined();
 
     markEntryFreezeTransition(
@@ -55,6 +64,9 @@ describe('entryFreezeGate', () => {
     );
     expect(
       useScreenEntryStore.getState().enteredByRouteKey['token-1'],
+    ).toBeUndefined();
+    expect(
+      useScreenEntryStore.getState().enteredAtByRouteKey['token-1'],
     ).toBeUndefined();
   });
 });

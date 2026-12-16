@@ -2,6 +2,7 @@ import { useIsFocused } from '@react-navigation/native';
 import React, {
   useEffect,
   useLayoutEffect,
+  useRef,
   useState,
   type ReactElement,
   type ReactNode,
@@ -11,7 +12,12 @@ import { Freeze } from '@/components/Freeze';
 import { RootNames } from '@/constant/layout';
 import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 import { useEntryFreezeEnabled } from '@/store/entryFreeze';
-import { useRouteEntered, useScreenEntryStore } from '@/store/screenEntry';
+import {
+  useRouteEntered,
+  useRouteEnteredAt,
+  useScreenEntryStore,
+} from '@/store/screenEntry';
+import { reportEntryFreezeTiming } from '@/utils/entryFreezeDiagnostics';
 import { logger } from '@/utils/logger';
 
 const DEFAULT_FALLBACK_MS = 700;
@@ -60,17 +66,56 @@ export function isEntryFreezeRoute(routeName: string) {
 function EntryMountedProbe({
   screenName,
   routeKey,
+  startedAt,
+  enteredAt,
   children,
 }: {
   screenName: string;
   routeKey: string;
+  startedAt: number;
+  enteredAt?: number;
   children: ReactNode;
 }) {
+  const reportedRef = useRef(false);
+
   useLayoutEffect(() => {
     if (isNonProductionDiagnosticsEnabled) {
       logger.info('[EntryFreeze] mounted', { screenName, routeKey });
     }
-  }, [routeKey, screenName]);
+
+    if (!isNonProductionDiagnosticsEnabled || reportedRef.current) {
+      return;
+    }
+
+    const frame = requestAnimationFrame(() => {
+      if (reportedRef.current) {
+        return;
+      }
+      reportedRef.current = true;
+
+      const firstPaintAt = performance.now();
+      const report = reportEntryFreezeTiming({
+        surface: 'screen',
+        name: screenName,
+        key: routeKey,
+        totalMs: firstPaintAt - startedAt,
+        postEntryMs: enteredAt == null ? 0 : firstPaintAt - enteredAt,
+      });
+
+      if (report) {
+        logger.info('[EntryFreeze] slow', {
+          screenName,
+          routeKey,
+          totalMs: report.totalMs,
+          postEntryMs: report.postEntryMs,
+          totalExceeded: report.totalExceeded,
+          postEntryExceeded: report.postEntryExceeded,
+        });
+      }
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [enteredAt, routeKey, screenName, startedAt]);
 
   return <>{children}</>;
 }
@@ -88,6 +133,8 @@ function GatedRouteBody({
 }) {
   const isFocused = useIsFocused();
   const entered = useRouteEntered(routeKey);
+  const enteredAt = useRouteEnteredAt(routeKey);
+  const [startedAt] = useState(() => performance.now());
   const [revealed, setRevealed] = useState(false);
 
   useEffect(() => {
@@ -123,7 +170,11 @@ function GatedRouteBody({
 
   return (
     <Freeze frozen={!revealed} freezeKey={routeKey} reason="route-entry">
-      <EntryMountedProbe screenName={screenName} routeKey={routeKey}>
+      <EntryMountedProbe
+        screenName={screenName}
+        routeKey={routeKey}
+        startedAt={startedAt}
+        enteredAt={enteredAt}>
         {children}
       </EntryMountedProbe>
     </Freeze>

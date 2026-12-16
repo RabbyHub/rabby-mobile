@@ -1,5 +1,6 @@
 import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInjection';
 import { RoundedFontStyles } from '@/core/utils/fonts';
+import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import {
   DarkTheme,
@@ -77,6 +78,7 @@ import {
   BrowserFavoritePopup,
   BrowserManagePopup,
   DuplicateAddressModal,
+  EntryFreezeSlowToastHost,
   FloatingDbSyncSummaryPanel,
   FloatingDiagnosticsPanel,
   FloatingKeyringRuntimePanel,
@@ -420,6 +422,7 @@ function AppNavigationOverlayGlobals({
       {postUnlockGlobalsEnabled && (
         <GlobalSignerPortal key="global-signer-portal" />
       )}
+      {isNonProductionDiagnosticsEnabled && <EntryFreezeSlowToastHost />}
     </>
   );
 }

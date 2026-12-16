@@ -1,0 +1,260 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { Text } from '@/components/Typography';
+import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
+import {
+  getEntryFreezeSlowReport,
+  subscribeEntryFreezeSlowReport,
+  type EntryFreezeSlowReport,
+  type EntryFreezeSurface,
+} from '@/utils/entryFreezeDiagnostics';
+
+const SHOW_MS = 4000;
+const ANIM_MS = 180;
+const HIDDEN_TRANSLATE_Y = -18;
+
+const SURFACE_LABELS: Record<EntryFreezeSurface, string> = {
+  screen: 'screen',
+  'bottom-sheet': 'sheet',
+  modal: 'modal',
+};
+
+function MetricRow({
+  label,
+  testID,
+  valueMs,
+  thresholdMs,
+  exceeded,
+}: {
+  label: string;
+  testID: string;
+  valueMs: number;
+  thresholdMs: number;
+  exceeded: boolean;
+}) {
+  const { styles } = useTheme2024({ getStyle });
+
+  return (
+    <View style={styles.metricRow}>
+      <Text style={[styles.metricLabel, exceeded && styles.metricWarning]}>
+        {label}
+      </Text>
+      <View style={styles.metricValues}>
+        <Text
+          testID={testID}
+          style={[styles.metricValue, exceeded && styles.metricWarning]}>
+          {valueMs}ms
+        </Text>
+        <Text
+          style={[styles.metricThreshold, exceeded && styles.metricWarning]}>
+          limit {thresholdMs}ms
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+export function EntryFreezeSlowToastContent({
+  report,
+}: {
+  report: EntryFreezeSlowReport;
+}) {
+  const { styles } = useTheme2024({ getStyle });
+  const surfaceLabel = SURFACE_LABELS[report.surface] || report.surface;
+
+  return (
+    <>
+      <View style={styles.header}>
+        <Text style={styles.title}>🧪 Entry Freeze: slow white screen</Text>
+        <Text style={styles.meta} numberOfLines={1}>
+          {report.name} · {surfaceLabel}
+        </Text>
+      </View>
+      <MetricRow
+        label="Total white"
+        testID="entry-freeze-slow-total"
+        valueMs={report.totalMs}
+        thresholdMs={report.totalThresholdMs}
+        exceeded={report.totalExceeded}
+      />
+      <MetricRow
+        label="Post-entry"
+        testID="entry-freeze-slow-post-entry"
+        valueMs={report.postEntryMs}
+        thresholdMs={report.postEntryThresholdMs}
+        exceeded={report.postEntryExceeded}
+      />
+      <Text style={styles.footer}>
+        Non-production diagnostic only — hidden in production
+      </Text>
+    </>
+  );
+}
+
+/**
+ * Non-production diagnostic toast for slow Entry Freeze reveals. Uses
+ * Reanimated for the enter/exit motion so it stays visible when the JS thread
+ * is the thing that just stalled the screen entry.
+ */
+export function EntryFreezeSlowToastHost() {
+  const insets = useSafeAreaInsets();
+  const { styles } = useTheme2024({ getStyle });
+  const [report, setReport] = useState<EntryFreezeSlowReport | null>(() =>
+    getEntryFreezeSlowReport(),
+  );
+  const opacity = useSharedValue(0);
+  const translateY = useSharedValue(HIDDEN_TRANSLATE_Y);
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const unmountTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return subscribeEntryFreezeSlowReport(() => {
+      setReport(getEntryFreezeSlowReport());
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!report) {
+      return;
+    }
+
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+    }
+    if (unmountTimerRef.current) {
+      clearTimeout(unmountTimerRef.current);
+    }
+
+    opacity.value = withTiming(1, { duration: ANIM_MS });
+    translateY.value = withSpring(0, { damping: 18, stiffness: 260 });
+
+    hideTimerRef.current = setTimeout(() => {
+      opacity.value = withTiming(0, { duration: ANIM_MS });
+      translateY.value = withTiming(HIDDEN_TRANSLATE_Y, { duration: ANIM_MS });
+      unmountTimerRef.current = setTimeout(() => {
+        setReport(null);
+      }, ANIM_MS + 20);
+    }, SHOW_MS);
+
+    return () => {
+      if (hideTimerRef.current) {
+        clearTimeout(hideTimerRef.current);
+      }
+      if (unmountTimerRef.current) {
+        clearTimeout(unmountTimerRef.current);
+      }
+    };
+  }, [opacity, report, translateY]);
+
+  const animatedStyle = useAnimatedStyle(() => ({
+    opacity: opacity.value,
+    transform: [{ translateY: translateY.value }],
+  }));
+
+  if (!isNonProductionDiagnosticsEnabled || !report) {
+    return null;
+  }
+
+  return (
+    <View
+      pointerEvents="none"
+      style={[styles.root, { paddingTop: insets.top + 8 }]}>
+      <Animated.View
+        pointerEvents="none"
+        testID="entry-freeze-slow-toast"
+        style={[styles.toast, animatedStyle]}>
+        <EntryFreezeSlowToastContent report={report} />
+      </Animated.View>
+    </View>
+  );
+}
+
+const getStyle = createGetStyles2024(({ colors2024 }) => ({
+  root: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    zIndex: 1000,
+    elevation: 1000,
+  },
+  toast: {
+    width: '100%',
+    maxWidth: 520,
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    backgroundColor: colors2024['neutral-black'],
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    shadowColor: '#000',
+    shadowOpacity: 0.25,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 8,
+  },
+  header: {
+    marginBottom: 4,
+    gap: 2,
+  },
+  title: {
+    color: colors2024['neutral-title-2'],
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  meta: {
+    color: colors2024['neutral-title-2'],
+    fontSize: 12,
+    opacity: 0.65,
+  },
+  metricRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    marginTop: 4,
+  },
+  metricValues: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 4,
+  },
+  metricLabel: {
+    color: colors2024['neutral-title-2'],
+    fontSize: 13,
+    fontWeight: '600',
+    opacity: 0.72,
+  },
+  metricValue: {
+    color: colors2024['neutral-title-2'],
+    fontSize: 13,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+  },
+  metricThreshold: {
+    color: colors2024['neutral-title-2'],
+    fontSize: 12,
+    fontWeight: '500',
+    opacity: 0.55,
+  },
+  metricWarning: {
+    color: colors2024['orange-default'],
+    opacity: 1,
+  },
+  footer: {
+    color: colors2024['neutral-title-2'],
+    fontSize: 11,
+    marginTop: 6,
+    opacity: 0.55,
+  },
+}));
