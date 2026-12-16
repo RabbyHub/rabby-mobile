@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import {
   reportEntryFreezeTiming,
@@ -45,6 +45,8 @@ jest.mock('@/utils/styles', () => ({
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
+
+jest.mock('@/assets2024/icons/common/close-bold-cc.svg', () => () => null);
 
 const WARNING_COLOR = '#ff9f0a';
 const NORMAL_COLOR = '#ffffff';
@@ -145,6 +147,24 @@ describe('EntryFreezeSlowToastContent', () => {
       ).color,
     ).toBe(WARNING_COLOR);
   });
+
+  it('renders a close button and invokes onClose', () => {
+    const onClose = jest.fn();
+
+    render(
+      <EntryFreezeSlowToastContent report={makeReport()} onClose={onClose} />,
+    );
+
+    fireEvent.press(screen.getByTestId('entry-freeze-slow-close'));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('omits the close button when onClose is not provided', () => {
+    render(<EntryFreezeSlowToastContent report={makeReport()} />);
+
+    expect(screen.queryByTestId('entry-freeze-slow-close')).toBeNull();
+  });
 });
 
 describe('EntryFreezeSlowToastHost', () => {
@@ -172,5 +192,35 @@ describe('EntryFreezeSlowToastHost', () => {
     expect(
       screen.getByTestId('entry-freeze-slow-post-entry'),
     ).toHaveTextContent('40ms');
+  });
+
+  it('dismisses when the close button is pressed', () => {
+    jest.useFakeTimers();
+
+    try {
+      render(<EntryFreezeSlowToastHost />);
+
+      act(() => {
+        reportEntryFreezeTiming({
+          surface: 'screen',
+          name: 'TokenDetail',
+          key: 'token-1',
+          totalMs: 820,
+          postEntryMs: 320,
+        });
+      });
+
+      expect(screen.getByTestId('entry-freeze-slow-toast')).toBeTruthy();
+
+      fireEvent.press(screen.getByTestId('entry-freeze-slow-close'));
+
+      act(() => {
+        jest.advanceTimersByTime(300);
+      });
+
+      expect(screen.queryByTestId('entry-freeze-slow-toast')).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
