@@ -2137,6 +2137,7 @@
       "clearBrowserData": "Limpar dados do navegador",
       "currency": "Moeda",
       "searchCurrency": "Pesquisar moeda",
+      "transactionNotification": "Notificações",
       "screenshotReportSwitch": "Captura de ecrã para comunicar um erro",
       "dataAnalysis": "Ajudar a melhorar a Rabby",
       "dataAnalysisDesc": "Partilhe dados de utilização anónimos para ajudar a melhorar a Rabby. Os dados recolhidos não são associados a si nem à sua conta.",

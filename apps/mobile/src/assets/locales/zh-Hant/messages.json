@@ -2099,6 +2099,7 @@
       "clearPendingWarning": "清除本機記錄後，原交易仍可能在鏈上確認，除非被另一筆交易取代。",
       "clearBrowserData": "清除瀏覽器資料",
       "searchCurrency": "搜尋貨幣",
+      "transactionNotification": "通知",
       "currency": "貨幣",
       "screenshotReportSwitch": "截圖回報問題",
       "dataAnalysis": "協助改善 Rabby",

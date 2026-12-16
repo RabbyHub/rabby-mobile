@@ -1987,6 +1987,7 @@
       "clearPendingWarning": "削除されたトランザクションは、置き換えられない限り、オンチェーンでまだ確認される可能性があります。",
       "clearBrowserData": "ブラウザデータをクリア",
       "searchCurrency": "通貨を検索",
+      "transactionNotification": "通知",
       "currency": "通貨",
       "screenshotReportSwitch": "スクリーンショットでバグを報告",
       "dataAnalysis": "Rabby の改善に協力する",

@@ -2021,7 +2021,6 @@
       }
     },
     "setting": {
-      "__skip_translation": ["transactionNotification"],
       "screenTitle": "Settings",
       "faceId": "Face ID",
       "touchId": "Touch ID",
@@ -2056,7 +2055,7 @@
       "screenshotReportSwitch": "Screenshot to report bug",
       "currency": "Currency",
       "searchCurrency": "Search Currency",
-      "transactionNotification": "Txn notifications (Beta)",
+      "transactionNotification": "Notifications",
       "dataAnalysis": "Help improve Rabby",
       "dataAnalysisDesc": "Share anonymous usage data to help improve Rabby. Collected data is not associated with you or your account.",
       "bugReportChat": "Share Feedback via Chat",
