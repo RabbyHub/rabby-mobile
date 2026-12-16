@@ -21,11 +21,9 @@ import {
   useAmountSliderPreview,
   type AmountSlider,
 } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
-import LinearGradient from 'react-native-linear-gradient';
 import RcIconWalletCC from '@/assets2024/icons/swap/wallet-cc.svg';
 import type { Account } from '@/core/startupServices/preference';
 import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
-import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import {
   KeyboardAccessoryHost,
   useKeyboardAccessoryInput,
@@ -57,7 +55,6 @@ const BridgeTokenInner = ({
   impact,
   priceWarning,
   inSufficient: committedInsufficient,
-  skeletonLoading,
   disabled,
   sceneActive = true,
   slider,
@@ -75,7 +72,6 @@ const BridgeTokenInner = ({
   fromTokenId?: string;
   noQuote?: boolean;
   inSufficient?: boolean;
-  skeletonLoading?: boolean;
   disabled?: boolean;
   sceneActive?: boolean;
 } & (
@@ -94,10 +90,9 @@ const BridgeTokenInner = ({
 
   const { colors2024, styles } = useTheme2024({ getStyle });
 
-  const isFromToken = type === 'from';
   const isToToken = type === 'to';
 
-  const name = isFromToken ? t('page.bridge.From') : t('page.bridge.To');
+  const name = isToToken ? t('page.bridge.To') : t('page.bridge.From');
   const chainObj = findChainByEnum(chain);
   const { inputCallbackRef, inputRef: bridgeInputRef } =
     useAutoFocusInput(true);
@@ -107,10 +102,7 @@ const BridgeTokenInner = ({
       inputRef: bridgeInputRef,
     });
 
-  const showNoQuote = useMemo(
-    () => isToToken && !!noQuote,
-    [noQuote, isToToken],
-  );
+  const showNoQuote = isToToken && !!noQuote;
 
   const preview = useAmountSliderPreview(slider, sceneActive, !!token?.amount);
   const value = preview.amount ?? committedAmount;
@@ -124,24 +116,12 @@ const BridgeTokenInner = ({
     return '$0.00';
   }, [token, value]);
 
-  const inputChange = React.useCallback(
+  const inputChange = useCallback(
     (text: string) => {
       onInputChange?.(formatTokenAmountInput(text, token?.decimals));
     },
     [onInputChange, token?.decimals],
   );
-
-  const Linear = useCallback(() => {
-    return (
-      <LinearGradient
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        // eslint-disable-next-line react-native/no-inline-styles
-        style={{ height: '100%' }}
-        colors={[colors2024['neutral-line'], colors2024['neutral-bg-2']]}
-      />
-    );
-  }, [colors2024]);
 
   const sliderTrackRef = useRef<View>(null);
 
@@ -150,7 +130,7 @@ const BridgeTokenInner = ({
       <View style={styles.header}>
         <Text style={styles.headerText}>{name}</Text>
         <ChainInfo
-          type={isToToken ? 'to' : 'from'}
+          type={type}
           hideTestnetTab={true}
           style={styles.chainSelector}
           chainEnum={chain}
@@ -203,25 +183,18 @@ const BridgeTokenInner = ({
 
       <View style={styles.body}>
         <View style={styles.inputContainer}>
-          {valueLoading && skeletonLoading ? (
-            <CustomSkeleton
-              animation="wave"
-              LinearGradientComponent={Linear}
-              style={styles.skeleton}
-            />
-          ) : isToToken ? (
+          {isToToken ? (
             <AutoShrinkAmountText
               numberOfLines={1}
               style={StyleSheet.flatten([
                 styles.input,
-                styles.inputLeft,
                 (showNoQuote || !value) && styles.showNoQuoteText,
                 valueLoading && styles.loadingOpacity,
               ])}>
               {showNoQuote ? '—' : value?.toString() || 0}
             </AutoShrinkAmountText>
           ) : (
-            <View style={[styles.inputBox]}>
+            <View style={styles.inputBox}>
               <AutoShrinkAmountTextInput
                 inputAccessoryViewID={amountAccessoryID}
                 contextMenuHidden={disabled}
@@ -232,11 +205,7 @@ const BridgeTokenInner = ({
                 keyboardType="numeric"
                 inputMode="decimal"
                 placeholderTextColor={colors2024['neutral-info']}
-                style={[
-                  styles.input,
-                  styles.inputLeft,
-                  inSufficient && styles.insufficientInput,
-                ]}
+                style={[styles.input, inSufficient && styles.insufficientInput]}
                 placeholder={'0'}
                 scrollEnabled={false}
                 value={value?.toString()}
@@ -274,53 +243,45 @@ const BridgeTokenInner = ({
             )}
           </View>
         </View>
-        {
-          <View style={[styles.footer, valueLoading && styles.loadingOpacity]}>
-            <View style={styles.balanceContainer}>
-              {!showNoQuote && !(valueLoading && skeletonLoading) && (
-                <Text
-                  style={styles.value}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit>
-                  {useValue}
-                  {!!impact && (
-                    <Text style={priceWarning ? styles.impact : styles.value}>
-                      {' '}
-                      ({impact})
-                    </Text>
-                  )}
-                </Text>
-              )}
-            </View>
-            <View style={styles.balanceContainer}>
-              {
-                <View style={styles.balanceWrapper}>
-                  <RcIconWalletCC
-                    width={16}
-                    height={16}
-                    color={
-                      inSufficient
-                        ? colors2024['red-default']
-                        : colors2024['neutral-foot']
-                    }
-                  />
-                  <Text
-                    numberOfLines={1}
-                    ellipsizeMode="tail"
-                    style={[
-                      styles.balanceText,
-                      inSufficient && styles.insufficientInput,
-                    ]}>
-                    {token
-                      ? formatTokenAmount(tokenAmountBn(token).toString(10)) ||
-                        '0'
-                      : 0}
+        <View style={[styles.footer, valueLoading && styles.loadingOpacity]}>
+          <View style={styles.balanceContainer}>
+            {!showNoQuote && (
+              <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
+                {useValue}
+                {!!impact && (
+                  <Text style={priceWarning ? styles.impact : styles.value}>
+                    {' '}
+                    ({impact})
                   </Text>
-                </View>
-              }
+                )}
+              </Text>
+            )}
+          </View>
+          <View style={styles.balanceContainer}>
+            <View style={styles.balanceWrapper}>
+              <RcIconWalletCC
+                width={16}
+                height={16}
+                color={
+                  inSufficient
+                    ? colors2024['red-default']
+                    : colors2024['neutral-foot']
+                }
+              />
+              <Text
+                numberOfLines={1}
+                ellipsizeMode="tail"
+                style={[
+                  styles.balanceText,
+                  inSufficient && styles.insufficientInput,
+                ]}>
+                {token
+                  ? formatTokenAmount(tokenAmountBn(token).toString(10)) || '0'
+                  : 0}
+              </Text>
             </View>
           </View>
-        }
+        </View>
       </View>
     </View>
   );
@@ -332,10 +293,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   container: {
     backgroundColor: colors2024['neutral-bg-2'],
     borderRadius: 16,
-    // borderWidth: 0.5,
-    // borderColor: '#D0D8E0',
     minHeight: 138,
-    // width: '100%',
   },
   tokenSelectBox: {
     flexDirection: 'row',
@@ -346,7 +304,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    // justifyContent: 'center',
     paddingHorizontal: 18,
     paddingVertical: 6,
     borderBottomWidth: 0.5,
@@ -392,9 +349,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   input: {
     flex: 1,
-    textAlign: 'right',
+    textAlign: 'left',
     paddingVertical: 0,
-    paddingBottom: 0,
     textAlignVertical: 'center',
     justifyContent: 'center',
     color: colors2024['neutral-title-1'],
@@ -408,26 +364,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderWidth: 0,
     overflow: 'hidden',
   },
-  inputLeft: {
-    textAlign: 'left',
-  },
   insufficientInput: {
     color: colors2024['red-default'],
   },
-  skeleton: {
-    // marginTop: 16,
-    backgroundColor: colors2024['neutral-line'],
-    height: 36,
-    width: 138,
-    borderRadius: 100,
-  },
   footer: {
-    // marginTop: 14,
-    color: colors2024['neutral-foot'],
-    fontSize: 14,
-    fontFamily: 'SF Pro Rounded',
-    fontWeight: '400',
-    lineHeight: 18,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',

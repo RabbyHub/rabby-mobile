@@ -49,9 +49,6 @@ jest.mock('@/components/AutoShrinkAmountTextInput', () => ({
   AutoShrinkAmountText: require('react-native').Text,
   AutoShrinkAmountTextInput: require('react-native').TextInput,
 }));
-jest.mock('@/components2024/CustomSkeleton', () => ({
-  CustomSkeleton: () => null,
-}));
 jest.mock('@/hooks/useAutoFocusInput', () => () => ({
   inputCallbackRef: jest.fn(),
   inputRef: { current: null },
@@ -72,7 +69,6 @@ jest.mock('../Bridge/components/BridgeToTokenSelect', () => () => null);
 jest.mock('../Swap/components/TokenSelect', () => () => null);
 jest.mock('../Swap/components/SwapToTokenSelect', () => () => null);
 jest.mock('@/assets2024/icons/swap/wallet-cc.svg', () => () => null);
-jest.mock('react-native-linear-gradient', () => () => null);
 
 beforeEach(() => {
   mockSliderMounts = 0;

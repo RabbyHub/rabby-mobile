@@ -256,7 +256,7 @@ export const BridgeContent = ({
     amountSlider,
     dragging,
     isQuoteBlockedBySlider,
-  } = useBridge(isForMultipleAddress, { active: sceneActive, tabSelected });
+  } = useBridge({ active: sceneActive, tabSelected });
 
   const isRegressionBridgePairMatched = useBridgeRegressionAmount(
     regressionContext,
@@ -1332,8 +1332,7 @@ export const BridgeContent = ({
     ? miniSignLoading
     : fetchingBridgeQuote;
   const confirmReason = getQuoteConfirmReason({
-    // Button also blocks presses while its loading prop is true.
-    disabled: confirmDisabled || submitting,
+    disabled: confirmDisabled,
     submitting,
     noDapps: !isSupportedChain && !externalDapps.length,
     marketClosed: showClosedMarketTip,

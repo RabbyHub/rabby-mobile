@@ -33,7 +33,7 @@ import { SignatureInstanceProvider } from '@/components2024/MiniSignV2/state/Sig
 import { useSignatureStoreOf } from '@/components2024/MiniSignV2/state/useSignatureStore';
 import { apiProvider } from '@/core/apis';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
-import { last, noop } from 'lodash';
+import { last } from 'lodash';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import {
   API_ETH_MOCK_ADDRESS,
@@ -538,7 +538,6 @@ function ToggleCollateralContent({}: {}) {
                     <DirectSignGasInfo
                       supportDirectSign={true}
                       loading={false}
-                      openShowMore={noop}
                       chainServeId={chainInfo?.serverId || ''}
                     />
                   </View>

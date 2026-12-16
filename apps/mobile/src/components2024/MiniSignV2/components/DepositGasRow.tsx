@@ -2,7 +2,6 @@ import React from 'react';
 import { View, Pressable, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
-import { noop } from 'lodash';
 import { DirectSignGasInfo } from '@/screens/Bridge/components/BridgeShowMore';
 import { useTheme2024 } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
@@ -116,7 +115,6 @@ function PreparedDepositGasRow(props: Props) {
             supportDirectSign
             loading={false}
             chainServeId={findChain({ id: ctx.chainId })?.serverId ?? ''}
-            openShowMore={noop}
           />
         </SignatureInstanceProvider>
       ) : (
