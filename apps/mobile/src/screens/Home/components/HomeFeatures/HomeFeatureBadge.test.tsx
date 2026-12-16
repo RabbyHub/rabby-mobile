@@ -10,7 +10,7 @@ import {
 
 let mockStartupReady = true;
 let mockFeedbackUnreadCount = 0;
-let mockAllPendingTxCount = 0;
+let mockPendingTxCount = 0;
 let mockCouldUpgrade = false;
 
 jest.mock('@/hooks/theme', () => ({
@@ -44,7 +44,7 @@ jest.mock('../../hooks/approvals', () => ({
 }));
 
 jest.mock('../../hooks/history', () => ({
-  useHomeAllPendingTxCount: () => mockAllPendingTxCount,
+  useHomePendingTxCount: () => mockPendingTxCount,
 }));
 
 jest.mock('../BadgeText', () => {
@@ -82,12 +82,12 @@ describe('HomeFeatureBadge & SupportTitleUnreadDot', () => {
   beforeEach(() => {
     mockStartupReady = true;
     mockFeedbackUnreadCount = 0;
-    mockAllPendingTxCount = 0;
+    mockPendingTxCount = 0;
     mockCouldUpgrade = false;
   });
 
-  it('renders History pending badge from Top-10 allPendingTxCount', () => {
-    mockAllPendingTxCount = 2;
+  it('renders History pending badge from active scope pendingTxCount', () => {
+    mockPendingTxCount = 2;
     render(<HomeFeatureBadge featureKey={MultiHomeFeatTitle.History} />);
     expect(
       screen.getByTestId('home-feature-history-pending-badge').props.children,

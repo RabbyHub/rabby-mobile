@@ -38,15 +38,12 @@ import { filterMyAccounts } from '@/utils/account';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 
 type HomeHistoryState = {
-  /** 资产页顶部 Pending 图标用：跟随首页当前选中地址（单地址查单地址，All 查 Top 10） */
+  /** 首页 History 卡片角标 & 资产页顶部 Pending 图标共用：跟随首页当前选中视角（单地址查单地址，All 查 Top 10） */
   pendingTxCount: number;
-  /** 首页九宫格 History 卡片角标用：保持线上口径，始终统计 Top 10 自有钱包 */
-  allPendingTxCount: number;
 };
 
 const homeHistoryStore = zCreate<HomeHistoryState>(() => ({
   pendingTxCount: 0,
-  allPendingTxCount: 0,
 }));
 
 export function useHomePendingTxCount() {
@@ -55,15 +52,6 @@ export function useHomePendingTxCount() {
     state => state.pendingTxCount,
     Object.is,
     { storeLabel: 'home-history-badges' },
-  );
-}
-
-export function useHomeAllPendingTxCount() {
-  return useActivityStore(
-    homeHistoryStore,
-    state => state.allPendingTxCount,
-    Object.is,
-    { storeLabel: 'home-history-all-badges' },
   );
 }
 
@@ -92,20 +80,13 @@ export const refreshSuccessAndFailList = makeAvoidParallelAsyncFunc(
   },
 );
 
-function setPendingTxCounts(pendingTxCount: number, allPendingTxCount: number) {
+function setPendingTxCount(pendingTxCount: number) {
   homeHistoryStore.setState(prev => {
-    if (
-      prev.pendingTxCount === pendingTxCount &&
-      prev.allPendingTxCount === allPendingTxCount
-    ) {
+    if (prev.pendingTxCount === pendingTxCount) {
       return prev;
     }
-    return { pendingTxCount, allPendingTxCount };
+    return { pendingTxCount };
   });
-}
-
-function isSameAddressList(a: readonly string[], b: readonly string[]) {
-  return a.length === b.length && a.every((addr, idx) => addr === b[idx]);
 }
 
 function resolveTop10PendingAddresses(): string[] {
@@ -162,34 +143,24 @@ export const resetFetchHistoryTxCount = async () => {
   const currentVersion = ++fetchVersion;
   clearPendingPollTimer();
 
-  const top10Addresses = resolveTop10PendingAddresses();
   const effectiveHome = getHomeEffectiveAddressSnapshot();
   const activeAddresses = effectiveHome.isUsingAllMode
-    ? top10Addresses
+    ? resolveTop10PendingAddresses()
     : effectiveHome.singleAccount?.address
     ? [effectiveHome.singleAccount.address.toLowerCase()]
     : [];
 
-  if (!activeAddresses.length && !top10Addresses.length) {
-    setPendingTxCounts(0, 0);
+  if (!activeAddresses.length) {
+    setPendingTxCount(0);
     return;
   }
 
   let activePendings = 0;
-  let allPendings = 0;
   try {
-    if (isSameAddressList(activeAddresses, top10Addresses)) {
-      activePendings = await queryPendingsLength(top10Addresses);
-      allPendings = activePendings;
-    } else {
-      [activePendings, allPendings] = await Promise.all([
-        queryPendingsLength(activeAddresses),
-        queryPendingsLength(top10Addresses),
-      ]);
-    }
+    activePendings = await queryPendingsLength(activeAddresses);
   } catch {
     if (currentVersion === fetchVersion) {
-      setPendingTxCounts(0, 0);
+      setPendingTxCount(0);
     }
     return;
   }
@@ -197,11 +168,8 @@ export const resetFetchHistoryTxCount = async () => {
     return;
   }
 
-  setPendingTxCounts(activePendings, allPendings);
-  if (
-    (activePendings > 0 || allPendings > 0) &&
-    AppState.currentState === 'active'
-  ) {
+  setPendingTxCount(activePendings);
+  if (activePendings > 0 && AppState.currentState === 'active') {
     timeRef.current = setTimeout(() => {
       resetFetchHistoryTxCount().catch(() => {});
     }, 5000);
@@ -274,7 +242,7 @@ runStartupTask(() => {
       bindKeyringEvent('lock', () => {
         ++fetchVersion;
         clearPendingPollTimer();
-        setPendingTxCounts(0, 0);
+        setPendingTxCount(0);
       }).catch(() => {});
       resetFetchHistoryTxCount().catch(() => {});
     },
