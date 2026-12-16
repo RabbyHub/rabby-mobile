@@ -13,6 +13,7 @@ import {
   apisHomeTabIndex,
   HomeTabName,
   TabbarLabels,
+  useIsHomeAssetTab,
 } from '@/hooks/navigation';
 import { HomeCustomMaterialTabBar } from '@/screens/Home/components/CustomTabBar';
 import { TabsTopHeader } from '@/screens/Home/components/OverviewTopHeader';
@@ -28,6 +29,13 @@ import { homeDrawerAnimateMutable } from '@/screens/Home/hooks/useHomeDrawerAnim
 import { runOnJS, useAnimatedReaction } from 'react-native-reanimated';
 import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
 import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
+import {
+  homeActiveAddressStore,
+  useHomeEffectiveAddress,
+} from '@/store/homeActiveAddress';
+import nftListStore from '@/store/nfts';
+import useProtocolListStore from '@/store/protocols';
+import { getAccountIdentityKey } from '@/utils/isSameAccount';
 
 interface TabMultiAssetsProps {
   initialTabName?: HomeTabName;
@@ -105,10 +113,29 @@ const HomeTabActivityBoundary = ({
   children: ReactNode;
   name: HomeTabName;
 }) => {
+  const { styles } = useTheme2024({ getStyle: getStyles });
   const focusedTab = useFocusedTab();
   const isScreenFocused = useIsFocused();
   const regressionScenario = useRegressionScenario<'Home'>();
   const active = isScreenFocused && focusedTab === name;
+  const isAssetTab = name !== HomeTabName.overview;
+  // 监听实时选址键：资产 Tab 冻结期间若地址已切换，隐藏旧地址残留画面，防止滑入瞬间闪现上一地址列表
+  const liveAddressKey = homeActiveAddressStore(state =>
+    isAssetTab
+      ? state.mode === 'single' && state.singleAccount
+        ? `single:${getAccountIdentityKey(state.singleAccount)}`
+        : 'all'
+      : '',
+  );
+  const lastActiveAddressKeyRef = React.useRef<string | null>(null);
+  if (active && isAssetTab) {
+    lastActiveAddressKeyRef.current = liveAddressKey;
+  }
+  const isStaleFrozen =
+    isAssetTab &&
+    !active &&
+    lastActiveAddressKeyRef.current !== null &&
+    lastActiveAddressKeyRef.current !== liveAddressKey;
   const lastRegressionStateKeyRef = React.useRef<string | null>(null);
 
   React.useEffect(() => {
@@ -140,12 +167,66 @@ const HomeTabActivityBoundary = ({
     });
   }, [active, focusedTab, isScreenFocused, name, regressionScenario]);
 
-  return (
+  const content = (
     <RenderActivityBoundary active={active} label={`home-multi-assets-${name}`}>
       {children}
     </RenderActivityBoundary>
   );
+
+  if (!isAssetTab) {
+    return content;
+  }
+
+  return (
+    <View
+      style={[styles.tabBoundary, isStaleFrozen && styles.tabBoundaryStale]}>
+      {content}
+    </View>
+  );
 };
+
+/**
+ * 停留在资产 Tab（Token/DeFi/NFT）切换单地址时，按缓存 TTL 后台静默预拉该单地址的 DeFi 与 NFT 快照：
+ * - 不在 Tab 1 Overview 触发（零冷启动开销），不对 All Wallets 10 地址批量并发；
+ * - 两个 Store 均有在途去重，用户立刻划过去不会重复发请求，预拉完成则切过去直接秒出新地址数据。
+ */
+const HomeSingleAssetPrefetcher = React.memo(
+  function HomeSingleAssetPrefetcher() {
+    const isScreenFocused = useIsFocused();
+    const isAssetTab = useIsHomeAssetTab();
+    const effectiveHome = useHomeEffectiveAddress();
+    const singleAddress =
+      !effectiveHome.isUsingAllMode && effectiveHome.singleAccount?.address
+        ? effectiveHome.singleAccount.address.toLowerCase()
+        : '';
+
+    useEffect(() => {
+      if (!isScreenFocused || !isAssetTab || !singleAddress) {
+        return;
+      }
+      if (
+        !useProtocolListStore.getState().sourceSnapshotReadyByAddress[
+          singleAddress
+        ]
+      ) {
+        useProtocolListStore
+          .getState()
+          .batchGetProtocols([singleAddress], false)
+          .catch(() => {});
+      }
+      if (
+        !nftListStore.getState().sourceSnapshotReadyByAddress[singleAddress]
+      ) {
+        nftListStore
+          .getState()
+          .batchGetNFTList(false, { realTimeAddresses: [singleAddress] })
+          .catch(() => {});
+      }
+    }, [isAssetTab, isScreenFocused, singleAddress]);
+
+    return null;
+  },
+);
 
 /**
  * The asset pages are a swipe away from the first floor only. There is no
@@ -207,6 +288,7 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
       </RenderActivityBoundary>
       <HomeCustomMaterialTabBar />
       <HomeTabsSwipeLock />
+      <HomeSingleAssetPrefetcher />
       <MultiAssetsContainer
         ref={homeTabScrollerRef}
         initialTabName={initialTabName}
@@ -283,5 +365,11 @@ const getStyles = createGetStyles2024(() => ({
     shadowColor: 'transparent',
     shadowOpacity: 0,
     elevation: 0,
+  },
+  tabBoundary: {
+    flex: 1,
+  },
+  tabBoundaryStale: {
+    opacity: 0,
   },
 }));
