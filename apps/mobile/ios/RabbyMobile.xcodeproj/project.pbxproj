@@ -41,6 +41,7 @@
 		B6E3F2DD1DBD303284297FA5 /* Pods_RabbyMobileTests.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 99E6F3B24AAA53120B05F8B9 /* Pods_RabbyMobileTests.framework */; };
 		BA11A04DCA0A4A64A8355C12 /* e1789a3f58159a0b7c06ac86c1596058.min.js in Resources */ = {isa = PBXBuildFile; fileRef = 86186D0BE58742E092BA1BF3 /* e1789a3f58159a0b7c06ac86c1596058.min.js */; };
 		C02710240000000000000003 /* SceneDelegate.mm in Sources */ = {isa = PBXBuildFile; fileRef = C02710240000000000000002 /* SceneDelegate.mm */; };
+		D98EAF51AF744938BB012602 /* RabbyHomeTabBarManager.m in Sources */ = {isa = PBXBuildFile; fileRef = D98EAF51AF744938BB012601 /* RabbyHomeTabBarManager.m */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -124,6 +125,7 @@
 		C02710240000000000000001 /* SceneDelegate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = SceneDelegate.h; path = RabbyMobile/SceneDelegate.h; sourceTree = "<group>"; };
 		C02710240000000000000002 /* SceneDelegate.mm */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.cpp.objcpp; name = SceneDelegate.mm; path = RabbyMobile/SceneDelegate.mm; sourceTree = "<group>"; };
 		CBA19ED576619EC2E95EACB8 /* Pods-RabbyMobileTests.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RabbyMobileTests.release.xcconfig"; path = "Target Support Files/Pods-RabbyMobileTests/Pods-RabbyMobileTests.release.xcconfig"; sourceTree = "<group>"; };
+		D98EAF51AF744938BB012601 /* RabbyHomeTabBarManager.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = RabbyHomeTabBarManager.m; path = RabbyMobile/RabbyHomeTabBarManager.m; sourceTree = "<group>"; };
 		DE2ED77CA6BCCFCA3B356774 /* Pods-RabbyMobileNotification.regression.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-RabbyMobileNotification.regression.xcconfig"; path = "Target Support Files/Pods-RabbyMobileNotification/Pods-RabbyMobileNotification.regression.xcconfig"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
@@ -228,6 +230,7 @@
 				13B07FB01A68108700A75B9A /* AppDelegate.mm */,
 				C02710240000000000000001 /* SceneDelegate.h */,
 				C02710240000000000000002 /* SceneDelegate.mm */,
+				D98EAF51AF744938BB012601 /* RabbyHomeTabBarManager.m */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
@@ -615,6 +618,7 @@
 				01BBE0162C3879380033D12B /* UIImage+ImageEffects.m in Sources */,
 				13B07FBC1A68108700A75B9A /* AppDelegate.mm in Sources */,
 				C02710240000000000000003 /* SceneDelegate.mm in Sources */,
+				D98EAF51AF744938BB012602 /* RabbyHomeTabBarManager.m in Sources */,
 				01EF41AA2C36CB00009D8053 /* ReactNativeSecurity.mm in Sources */,
 				01BBE0212C3889BB0033D12B /* ScreenShield.swift in Sources */,
 				13B07FC11A68108700A75B9A /* main.m in Sources */,

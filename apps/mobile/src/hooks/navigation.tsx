@@ -424,6 +424,7 @@ export function useHomeEagerTabs() {
  * between its pages. Jumping to a page by its index or name is not affected.
  */
 export type HomeTabScrollerRef = CollapsibleRef<string> & {
+  setIndexWithoutAnimation: (page: number) => void;
   setSwipeEnabled: (enabled: boolean) => void;
 };
 const homeTabScrollerRef = React.createRef<HomeTabScrollerRef>();

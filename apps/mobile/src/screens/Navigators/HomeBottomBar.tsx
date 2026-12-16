@@ -1,5 +1,15 @@
 import React from 'react';
-import { PixelRatio, Pressable, StyleSheet, View } from 'react-native';
+import {
+  type ColorValue,
+  type NativeSyntheticEvent,
+  PixelRatio,
+  Pressable,
+  requireNativeComponent,
+  StyleSheet,
+  UIManager,
+  View,
+  type ViewProps,
+} from 'react-native';
 import Animated, { clamp, useAnimatedStyle } from 'react-native-reanimated';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
@@ -52,6 +62,36 @@ const SLOTS = [
 const PIXEL_RATIO = PixelRatio.get();
 const SURFACE_RADIUS = HOME_BOTTOM_BAR_HEIGHT / 2;
 
+type TabSelectEvent = NativeSyntheticEvent<{ slot: number }>;
+
+// Existing iOS binaries may support glass but not the standalone tab bar.
+const NativeHomeTabBar =
+  hasGlass && UIManager.hasViewManagerConfig('RabbyHomeTabBar')
+    ? requireNativeComponent<
+        ViewProps & {
+          selectedSlot: number;
+          tabLabels: string[];
+          activeColor: ColorValue;
+          inactiveColor: ColorValue;
+          darkMode: boolean;
+          onTabSelect: (event: TabSelectEvent) => void;
+        }
+      >('RabbyHomeTabBar')
+    : null;
+
+function selectBottomTab(slot: number) {
+  const target = SLOTS[slot];
+  if (target) {
+    apisHomeTabIndex.homeTabScrollerRef.current?.setIndexWithoutAnimation(
+      target.page,
+    );
+  }
+}
+
+function handleTabSelect({ nativeEvent: { slot } }: TabSelectEvent) {
+  selectBottomTab(slot);
+}
+
 function SlotIcon({ slot }: { slot: number }) {
   const { colors2024 } = useTheme2024();
   const { Icon } = SLOTS[slot];
@@ -70,6 +110,54 @@ function SlotIcon({ slot }: { slot: number }) {
   );
 }
 
+function FallbackTabs({
+  width,
+  selectedSlot,
+}: {
+  width: number;
+  selectedSlot: number;
+}) {
+  const { t } = useTranslation();
+  const { styles } = useTheme2024({ getStyle });
+  const bar = apisHomeTabIndex.svBottomBar;
+  const jumpOffset = apisHomeTabIndex.svJumpOffset;
+  const slotWidth =
+    (width - (HOME_BOTTOM_BAR_INNER_INSET + StyleSheet.hairlineWidth) * 2) /
+    SLOTS.length;
+  const indicatorStyle = useAnimatedStyle(() => ({
+    transform: [
+      {
+        translateX:
+          Math.round(
+            (bar.value.slot + jumpOffset.value) * slotWidth * PIXEL_RATIO,
+          ) / PIXEL_RATIO,
+      },
+    ],
+  }));
+
+  return (
+    <GlassSurface
+      interactive={false}
+      style={[styles.surface, styles.capsule, { width }]}>
+      <Animated.View
+        pointerEvents="none"
+        style={[styles.indicator, { width: slotWidth }, indicatorStyle]}
+      />
+      {SLOTS.map(({ name }, slot) => (
+        <Pressable
+          key={name}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: selectedSlot === slot }}
+          accessibilityLabel={t(`page.home.bottomBar.${name}`)}
+          style={styles.slot}
+          onPress={() => selectBottomTab(slot)}>
+          <SlotIcon slot={slot} />
+        </Pressable>
+      ))}
+    </GlassSurface>
+  );
+}
+
 function handlePerpsPress() {
   return navigateToPerpsHome({
     navigation: { push: naviPush },
@@ -79,22 +167,16 @@ function handlePerpsPress() {
 
 export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
   const { t } = useTranslation();
-  const { styles, colors2024 } = useTheme2024({ getStyle });
+  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
   const { width } = useWindowDimensions();
   const editing = useIsHomeFeatureEditing();
   const selectedSlot = useHomeBottomBarSlot();
-  const bar = apisHomeTabIndex.svBottomBar;
   const travel = getHomeBottomBarTravel(insets.bottom);
   const capsuleWidth =
     width -
     HOME_BOTTOM_BAR_SIDE_OFFSET * 2 -
     HOME_BOTTOM_BAR_GAP -
     HOME_BOTTOM_BAR_HEIGHT;
-  const slotWidth =
-    (capsuleWidth -
-      (HOME_BOTTOM_BAR_INNER_INSET + StyleSheet.hairlineWidth) * 2) /
-    SLOTS.length;
-
   const containerStyle = useAnimatedStyle(() => {
     const drawer = -homeDrawerAnimateMutable.pullPercent.value / 100;
     const y = clamp(
@@ -108,17 +190,6 @@ export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
       pointerEvents: y > 0.5 ? 'none' : 'box-none',
     };
   });
-  const jumpOffset = apisHomeTabIndex.svJumpOffset;
-  const indicatorStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX:
-          Math.round(
-            (bar.value.slot + jumpOffset.value) * slotWidth * PIXEL_RATIO,
-          ) / PIXEL_RATIO,
-      },
-    ],
-  }));
 
   if (editing) {
     return null;
@@ -131,25 +202,19 @@ export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
         containerStyle,
         { bottom: HOME_BOTTOM_BAR_BOTTOM_OFFSET + insets.bottom },
       ]}>
-      <GlassSurface
-        interactive={false}
-        style={[styles.surface, styles.capsule, { width: capsuleWidth }]}>
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.indicator, { width: slotWidth }, indicatorStyle]}
+      {NativeHomeTabBar ? (
+        <NativeHomeTabBar
+          style={{ width: capsuleWidth, height: HOME_BOTTOM_BAR_HEIGHT }}
+          selectedSlot={selectedSlot}
+          tabLabels={SLOTS.map(({ name }) => t(`page.home.bottomBar.${name}`))}
+          activeColor={colors2024['neutral-title-1']}
+          inactiveColor={colors2024['neutral-info']}
+          darkMode={!isLight}
+          onTabSelect={handleTabSelect}
         />
-        {SLOTS.map(({ name, page }, slot) => (
-          <Pressable
-            key={name}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: selectedSlot === slot }}
-            accessibilityLabel={t(`page.home.bottomBar.${name}`)}
-            style={styles.slot}
-            onPress={() => apisHomeTabIndex.setTabIndex(page)}>
-            <SlotIcon slot={slot} />
-          </Pressable>
-        ))}
-      </GlassSurface>
+      ) : (
+        <FallbackTabs width={capsuleWidth} selectedSlot={selectedSlot} />
+      )}
       <GlassSurface style={[styles.surface, styles.roundButton]}>
         <Pressable
           accessibilityRole="button"
