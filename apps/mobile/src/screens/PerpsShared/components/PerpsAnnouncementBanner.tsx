@@ -1,7 +1,5 @@
 import RcArrowRight from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
-import RcNoticeWarning from '@/assets2024/icons/perps/PerpsNoticeWarningCC.svg';
-import { MarkdownNative } from '@/components/Markdown/MarkdownNative';
-import { parseMarkdown } from '@/components/Markdown/parseMarkdown';
+import RcAnnouncementSpeaker from '@/assets2024/icons/perps/PerpsAnnouncementSpeakerCC.svg';
 import { Text } from '@/components/Typography';
 import type { PerpsEvent } from '@/core/apis/perpsEvents';
 import {
@@ -102,7 +100,7 @@ export const PerpsAnnouncementBanner: React.FC<PerpsAnnouncementBannerProps> =
         style={[styles.container, styles[tone], style]}
         testID="perps-announcement-banner">
         <View style={styles.icon}>
-          <RcNoticeWarning color={toneColor} height={14} width={14} />
+          <RcAnnouncementSpeaker color={toneColor} height={16} width={16} />
         </View>
         <Text numberOfLines={1} style={[styles.text, { color: toneColor }]}>
           {event.type_label ? (
@@ -156,38 +154,21 @@ const PerpsAnnouncementDetail: React.FC<{
   event: PerpsEvent;
   title: string;
 }> = ({ event, title }) => {
-  const { colors2024, styles } = useTheme2024({ getStyle });
+  const { styles } = useTheme2024({ getStyle });
   const { height } = useWindowDimensions();
   const contentStyle = useMemo(
     () => ({ maxHeight: Math.max(160, height * 0.4) }),
     [height],
   );
-  const markdown = useMemo(
-    () =>
-      event.type === 'corporate_action' && event.content
-        ? parseMarkdown(event.content)
-        : null,
-    [event.content, event.type],
-  );
 
+  // Every type, corporate actions included, carries plain-text content.
   return (
     <View testID="perps-announcement-detail">
       <Text style={styles.detailSubtitle}>{title}</Text>
       {event.content ? (
-        markdown?.success ? (
-          <MarkdownNative
-            markdown={event.content}
-            parsedMarkdown={markdown}
-            style={contentStyle}
-            textColor={colors2024['neutral-title-1']}
-            headingColor={colors2024['neutral-title-1']}
-            fontFamily="SF Pro Rounded"
-          />
-        ) : (
-          <ScrollView style={contentStyle}>
-            <Text style={styles.detailContent}>{event.content}</Text>
-          </ScrollView>
-        )
+        <ScrollView style={contentStyle}>
+          <Text style={styles.detailContent}>{event.content}</Text>
+        </ScrollView>
       ) : null}
     </View>
   );

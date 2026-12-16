@@ -118,14 +118,9 @@ const corporateAction = (
     type: 'corporate_action',
     type_label: 'Settlement',
     title: `${displayName(coin)} on {time}`,
-    content: [
-      `## ${displayName(coin)} corporate action`,
-      '',
-      '- Open positions are settled at the reference price.',
-      '- New positions are disabled one hour before settlement.',
-      '',
-      '[Read the official notice](https://hyperliquid.gitbook.io)',
-    ].join('\n'),
+    content: `${displayName(
+      coin,
+    )} has a corporate action. Open positions are settled at the reference price.\n\nNew positions are disabled one hour before settlement.`,
     start_at: ctx.now + 6 * HOUR,
     symbols: [coin],
     source_url: 'https://hyperliquid.gitbook.io',
@@ -223,7 +218,7 @@ export const PERPS_ANNOUNCEMENT_SCENARIOS: readonly PerpsAnnouncementScenario[] 
       group: '仅持仓可见 / Holder only',
       label: '公司行动 · 持仓币种 / Corporate action · held coin',
       expect:
-        '红色，仅当账户有该币种持仓时显示；详情为 Markdown。\nRed, when the account holds a position. Detail is Markdown.',
+        '红色，仅当账户有该币种持仓时显示；详情为纯文本。\nRed, when the account holds a position. Detail is plain text.',
       build: ctx => [
         corporateAction('corporate_action_held', 0, ctx, heldCoin(ctx)),
       ],

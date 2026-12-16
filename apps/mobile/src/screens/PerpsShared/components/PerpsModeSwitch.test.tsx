@@ -1,7 +1,9 @@
-import { fireEvent, render } from '@testing-library/react-native';
+import { fireEvent, render as baseRender } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet } from 'react-native';
+import type { SharedValue } from 'react-native-reanimated';
 
+import { PerpsModeProgressProvider } from '../perpsModeTransition';
 import { PerpsModeSwitch } from './PerpsModeSwitch';
 
 jest.mock(
@@ -9,11 +11,15 @@ jest.mock(
   () => 'SimpleIcon',
 );
 
-jest.mock('@/assets2024/icons/perps/PerpsModeProCC.svg', () => {
-  const ReactModule = require('react');
+jest.mock('@/assets2024/icons/perps/PerpsModeProCC.svg', () => 'ProIcon');
+
+jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
-  return (props: object) =>
-    ReactModule.createElement(View, { ...props, testID: 'mode-pro-icon' });
+  return {
+    __esModule: true,
+    default: { View },
+    useAnimatedStyle: (getStyle: () => object) => getStyle(),
+  };
 });
 
 jest.mock('@/components/Typography', () => {
@@ -36,8 +42,28 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: () => 'New' }),
 }));
 
+const render = (element: React.ReactElement, progress = 0) =>
+  baseRender(element, {
+    wrapper: ({ children }: { children: React.ReactNode }) => (
+      <PerpsModeProgressProvider
+        value={{ value: progress } as SharedValue<number>}>
+        {children}
+      </PerpsModeProgressProvider>
+    ),
+  });
+
+const getLabelOpacity = (
+  screen: ReturnType<typeof render>,
+  mode: 'simple' | 'pro',
+) =>
+  StyleSheet.flatten(
+    screen.getByTestId(`perps-mode-${mode}-label`, {
+      includeHiddenElements: true,
+    }).props.style,
+  ).opacity;
+
 describe('PerpsModeSwitch', () => {
-  it('shows the active label on the pill and only invokes the inactive mode', () => {
+  it('shows the active label and only invokes the inactive mode', () => {
     const onSelectMode = jest.fn();
     const screen = render(
       <PerpsModeSwitch activeMode="simple" onSelectMode={onSelectMode} />,
@@ -49,24 +75,8 @@ describe('PerpsModeSwitch', () => {
     expect(
       screen.getByTestId('perps-mode-pro').props.accessibilityState,
     ).toEqual({ disabled: false, selected: false });
-    expect(
-      StyleSheet.flatten(screen.getByText('Simple').props.style),
-    ).toMatchObject({
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 13,
-      fontWeight: '700',
-      lineHeight: 16,
-    });
-    expect(screen.queryByText('Pro')).toBeNull();
-    expect(
-      StyleSheet.flatten(screen.getByTestId('perps-mode-simple').props.style),
-    ).toMatchObject({ backgroundColor: 'neutral-bg-1', paddingHorizontal: 8 });
-    expect(
-      StyleSheet.flatten(screen.getByTestId('perps-mode-pro').props.style),
-    ).toMatchObject({ width: 46 });
-    expect(screen.getByTestId('mode-pro-icon').props.color).toBe(
-      'neutral-secondary',
-    );
+    expect(getLabelOpacity(screen, 'simple')).toBe(1);
+    expect(getLabelOpacity(screen, 'pro')).toBe(0);
 
     fireEvent.press(screen.getByTestId('perps-mode-simple'));
     expect(onSelectMode).not.toHaveBeenCalled();
@@ -78,16 +88,14 @@ describe('PerpsModeSwitch', () => {
     const onSelectMode = jest.fn();
     const screen = render(
       <PerpsModeSwitch activeMode="pro" disabled onSelectMode={onSelectMode} />,
+      1,
     );
 
     expect(
       screen.getByTestId('perps-mode-simple').props.accessibilityState,
     ).toEqual({ disabled: true, selected: false });
-    expect(screen.getByText('Pro')).toBeTruthy();
-    expect(screen.queryByText('Simple')).toBeNull();
-    expect(screen.getByTestId('mode-pro-icon').props.color).toBe(
-      'neutral-title-1',
-    );
+    expect(getLabelOpacity(screen, 'simple')).toBe(0);
+    expect(getLabelOpacity(screen, 'pro')).toBe(1);
     fireEvent.press(screen.getByTestId('perps-mode-simple'));
     expect(onSelectMode).not.toHaveBeenCalled();
   });
