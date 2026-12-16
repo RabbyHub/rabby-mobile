@@ -35,6 +35,13 @@ jest.mock('@/assets2024/icons/common/warning-circle-cc.svg', () => () => null);
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: require('react-native').View },
+  useSharedValue: (initial: number) =>
+    require('react').useRef({
+      value: initial,
+      get() {
+        return this.value;
+      },
+    }).current,
   useDerivedValue: (read: () => number) => ({
     get value() {
       return read();
@@ -84,11 +91,13 @@ jest.mock('@gorhom/bottom-sheet', () => {
         {
           children,
           onClose,
+          animatedIndex,
           index,
           handleComponent: Handle,
           footerComponent: Footer,
         }: React.PropsWithChildren<{
           onClose: () => void;
+          animatedIndex: { value: number };
           index: number;
           handleComponent: React.ComponentType;
           footerComponent: React.ComponentType<{
@@ -102,6 +111,7 @@ jest.mock('@gorhom/bottom-sheet', () => {
       ) => {
         const [position, setPosition] = ReactModule.useState(index);
         const close = () => {
+          animatedIndex.value = -1;
           setPosition(-1);
           onClose();
         };
@@ -109,11 +119,16 @@ jest.mock('@gorhom/bottom-sheet', () => {
           close,
           snapToIndex: (next: number) => {
             mockSnapToIndex(next);
+            animatedIndex.value = next;
             setPosition(next);
           },
         }));
         return (
-          <View testID="sheet" index={index}>
+          <View
+            testID="sheet"
+            index={index}
+            animatedIndex={animatedIndex}
+            onClose={onClose}>
             <SheetContext.Provider value={{ close }}>
               <Handle />
             </SheetContext.Provider>
@@ -318,6 +333,35 @@ it('shows no loading hint in the sheet or on the page during a refresh', () => {
   expect(view.queryByText('Price detail')).toBeNull();
   expect(view.getByTestId('page-action')).toBeDisabled();
 });
+
+it.each([-0.01, 0])(
+  'keeps the sheet action active on a stale close at index %s after a resize',
+  index => {
+    mockSnapToIndex.mockClear();
+    const actionRef = React.createRef<string>();
+    const onConfirm = jest.fn();
+    const view = render(
+      <Form status="ready" actionRef={actionRef} onConfirm={onConfirm} />,
+    );
+    fireEvent.press(view.getByText('Open'));
+    const action = view.getByTestId('sheet-action');
+    const { animatedIndex, onClose } = view.getByTestId('sheet').props;
+    act(() => {
+      animatedIndex.value = index;
+      onClose();
+    });
+
+    expect(mockSnapToIndex).toHaveBeenNthCalledWith(2, 0);
+    expect(view.getByTestId('sheet-action')).toBe(action);
+    expect(action).toBeDisabled();
+    expect(actionRef.current).toBe('sheet-action');
+    expect(view.queryByTestId('page-action')).toBeNull();
+    fireEvent.press(view.getByText('Dismiss'));
+    expect(actionRef.current).toBe('page-action');
+    expect(mockSnapToIndex).toHaveBeenCalledTimes(2);
+    expect(onConfirm).not.toHaveBeenCalled();
+  },
+);
 
 it('opens only on request, even if a quote refresh resizes the sheet', () => {
   mockSnapToIndex.mockClear();

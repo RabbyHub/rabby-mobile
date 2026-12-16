@@ -6,12 +6,14 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useMemoizedFn } from 'ahooks';
 import { useTranslation } from 'react-i18next';
 import { useRoute } from '@react-navigation/native';
 import { Portal } from '@gorhom/portal';
 import Animated, {
   useAnimatedStyle,
   useDerivedValue,
+  useSharedValue,
 } from 'react-native-reanimated';
 import BottomSheet, {
   BottomSheetBackdrop,
@@ -45,6 +47,7 @@ export function useQuoteDetailSheet(
   setRiskChecked: (checked: boolean) => void,
 ) {
   const ref = useRef<BottomSheet>(null);
+  const animatedIndex = useSharedValue(-1);
   const [visible, setVisible] = useState(false);
   const open = useCallback(() => {
     Keyboard.dismiss();
@@ -54,10 +57,20 @@ export function useQuoteDetailSheet(
     // while the native sheet is closing and remeasuring its content.
     ref.current?.snapToIndex(0);
   }, [setRiskChecked]);
-  const onClose = useCallback(() => {
+  const onClose = useMemoizedFn(() => {
+    // A resize between snapToIndex and the animation can make Gorhom report
+    // -1 for an outdated snap point even though the sheet is still on screen.
+    if (animatedIndex.get() > -1) {
+      if (active && visible) {
+        ref.current?.snapToIndex(0);
+      } else {
+        ref.current?.close();
+      }
+      return;
+    }
     setVisible(false);
     setRiskChecked(false);
-  }, [setRiskChecked]);
+  });
 
   useEffect(() => {
     if (!active && visible) {
@@ -71,7 +84,7 @@ export function useQuoteDetailSheet(
     }, []),
     { autoEffectEnabled: active && visible },
   );
-  return { ref, visible, open, onClose };
+  return { ref, animatedIndex, visible, open, onClose };
 }
 
 const HEADER_HEIGHT = 48;
@@ -272,6 +285,7 @@ export function QuoteDetailSheet({
         <FooterContent.Provider value={sheetFooter}>
           <BottomSheet
             ref={sheet.ref}
+            animatedIndex={sheet.animatedIndex}
             accessible={false}
             footerComponent={QuoteFooter}
             index={-1}
