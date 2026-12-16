@@ -73,7 +73,7 @@ import {
 } from './quoteConfirmation';
 import { QuoteEntry } from './QuoteEntry';
 import { QuoteDetailSheet, useQuoteDetailSheet } from './QuoteDetailSheet';
-import { getQuoteStatus, getQuoteRisk } from './quoteDisplay';
+import { getQuoteStatus, getQuoteRisk, tokenPriceImpact } from './quoteDisplay';
 import BridgeShowMore from '../Bridge/components/BridgeShowMore';
 import { useSwapRecentToTokens } from '../Swap/hooks/recent';
 import { useSwitchSceneAccountOnSelectedTokenWithOwner } from '@/databases/hooks/token';
@@ -119,7 +119,6 @@ import {
 } from '@/components2024/MiniSignV2/state/signatureGuardFlags';
 import { buildFingerprint } from '@/components2024/MiniSignV2/domain/ctx';
 import { MarketClosedTip } from '@/components/Token/MarketClosedTip';
-import { tokenPriceImpact } from '../Bridge/hooks/token';
 import { storeApiExpSettingData } from '@/hooks/appSettings';
 import type { FormAmountMode } from '@/utils/form';
 import { FormValuesOnSubmit, createAmountComparer } from '@/utils/form';

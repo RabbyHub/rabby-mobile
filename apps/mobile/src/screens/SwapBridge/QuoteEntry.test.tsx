@@ -1,7 +1,7 @@
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
 import { QuoteEntry } from './QuoteEntry';
-import { getQuoteRisk, getQuoteStatus } from './quoteDisplay';
+import { getQuoteRisk, getQuoteStatus, tokenPriceImpact } from './quoteDisplay';
 
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: () => ({ styles: {}, colors2024: {} }),
@@ -37,6 +37,7 @@ function renderEntry(
   flags: Partial<typeof ready>,
   risk?: React.ComponentProps<typeof QuoteEntry>['risk'],
   confirmReason?: React.ComponentProps<typeof QuoteEntry>['confirmReason'],
+  impact = '-7.2%',
 ) {
   const onOpen = jest.fn();
   const onRetry = jest.fn();
@@ -48,7 +49,7 @@ function renderEntry(
       onRetry={onRetry}
       risk={risk}
       confirmReason={confirmReason}
-      impact="-7.2%"
+      impact={impact}
       slippage="12"
     />,
   );
@@ -125,4 +126,49 @@ it('shows only the first current warning and opens the same details', () => {
   expect(
     getQuoteRisk({ ...warnings, showLoss: false, gasFeeTooHigh: false }),
   ).toBe('high');
+});
+
+it('shows the existing full-loss warning for a quoted token without a USD price', () => {
+  const impact = tokenPriceImpact(
+    { price: 1000 },
+    { price: 0 },
+    '0.00001',
+    '6884698.32736306',
+  );
+  expect(impact).toEqual({
+    showLoss: true,
+    lossUsd: '$0.01',
+    displayDiff: '-100.00%',
+  });
+  const risk = getQuoteRisk({ ...warnings, showLoss: !!impact?.showLoss });
+  const view = renderEntry({}, risk, undefined, impact?.displayDiff);
+  fireEvent.press(view.getByText('page.bridge.price-impact -100.00%'));
+  expect(view.onOpen).toHaveBeenCalledTimes(1);
+});
+
+it('keeps the placeholder when the quote or the USD baseline is missing', () => {
+  const token = { price: 1 };
+  expect(
+    tokenPriceImpact(token, token, 1, undefined)?.displayDiff,
+  ).toBeUndefined();
+  expect(tokenPriceImpact(token, token, 1, '')?.displayDiff).toBeUndefined();
+  expect(
+    tokenPriceImpact({ price: 0 }, token, 1, 1)?.displayDiff,
+  ).toBeUndefined();
+  expect(tokenPriceImpact(token, token, 0, 1)?.displayDiff).toBeUndefined();
+  expect(
+    tokenPriceImpact(token, token, 1, Number.NaN)?.displayDiff,
+  ).toBeUndefined();
+});
+
+it('keeps the signed percentage and existing loss threshold for priced tokens', () => {
+  const token = { price: 1 };
+  expect(tokenPriceImpact(token, token, 1, 0.95)).toMatchObject({
+    displayDiff: '-5.00%',
+    showLoss: true,
+  });
+  expect(tokenPriceImpact(token, token, 1, 1.02)).toMatchObject({
+    displayDiff: '2.00%',
+    showLoss: false,
+  });
 });
