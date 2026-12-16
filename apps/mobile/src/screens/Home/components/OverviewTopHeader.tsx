@@ -6,7 +6,6 @@ import {
   View,
 } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
-import { StackActions } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
 
 import { AccountHeaderPill } from '@/components/AccountSwitcher/AccountHeaderPill';
@@ -51,15 +50,9 @@ import { useShallow } from 'zustand/react/shallow';
 import { trackHomeControlClick } from '../utils/homeEntryAnalytics';
 import RefreshNudgedTickerText from '@/components/Animated/RefreshNudgedTickerText';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
-import {
-  storeApiAccountsSwitcher,
-  switchSceneCurrentAccount,
-} from '@/hooks/accountsSwitcher';
 import accountStore from '@/store/account';
-import {
-  getHomeEffectiveAddressSnapshot,
-  useHomeEffectiveAddress,
-} from '@/store/homeActiveAddress';
+import { useHomeEffectiveAddress } from '@/store/homeActiveAddress';
+import { openHomeHistory } from '../utils/openHomeHistory';
 import {
   isHomeProjectionWaitingForValue,
   useHome24hProjection,
@@ -210,30 +203,7 @@ const HomeHeaderPendingEntry = React.memo(function HomeHeaderPendingEntry({
     }
     navigatingRef.current = true;
     try {
-      const effectiveHome = getHomeEffectiveAddressSnapshot();
-      if (!effectiveHome.isUsingAllMode && effectiveHome.singleAccount) {
-        await switchSceneCurrentAccount('History', effectiveHome.singleAccount);
-        navigation.dispatch(
-          StackActions.push(RootNames.StackTransaction, {
-            screen: RootNames.History,
-            params: {
-              currentAddress: effectiveHome.singleAccount.address.toLowerCase(),
-            },
-          }),
-        );
-        return;
-      }
-
-      storeApiAccountsSwitcher.toggleUseAllAccountsOnScene(
-        'MultiHistory',
-        true,
-      );
-      navigation.dispatch(
-        StackActions.push(RootNames.StackTransaction, {
-          screen: RootNames.MultiAddressHistory,
-          params: {},
-        }),
-      );
+      await openHomeHistory(navigation);
     } finally {
       navigatingRef.current = false;
     }

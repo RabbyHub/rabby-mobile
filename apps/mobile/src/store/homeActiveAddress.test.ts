@@ -8,28 +8,6 @@ import { createStoreActivityScope } from '@/core/state/storeActivity';
 import { StoreActivityProvider } from '@/hooks/storeActivity/StoreActivityProvider';
 import type { KeyringAccountWithAlias } from '@/types/account';
 
-jest.mock('@/core/storage/mmkv', () => {
-  const { create } = require('zustand');
-  const setItemSpy = jest.fn();
-  return {
-    MMKVStorageStrategy: { compatJson: 'compatJson' },
-    __mockSetItem: setItemSpy,
-    zustandByMMKV: (key: string, init: unknown) => {
-      const store = create(() => init);
-      const orig = store.setState;
-      store.setState = (...args: unknown[]) => {
-        setItemSpy(key, args[0]);
-        return orig(...args);
-      };
-      return store;
-    },
-  };
-});
-
-const { __mockSetItem: mockSetItem } = require('@/core/storage/mmkv') as {
-  __mockSetItem: jest.Mock;
-};
-
 let mockAccStore: any;
 jest.mock('@/store/account', () => {
   const { create } = require('zustand');
@@ -79,10 +57,20 @@ const resolve = (accs: readonly KeyringAccountWithAlias[], fetched?: boolean) =>
 const setAccs = (accounts: KeyringAccountWithAlias[], hasFetched = true) =>
   mockAccStore.setState({ accounts, hasFetchedAccounts: hasFetched });
 
+let storeChangeSpy: jest.Mock;
+let unsubscribeStoreSpy: (() => void) | null = null;
+
 beforeEach(() => {
   homeActiveAddressStore.setState({ mode: 'all', singleAccount: null });
   setAccs([], false);
-  mockSetItem.mockClear();
+  unsubscribeStoreSpy?.();
+  storeChangeSpy = jest.fn();
+  unsubscribeStoreSpy = homeActiveAddressStore.subscribe(storeChangeSpy);
+});
+
+afterEach(() => {
+  unsubscribeStoreSpy?.();
+  unsubscribeStoreSpy = null;
 });
 
 describe('homeActiveAddress', () => {
@@ -135,30 +123,34 @@ describe('homeActiveAddress', () => {
     expect(resolve(list).isUsingAllMode).toBe(true);
   });
 
-  it('guards corrupted MMKV, strips extra fields, and short-circuits no-op writes', () => {
+  it('defaults to all wallets in memory, strips extra fields, and short-circuits no-op writes', () => {
+    expect(homeActiveAddressStore.getState()).toEqual({
+      mode: 'all',
+      singleAccount: null,
+    });
     setHomeActiveAll();
-    expect(mockSetItem).not.toHaveBeenCalled();
+    expect(storeChangeSpy).not.toHaveBeenCalled();
 
     // 剥离 aliasName/balance；重复写入同账户短路
     setHomeActiveSingle({ ...accA, balance: 999 });
-    expect(mockSetItem).toHaveBeenCalledTimes(1);
+    expect(storeChangeSpy).toHaveBeenCalledTimes(1);
     expect(homeActiveAddressStore.getState().singleAccount).toEqual({
       address: A,
       type: KEYRING_CLASS.PRIVATE_KEY,
       brandName: 'PK',
     });
     setHomeActiveSingle(mk(A.toLowerCase(), KEYRING_CLASS.PRIVATE_KEY, 'PK'));
-    expect(mockSetItem).toHaveBeenCalledTimes(1);
+    expect(storeChangeSpy).toHaveBeenCalledTimes(1);
 
-    // 损坏存储不抛错，非法入参忽略，合法写入与 reconcile 可修复
+    // 异常状态不抛错，非法入参忽略，合法写入与 reconcile 可修复
     homeActiveAddressStore.setState({
       mode: 'single',
       singleAccount: {} as any,
     });
-    mockSetItem.mockClear();
+    storeChangeSpy.mockClear();
     expect(resolve([accA, accB]).isUsingAllMode).toBe(true);
     setHomeActiveSingle({} as any);
-    expect(mockSetItem).not.toHaveBeenCalled();
+    expect(storeChangeSpy).not.toHaveBeenCalled();
     setHomeActiveSingle(accA);
     expect(homeActiveAddressStore.getState().singleAccount?.address).toBe(A);
 
@@ -174,11 +166,11 @@ describe('homeActiveAddress', () => {
   });
 
   it('reconciles safely across cold start, deleted accounts, and 1->2 default all', () => {
-    // 冷启动未拉取不清空 MMKV
+    // 冷启动未拉取不清空已有内存单地址
     setHomeActiveSingle(watchAcc);
-    mockSetItem.mockClear();
+    storeChangeSpy.mockClear();
     reconcileHomeActiveAddress([], { hasFetchedAccounts: false });
-    expect(mockSetItem).not.toHaveBeenCalled();
+    expect(storeChangeSpy).not.toHaveBeenCalled();
     expect(homeActiveAddressStore.getState().singleAccount?.address).toBe(W);
 
     // 删除当前单地址：剩 2+ 回退 all；剩 1 落唯一账户；剩 0 清理为 all
@@ -190,10 +182,10 @@ describe('homeActiveAddress', () => {
     reconcileHomeActiveAddress([], { hasFetchedAccounts: true });
     expect(homeActiveAddressStore.getState().mode).toBe('all');
 
-    // 单钱包默认 all 不覆写 MMKV，导入第 2 个钱包自然进入 all
-    mockSetItem.mockClear();
+    // 单钱包保持默认 all，导入第 2 个钱包自然进入 all
+    storeChangeSpy.mockClear();
     reconcileHomeActiveAddress([accA], { hasFetchedAccounts: true });
-    expect(mockSetItem).not.toHaveBeenCalled();
+    expect(storeChangeSpy).not.toHaveBeenCalled();
     expect(resolve([accA, accB]).isUsingAllMode).toBe(true);
   });
 

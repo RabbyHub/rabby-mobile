@@ -1,6 +1,5 @@
 import type { KeyringAccount } from '@rabby-wallet/keyring-utils';
-import { MMKVStorageStrategy, zustandByMMKV } from '@/core/storage/mmkv';
-import { APP_MMKV_WEAK_KEYS } from '@/core/storage/mmkvConstants';
+import { zCreate } from '@/core/utils/reexports';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import accountStore from '@/store/account';
 import type { Account, KeyringAccountWithAlias } from '@/types/account';
@@ -96,13 +95,11 @@ const isSameEffective = (
     a.hasResolvedAccounts === b.hasResolvedAccounts &&
     sameAccRef(a.singleAccount, b.singleAccount, true));
 
-export const homeActiveAddressStore = zustandByMMKV<HomeActiveAddressState>(
-  APP_MMKV_WEAK_KEYS.HOME_ACTIVE_ADDRESS,
-  INITIAL_STATE,
-  { storage: MMKVStorageStrategy.compatJson },
+export const homeActiveAddressStore = zCreate<HomeActiveAddressState>(
+  () => INITIAL_STATE,
 );
 
-/** 解析首页生效地址范围：冷启动未拉取沿用 MMKV；<=1 账户固定单地址；>=2 账户支持 Watch/Safe 单地址或回退全部钱包。 */
+/** 解析首页生效地址范围：默认全部钱包（仅内存态，重启恢复 All Wallets）；<=1 账户固定单地址；>=2 账户支持 Watch/Safe 单地址或回退全部钱包。 */
 export function resolveEffectiveHomeAddress<
   TAccount extends KeyringAccount = KeyringAccountWithAlias,
 >(
@@ -174,7 +171,7 @@ export function setHomeActiveSingle(account: KeyringAccount | Account) {
   homeActiveAddressStore.setState({ mode: 'single', singleAccount: next });
 }
 
-/** 账户变更后清理已删除/损坏的持久化单地址；冷启动未拉取与合法 `'all'` 均不改写 MMKV。 */
+/** 账户变更后清理已删除/失效的单地址；冷启动未拉取与合法 `'all'` 均不改写状态。 */
 export function reconcileHomeActiveAddress(
   accounts: readonly KeyringAccount[],
   options?: ResolveOptions,
