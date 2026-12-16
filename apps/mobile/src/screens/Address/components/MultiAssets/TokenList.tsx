@@ -987,6 +987,7 @@ export const TokenList = () => {
           />
         }
         // ListFooterComponent={ListRenderFooter}
+        showsVerticalScrollIndicator={false}
         bounces={false}
         overScrollMode={'never'}
         scrollEventThrottle={16}
