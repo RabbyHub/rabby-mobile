@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Pressable, View } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -7,6 +7,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import CloseBoldSVG from '@/assets2024/icons/common/close-bold-cc.svg';
 
 import { Text } from '@/components/Typography';
 import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
@@ -21,7 +22,7 @@ import {
 
 const SHOW_MS = 4000;
 const ANIM_MS = 180;
-const HIDDEN_TRANSLATE_Y = -18;
+const HIDDEN_TRANSLATE_Y = 24;
 
 const SURFACE_LABELS: Record<EntryFreezeSurface, string> = {
   screen: 'screen',
@@ -66,19 +67,38 @@ function MetricRow({
 
 export function EntryFreezeSlowToastContent({
   report,
+  onClose,
 }: {
   report: EntryFreezeSlowReport;
+  onClose?: () => void;
 }) {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles, colors2024 } = useTheme2024({ getStyle });
   const surfaceLabel = SURFACE_LABELS[report.surface] || report.surface;
 
   return (
     <>
-      <View style={styles.header}>
-        <Text style={styles.title}>🧪 Entry Freeze: slow white screen</Text>
-        <Text style={styles.meta} numberOfLines={1}>
-          {report.name} · {surfaceLabel}
-        </Text>
+      <View style={styles.headerRow}>
+        <View style={styles.headerText}>
+          <Text style={styles.title}>🧪 Entry Freeze: slow white screen</Text>
+          <Text style={styles.meta} numberOfLines={1}>
+            {report.name} · {surfaceLabel}
+          </Text>
+        </View>
+        {onClose ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Close slow entry toast"
+            testID="entry-freeze-slow-close"
+            onPress={onClose}
+            hitSlop={10}
+            style={styles.closeButton}>
+            <CloseBoldSVG
+              width={14}
+              height={14}
+              color={colors2024['neutral-title-2']}
+            />
+          </Pressable>
+        ) : null}
       </View>
       <MetricRow
         label="Total white"
@@ -116,6 +136,34 @@ export function EntryFreezeSlowToastHost() {
   const translateY = useSharedValue(HIDDEN_TRANSLATE_Y);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const unmountTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const closingRef = useRef(false);
+
+  const clearTimers = useCallback(() => {
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+    if (unmountTimerRef.current) {
+      clearTimeout(unmountTimerRef.current);
+      unmountTimerRef.current = null;
+    }
+  }, []);
+
+  const hideToast = useCallback(() => {
+    if (!report || closingRef.current) {
+      return;
+    }
+
+    closingRef.current = true;
+    clearTimers();
+    opacity.value = withTiming(0, { duration: ANIM_MS });
+    translateY.value = withTiming(HIDDEN_TRANSLATE_Y, { duration: ANIM_MS });
+    unmountTimerRef.current = setTimeout(() => {
+      unmountTimerRef.current = null;
+      closingRef.current = false;
+      setReport(null);
+    }, ANIM_MS + 20);
+  }, [clearTimers, opacity, report, translateY]);
 
   useEffect(() => {
     return subscribeEntryFreezeSlowReport(() => {
@@ -128,33 +176,27 @@ export function EntryFreezeSlowToastHost() {
       return;
     }
 
-    if (hideTimerRef.current) {
-      clearTimeout(hideTimerRef.current);
-    }
-    if (unmountTimerRef.current) {
-      clearTimeout(unmountTimerRef.current);
-    }
+    closingRef.current = false;
+    clearTimers();
 
     opacity.value = withTiming(1, { duration: ANIM_MS });
     translateY.value = withSpring(0, { damping: 18, stiffness: 260 });
 
     hideTimerRef.current = setTimeout(() => {
-      opacity.value = withTiming(0, { duration: ANIM_MS });
-      translateY.value = withTiming(HIDDEN_TRANSLATE_Y, { duration: ANIM_MS });
-      unmountTimerRef.current = setTimeout(() => {
-        setReport(null);
-      }, ANIM_MS + 20);
+      hideTimerRef.current = null;
+      hideToast();
     }, SHOW_MS);
 
     return () => {
-      if (hideTimerRef.current) {
-        clearTimeout(hideTimerRef.current);
-      }
-      if (unmountTimerRef.current) {
-        clearTimeout(unmountTimerRef.current);
-      }
+      clearTimers();
     };
-  }, [opacity, report, translateY]);
+  }, [clearTimers, hideToast, opacity, report, translateY]);
+
+  useEffect(() => {
+    return () => {
+      clearTimers();
+    };
+  }, [clearTimers]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     opacity: opacity.value,
@@ -167,13 +209,13 @@ export function EntryFreezeSlowToastHost() {
 
   return (
     <View
-      pointerEvents="none"
-      style={[styles.root, { paddingTop: insets.top + 8 }]}>
+      pointerEvents="box-none"
+      style={[styles.root, { paddingBottom: insets.bottom + 12 }]}>
       <Animated.View
-        pointerEvents="none"
+        pointerEvents="box-none"
         testID="entry-freeze-slow-toast"
         style={[styles.toast, animatedStyle]}>
-        <EntryFreezeSlowToastContent report={report} />
+        <EntryFreezeSlowToastContent report={report} onClose={hideToast} />
       </Animated.View>
     </View>
   );
@@ -182,7 +224,7 @@ export function EntryFreezeSlowToastHost() {
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   root: {
     position: 'absolute',
-    top: 0,
+    bottom: 0,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -204,9 +246,24 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     shadowOffset: { width: 0, height: 4 },
     elevation: 8,
   },
-  header: {
+  headerRow: {
     marginBottom: 4,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  headerText: {
+    flex: 1,
     gap: 2,
+  },
+  closeButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.18)',
   },
   title: {
     color: colors2024['neutral-title-2'],
