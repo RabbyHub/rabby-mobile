@@ -1,11 +1,13 @@
 import React from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import RcArrowRight2CC from '@/assets/icons/common/right-2-cc.svg';
 import RefreshIcon from '@/assets2024/icons/bridge/IconRefreshCC.svg';
 import Arrow from '@/assets2024/icons/common/arrow-right-cc.svg';
 import ErrorIcon from '@/assets2024/icons/common/warning-circle-cc.svg';
 import WarningIcon from '@/assets2024/icons/swap/waring.svg';
 import { Text } from '@/components/Typography';
+import { ThemeColors2024 } from '@/constant/theme';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { QuoteConfirmHint } from './QuoteConfirmHint';
@@ -39,18 +41,15 @@ export function QuoteEntry({
     return block ? <QuoteConfirmHint reason={block} /> : null;
   }
 
+  if (status === 'loading') {
+    return null;
+  }
+
   if (status !== 'ready') {
-    const loading = status === 'loading';
     return (
       <View style={styles.row}>
-        {loading ? (
-          <ActivityIndicator size="small" color={colors2024['brand-default']} />
-        ) : (
-          <ErrorIcon width={16} height={16} color={colors2024['red-default']} />
-        )}
-        <Text
-          style={[styles.status, !loading && styles.error]}
-          accessibilityLiveRegion="polite">
+        <ErrorIcon width={16} height={16} color={colors2024['red-default']} />
+        <Text style={styles.status} accessibilityLiveRegion="polite">
           {t(confirmLabels[status])}
         </Text>
         {status === 'noQuote' && (
@@ -71,6 +70,7 @@ export function QuoteEntry({
     );
   }
 
+  const isDetail = !block && !risk;
   const label = block
     ? t(confirmLabels[block])
     : risk === 'price'
@@ -89,7 +89,7 @@ export function QuoteEntry({
       ? slippage + '%'
       : null;
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, isDetail && styles.detailRow]}>
       <Pressable
         accessibilityRole="button"
         hitSlop={5}
@@ -105,22 +105,30 @@ export function QuoteEntry({
           numberOfLines={block ? undefined : 2}
           style={[
             styles.title,
-            block ? styles.error : risk && styles.warningText,
+            block
+              ? styles.error
+              : risk
+              ? styles.warningText
+              : styles.detailText,
           ]}>
           {label}
           {!block && !!value && <Text style={styles.amount}> {value}</Text>}
         </Text>
-        <Arrow
-          width={14}
-          height={14}
-          color={
-            block
-              ? colors2024['red-default']
-              : risk
-              ? colors2024['orange-default']
-              : colors2024['brand-default']
-          }
-        />
+        {isDetail ? (
+          <RcArrowRight2CC
+            width={12}
+            height={12}
+            color={ThemeColors2024.dark['neutral-foot']}
+          />
+        ) : (
+          <Arrow
+            width={14}
+            height={14}
+            color={
+              block ? colors2024['red-default'] : colors2024['orange-default']
+            }
+          />
+        )}
       </Pressable>
     </View>
   );
@@ -135,16 +143,17 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
     gap: 6,
   },
+  detailRow: {
+    marginTop: 7,
+  },
   entry: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 4,
     minHeight: 36,
     paddingHorizontal: 14,
     paddingVertical: 6,
-    borderRadius: 18,
-    backgroundColor: colors2024['brand-light-1'],
     flexShrink: 1,
   },
   title: {
@@ -152,18 +161,21 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '700',
     fontSize: 15,
     lineHeight: 18,
-    color: colors2024['brand-default'],
     flexShrink: 1,
     textAlign: 'center',
   },
+  detailText: {
+    fontFamily: 'SF Pro Rounded',
+    fontWeight: '500',
+    fontSize: 14,
+    color: colors2024['neutral-secondary'],
+  },
   blocked: {
-    backgroundColor: colors2024['red-light-1'],
+    gap: 6,
   },
   warning: {
-    backgroundColor: colors2024['orange-light-1'],
     minHeight: 34,
     paddingVertical: 5,
-    gap: 4,
   },
   warningText: {
     fontSize: 14,
@@ -181,7 +193,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '600',
     fontSize: 15,
     lineHeight: 18,
-    color: colors2024['neutral-foot'],
+    color: colors2024['red-default'],
     flexShrink: 1,
   },
   error: { color: colors2024['red-default'] },

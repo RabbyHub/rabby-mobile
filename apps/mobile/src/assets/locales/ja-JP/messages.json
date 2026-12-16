@@ -778,12 +778,11 @@
       }
     },
     "swap": {
-      "detail": "スワップの詳細",
+      "priceDetail": "価格の詳細",
       "confirmDisabled": {
         "notEnoughGas": "ガスが不足しています",
         "gasAccountUnavailable": "GasAccount を利用できません。ガス設定を確認してください。"
       },
-      "fetchingQuotes": "見積もりを取得中…",
       "retryQuote": "再試行",
       "highGasFee": "ガス代が高すぎます",
       "lowSlippage": "スリッページが低すぎます",
@@ -1052,7 +1051,6 @@
       "requestsReceivedPlural": "{{count}} 件のリクエストを受信しました。"
     },
     "bridge": {
-      "detail": "ブリッジの詳細",
       "price-impact": "価格影響",
       "bridgeTo": "ブリッジ先",
       "showMore": {

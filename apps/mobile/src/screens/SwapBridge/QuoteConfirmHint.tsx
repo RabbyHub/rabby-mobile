@@ -10,15 +10,10 @@ import { confirmLabels, type QuoteConfirmReason } from './quoteConfirmation';
 export function QuoteConfirmHint({ reason }: { reason: QuoteConfirmReason }) {
   const { t } = useTranslation();
   const { styles, colors2024 } = useTheme2024({ getStyle });
-  const error = reason !== 'loading';
   return (
     <View style={styles.hint}>
-      {error && (
-        <ErrorIcon width={16} height={16} color={colors2024['red-default']} />
-      )}
-      <Text
-        accessibilityLiveRegion="polite"
-        style={[styles.label, error && styles.error]}>
+      <ErrorIcon width={16} height={16} color={colors2024['red-default']} />
+      <Text accessibilityLiveRegion="polite" style={styles.label}>
         {t(confirmLabels[reason])}
       </Text>
     </View>
@@ -33,7 +28,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 6,
     paddingTop: 8,
     paddingHorizontal: 20,
-    backgroundColor: colors2024['neutral-bg-1'],
   },
   label: {
     flexShrink: 1,
@@ -42,7 +36,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '600',
     fontSize: 14,
     lineHeight: 18,
-    color: colors2024['neutral-foot'],
+    color: colors2024['red-default'],
   },
-  error: { color: colors2024['red-default'] },
 }));
