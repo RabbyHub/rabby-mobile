@@ -4,6 +4,7 @@ import { useScreenEntryStore } from '@/store/screenEntry';
 import {
   isEntryFreezeRoute,
   markEntryFreezeTransition,
+  markEntryFreezeTransitionStart,
 } from './entryFreezeGate';
 
 describe('entryFreezeGate', () => {
@@ -11,6 +12,7 @@ describe('entryFreezeGate', () => {
     useScreenEntryStore.setState({
       enteredByRouteKey: {},
       enteredAtByRouteKey: {},
+      transitionStartedAtByRouteKey: {},
     });
   });
 
@@ -67,6 +69,42 @@ describe('entryFreezeGate', () => {
     ).toBeUndefined();
     expect(
       useScreenEntryStore.getState().enteredAtByRouteKey['token-1'],
+    ).toBeUndefined();
+    expect(
+      useScreenEntryStore.getState().transitionStartedAtByRouteKey['token-1'],
+    ).toBeUndefined();
+  });
+
+  it('records transition start only for entering gated routes', () => {
+    markEntryFreezeTransitionStart({
+      name: RootNames.TokenDetail,
+      key: 'token-1',
+    });
+    expect(
+      typeof useScreenEntryStore.getState().transitionStartedAtByRouteKey[
+        'token-1'
+      ],
+    ).toBe('number');
+
+    markEntryFreezeTransitionStart(
+      { name: RootNames.TokenDetail, key: 'token-2' },
+      true,
+    );
+    expect(
+      useScreenEntryStore.getState().transitionStartedAtByRouteKey['token-2'],
+    ).toBeUndefined();
+
+    markEntryFreezeTransitionStart({ name: RootNames.Search, key: 'search-1' });
+    expect(
+      useScreenEntryStore.getState().transitionStartedAtByRouteKey['search-1'],
+    ).toBeUndefined();
+
+    markEntryFreezeTransition(
+      { name: RootNames.TokenDetail, key: 'token-1' },
+      true,
+    );
+    expect(
+      useScreenEntryStore.getState().transitionStartedAtByRouteKey['token-1'],
     ).toBeUndefined();
   });
 });

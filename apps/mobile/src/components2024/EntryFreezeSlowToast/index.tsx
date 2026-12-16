@@ -36,13 +36,13 @@ function MetricRow({
   testID,
   valueMs,
   thresholdMs,
-  exceeded,
+  exceeded = false,
 }: {
   label: string;
   testID: string;
   valueMs: number;
-  thresholdMs: number;
-  exceeded: boolean;
+  thresholdMs?: number;
+  exceeded?: boolean;
 }) {
   const { styles } = useTheme2024({ getStyle });
 
@@ -57,10 +57,12 @@ function MetricRow({
           style={[styles.metricValue, exceeded && styles.metricWarning]}>
           {valueMs}ms
         </Text>
-        <Text
-          style={[styles.metricThreshold, exceeded && styles.metricWarning]}>
-          limit {thresholdMs}ms
-        </Text>
+        {thresholdMs == null ? null : (
+          <Text
+            style={[styles.metricThreshold, exceeded && styles.metricWarning]}>
+            limit {thresholdMs}ms
+          </Text>
+        )}
       </View>
     </View>
   );
@@ -107,6 +109,11 @@ export function EntryFreezeSlowToastContent({
         valueMs={report.totalMs}
         thresholdMs={report.totalThresholdMs}
         exceeded={report.totalExceeded}
+      />
+      <MetricRow
+        label="Entry transition"
+        testID="entry-freeze-slow-entry"
+        valueMs={report.entryMs}
       />
       <MetricRow
         label="Post-entry"

@@ -1,15 +1,19 @@
 import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 
 /**
- * Entry-freeze diagnostics use two clocks:
+ * Entry-freeze diagnostics use three clocks:
  *
- * - total: gate mounted/frozen -> first painted content
- * - post-entry: route/sheet entry signal -> first painted content
+ * - total white: destination surface starts appearing -> first painted content
+ * - entry: destination surface starts appearing -> surface reports entered
+ * - post-entry: surface reports entered -> first painted content
  *
- * The total clock includes the native transition (or the 700ms fallback when
- * `transitionEnd` never fires); the post-entry clock isolates the JS/React
- * delay after the surface reports that it has been entered. Either clock going
- * over its own budget is a slow white screen to report.
+ * `entry` covers the native transition (or the 700ms fallback when
+ * `transitionEnd` never fires); the surface body is frozen during it, so it is
+ * part of the visible white screen. `post-entry` isolates the JS/React delay
+ * after the surface reports that it has been entered. Total is measured from
+ * when the destination actually starts appearing, not from route mount (where
+ * the outgoing screen is still visible), so the animation is included exactly
+ * once.
  */
 export const ENTRY_FREEZE_TOTAL_WARN_MS = 500;
 export const ENTRY_FREEZE_POST_ENTRY_WARN_MS = 200;
@@ -21,6 +25,7 @@ export type EntryFreezeTiming = {
   name: string;
   key: string;
   totalMs: number;
+  entryMs: number;
   postEntryMs: number;
 };
 
@@ -54,6 +59,7 @@ export function reportEntryFreezeTiming(timing: EntryFreezeTiming) {
   }
 
   const rawTotalMs = Math.max(0, timing.totalMs);
+  const rawEntryMs = Math.max(0, timing.entryMs);
   const rawPostEntryMs = Math.max(0, timing.postEntryMs);
   const totalExceeded = rawTotalMs >= ENTRY_FREEZE_TOTAL_WARN_MS;
   const postEntryExceeded = rawPostEntryMs >= ENTRY_FREEZE_POST_ENTRY_WARN_MS;
@@ -66,6 +72,7 @@ export function reportEntryFreezeTiming(timing: EntryFreezeTiming) {
     ...timing,
     id: ++nextReportId,
     totalMs: Math.round(rawTotalMs),
+    entryMs: Math.round(rawEntryMs),
     postEntryMs: Math.round(rawPostEntryMs),
     totalThresholdMs: ENTRY_FREEZE_TOTAL_WARN_MS,
     postEntryThresholdMs: ENTRY_FREEZE_POST_ENTRY_WARN_MS,

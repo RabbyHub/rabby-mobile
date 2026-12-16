@@ -15,6 +15,7 @@ import { useEntryFreezeEnabled } from '@/store/entryFreeze';
 import {
   useRouteEntered,
   useRouteEnteredAt,
+  useRouteTransitionStartedAt,
   useScreenEntryStore,
 } from '@/store/screenEntry';
 import { reportEntryFreezeTiming } from '@/utils/entryFreezeDiagnostics';
@@ -66,13 +67,13 @@ export function isEntryFreezeRoute(routeName: string) {
 function EntryMountedProbe({
   screenName,
   routeKey,
-  startedAt,
+  entryStartedAt,
   enteredAt,
   children,
 }: {
   screenName: string;
   routeKey: string;
-  startedAt: number;
+  entryStartedAt: number;
   enteredAt?: number;
   children: ReactNode;
 }) {
@@ -98,7 +99,9 @@ function EntryMountedProbe({
         surface: 'screen',
         name: screenName,
         key: routeKey,
-        totalMs: firstPaintAt - startedAt,
+        totalMs: firstPaintAt - entryStartedAt,
+        entryMs:
+          enteredAt == null ? 0 : Math.max(0, enteredAt - entryStartedAt),
         postEntryMs: enteredAt == null ? 0 : firstPaintAt - enteredAt,
       });
 
@@ -107,6 +110,7 @@ function EntryMountedProbe({
           screenName,
           routeKey,
           totalMs: report.totalMs,
+          entryMs: report.entryMs,
           postEntryMs: report.postEntryMs,
           totalExceeded: report.totalExceeded,
           postEntryExceeded: report.postEntryExceeded,
@@ -115,7 +119,7 @@ function EntryMountedProbe({
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [enteredAt, routeKey, screenName, startedAt]);
+  }, [enteredAt, entryStartedAt, routeKey, screenName]);
 
   return <>{children}</>;
 }
@@ -134,8 +138,10 @@ function GatedRouteBody({
   const isFocused = useIsFocused();
   const entered = useRouteEntered(routeKey);
   const enteredAt = useRouteEnteredAt(routeKey);
+  const transitionStartedAt = useRouteTransitionStartedAt(routeKey);
   const [startedAt] = useState(() => performance.now());
   const [revealed, setRevealed] = useState(false);
+  const entryStartedAt = transitionStartedAt ?? startedAt;
 
   useEffect(() => {
     if (entered && !revealed) {
@@ -173,7 +179,7 @@ function GatedRouteBody({
       <EntryMountedProbe
         screenName={screenName}
         routeKey={routeKey}
-        startedAt={startedAt}
+        entryStartedAt={entryStartedAt}
         enteredAt={enteredAt}>
         {children}
       </EntryMountedProbe>
@@ -242,11 +248,34 @@ export function markEntryFreezeTransition(
 }
 
 /**
+ * Records when the destination screen starts its native transition. This is
+ * the start of the visible white-screen clock; route mount can happen earlier
+ * while the outgoing screen is still on screen.
+ */
+export function markEntryFreezeTransitionStart(
+  route: { name: string; key: string },
+  closing?: boolean,
+) {
+  if (
+    !isNonProductionDiagnosticsEnabled ||
+    !isEntryFreezeRoute(route.name) ||
+    closing
+  ) {
+    return;
+  }
+
+  useScreenEntryStore.getState().markTransitionStarted(route.key);
+}
+
+/**
  * Shared navigator `screenListeners` factory. In production it resolves to
  * undefined so no entry listener is registered at all.
  */
 export const entryFreezeScreenListeners = isNonProductionDiagnosticsEnabled
   ? ({ route }: EntryFreezeRouteParams) => ({
+      transitionStart: (event: EntryFreezeTransitionEndEvent) => {
+        markEntryFreezeTransitionStart(route, event.data?.closing);
+      },
       transitionEnd: (event: EntryFreezeTransitionEndEvent) => {
         markEntryFreezeTransition(route, event.data?.closing);
       },

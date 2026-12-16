@@ -25,6 +25,7 @@ describe('entryFreezeDiagnostics', () => {
     const report = reportEntryFreezeTiming({
       ...baseTiming,
       totalMs: ENTRY_FREEZE_TOTAL_WARN_MS - 1,
+      entryMs: 120,
       postEntryMs: ENTRY_FREEZE_POST_ENTRY_WARN_MS - 1,
     });
 
@@ -41,11 +42,13 @@ describe('entryFreezeDiagnostics', () => {
     const report = reportEntryFreezeTiming({
       ...baseTiming,
       totalMs: ENTRY_FREEZE_TOTAL_WARN_MS + 20,
+      entryMs: 120,
       postEntryMs: 20,
     });
 
     expect(report).toMatchObject({
       totalMs: ENTRY_FREEZE_TOTAL_WARN_MS + 20,
+      entryMs: 120,
       postEntryMs: 20,
       totalThresholdMs: ENTRY_FREEZE_TOTAL_WARN_MS,
       postEntryThresholdMs: ENTRY_FREEZE_POST_ENTRY_WARN_MS,
@@ -61,6 +64,7 @@ describe('entryFreezeDiagnostics', () => {
     const report = reportEntryFreezeTiming({
       ...baseTiming,
       totalMs: ENTRY_FREEZE_TOTAL_WARN_MS - 1,
+      entryMs: 120,
       postEntryMs: ENTRY_FREEZE_POST_ENTRY_WARN_MS + 1,
     });
 
@@ -74,6 +78,7 @@ describe('entryFreezeDiagnostics', () => {
     const report = reportEntryFreezeTiming({
       ...baseTiming,
       totalMs: ENTRY_FREEZE_TOTAL_WARN_MS + 50,
+      entryMs: 120,
       postEntryMs: ENTRY_FREEZE_POST_ENTRY_WARN_MS + 50,
     });
 
@@ -87,9 +92,25 @@ describe('entryFreezeDiagnostics', () => {
     const report = reportEntryFreezeTiming({
       ...baseTiming,
       totalMs: -20,
+      entryMs: -20,
       postEntryMs: -20,
     });
 
     expect(report).toBeNull();
+  });
+
+  it('rounds and clamps the entry transition clock before display', () => {
+    const report = reportEntryFreezeTiming({
+      ...baseTiming,
+      totalMs: ENTRY_FREEZE_TOTAL_WARN_MS + 20,
+      entryMs: 389.6,
+      postEntryMs: 44.4,
+    });
+
+    expect(report).toMatchObject({
+      totalMs: ENTRY_FREEZE_TOTAL_WARN_MS + 20,
+      entryMs: 390,
+      postEntryMs: 44,
+    });
   });
 });
