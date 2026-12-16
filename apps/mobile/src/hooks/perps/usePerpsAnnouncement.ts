@@ -87,9 +87,12 @@ const selectHeldCoinsKey = (state: ReturnType<typeof perpsStore.getState>) =>
 /**
  * The single Perps announcement for the focused screen. Refreshes on focus and
  * whenever the app returns to the foreground; events and dismissals are shared
- * by Simple, Pro and Market Detail.
+ * by Simple, Pro and Market Detail. A listing for `currentCoin` is skipped:
+ * the screen already shows that market.
  */
-export const usePerpsAnnouncement = (): PerpsEvent | null => {
+export const usePerpsAnnouncement = (
+  currentCoin?: string,
+): PerpsEvent | null => {
   useFocusEffect(
     useCallback(() => {
       refreshPerpsAnnouncements();
@@ -108,10 +111,11 @@ export const usePerpsAnnouncement = (): PerpsEvent | null => {
   return useMemo(
     () =>
       pickPerpsAnnouncement({
+        currentCoin,
         dismissedIds,
         events,
         heldCoins: new Set(heldCoinsKey ? heldCoinsKey.split('\n') : []),
       }),
-    [dismissedIds, events, heldCoinsKey],
+    [currentCoin, dismissedIds, events, heldCoinsKey],
   );
 };

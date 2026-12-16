@@ -23,7 +23,8 @@ import {
   updatePerpsAnnouncementScenarioSetting,
 } from './source.nonprod';
 
-const SWITCH_LABEL = 'Mock hyperliquid_events with local scenarios';
+const SWITCH_LABEL =
+  '用本地场景模拟 hyperliquid_events / Mock hyperliquid_events with local scenarios';
 
 /** Regression Switches row: turns the scenario picker on Perps pages on. */
 export function PerpsAnnouncementScenarioSwitch() {
@@ -36,7 +37,9 @@ export function PerpsAnnouncementScenarioSwitch() {
 
   return (
     <View style={styles.switchSection}>
-      <Text style={styles.switchTitle}>Perps Announcement Scenarios</Text>
+      <Text style={styles.switchTitle}>
+        Perps 公告测试场景 / Perps Announcement Scenarios
+      </Text>
       <View style={styles.switchRow}>
         <AppSwitch2024
           accessibilityLabel={SWITCH_LABEL}
@@ -48,9 +51,9 @@ export function PerpsAnnouncementScenarioSwitch() {
         <Text style={styles.switchLabel}>{SWITCH_LABEL}</Text>
       </View>
       <Text style={styles.meta}>
-        When on, Simple and Pro show an "Announcement mock" tab on the left edge
-        to pick a scenario. Market Detail shows the same list. Test builds only;
-        production always uses the backend.
+        {
+          '开启后，Simple 和 Pro 页面左侧会出现「公告模拟」入口，用于选择场景；所选场景同样作用于交易对详情页。仅测试包生效，生产包始终使用后端数据。\nWhen on, Simple and Pro show an "Announcement mock" tab on the left edge to pick a scenario; the chosen scenario also applies to Market Detail. Test builds only; production always uses the backend.'
+        }
       </Text>
     </View>
   );
@@ -59,9 +62,9 @@ export function PerpsAnnouncementScenarioSwitch() {
 const describeContext = (ctx: PerpsAnnouncementScenarioContext) =>
   [
     ctx.heldCoins.length
-      ? `Held: ${ctx.heldCoins.join(', ')}`
-      : 'Held: none (holder-only scenarios stay hidden)',
-    `HIP-3: ${ctx.hip3Coin ?? 'none listed'}`,
+      ? `持仓 / Held: ${ctx.heldCoins.join(', ')}`
+      : '持仓 / Held: 无，仅持仓可见的场景不会显示 / none (holder-only scenarios stay hidden)',
+    `HIP-3: ${ctx.hip3Coin ?? '无 / none listed'}`,
   ].join('\n');
 
 /** Left-edge tab on Perps pages that opens the scenario list. */
@@ -99,7 +102,7 @@ export function PerpsAnnouncementScenarioPicker() {
         style={styles.tab}
         testID="perps-announcement-scenario-tab">
         <Text numberOfLines={1} style={styles.tabText}>
-          Announcement mock: {current?.label ?? scenarioId}
+          公告模拟 / Announcement mock: {current?.label ?? scenarioId}
         </Text>
       </Pressable>
       <AppBottomSheetModal
@@ -114,25 +117,27 @@ export function PerpsAnnouncementScenarioPicker() {
             styles.sheet,
             { paddingBottom: bottom + 24 },
           ]}>
-          <Text style={styles.sheetTitle}>Perps Announcement Scenarios</Text>
+          <Text style={styles.sheetTitle}>
+            Perps 公告测试场景 / Perps Announcement Scenarios
+          </Text>
           <Text style={styles.meta}>{context}</Text>
           <View style={styles.actions}>
             <SheetAction
-              label="Refetch"
+              label="重新拉取 / Refetch"
               onPress={() => {
                 modalRef.current?.close();
                 refetchPerpsAnnouncementScenario();
               }}
             />
             <SheetAction
-              label="Reset dismissed"
+              label="重置已关闭 / Reset dismissed"
               onPress={() => {
                 modalRef.current?.close();
                 resetPerpsAnnouncementDismissals();
               }}
             />
             <SheetAction
-              label="Turn off"
+              label="关闭模拟 / Turn off"
               onPress={() => {
                 modalRef.current?.close();
                 updatePerpsAnnouncementScenarioSetting({ enabled: false });

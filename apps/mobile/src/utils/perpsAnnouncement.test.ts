@@ -53,6 +53,23 @@ describe('pickPerpsAnnouncement', () => {
       }),
     ).toBeNull();
   });
+
+  it('skips a listing for the market the screen already shows', () => {
+    const listings = [
+      event({ id: 'btc', symbols: ['BTC'], type: 'listing' }),
+      event({ id: 'eth', symbols: ['ETH'], type: 'listing' }),
+    ];
+    const pick = (currentCoin?: string) =>
+      pickPerpsAnnouncement({
+        currentCoin,
+        dismissedIds: {},
+        events: listings,
+        heldCoins: new Set(),
+      })?.id;
+    expect(pick()).toBe('btc');
+    expect(pick('BTC')).toBe('eth');
+    expect(pick('ETH')).toBe('btc');
+  });
 });
 
 describe('formatPerpsAnnouncementTitle', () => {

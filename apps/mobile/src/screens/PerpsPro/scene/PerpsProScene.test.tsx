@@ -231,8 +231,12 @@ jest.mock('@/screens/PerpsShared/components/PerpsWarningAlert', () => {
   };
 });
 
+const mockUsePerpsAnnouncement = jest.fn(
+  (_currentCoin?: string) => mockAnnouncement,
+);
 jest.mock('@/hooks/perps/usePerpsAnnouncement', () => ({
-  usePerpsAnnouncement: () => mockAnnouncement,
+  usePerpsAnnouncement: (currentCoin?: string) =>
+    mockUsePerpsAnnouncement(currentCoin),
 }));
 
 jest.mock('@/screens/PerpsShared/components/PerpsAnnouncementBanner', () => {
@@ -2642,9 +2646,11 @@ describe('PerpsProScene market loading states', () => {
         },
       }),
     );
-    render(
+    const view = render(
       <PerpsProScene isModeSwitching={false} onSwitchToSimple={jest.fn()} />,
     );
+    // A listing for the open market is filtered out by the hook.
+    expect(mockUsePerpsAnnouncement).toHaveBeenLastCalledWith('BTC');
     const layout = (testID: string, height: number) =>
       fireEvent(screen.getByTestId(testID), 'layout', {
         nativeEvent: {
@@ -2673,6 +2679,16 @@ describe('PerpsProScene market loading states', () => {
     expect(getOverlayTranslateY('perps-pro-announcement-overlay')).toBe(56);
     expect(getOverlayTranslateY('perps-pro-market-overlay')).toBe(110);
     expect(getOverlayTranslateY('perps-pro-region-alert-overlay')).toBe(150);
+
+    // Dismissing it closes the gap it held.
+    mockAnnouncement = null;
+    view.rerender(
+      <PerpsProScene isModeSwitching={false} onSwitchToSimple={jest.fn()} />,
+    );
+    expect(screen.queryByTestId('perps-pro-announcement-slot')).toBeNull();
+    expect(screen.queryByTestId('perps-pro-announcement-overlay')).toBeNull();
+    expect(getOverlayTranslateY('perps-pro-market-overlay')).toBe(56);
+    expect(getOverlayTranslateY('perps-pro-region-alert-overlay')).toBe(96);
   });
 
   it('places the measured region alert above the Market and outside Trade', () => {
