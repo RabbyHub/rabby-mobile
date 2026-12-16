@@ -207,15 +207,6 @@ export const PerpsMarketDetailScreen = () => {
     </View>
   ) : null;
   usePerpsPermissionRefresh();
-  const openAnnouncementMarket = useCallback(
-    (nextMarket: string) => {
-      // A listing for the market already open only dismisses itself.
-      if (nextMarket !== coin) {
-        replacePerpsMarketDetail(nextMarket);
-      }
-    },
-    [coin],
-  );
 
   const [positionDirection, setPositionDirection] = React.useState<
     'Long' | 'Short'
@@ -523,7 +514,8 @@ export const PerpsMarketDetailScreen = () => {
           {/* Scrolls with the page instead of staying pinned under the header. */}
           {regionWarningFirst ? warningAlert : null}
           <PerpsAnnouncement
-            onOpenMarket={openAnnouncementMarket}
+            currentCoin={coin}
+            onOpenMarket={replacePerpsMarketDetail}
             style={
               regionWarningFirst
                 ? styles.announcementAfterAlert

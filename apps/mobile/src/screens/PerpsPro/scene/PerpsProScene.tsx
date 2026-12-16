@@ -265,7 +265,7 @@ export const PerpsProScene: React.FC<{
   );
   const { t } = useTranslation();
   const scene = usePerpsProScene();
-  const announcement = usePerpsAnnouncement();
+  const announcement = usePerpsAnnouncement(scene.currentMarket?.canonicalCoin);
   const activeAsset = useActiveAssetSubscription(
     scene.currentMarket?.canonicalCoin ?? '',
     { enabled: scene.klineEnabled, trackContextFreshness: true },

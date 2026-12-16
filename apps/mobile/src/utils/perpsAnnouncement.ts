@@ -26,14 +26,18 @@ export const getPerpsAnnouncementTone = (
 
 /**
  * Picks the single announcement to show: known types only, not dismissed,
- * holder-only types restricted to held symbols, then red > orange > green.
- * Within a tone the backend order (newest first) is kept.
+ * holder-only types restricted to held symbols, a listing skipped on the
+ * screen already showing its market, then red > orange > green. Within a tone
+ * the backend order (newest first) is kept.
  */
 export const pickPerpsAnnouncement = ({
+  currentCoin,
   dismissedIds,
   events,
   heldCoins,
 }: {
+  /** The market the screen shows; its listing has nothing to open. */
+  currentCoin?: string;
   dismissedIds: Readonly<Record<string, true>>;
   events: readonly PerpsEvent[];
   heldCoins: ReadonlySet<string>;
@@ -48,6 +52,13 @@ export const pickPerpsAnnouncement = ({
     if (
       HOLDER_ONLY_TYPES.has(event.type) &&
       !event.symbols.some(symbol => heldCoins.has(symbol))
+    ) {
+      continue;
+    }
+    if (
+      event.type === 'listing' &&
+      currentCoin &&
+      event.symbols.includes(currentCoin)
     ) {
       continue;
     }

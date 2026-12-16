@@ -127,9 +127,12 @@ PerpsAnnouncementBanner.displayName = 'PerpsAnnouncementBanner';
  * this component.
  */
 export const PerpsAnnouncement: React.FC<
-  Omit<PerpsAnnouncementBannerProps, 'event'>
-> = React.memo(({ onOpenMarket, style }) => {
-  const announcement = usePerpsAnnouncement();
+  Omit<PerpsAnnouncementBannerProps, 'event'> & {
+    /** The market the screen shows; its listing is not offered. */
+    currentCoin?: string;
+  }
+> = React.memo(({ currentCoin, onOpenMarket, style }) => {
+  const announcement = usePerpsAnnouncement(currentCoin);
 
   return announcement ? (
     <PerpsAnnouncementBanner
