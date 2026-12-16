@@ -26,13 +26,21 @@ const BAR_PADDING_X = 20;
 /** Each tab's own room on either side of its label: half the gap between two labels. */
 const TAB_PADDING_X = 8;
 /**
- * Tabs and the action sit on the first floor's title line, and the underline
- * on its indicator line, so the two floors line up when one replaces the
- * other.
+ * From the labels' centre line to the top of the underline, as in the design
+ * (labels centred at 26, underline at 46).
  */
-const ROW_PADDING_TOP =
-  HOME_TOP_HEADER_SIZES.headerTitleCenterY * 2 -
-  HOME_TOP_HEADER_SIZES.headerHeight;
+const LABEL_CENTER_TO_UNDERLINE = 20;
+/**
+ * The underline sits on the first floor's indicator line, so the two floors
+ * line up when one replaces the other. Tabs and the action keep a fixed
+ * distance above it rather than following the first floor's title row, which
+ * can be taller: they are centred in what is left of the row under this
+ * padding.
+ */
+const ROW_PADDING_TOP = Math.max(
+  0,
+  HOME_TOP_HEADER_SIZES.headerHeight - LABEL_CENTER_TO_UNDERLINE * 2,
+);
 const ACTION_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 };
 const PIXEL_RATIO = PixelRatio.get();
 /**

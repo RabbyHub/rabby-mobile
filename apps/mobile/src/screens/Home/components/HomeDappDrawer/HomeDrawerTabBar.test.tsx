@@ -37,6 +37,22 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
+// A first-floor header taller than the default one (54 instead of 46, title
+// line at 22 instead of 26), as a Home header redesign may make it. The row
+// arithmetic must hold away from the defaults.
+jest.mock('@/constant/home', () => {
+  const actual = jest.requireActual('@/constant/home');
+  return {
+    ...actual,
+    HOME_TOP_HEADER_SIZES: {
+      ...actual.HOME_TOP_HEADER_SIZES,
+      headerHeight: 54,
+      headerTitleCenterY: 22,
+      topHeaderHeight: 58,
+    },
+  };
+});
+
 jest.mock('react-native-gesture-handler', () => {
   const chainable: Record<string, unknown> = new Proxy(
     {},
@@ -105,6 +121,29 @@ const renderBar = (position: number) => {
     view.getByTestId('home-drawer-tab-underline').props.style,
   );
 };
+
+describe('HomeDrawerTabBar row', () => {
+  it('keeps the labels 20 above the underline under a taller header', () => {
+    const view = render(
+      <HomeDrawerTabBar
+        tabs={tabs}
+        index={{ value: 0 } as any}
+        indexDecimal={{ value: 0 } as any}
+        onTabPress={jest.fn()}
+      />,
+    );
+    const tab = StyleSheet.flatten(
+      view.getByTestId('home-drawer-tab-more').props.style,
+    );
+    const underline = StyleSheet.flatten(
+      view.getByTestId('home-drawer-tab-underline').props.style,
+    );
+    // The label is centred in the part of the tab under its top padding.
+    const labelCenter = tab.paddingTop + (tab.height - tab.paddingTop) / 2;
+    expect(underline.top).toBe(54);
+    expect(underline.top - labelCenter).toBe(20);
+  });
+});
 
 describe('HomeDrawerTabBar underline', () => {
   it('stays hidden until the labels are measured', () => {
