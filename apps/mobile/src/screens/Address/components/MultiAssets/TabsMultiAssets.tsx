@@ -38,7 +38,9 @@ import Animated, {
   useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
+import { hasGlass } from '@/components2024/GlassSurface';
 import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
+import { useSafeSizes } from '@/hooks/useAppLayout';
 import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
 import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
 import {
@@ -303,6 +305,13 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
   useRendererDetect({ name: 'TabsMultiAssets' });
 
   const { width } = useWindowDimensions();
+  const { safeHeaderTop } = useSafeSizes();
+  const chromeCopyOffscreenY = -(
+    HOME_TOP_HEADER_SIZES.topHeaderHeight +
+    HOME_TOP_HEADER_SIZES.tabItemLineHeight +
+    safeHeaderTop +
+    16
+  );
   const jumpOffset = apisHomeTabIndex.svJumpOffset;
   // Android direct jumps move the destination and its header as a single layer.
   const entranceStyle = useAnimatedStyle(() => ({
@@ -320,24 +329,36 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
 
   // NFT ↔ Ongoing uses the copy carried by the native page. On a direct iOS
   // jump NFT isn't on screen, so slide the original header with its endpoint.
+  // iOS 26 液态玻璃下保持 opacity 为 1 并移出屏幕，避免在 Ongoing 跳转返回后毛玻璃丢失。
   const chromeStyle = useAnimatedStyle(() => {
     const handedOver = headerIndex.value > handoverAt;
     const travel = headerTravel.value;
+    const effectiveTravel =
+      hasGlass && handedOver ? Math.max(travel, 1) : travel;
     return {
       transform: [
-        { translateX: Math.round(-travel * width * PIXEL_RATIO) / PIXEL_RATIO },
+        {
+          translateX:
+            Math.round(-effectiveTravel * width * PIXEL_RATIO) / PIXEL_RATIO,
+        },
       ],
-      opacity: handedOver ? 0 : 1,
+      opacity: hasGlass ? 1 : handedOver ? 0 : 1,
       pointerEvents: handedOver || travel > 0 ? 'none' : 'box-none',
     };
   }, [handoverAt, width]);
 
-  const chromeCopyStyle = useAnimatedStyle(
-    () => ({
-      opacity: headerIndex.value > handoverAt ? 1 : 0,
-    }),
-    [handoverAt],
-  );
+  const chromeCopyStyle = useAnimatedStyle(() => {
+    const visible = headerIndex.value > handoverAt;
+    if (hasGlass) {
+      return {
+        opacity: 1,
+        transform: [{ translateY: visible ? 0 : chromeCopyOffscreenY }],
+      };
+    }
+    return {
+      opacity: visible ? 1 : 0,
+    };
+  }, [chromeCopyOffscreenY, handoverAt]);
 
   return (
     <Animated.View style={[styles.container, entranceStyle]}>

@@ -35,6 +35,12 @@ jest.mock('@/core/utils/authReadinessDiagnostics', () => ({}));
 jest.mock('@/hooks/homeNavigation', () => ({
   navigateToHomeWithAccount: jest.fn(),
 }));
+jest.mock('@/store/account', () => ({
+  __esModule: true,
+  default: {
+    fetchAccounts: jest.fn(() => Promise.resolve([])),
+  },
+}));
 jest.mock('@/hooks/navigation', () => ({ apisHomeTabIndex: {} }));
 jest.mock('@/hooks/useLock', () => ({}));
 jest.mock('@/hooks/biometrics', () => ({ useBiometrics: jest.fn() }));

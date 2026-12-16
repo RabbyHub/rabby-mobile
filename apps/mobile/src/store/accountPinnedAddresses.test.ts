@@ -11,6 +11,7 @@ describe('accountStore pinned address hydration', () => {
   const mockGetAllAccounts = jest.fn();
   const mockRemoveAddress = jest.fn();
   const mockFetchAllAccounts = jest.fn();
+  const mockInvalidateFetchAllAccountsCache = jest.fn();
   const mockRunAfterHomePostStartupReady = jest.fn();
   const mockPerfSubscribe = jest.fn();
   const mockBindKeyringEvent = jest.fn(() => Promise.resolve());
@@ -57,7 +58,8 @@ describe('accountStore pinned address hydration', () => {
     jest.doMock('@/core/apis/account', () => ({
       accountEvents: { emit: jest.fn(), on: jest.fn() },
       fetchAllAccounts: (...args: unknown[]) => mockFetchAllAccounts(...args),
-      invalidateFetchAllAccountsCache: jest.fn(),
+      invalidateFetchAllAccountsCache: (...args: unknown[]) =>
+        mockInvalidateFetchAllAccountsCache(...args),
     }));
     jest.doMock('@/core/apis/mnemonic', () => ({
       getMnemonicAddressInfo: jest.fn(),
@@ -221,5 +223,50 @@ describe('accountStore pinned address hydration', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('re-runs a forced fetch when fetchAccounts({ force: true }) arrives while a stale fetch is in flight', async () => {
+    const staleList = [
+      {
+        address: '0x1111111111111111111111111111111111111111',
+        type: 'Simple Key Pair' as const,
+        brandName: 'Private Key',
+        aliasName: 'Old',
+      },
+    ];
+    const freshList = [
+      ...staleList,
+      {
+        address: '0x2222222222222222222222222222222222222222',
+        type: 'Gnosis' as const,
+        brandName: 'Gnosis',
+        aliasName: 'Safe 1',
+      },
+    ];
+    let resolveStale!: (list: typeof staleList) => void;
+    mockFetchAllAccounts
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveStale = resolve;
+          }),
+      )
+      .mockResolvedValueOnce(freshList);
+
+    const firstCall = accountStore.fetchAccounts();
+    const forcedCall = accountStore.fetchAccounts({ force: true });
+
+    resolveStale(staleList);
+    const [firstResult, forcedResult] = await Promise.all([
+      firstCall,
+      forcedCall,
+    ]);
+
+    expect(mockFetchAllAccounts).toHaveBeenCalledTimes(2);
+    expect(mockFetchAllAccounts).toHaveBeenLastCalledWith({ force: true });
+    expect(mockInvalidateFetchAllAccountsCache).toHaveBeenCalled();
+    expect(firstResult).toEqual(freshList);
+    expect(forcedResult).toEqual(freshList);
+    expect(accountStore.getState().accounts).toEqual(freshList);
   });
 });

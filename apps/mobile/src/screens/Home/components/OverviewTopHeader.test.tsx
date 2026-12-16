@@ -62,6 +62,20 @@ let mockStoreAccounts = [
   },
 ];
 
+let mockHasGlass = false;
+let mockPullPercent = 0;
+let mockLastPreserveOpacity: boolean | undefined;
+
+jest.mock('@/components2024/GlassSurface', () => ({
+  get hasGlass() {
+    return mockHasGlass;
+  },
+}));
+jest.mock('@/hooks/useAppLayout', () => ({
+  ...jest.requireActual('@/hooks/useAppLayout'),
+  useSafeSizes: () => ({ safeHeaderTop: 59 }),
+}));
+
 // Exercise the real parent responder handler. Native RNGH/RN bubbling and
 // Fabric screen retention are separately verified on devices, not by Jest.
 // Ticker assertions cover the caller's memoized prop boundary, not native
@@ -70,7 +84,16 @@ jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: require('react-native').View },
   Extrapolate: { CLAMP: 'clamp' },
-  interpolate: () => 0,
+  interpolate: (value: number, input: number[], output: number[]) => {
+    const [in0, in1] = input;
+    const [out0, out1] = output;
+    if (in0 === in1) {
+      return out0;
+    }
+    const raw = (value - in0) / (in1 - in0);
+    const t = Math.min(Math.max(raw, 0), 1);
+    return out0 + t * (out1 - out0);
+  },
   clamp: (value: number, lower: number, upper: number) =>
     Math.min(Math.max(value, lower), upper),
   useAnimatedStyle: (callback: () => object) => callback(),
@@ -190,10 +213,13 @@ jest.mock('../hooks/useHideBalance', () => ({
   useHideBalance: () => ['SHOW', jest.fn()],
 }));
 jest.mock('../hooks/useHomeDrawerAnimate', () => ({
-  useHomeDrawerOpacityStyle: () => ({
-    opacityStyle: {},
-    pullPercent: { value: 0 },
-  }),
+  useHomeDrawerOpacityStyle: (options?: { preserveOpacity?: boolean }) => {
+    mockLastPreserveOpacity = options?.preserveOpacity;
+    return {
+      opacityStyle: { opacity: options?.preserveOpacity ? 1 : 0 },
+      pullPercent: { value: mockPullPercent },
+    };
+  },
 }));
 jest.mock('@/hooks/reanimated', () => ({
   useValueFromSharedValue: (value: { value: unknown }) => value.value,
@@ -300,6 +326,9 @@ beforeEach(() => {
   apisHomeTabIndex.svTabName.value = HomeTabName.overview;
   apisHomeTabIndex.svTabIndexDecimal.value = 0;
   mockTabIndex = 0;
+  mockHasGlass = false;
+  mockPullPercent = 0;
+  mockLastPreserveOpacity = undefined;
   mockPendingTxCount = 0;
   mockTotalBalance = 100;
   mockCurrency = 'USD';
@@ -720,5 +749,36 @@ describe('Home header pending entry (tabs 2-4)', () => {
     apisHomeTabIndex.svTabIndexDecimal.value = 3;
     fireEvent.press(rightArea, { target: rightArea, currentTarget: rightArea });
     expect(apisHomeTabIndex.setTabIndex).not.toHaveBeenCalled();
+  });
+
+  it('keeps opacity 1 and translates offscreen on second floor when Liquid Glass is active', () => {
+    const { HOME_TOP_HEADER_SIZES } = require('@/constant/home');
+
+    mockHasGlass = true;
+    mockPullPercent = -100;
+    const glassTree = render(<TabsTopHeader />);
+    const glassRootStyle = StyleSheet.flatten(
+      (glassTree.toJSON() as { props?: { style?: unknown } })?.props?.style,
+    );
+    expect(mockLastPreserveOpacity).toBe(true);
+    expect(glassRootStyle.opacity).toBe(1);
+    expect(glassRootStyle.height).toBe(HOME_TOP_HEADER_SIZES.topHeaderHeight);
+    expect(glassRootStyle.transform).toEqual([
+      {
+        translateY: -(HOME_TOP_HEADER_SIZES.topHeaderHeight + 59 + 16),
+      },
+    ]);
+
+    glassTree.unmount();
+
+    mockHasGlass = false;
+    mockPullPercent = -100;
+    const nonGlassTree = render(<TabsTopHeader />);
+    const nonGlassRootStyle = StyleSheet.flatten(
+      (nonGlassTree.toJSON() as { props?: { style?: unknown } })?.props?.style,
+    );
+    expect(mockLastPreserveOpacity).toBe(false);
+    expect(nonGlassRootStyle.height).toBe(0);
+    expect(nonGlassRootStyle.transform).toBeUndefined();
   });
 });

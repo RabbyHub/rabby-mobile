@@ -319,17 +319,23 @@ export function getDrawerTranslateYForHeight({
   return isExpanded ? -height : 0;
 }
 
-export function useHomeDrawerOpacityStyle() {
+export function useHomeDrawerOpacityStyle(options?: {
+  preserveOpacity?: boolean;
+}) {
+  const preserveOpacity = options?.preserveOpacity ?? false;
   const tabsOpacity = homeDrawerAnimateMutable.tabsOpacity;
   const pullPercent = homeDrawerAnimateMutable.pullPercent;
-  // The header takes no touch while it is faded out under the drawer, nor
-  // while the feature cards are edited: none of its entries opens anything
-  // then.
-  const opacityStyle = useAnimatedStyle(() => ({
-    opacity: tabsOpacity.value,
-    pointerEvents:
-      tabsOpacity.value < 0.1 || editingFloorTravel.value > 0 ? 'none' : 'auto',
-  }));
+  // 二楼展开或卡片编辑时禁用顶栏点击；iOS 26 液态玻璃场景需保持 opacity 为 1，避免毛玻璃重建失效。
+  const opacityStyle = useAnimatedStyle(
+    () => ({
+      opacity: preserveOpacity ? 1 : tabsOpacity.value,
+      pointerEvents:
+        tabsOpacity.value < 0.1 || editingFloorTravel.value > 0
+          ? 'none'
+          : 'auto',
+    }),
+    [preserveOpacity],
+  );
 
   return { pullPercent, tabsOpacity, opacityStyle };
 }
