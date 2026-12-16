@@ -1059,12 +1059,11 @@
       "moreWallets": "Más carteras"
     },
     "swap": {
-      "detail": "Detalles del swap",
+      "priceDetail": "Detalles del precio",
       "confirmDisabled": {
         "notEnoughGas": "Gas insuficiente",
         "gasAccountUnavailable": "GasAccount no disponible. Revisa los ajustes de gas."
       },
-      "fetchingQuotes": "Obteniendo cotizaciones…",
       "retryQuote": "Reintentar",
       "highGasFee": "Comisión de gas alta",
       "lowSlippage": "Deslizamiento bajo",
@@ -1231,7 +1230,6 @@
       }
     },
     "bridge": {
-      "detail": "Detalles del puente",
       "title": "Bridge",
       "the-following-bridge-route-are-found": "Encontradas las siguientes tasas",
       "history": "Historial de Bridge",

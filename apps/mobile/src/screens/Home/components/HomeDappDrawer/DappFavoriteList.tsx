@@ -31,7 +31,11 @@ import {
   SCROLLABLE_DECELERATION_RATE_MAPPER,
   SCROLLABLE_STATUS,
 } from '../../hooks/useHomeDrawerAnimate';
-import { DRAWER_DAPP_CARD_GAP, DRAWER_WEBSITES_CONTENT_TOP } from './constants';
+import {
+  DRAWER_CONTENT_GAP,
+  DRAWER_DAPP_CARD_GAP,
+  DRAWER_TOP_BAR_HEIGHT,
+} from './constants';
 import { HomeDrawerDappCard } from './HomeDrawerDappCard';
 
 const AnimatedFlatList =
@@ -62,13 +66,12 @@ export const DappFavoriteList: React.FC<{
   const { height: windowHeight } = useWindowDimensions();
   const { safeHeaderTop } = useSafeSizes();
   // The design centres the empty state on the screen, as on "More
-  // Features". The list starts at `safeHeaderTop +
-  // DRAWER_WEBSITES_CONTENT_TOP` on the open second floor, and an absolute
-  // child is placed from its parent's padding edge, so the list's own top
-  // padding does not count.
+  // Features". The list starts at `safeHeaderTop + DRAWER_TOP_BAR_HEIGHT`
+  // on the open second floor, and an absolute child is placed from its
+  // parent's padding edge, so the list's own top padding does not count.
   const emptyPositionStyle = useMemo(
     () => ({
-      top: windowHeight / 2 - safeHeaderTop - DRAWER_WEBSITES_CONTENT_TOP,
+      top: windowHeight / 2 - safeHeaderTop - DRAWER_TOP_BAR_HEIGHT,
     }),
     [safeHeaderTop, windowHeight],
   );
@@ -201,7 +204,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   listContentContainer: {
     flexGrow: 1,
-    paddingTop: DRAWER_DAPP_CARD_GAP,
+    paddingTop: DRAWER_CONTENT_GAP,
   },
   listItem: {
     marginBottom: DRAWER_DAPP_CARD_GAP,

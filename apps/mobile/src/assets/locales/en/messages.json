@@ -835,12 +835,11 @@
       "Balance": "Balance"
     },
     "swap": {
-      "detail": "Swap detail",
+      "priceDetail": "Price detail",
       "confirmDisabled": {
         "notEnoughGas": "Not enough gas",
         "gasAccountUnavailable": "GasAccount unavailable. Check gas settings."
       },
-      "fetchingQuotes": "Fetching quotes…",
       "retryQuote": "Retry",
       "highGasFee": "High gas fee",
       "lowSlippage": "Low slippage",
@@ -910,7 +909,6 @@
       "selectChainModalTitle": "Select Chain"
     },
     "bridge": {
-      "detail": "Bridge detail",
       "showMore": {
         "title": "Show More",
         "source": "Bridge Source",

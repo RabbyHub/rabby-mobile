@@ -885,12 +885,11 @@
       "Balance": "Số dư"
     },
     "swap": {
-      "detail": "Chi tiết hoán đổi",
+      "priceDetail": "Chi tiết giá",
       "confirmDisabled": {
         "notEnoughGas": "Không đủ gas",
         "gasAccountUnavailable": "GasAccount không khả dụng. Hãy kiểm tra cài đặt gas."
       },
-      "fetchingQuotes": "Đang lấy báo giá…",
       "retryQuote": "Thử lại",
       "highGasFee": "Phí gas cao",
       "lowSlippage": "Trượt giá thấp",
@@ -960,7 +959,6 @@
       "quotes": "Báo giá"
     },
     "bridge": {
-      "detail": "Chi tiết cầu nối",
       "no-quote": "Không có báo giá",
       "history": "Lịch sử Bridge",
       "price-impact": "Tác động giá",

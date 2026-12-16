@@ -817,12 +817,11 @@
       "Balance": "Saldo"
     },
     "swap": {
-      "detail": "Detail swap",
+      "priceDetail": "Detail harga",
       "confirmDisabled": {
         "notEnoughGas": "Gas tidak cukup",
         "gasAccountUnavailable": "GasAccount tidak tersedia. Periksa pengaturan gas."
       },
-      "fetchingQuotes": "Mengambil penawaran…",
       "retryQuote": "Coba lagi",
       "highGasFee": "Biaya gas tinggi",
       "lowSlippage": "Slippage rendah",
@@ -892,7 +891,6 @@
       "quotes": "Penawaran"
     },
     "bridge": {
-      "detail": "Detail bridge",
       "showMore": {
         "source": "Sumber bridge",
         "title": "Tampilkan Lebih Banyak",

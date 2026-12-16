@@ -1438,7 +1438,7 @@ const Swap = ({
         isSlippageHigh,
       })
     : undefined;
-  const detailTitle = t('page.swap.detail');
+  const detailTitle = t('page.swap.priceDetail');
   const details = useQuoteDetailSheet(
     sceneActive &&
       isPreviewVisible &&

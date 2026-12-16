@@ -1131,12 +1131,11 @@
       "moreWallets": "Mehr Wallets"
     },
     "swap": {
-      "detail": "Swap-Details",
+      "priceDetail": "Preisdetails",
       "confirmDisabled": {
         "notEnoughGas": "Nicht genug Gas",
         "gasAccountUnavailable": "GasAccount nicht verfügbar. Gas-Einstellungen prüfen."
       },
-      "fetchingQuotes": "Angebote werden geladen…",
       "retryQuote": "Erneut versuchen",
       "highGasFee": "Hohe Gasgebühr",
       "lowSlippage": "Niedrige Slippage",
@@ -1206,7 +1205,6 @@
       "quotes": "Angebote"
     },
     "bridge": {
-      "detail": "Bridge-Details",
       "From": "Von",
       "Select": "Auswählen",
       "no-route-found": "Keine Route gefunden",

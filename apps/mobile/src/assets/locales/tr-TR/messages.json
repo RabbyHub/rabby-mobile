@@ -817,12 +817,11 @@
       "Balance": "Bakiye"
     },
     "swap": {
-      "detail": "Takas ayrıntıları",
+      "priceDetail": "Fiyat ayrıntıları",
       "confirmDisabled": {
         "notEnoughGas": "Yetersiz gas",
         "gasAccountUnavailable": "GasAccount kullanılamıyor. Gas ayarlarını kontrol edin."
       },
-      "fetchingQuotes": "Teklifler alınıyor…",
       "retryQuote": "Tekrar dene",
       "highGasFee": "Yüksek gas ücreti",
       "lowSlippage": "Düşük kayma",
@@ -892,7 +891,6 @@
       "quotes": "Teklifler"
     },
     "bridge": {
-      "detail": "Köprü ayrıntıları",
       "showMore": {
         "title": "Daha Fazla Göster",
         "source": "Köprü kaynağı",

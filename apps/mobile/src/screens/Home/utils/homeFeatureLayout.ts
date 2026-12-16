@@ -28,13 +28,13 @@ export const HOME_FEATURES: readonly MultiHomeFeatTitle[] = [
   MultiHomeFeatTitle.Receive,
   MultiHomeFeatTitle.Perps,
   MultiHomeFeatTitle.History,
-  MultiHomeFeatTitle.Stocks,
+  MultiHomeFeatTitle.GasAccount,
   MultiHomeFeatTitle.Approvals,
+  MultiHomeFeatTitle.Stocks,
   MultiHomeFeatTitle.ConvertDust,
-  MultiHomeFeatTitle.MemeCoin,
   MultiHomeFeatTitle.Lending,
   MultiHomeFeatTitle.Watchlist,
-  MultiHomeFeatTitle.GasAccount,
+  MultiHomeFeatTitle.MemeCoin,
   MultiHomeFeatTitle.Points,
 ];
 
@@ -49,10 +49,10 @@ const DEFAULT_HOME_FEATURES = new Set<MultiHomeFeatTitle>([
   MultiHomeFeatTitle.Receive,
   MultiHomeFeatTitle.Perps,
   MultiHomeFeatTitle.History,
-  MultiHomeFeatTitle.Stocks,
+  MultiHomeFeatTitle.GasAccount,
   MultiHomeFeatTitle.Approvals,
+  MultiHomeFeatTitle.Stocks,
   MultiHomeFeatTitle.ConvertDust,
-  MultiHomeFeatTitle.MemeCoin,
 ]);
 
 const KNOWN_FEATURES = new Set<MultiHomeFeatTitle>(HOME_FEATURES);
