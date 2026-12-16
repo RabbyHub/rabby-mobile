@@ -1,5 +1,5 @@
 import RcArrowRight from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
-import RcNoticeWarning from '@/assets2024/icons/perps/PerpsNoticeWarningCC.svg';
+import RcAnnouncementSpeaker from '@/assets2024/icons/perps/PerpsAnnouncementSpeakerCC.svg';
 import { Text } from '@/components/Typography';
 import type { PerpsEvent } from '@/core/apis/perpsEvents';
 import {
@@ -100,7 +100,7 @@ export const PerpsAnnouncementBanner: React.FC<PerpsAnnouncementBannerProps> =
         style={[styles.container, styles[tone], style]}
         testID="perps-announcement-banner">
         <View style={styles.icon}>
-          <RcNoticeWarning color={toneColor} height={14} width={14} />
+          <RcAnnouncementSpeaker color={toneColor} height={16} width={16} />
         </View>
         <Text numberOfLines={1} style={[styles.text, { color: toneColor }]}>
           {event.type_label ? (
