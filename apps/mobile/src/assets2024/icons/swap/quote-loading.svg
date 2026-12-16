@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs>
+    <linearGradient id="quoteLoading" x1="18" y1="9" x2="18" y2="35" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7084FF"/>
+      <stop offset="1" stop-color="#7084FF" stop-opacity="0.04"/>
+    </linearGradient>
+  </defs>
+  <path d="M18 1.25a16.75 16.75 0 0 0 0 33.5" stroke="url(#quoteLoading)" stroke-width="2.2" stroke-linecap="round"/>
+</svg>
