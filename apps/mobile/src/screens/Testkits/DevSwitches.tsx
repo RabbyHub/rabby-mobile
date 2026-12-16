@@ -70,6 +70,7 @@ import { useToggleShowOpenApiSummaryPanel } from '../Settings/components/Floatin
 import { useToggleShowKeyringRuntimePanel } from '../Settings/components/FloatingKeyringRuntimePanel';
 import { useToggleShowStartupTaskSummaryPanel } from '../Settings/components/FloatingStartupTaskSummaryPanel';
 import { useToggleShowStartupRuntimePanel } from '../Settings/components/startupRuntimePanelSetting';
+import { useToggleEntryFreezeSlowToast } from '@/store/entryFreezeSlowToast';
 import { useGoogleSign } from '@/hooks/cloudStorage';
 import {
   deleteAllBackups,
@@ -636,6 +637,8 @@ function DevSwitchAboutAutoLock() {
     useToggleShowStartupTaskSummaryPanel();
   const { showStartupRuntimePanel, toggleShowStartupRuntimePanel } =
     useToggleShowStartupRuntimePanel();
+  const { showEntryFreezeSlowToast, toggleEntryFreezeSlowToast } =
+    useToggleEntryFreezeSlowToast();
 
   return (
     <View style={styles.showCaseRowsContainer}>
@@ -714,6 +717,25 @@ function DevSwitchAboutAutoLock() {
               : 'Show Floating Startup Phase and Module Panel'}
           </Text>
         </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.switchRowWrapper}
+          onPress={() => {
+            toggleEntryFreezeSlowToast();
+          }}>
+          <AppSwitch2024
+            value={showEntryFreezeSlowToast}
+            onPress={evt => evt.stopPropagation()}
+            onValueChange={toggleEntryFreezeSlowToast}
+          />
+          <Text style={styles.switchLabel}>
+            {showEntryFreezeSlowToast
+              ? 'Hide Entry Freeze slow toast'
+              : 'Show Entry Freeze slow toast'}
+          </Text>
+        </TouchableOpacity>
+        <Text style={[styles.metaLabel, { marginTop: 4 }]}>
+          Controls the slow-entry toast only; Entry Freeze itself is unchanged.
+        </Text>
         <View style={[styles.rowWrapper, { marginTop: 12 }]}>
           <RcCountdown
             width={18}
