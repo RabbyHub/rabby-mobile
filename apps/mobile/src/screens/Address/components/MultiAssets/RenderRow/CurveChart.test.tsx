@@ -1042,7 +1042,7 @@ describe('MultiChart balance presentation', () => {
     ).toBeTruthy();
   });
 
-  it('keeps expanded LineChart unmounted while collapsed in Single Address mode, mounts on expand, unmounts after collapse, and uses transform-only mini-curve reveal', () => {
+  it('keeps expanded LineChart unmounted while collapsed in Single Address mode, mounts on expand, unmounts after collapse, and renders mini-curve directly without reveal transform', () => {
     jest.useFakeTimers();
     try {
       const singleAddr = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -1090,13 +1090,11 @@ describe('MultiChart balance presentation', () => {
       expect(
         view.queryByTestId('home-expanded-line-chart', includingHidden),
       ).toBeNull();
-      // 迷你曲线遮罩使用纯 transform，不在 worklet 里动画 width
+      // 迷你曲线直接完整展示，不使用自左到右遮罩动画
       const sparklineStyle = StyleSheet.flatten(
         view.getByTestId('home-mini-curve-sparkline').props.style,
       );
-      expect(sparklineStyle.transform).toEqual([
-        { translateX: expect.any(Number) },
-      ]);
+      expect(sparklineStyle.transform).toBeUndefined();
 
       // 点击展开后立刻挂载大 <LineChart>
       const mockedRefreshDayCurve = jest.mocked(refreshDayCurve);

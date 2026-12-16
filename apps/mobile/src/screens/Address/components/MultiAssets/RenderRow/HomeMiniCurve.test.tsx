@@ -1,14 +1,5 @@
 import { buildMiniCurvePaths } from './HomeMiniCurve';
 
-jest.mock('react-native-reanimated', () => ({
-  __esModule: true,
-  default: { View: require('react-native').View },
-  cancelAnimation: jest.fn(),
-  Easing: { bezier: () => jest.fn() },
-  useAnimatedStyle: (fn: () => object) => fn(),
-  useSharedValue: (v: unknown) => ({ value: v }),
-  withTiming: (v: unknown) => v,
-}));
 jest.mock('react-native-svg', () => ({
   __esModule: true,
   default: require('react-native').View,
