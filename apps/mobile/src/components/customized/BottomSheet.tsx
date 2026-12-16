@@ -175,6 +175,9 @@ export const AppBottomSheetModal = ({
       props.animateOnMount !== false &&
       !childrenIsContentComponent,
     name: bizMockName || bizMockId,
+    // Retained sheets keep their children mounted after close; do not suspend
+    // that tree again. See `usePresentationEntryGate`.
+    freezeOnClose: props.enableDismissOnClose !== false,
   });
   const {
     markOpened: markPresentationOpened,
@@ -212,7 +215,9 @@ export const AppBottomSheetModal = ({
   );
   const handleDismissWithBizMock = useCallback(() => {
     markBizMockModalDismissed();
-    markPresentationClosed();
+    // `onDismiss` fires when the modal actually unmounts; re-arm the gate even
+    // for retained sheets so the next fresh mount is gated again.
+    markPresentationClosed({ force: true });
     onDismiss?.();
   }, [markBizMockModalDismissed, markPresentationClosed, onDismiss]);
 

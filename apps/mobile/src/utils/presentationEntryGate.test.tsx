@@ -68,4 +68,36 @@ describe('usePresentationEntryGate', () => {
     });
     expect(result.current.supported).toBe(false);
   });
+
+  it('keeps a retained surface warm on close and re-arms only after dismissal', () => {
+    const { result } = renderHook(() =>
+      usePresentationEntryGate({
+        name: 'retained-surface',
+        freezeOnClose: false,
+      }),
+    );
+
+    expect(result.current.frozen).toBe(true);
+
+    act(() => {
+      result.current.markOpened();
+    });
+    expect(result.current.frozen).toBe(false);
+
+    // A retained modal stays mounted after `close()`; its body must stay live
+    // instead of being suspended with stale props.
+    act(() => {
+      result.current.markClosed();
+    });
+    expect(result.current.opened).toBe(true);
+    expect(result.current.frozen).toBe(false);
+
+    // `onDismiss` means the modal unmounted, so the next present is a fresh
+    // mount and gets gated again.
+    act(() => {
+      result.current.markClosed({ force: true });
+    });
+    expect(result.current.opened).toBe(false);
+    expect(result.current.frozen).toBe(true);
+  });
 });
