@@ -34,6 +34,17 @@ export const BOTTOM_BUTTON_WITH_ICON_TITLE_STYLE = {
 export const getBottomButtonBottomOffset = (safeAreaBottom = 0) =>
   BOTTOM_BUTTON_BOTTOM_OFFSET + (IS_ANDROID ? safeAreaBottom : 0);
 
+// Reserve space for the floating Home navigation in scrollable content.
+export const HOME_BOTTOM_BAR_HEIGHT = 56;
+export const HOME_BOTTOM_BAR_INNER_INSET = 4;
+export const HOME_BOTTOM_BAR_SIDE_OFFSET = 16;
+export const HOME_BOTTOM_BAR_GAP = BOTTOM_BUTTON_GAP;
+export const HOME_BOTTOM_BAR_BOTTOM_OFFSET = BOTTOM_BUTTON_GAP;
+export const getHomeBottomBarTravel = (safeAreaBottom = 0) =>
+  HOME_BOTTOM_BAR_HEIGHT + HOME_BOTTOM_BAR_BOTTOM_OFFSET + safeAreaBottom;
+export const getHomeBottomBarSpace = (safeAreaBottom = 0) =>
+  getHomeBottomBarTravel(safeAreaBottom) + BOTTOM_BUTTON_TOP_OFFSET;
+
 export const ModalLayouts = {
   defaultHeightPercentText: '80%' as `${number}%`,
   titleTopOffset: 8,

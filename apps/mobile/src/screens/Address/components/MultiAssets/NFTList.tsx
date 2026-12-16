@@ -11,6 +11,7 @@ import { StyleSheet, View, type ViewStyle } from 'react-native';
 import {
   ASSETS_ITEM_HEIGHT_NEW,
   ASSETS_SECTION_HEADER,
+  getHomeBottomBarSpace,
   RootNames,
 } from '@/constant/layout';
 import { useTheme2024 } from '@/hooks/theme';
@@ -613,7 +614,7 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   list: {
     paddingHorizontal: 12,
-    paddingBottom: 48,
+    paddingBottom: getHomeBottomBarSpace(ctx.safeAreaInsets.bottom),
   },
   sectionHeader: {
     height: ASSETS_SECTION_HEADER,

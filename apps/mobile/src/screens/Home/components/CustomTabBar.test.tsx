@@ -25,6 +25,7 @@ jest.mock('react-native-reanimated', () => {
     interpolate: jest.fn(),
     Extrapolation: { CLAMP: 'clamp' },
     useAnimatedStyle: (callback: () => object) => callback(),
+    useDerivedValue: (callback: () => number) => ({ value: callback() }),
     useSharedValue: (value: unknown) => ReactModule.useRef({ value }).current,
     makeMutable: (value: unknown) => ({ value }),
     clamp: (value: number, lowerBound: number, upperBound: number) =>
@@ -65,11 +66,14 @@ jest.mock('@/hooks/navigation', () => ({
     token: 'token',
     defi: 'defi',
     nft: 'nft',
+    ongoing: 'ongoing',
   },
   TabbarLabels: {
+    overview: { index: 0, label: '' },
     token: { index: 1, label: 'Tokens' },
     defi: { index: 2, label: 'DeFi' },
     nft: { index: 3, label: 'NFTs' },
+    ongoing: { index: 4, label: '' },
   },
 }));
 
@@ -125,24 +129,19 @@ jest.mock('../useChainInfo', () => ({
   useTop3Chains: () => [],
 }));
 jest.mock('@/store/balance', () => ({
-  addressBalanceStore: {
-    useLoadBalanceFromApiStage: () => ({
-      loadBalanceFromApiStage: 'success',
-    }),
+  balanceAccountsStore: {
+    hasResolvedSelection: true,
+    isAnyBalanceLoadingWithoutValue: false,
+    selectedAddresses: [],
   },
-  balanceAccountsStore: (selector: (state: object) => unknown) =>
-    selector({
-      hasResolvedSelection: true,
-      isAnyBalanceLoadingWithoutValue: false,
-      selectedAddresses: [],
-    }),
 }));
-jest.mock('@/store/tokens', () => ({}));
+jest.mock('@/store/tokens', () => ({ sourceSnapshotReadyByAddress: {} }));
 jest.mock('@/store/assetProjectionAvailability', () => ({
   hasConfirmedAssetProjectionSources: () => true,
 }));
 jest.mock('@/hooks/storeActivity/useActivityStore', () => ({
-  useActivityStore: () => ({}),
+  useActivityStore: (store: object, selector: (state: object) => unknown) =>
+    selector(store),
 }));
 jest.mock('./AssetRenderItems/SectionHeaders', () => ({
   ChainSelector: () => null,
@@ -241,7 +240,7 @@ describe('HomeCustomMaterialTabBar presentation contract', () => {
   it('keeps asset-row hit testing disabled until the asset page is reached', () => {
     const view = render(<HomeCustomMaterialTabBar />);
 
-    for (const index of [0, 0.5, 0.999, 1, 2, 0]) {
+    for (const index of [0, 0.5, 0.999, 1, 2, 4, 0, 4, 1, 0]) {
       apisHomeTabIndex.svTabIndexDecimal.value = index;
       view.rerender(<HomeCustomMaterialTabBar />);
 

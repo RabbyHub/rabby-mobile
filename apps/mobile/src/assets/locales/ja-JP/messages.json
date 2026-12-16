@@ -80,6 +80,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "進行中",
+      "emptyPositions": "保有中の無期限先物ポジションがここに表示されます",
+      "emptyDapps": "接続中のDAppがここに表示されます"
+    },
     "stocks": {
       "cachedAt": "{{time}} 時点の市場データ",
       "connectionIssue": "市場データを取得できません",
@@ -877,6 +882,12 @@
       "safeCantSignTypedData": "これはSafeアドレスであり、EIP-712型データまたは文字列の署名のみをサポートしています。"
     },
     "home": {
+      "bottomBar": {
+        "overview": "概要",
+        "assets": "資産",
+        "ongoing": "進行中",
+        "perps": "無期限先物"
+      },
       "setPasswordGuide": {
         "title": "パスワードを設定",
         "desc": "パスワードを追加して保護を強化しましょう"

@@ -79,7 +79,6 @@ export const PerpsSimpleHeader: React.FC<{
         accountLabel={accountLabel}
         accountTriggerVariant="wallet-icon"
         activeMode="simple"
-        extendProHitAreaRight
         isModeSwitching={isModeSwitching}
         onPressAccount={account ? handlePressAccount : undefined}
         onPressInMode={handlePressInMode}

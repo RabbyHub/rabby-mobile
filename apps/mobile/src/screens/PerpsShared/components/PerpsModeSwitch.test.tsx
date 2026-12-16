@@ -1,8 +1,13 @@
 import { fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
-import { StyleSheet } from 'react-native';
 
 import { PerpsModeSwitch } from './PerpsModeSwitch';
+
+jest.mock(
+  '@/assets2024/icons/perps/PerpsModeSimple-cc.svg',
+  () => 'SimpleIcon',
+);
+jest.mock('@/assets2024/icons/perps/PerpsModePro-cc.svg', () => 'ProIcon');
 
 jest.mock('@/components/Typography', () => {
   const { Text } = require('react-native');
@@ -12,7 +17,7 @@ jest.mock('@/components/Typography', () => {
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
     const colors2024 = new Proxy({}, { get: (_target, key) => String(key) });
-    return { styles: getStyle({ colors2024 }) };
+    return { colors2024, styles: getStyle({ colors2024 }) };
   },
 }));
 
@@ -43,24 +48,8 @@ describe('PerpsModeSwitch', () => {
       disabled: false,
       selected: false,
     });
-    expect(
-      StyleSheet.flatten(screen.getByText('Perps').props.style),
-    ).toMatchObject({
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 20,
-      fontWeight: '800',
-      includeFontPadding: false,
-      lineHeight: 24,
-    });
-    expect(
-      StyleSheet.flatten(screen.getByText('Pro').props.style),
-    ).toMatchObject({
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 20,
-      fontWeight: '700',
-      includeFontPadding: false,
-      lineHeight: 24,
-    });
+    expect(screen.getByText('Simple')).toBeTruthy();
+    expect(screen.queryByText('Pro')).toBeNull();
 
     fireEvent.press(screen.getByTestId('perps-mode-simple'));
     expect(onSelectMode).not.toHaveBeenCalled();
@@ -88,44 +77,11 @@ describe('PerpsModeSwitch', () => {
       disabled: true,
       selected: true,
     });
-    expect(
-      StyleSheet.flatten(screen.getByText('Perps').props.style),
-    ).toMatchObject({ fontFamily: 'SF Pro Rounded' });
-    expect(
-      StyleSheet.flatten(screen.getByText('Pro').props.style),
-    ).toMatchObject({ fontFamily: 'SF Pro Rounded' });
+    expect(screen.getByText('Pro')).toBeTruthy();
+    expect(screen.queryByText('Simple')).toBeNull();
 
     fireEvent.press(screen.getByTestId('perps-mode-simple'));
     expect(onSelectMode).not.toHaveBeenCalled();
-  });
-
-  it('lets only the Pro target own the remaining Simple Header corridor', () => {
-    const screen = render(
-      <PerpsModeSwitch
-        activeMode="simple"
-        extendProHitAreaRight
-        onSelectMode={jest.fn()}
-      />,
-    );
-
-    expect(
-      StyleSheet.flatten(screen.getByTestId('perps-mode-simple').props.style),
-    ).not.toHaveProperty('flex');
-    expect(
-      StyleSheet.flatten(screen.getByTestId('perps-mode-switch').props.style),
-    ).toMatchObject({
-      flex: 1,
-      height: 44,
-      minWidth: 0,
-    });
-    expect(
-      StyleSheet.flatten(screen.getByTestId('perps-mode-pro').props.style),
-    ).toMatchObject({
-      alignItems: 'flex-start',
-      flex: 1,
-      height: '100%',
-      justifyContent: 'center',
-    });
   });
 
   it('reports press intent only for the enabled target before selection', () => {
@@ -152,51 +108,14 @@ describe('PerpsModeSwitch', () => {
     const screen = render(
       <PerpsModeSwitch
         activeMode="simple"
-        extendProHitAreaRight
         onSelectMode={onSelectMode}
         showProNewBadge
       />,
     );
 
-    expect(screen.getByText('New')).toBeTruthy();
-    expect(
-      StyleSheet.flatten(screen.getByText('Pro').parent?.parent?.props.style),
-    ).toMatchObject({
-      alignItems: 'flex-start',
-      flexDirection: 'row',
-    });
-    const badgeStyle = StyleSheet.flatten(
-      screen.getByTestId('perps-pro-new-badge').props.style,
-    );
-    expect(badgeStyle).toMatchObject({
-      backgroundColor: 'red-light-1',
-      borderRadius: 4,
-      flexShrink: 0,
-      marginLeft: -4,
-      paddingHorizontal: 4,
-      transform: [{ translateY: -8 }],
-    });
-    // Legacy Yoga resolves absolute percentages against the available target
-    // width, so the badge must participate in the label's content row.
-    expect(badgeStyle.position).not.toBe('absolute');
-    expect(badgeStyle).not.toHaveProperty('left');
-    expect(
-      StyleSheet.flatten(screen.getByText('New').props.style),
-    ).toMatchObject({
-      color: 'red-default',
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 10,
-      fontWeight: '700',
-      includeFontPadding: false,
-      lineHeight: 16,
-    });
     expect(screen.getByTestId('perps-pro-new-badge').props.pointerEvents).toBe(
       'none',
     );
-    expect(
-      StyleSheet.flatten(screen.getByTestId('perps-mode-pro').props.style),
-    ).toMatchObject({ flex: 1, height: '100%' });
-
     fireEvent.press(screen.getByText('New'));
     expect(onSelectMode).toHaveBeenCalledTimes(1);
     expect(onSelectMode).toHaveBeenCalledWith('pro');

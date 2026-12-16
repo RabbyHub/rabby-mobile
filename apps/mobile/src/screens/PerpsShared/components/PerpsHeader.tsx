@@ -1,5 +1,7 @@
 import RcHeaderBack from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
+import { Text } from '@/components/Typography';
+import { GlassSurface, hasGlass } from '@/components2024/GlassSurface';
 import type { PerpsViewMode } from '@/core/services/perpsService';
 import { navBack } from '@/hooks/navigation';
 import { useTheme2024 } from '@/hooks/theme';
@@ -18,7 +20,6 @@ export type PerpsHeaderProps = {
   accountLabel?: string | null;
   accountTriggerVariant?: 'compact' | 'wallet' | 'wallet-icon';
   activeMode: PerpsViewMode;
-  extendProHitAreaRight?: boolean;
   isModeSwitching: boolean;
   onPressAccount?: () => void;
   onPressInMode?: (viewMode: PerpsViewMode) => void;
@@ -40,7 +41,6 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
     accountLabel,
     accountTriggerVariant = 'compact',
     activeMode,
-    extendProHitAreaRight = false,
     isModeSwitching,
     onPressAccount,
     onPressInMode,
@@ -59,30 +59,34 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
         ]}
         testID="perps-header">
         <View style={styles.left} testID="perps-header-left">
-          <CustomTouchableOpacity
-            accessibilityRole="button"
-            onPress={navBack}
-            style={styles.backButton}
-            testID="perps-header-back">
-            <RcHeaderBack
-              color={colors2024['neutral-title-1']}
-              height={24}
-              width={24}
-              style={styles.backIcon}
-            />
-          </CustomTouchableOpacity>
+          <GlassSurface style={hasGlass ? styles.backGlass : undefined}>
+            <CustomTouchableOpacity
+              accessibilityRole="button"
+              onPress={navBack}
+              style={styles.backButton}
+              testID="perps-header-back">
+              <RcHeaderBack
+                color={colors2024['neutral-title-1']}
+                height={hasGlass ? 20 : 24}
+                width={hasGlass ? 20 : 24}
+                style={styles.backIcon}
+              />
+            </CustomTouchableOpacity>
+          </GlassSurface>
           <View style={styles.identity} testID="perps-header-identity">
-            <PerpsModeSwitch
-              activeMode={activeMode}
-              disabled={isModeSwitching}
-              extendProHitAreaRight={extendProHitAreaRight}
-              onPressInMode={onPressInMode}
-              onPressOutMode={onPressOutMode}
-              onSelectMode={onSelectMode}
-              showProNewBadge={showProNewBadge}
-            />
+            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.title}>
+              Perps
+            </Text>
           </View>
         </View>
+        <PerpsModeSwitch
+          activeMode={activeMode}
+          disabled={isModeSwitching}
+          onPressInMode={onPressInMode}
+          onPressOutMode={onPressOutMode}
+          onSelectMode={onSelectMode}
+          showProNewBadge={showProNewBadge}
+        />
         {accountLabel && onPressAccount ? (
           <PerpsAccountTrigger
             address={accountAddress}
@@ -133,13 +137,22 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     flex: 1,
     flexDirection: 'row',
-    gap: 4,
+    gap: hasGlass ? 8 : 4,
     minWidth: 0,
   },
+  title: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 20,
+    fontWeight: '700',
+    lineHeight: 24,
+    color: colors2024['neutral-title-1'],
+  },
+  backGlass: { borderRadius: 22 },
   backButton: {
+    alignItems: 'center',
     height: 44,
     justifyContent: 'center',
-    width: 24,
+    width: hasGlass ? 44 : 24,
   },
   backIcon: { transform: [{ rotate: '180deg' }] },
   identity: {

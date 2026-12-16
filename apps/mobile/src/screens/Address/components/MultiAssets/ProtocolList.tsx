@@ -42,6 +42,7 @@ import {
   HOME_TOP_HEADER_SIZES,
   SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING,
 } from '@/constant/home';
+import { getHomeBottomBarSpace } from '@/constant/layout';
 import { IS_ANDROID } from '@/core/native/utils';
 import { TabsFlatList } from '@/components/customized/react-native-collapsible-tab-view/FlatList';
 import {
@@ -780,14 +781,14 @@ export const ProtocolList = () => {
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStyles2024(({ safeAreaInsets }) => ({
   container: {
     flex: 1,
     // marginTop: HOME_TOP_HEADER_SIZES.scrollableListTopOffset,
   },
   list: {
     paddingHorizontal: 12,
-    paddingBottom: 48,
+    paddingBottom: getHomeBottomBarSpace(safeAreaInsets.bottom),
   },
   emptyAssets: {
     marginHorizontal: 0,

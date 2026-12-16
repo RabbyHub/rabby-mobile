@@ -148,6 +148,11 @@
     "Select": "Chọn"
   },
   "page": {
+    "ongoing": {
+      "title": "Đang hoạt động",
+      "emptyPositions": "Các vị thế hợp đồng vĩnh cửu đang mở sẽ xuất hiện ở đây",
+      "emptyDapps": "Các DApp đã kết nối sẽ xuất hiện ở đây"
+    },
     "stocks": {
       "cachedAt": "Dữ liệu thị trường lúc {{time}}",
       "connectionIssue": "Không có dữ liệu thị trường",
@@ -1225,6 +1230,12 @@
       "tokenCustomized": "Token này đã được thêm vào danh sách tùy chỉnh"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Tổng quan",
+        "assets": "Tài sản",
+        "ongoing": "Đang hoạt động",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Đặt mật khẩu",
         "desc": "Thêm mật khẩu để tăng cường bảo vệ."

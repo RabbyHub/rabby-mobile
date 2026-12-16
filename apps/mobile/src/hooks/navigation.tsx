@@ -50,7 +50,6 @@ import {
   makeAvoidParallelAsyncFunc,
   resolveValFromUpdater,
 } from '@/core/utils/store';
-import { RefLikeObject } from '@/utils/type';
 import { perfEvents } from '@/core/utils/perf';
 import type { CollapsibleRef } from 'react-native-collapsible-tab-view';
 import { autoLockEvent } from '@/core/apis/autoLock';
@@ -72,11 +71,20 @@ import { toast, toastLoading } from '@/components2024/Toast';
 import i18next from 'i18next';
 import { switchSceneCurrentAccount } from './accountsSwitcher';
 import { findMyAccountByOwnerAddress } from '@/core/notifications/utils';
-import { makeMutable, runOnJS } from 'react-native-reanimated';
+import {
+  Easing,
+  makeMutable,
+  runOnJS,
+  withTiming,
+} from 'react-native-reanimated';
 import PQueue from 'p-queue';
 import { resolveWalletEntryDestination } from '@/core/utils/walletEntryState';
 import { createAutoUnlockGate } from '@/utils/autoUnlockGate';
 import { logger } from '@/utils/logger';
+import {
+  getHomeBottomBarSlot,
+  type getHomePagerFrame,
+} from '@/screens/Home/utils/homePager';
 
 type NavigationInstance =
   | NativeStackScreenProps<RootStackParamsList>['navigation']
@@ -360,15 +368,13 @@ export function useHomeTabIndex() {
   };
 }
 
-export function useIsHomeAssetTab() {
-  return tabIndexStore(s => s.tabIndex > 0);
-}
-
 export const enum HomeTabName {
   overview = 'overview',
   token = 'token',
   defi = 'defi',
   nft = 'nft',
+  /** Fifth pager page, third bottom bar slot. */
+  ongoing = 'ongoing',
 }
 export const TabbarLabels: {
   [P in HomeTabName]: {
@@ -380,7 +386,39 @@ export const TabbarLabels: {
   [HomeTabName.token]: { index: 1, label: 'Token' },
   [HomeTabName.defi]: { index: 2, label: 'DeFi' },
   [HomeTabName.nft]: { index: 3, label: 'NFT' },
+  [HomeTabName.ongoing]: { index: 4, label: '' },
 };
+
+const homeBottomBarSlot = (page: number) =>
+  getHomeBottomBarSlot(page, TabbarLabels[HomeTabName.ongoing].index);
+
+export function useHomeBottomBarSlot() {
+  return tabIndexStore(s => homeBottomBarSlot(s.tabIndex));
+}
+
+export function useIsHomeAssetTab() {
+  return tabIndexStore(s => homeBottomBarSlot(s.tabIndex) === 1);
+}
+
+// Keep preloaded pages mounted until this Home unmounts, even after swiping back.
+export function useHomeEagerTabs() {
+  const [tabs, setTabs] = React.useState<HomeTabName[]>([]);
+  useEffect(() => {
+    const preload = ({ tabIndex }: { tabIndex: number }) => {
+      if (tabIndex <= 0) {
+        return;
+      }
+      const next =
+        tabIndex >= TabbarLabels[HomeTabName.nft].index
+          ? [HomeTabName.nft, HomeTabName.ongoing]
+          : [HomeTabName.nft];
+      setTabs(current => (next.length > current.length ? next : current));
+    };
+    preload(tabIndexStore.getState());
+    return tabIndexStore.subscribe(preload);
+  }, []);
+  return tabs;
+}
 /**
  * The Home's tab container: the library's handle, plus a switch for swiping
  * between its pages. Jumping to a page by its index or name is not affected.
@@ -389,11 +427,18 @@ export type HomeTabScrollerRef = CollapsibleRef<string> & {
   setSwipeEnabled: (enabled: boolean) => void;
 };
 const homeTabScrollerRef = React.createRef<HomeTabScrollerRef>();
-// const tabIndexRef: RefLikeObject<number> = { current: 0 };
+export type HomePagerChange = {
+  indexDecimal: number;
+  tabName: HomeTabName;
+  frame: ReturnType<typeof getHomePagerFrame>;
+  directJump: boolean;
+};
+
 const tabIndexSvs = {
-  current: 0,
   svIndexDecimal: makeMutable(0),
   svTabName: makeMutable(HomeTabName.overview),
+  svBottomBar: makeMutable({ slot: 0, selectedSlot: 0 }),
+  svJumpOffset: makeMutable(0),
 };
 export const apisHomeTabIndex = {
   get homeTabScrollerRef() {
@@ -408,10 +453,32 @@ export const apisHomeTabIndex = {
   get svTabName() {
     return tabIndexSvs.svTabName;
   },
-  onTabSvsChange: (val: number, tabName?: HomeTabName) => {
+  get svBottomBar() {
+    return tabIndexSvs.svBottomBar;
+  },
+  get svJumpOffset() {
+    return tabIndexSvs.svJumpOffset;
+  },
+  onTabSvsChange: (ctx: HomePagerChange) => {
     'worklet';
-    tabIndexSvs.svIndexDecimal.value = val;
-    tabIndexSvs.current = Math.floor(val);
+    const { indexDecimal, tabName, frame, directJump } = ctx;
+    const { slot, selectedSlot } = frame;
+    tabIndexSvs.svIndexDecimal.value = indexDecimal;
+    const bar = tabIndexSvs.svBottomBar;
+    if (bar.value.slot !== slot || bar.value.selectedSlot !== selectedSlot) {
+      const shift = tabIndexSvs.svJumpOffset;
+      if (directJump) {
+        // One clock for the incoming page and pill, including a quick reversal.
+        shift.value = bar.value.slot + shift.value - slot;
+        shift.value = withTiming(0, {
+          duration: 180,
+          easing: Easing.out(Easing.quad),
+        });
+      } else if (shift.value !== 0) {
+        shift.value = 0;
+      }
+      bar.value = { slot, selectedSlot };
+    }
     if (tabName) {
       tabIndexSvs.svTabName.value = tabName;
     }
@@ -425,9 +492,8 @@ export const apisHomeTabIndex = {
    * JS write that lands one frame late is exactly what makes the highlight
    * flash back to the previous tab right after a settle.
    */
-  setTabIndex(val: number, _processJump = false) {
+  setTabIndex(val: number) {
     'worklet';
-    tabIndexSvs.current = val;
     runOnJS(() => {
       if (tabIndexStore.getState().tabIndex !== val) {
         tabIndexStore.setState({ tabIndex: val });
@@ -444,7 +510,9 @@ export const apisHomeTabIndex = {
    * with the NFT tab still selected).
    */
   resetTabIndex(val: number, tabName?: HomeTabName) {
-    tabIndexSvs.current = val;
+    const slot = homeBottomBarSlot(val);
+    tabIndexSvs.svJumpOffset.value = 0;
+    tabIndexSvs.svBottomBar.value = { slot, selectedSlot: slot };
     tabIndexSvs.svIndexDecimal.value = val;
     if (tabName) {
       tabIndexSvs.svTabName.value = tabName;
@@ -460,7 +528,6 @@ export const apisHomeTabIndex = {
    * gesture and can overwrite an in-flight settle.
    */
   publishSettledIndex(val: number) {
-    tabIndexSvs.current = val;
     if (tabIndexStore.getState().tabIndex !== val) {
       tabIndexStore.setState({ tabIndex: val });
     }
