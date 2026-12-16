@@ -17,13 +17,36 @@ type ScreenEntryState = {
    * between the native entry event and the first rendered frame.
    */
   enteredAtByRouteKey: Record<string, number>;
+  /**
+   * Time (performance.now()) at which the destination screen started its
+   * native transition. The white-screen clock starts here, not at route mount,
+   * because the outgoing screen is still visible until the transition begins.
+   */
+  transitionStartedAtByRouteKey: Record<string, number>;
   markEntered: (routeKey: string, source?: ScreenEntrySource) => void;
+  markTransitionStarted: (routeKey: string) => void;
   markExited: (routeKey: string) => void;
 };
 
 export const useScreenEntryStore = zCreate<ScreenEntryState>((set, get) => ({
   enteredByRouteKey: {},
   enteredAtByRouteKey: {},
+  transitionStartedAtByRouteKey: {},
+
+  markTransitionStarted(routeKey) {
+    if (get().transitionStartedAtByRouteKey[routeKey] != null) {
+      return;
+    }
+
+    const transitionStartedAt = performance.now();
+
+    set(state => ({
+      transitionStartedAtByRouteKey: {
+        ...state.transitionStartedAtByRouteKey,
+        [routeKey]: transitionStartedAt,
+      },
+    }));
+  },
 
   markEntered(routeKey, source = 'unknown') {
     if (get().enteredByRouteKey[routeKey]) {
@@ -49,7 +72,10 @@ export const useScreenEntryStore = zCreate<ScreenEntryState>((set, get) => ({
   },
 
   markExited(routeKey) {
-    if (!get().enteredByRouteKey[routeKey]) {
+    if (
+      !get().enteredByRouteKey[routeKey] &&
+      get().transitionStartedAtByRouteKey[routeKey] == null
+    ) {
       return;
     }
 
@@ -58,9 +84,14 @@ export const useScreenEntryStore = zCreate<ScreenEntryState>((set, get) => ({
       delete next[routeKey];
       const nextEnteredAt = { ...state.enteredAtByRouteKey };
       delete nextEnteredAt[routeKey];
+      const nextTransitionStartedAt = {
+        ...state.transitionStartedAtByRouteKey,
+      };
+      delete nextTransitionStartedAt[routeKey];
       return {
         enteredByRouteKey: next,
         enteredAtByRouteKey: nextEnteredAt,
+        transitionStartedAtByRouteKey: nextTransitionStartedAt,
       };
     });
   },
@@ -74,4 +105,10 @@ export function useRouteEntered(routeKey: string) {
 
 export function useRouteEnteredAt(routeKey: string) {
   return useScreenEntryStore(state => state.enteredAtByRouteKey[routeKey]);
+}
+
+export function useRouteTransitionStartedAt(routeKey: string) {
+  return useScreenEntryStore(
+    state => state.transitionStartedAtByRouteKey[routeKey],
+  );
 }

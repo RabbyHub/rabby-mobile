@@ -61,6 +61,7 @@ function makeReport(
     name: 'TokenDetail',
     key: 'token-1',
     totalMs: 120,
+    entryMs: 80,
     postEntryMs: 40,
     totalThresholdMs: 500,
     postEntryThresholdMs: 200,
@@ -84,9 +85,13 @@ describe('EntryFreezeSlowToastContent', () => {
       screen.getByText('Non-production diagnostic only — hidden in production'),
     ).toBeTruthy();
     expect(screen.getByText('Total white')).toBeTruthy();
+    expect(screen.getByText('Entry transition')).toBeTruthy();
     expect(screen.getByText('Post-entry')).toBeTruthy();
     expect(screen.getByTestId('entry-freeze-slow-total')).toHaveTextContent(
       '820ms',
+    );
+    expect(screen.getByTestId('entry-freeze-slow-entry')).toHaveTextContent(
+      '80ms',
     );
     expect(
       screen.getByTestId('entry-freeze-slow-post-entry'),
@@ -183,6 +188,7 @@ describe('EntryFreezeSlowToastHost', () => {
         name: 'TokenDetail',
         key: 'token-1',
         totalMs: 820,
+        entryMs: 780,
         postEntryMs: 40,
       });
     });
@@ -190,6 +196,9 @@ describe('EntryFreezeSlowToastHost', () => {
     expect(await screen.findByTestId('entry-freeze-slow-toast')).toBeTruthy();
     expect(screen.getByTestId('entry-freeze-slow-total')).toHaveTextContent(
       '820ms',
+    );
+    expect(screen.getByTestId('entry-freeze-slow-entry')).toHaveTextContent(
+      '780ms',
     );
     expect(
       screen.getByTestId('entry-freeze-slow-post-entry'),
@@ -208,6 +217,7 @@ describe('EntryFreezeSlowToastHost', () => {
           name: 'TokenDetail',
           key: 'token-1',
           totalMs: 820,
+          entryMs: 500,
           postEntryMs: 320,
         });
       });
@@ -237,6 +247,7 @@ describe('EntryFreezeSlowToastHost', () => {
         name: 'TokenDetail',
         key: 'token-1',
         totalMs: 820,
+        entryMs: 500,
         postEntryMs: 320,
       });
     });

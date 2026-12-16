@@ -160,6 +160,7 @@ function PresentationMountedProbe({
         name: name || 'presentation',
         key: freezeKey,
         totalMs: firstPaintAt - startedAt,
+        entryMs: openedAt == null ? 0 : Math.max(0, openedAt - startedAt),
         postEntryMs: openedAt == null ? 0 : firstPaintAt - openedAt,
       });
 
@@ -169,6 +170,7 @@ function PresentationMountedProbe({
           name,
           freezeKey,
           totalMs: report.totalMs,
+          entryMs: report.entryMs,
           postEntryMs: report.postEntryMs,
           totalExceeded: report.totalExceeded,
           postEntryExceeded: report.postEntryExceeded,

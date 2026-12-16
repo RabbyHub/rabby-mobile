@@ -119,6 +119,7 @@ import { createAutoUnlockPresentationPolicy } from '@/utils/autoUnlockPresentati
 import {
   entryFreezeScreenLayout,
   markEntryFreezeTransition,
+  markEntryFreezeTransitionStart,
 } from '@/utils/entryFreezeGate';
 import { browserPerpsNavigation } from '@/hooks/browser/browserPerpsNavigation';
 
@@ -572,6 +573,7 @@ export default function AppNavigation() {
                         isUnlockRoute: route.name === RootNames.Unlock,
                         closing: event.data.closing,
                       });
+                      markEntryFreezeTransitionStart(route, event.data.closing);
                     },
                     transitionEnd: event => {
                       autoUnlockPresentationPolicy.onTransitionEnd({
