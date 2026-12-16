@@ -1,7 +1,6 @@
 import {
   PixelRatio,
   useWindowDimensions,
-  View,
   Pressable,
   ViewStyle,
 } from 'react-native';
@@ -25,7 +24,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
-import { useMeasureLayoutForHomeGuidanceMultipleTabs } from '@/components2024/Animations/HomeGuidanceMultipleTabs';
 import {
   CHAIN_SELECTOR_SLOT_WIDTH,
   ChainSelector,
@@ -78,11 +76,8 @@ type IndicatorProps = {
   style?: AnimatedStyle;
   fadeIn?: boolean;
   animatedStyle?: AnimatedStyle<ViewStyle>;
-  secondaryIndicatorViewRef?: React.RefObject<View | null>;
   onLeftPress?: () => void;
   onRightPress?: () => void;
-  // handleMeasureSecondaryIndicator?: ViewProps['onLayout'];
-  handleMeasureSecondaryIndicator?: () => void;
 };
 
 const Indicator = ({
@@ -91,10 +86,8 @@ const Indicator = ({
   style,
   fadeIn = false,
   animatedStyle,
-  secondaryIndicatorViewRef,
   onLeftPress,
   onRightPress,
-  handleMeasureSecondaryIndicator,
 }: IndicatorProps) => {
   const { styles, reanimatedStyles } = useTheme2024({
     getStyle: indicatorStyles,
@@ -122,8 +115,6 @@ const Indicator = ({
   // rails instead of leaving one slot and growing out of the other one.
   // The offset is quantised to whole device pixels, otherwise a translated bar
   // re-rasterises at every fractional step and shimmers on Android.
-  const slotWidth = itemsLayout[0]?.width ?? 0;
-  const mirrorStyle = React.useMemo(() => ({ width: slotWidth }), [slotWidth]);
   const snapPixels = (value: number) => {
     'worklet';
     return Math.round(value * STRIP_PIXEL) / STRIP_PIXEL;
@@ -178,20 +169,6 @@ const Indicator = ({
         style={styles.rightPressable}
         onPress={onRightPress}
         hitSlop={rightHitSlop}
-      />
-      {/*
-        Invisible mirror of the drawn bar, used only for measurement: it has the
-        bar's exact box (not the 22pt touch area), so consumers can align a
-        highlight to it without guessing offsets.
-      */}
-      <View
-        ref={secondaryIndicatorViewRef}
-        collapsable={false}
-        pointerEvents="none"
-        onLayout={() => {
-          handleMeasureSecondaryIndicator?.();
-        }}
-        style={[styles.indicatorBarMirror, mirrorStyle]}
       />
     </Animated.View>
   );
@@ -288,15 +265,6 @@ const indicatorStyles = createGetStyles2024(
       },
       indicatorBgBox: {
         backgroundColor: colors2024['neutral-bg-1'],
-      },
-      // Same box as the drawn bar: the container insets it 20pt from the right
-      // edge, and the bar itself is not offset by the pressable's hit padding.
-      indicatorBarMirror: {
-        position: 'absolute',
-        right: 20,
-        top: indicatorMarginTop + indicatorHitPaddingY,
-        height: indicatorHeight,
-        opacity: 0,
       },
       leftPressable: {
         position: 'absolute',
@@ -753,29 +721,13 @@ export const HomeCustomMaterialTabBar = ({}: Partial<
     };
   });
 
-  const {
-    // measureTabBarWrapper,
-    // homeGuidanceMultipleTabsTargetViewRef,
-    secondaryIndicatorViewRef,
-    measureSecondaryIndicator,
-  } = useMeasureLayoutForHomeGuidanceMultipleTabs();
   // const focusedTab = useFocusedTab();
-
-  const handleMeasureSecondaryIndicator = useCallback(() => {
-    measureSecondaryIndicator();
-  }, [measureSecondaryIndicator]);
 
   // const winWidth = Dimensions.get('window').width;
   const { width: winWidth } = useWindowDimensions();
 
   return (
-    <Animated.View
-      style={[styles.container, containerStyle]}
-      // ref={homeGuidanceMultipleTabsTargetViewRef}
-      // onLayout={() => {
-      //   measureTabBarWrapper();
-      // }}
-    >
+    <Animated.View style={[styles.container, containerStyle]}>
       <Indicator
         indexDecimal={indexDecimal}
         itemsLayout={[
@@ -797,8 +749,6 @@ export const HomeCustomMaterialTabBar = ({}: Partial<
           },
         ]}
         fadeIn
-        secondaryIndicatorViewRef={secondaryIndicatorViewRef}
-        handleMeasureSecondaryIndicator={handleMeasureSecondaryIndicator}
         onLeftPress={() => {
           apisHomeTabIndex.setTabIndex(0, true);
         }}

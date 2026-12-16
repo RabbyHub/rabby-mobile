@@ -1346,9 +1346,6 @@
         "description": "Machen Sie jederzeit einen Screenshot, um schnell einen Fehler zu melden.",
         "title": "Tipps"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Wischen Sie nach rechts, um alle Vermögenswerte anzuzeigen."
-      },
       "copySeedPhraseSecureTip": {
         "title": "Seed-Phrase geheim halten",
         "tip3": "Geben Sie Ihre Seed-Phrase niemals weiter. Wir werden Sie niemals danach fragen.",
@@ -3775,10 +3772,6 @@
         "failedTitle": "Konvertierung beendet",
         "viewMoreDetail": "Mehr Details anzeigen",
         "fold": "Einklappen"
-      },
-      "entryGuide": {
-        "title": "Sie finden „Kleinstbeträge umwandeln“ \n👇 hier auf der Startseite",
-        "button": "Verstanden"
       },
       "stopSheet": {
         "title": "Aktuelle Swaps stoppen?",

@@ -21,7 +21,6 @@ import {
 } from '@/hooks/navigation';
 import { getReadyNavigationInstance } from '@/utils/navigation';
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
-import { HomeGuidanceMultipleTabs } from '@/components2024/Animations/HomeGuidanceMultipleTabs';
 import { deleteLongTimeCurveCache } from '@/utils/24balanceCurveCache';
 import { deleteLongTime24hBalanceCache } from '@/utils/24hBalanceCache';
 import { setIsFoldMultiChart } from '../Address/components/MultiAssets/RenderRow/CurveChart';
@@ -313,12 +312,7 @@ function HomePostStartupEffects() {
     return null;
   }
 
-  return (
-    <>
-      <HomeDeferredLifecycle />
-      <HomeGuidanceMultipleTabs />
-    </>
-  );
+  return <HomeDeferredLifecycle />;
 }
 
 // Pixel size of up-home.png / loss-home.png. The overview background box

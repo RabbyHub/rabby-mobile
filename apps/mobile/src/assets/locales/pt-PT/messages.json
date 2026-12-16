@@ -1377,9 +1377,6 @@
         "description": "Faça uma captura de ecrã a qualquer momento para comunicar rapidamente um erro",
         "title": "Dicas"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Deslize para a direita para ver todos os ativos"
-      },
       "copySeedPhraseSecureTip": {
         "copyAnyway": "Copiar na mesma",
         "subTitle": "Qualquer pessoa que obtenha a sua frase-semente pode controlar todos os seus fundos.",
@@ -3776,10 +3773,6 @@
         "failedTitle": "Conversão terminada",
         "viewMoreDetail": "Ver mais detalhes",
         "fold": "Recolher"
-      },
-      "entryGuide": {
-        "title": "Pode encontrar «Converter saldos residuais» \n👇 aqui na página inicial",
-        "button": "Entendido"
       },
       "stopSheet": {
         "title": "Parar as trocas atuais?",

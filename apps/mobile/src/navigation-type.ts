@@ -388,7 +388,6 @@ export type TransactionNavigatorParamList = {
   };
   [RootNames.ConvertDust]?: {
     disableAccountSwitch?: boolean;
-    fromHomeConvertDustBanner?: boolean;
   };
   [RootNames.MemeCoin]?: undefined;
   [RootNames.MemeCoinBuy]: {
