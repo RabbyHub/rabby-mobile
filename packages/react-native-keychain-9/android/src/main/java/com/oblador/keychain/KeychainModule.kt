@@ -302,16 +302,14 @@ class KeychainModule(reactContext: ReactApplicationContext) :
         // verifies the write too, but never uses the auth-bound fallback policy.
         verifiedAuthBoundWrite(
           strongBoxAvailable = authBound && storage.supportsStrongBox,
-          incompatibleBuild = existing.incompatibleBuild,
-          build = Build.FINGERPRINT,
           attempt = { target ->
             storage.encryptVerified(
               getInteractiveHandler(storage, promptInfo), candidate.alias,
               username, password, level, target
             )
           },
-          commit = { encrypted, failedBuild ->
-            prefsStorage.storeEncryptedEntry(service, encrypted, candidate.alternate, failedBuild)
+          commit = { encrypted ->
+            prefsStorage.storeEncryptedEntry(service, encrypted, candidate.alternate)
           }
         )
       } else {

@@ -134,16 +134,14 @@ StrongBox rejects the operation:
   attempt with the same authentication requirements. The candidate's
   round-trip decrypt keeps a post-begin rejection as thrown; the read path
   still reports it as `UserNotAuthenticatedException` so it can prompt
-  again. Persist the incompatible build fingerprint per service only with a
-  verified replacement. Retry StrongBox on the next write after an OS build
-  change.
+  again. Nothing is remembered between writes: every write tries StrongBox
+  first.
 - Any failure while generating or checking a StrongBox candidate (generation
   error, wrong properties, unexpected key location) allows a one-off TEE
-  attempt, the same as the original library's fallback. Generation takes no
-  user authentication, so it never establishes device incompatibility. The
-  TEE key must pass the same checks.
+  attempt without a second StrongBox candidate, the same as the original
+  library's fallback. The TEE key must pass the same checks.
 - A cancelled prompt, transient error, failed persistence or unreadable
-  existing ciphertext never establishes device incompatibility.
+  existing ciphertext never moves the write to the TEE.
 - API 31+ distinguishes TEE from StrongBox. On older releases check hardware
   backing. Keep the existing no-auth key policy separate.
 - A missing slot uses the original service alias. Read and write the alternate

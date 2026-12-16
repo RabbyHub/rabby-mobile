@@ -38,13 +38,11 @@ interface PrefsStorageBase {
     service: String,
     encryptionResult: EncryptionResult,
     alternate: Boolean = false,
-    incompatibleBuild: String? = null,
   )
 
   class WriteState(
     val cipher: String?,
     val alternate: Boolean,
-    val incompatibleBuild: String?,
   )
 
   fun getWriteState(service: String): WriteState

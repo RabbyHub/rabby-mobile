@@ -23,13 +23,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
-/** Slot, ciphertext and firmware policy always come from a single DataStore snapshot. */
+/** Slot and ciphertext always come from a single DataStore snapshot. */
 internal class CredentialPreferences(service: String) {
   val username = stringPreferencesKey(getKeyForUsername(service))
   val password = stringPreferencesKey(getKeyForPassword(service))
   val cipher = stringPreferencesKey(getKeyForCipherStorage(service))
   private val slot = stringPreferencesKey("$service:verified-slot")
-  private val build = stringPreferencesKey("$service:strongbox-failed-build")
 
   fun state(snapshot: Preferences, legacy: (String) -> String?): PrefsStorageBase.WriteState {
     val storedCipher = snapshot[cipher] ?: legacy(cipher.name)
@@ -41,7 +40,6 @@ internal class CredentialPreferences(service: String) {
     return PrefsStorageBase.WriteState(
       if (hasEntry) storedCipher ?: KnownCiphers.RSA else null,
       snapshot[slot] == "1",
-      snapshot[build],
     )
   }
 
@@ -51,15 +49,11 @@ internal class CredentialPreferences(service: String) {
     passwordBase64: String,
     cipherName: String,
     alternate: Boolean,
-    incompatibleBuild: String?
   ) {
     prefs[username] = usernameBase64
     prefs[password] = passwordBase64
     prefs[cipher] = cipherName
     if (alternate) prefs[slot] = "1" else prefs.remove(slot)
-    if (cipherName == KnownCiphers.AES_GCM) {
-      if (incompatibleBuild == null) prefs.remove(build) else prefs[build] = incompatibleBuild
-    }
   }
 
   fun clear(prefs: MutablePreferences) {
@@ -67,7 +61,6 @@ internal class CredentialPreferences(service: String) {
     prefs.remove(password)
     prefs.remove(cipher)
     prefs.remove(slot)
-    // A firmware-specific compatibility result survives disable/re-enable.
   }
 }
 
@@ -118,7 +111,6 @@ class DataStorePrefsStorage(
     service: String,
     encryptionResult: CipherStorage.EncryptionResult,
     alternate: Boolean,
-    incompatibleBuild: String?,
   ) {
     val keys = CredentialPreferences(service)
     callSuspendable {
@@ -129,7 +121,6 @@ class DataStorePrefsStorage(
           Base64.encodeToString(encryptionResult.password, Base64.DEFAULT),
           encryptionResult.cipherName,
           alternate,
-          incompatibleBuild
         )
       }
     }
