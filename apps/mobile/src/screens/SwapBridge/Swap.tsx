@@ -1487,6 +1487,7 @@ const Swap = ({
     receiveToken?.id,
     receiveToken?.price,
     inSufficient,
+    quoteUiStore,
   ]);
   React.useEffect(() => () => clearBizMockScreenSnapshot('swap'), []);
 
