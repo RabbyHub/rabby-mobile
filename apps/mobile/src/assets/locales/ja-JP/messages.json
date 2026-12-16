@@ -1023,9 +1023,6 @@
         "description": "いつでもスクリーンショットを撮って、すぐにバグを報告できます",
         "title": "ヒント"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "すべての資産を見るには右にスワイプしてください"
-      },
       "copySeedPhraseSecureTip": {
         "tip3": "決してシードフレーズを共有しないでください。私たちはそれを求めることはありません。",
         "tip2": "クラウドサービスやメモアプリにシードフレーズを貼り付けたり保存したりしないでください。",
@@ -3557,10 +3554,6 @@
         "failedTitle": "変換終了",
         "viewMoreDetail": "詳細を見る",
         "fold": "折りたたむ"
-      },
-      "entryGuide": {
-        "title": "ダスト変換は\n👇 ホーム画面にあります",
-        "button": "わかりました"
       },
       "stopSheet": {
         "title": "現在のスワップを停止しますか？",

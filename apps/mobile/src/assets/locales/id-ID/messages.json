@@ -1155,9 +1155,6 @@
         "description": "Ambil tangkapan layar kapan saja untuk cepat melaporkan bug",
         "title": "Saran"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Geser ke kanan untuk melihat semua aset"
-      },
       "copySeedPhraseSecureTip": {
         "copyAnyway": "Tetap salin",
         "title": "Jaga SeedPhrase Anda Rahasia",
@@ -3507,10 +3504,6 @@
         "failedTitle": "Konversi Berakhir",
         "viewMoreDetail": "Lihat detail lainnya",
         "fold": "Lipat"
-      },
-      "entryGuide": {
-        "title": "Anda dapat menemukan Convert Dust \n👇 di sini di Beranda",
-        "button": "Mengerti"
       },
       "stopSheet": {
         "title": "Hentikan swap saat ini?",

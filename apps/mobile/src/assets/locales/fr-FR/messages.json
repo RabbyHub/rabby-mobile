@@ -1114,9 +1114,6 @@
         "description": "Prenez une capture d'écran à tout moment pour signaler rapidement un bug.",
         "title": "Conseils"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Glissez à droite pour voir tous les actifs"
-      },
       "copySeedPhraseSecureTip": {
         "title": "Gardez votre phrase de récupération secrète",
         "subTitle": "Toute personne qui obtient votre phrase de récupération peut contrôler l’intégralité de vos fonds.",
@@ -3512,10 +3509,6 @@
         "failedTitle": "Conversion terminée",
         "viewMoreDetail": "Voir plus de détails",
         "fold": "Réduire"
-      },
-      "entryGuide": {
-        "title": "Vous trouverez « Convertir les petits soldes » \n👇 ici sur la page d’accueil",
-        "button": "Compris"
       },
       "stopSheet": {
         "title": "Arrêter les swaps en cours ?",

@@ -44,18 +44,10 @@ import {
   useConvertDustTokenList,
 } from './hooks/useConvertDustTokens';
 import { SWAP_SUPPORT_CHAINS } from '@/constant/swap';
-import {
-  useNavigation,
-  usePreventRemove,
-  useRoute,
-} from '@react-navigation/native';
+import { useNavigation, usePreventRemove } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type {
-  GetNestedScreenRouteProp,
-  TransactionNavigatorParamList,
-} from '@/navigation-type';
+import type { TransactionNavigatorParamList } from '@/navigation-type';
 import { useDismissConvertDustBanner } from '../Home/hooks/useConvertDustBanner';
-import { ConvertDustEntryGuideModal } from './components/ConvertDustEntryGuideModal';
 import { useTranslation } from 'react-i18next';
 import { useMount } from 'ahooks';
 import { atomByMMKV } from '@/core/storage/mmkv';
@@ -82,16 +74,8 @@ function ConvertDustContent({
   const { styles, isLight, colors2024 } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const navigation = useNavigation<ConvertDustNavigationProp>();
-  const route =
-    useRoute<
-      GetNestedScreenRouteProp<'TransactionNavigatorParamList', 'ConvertDust'>
-    >();
   const dismissConvertDustBanner = useDismissConvertDustBanner();
-  const [entryGuideVisible, setEntryGuideVisible] = useState(false);
   const allowBackRef = useRef(false);
-  const pendingBackActionRef = useRef<
-    Parameters<typeof navigation.dispatch>[0] | null
-  >(null);
   const pendingStopBackActionRef = useRef<
     Parameters<typeof navigation.dispatch>[0] | null
   >(null);
@@ -149,20 +133,10 @@ function ConvertDustContent({
     dismissConvertDustBanner();
   }, [dismissConvertDustBanner]);
 
-  usePreventRemove(
-    !allowBackRef.current &&
-      (taskStatus === 'active' || !!route.params?.fromHomeConvertDustBanner),
-    event => {
-      if (taskStatus === 'active') {
-        pendingStopBackActionRef.current = event.data.action;
-        pauseTask();
-        return;
-      }
-
-      pendingBackActionRef.current = event.data.action;
-      setEntryGuideVisible(true);
-    },
-  );
+  usePreventRemove(!allowBackRef.current && taskStatus === 'active', event => {
+    pendingStopBackActionRef.current = event.data.action;
+    pauseTask();
+  });
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', nextAppState => {
@@ -179,21 +153,6 @@ function ConvertDustContent({
       subscription.remove();
     };
   }, [pauseTask, taskStatus]);
-
-  const handleEntryGuideGotIt = useCallback(() => {
-    setEntryGuideVisible(false);
-    allowBackRef.current = true;
-
-    const pendingAction = pendingBackActionRef.current;
-    pendingBackActionRef.current = null;
-
-    if (pendingAction) {
-      navigation.dispatch(pendingAction);
-      return;
-    }
-
-    navigation.goBack();
-  }, [navigation]);
 
   const handleStopContinue = useCallback(() => {
     pendingStopBackActionRef.current = null;
@@ -521,10 +480,6 @@ function ConvertDustContent({
         isSuccess={task.isSuccess}
         taskList={task.list}
         statusDict={task.statusDict}
-      />
-      <ConvertDustEntryGuideModal
-        visible={entryGuideVisible}
-        onGotIt={handleEntryGuideGotIt}
       />
     </NormalScreenContainer2024>
   );

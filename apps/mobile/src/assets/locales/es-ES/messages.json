@@ -1208,9 +1208,6 @@
         "description": "Toma una captura de pantalla en cualquier momento para informar rápidamente de un error.",
         "title": "Consejos"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Desliza a la derecha para ver todos los activos"
-      },
       "copySeedPhraseSecureTip": {
         "subTitle": "Cualquiera que obtenga tu frase semilla puede controlar completamente tus fondos.",
         "tip1": "Otras aplicaciones pueden leer tu portapapeles, así que evita cambiar de aplicación después de copiar.",
@@ -3693,10 +3690,6 @@
         "failedTitle": "Conversión finalizada",
         "viewMoreDetail": "Ver más detalles",
         "fold": "Contraer"
-      },
-      "entryGuide": {
-        "title": "Puedes encontrar «Convertir saldos residuales» \n👇 aquí en la página de inicio",
-        "button": "Entendido"
       },
       "stopSheet": {
         "title": "¿Detener los swaps actuales?",

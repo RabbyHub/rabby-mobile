@@ -157,12 +157,6 @@ jest.mock('@/hooks/theme', () => ({
     };
   },
 }));
-jest.mock('@/components2024/Animations/HomeGuidanceMultipleTabs', () => ({
-  useMeasureLayoutForHomeGuidanceMultipleTabs: () => ({
-    secondaryIndicatorViewRef: { current: null },
-    measureSecondaryIndicator: jest.fn(),
-  }),
-}));
 jest.mock('../useChainInfo', () => ({
   getComputedChainInfo: () => ({ chainAssets: [] }),
   getSelectChainItem: () => undefined,
