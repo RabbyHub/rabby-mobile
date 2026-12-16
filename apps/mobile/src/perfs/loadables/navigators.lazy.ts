@@ -54,3 +54,14 @@ export const HomeNonTabNavigator = registerAppScreen<
   loader: () => import('@/screens/Navigators/HomeNonTabNavigator'),
   name: RootNames.StackHomeNonTab,
 });
+
+export const GetStartedNavigator = registerAppScreen<
+  typeof import('@/screens/Navigators/GetStartedNavigator').GetStartedNavigator
+>({
+  loader: () =>
+    import('@/screens/Navigators/GetStartedNavigator').then(m => ({
+      default: m.GetStartedNavigator,
+    })),
+  name: RootNames.StackGetStarted,
+});
+

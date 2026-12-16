@@ -42,22 +42,22 @@ import { toast } from './components2024/Toast';
 import RNHelpers from './core/native/RNHelpers';
 import { IS_IOS } from './core/native/utils';
 import {
+  Backup,
+  ImportRabbyWallet,
+  ImportSecret,
+  MoreImportMethods,
   NFTDetailScreen,
   ScannerScreen,
+  SelectAddMethod,
+  SelectImportMethod,
+  SetupWallet,
   TokenDetailScreen,
   TokenMarketInfoScreen,
+  UnlockScreen,
 } from '@/perfs/loadables/screens';
 import { NftDetailHeader } from '@/screens/NftDetail/NftDetailHeader';
-import UnlockScreen from '@/screens/Unlock/Unlock';
 import { TokenDetailHeader } from '@/screens/TokenDetail/components/HeaderArea';
-import SetupWallet from '@/screens/Address/SetupWallet';
-import SelectImportMethod from '@/screens/Address/SelectImportMethod';
-import ImportRabbyWallet from '@/screens/Address/ImportRabbyWallet';
-import { ImportSecret } from '@/screens/Address/ImportSecret';
-import MoreImportMethods from '@/screens/Address/MoreImportMethods';
-import SelectAddMethod from '@/screens/Address/SelectAddMethod';
 import { AutoFitCenterHeader } from '@/components/AutoFitCenterHeader';
-import Backup from '@/screens/Address/Backup';
 import BiometricsStubModal from './components/AuthenticationModal/BiometricsStubModal';
 import { ScreenshotFeedbackHost } from './components/Screenshot/SubmitFeedback/GlobalHost';
 import { perfEvents } from './core/utils/perf';
@@ -94,13 +94,13 @@ import {
 import {
   AddressNavigator,
   DappsNavigator,
+  GetStartedNavigator,
   HomeNonTabNavigator,
   SettingNavigator,
   TestkitsNavigator,
   TransactionNavigator,
 } from '@/perfs/loadables/navigators';
 import { HomeScreenNavigator } from '@/perfs/loadables/homeRootNavigator';
-import { GetStartedNavigator } from './screens/Navigators/GetStartedNavigator';
 import { APP_TEST_PASSWORD, NEED_DEVSETTINGBLOCKS } from './constant';
 import { startReadableAccountBootstrapWarmups } from './setup-app-before-render';
 import { useHomePostStartupReady } from './core/utils/homeStartupReady';

@@ -2,7 +2,7 @@ import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInject
 import 'react-native-gesture-handler';
 import { RootNames } from '@/constant/layout';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
-import GetStartedScreen from '../GetStarted/GetStarted';
+import { GetStartedScreen } from '@/perfs/loadables/navigatorScreens';
 
 const Stack = createNativeStackNavigator();
 
