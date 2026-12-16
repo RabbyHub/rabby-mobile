@@ -54,3 +54,33 @@ export const HomeNonTabNavigator = registerAppScreen<
   loader: () => import('@/screens/Navigators/HomeNonTabNavigator'),
   name: RootNames.StackHomeNonTab,
 });
+
+export const GetStartedNavigator = registerAppScreen<
+  typeof import('@/screens/Navigators/GetStartedNavigator').GetStartedNavigator
+>({
+  loader: () =>
+    import('@/screens/Navigators/GetStartedNavigator').then(m => ({
+      default: m.GetStartedNavigator,
+    })),
+  name: RootNames.StackGetStarted,
+});
+
+export const SingleAddressNavigator = registerAppScreen<
+  typeof import('@/screens/Navigators/SingleAddressNavigator').SingleAddressNavigator
+>({
+  loader: () =>
+    import('@/screens/Navigators/SingleAddressNavigator').then(m => ({
+      default: m.SingleAddressNavigator,
+    })),
+  name: RootNames.SingleAddressStack,
+});
+
+export const AccountNavigator = registerAppScreen<
+  typeof import('@/screens/Navigators/AccountNavigator').AccountNavigator
+>({
+  loader: () =>
+    import('@/screens/Navigators/AccountNavigator').then(m => ({
+      default: m.AccountNavigator,
+    })),
+  name: RootNames.AccountTransaction,
+});

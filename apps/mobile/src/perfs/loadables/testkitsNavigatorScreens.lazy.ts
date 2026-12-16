@@ -1,3 +1,4 @@
+import { RootNames } from '@/constant/layout';
 import { registerAppScreen } from '@/perfs/apis';
 import { TESTKITS_PRELOAD_SCREENS } from '@/perfs/preloads';
 
@@ -181,4 +182,11 @@ export const InMemoryLogViewer = registerAppScreen<
 >({
   loader: () => import('@/screens/Testkits/InMemoryLogViewer'),
   name: TESTKITS_PRELOAD_SCREENS.InMemoryLogViewer,
+});
+
+export const DevScreenInjectionProbe = registerAppScreen<
+  typeof import('@/screens/Testkits/DevScreenInjectionProbe').default
+>({
+  loader: () => import('@/screens/Testkits/DevScreenInjectionProbe'),
+  name: RootNames.DevScreenInjectionProbe,
 });

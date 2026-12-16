@@ -11,45 +11,15 @@ import {
 } from '@/utils/entryFreezeGate';
 import { useTheme2024 } from '@/hooks/theme';
 import { DEFAULT_NAVBAR_FONT_SIZE, RootNames } from '@/constant/layout';
-import ImportNewAddressScreen from '@/screens/Address/ImportNewAddress';
-import { ImportSuccessScreen } from '../Address/ImportSuccessScreen';
-import { ImportWatchAddressScreen } from '../Address/ImportWatchAddressScreen';
-import { ImportWatchAddressScreen2024 } from '../Address/ImportWatchAddressScreen2024';
-import { ImportMoreAddressScreen } from '../Address/ImportMoreAddressScreen';
 import { ImportMoreAddressScreenButton } from '../Address/ImportMoreAddressScreenButton';
-import { ImportSafeAddressScreen } from '../Address/ImportSafeAddressScreen';
-import { ImportSafeAddressScreen2024 } from '../Address/ImportSafeAddressScreen2024';
-import { ImportPrivateKeyScreen } from '../Address/ImportPrivateKeyScreen';
-import { ImportSeedPhraseScreen } from '../Address/ImportSeedPhraseScreen';
-import { BackupPrivateKeyScreen } from '../Address/BackupPrivateKeyScreen';
-import { CreateSeedPhraseRickCheckScreen } from '../Address/CreateSeedPhraseRiskCheckScreen';
-import { CreateSeedPhraseBackupScreen } from '../Address/CreateSeedPhraseBackupScreen';
-import { CreateSeedPhraseVerifyScreen } from '../Address/CreateSeedPhraseVerifyScreen';
-import { AddSeedPhraseScreen } from '../Address/AddSeedPhraseScreen/AddSeedPhraseScreen';
-import { PreCreateSeedPhraseScreen } from '../Address/PreCreateSeedPhraseScreen';
 import { CloudBackupButton } from '../Address/CloudBackupButton';
-import { RestoreFromCloud } from '../RestoreFromCloud/RestoreFromCloud';
 import { IS_IOS } from '@/core/native/utils';
-import ImportMethods from '../Address/ImportMethods';
-import { ImportHardwareAddressScreen } from '../Address/ImportHardwareAddress';
-import { ImportPrivateKeyScreen2024 } from '../Address/ImportPrivateKeyScreen2024';
-import { ImportSeedPhraseScreen2024 } from '../Address/ImportSeedPhraseScreen2024';
-import { ImportSuccessScreen2024 } from '../Address/ImportSuccessScreen2024';
 import { createGetStyles2024 } from '@/utils/styles';
-import CreateNewAddress from '../Address/CreateNewAddress';
-import CreateSelectMethod from '../Address/CreateSelectMethod';
-import SetPassword2024 from '../Address/SetPassword2024';
-import CreateChooseBackup from '../Address/CreateChooseBackup';
 import { AddressListScreenButton } from '../Address/AddressListScreenButton';
-import { WatchAddressListScreen } from '../Address/WatchAddressListScreen';
-import { SafeAddressListScreen } from '../Address/SafeAddressScreen';
 import { AddressNavigatorParamList } from '@/navigation-type';
 import { useAccounts } from '@/hooks/account';
-import { ReceiveAddressListScreen } from '../Address/ReceiveAddressListScreen';
 import { useTranslation } from 'react-i18next';
 import { filterMyAccounts } from '@/utils/account';
-import { SyncExtensionPasswordScreen } from '../SyncExtension/SyncExtensionPasswordScreen';
-import { SyncExtensionAccountSuccessfulScreen } from '../SyncExtension/SyncExtensionAccountSuccessScreen';
 import { APP_TEST_PASSWORD } from '@/constant';
 import { withRegressionScenario } from '@/devtools/regressionScenarios/react';
 import { ImportMethodsHeader } from '../Address/ImportMethodsHeader';
@@ -58,9 +28,39 @@ import { AddressDetailHeaderRight } from '../Address/AddressDetailHeaderRight';
 import { renderAppStackHeader } from '@/components/AppStackHeader';
 import { SafeWindowHeaderInset } from '@/components/SafeWindowFrame/headerInset';
 import {
+  AddSeedPhraseScreen,
   AddressDetailScreen,
   ApprovalAddressListScreen,
+  BackupPrivateKeyScreen,
+  CreateChooseBackup,
+  CreateNewAddress,
+  CreateSeedPhraseBackupScreen,
+  CreateSeedPhraseRickCheckScreen,
+  CreateSeedPhraseVerifyScreen,
+  CreateSelectMethod,
+  ImportHardwareAddressScreen,
+  ImportMethods,
+  ImportMoreAddressScreen,
+  ImportNewAddressScreen,
+  ImportPrivateKeyScreen,
+  ImportPrivateKeyScreen2024,
+  ImportSafeAddressScreen,
+  ImportSafeAddressScreen2024,
+  ImportSeedPhraseScreen,
+  ImportSeedPhraseScreen2024,
+  ImportSuccessScreen,
+  ImportSuccessScreen2024,
+  ImportWatchAddressScreen,
+  ImportWatchAddressScreen2024,
   PointsScreen,
+  PreCreateSeedPhraseScreen,
+  ReceiveAddressListScreen,
+  RestoreFromCloud,
+  SafeAddressListScreen,
+  SetPassword2024,
+  SyncExtensionAccountSuccessfulScreen,
+  SyncExtensionPasswordScreen,
+  WatchAddressListScreen,
 } from '@/perfs/loadables/navigatorScreens';
 
 const AddressStack = createNativeStackNavigator<AddressNavigatorParamList>();

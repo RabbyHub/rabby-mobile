@@ -135,5 +135,11 @@ module.exports = {
         'no-module-scope-dimensions': 'off',
       },
     },
+    {
+      files: ['src/AppNavigation.tsx', 'src/screens/Navigators/**/*.tsx'],
+      rules: {
+        'require-loadable-navigator-screen': 'error',
+      },
+    },
   ],
 };

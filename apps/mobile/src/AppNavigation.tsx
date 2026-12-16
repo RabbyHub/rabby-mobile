@@ -34,34 +34,30 @@ import { GlobalBottomSheetModal2024 } from './components2024/GlobalBottomSheetMo
 import { useAppUnlocked } from './hooks/useLock';
 import { resolveWalletEntryDestination } from './core/utils/walletEntryState';
 
-import type {
-  AccountNavigatorParamList,
-  RootStackParamsList,
-} from './navigation-type';
+import type { RootStackParamsList } from './navigation-type';
 
 // import { GlobalAccountSwitcherStub } from './components/AccountSwitcher/SheetModal';
 import { toast } from './components2024/Toast';
 import RNHelpers from './core/native/RNHelpers';
 import { IS_IOS } from './core/native/utils';
 import {
-  MyBundleScreen,
+  Backup,
+  ImportRabbyWallet,
+  ImportSecret,
+  MoreImportMethods,
   NFTDetailScreen,
   NotFoundScreen,
   ScannerScreen,
+  SelectAddMethod,
+  SelectImportMethod,
+  SetupWallet,
   TokenDetailScreen,
   TokenMarketInfoScreen,
+  UnlockScreen,
 } from '@/perfs/loadables/screens';
 import { NftDetailHeader } from '@/screens/NftDetail/NftDetailHeader';
-import UnlockScreen from '@/screens/Unlock/Unlock';
 import { TokenDetailHeader } from '@/screens/TokenDetail/components/HeaderArea';
-import SetupWallet from '@/screens/Address/SetupWallet';
-import SelectImportMethod from '@/screens/Address/SelectImportMethod';
-import ImportRabbyWallet from '@/screens/Address/ImportRabbyWallet';
-import { ImportSecret } from '@/screens/Address/ImportSecret';
-import MoreImportMethods from '@/screens/Address/MoreImportMethods';
-import SelectAddMethod from '@/screens/Address/SelectAddMethod';
 import { AutoFitCenterHeader } from '@/components/AutoFitCenterHeader';
-import Backup from '@/screens/Address/Backup';
 import BiometricsStubModal from './components/AuthenticationModal/BiometricsStubModal';
 import { ScreenshotFeedbackHost } from './components/Screenshot/SubmitFeedback/GlobalHost';
 import { perfEvents } from './core/utils/perf';
@@ -96,16 +92,17 @@ import {
   WideScreenDebugPanel,
 } from '@/perfs/loadables/appNavigationGlobals';
 import {
+  AccountNavigator,
   AddressNavigator,
   DappsNavigator,
+  GetStartedNavigator,
   HomeNonTabNavigator,
   SettingNavigator,
+  SingleAddressNavigator,
   TestkitsNavigator,
   TransactionNavigator,
 } from '@/perfs/loadables/navigators';
-import { SingleAddressNavigator } from '@/screens/Navigators/SingleAddressNavigator';
 import { HomeScreenNavigator } from '@/perfs/loadables/homeRootNavigator';
-import { GetStartedNavigator } from './screens/Navigators/GetStartedNavigator';
 import { APP_TEST_PASSWORD, NEED_DEVSETTINGBLOCKS } from './constant';
 import { startReadableAccountBootstrapWarmups } from './setup-app-before-render';
 import { useHomePostStartupReady } from './core/utils/homeStartupReady';
@@ -124,7 +121,6 @@ import {
 import { browserPerpsNavigation } from '@/hooks/browser/browserPerpsNavigation';
 
 const RootStack = createNativeStackNavigator<RootStackParamsList>();
-const AccountStack = createNativeStackNavigator<AccountNavigatorParamList>();
 const autoUnlockPresentationPolicy = createAutoUnlockPresentationPolicy({
   isIOS: IS_IOS,
   bootSplashExited: hasBootSplashExited(),
@@ -986,31 +982,3 @@ const RootNavigatorSlot =
   ScreenRenderBoundary as unknown as React.ComponentType<{
     children?: React.ReactNode;
   }>;
-
-function AccountNavigator() {
-  const { mergeScreenOptions } = useStackScreenConfig();
-  const colors = useThemeColors();
-
-  return (
-    <AccountStack.Navigator
-      screenOptions={mergeScreenOptions({
-        gestureEnabled: false,
-        headerTitleAlign: 'center',
-        headerStyle: {
-          backgroundColor: 'transparent',
-        },
-        headerTitleStyle: {
-          color: colors['neutral-title-1'],
-          fontWeight: '400',
-        },
-      })}>
-      <AccountStack.Screen
-        name={RootNames.MyBundle}
-        component={withScreenPropsInjection(MyBundleScreen)}
-        options={{
-          title: 'My Bundle',
-        }}
-      />
-    </AccountStack.Navigator>
-  );
-}

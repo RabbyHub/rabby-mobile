@@ -54,3 +54,62 @@ export const MyBundleScreen = registerAppScreen<
   loader: () => import('@/screens/Assets/MyBundle'),
   name: RootNames.MyBundle,
 });
+
+export const UnlockScreen = registerAppScreen<
+  typeof import('@/screens/Unlock/Unlock').default
+>({
+  loader: () => import('@/screens/Unlock/Unlock'),
+  name: RootNames.Unlock,
+});
+
+export const SetupWallet = registerAppScreen<
+  typeof import('@/screens/Address/SetupWallet').default
+>({
+  loader: () => import('@/screens/Address/SetupWallet'),
+  name: RootNames.SetupWallet,
+});
+
+export const SelectImportMethod = registerAppScreen<
+  typeof import('@/screens/Address/SelectImportMethod').default
+>({
+  loader: () => import('@/screens/Address/SelectImportMethod'),
+  name: RootNames.SelectImportMethod,
+});
+
+export const ImportRabbyWallet = registerAppScreen<
+  typeof import('@/screens/Address/ImportRabbyWallet').default
+>({
+  loader: () => import('@/screens/Address/ImportRabbyWallet'),
+  name: RootNames.ImportRabbyWallet,
+});
+
+export const ImportSecret = registerAppScreen<
+  typeof import('@/screens/Address/ImportSecret').ImportSecret
+>({
+  loader: () =>
+    import('@/screens/Address/ImportSecret').then(m => ({
+      default: m.ImportSecret,
+    })),
+  name: RootNames.ImportSecret,
+});
+
+export const MoreImportMethods = registerAppScreen<
+  typeof import('@/screens/Address/MoreImportMethods').default
+>({
+  loader: () => import('@/screens/Address/MoreImportMethods'),
+  name: RootNames.MoreImportMethods,
+});
+
+export const SelectAddMethod = registerAppScreen<
+  typeof import('@/screens/Address/SelectAddMethod').default
+>({
+  loader: () => import('@/screens/Address/SelectAddMethod'),
+  name: RootNames.SelectAddMethod,
+});
+
+export const Backup = registerAppScreen<
+  typeof import('@/screens/Address/Backup').default
+>({
+  loader: () => import('@/screens/Address/Backup'),
+  name: RootNames.Backup,
+});

@@ -11,8 +11,8 @@ import {
   SetPasswordScreen,
   SettingsScreen,
   WalletConnectScreen,
+  CustomTestnetScreen,
 } from '@/perfs/loadables/settingsNavigatorScreens';
-import { CustomTestnetScreen } from '../CustomTestnet';
 import { I18nRouteScreenTitle } from '@/components2024/i18n/RouteScreen';
 import { withScreenRenderActivityAudit } from '@/hooks/storeActivity/withScreenRenderActivityAudit';
 

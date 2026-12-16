@@ -18,6 +18,8 @@ module.exports = {
     '@/perfs/loadables/screens': './src/perfs/loadables/screens.eager',
     '@/perfs/loadables/settingsNavigatorScreens':
       './src/perfs/loadables/settingsNavigatorScreens.eager',
+    '@/perfs/loadables/singleAddressRouteScreen':
+      './src/perfs/loadables/singleAddressRouteScreen.eager',
     '@/perfs/loadables/singleAddressScreens':
       './src/perfs/loadables/singleAddressScreens.eager',
     '@/perfs/loadables/testkitsNavigatorScreens':
@@ -38,6 +40,8 @@ module.exports = {
     '@/perfs/loadables/screens': './src/perfs/loadables/screens.lazy',
     '@/perfs/loadables/settingsNavigatorScreens':
       './src/perfs/loadables/settingsNavigatorScreens.lazy',
+    '@/perfs/loadables/singleAddressRouteScreen':
+      './src/perfs/loadables/singleAddressRouteScreen.lazy',
     '@/perfs/loadables/singleAddressScreens':
       './src/perfs/loadables/singleAddressScreens.lazy',
     '@/perfs/loadables/testkitsNavigatorScreens':

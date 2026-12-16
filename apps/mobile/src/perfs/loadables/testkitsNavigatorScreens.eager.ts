@@ -28,3 +28,4 @@ export { default as DevPerf } from '@/screens/Testkits/DevPerf';
 export { default as DebugLogViewer } from '@/screens/Testkits/DebugLogViewer';
 export { default as StartupPerformanceLogViewer } from '@/screens/Testkits/StartupPerformanceLogViewer';
 export { default as InMemoryLogViewer } from '@/screens/Testkits/InMemoryLogViewer';
+export { default as DevScreenInjectionProbe } from '@/screens/Testkits/DevScreenInjectionProbe';

@@ -19,48 +19,47 @@ import { renderAppStackHeader } from '@/components/AppStackHeader';
 import { useTheme2024 } from '@/hooks/theme';
 
 import { SendHeaderRight } from '../Send/SubScreens/SelectPolyScreen/HeaderRight';
-import SendNFTScreen from '../SendNFT/SendNFT';
 
-import { HistoryDetailScreen } from '../Transaction/HistoryDetailScreen';
-import {
-  BridgeDetailHeaderNode,
-  BridgeDetailScreen,
-} from '../Bridge/BridgeDetailScreen';
-import { HistoryLocalDetailScreen } from '../Transaction/HistoryLocalDetailScreen';
+import { BridgeDetailHeaderNode } from '../Bridge/BridgeDetailHeaderNode';
 import { HistoryDetailHeader } from '../Transaction/components/HistoryDetailHeader';
 import { TransactionNavigatorParamList } from '@/navigation-type';
 import { ApprovalsHeader } from '../Approvals/components/Headers/ApprovalsHeader';
-import ReceiveScreen, { ReceiveHeaderTitle } from '../Receive/Receive';
+import { ReceiveHeaderTitle } from '../Receive/ReceiveHeaderTitle';
 import { renderSwapBridgeHeader } from '../SwapBridge/SwapBridgeHeader';
-import { MemeCoinBuyScreen } from '../MemeCoin/buy/MemeCoinBuyScreen';
 import { MemeCoinHeader } from '../MemeCoin/components/MemeCoinHeader';
-import { MemeCoinExecuteScreen } from '../MemeCoin/execute/MemeCoinExecuteScreen';
 import { GasAccountHeader } from '../GasAccount/components/HeaderRight';
 import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccountSwitcher';
 import { HistoryListHeaderTitle } from '../Transaction/components/HistoryListHeaderTitle';
 import { HistoryFilterMenu } from '../Transaction/components/HistoryFilterMenu';
-import { BatchRevokeScreen } from '../BatchRevoke/BatchRevoke';
 import { useTranslation } from 'react-i18next';
-import { PerpsMarketDetailScreen } from '../PerpsMarketDetail';
 import { PerpsMarketDetailHeader } from '../PerpsMarketDetail/components/PerpsMarketDetailHeader';
-import { PerpsHistoryScreen } from '../PerpsHistory';
-import { PerpsProHistoryScreen } from '../PerpsProHistory';
 import { PerpsProHistoryHeader } from '../PerpsProHistory/components/PerpsProHistoryHeader';
-import { PerpsSearchScreen } from '../PerpsSearch';
-import LendingHistory from '../Lending/components/LendingHistory';
 import { renderLendingHeader } from '../Lending/components/LendingHeaderTitle';
 import {
   ApprovalsScreen,
+  BatchRevokeScreen,
+  BridgeDetailScreen,
   ConvertDustScreen,
   GasAccountScreen,
   GnosisTransactionQueueScreen,
+  HistoryDetailScreen,
+  HistoryLocalDetailScreen,
   HistoryScreen,
+  LendingHistoryScreen,
   LendingScreen,
+  MemeCoinBuyScreen,
+  MemeCoinExecuteScreen,
   MemeCoinScreen,
   MultiAddressHistoryScreen,
   MultiSendScreen,
   MultiSwapBridgeScreen,
+  PerpsHistoryScreen,
+  PerpsMarketDetailScreen,
+  PerpsProHistoryScreen,
+  PerpsSearchScreen,
   PerpsScreen,
+  ReceiveScreen,
+  SendNFTScreen,
   SendScreen,
   SwapBridgeScreen,
 } from '@/perfs/loadables/navigatorScreens';
@@ -277,7 +276,7 @@ export default function TransactionNavigator() {
       />
       <TransactionStack.Screen
         name={RootNames.LendingHistory}
-        component={withScreenPropsInjection(LendingHistory)}
+        component={withScreenPropsInjection(LendingHistoryScreen)}
         options={{
           title: 'Lending History',
           headerTintColor: colors['neutral-title-1'],

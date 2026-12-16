@@ -8,7 +8,6 @@ import { Text } from '@/components/Typography';
 import { AssetAvatar } from '@/components/AssetAvatar';
 import { Button } from '@/components2024/Button';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
-import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
 import { openExternalUrl } from '@/core/utils/linking';
 import {
@@ -47,44 +46,6 @@ import {
   getBridgeHistoryTxId,
 } from './utils/record';
 import { useBridgeSourceMetadata } from './hooks/useBridgeSourceMetadata';
-
-/**
- * Route-level header content for the bridge detail page.
- *
- * Data is published by the screen through `navigation.setParams`, so the header
- * is declared once on the route and never swaps header type after mount.
- */
-export function BridgeDetailHeaderNode({
-  title,
-  address,
-  accountType,
-}: {
-  title?: string;
-  address?: string;
-  accountType?: string;
-}) {
-  const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
-  const displayTitle = title ?? t('page.bridge.title');
-
-  return (
-    <View style={styles.header}>
-      <Text style={styles.headerTitle}>{displayTitle}</Text>
-      <View style={styles.headerAccount}>
-        {address && accountType ? (
-          <WalletIcon
-            type={accountType as any}
-            address={address}
-            style={styles.headerWallet}
-          />
-        ) : null}
-        {address ? (
-          <Text style={styles.headerAddress}>{ellipsisAddress(address)}</Text>
-        ) : null}
-      </View>
-    </View>
-  );
-}
 
 export function BridgeDetailScreen() {
   const { safeOffHeader } = useSafeSizes();
@@ -382,28 +343,6 @@ function TokenSection({
 const getStyle = createGetStyles2024(
   ({ colors2024, isLight, safeAreaInsets }) => ({
     container: { height: '100%', paddingTop: 24 },
-    header: { alignItems: 'center', gap: 2 },
-    headerTitle: {
-      fontFamily: 'SF Pro Rounded',
-      fontWeight: '800',
-      fontSize: 20,
-      lineHeight: 24,
-      color: colors2024['neutral-title-1'],
-    },
-    headerAccount: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-    headerWallet: {
-      width: 18,
-      height: 18,
-      borderRadius: 4,
-      borderCurve: 'continuous',
-    },
-    headerAddress: {
-      fontFamily: 'SF Pro Rounded',
-      fontWeight: '500',
-      fontSize: 16,
-      lineHeight: 20,
-      color: colors2024['neutral-foot'],
-    },
     body: { flex: 1 },
     scroll: { paddingHorizontal: 16, gap: 12, paddingBottom: 16 },
     addressText: { width: 220 },

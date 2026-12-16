@@ -30,3 +30,13 @@ export const ProviderControllerTester = registerAppScreen<
     import('@/screens/ProviderControllerTester/ProviderControllerTester'),
   name: RootNames.ProviderControllerTester,
 });
+
+export const CustomTestnetScreen = registerAppScreen<
+  typeof import('@/screens/CustomTestnet').CustomTestnetScreen
+>({
+  loader: () =>
+    import('@/screens/CustomTestnet').then(m => ({
+      default: m.CustomTestnetScreen,
+    })),
+  name: RootNames.CustomTestnet,
+});
