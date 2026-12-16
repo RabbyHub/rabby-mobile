@@ -636,7 +636,7 @@ export const buildTokenEntityId = (
     token.id.toLowerCase(),
   ].join(':') as TokenEntityId;
 
-const getTokenEntityIdAddress = (tokenId: string) =>
+export const getTokenEntityIdAddress = (tokenId: string) =>
   tokenId.split(':', 1)[0] || '';
 
 const getChangedTokenKeys = (
@@ -2012,6 +2012,70 @@ const getRestoredTokenProjectionAddresses = (addresses: string[]) => {
     }
   }
   return restoredAddresses;
+};
+
+export const getTokenSnapshotsForAddresses = (
+  addresses: string[],
+): ITokenItem[] => {
+  const caredAddressSet = normalizeAddressSet(addresses);
+  if (!caredAddressSet.size) {
+    return [];
+  }
+
+  const tokenListMap = tokenListStore.getState().tokenListMap;
+  const tokens: ITokenItem[] = [];
+  const fallbackAddresses = new Set<string>();
+
+  caredAddressSet.forEach(address => {
+    const list = tokenListMap[address];
+    if (Array.isArray(list)) {
+      if (list.length) {
+        tokens.push(...list);
+      }
+      return;
+    }
+    fallbackAddresses.add(address);
+  });
+  if (!fallbackAddresses.size) {
+    return tokens;
+  }
+
+  const state = useTokenAssetsIndexStore.getState();
+  const syncAbortVersion = getSyncAbortVersion();
+  const fallbackTokenIds = new Set<TokenEntityId>();
+
+  Object.values(state.multiAssetsConfigByKey).forEach(config => {
+    if (config.chainServerId) {
+      return;
+    }
+    const result = state.multiAssetsResultByKey[config.key];
+    if (
+      result?.restoredAtSyncAbortVersion !== syncAbortVersion ||
+      !result.restoredTokenIdsByAddress
+    ) {
+      return;
+    }
+    config.addresses.forEach(address => {
+      const normalizedAddress = normalizeAddress(address);
+      if (!fallbackAddresses.has(normalizedAddress)) {
+        return;
+      }
+      result.restoredTokenIdsByAddress?.[normalizedAddress]?.forEach(
+        tokenId => {
+          fallbackTokenIds.add(tokenId);
+        },
+      );
+    });
+  });
+
+  fallbackTokenIds.forEach(tokenId => {
+    const token = tokenEntityResourceStore.getValue(tokenId);
+    if (token) {
+      tokens.push(token);
+    }
+  });
+
+  return tokens;
 };
 
 const parsePersistedStringList = (value: unknown) => {

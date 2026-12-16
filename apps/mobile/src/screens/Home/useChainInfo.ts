@@ -1,7 +1,11 @@
 import { zCreate } from '@/core/utils/reexports';
 import { resolveValFromUpdater, UpdaterOrPartials } from '@/core/utils/store';
 import { assetsMapStore, computeAssetsApis } from './hooks/store';
-import tokenStore from '@/store/tokens';
+import tokenStore, {
+  getTokenEntityIdAddress,
+  getTokenSnapshotsForAddresses,
+  tokenEntityResourceStore,
+} from '@/store/tokens';
 import { debounce } from 'lodash';
 import { useCreationWithShallowCompare } from '@/hooks/common/useMemozied';
 import { ChainListItem } from '@/components2024/SelectChainWithDistribute';
@@ -181,13 +185,9 @@ function computeChainsListV2(caredAddresses: string[]) {
   const caredAddressSet = new Set(
     caredAddresses.map(address => address.toLowerCase()),
   );
-  const tokenListMap = tokenStore.getState().tokenListMap;
   const protocolList = useProtocolListStore.getState().protocolMap;
   const nftListMap = assetsMapStore.getState().nftsMap;
-  const tokens = Object.entries(tokenListMap)
-    .filter(([address]) => caredAddressSet.has(address.toLowerCase()))
-    .flatMap(([, list]) => list || [])
-    .filter(token => token.is_core);
+  const tokens = getTokenSnapshotsForAddresses(caredAddresses);
   const portfolios = Object.entries(protocolList)
     .filter(([address]) => caredAddressSet.has(address.toLowerCase()))
     .flatMap(([, list]) => list || []);
@@ -205,17 +205,66 @@ function computeChainsListV2(caredAddresses: string[]) {
   };
 }
 
+const hasTokenListSnapshotForAddress = (
+  tokenListMap: Record<string, unknown>,
+  normalizedAddress: string,
+) => Object.prototype.hasOwnProperty.call(tokenListMap, normalizedAddress);
+
 let previousTokenListMap = tokenStore.getState().tokenListMap;
+let previousTokenSourceSnapshotReadiness =
+  tokenStore.getState().sourceSnapshotReadyByAddress;
 let previousProtocolMap = useProtocolListStore.getState().protocolMap;
 let previousNftsMap = assetsMapStore.getState().nftsMap;
 
 tokenStore.subscribe(state => {
   const nextTokenListMap = state.tokenListMap;
-  if (nextTokenListMap === previousTokenListMap) {
+  const nextReadiness = state.sourceSnapshotReadyByAddress;
+  const tokenListChanged = nextTokenListMap !== previousTokenListMap;
+  const readinessChanged =
+    nextReadiness !== previousTokenSourceSnapshotReadiness;
+  if (!tokenListChanged && !readinessChanged) {
     return;
   }
   previousTokenListMap = nextTokenListMap;
-  debounceComputeChainList();
+  previousTokenSourceSnapshotReadiness = nextReadiness;
+  if (tokenListChanged) {
+    debounceComputeChainList();
+    return;
+  }
+  // 冷启动命中 local-projection 捷径时 tokenListMap 仍为空，仅 sourceSnapshotReadyByAddress 会就绪，
+  // 补一次重算，避免已恢复的投影实体未触发链统计导致链选择器被隐藏。
+  const caredAddresses = getSelectedBalanceAddressesSnapshot();
+  const hasReadyAddressWithoutTokenList = caredAddresses.some(address => {
+    const normalized = address.toLowerCase();
+    return (
+      nextReadiness[normalized] === true &&
+      !hasTokenListSnapshotForAddress(nextTokenListMap, normalized)
+    );
+  });
+  if (hasReadyAddressWithoutTokenList) {
+    debounceComputeChainList();
+  }
+});
+
+tokenEntityResourceStore.subscribeTokenChanges(changedTokenIds => {
+  const caredAddresses = getSelectedBalanceAddressesSnapshot();
+  if (!caredAddresses.length) {
+    return;
+  }
+  const caredAddressSet = new Set(
+    caredAddresses.map(address => address.toLowerCase()),
+  );
+  const tokenListMap = tokenStore.getState().tokenListMap;
+  const affectsUnloadedCaredAddress = changedTokenIds.some(tokenId => {
+    const address = getTokenEntityIdAddress(tokenId);
+    return (
+      caredAddressSet.has(address) &&
+      !hasTokenListSnapshotForAddress(tokenListMap, address)
+    );
+  });
+  if (affectsUnloadedCaredAddress) {
+    debounceComputeChainList();
+  }
 });
 
 useProtocolListStore.subscribe(state => {

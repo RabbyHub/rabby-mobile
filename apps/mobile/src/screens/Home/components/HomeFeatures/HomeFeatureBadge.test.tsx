@@ -9,9 +9,9 @@ import {
 } from './HomeFeatureBadge';
 
 let mockStartupReady = true;
-let mockApprovalAlertTotal = 0;
 let mockFeedbackUnreadCount = 0;
-let mockAllPendingTxCount = 0;
+let mockPendingTxCount = 0;
+let mockApprovalAlertCount = 0;
 let mockCouldUpgrade = false;
 
 jest.mock('@/hooks/theme', () => ({
@@ -41,11 +41,11 @@ jest.mock('@/hooks/version', () => ({
 }));
 
 jest.mock('../../hooks/approvals', () => ({
-  useApprovalAlertTotal: () => mockApprovalAlertTotal,
+  useHomeApprovalAlertCount: () => mockApprovalAlertCount,
 }));
 
 jest.mock('../../hooks/history', () => ({
-  useHomeAllPendingTxCount: () => mockAllPendingTxCount,
+  useHomePendingTxCount: () => mockPendingTxCount,
 }));
 
 jest.mock('../BadgeText', () => {
@@ -81,18 +81,10 @@ jest.mock('../PerpsPnl', () => ({ PerpsPnl: () => null }));
 describe('HomeFeatureBadge & SupportTitleUnreadDot', () => {
   beforeEach(() => {
     mockStartupReady = true;
-    mockApprovalAlertTotal = 0;
     mockFeedbackUnreadCount = 0;
-    mockAllPendingTxCount = 0;
+    mockPendingTxCount = 0;
+    mockApprovalAlertCount = 0;
     mockCouldUpgrade = false;
-  });
-
-  it('shows the figure of a card that has one', () => {
-    mockApprovalAlertTotal = 3;
-    render(<HomeFeatureBadge featureKey={MultiHomeFeatTitle.Approvals} />);
-    expect(screen.getByTestId('home-feature-badge-text').props.children).toBe(
-      '3',
-    );
   });
 
   it.each([MultiHomeFeatTitle.GasAccount, MultiHomeFeatTitle.MemeCoin])(
@@ -104,12 +96,20 @@ describe('HomeFeatureBadge & SupportTitleUnreadDot', () => {
     },
   );
 
-  it('renders History pending badge from Top-10 allPendingTxCount', () => {
-    mockAllPendingTxCount = 2;
+  it('renders History pending badge from active scope pendingTxCount', () => {
+    mockPendingTxCount = 2;
     render(<HomeFeatureBadge featureKey={MultiHomeFeatTitle.History} />);
     expect(
       screen.getByTestId('home-feature-history-pending-badge').props.children,
     ).toBe('2');
+  });
+
+  it('renders Approvals badge from active scope approvalAlertCount', () => {
+    mockApprovalAlertCount = 3;
+    render(<HomeFeatureBadge featureKey={MultiHomeFeatTitle.Approvals} />);
+    expect(screen.getByTestId('home-feature-badge-text').props.children).toBe(
+      '3',
+    );
   });
 
   it('does not render card top-right count badge on Support or Settings cards', () => {

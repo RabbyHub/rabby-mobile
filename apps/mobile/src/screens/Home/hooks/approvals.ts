@@ -16,6 +16,7 @@ import type { UpdaterOrPartials } from '@/core/utils/store';
 import { resolveValFromUpdater } from '@/core/utils/store';
 import { useCreationWithShallowCompare } from '@/hooks/common/useMemozied';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import { useHomeEffectiveAddress } from '@/store/homeActiveAddress';
 
 type SingleAddressApprovalStatus = {
   address: string | null;
@@ -302,6 +303,38 @@ export function useApprovalAlertTotal() {
   return useActivityStore(
     approvalsAlertStore,
     state => state.total,
+    Object.is,
+    { storeLabel: 'home-approval-badge' },
+  );
+}
+
+/**
+ * 首页 Approvals 卡片角标：
+ * - 单地址模式点击直达该钱包 Approvals 页：Watch 不展示告警红标，其余单地址展示该地址自己的风险授权数；
+ * - All Wallets 模式点击弹全部自有钱包选择器，展示全部自有钱包总数。
+ */
+export function useHomeApprovalAlertCount() {
+  const effectiveHome = useHomeEffectiveAddress();
+  const isSingleMode =
+    !effectiveHome.isUsingAllMode && Boolean(effectiveHome.singleAccount);
+  const isWatchSingle =
+    isSingleMode &&
+    effectiveHome.singleAccount?.type === KEYRING_TYPE.WatchAddressKeyring;
+  const scopedAddress =
+    isSingleMode && !isWatchSingle && effectiveHome.singleAccount
+      ? effectiveHome.singleAccount.address.toLowerCase()
+      : null;
+
+  return useActivityStore(
+    approvalsAlertStore,
+    state => {
+      if (isWatchSingle) {
+        return 0;
+      }
+      return scopedAddress
+        ? state.address2count[scopedAddress] ?? 0
+        : state.total;
+    },
     Object.is,
     { storeLabel: 'home-approval-badge' },
   );

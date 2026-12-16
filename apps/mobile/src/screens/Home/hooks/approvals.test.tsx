@@ -7,6 +7,13 @@ let mockStoreAccounts: Array<{
   type: string;
   brandName: string;
 }> = [];
+let mockEffectiveHome: {
+  isUsingAllMode: boolean;
+  singleAccount: { address: string; type: string; brandName: string } | null;
+} = {
+  isUsingAllMode: true,
+  singleAccount: null,
+};
 
 jest.mock('react-native-haptic-feedback', () => ({
   trigger: jest.fn(),
@@ -32,11 +39,16 @@ jest.mock('@/hooks/account', () => ({
   useAccounts: jest.fn(),
 }));
 
+jest.mock('@/store/homeActiveAddress', () => ({
+  useHomeEffectiveAddress: () => mockEffectiveHome,
+}));
+
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import {
   triggerApprovalAlertCounts,
   useApprovalAlert,
   useApprovalAlertTotal,
+  useHomeApprovalAlertCount,
 } from './approvals';
 
 describe('useApprovalAlert', () => {
@@ -44,6 +56,10 @@ describe('useApprovalAlert', () => {
     jest.clearAllMocks();
     mockHasFetchedAccounts = true;
     mockStoreAccounts = [];
+    mockEffectiveHome = {
+      isUsingAllMode: true,
+      singleAccount: null,
+    };
   });
 
   it('loads only on demand and never exposes another account result', async () => {
@@ -174,5 +190,103 @@ describe('useApprovalAlert', () => {
     ];
     triggerApprovalAlertCounts(10 * 60 * 1000);
     expect(renderHook(() => useApprovalAlertTotal()).result.current).toBe(0);
+  });
+
+  it('scopes home approval badge count to the active single address while keeping total for All Wallets', async () => {
+    const addr1 = '0x00000000000000000000000000000000000000d1';
+    const addr2 = '0x00000000000000000000000000000000000000d2';
+    const watchAddr = '0x00000000000000000000000000000000000000d3';
+    const safeAddr = '0x00000000000000000000000000000000000000d4';
+
+    mockApprovalStatus.mockImplementation(async (addr: string) => {
+      if (addr === addr1) {
+        return [{ nft_approval_danger_cnt: 2, token_approval_danger_cnt: 1 }];
+      }
+      return [{ nft_approval_danger_cnt: 0, token_approval_danger_cnt: 0 }];
+    });
+
+    mockStoreAccounts = [
+      {
+        address: addr1,
+        type: KEYRING_TYPE.SimpleKeyring,
+        brandName: 'Private Key',
+      },
+      {
+        address: addr2,
+        type: KEYRING_TYPE.HdKeyring,
+        brandName: 'Mnemonic',
+      },
+      {
+        address: watchAddr,
+        type: KEYRING_TYPE.WatchAddressKeyring,
+        brandName: 'Watch Address',
+      },
+      {
+        address: safeAddr,
+        type: KEYRING_TYPE.GnosisKeyring,
+        brandName: 'Safe',
+      },
+    ];
+
+    triggerApprovalAlertCounts(10 * 60 * 1000);
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    // All Wallets 模式展示全部自有钱包总数
+    mockEffectiveHome = { isUsingAllMode: true, singleAccount: null };
+    expect(renderHook(() => useHomeApprovalAlertCount()).result.current).toBe(
+      3,
+    );
+
+    // 切到有风险的普通单地址（含混合大小写），展示该地址自身数量
+    mockEffectiveHome = {
+      isUsingAllMode: false,
+      singleAccount: {
+        address: addr1.toUpperCase().replace('0X', '0x'),
+        type: KEYRING_TYPE.SimpleKeyring,
+        brandName: 'Private Key',
+      },
+    };
+    expect(renderHook(() => useHomeApprovalAlertCount()).result.current).toBe(
+      3,
+    );
+
+    // 切到无风险的普通单地址，必须显示 0，不能串入其他钱包的告警
+    mockEffectiveHome = {
+      isUsingAllMode: false,
+      singleAccount: mockStoreAccounts[1]!,
+    };
+    expect(renderHook(() => useHomeApprovalAlertCount()).result.current).toBe(
+      0,
+    );
+
+    // 切到 Watch 单地址（即使同地址存在其他自有钱包），不展示告警红标，也不串其他钱包总数
+    mockEffectiveHome = {
+      isUsingAllMode: false,
+      singleAccount: mockStoreAccounts[2]!,
+    };
+    expect(renderHook(() => useHomeApprovalAlertCount()).result.current).toBe(
+      0,
+    );
+
+    mockEffectiveHome = {
+      isUsingAllMode: false,
+      singleAccount: {
+        address: addr1,
+        type: KEYRING_TYPE.WatchAddressKeyring,
+        brandName: 'Watch Address',
+      },
+    };
+    expect(renderHook(() => useHomeApprovalAlertCount()).result.current).toBe(
+      0,
+    );
+
+    // 切到 Safe 单地址时不串入其他自有钱包的 total
+    mockEffectiveHome = {
+      isUsingAllMode: false,
+      singleAccount: mockStoreAccounts[3]!,
+    };
+    expect(renderHook(() => useHomeApprovalAlertCount()).result.current).toBe(
+      0,
+    );
   });
 });

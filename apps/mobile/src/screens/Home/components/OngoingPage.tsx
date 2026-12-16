@@ -59,22 +59,27 @@ const EmptyDappWindows = React.memo(function EmptyDappWindows() {
   );
 });
 
-const OngoingHeader = React.memo(function OngoingHeader() {
+const OngoingHeader = React.memo(function OngoingHeader({
+  hasPositions,
+  showEmptyPositions,
+}: {
+  hasPositions: boolean;
+  showEmptyPositions: boolean;
+}) {
   const { styles } = useTheme2024({ getStyle });
   const { t } = useTranslation();
-  const hasPositions = useHasHomePerpsPositions();
 
   return (
     <View style={styles.header}>
       <Text style={styles.title}>{t('page.ongoing.title')}</Text>
       {hasPositions ? (
         <PerpsMultiAssetPosition />
-      ) : (
+      ) : showEmptyPositions ? (
         <EmptyCard
           illustration={<EmptyPerps width={98} height={79} />}
           description={t('page.ongoing.emptyPositions')}
         />
-      )}
+      ) : null}
     </View>
   );
 });
@@ -82,14 +87,22 @@ const OngoingHeader = React.memo(function OngoingHeader() {
 export const OngoingPage = React.memo(function OngoingPage() {
   const { styles } = useTheme2024({ getStyle });
   const { displayedTabs } = useOngoingBrowserTabs();
+  const hasPositions = useHasHomePerpsPositions();
+  // Empty states show only when both positions and dapps are empty.
+  const showEmptyStates = !hasPositions && !displayedTabs.length;
 
   return (
     <TabsFlatList<Tab>
       data={displayedTabs}
       keyExtractor={tabKey}
       numColumns={2}
-      ListHeaderComponent={OngoingHeader}
-      ListEmptyComponent={EmptyDappWindows}
+      ListHeaderComponent={
+        <OngoingHeader
+          hasPositions={hasPositions}
+          showEmptyPositions={showEmptyStates}
+        />
+      }
+      ListEmptyComponent={showEmptyStates ? EmptyDappWindows : null}
       initialNumToRender={3}
       windowSize={3}
       bounces={false}

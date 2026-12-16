@@ -39,7 +39,6 @@ import { isTabsSwiping } from '@/screens/Address/components/MultiAssets/hooks';
 import { clearLendingActionPopupState } from '@/screens/Lending/utils/actionPopup';
 import { getHomeEffectiveAddressSnapshot } from '@/store/homeActiveAddress';
 import type { Account } from '@/types/account';
-import { FILTER_ACCOUNT_TYPES } from '../../hooks/approvals';
 import { useDismissConvertDustBanner } from '../../hooks/useConvertDustBanner';
 import { trackHomeFeatureClick } from '../../utils/homeEntryAnalytics';
 import type { HomeFeaturePlace } from '../../utils/homeFeatureLayout';
@@ -261,11 +260,7 @@ export function useHomeFeaturePress(place: HomeFeaturePlace) {
 
   const handlePressApprovals = useCallback(() => {
     const effectiveHome = getHomeEffectiveAddressSnapshot();
-    if (
-      !effectiveHome.isUsingAllMode &&
-      effectiveHome.singleAccount &&
-      !FILTER_ACCOUNT_TYPES.includes(effectiveHome.singleAccount.type)
-    ) {
+    if (!effectiveHome.isUsingAllMode && effectiveHome.singleAccount) {
       navigateToApprovals(effectiveHome.singleAccount);
       return;
     }

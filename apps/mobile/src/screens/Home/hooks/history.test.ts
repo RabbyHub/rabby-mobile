@@ -161,11 +161,8 @@ jest.mock('@/utils/account', () => ({
     accounts.filter(acc => acc.type !== 'Watch Address'),
 }));
 
-const {
-  resetFetchHistoryTxCount,
-  useHomeAllPendingTxCount,
-  useHomePendingTxCount,
-} = require('./history') as typeof import('./history');
+const { resetFetchHistoryTxCount, useHomePendingTxCount } =
+  require('./history') as typeof import('./history');
 
 const registeredStartupCallback = mockRunStartupTask.mock.calls[0]?.[0] as
   | (() => void)
@@ -206,16 +203,15 @@ describe('Home pending tx count scope', () => {
     jest.useRealTimers();
   });
 
-  it('queries all balance addresses in All Wallets mode and splits single-address vs Top-10 counts in Single Address mode', async () => {
+  it('queries Top-10 balance addresses in All Wallets mode and only the selected address in Single Address mode', async () => {
     mockGetPendingsAddresses.mockResolvedValueOnce({ pendingsLength: 3 });
     await resetFetchHistoryTxCount();
 
     expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(1);
     expect(mockGetPendingsAddresses).toHaveBeenCalledWith([ADDR_A, ADDR_B]);
     expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(3);
-    expect(renderHook(() => useHomeAllPendingTxCount()).result.current).toBe(3);
 
-    // 切到单地址（含 Watch 地址）后：顶栏 Pending 仅查该单地址，九宫格 History 角标仍查 Top 10 自有钱包
+    // 切到单地址（含 Watch 地址）后：仅查该单地址，不再附带查询 Top 10
     mockEffectiveHome = {
       isUsingAllMode: false,
       singleAccount: mockAccounts[2]!,
@@ -225,15 +221,13 @@ describe('Home pending tx count scope', () => {
       selectionScopeKey: `default::single:${WATCH_C}`,
       selectedAddresses: [WATCH_C],
     };
-    mockGetPendingsAddresses.mockImplementation(async (addrs: string[]) => ({
-      pendingsLength: addrs.includes(WATCH_C) ? 1 : 2,
-    }));
+    mockGetPendingsAddresses.mockClear();
+    mockGetPendingsAddresses.mockResolvedValueOnce({ pendingsLength: 1 });
     await resetFetchHistoryTxCount();
 
+    expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(1);
     expect(mockGetPendingsAddresses).toHaveBeenCalledWith([WATCH_C]);
-    expect(mockGetPendingsAddresses).toHaveBeenCalledWith([ADDR_A, ADDR_B]);
     expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(1);
-    expect(renderHook(() => useHomeAllPendingTxCount()).result.current).toBe(2);
   });
 
   it('falls back to myAccounts when switching back to All Wallets before balance scope updates', async () => {
@@ -285,7 +279,6 @@ describe('Home pending tx count scope', () => {
     await Promise.resolve();
 
     expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(0);
-    expect(renderHook(() => useHomeAllPendingTxCount()).result.current).toBe(0);
   });
 
   it('clears stale pending count when switching address fails to query pending txs', async () => {
@@ -327,44 +320,38 @@ describe('Home pending tx count scope', () => {
     // 启动 registration 阶段不得抢跑拉起 TransactionHistoryService
     expect(mockGetPendingsAddresses).not.toHaveBeenCalled();
 
-    // 进入 postStartupReady 后才查询单地址与 Top 10 Pending 数量
+    // 进入 postStartupReady 后才查询单地址 Pending 数量
     mockPostStartupReady = true;
     mockPostStartupCallbacks.forEach(cb => cb());
     await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
 
-    expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(2);
+    expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(1);
     expect(mockGetPendingsAddresses).toHaveBeenCalledWith([ADDR_A]);
-    expect(mockGetPendingsAddresses).toHaveBeenCalledWith([ADDR_A, ADDR_B]);
     expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(1);
-    expect(renderHook(() => useHomeAllPendingTxCount()).result.current).toBe(3);
 
-    // 锁屏后清空两套 Pending 计数并停止 5s 轮询
+    // 锁屏后清空 Pending 计数并停止 5s 轮询
     mockKeyringUnlocked = false;
     mockKeyringLockListeners.forEach(fn => fn());
     expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(0);
-    expect(renderHook(() => useHomeAllPendingTxCount()).result.current).toBe(0);
     jest.advanceTimersByTime(6000);
-    expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(2);
+    expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(1);
 
     // 未解锁且无有效免密会话时，AppState 切回 active（如锁屏切前后台或 Face ID 弹窗）不得重启轮询
     mockAppStateListeners.forEach(fn => fn('active'));
     await Promise.resolve();
     jest.advanceTimersByTime(6000);
-    expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(2);
+    expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(1);
 
     // 免密冷启动会话有效时（!isKeyringUnlockedSnapshot && isUnlockSessionValid），切回前台应恢复刷新 Pending 计数
     mockUnlockSessionValid = true;
-    mockGetPendingsAddresses.mockImplementation(async (addrs: string[]) => ({
-      pendingsLength: addrs.length === 1 ? 2 : 4,
-    }));
+    mockGetPendingsAddresses.mockResolvedValueOnce({ pendingsLength: 2 });
     mockAppStateListeners.forEach(fn => fn('active'));
     await Promise.resolve();
     await Promise.resolve();
     await Promise.resolve();
-    expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(4);
+    expect(mockGetPendingsAddresses).toHaveBeenCalledTimes(2);
     expect(renderHook(() => useHomePendingTxCount()).result.current).toBe(2);
-    expect(renderHook(() => useHomeAllPendingTxCount()).result.current).toBe(4);
   });
 });

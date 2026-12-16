@@ -7,15 +7,15 @@ import { useHomePostStartupReady } from '@/core/utils/homeStartupReady';
 import { useTheme2024 } from '@/hooks/theme';
 import { useCouldUpgrade } from '@/hooks/version';
 import { createGetStyles2024 } from '@/utils/styles';
-import { useApprovalAlertTotal } from '../../hooks/approvals';
-import { useHomeAllPendingTxCount } from '../../hooks/history';
+import { useHomeApprovalAlertCount } from '../../hooks/approvals';
+import { useHomePendingTxCount } from '../../hooks/history';
 import { BadgeText } from '../BadgeText';
 import { HomePendingBadge } from '../HomePending';
 import { LendingHF } from '../LendingHF';
 import { PerpsPnl } from '../PerpsPnl';
 
 function HistoryBadge() {
-  const pendingTxCount = useHomeAllPendingTxCount();
+  const pendingTxCount = useHomePendingTxCount();
 
   return pendingTxCount > 0 ? (
     <HomePendingBadge number={pendingTxCount} />
@@ -23,7 +23,7 @@ function HistoryBadge() {
 }
 
 function ApprovalBadge() {
-  const approvalTotal = useApprovalAlertTotal();
+  const approvalTotal = useHomeApprovalAlertCount();
 
   return approvalTotal > 0 ? <BadgeText count={approvalTotal} /> : null;
 }

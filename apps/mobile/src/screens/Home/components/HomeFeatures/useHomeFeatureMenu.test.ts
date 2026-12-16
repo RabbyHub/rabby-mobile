@@ -90,9 +90,6 @@ jest.mock('@/hooks/accountsSwitcher', () => ({
 jest.mock('@/store/homeActiveAddress', () => ({
   getHomeEffectiveAddressSnapshot: () => mockEffectiveHome,
 }));
-jest.mock('../../hooks/approvals', () => ({
-  FILTER_ACCOUNT_TYPES: ['Watch Address', 'Gnosis'],
-}));
 jest.mock('@/hooks/navigation', () => ({
   apisHomeTabIndex: { isHomeAtFirstTab: () => mockIsHomeAtFirstTab },
   useRabbyAppNavigation: () => ({
@@ -206,7 +203,7 @@ it('opens Receive selector sheet in All Wallets mode and directly opens Receive 
   });
 });
 
-it('opens Approvals selector sheet in All Wallets or Watch/Safe single mode, and directly opens Approvals for normal single address', () => {
+it('opens Approvals selector sheet in All Wallets mode and directly opens Approvals for any single address including Watch and Safe', () => {
   const pkAccount = {
     address: '0xAaAa000000000000000000000000000000000001',
     type: KEYRING_CLASS.PRIVATE_KEY,
@@ -217,6 +214,11 @@ it('opens Approvals selector sheet in All Wallets or Watch/Safe single mode, and
     address: '0xBbBb000000000000000000000000000000000002',
     type: KEYRING_CLASS.WATCH,
     brandName: KEYRING_CLASS.WATCH,
+  };
+  const safeAccount = {
+    address: '0xCcCc000000000000000000000000000000000003',
+    type: KEYRING_CLASS.GNOSIS,
+    brandName: KEYRING_CLASS.GNOSIS,
   };
   const { result } = renderHook(() => useHomeFeaturePress('home'));
 
@@ -239,23 +241,49 @@ it('opens Approvals selector sheet in All Wallets or Watch/Safe single mode, and
     ],
   });
 
-  // Watch single address -> falls back to selector sheet
+  // Watch single address -> enters Approvals directly without selector sheet
   jest.mocked(createGlobalBottomSheetModal2024).mockClear();
   mockDispatch.mockClear();
+  const { result: watchResult } = renderHook(() => useHomeFeaturePress('home'));
   mockEffectiveHome = {
     mode: 'single',
     singleAccount: watchAccount,
     canUseAllMode: true,
     isUsingAllMode: false,
   };
-  result.current(MultiHomeFeatTitle.Approvals);
-  expect(createGlobalBottomSheetModal2024).toHaveBeenCalledWith(
-    expect.objectContaining({ name: 'APPROVALS_ADDRESS_LIST' }),
-  );
-  expect(mockDispatch).not.toHaveBeenCalled();
+  watchResult.current(MultiHomeFeatTitle.Approvals);
+  expect(createGlobalBottomSheetModal2024).not.toHaveBeenCalled();
+  expect(mockDispatch).toHaveBeenCalledWith({
+    type: 'push',
+    args: [
+      'StackTransaction',
+      { screen: 'Approvals', params: { account: watchAccount } },
+    ],
+  });
+
+  // Safe single address -> enters Approvals directly without selector sheet
+  jest.mocked(createGlobalBottomSheetModal2024).mockClear();
+  mockDispatch.mockClear();
+  const { result: safeResult } = renderHook(() => useHomeFeaturePress('home'));
+  mockEffectiveHome = {
+    mode: 'single',
+    singleAccount: safeAccount,
+    canUseAllMode: true,
+    isUsingAllMode: false,
+  };
+  safeResult.current(MultiHomeFeatTitle.Approvals);
+  expect(createGlobalBottomSheetModal2024).not.toHaveBeenCalled();
+  expect(mockDispatch).toHaveBeenCalledWith({
+    type: 'push',
+    args: [
+      'StackTransaction',
+      { screen: 'Approvals', params: { account: safeAccount } },
+    ],
+  });
 
   // Normal single address -> enters Approvals directly
   jest.mocked(createGlobalBottomSheetModal2024).mockClear();
+  mockDispatch.mockClear();
   const { result: freshResult } = renderHook(() => useHomeFeaturePress('home'));
   mockEffectiveHome = {
     mode: 'single',
