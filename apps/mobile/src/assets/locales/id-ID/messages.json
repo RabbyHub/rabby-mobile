@@ -2187,9 +2187,7 @@
     },
     "perps": {
       "announcement": {
-        "title": "Pengumuman",
-        "startTime": "Waktu mulai",
-        "endTime": "Waktu berakhir"
+        "title": "Pengumuman"
       },
       "pro": {
         "mode": {
