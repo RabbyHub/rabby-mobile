@@ -40,7 +40,6 @@ import addressBalanceStore, {
   getSelectedBalanceAddressesSnapshot,
 } from '@/store/balance';
 import { useTranslation } from 'react-i18next';
-import { useSortAddressList } from '../../Address/useSortAddressList';
 import {
   forceUpdateApprovalAlertCounts,
   triggerApprovalAlertCounts,
@@ -66,7 +65,6 @@ import {
 import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
 import { scheduleStartupTask } from '@/core/utils/startupScheduler';
 import { syncTop10History } from '@/databases/hooks/history';
-import { useSubscribePosition } from '@/hooks/perps/usePerpsStore';
 import { useFetchCexInfo } from '@/hooks/useAddrDesc';
 import { refreshDayCurve } from '@/store/curve24h';
 import { scene24hBalanceStore } from '@/store/balance24h';
@@ -74,7 +72,6 @@ import { deleteLongTimeCurveCache } from '@/utils/24balanceCurveCache';
 import { deleteLongTime24hBalanceCache } from '@/utils/24hBalanceCache';
 import { apisLending } from '../../Lending/hooks';
 import { PerpsMultiAssetPosition } from '../../Perps/components/PerpsMultiAssetPosition';
-import { useHomePositionAccounts } from '../../Perps/components/PerpsMultiAssetPosition/useHomePositionAccounts';
 import { HomeCenterArea } from '../components/HomeCenterArea';
 import { HomeDappDrawer } from '../components/HomeDappDrawer';
 import {
@@ -1243,17 +1240,6 @@ function HomeOverviewPostStartupGate({
   return <HomeOverviewPostStartupEffects triggerUpdate={triggerUpdate} />;
 }
 
-// Deliberately outside the startup gates: every ms this waits behind
-// postReady is added to the position card's blank time.
-function HomeOverviewPerpsPositionSubscription() {
-  const accounts = useHomePositionAccounts();
-  const sortedAccounts = useSortAddressList(accounts);
-
-  useSubscribePosition(sortedAccounts);
-
-  return null;
-}
-
 function HomeOverviewPostStartupEffects({
   triggerUpdate,
 }: {
@@ -1715,7 +1701,6 @@ export const HomeOverview = React.memo(() => {
 
   return (
     <View style={styles.pullUpWrapper}>
-      <HomeOverviewPerpsPositionSubscription />
       <HomeOverviewDeferredStartupGate triggerUpdate={triggerUpdate} />
       <Animated.View style={[styles.main, mainStyle]}>
         <GestureDetector gesture={panGestureRef.current}>

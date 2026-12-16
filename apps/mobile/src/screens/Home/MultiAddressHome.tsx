@@ -19,6 +19,7 @@ import {
   HomeTabName,
   resetNavigationTo,
 } from '@/hooks/navigation';
+import { useSubscribePosition } from '@/hooks/perps/usePerpsStore';
 import { getReadyNavigationInstance } from '@/utils/navigation';
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
 import { HomeGuidanceMultipleTabs } from '@/components2024/Animations/HomeGuidanceMultipleTabs';
@@ -26,6 +27,8 @@ import { deleteLongTimeCurveCache } from '@/utils/24balanceCurveCache';
 import { deleteLongTime24hBalanceCache } from '@/utils/24hBalanceCache';
 import { setIsFoldMultiChart } from '../Address/components/MultiAssets/RenderRow/CurveChart';
 import { TabsMultiAssets } from '../Address/components/MultiAssets/TabsMultiAssets';
+import { useSortAddressList } from '../Address/useSortAddressList';
+import { useHomePositionAccounts } from '../Perps/components/PerpsMultiAssetPosition/useHomePositionAccounts';
 import { useInitDetectDBAssets } from '../Search/useAssets';
 import { TmpHomeRefresher } from './components/TmpHomeRefresher';
 import { storeApiAccounts } from '@/hooks/account';
@@ -163,6 +166,16 @@ function startHomeDbLowPriorityHold() {
     cancelStartupTaskHandle(releaseHandle);
     releaseCriticalMode();
   };
+}
+
+// Overview and Ongoing share positions. Don't wait for either lazy tab or post-startup readiness.
+function HomePerpsPositionSubscription() {
+  const accounts = useHomePositionAccounts();
+  const sortedAccounts = useSortAddressList(accounts);
+
+  useSubscribePosition(sortedAccounts);
+
+  return null;
 }
 
 function HomeDeferredLifecycle() {
@@ -376,6 +389,7 @@ function MultiAddressHome(): JSX.Element {
         <TabsMultiAssets />
       </View>
 
+      <HomePerpsPositionSubscription />
       <HomeStartupReadyScheduler />
       <HomeContentReadyScheduler />
       <HomeReadableAccountStoresBootstrap />
