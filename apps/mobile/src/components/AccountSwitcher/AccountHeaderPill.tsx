@@ -90,6 +90,7 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
 
   const isNavigate = variant === 'navigate';
   const useGlass = Boolean(glass && hasGlass);
+  const caretSize = isNavigate && useGlass ? 18 : 14;
 
   let avatarNode: React.ReactNode;
   if (isAllAccounts) {
@@ -123,7 +124,9 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
       {avatarNode}
       {isNavigate && !!displayName && (
         <Text
-          style={styles.pillLabelNavigate}
+          style={
+            useGlass ? styles.pillLabelNavigateGlass : styles.pillLabelNavigate
+          }
           numberOfLines={1}
           ellipsizeMode={isAddressFallback ? 'middle' : 'tail'}>
           {displayName}
@@ -132,8 +135,8 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
       <CaretArrowIconCC
         dir={isNavigate ? 'right' : 'down'}
         style={!isNavigate && isOpen ? styles.reverseCaret : null}
-        width={isNavigate ? 18 : 14}
-        height={isNavigate ? 18 : 14}
+        width={caretSize}
+        height={caretSize}
         bgColor={useGlass ? 'transparent' : colors2024['neutral-bg-5']}
         lineColor={colors2024[disabled ? 'neutral-foot' : 'neutral-title-1']}
       />
@@ -190,19 +193,25 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     maxWidth: '100%',
     minWidth: 0,
-    minHeight: 32,
     backgroundColor: colors2024['neutral-bg-5'],
     borderWidth: 1,
     borderColor: colors2024['neutral-line'],
-    borderRadius: 9999,
     borderCurve: 'continuous',
   },
+  // 非液态玻璃态（Android / iOS < 26）对齐 Swap 右上角地址选择器基础样式
   pillNavigate: {
-    height: 44,
-    paddingHorizontal: 8,
     gap: 4,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
   },
-  pillCompact: { gap: 4, paddingHorizontal: 8, paddingVertical: 5 },
+  pillCompact: {
+    minHeight: 32,
+    borderRadius: 9999,
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
   pillGlassTarget: {
     maxWidth: '100%',
     minWidth: 0,
@@ -221,6 +230,17 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   pillDisabled: { opacity: 0.7 },
   pillLabelNavigate: {
+    flexShrink: 1,
+    minWidth: 0,
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '500',
+    color: colors2024['neutral-foot'],
+    includeFontPadding: false,
+    textAlignVertical: 'center',
+  },
+  pillLabelNavigateGlass: {
     flexShrink: 1,
     minWidth: 0,
     fontFamily: 'SF Pro Rounded',

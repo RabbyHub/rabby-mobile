@@ -157,23 +157,25 @@ describe('AccountHeaderPill', () => {
     expect(screen.getByText('All Wallets')).toBeTruthy();
     const navigateCaret = screen.getByTestId('caret-down-icon');
     expect(navigateCaret.props.dir).toBe('right');
-    expect(navigateCaret.props.width).toBe(18);
-    expect(navigateCaret.props.height).toBe(18);
+    expect(navigateCaret.props.width).toBe(14);
+    expect(navigateCaret.props.height).toBe(14);
     const pillStyle = StyleSheet.flatten(
       screen.getByTestId('pill').props.style,
     );
-    expect(pillStyle.height).toBe(44);
+    expect(pillStyle.height).toBeUndefined();
+    expect(pillStyle.borderRadius).toBe(8);
     expect(pillStyle.paddingHorizontal).toBe(8);
+    expect(pillStyle.paddingVertical).toBe(6);
     expect(pillStyle.gap).toBe(4);
     expect(pillStyle.backgroundColor).toBe(COLORS['neutral-bg-5']);
     expect(pillStyle.borderColor).toBe(COLORS['neutral-line']);
     const labelStyle = StyleSheet.flatten(
       screen.getByText('All Wallets').props.style,
     );
-    expect(labelStyle.fontSize).toBe(16);
-    expect(labelStyle.lineHeight).toBe(20);
+    expect(labelStyle.fontSize).toBe(14);
+    expect(labelStyle.lineHeight).toBe(18);
     expect(labelStyle.fontWeight).toBe('500');
-    expect(labelStyle.color).toBe(COLORS['neutral-body']);
+    expect(labelStyle.color).toBe(COLORS['neutral-foot']);
     expect(screen.queryByTestId(`wallet-icon-${ADDR_4}`)).toBeNull();
     expect(
       ancestorStyle(
@@ -223,6 +225,7 @@ describe('AccountHeaderPill', () => {
       screen.getByTestId('pill').props.style,
     );
     expect(compactPillStyle.minHeight).toBe(32);
+    expect(compactPillStyle.borderRadius).toBe(9999);
     expect(compactPillStyle.height).toBeUndefined();
     expect(compactPillStyle.paddingHorizontal).toBe(8);
     expect(compactPillStyle.paddingVertical).toBe(5);
@@ -308,6 +311,15 @@ describe('AccountHeaderPill', () => {
       borderRadius: 22,
       paddingHorizontal: 10,
     });
+    expect(
+      StyleSheet.flatten(screen.getByText('Hongbo').props.style),
+    ).toMatchObject({
+      fontSize: 16,
+      lineHeight: 20,
+      color: COLORS['neutral-body'],
+    });
+    expect(screen.getByTestId('caret-down-icon').props.width).toBe(18);
+    expect(screen.getByTestId('caret-down-icon').props.height).toBe(18);
     expect(screen.getByTestId('caret-down-icon').props.bgColor).toBe(
       'transparent',
     );
