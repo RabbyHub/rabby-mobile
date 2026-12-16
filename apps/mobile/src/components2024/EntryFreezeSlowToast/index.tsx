@@ -31,6 +31,31 @@ const SURFACE_LABELS: Record<EntryFreezeSurface, string> = {
   modal: 'modal',
 };
 
+/**
+ * Screens measure the transition from the navigator's explicit transitionStart,
+ * so `load` is total minus that precise native transition. Presentation
+ * surfaces start their entry clock at mount (no separate native transitionStart
+ * event), so their derived load is effectively post-open and is labelled as
+ * such.
+ */
+const METRIC_LABELS: Record<
+  EntryFreezeSurface,
+  { load: string; entry: string }
+> = {
+  screen: {
+    load: 'Load (excl. transition)',
+    entry: 'Transition',
+  },
+  'bottom-sheet': {
+    load: 'Load (post-open)',
+    entry: 'Sheet open',
+  },
+  modal: {
+    load: 'Load (post-open)',
+    entry: 'Modal open',
+  },
+};
+
 function MetricRow({
   label,
   testID,
@@ -77,6 +102,8 @@ export function EntryFreezeSlowToastContent({
 }) {
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const surfaceLabel = SURFACE_LABELS[report.surface] || report.surface;
+  const metricLabels =
+    METRIC_LABELS[report.surface] || METRIC_LABELS['bottom-sheet'];
 
   return (
     <>
@@ -109,14 +136,14 @@ export function EntryFreezeSlowToastContent({
         valueMs={report.totalMs}
       />
       <MetricRow
-        label="Load time"
+        label={metricLabels.load}
         testID="entry-freeze-slow-load"
         valueMs={report.loadMs}
         thresholdMs={report.loadThresholdMs}
         exceeded={report.loadExceeded}
       />
       <MetricRow
-        label="Entry transition"
+        label={metricLabels.entry}
         testID="entry-freeze-slow-entry"
         valueMs={report.entryMs}
       />
