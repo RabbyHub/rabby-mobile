@@ -67,12 +67,14 @@ export function isEntryFreezeRoute(routeName: string) {
 function EntryMountedProbe({
   screenName,
   routeKey,
+  startedAt,
   entryStartedAt,
   enteredAt,
   children,
 }: {
   screenName: string;
   routeKey: string;
+  startedAt: number;
   entryStartedAt: number;
   enteredAt?: number;
   children: ReactNode;
@@ -99,7 +101,7 @@ function EntryMountedProbe({
         surface: 'screen',
         name: screenName,
         key: routeKey,
-        totalMs: firstPaintAt - entryStartedAt,
+        totalMs: firstPaintAt - startedAt,
         entryMs:
           enteredAt == null ? 0 : Math.max(0, enteredAt - entryStartedAt),
         postEntryMs: enteredAt == null ? 0 : firstPaintAt - enteredAt,
@@ -111,15 +113,16 @@ function EntryMountedProbe({
           routeKey,
           totalMs: report.totalMs,
           entryMs: report.entryMs,
+          loadMs: report.loadMs,
           postEntryMs: report.postEntryMs,
-          totalExceeded: report.totalExceeded,
+          loadExceeded: report.loadExceeded,
           postEntryExceeded: report.postEntryExceeded,
         });
       }
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [enteredAt, entryStartedAt, routeKey, screenName]);
+  }, [enteredAt, entryStartedAt, routeKey, screenName, startedAt]);
 
   return <>{children}</>;
 }
@@ -179,6 +182,7 @@ function GatedRouteBody({
       <EntryMountedProbe
         screenName={screenName}
         routeKey={routeKey}
+        startedAt={startedAt}
         entryStartedAt={entryStartedAt}
         enteredAt={enteredAt}>
         {children}

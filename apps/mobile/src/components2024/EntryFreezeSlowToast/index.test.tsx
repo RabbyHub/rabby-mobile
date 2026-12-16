@@ -62,20 +62,25 @@ function makeReport(
     key: 'token-1',
     totalMs: 120,
     entryMs: 80,
+    loadMs: 40,
     postEntryMs: 40,
-    totalThresholdMs: 500,
+    loadThresholdMs: 500,
     postEntryThresholdMs: 200,
-    totalExceeded: false,
+    loadExceeded: false,
     postEntryExceeded: false,
     ...overrides,
   };
 }
 
 describe('EntryFreezeSlowToastContent', () => {
-  it('shows both clocks and highlights only the exceeded total', () => {
+  it('shows all clocks and highlights only the exceeded load time', () => {
     render(
       <EntryFreezeSlowToastContent
-        report={makeReport({ totalMs: 820, totalExceeded: true })}
+        report={makeReport({
+          totalMs: 820,
+          loadMs: 740,
+          loadExceeded: true,
+        })}
       />,
     );
 
@@ -85,6 +90,7 @@ describe('EntryFreezeSlowToastContent', () => {
       screen.getByText('Non-production diagnostic only — hidden in production'),
     ).toBeTruthy();
     expect(screen.getByText('Total white')).toBeTruthy();
+    expect(screen.getByText('Load time')).toBeTruthy();
     expect(screen.getByText('Entry transition')).toBeTruthy();
     expect(screen.getByText('Post-entry')).toBeTruthy();
     expect(screen.getByTestId('entry-freeze-slow-total')).toHaveTextContent(
@@ -93,17 +99,25 @@ describe('EntryFreezeSlowToastContent', () => {
     expect(screen.getByTestId('entry-freeze-slow-entry')).toHaveTextContent(
       '80ms',
     );
+    expect(screen.getByTestId('entry-freeze-slow-load')).toHaveTextContent(
+      '740ms',
+    );
     expect(
       screen.getByTestId('entry-freeze-slow-post-entry'),
     ).toHaveTextContent('40ms');
     expect(
       StyleSheet.flatten(
-        screen.getByTestId('entry-freeze-slow-total').props.style,
+        screen.getByTestId('entry-freeze-slow-load').props.style,
       ).color,
     ).toBe(WARNING_COLOR);
     expect(
       StyleSheet.flatten(
         screen.getByTestId('entry-freeze-slow-post-entry').props.style,
+      ).color,
+    ).toBe(NORMAL_COLOR);
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('entry-freeze-slow-total').props.style,
       ).color,
     ).toBe(NORMAL_COLOR);
   });
@@ -112,6 +126,7 @@ describe('EntryFreezeSlowToastContent', () => {
     render(
       <EntryFreezeSlowToastContent
         report={makeReport({
+          loadMs: 300,
           postEntryMs: 320,
           postEntryExceeded: true,
         })}
@@ -120,7 +135,7 @@ describe('EntryFreezeSlowToastContent', () => {
 
     expect(
       StyleSheet.flatten(
-        screen.getByTestId('entry-freeze-slow-total').props.style,
+        screen.getByTestId('entry-freeze-slow-load').props.style,
       ).color,
     ).toBe(NORMAL_COLOR);
     expect(
@@ -135,8 +150,9 @@ describe('EntryFreezeSlowToastContent', () => {
       <EntryFreezeSlowToastContent
         report={makeReport({
           totalMs: 820,
+          loadMs: 700,
           postEntryMs: 320,
-          totalExceeded: true,
+          loadExceeded: true,
           postEntryExceeded: true,
         })}
       />,
@@ -144,7 +160,7 @@ describe('EntryFreezeSlowToastContent', () => {
 
     expect(
       StyleSheet.flatten(
-        screen.getByTestId('entry-freeze-slow-total').props.style,
+        screen.getByTestId('entry-freeze-slow-load').props.style,
       ).color,
     ).toBe(WARNING_COLOR);
     expect(
@@ -187,22 +203,42 @@ describe('EntryFreezeSlowToastHost', () => {
         surface: 'screen',
         name: 'TokenDetail',
         key: 'token-1',
-        totalMs: 820,
-        entryMs: 780,
+        totalMs: 900,
+        entryMs: 200,
         postEntryMs: 40,
       });
     });
 
     expect(await screen.findByTestId('entry-freeze-slow-toast')).toBeTruthy();
     expect(screen.getByTestId('entry-freeze-slow-total')).toHaveTextContent(
-      '820ms',
+      '900ms',
     );
     expect(screen.getByTestId('entry-freeze-slow-entry')).toHaveTextContent(
-      '780ms',
+      '200ms',
+    );
+    expect(screen.getByTestId('entry-freeze-slow-load')).toHaveTextContent(
+      '700ms',
     );
     expect(
       screen.getByTestId('entry-freeze-slow-post-entry'),
     ).toHaveTextContent('40ms');
+  });
+
+  it('does not toast when the total is explained by the entry transition', () => {
+    render(<EntryFreezeSlowToastHost />);
+
+    act(() => {
+      reportEntryFreezeTiming({
+        surface: 'screen',
+        name: 'TokenDetail',
+        key: 'token-1',
+        totalMs: 1500,
+        entryMs: 1400,
+        postEntryMs: 40,
+      });
+    });
+
+    expect(screen.queryByTestId('entry-freeze-slow-toast')).toBeNull();
   });
 
   it('dismisses when the close button is pressed', () => {

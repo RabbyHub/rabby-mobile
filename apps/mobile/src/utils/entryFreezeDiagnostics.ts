@@ -1,21 +1,20 @@
 import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 
 /**
- * Entry-freeze diagnostics use three clocks:
+ * Entry-freeze diagnostics use three base clocks plus one derived clock:
  *
- * - total white: destination surface starts appearing -> first painted content
+ * - total: surface mounted/presented -> first painted content
  * - entry: destination surface starts appearing -> surface reports entered
+ * - load: total - entry (app-side setup plus post-entry reveal)
  * - post-entry: surface reports entered -> first painted content
  *
  * `entry` covers the native transition (or the 700ms fallback when
  * `transitionEnd` never fires); the surface body is frozen during it, so it is
- * part of the visible white screen. `post-entry` isolates the JS/React delay
- * after the surface reports that it has been entered. Total is measured from
- * when the destination actually starts appearing, not from route mount (where
- * the outgoing screen is still visible), so the animation is included exactly
- * once.
+ * part of the visible white screen, but not of the app's own load cost. The
+ * report alarms on `load` (replacing the old total budget) and `post-entry`;
+ * total alone never alarms because it includes the native transition.
  */
-export const ENTRY_FREEZE_TOTAL_WARN_MS = 500;
+export const ENTRY_FREEZE_LOAD_WARN_MS = 500;
 export const ENTRY_FREEZE_POST_ENTRY_WARN_MS = 200;
 
 export type EntryFreezeSurface = 'screen' | 'bottom-sheet' | 'modal';
@@ -31,9 +30,10 @@ export type EntryFreezeTiming = {
 
 export type EntryFreezeSlowReport = EntryFreezeTiming & {
   id: number;
-  totalThresholdMs: number;
+  loadMs: number;
+  loadThresholdMs: number;
   postEntryThresholdMs: number;
-  totalExceeded: boolean;
+  loadExceeded: boolean;
   postEntryExceeded: boolean;
 };
 
@@ -61,10 +61,11 @@ export function reportEntryFreezeTiming(timing: EntryFreezeTiming) {
   const rawTotalMs = Math.max(0, timing.totalMs);
   const rawEntryMs = Math.max(0, timing.entryMs);
   const rawPostEntryMs = Math.max(0, timing.postEntryMs);
-  const totalExceeded = rawTotalMs >= ENTRY_FREEZE_TOTAL_WARN_MS;
+  const rawLoadMs = Math.max(0, rawTotalMs - rawEntryMs);
+  const loadExceeded = rawLoadMs >= ENTRY_FREEZE_LOAD_WARN_MS;
   const postEntryExceeded = rawPostEntryMs >= ENTRY_FREEZE_POST_ENTRY_WARN_MS;
 
-  if (!totalExceeded && !postEntryExceeded) {
+  if (!loadExceeded && !postEntryExceeded) {
     return null;
   }
 
@@ -73,10 +74,11 @@ export function reportEntryFreezeTiming(timing: EntryFreezeTiming) {
     id: ++nextReportId,
     totalMs: Math.round(rawTotalMs),
     entryMs: Math.round(rawEntryMs),
+    loadMs: Math.round(rawLoadMs),
     postEntryMs: Math.round(rawPostEntryMs),
-    totalThresholdMs: ENTRY_FREEZE_TOTAL_WARN_MS,
+    loadThresholdMs: ENTRY_FREEZE_LOAD_WARN_MS,
     postEntryThresholdMs: ENTRY_FREEZE_POST_ENTRY_WARN_MS,
-    totalExceeded,
+    loadExceeded,
     postEntryExceeded,
   };
 

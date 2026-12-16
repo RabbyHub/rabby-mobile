@@ -1,6 +1,6 @@
 import {
+  ENTRY_FREEZE_LOAD_WARN_MS,
   ENTRY_FREEZE_POST_ENTRY_WARN_MS,
-  ENTRY_FREEZE_TOTAL_WARN_MS,
   getEntryFreezeSlowReport,
   reportEntryFreezeTiming,
   resetEntryFreezeSlowReportForTests,
@@ -18,13 +18,13 @@ describe('entryFreezeDiagnostics', () => {
     resetEntryFreezeSlowReportForTests();
   });
 
-  it('does not report when both clocks are below their budgets', () => {
+  it('does not report when both alarms are below their budgets', () => {
     const listener = jest.fn();
     const unsubscribe = subscribeEntryFreezeSlowReport(listener);
 
     const report = reportEntryFreezeTiming({
       ...baseTiming,
-      totalMs: ENTRY_FREEZE_TOTAL_WARN_MS - 1,
+      totalMs: ENTRY_FREEZE_LOAD_WARN_MS - 1,
       entryMs: 120,
       postEntryMs: ENTRY_FREEZE_POST_ENTRY_WARN_MS - 1,
     });
@@ -35,24 +35,36 @@ describe('entryFreezeDiagnostics', () => {
     unsubscribe();
   });
 
-  it('reports and marks only total when the total clock exceeds', () => {
+  it('does not alarm on a long total when the transition explains it', () => {
+    const report = reportEntryFreezeTiming({
+      ...baseTiming,
+      totalMs: 1500,
+      entryMs: 1400,
+      postEntryMs: 40,
+    });
+
+    expect(report).toBeNull();
+  });
+
+  it('reports and marks only load when the derived load clock exceeds', () => {
     const listener = jest.fn();
     const unsubscribe = subscribeEntryFreezeSlowReport(listener);
 
     const report = reportEntryFreezeTiming({
       ...baseTiming,
-      totalMs: ENTRY_FREEZE_TOTAL_WARN_MS + 20,
-      entryMs: 120,
+      totalMs: 900,
+      entryMs: 200,
       postEntryMs: 20,
     });
 
     expect(report).toMatchObject({
-      totalMs: ENTRY_FREEZE_TOTAL_WARN_MS + 20,
-      entryMs: 120,
+      totalMs: 900,
+      entryMs: 200,
+      loadMs: 700,
       postEntryMs: 20,
-      totalThresholdMs: ENTRY_FREEZE_TOTAL_WARN_MS,
+      loadThresholdMs: ENTRY_FREEZE_LOAD_WARN_MS,
       postEntryThresholdMs: ENTRY_FREEZE_POST_ENTRY_WARN_MS,
-      totalExceeded: true,
+      loadExceeded: true,
       postEntryExceeded: false,
     });
     expect(getEntryFreezeSlowReport()).toBe(report);
@@ -63,27 +75,29 @@ describe('entryFreezeDiagnostics', () => {
   it('reports and marks only post-entry when that clock exceeds', () => {
     const report = reportEntryFreezeTiming({
       ...baseTiming,
-      totalMs: ENTRY_FREEZE_TOTAL_WARN_MS - 1,
-      entryMs: 120,
+      totalMs: 700,
+      entryMs: 400,
       postEntryMs: ENTRY_FREEZE_POST_ENTRY_WARN_MS + 1,
     });
 
     expect(report).toMatchObject({
-      totalExceeded: false,
+      loadMs: 300,
+      loadExceeded: false,
       postEntryExceeded: true,
     });
   });
 
-  it('reports both clocks when both exceed', () => {
+  it('reports both alarms when both exceed', () => {
     const report = reportEntryFreezeTiming({
       ...baseTiming,
-      totalMs: ENTRY_FREEZE_TOTAL_WARN_MS + 50,
-      entryMs: 120,
+      totalMs: 1000,
+      entryMs: 200,
       postEntryMs: ENTRY_FREEZE_POST_ENTRY_WARN_MS + 50,
     });
 
     expect(report).toMatchObject({
-      totalExceeded: true,
+      loadMs: 800,
+      loadExceeded: true,
       postEntryExceeded: true,
     });
   });
@@ -99,17 +113,18 @@ describe('entryFreezeDiagnostics', () => {
     expect(report).toBeNull();
   });
 
-  it('rounds and clamps the entry transition clock before display', () => {
+  it('rounds the derived load and transition clocks before display', () => {
     const report = reportEntryFreezeTiming({
       ...baseTiming,
-      totalMs: ENTRY_FREEZE_TOTAL_WARN_MS + 20,
+      totalMs: 900.6,
       entryMs: 389.6,
       postEntryMs: 44.4,
     });
 
     expect(report).toMatchObject({
-      totalMs: ENTRY_FREEZE_TOTAL_WARN_MS + 20,
+      totalMs: 901,
       entryMs: 390,
+      loadMs: 511,
       postEntryMs: 44,
     });
   });
