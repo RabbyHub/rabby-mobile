@@ -56,9 +56,18 @@ export function usePresentationEntryGate(
   options: {
     enabled?: boolean;
     name?: string;
+    /**
+     * Retained surfaces (`enableDismissOnClose=false`) keep their children
+     * mounted after close. Re-arming the gate on close would suspend that
+     * already-mounted subtree and leave its hidden effects reacting with stale
+     * props, so only the first open is gated. A real dismiss still re-arms it
+     * for the next fresh mount.
+     */
+    freezeOnClose?: boolean;
   } = {},
 ) {
   const entryFreezeEnabled = useEntryFreezeEnabled();
+  const freezeOnClose = options.freezeOnClose !== false;
   const supported =
     isNonProductionDiagnosticsEnabled &&
     entryFreezeEnabled &&
@@ -82,9 +91,15 @@ export function usePresentationEntryGate(
     setOpenedAt(prev => prev ?? performance.now());
   }, [supported]);
 
-  const markClosed = useCallback(() => {
-    setOpenedAt(null);
-  }, []);
+  const markClosed = useCallback(
+    (markOptions?: { force?: boolean }) => {
+      if (!freezeOnClose && !markOptions?.force) {
+        return;
+      }
+      setOpenedAt(null);
+    },
+    [freezeOnClose],
+  );
 
   useEffect(() => {
     if (!supported) {
