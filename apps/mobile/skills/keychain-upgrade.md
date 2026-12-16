@@ -131,9 +131,12 @@ StrongBox rejects the operation:
 
 - Verify both encrypted fields with the reloaded candidate key. A -30 or a
   post-begin -26 on an independent second StrongBox candidate allows a TEE
-  attempt with the same authentication requirements. Persist the incompatible
-  build fingerprint per service only with a verified replacement. Retry
-  StrongBox on the next write after an OS build change.
+  attempt with the same authentication requirements. The candidate's
+  round-trip decrypt keeps a post-begin rejection as thrown; the read path
+  still reports it as `UserNotAuthenticatedException` so it can prompt
+  again. Persist the incompatible build fingerprint per service only with a
+  verified replacement. Retry StrongBox on the next write after an OS build
+  change.
 - Any failure while generating or checking a StrongBox candidate (generation
   error, wrong properties, unexpected key location) allows a one-off TEE
   attempt, the same as the original library's fallback. Generation takes no

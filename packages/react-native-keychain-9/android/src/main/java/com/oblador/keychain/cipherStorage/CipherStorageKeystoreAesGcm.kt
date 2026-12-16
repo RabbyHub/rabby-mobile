@@ -171,9 +171,9 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
      * succeeds on some broken StrongBox implementations. Reload the actual
      * generated key and verify both ciphertexts before publishing either.
      * A StrongBox candidate that cannot be generated or checked becomes
-     * [com.rabbywallet.keychain9.StrongBoxUnavailable]; one whose data step
-     * rejects the fresh auth token (-26) or ciphertext (-30) becomes
-     * [StrongBoxVerificationFailure].
+     * [com.rabbywallet.keychain9.StrongBoxUnavailable]; one whose encrypt or
+     * round-trip decrypt rejects the fresh auth token (-26) or ciphertext
+     * (-30) after the cipher began becomes [StrongBoxVerificationFailure].
      */
     internal fun encryptVerified(
         handler: ResultHandler,
@@ -195,8 +195,10 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
             CryptoFailedException.reThrowOnError(handler.error)
             val encrypted = handler.encryptionResult ?: throw CryptoFailedException("No encrypted entry")
             val reloaded = extractKey(getKeyStoreAndLoad(), safeAlias, AtomicInteger(0), false)!!
-            if (decryptBytes(reloaded, encrypted.username) != username ||
-                decryptBytes(reloaded, encrypted.password) != password) {
+            // Keep a rejection after the cipher began as it is: the read path
+            // reports it as an expired token, which never counts below.
+            if (decryptBytes(reloaded, encrypted.username, IV.decrypt, keepSecureRejection = true) != username ||
+                decryptBytes(reloaded, encrypted.password, IV.decrypt, keepSecureRejection = true) != password) {
                 throw CryptoFailedException("Keychain round trip failed")
             }
             return encrypted

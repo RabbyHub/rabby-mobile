@@ -114,6 +114,24 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
       }
 
     /**
+     * Whether a failed decrypt `doFinal` is thrown as
+     * [UserNotAuthenticatedException]. The cipher has already begun, so
+     * Keystore accepted the token and the secure component rejected it.
+     * Reads report it that way to prompt again. A candidate check passes
+     * [keepSecureRejection] and keeps the original, so the writer can tell
+     * that StrongBox rejected a fresh token: an expired token never gets
+     * here, it fails when the cipher begins.
+     */
+    internal fun reportsDoFinalAsUserNotAuthenticated(
+      failure: Exception,
+      keepSecureRejection: Boolean
+    ): Boolean =
+      !keepSecureRejection &&
+        failure !is UserNotAuthenticatedException &&
+        failure.cause is android.security.KeyStoreException &&
+        failure.cause?.message?.contains("Key user not authenticated") == true
+
+    /**
      * Copy input stream to output.
      *
      * @param input instance of input stream.
@@ -604,12 +622,24 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
   }
 
   /** Decrypt provided bytes to a string. */
-  @SuppressLint("NewApi")
   @Throws(GeneralSecurityException::class, IOException::class)
   protected open fun decryptBytes(
     key: Key,
     bytes: ByteArray,
     handler: DecryptBytesHandler?
+  ): String = decryptBytes(key, bytes, handler, keepSecureRejection = false)
+
+  /**
+   * Decrypt provided bytes to a string. With [keepSecureRejection] a failed
+   * `doFinal` is thrown as it is; see [reportsDoFinalAsUserNotAuthenticated].
+   */
+  @SuppressLint("NewApi")
+  @Throws(GeneralSecurityException::class, IOException::class)
+  protected fun decryptBytes(
+    key: Key,
+    bytes: ByteArray,
+    handler: DecryptBytesHandler?,
+    keepSecureRejection: Boolean
   ): String {
     val cipher = getCachedInstance()
     try {
@@ -621,14 +651,10 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
             val decrypted = cipher.doFinal(input.readBytes())
             output.write(decrypted)
           } catch (e: Exception) {
-            when {
-              e is UserNotAuthenticatedException -> throw e
-              e.cause is android.security.KeyStoreException &&
-                e.cause?.message?.contains("Key user not authenticated") == true -> {
-                throw UserNotAuthenticatedException()
-              }
-              else -> throw e
+            if (reportsDoFinalAsUserNotAuthenticated(e, keepSecureRejection)) {
+              throw UserNotAuthenticatedException()
             }
+            throw e
           }
 
           return String(output.toByteArray(), UTF8)
