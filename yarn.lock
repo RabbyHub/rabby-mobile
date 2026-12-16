@@ -9507,7 +9507,7 @@ __metadata:
     deepmerge: "npm:4.3.1"
     ethereumjs-util: "npm:7.1.5"
     jest: "npm:27.5.1"
-    semver: "npm:7.5.4"
+    semver: "npm:7.8.6"
     ts-jest: "npm:27.1.5"
     typedoc: "npm:0.24.8"
     typedoc-plugin-missing-exports: "npm:2.1.0"
@@ -38048,7 +38048,7 @@ __metadata:
     readable-stream: "npm:4.7.0"
     reflect-metadata: "npm:0.1.13"
     rimraf: "npm:3.0.2"
-    semver: "npm:7.5.4"
+    semver: "npm:7.8.6"
     styled-components: "npm:6.5.3"
     through2: "npm:2.0.5"
     tldts: "npm:7.0.10"
@@ -41183,6 +41183,15 @@ __metadata:
   bin:
     semver: bin/semver.js
   checksum: 10/8dbc3168e057a38fc322af909c7f5617483c50caddba135439ff09a754b20bdd6482a5123ff543dad4affa488ecf46ec5fb56d61312ad20bb140199b88dfaea9
+  languageName: node
+  linkType: hard
+
+"semver@npm:7.8.6":
+  version: 7.8.6
+  resolution: "semver@npm:7.8.6"
+  bin:
+    semver: bin/semver.js
+  checksum: 10/76fd62a781a9c58464e4d4b1b9c99c404063d8133fff8a0753e66b1bd826bfb720d843664e7ab1268c0fb7134d04df9f3b8788eb2f1000c509648e0eeac03921
   languageName: node
   linkType: hard
 
