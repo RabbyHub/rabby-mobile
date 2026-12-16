@@ -73,7 +73,7 @@ export async function preloadHomeShortcutNavigators() {
   await preloadSettingsScreen();
 }
 
-export const TESTKITS_PRELOAD_SCREENS: { [P in AppRootName]?: P } = {
+export const TESTKITS_PRELOAD_SCREENS = {
   [RootNames.DevUIFontShowCase]: 'DevUIFontShowCase',
   [RootNames.DevUIAnimatedTextAndView]: 'DevUIAnimatedTextAndView',
   [RootNames.DevUIAutoFitTitlePlayground]: 'DevUIAutoFitTitlePlayground',
@@ -100,7 +100,7 @@ export const TESTKITS_PRELOAD_SCREENS: { [P in AppRootName]?: P } = {
   [RootNames.DebugLogViewer]: 'DebugLogViewer',
   [RootNames.StartupPerformanceLogViewer]: 'StartupPerformanceLogViewer',
   [RootNames.InMemoryLogViewer]: 'InMemoryLogViewer',
-};
+} as const satisfies Partial<Record<AppRootName, AppRootName>>;
 
 export async function preloadNonProductionScreens() {
   if (!isNonPublicProductionEnv || loadablesAreEager) {
