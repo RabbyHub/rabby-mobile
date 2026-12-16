@@ -61,6 +61,17 @@ internal fun matchesKeystoreVerificationError(message: String?): Boolean =
     message?.contains("internal Keystore code: -30 ") == true ||
     message?.contains("Signature/MAC verification failed") == true
 
+/**
+ * Keystore accepted the auth token when the operation began, then the secure
+ * component rejected it on the data step. StrongBox keys on Galaxy Z Flip7,
+ * Galaxy S26, Pixel and Solana Seeker fail this way (code -26) right after a
+ * successful prompt, where Xiaomi and Motorola report -30. An expired token
+ * fails when the operation begins, as [UserNotAuthenticatedException] instead.
+ */
+internal fun matchesRejectedAuthTokenError(message: String?): Boolean =
+  message?.contains("KEY_USER_NOT_AUTHENTICATED") == true ||
+    message?.contains("internal Keystore code: -26 ") == true
+
 internal fun isVerificationFailure(error: Exception): Boolean {
   val causes = generateSequence<Throwable>(error) { it.cause }.take(8).toList()
   val excluded = causes.any {
@@ -69,14 +80,35 @@ internal fun isVerificationFailure(error: Exception): Boolean {
   }
   return !excluded && causes.any {
     it is AEADBadTagException ||
-      (it is android.security.KeyStoreException && matchesKeystoreVerificationError(it.message))
+      (it is android.security.KeyStoreException &&
+        (matchesKeystoreVerificationError(it.message) || matchesRejectedAuthTokenError(it.message)))
+  }
+}
+
+/**
+ * Generating a key takes no user authentication, so a failure while creating
+ * or checking a StrongBox candidate says nothing about auth tokens. It only
+ * means this write cannot use StrongBox: the caller retries once in the TEE,
+ * whose key must pass the same checks, and never caches the build.
+ */
+internal inline fun <T> provisionCandidate(
+  target: KeyTarget,
+  onUnavailable: (Exception) -> Unit = {},
+  provision: () -> T,
+): T {
+  if (target != KeyTarget.STRONGBOX) return provision()
+  return try {
+    provision()
+  } catch (error: Exception) {
+    onUnavailable(error)
+    throw StrongBoxUnavailable(error)
   }
 }
 
 /**
  * Retry an independent StrongBox key before blaming this build. Only a
  * reproducible failure followed by a verified TEE write can change policy.
- * Key-generation unavailability is per-operation, not evidence of bad firmware.
+ * A failed key generation is per-operation, not evidence of bad firmware.
  */
 internal inline fun <T> verifiedAuthBoundWrite(
   strongBoxAvailable: Boolean,

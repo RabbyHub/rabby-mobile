@@ -119,17 +119,27 @@ Implication:
 ### 7. Verify Android auth-bound StrongBox keys before switching credentials
 
 The production v9 fork prefers StrongBox for authenticated AES-GCM writes.
-On some devices (Galaxy Z Flip7/S26, Xiaomi 15, Motorola edge 50, Solana
-Seeker) key generation succeeds but an authenticated write or read can fail
-with Keystore `VERIFICATION_FAILED` (-30).
+On some devices key generation succeeds, the prompt succeeds, and then the
+StrongBox rejects the operation:
 
-- Verify both encrypted fields with the reloaded candidate key. A verification
-  failure on an independent second StrongBox candidate allows a TEE attempt
-  with the same authentication requirements. Persist the incompatible build
-  fingerprint per service only with a verified replacement. Retry StrongBox
-  on the next write after an OS build change.
-- StrongBox generation unavailability allows a one-off hardware fallback.
-  A cancelled prompt, transient error, failed persistence or unreadable
+- Xiaomi and Redmi, Motorola edge 50/60, Honor and OPPO report
+  `VERIFICATION_FAILED` (-30), on the write or on every later read.
+- Galaxy Z Flip7, Galaxy S26, Pixel and Solana Seeker report
+  `KEY_USER_NOT_AUTHENTICATED` (-26) on the write's data step, although
+  Keystore accepted the token when the operation began. An expired token
+  fails earlier, as `UserNotAuthenticatedException`, and is not this signal.
+
+- Verify both encrypted fields with the reloaded candidate key. A -30 or a
+  post-begin -26 on an independent second StrongBox candidate allows a TEE
+  attempt with the same authentication requirements. Persist the incompatible
+  build fingerprint per service only with a verified replacement. Retry
+  StrongBox on the next write after an OS build change.
+- Any failure while generating or checking a StrongBox candidate (generation
+  error, wrong properties, unexpected key location) allows a one-off TEE
+  attempt, the same as the original library's fallback. Generation takes no
+  user authentication, so it never establishes device incompatibility. The
+  TEE key must pass the same checks.
+- A cancelled prompt, transient error, failed persistence or unreadable
   existing ciphertext never establishes device incompatibility.
 - API 31+ distinguishes TEE from StrongBox. On older releases check hardware
   backing. Keep the existing no-auth key policy separate.

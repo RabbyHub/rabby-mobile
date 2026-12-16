@@ -12,9 +12,8 @@ import com.rabbywallet.keychain9.KeychainModule.KnownCiphers
 import com.rabbywallet.keychain9.SecurityLevel
 import com.rabbywallet.keychain9.KeyTarget
 import com.rabbywallet.keychain9.StrongBoxVerificationFailure
-import com.rabbywallet.keychain9.StrongBoxUnavailable
-import com.rabbywallet.keychain9.isTransientKeystoreError
 import com.rabbywallet.keychain9.isVerificationFailure
+import com.rabbywallet.keychain9.provisionCandidate
 import com.rabbywallet.keychain9.accepts
 import com.rabbywallet.keychain9.resultHandler.CryptoContext
 import com.rabbywallet.keychain9.resultHandler.CryptoOperation
@@ -171,6 +170,10 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
      * Called under the module mutex, only for a non-live alias. Provisioning
      * succeeds on some broken StrongBox implementations. Reload the actual
      * generated key and verify both ciphertexts before publishing either.
+     * A StrongBox candidate that cannot be generated or checked becomes
+     * [com.rabbywallet.keychain9.StrongBoxUnavailable]; one whose data step
+     * rejects the fresh auth token (-26) or ciphertext (-30) becomes
+     * [StrongBoxVerificationFailure].
      */
     internal fun encryptVerified(
         handler: ResultHandler,
@@ -181,33 +184,11 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
         target: KeyTarget
     ): CipherStorage.EncryptionResult {
         val safeAlias = getDefaultAliasIfEmpty(alias, getDefaultAliasServiceName())
-        val key = when (target) {
-            KeyTarget.STRONGBOX -> try {
-                tryGenerateStrongBoxSecurityKey(safeAlias)
-            } catch (error: Exception) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
-                    error is android.security.keystore.StrongBoxUnavailableException &&
-                    generateSequence<Throwable>(error) { it.cause }.take(8).none(::isTransientKeystoreError)) {
-                    throw StrongBoxUnavailable(error)
-                }
-                throw error
-            }
-            KeyTarget.TEE -> tryGenerateRegularSecurityKey(safeAlias)
-            KeyTarget.DEFAULT -> {
-                generateKeyAndStoreUnderAlias(safeAlias, level)
-                extractKey(getKeyStoreAndLoad(), safeAlias, AtomicInteger(0), false)!!
-            }
-        }
-        val info = getKeyInfo(key)
-        val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) info.userAuthenticationType else null
-        if (info.isUserAuthenticationRequired != requiresBiometricAuth ||
-            hasOutdatedAuthenticators(requiresBiometricAuth, Build.VERSION.SDK_INT, authenticators) ||
-            !validateKeySecurityLevel(level, key)) {
-            throw CryptoFailedException("Generated key does not meet authentication or security requirements")
-        }
-        val location = getKeyLocation(info)
-        if (!target.accepts(location)) {
-            throw CryptoFailedException("Unexpected key location for $target: $location")
+        val key = provisionCandidate(
+            target,
+            onUnavailable = { Log.w(LOG_TAG, "StrongBox cannot hold this key, using the TEE", it) }
+        ) {
+            generateCheckedKey(safeAlias, level, target)
         }
         try {
             encryptWithKey(handler, safeAlias, key, username, password)
@@ -225,6 +206,34 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
             }
             throw error
         }
+    }
+
+    /**
+     * Generate the candidate for [target] and check that it requires the
+     * same user authentication, at the required level and in the requested
+     * secure component. The caller never publishes a key that fails this.
+     */
+    private fun generateCheckedKey(alias: String, level: SecurityLevel, target: KeyTarget): Key {
+        val key = when (target) {
+            KeyTarget.STRONGBOX -> tryGenerateStrongBoxSecurityKey(alias)
+            KeyTarget.TEE -> tryGenerateRegularSecurityKey(alias)
+            KeyTarget.DEFAULT -> {
+                generateKeyAndStoreUnderAlias(alias, level)
+                extractKey(getKeyStoreAndLoad(), alias, AtomicInteger(0), false)!!
+            }
+        }
+        val info = getKeyInfo(key)
+        val authenticators = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) info.userAuthenticationType else null
+        if (info.isUserAuthenticationRequired != requiresBiometricAuth ||
+            hasOutdatedAuthenticators(requiresBiometricAuth, Build.VERSION.SDK_INT, authenticators) ||
+            !validateKeySecurityLevel(level, key)) {
+            throw CryptoFailedException("Generated key does not meet authentication or security requirements")
+        }
+        val location = getKeyLocation(info)
+        if (!target.accepts(location)) {
+            throw CryptoFailedException("Unexpected key location for $target: $location")
+        }
+        return key
     }
 
     /** Redirect call to [decrypt] method. */
