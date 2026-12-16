@@ -19,6 +19,7 @@ import { useAppTheme, useThemeColors } from '@/hooks/theme';
 
 import { navigationRef } from '@/utils/navigation';
 import { RootNames } from './constant/layout';
+import { ThemeColors2024 } from './constant/theme';
 import {
   apisHomeTabIndex,
   UnlockUIManager,
@@ -440,6 +441,10 @@ export default function AppNavigation() {
   const { t } = useTranslation();
 
   const colors = useThemeColors();
+  const appNavBackgroundColor =
+    colorScheme === 'dark'
+      ? ThemeColors2024.dark['neutral-bg-1']
+      : colors['neutral-bg-2'];
 
   React.useEffect(
     () =>
@@ -520,7 +525,7 @@ export default function AppNavigation() {
   if (!initialRouteName) {
     return (
       <AutoLockView.ForAppNav
-        style={{ flex: 1, backgroundColor: colors['neutral-bg-2'] }}>
+        style={{ flex: 1, backgroundColor: appNavBackgroundColor }}>
         <AppStatusBar />
       </AutoLockView.ForAppNav>
     );
@@ -528,7 +533,7 @@ export default function AppNavigation() {
 
   return (
     <AutoLockView.ForAppNav
-      style={{ flex: 1, backgroundColor: colors['neutral-bg-2'] }}>
+      style={{ flex: 1, backgroundColor: appNavBackgroundColor }}>
       <AppStatusBar />
       <GlobalBottomSheetModal />
       <GlobalBottomSheetModal2024 />
