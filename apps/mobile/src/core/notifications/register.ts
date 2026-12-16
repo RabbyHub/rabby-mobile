@@ -19,6 +19,7 @@ import { getTopMyAccountsOnNotifications } from './utils';
 import { makeAvoidParallelAsyncFunc } from '../utils/concurrency';
 import { APP_MMKV_KEYS } from '../storage/mmkvConstants';
 import { APP_FEATURE_SWITCH } from '@/constant';
+import { isKeyringUnlockedSnapshot } from '@/core/serviceApi/keyring';
 
 const iosPush = {
   token: '',
@@ -81,6 +82,25 @@ const getIosTokenReady = () => {
   return iosTokenReady;
 };
 
+/**
+ * APNs registration is started natively at launch, usually before this module
+ * subscribes to the one-shot `register` event. Read the token Firebase already
+ * holds first, and only wait for the event when registration is still pending.
+ */
+const getIosPushToken = async () => {
+  const tokenFromEvent = getIosTokenReady();
+  // the event may still report a failure after the token below was returned
+  tokenFromEvent.catch(() => undefined);
+
+  const apnsToken = await messaging()
+    .getAPNSToken()
+    .catch(() => null);
+  // keep the lowercase hex format of the `register` event payload
+  if (apnsToken) return apnsToken.toLowerCase();
+
+  return tokenFromEvent;
+};
+
 export const registerForPushNotifications = async () => {
   if (!APP_FEATURE_SWITCH.transactionNotification) {
     notificationStore.setState(prev => {
@@ -95,7 +115,7 @@ export const registerForPushNotifications = async () => {
   let pushToken = '';
 
   if (Platform.OS === 'ios') {
-    pushToken = await getIosTokenReady();
+    pushToken = await getIosPushToken();
     const authStatus = await iosCheckPermission();
     const enabled = authStatus?.alert ?? false;
     if (!enabled) {
@@ -348,4 +368,10 @@ export async function startBindPushServerOnDemand(pushToken: string) {
   accountEvents.addListener('ACCOUNT_REMOVED', () =>
     requestBindDevice(pushToken),
   );
+
+  // This starts after Home, so the unlock that triggers the first bind has
+  // usually happened already.
+  if (isKeyringUnlockedSnapshot()) {
+    requestBindDevice(pushToken).catch(console.error);
+  }
 }
