@@ -25,12 +25,18 @@ import BottomSheet, {
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import IconCloseCC from '@/assets2024/icons/common/close-cc.svg';
+import { Button } from '@/components2024/Button';
+import {
+  BOTTOM_BUTTON_SINGLE_HEIGHT,
+  BOTTOM_BUTTON_TOP_OFFSET,
+} from '@/constant/layout';
 import { SignRiskWarning } from '@/components/SignRiskWarning';
 import { Text } from '@/components/Typography';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useHandleBackPressClosable } from '@/hooks/useAppGesture';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
+import { SlippageEditingContext } from './SlippageEditingContext';
 import { QuoteConfirmHint } from './QuoteConfirmHint';
 import { hasGasTip, type QuoteConfirmReason } from './quoteConfirmation';
 
@@ -189,6 +195,8 @@ export function QuoteDetailSheet({
   onToggle: () => void;
 }>) {
   const { styles } = useTheme2024({ getStyle });
+  const { t } = useTranslation();
+  const [editingSlippage, setEditingSlippage] = useState(false);
   const { height } = useWindowDimensions();
   const inset = useSystemColumnInset();
   const [panelHeight, setPanelHeight] = useState(0);
@@ -222,7 +230,16 @@ export function QuoteDetailSheet({
         />
       )}
       {/* Keep the closed sheet measured without mounting a second sign button. */}
-      {sheet.visible ? (
+      {sheet.visible && editingSlippage ? (
+        <View style={[styles.editAction, { height: footerHeight }]}>
+          <Button
+            height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+            type="primary"
+            title={t('global.Done')}
+            onPress={Keyboard.dismiss}
+          />
+        </View>
+      ) : sheet.visible ? (
         renderFooter({ inSheet: true, active: true })
       ) : (
         <View style={{ height: footerHeight }} />
@@ -255,6 +272,7 @@ export function QuoteDetailSheet({
         <FooterContent.Provider value={sheetFooter}>
           <BottomSheet
             ref={sheet.ref}
+            accessible={false}
             footerComponent={QuoteFooter}
             index={-1}
             animateOnMount={false}
@@ -283,7 +301,9 @@ export function QuoteDetailSheet({
                     ? e => setRowsHeight(e.nativeEvent.layout.height)
                     : undefined
                 }>
-                {children}
+                <SlippageEditingContext.Provider value={setEditingSlippage}>
+                  {children}
+                </SlippageEditingContext.Provider>
               </View>
             </BottomSheetScrollView>
           </BottomSheet>
@@ -296,6 +316,7 @@ export function QuoteDetailSheet({
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   pageFooter: { position: 'absolute', bottom: 0 },
   sheetFooter: { backgroundColor: colors2024['neutral-bg-1'] },
+  editAction: { paddingHorizontal: 20, paddingTop: BOTTOM_BUTTON_TOP_OFFSET },
   review: {
     minHeight: 44,
     marginBottom: 0,

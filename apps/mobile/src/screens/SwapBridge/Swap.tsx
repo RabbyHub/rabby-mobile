@@ -1440,7 +1440,6 @@ const Swap = ({
     sceneActive &&
       isPreviewVisible &&
       !showClosedMarketTip &&
-      !noQuote &&
       !inSufficient &&
       Number(payAmount) > 0,
     setRiskChecked,

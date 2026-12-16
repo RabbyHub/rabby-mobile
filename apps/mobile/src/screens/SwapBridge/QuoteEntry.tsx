@@ -46,26 +46,38 @@ export function QuoteEntry({
   }
 
   if (status !== 'ready') {
-    return (
-      <View style={styles.row}>
+    const message = (
+      <>
         <ErrorIcon width={16} height={16} color={colors2024['red-default']} />
         <Text style={styles.status} accessibilityLiveRegion="polite">
           {t(confirmLabels[status])}
         </Text>
-        {status === 'noQuote' && (
-          <Pressable
-            accessibilityRole="button"
-            hitSlop={6}
-            style={styles.retry}
-            onPress={onRetry}>
-            <RefreshIcon
-              width={18}
-              height={18}
-              color={colors2024['brand-default']}
-            />
-            <Text style={styles.retryText}>{t('page.swap.retryQuote')}</Text>
-          </Pressable>
-        )}
+      </>
+    );
+    if (status === 'insufficient') {
+      return <View style={styles.row}>{message}</View>;
+    }
+    return (
+      <View style={styles.row}>
+        <Pressable
+          accessibilityRole="button"
+          style={styles.noQuote}
+          onPress={onOpen}>
+          {message}
+          <Arrow width={14} height={14} color={colors2024['red-default']} />
+        </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={6}
+          style={styles.retry}
+          onPress={onRetry}>
+          <RefreshIcon
+            width={18}
+            height={18}
+            color={colors2024['brand-default']}
+          />
+          <Text style={styles.retryText}>{t('page.swap.retryQuote')}</Text>
+        </Pressable>
       </View>
     );
   }
@@ -197,6 +209,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexShrink: 1,
   },
   error: { color: colors2024['red-default'] },
+  noQuote: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
+    flexShrink: 1,
+  },
   retry: {
     flexDirection: 'row',
     alignItems: 'center',

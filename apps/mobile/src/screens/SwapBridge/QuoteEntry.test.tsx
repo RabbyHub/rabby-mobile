@@ -69,13 +69,14 @@ it('renders nothing while fetching a quote, even with a previous risk', () => {
   expect(view.toJSON()).toBeNull();
 });
 
-it('allows only Retry when no quote was returned', () => {
-  const view = renderEntry({ noQuote: true }, 'price');
+it('opens slippage settings from the no-quote message and keeps Retry separate', () => {
+  const view = renderEntry({ ready: false, noQuote: true }, 'price');
   fireEvent.press(view.getByText('page.swap.no-quote-found'));
+  expect(view.onOpen).toHaveBeenCalledTimes(1);
   expect(view.onRetry).not.toHaveBeenCalled();
-  fireEvent.press(view.getByRole('button'));
+  fireEvent.press(view.getByText('page.swap.retryQuote'));
   expect(view.onRetry).toHaveBeenCalledTimes(1);
-  expect(view.onOpen).not.toHaveBeenCalled();
+  expect(view.onOpen).toHaveBeenCalledTimes(1);
 });
 
 it('replaces the warning with the blocking gas reason without losing the details action', () => {

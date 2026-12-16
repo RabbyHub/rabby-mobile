@@ -6,6 +6,7 @@ import React, {
   useState,
 } from 'react';
 import {
+  Keyboard,
   View,
   TouchableOpacity,
   TouchableOpacityProps,
@@ -21,6 +22,7 @@ import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import RcIconBluePolygon from '@/assets2024/icons/bridge/IconBluePolygon.svg';
 import { formatSpeicalAmount } from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
+import { SlippageEditingContext } from '../../SwapBridge/SlippageEditingContext';
 import { WarningText } from './WarningText';
 import { Text } from '@/components/Typography';
 
@@ -84,9 +86,11 @@ export const BridgeSlippage = (props: SlippageProps) => {
     loading,
     onOptionsOpenChange,
   } = props;
+  const setEditing = React.useContext(SlippageEditingContext);
   const [slippageOpen, setSlippageOpen] = useState(false);
   const [customInputValue, setCustomInputValue] = useState(value);
   const customInputFocusedRef = useRef(false);
+  const customInputEditedRef = useRef(false);
   const slippageOpenRef = useRef(false);
   const skipNextBlurCommitRef = useRef(false);
 
@@ -127,6 +131,14 @@ export const BridgeSlippage = (props: SlippageProps) => {
     }
   }, [SLIPPAGE, autoSlippage, isCustomSlippage, setIsCustomSlippage, value]);
 
+  const setCustomInputFocused = useCallback(
+    (focused: boolean) => {
+      customInputFocusedRef.current = focused;
+      setEditing?.(focused);
+    },
+    [setEditing],
+  );
+
   const setSlippageOptionsOpen = useCallback(
     (open: boolean) => {
       if (slippageOpenRef.current === open) {
@@ -134,18 +146,14 @@ export const BridgeSlippage = (props: SlippageProps) => {
       }
 
       slippageOpenRef.current = open;
-      if (!open) {
-        customInputFocusedRef.current = false;
+      if (!open && customInputFocusedRef.current) {
+        setCustomInputFocused(false);
       }
       setSlippageOpen(open);
       onOptionsOpenChange?.(open);
     },
-    [onOptionsOpenChange],
+    [onOptionsOpenChange, setCustomInputFocused],
   );
-
-  const setCustomInputFocused = useCallback((focused: boolean) => {
-    customInputFocusedRef.current = focused;
-  }, []);
 
   const setRecommendValue = useCallback(() => {
     const nextValue = new BigNumber(recommendValue || 0).times(100).toString();
@@ -221,6 +229,7 @@ export const BridgeSlippage = (props: SlippageProps) => {
       const text = formatSpeicalAmount(input);
       const v = formatSpeicalAmount(text);
       if (/^\d*(\.\d*)?$/.test(v)) {
+        customInputEditedRef.current = true;
         setIsCustomSlippage(true);
         setCustomInputValue(
           Number(text) > MAX_SLIPPAGE ? `${MAX_SLIPPAGE}` : text,
@@ -246,25 +255,56 @@ export const BridgeSlippage = (props: SlippageProps) => {
     };
   }, [onOptionsOpenChange]);
 
+  useEffect(() => () => setEditing?.(false), [setEditing]);
+
   useEffect(() => {
     if (!customInputFocusedRef.current) {
       setCustomInputValue(value);
     }
   }, [value]);
 
-  const commitCustomInput = useCallback(() => {
-    if (skipNextBlurCommitRef.current) {
-      skipNextBlurCommitRef.current = false;
+  const commitCustomInput = useCallback(async () => {
+    if (!customInputFocusedRef.current) {
       return;
     }
-    if (customInputValue === value) {
+    if (skipNextBlurCommitRef.current) {
+      skipNextBlurCommitRef.current = false;
+      setCustomInputFocused(false);
       return;
     }
 
-    setAutoSlippage(false);
-    setIsCustomSlippage(true);
-    onChange(customInputValue);
-  }, [customInputValue, onChange, setAutoSlippage, setIsCustomSlippage, value]);
+    // Only blur applies the draft. Swap persists its settings asynchronously:
+    // keep the sign action out of reach until the new quote inputs take effect.
+    customInputFocusedRef.current = false;
+    setSlippageOptionsOpen(false);
+    try {
+      // Auto can display a suggestion different from the saved manual value.
+      if (
+        customInputEditedRef.current &&
+        (autoSlippage || customInputValue !== value)
+      ) {
+        await Promise.all([
+          setAutoSlippage(false),
+          setIsCustomSlippage(true),
+          onChange(customInputValue),
+        ]);
+      }
+    } finally {
+      if (!customInputFocusedRef.current) {
+        setEditing?.(false);
+      }
+    }
+  }, [
+    autoSlippage,
+    customInputValue,
+    onChange,
+    setAutoSlippage,
+    setCustomInputFocused,
+    setEditing,
+    setIsCustomSlippage,
+    setSlippageOptionsOpen,
+    value,
+  ]);
 
   if (type === 'swap' && isWrapToken) {
     return (
@@ -283,7 +323,13 @@ export const BridgeSlippage = (props: SlippageProps) => {
     <View>
       <TouchableOpacity
         style={styles.container}
-        onPress={() => setSlippageOptionsOpen(!slippageOpenRef.current)}>
+        onPress={() => {
+          if (customInputFocusedRef.current) {
+            Keyboard.dismiss();
+          } else {
+            setSlippageOptionsOpen(!slippageOpenRef.current);
+          }
+        }}>
         <Text style={styles.text}>{t('page.swap.slippage-tolerance')}</Text>
         <View style={styles.valueContainer}>
           {type === 'swap' && autoSlippage && loading ? (
@@ -370,6 +416,7 @@ export const BridgeSlippage = (props: SlippageProps) => {
             ))}
 
             <SlippageItem
+              accessible={false}
               style={[
                 styles.inputItem,
                 isCustomSlippage && { borderColor: colors2024['blue-default'] },
@@ -392,23 +439,14 @@ export const BridgeSlippage = (props: SlippageProps) => {
                   if (!customInputFocusedRef.current) {
                     setCustomInputValue(value);
                   }
+                  skipNextBlurCommitRef.current = false;
+                  customInputEditedRef.current = false;
                   setCustomInputFocused(true);
                   setIsCustomSlippage(true);
                 }}
                 onChangeText={onInputChange}
-                onBlur={() => {
-                  const shouldSkipCommit = skipNextBlurCommitRef.current;
-                  setCustomInputFocused(false);
-                  commitCustomInput();
-                  if (!shouldSkipCommit) {
-                    setSlippageOptionsOpen(false);
-                  }
-                }}
-                onSubmitEditing={() => {
-                  setCustomInputFocused(false);
-                  commitCustomInput();
-                  setSlippageOptionsOpen(false);
-                }}
+                onBlur={commitCustomInput}
+                submitBehavior="blurAndSubmit"
                 placeholder="0.1"
                 keyboardType="numeric"
                 rightIcon={<Text style={styles.input}>%</Text>}
