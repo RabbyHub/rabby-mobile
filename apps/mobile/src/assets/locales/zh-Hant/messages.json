@@ -1324,9 +1324,6 @@
         "description": "隨時截圖，快速回報問題",
         "title": "提示"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "向右滑動以查看所有資產"
-      },
       "copySeedPhraseSecureTip": {
         "title": "妥善保密你的助記詞",
         "tip3": "請勿分享您的助記詞。我們永遠不會要求您提供它。",
@@ -2063,11 +2060,8 @@
       "notMatterAddressDialog": {
         "title": "以下錢包未計入總餘額",
         "watchOnlyWallet": "只讀錢包",
-        "helpTitle": "排名在前 10 名以外的錢包",
         "safeWallet": "Safe 錢包",
-        "notTop10Address": "排名在前 10 名以外的錢包",
-        "helpDescription2": "你可以長按置頂錢包，並調整納入計算的錢包。",
-        "helpDescription1": "為了確保資料更新及時準確，只有前 10 個錢包會計入總餘額和投資組合。"
+        "notTop10Address": "排名在前 10 名以外的錢包"
       },
       "basicInfo": "基本資訊",
       "backup": "備份",

@@ -1205,9 +1205,6 @@
         "description": "Toma una captura de pantalla en cualquier momento para informar rápidamente de un error.",
         "title": "Consejos"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Desliza a la derecha para ver todos los activos"
-      },
       "copySeedPhraseSecureTip": {
         "subTitle": "Cualquiera que obtenga tu frase semilla puede controlar completamente tus fondos.",
         "tip1": "Otras aplicaciones pueden leer tu portapapeles, así que evita cambiar de aplicación después de copiar.",
@@ -1698,12 +1695,9 @@
       "delete-desc": "¿Seguro que quieres eliminar esta cartera?",
       "notMatterAddressDialog": {
         "safeWallet": "Cartera Safe",
-        "helpTitle": "Carteras fuera de las 10 principales",
         "title": "Las siguientes carteras no están incluidas en el saldo total",
         "watchOnlyWallet": "Cartera de solo lectura",
-        "helpDescription2": "Puedes mantener pulsado para fijar carteras y ajustar cuáles están incluidas.",
-        "notTop10Address": "Carteras fuera de las 10 principales",
-        "helpDescription1": "Para garantizar actualizaciones de datos puntuales y precisas, solo se incluyen tus 10 carteras principales en el saldo total y el portfolio."
+        "notTop10Address": "Carteras fuera de las 10 principales"
       },
       "basicInfo": "Información básica",
       "backup": "Copia de seguridad",

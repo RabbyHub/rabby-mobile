@@ -1161,9 +1161,6 @@
         "description": "Chụp màn hình bất cứ lúc nào để nhanh chóng báo cáo lỗi",
         "title": "Mẹo"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Kéo sang phải để xem tất cả tài sản"
-      },
       "copySeedPhraseSecureTip": {
         "tip3": "Không bao giờ chia sẻ cụm từ khôi phục của bạn. Chúng tôi sẽ không bao giờ yêu cầu điều đó.",
         "tip2": "Không dán hoặc lưu cụm từ khôi phục trong dịch vụ đám mây hay ứng dụng ghi chú.",
@@ -1603,13 +1600,10 @@
       "delete-address": "Xóa ví",
       "delete-desc": "Bạn có chắc chắn muốn xóa ví này không?",
       "notMatterAddressDialog": {
-        "helpTitle": "Ví nằm ngoài top 10",
         "notTop10Address": "Ví nằm ngoài top 10",
         "safeWallet": "Safe Wallet",
         "title": "Các ví sau không được tính vào tổng số dư",
-        "helpDescription2": "Bạn có thể nhấn giữ để ghim ví và điều chỉnh các ví nào được bao gồm.",
-        "watchOnlyWallet": "Ví chỉ xem",
-        "helpDescription1": "Để dữ liệu được cập nhật nhanh chóng và chính xác, chỉ 10 ví đứng đầu mới được tính vào tổng số dư và danh mục đầu tư."
+        "watchOnlyWallet": "Ví chỉ xem"
       },
       "backup": "Sao lưu",
       "basicInfo": "Thông tin cơ bản",

@@ -279,7 +279,6 @@ export const RootNames = {
   MyBundle: 'MyBundle',
 
   StackAddress: 'StackAddress',
-  /** @deprecated */
   AddressList: 'AddressList',
   ApprovalAddressList: 'ApprovalAddressList',
   /** @deprecated */

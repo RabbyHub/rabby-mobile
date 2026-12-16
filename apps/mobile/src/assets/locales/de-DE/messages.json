@@ -1364,9 +1364,6 @@
         "description": "Machen Sie jederzeit einen Screenshot, um schnell einen Fehler zu melden.",
         "title": "Tipps"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Wischen Sie nach rechts, um alle Vermögenswerte anzuzeigen."
-      },
       "copySeedPhraseSecureTip": {
         "title": "Seed-Phrase geheim halten",
         "tip3": "Geben Sie Ihre Seed-Phrase niemals weiter. Wir werden Sie niemals danach fragen.",
@@ -1741,13 +1738,10 @@
       "delete-desc": "Sind Sie sicher, dass Sie diese Wallet löschen möchten?",
       "manage-addresses-under-this-seed-phrase": "Wallet aus dieser Seed-Phrase hinzufügen",
       "notMatterAddressDialog": {
-        "helpTitle": "Wallets außerhalb der Top 10",
         "title": "Die folgenden Wallets sind nicht im Gesamtguthaben enthalten.",
         "notTop10Address": "Wallets außerhalb der Top 10",
-        "helpDescription2": "Sie können lange drücken, um Wallets anzupinnen und anzupassen, welche enthalten sind.",
         "watchOnlyWallet": "Watch-Only-Wallet",
-        "safeWallet": "Safe-Wallet",
-        "helpDescription1": "Damit die Daten zeitnah und korrekt aktualisiert werden, werden nur Ihre 10 wichtigsten Wallets im Gesamtguthaben und Portfolio berücksichtigt."
+        "safeWallet": "Safe-Wallet"
       },
       "backup": "Sicherung",
       "basicInfo": "Grundinformationen",

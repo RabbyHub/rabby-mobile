@@ -1016,9 +1016,6 @@
         "description": "いつでもスクリーンショットを撮って、すぐにバグを報告できます",
         "title": "ヒント"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "すべての資産を見るには右にスワイプしてください"
-      },
       "copySeedPhraseSecureTip": {
         "tip3": "決してシードフレーズを共有しないでください。私たちはそれを求めることはありません。",
         "tip2": "クラウドサービスやメモアプリにシードフレーズを貼り付けたり保存したりしないでください。",
@@ -1540,11 +1537,8 @@
       "notMatterAddressDialog": {
         "watchOnlyWallet": "閲覧専用ウォレット",
         "safeWallet": "Safeウォレット",
-        "helpTitle": "トップ10圏外のウォレット",
         "title": "以下のウォレットは総残高に含まれていません。",
-        "notTop10Address": "トップ10にランクインしていないウォレット",
-        "helpDescription2": "ウォレットをピン留めするには、長押しして、含めたいウォレットを調整してください。",
-        "helpDescription1": "データを迅速かつ正確に更新するため、合計残高とポートフォリオには上位10個のウォレットのみが含まれます。"
+        "notTop10Address": "トップ10にランクインしていないウォレット"
       },
       "backup": "バックアップ",
       "basicInfo": "基本情報",

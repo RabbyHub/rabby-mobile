@@ -1153,9 +1153,6 @@
         "description": "Herhangi bir zamanda bir hatayı hızlı bir şekilde bildirmek için ekran görüntüsü alın.",
         "title": "İpuçları"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Sağ kaydırarak tüm varlıkları görüntüleyin."
-      },
       "copySeedPhraseSecureTip": {
         "subTitle": "Kurtarma ifadenizi ele geçiren herkes fonlarınızın tüm kontrolünü alabilir.",
         "tip2": "Kurtarma ifadenizi bulut hizmetlerine veya not uygulamalarına yapıştırmayın ya da kaydetmeyin.",
@@ -1535,13 +1532,10 @@
       "delete-address": "Cüzdanı silin",
       "delete-desc": "Bu cüzdanı silmek istediğinizden emin misiniz?",
       "notMatterAddressDialog": {
-        "helpTitle": "En iyi 10'un altında sıralanan cüzdanlar",
         "safeWallet": "Safe Cüzdanı",
         "notTop10Address": "En fazla 10'un altında sıralanan cüzdanlar.",
         "watchOnlyWallet": "Sadece İzleme Cüzdanı",
-        "title": "Aşağıdaki cüzdanlar Toplam Bakiye'ye dahil edilmemiştir.",
-        "helpDescription2": "Cüzdanları sabitlemek ve hangilerinin dahil edileceğini ayarlamak için uzun basabilirsiniz.",
-        "helpDescription1": "Zamanında ve doğru veri güncellemelerini sağlamak için, yalnızca en iyi 10 cüzdanınız Toplam Bakiyeye ve Portföye dahil edilmiştir."
+        "title": "Aşağıdaki cüzdanlar Toplam Bakiye'ye dahil edilmemiştir."
       },
       "basicInfo": "Temel Bilgiler",
       "backup": "Yedekle",

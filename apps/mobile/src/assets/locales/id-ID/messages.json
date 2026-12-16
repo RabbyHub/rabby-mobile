@@ -1153,9 +1153,6 @@
         "description": "Ambil tangkapan layar kapan saja untuk cepat melaporkan bug",
         "title": "Saran"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Geser ke kanan untuk melihat semua aset"
-      },
       "copySeedPhraseSecureTip": {
         "copyAnyway": "Tetap salin",
         "title": "Jaga SeedPhrase Anda Rahasia",
@@ -1538,9 +1535,6 @@
         "safeWallet": "Dompet Safe",
         "watchOnlyWallet": "Dompet Pantauan",
         "title": "Dompet berikut tidak termasuk dalam Total Saldo",
-        "helpDescription2": "Anda dapat menekan lama untuk menyematkan dompet dan menyesuaikan dompet mana yang disertakan.",
-        "helpDescription1": "Agar data diperbarui dengan cepat dan akurat, hanya 10 dompet teratas yang disertakan dalam Saldo Total dan Portofolio.",
-        "helpTitle": "Dompet yang berada di peringkat di bawah 10 besar",
         "notTop10Address": "Dompet yang terdaftar di bawah 10 besar"
       },
       "backup": "Cadangan",

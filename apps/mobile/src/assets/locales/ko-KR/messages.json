@@ -1103,9 +1103,6 @@
         "description": "언제든지 스크린샷을 찍어 버그를 빠르게 신고하세요.",
         "title": "팁"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "모든 자산을 보려면 오른쪽으로 스와이프하십시오."
-      },
       "copySeedPhraseSecureTip": {
         "copyAnyway": "그래도 복사",
         "tip1": "다른 앱에서 클립보드를 읽을 수 있으므로 복사한 후 앱을 전환하지 마세요.",
@@ -1251,9 +1248,6 @@
         "watchOnlyWallet": "보기 전용 월렛",
         "safeWallet": "Safe 지갑",
         "notTop10Address": "상위 10위 밖의 지갑",
-        "helpTitle": "상위 10개에 해당하지 않는 지갑",
-        "helpDescription2": "지갑을 고정하려면 길게 누르고 포함할 지갑을 조정할 수 있습니다.",
-        "helpDescription1": "데이터를 빠르고 정확하게 업데이트하기 위해 총 잔액과 포트폴리오에는 상위 10개 지갑만 포함됩니다.",
         "title": "다음 지갑은 총 잔액에 포함되지 않습니다."
       },
       "backup": "백업",

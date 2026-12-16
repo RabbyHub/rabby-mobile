@@ -51,10 +51,6 @@ export async function preloadSettingsScreen() {
   await preloadNamedComponent(PRELOAD_SCREENS[RootNames.Settings]);
 }
 
-export async function preloadHomeEntryNavigator() {
-  return;
-}
-
 export async function preloadTransactionHotNavigator() {
   // Send / Swap / Bridge currently live under TransactionNavigator.
   await preloadNamedComponent(PRELOAD_NAVIGATORS[RootNames.StackTransaction]);
