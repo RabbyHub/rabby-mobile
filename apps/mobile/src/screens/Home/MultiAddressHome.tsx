@@ -36,6 +36,7 @@ import {
   useHome24hProjection,
   useHomeContentReadinessProjection,
 } from '@/store/homePortfolio';
+import { useBootSplashEntryReadyOnMount } from '@/components/BootSplash/useBootSplashEntryReadyOnMount';
 
 let hasStartedInitReadableAccountStoresIdleWarmup = false;
 let hasStartedHomeSceneDerivedDataActivation = false;
@@ -327,6 +328,7 @@ const HOME_OVERVIEW_BG_IMAGE_WIDTH = 786;
 const HOME_OVERVIEW_BG_IMAGE_HEIGHT = 434;
 
 function MultiAddressHome(): JSX.Element {
+  useBootSplashEntryReadyOnMount();
   const { styles, colors2024, isLight } = useTheme2024({
     getStyle,
   });

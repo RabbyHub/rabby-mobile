@@ -2,8 +2,11 @@ import BootSplash from '@rabby-wallet/react-native-bootsplash';
 import React from 'react';
 
 import { perfEvents } from '@/core/utils/perf';
-import { markBootSplashExited } from '@/core/utils/bootSplashExit';
-import { navigationRef } from '@/utils/navigation';
+import {
+  isBootSplashExitRequested,
+  markBootSplashExited,
+  requestBootSplashExit,
+} from '@/core/utils/bootSplashExit';
 
 const SPLASH_EXIT_FALLBACK_MS = 8000;
 
@@ -24,18 +27,21 @@ export function AnimatedBootSplash() {
         });
     };
 
-    const navigationReadySub = perfEvents.subscribe(
-      'APP_NAVIGATION_READY',
+    const exitReadySub = perfEvents.subscribe(
+      'BOOT_SPLASH_EXIT_READY',
       hideNativeSplash,
     );
-    const exitFallback = setTimeout(hideNativeSplash, SPLASH_EXIT_FALLBACK_MS);
+    const exitFallback = setTimeout(
+      requestBootSplashExit,
+      SPLASH_EXIT_FALLBACK_MS,
+    );
 
-    if (navigationRef.isReady()) {
+    if (isBootSplashExitRequested()) {
       hideNativeSplash();
     }
 
     return () => {
-      navigationReadySub.remove();
+      exitReadySub.remove();
       clearTimeout(exitFallback);
     };
   }, []);

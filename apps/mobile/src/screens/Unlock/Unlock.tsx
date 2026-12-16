@@ -49,6 +49,7 @@ import { RcIconFaceId, RcIconFingerprint, RcIconInfoForToast } from './icons';
 import { storeApisBiometrics, useBiometrics } from '@/hooks/biometrics';
 import TouchableText from '@/components/Touchable/TouchableText';
 import { updateUnlockTime } from '@/core/apis/lock';
+import { useBootSplashEntryReadyOnMount } from '@/components/BootSplash/useBootSplashEntryReadyOnMount';
 import { Button } from '@/components2024/Button';
 import { NextInput } from '@/components2024/Form/Input';
 import YesIcon from '@/assets2024/icons/common/check.svg';
@@ -416,6 +417,7 @@ function incToReset(isOnMount = false) {
 export default function UnlockScreen({
   regressionScenario,
 }: UnlockRegressionScenarioProps) {
+  useBootSplashEntryReadyOnMount();
   const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
 
