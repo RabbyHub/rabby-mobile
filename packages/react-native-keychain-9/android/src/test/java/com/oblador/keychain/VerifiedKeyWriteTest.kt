@@ -11,7 +11,7 @@ import org.junit.Test
 
 class VerifiedKeyWriteTest {
   private val attempts = mutableListOf<KeyTarget>()
-  private val commits = mutableListOf<Pair<KeyTarget, String?>>()
+  private val commits = mutableListOf<KeyTarget>()
   private val primary = KeySlot("com.debank")
   private val secondary = primary.other()
   private val verification = StrongBoxVerificationFailure(AEADBadTagException())
@@ -19,19 +19,18 @@ class VerifiedKeyWriteTest {
   private fun write(
     vararg failures: Exception,
     available: Boolean = true,
-    cachedBuild: String? = null,
   ) {
-    verifiedAuthBoundWrite(available, cachedBuild, "current", attempt = { target ->
+    verifiedAuthBoundWrite(available, attempt = { target ->
       attempts.add(target)
       failures.getOrNull(attempts.lastIndex)?.let { throw it }
       target
-    }, commit = { target, build -> commits.add(target to build) })
+    }, commit = { commits.add(it) })
   }
 
   @Test fun prefersStrongBox() {
     write()
     assertEquals(listOf(STRONGBOX), attempts)
-    assertEquals(listOf(STRONGBOX to null), commits)
+    assertEquals(listOf(STRONGBOX), commits)
   }
 
   @Test fun fallbackRequiresHardwareAndChecksItsTypeWhereAvailable() {
@@ -48,35 +47,36 @@ class VerifiedKeyWriteTest {
   @Test fun noFeatureUsesDefaultKeystore() {
     write(available = false)
     assertEquals(listOf(DEFAULT), attempts)
-    assertEquals(listOf(DEFAULT to null), commits)
+    assertEquals(listOf(DEFAULT), commits)
   }
 
   @Test fun oneFailureDoesNotDowngrade() {
     write(verification)
     assertEquals(listOf(STRONGBOX, STRONGBOX), attempts)
-    assertEquals(listOf(STRONGBOX to null), commits)
+    assertEquals(listOf(STRONGBOX), commits)
   }
 
-  @Test fun generationUnsupportedIsNotCached() {
+  @Test fun generationUnsupportedGoesStraightToTheTee() {
     write(StrongBoxUnavailable(ProviderException()))
     assertEquals(listOf(STRONGBOX, TEE), attempts)
-    assertEquals(listOf(TEE to null), commits)
+    assertEquals(listOf(TEE), commits)
   }
 
-  @Test fun remembersOnlyReproducedFailureAndVerifiedReplacement() {
+  @Test fun reproducedVerificationFailureUsesTheTee() {
     write(verification, verification)
     assertEquals(listOf(STRONGBOX, STRONGBOX, TEE), attempts)
-    assertEquals(listOf(TEE to "current"), commits)
+    assertEquals(listOf(TEE), commits)
   }
 
-  @Test fun skipsKnownBadBuildButRetriesAfterUpdate() {
-    write(cachedBuild = "current")
-    write(cachedBuild = "older")
-    assertEquals(listOf(TEE, STRONGBOX), attempts)
-    assertEquals(listOf(TEE to "current", STRONGBOX to null), commits)
+  @Test fun nothingIsRememberedBetweenWrites() {
+    write(verification, verification)
+    attempts.clear()
+    write()
+    assertEquals(listOf(STRONGBOX), attempts)
+    assertEquals(listOf(TEE, STRONGBOX), commits)
   }
 
-  @Test fun teeFailureNeverCommitsOrCaches() {
+  @Test fun teeFailureNeverCommits() {
     assertThrows(IOException::class.java) { write(verification, verification, IOException()) }
     assertEquals(listOf(STRONGBOX, STRONGBOX, TEE), attempts)
     assertTrue(commits.isEmpty())
@@ -120,18 +120,18 @@ class VerifiedKeyWriteTest {
     assertFalse(matchesRejectedAuthTokenError("internal Keystore code: -30 message: update"))
   }
 
-  @Test fun anyStrongBoxGenerationFailureUsesTheTeeOnceWithoutCaching() {
+  @Test fun anyStrongBoxGenerationFailureUsesTheTeeOnce() {
     val generationFailure = ProviderException("Keystore key generation failed")
     val unavailable = mutableListOf<Exception>()
-    verifiedAuthBoundWrite(true, null, "current", attempt = { target ->
+    verifiedAuthBoundWrite(true, attempt = { target ->
       attempts.add(target)
       provisionCandidate(target, onUnavailable = { unavailable.add(it) }) {
         if (target == STRONGBOX) throw generationFailure
         target
       }
-    }, commit = { target, build -> commits.add(target to build) })
+    }, commit = { commits.add(it) })
     assertEquals(listOf(STRONGBOX, TEE), attempts)
-    assertEquals(listOf(TEE to null), commits)
+    assertEquals(listOf(TEE), commits)
     assertEquals(listOf<Exception>(generationFailure), unavailable)
   }
 
@@ -181,9 +181,9 @@ class VerifiedKeyWriteTest {
       attempts.clear()
       assertThrows(IOException::class.java) {
         replaceCredential(active.service, active, { removed.add(it) }) {
-          verifiedAuthBoundWrite(true, null, "current",
+          verifiedAuthBoundWrite(true,
             attempt = { attempts.add(it) },
-            commit = { _, _ -> throw IOException("disk full") }
+            commit = { throw IOException("disk full") }
           )
         }
       }

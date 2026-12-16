@@ -18,7 +18,6 @@ class CredentialPreferencesTest {
     val state = keys.state(prefs, legacy::get)
     assertEquals(KnownCiphers.RSA, state.cipher)
     assertFalse(state.alternate)
-    assertNull(state.incompatibleBuild)
   }
 
   @Test fun currentAndPartialEntriesBothReserveTheirKey() {
@@ -32,28 +31,25 @@ class CredentialPreferencesTest {
 
   @Test fun newSnapshotSupersedesLegacyAndBindsSlotToCiphertext() {
     legacy["com.debank:c"] = KnownCiphers.RSA
-    keys.store(prefs, "u", "p", KnownCiphers.AES_GCM, true, "build-A")
+    keys.store(prefs, "u", "p", KnownCiphers.AES_GCM, true)
     val saved = keys.state(prefs, legacy::get)
     assertEquals(KnownCiphers.AES_GCM, saved.cipher)
     assertEquals("p", prefs[stringPreferencesKey("com.debank:p")])
     assertTrue(saved.alternate)
-    assertEquals("build-A", saved.incompatibleBuild)
     assertNull(CredentialPreferences("com.debank.trusted-vault-key").state(prefs, legacy::get).cipher)
-    keys.store(prefs, "new-u", "new-p", KnownCiphers.AES_GCM, false, null)
+    keys.store(prefs, "new-u", "new-p", KnownCiphers.AES_GCM, false)
     val next = keys.state(prefs, legacy::get)
     assertFalse(next.alternate)
-    assertNull(next.incompatibleBuild)
     assertEquals("new-p", prefs[keys.password])
   }
 
-  @Test fun disablingBiometricsRemovesCredentialsButPreservesBuildPolicy() {
-    keys.store(prefs, "u", "p", KnownCiphers.AES_GCM, true, "build-A")
+  @Test fun disablingBiometricsRemovesCredentialsAndSlot() {
+    keys.store(prefs, "u", "p", KnownCiphers.AES_GCM, true)
     keys.clear(prefs)
     val state = keys.state(prefs, legacy::get)
     assertNull(state.cipher)
     assertFalse(state.alternate)
     assertNull(prefs[keys.username])
     assertNull(prefs[keys.password])
-    assertEquals("build-A", state.incompatibleBuild)
   }
 }

@@ -89,7 +89,7 @@ internal fun isVerificationFailure(error: Exception): Boolean {
  * Generating a key takes no user authentication, so a failure while creating
  * or checking a StrongBox candidate says nothing about auth tokens. It only
  * means this write cannot use StrongBox: the caller retries once in the TEE,
- * whose key must pass the same checks, and never caches the build.
+ * whose key must pass the same checks.
  */
 internal inline fun <T> provisionCandidate(
   target: KeyTarget,
@@ -106,23 +106,18 @@ internal inline fun <T> provisionCandidate(
 }
 
 /**
- * Retry an independent StrongBox key before blaming this build. Only a
- * reproducible failure followed by a verified TEE write can change policy.
- * A failed key generation is per-operation, not evidence of bad firmware.
+ * Every write tries StrongBox first. A candidate that fails verification is
+ * retried once with an independent StrongBox key before the TEE; a failed
+ * key generation goes straight to the TEE. Nothing is remembered between
+ * writes.
  */
 internal inline fun <T> verifiedAuthBoundWrite(
   strongBoxAvailable: Boolean,
-  incompatibleBuild: String?,
-  build: String,
   attempt: (KeyTarget) -> T,
-  commit: (T, String?) -> Unit,
+  commit: (T) -> Unit,
 ) {
   if (!strongBoxAvailable) {
-    commit(attempt(KeyTarget.DEFAULT), null)
-    return
-  }
-  if (incompatibleBuild == build) {
-    commit(attempt(KeyTarget.TEE), build)
+    commit(attempt(KeyTarget.DEFAULT))
     return
   }
   repeat(2) {
@@ -131,12 +126,12 @@ internal inline fun <T> verifiedAuthBoundWrite(
     } catch (failure: StrongBoxVerificationFailure) {
       return@repeat
     } catch (unavailable: StrongBoxUnavailable) {
-      commit(attempt(KeyTarget.TEE), null)
+      commit(attempt(KeyTarget.TEE))
       return
     }
     // A storage error must never be interpreted as a StrongBox failure.
-    commit(verified, null)
+    commit(verified)
     return
   }
-  commit(attempt(KeyTarget.TEE), build)
+  commit(attempt(KeyTarget.TEE))
 }
