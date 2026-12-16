@@ -3769,6 +3769,10 @@
     },
     "AccountSelector": {
       "title": "Chọn Ví",
+      "selectWalletToSwap": "Chọn ví để hoán đổi",
+      "selectWalletToBridge": "Chọn ví để cầu nối",
+      "selectWalletToSend": "Chọn ví để gửi",
+      "selectWalletToConvert": "Chọn ví để chuyển đổi",
       "allWallets": "Tất cả ví"
     },
     "globalWarning": {

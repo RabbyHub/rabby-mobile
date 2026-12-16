@@ -3824,6 +3824,10 @@
     },
     "AccountSelector": {
       "title": "選擇錢包",
+      "selectWalletToSwap": "選擇錢包以兌換",
+      "selectWalletToBridge": "選擇錢包以跨鏈",
+      "selectWalletToSend": "選擇錢包以發送",
+      "selectWalletToConvert": "選擇錢包以轉換",
       "allWallets": "全部錢包"
     },
     "globalWarning": {

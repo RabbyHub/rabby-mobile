@@ -393,16 +393,18 @@ export const TokenDetailHeader = ({
           />
         </View>
         {showAccountSwitcher ? (
-          <View style={styles.headerRightGroup}>
-            <TokenDetailHeaderAccountPill
-              initialAccount={account}
-              routeVisitToken={routeParams}
-              disableSwitch={isCustomTestnetToken}
-            />
+          <View
+            testID="token-detail-header-right-group"
+            style={styles.headerRightGroup}>
             <TokenDetailHeaderRight
               token={token}
               isCustomTestnetToken={isCustomTestnetToken}
               compact
+            />
+            <TokenDetailHeaderAccountPill
+              initialAccount={account}
+              routeVisitToken={routeParams}
+              disableSwitch={isCustomTestnetToken}
             />
           </View>
         ) : (

@@ -73,12 +73,18 @@ const mockWithTiming = jest.fn((value: unknown, _config?: unknown) => value);
 const includingHidden = { includeHiddenElements: true };
 const mockLightTheme = {
   isLight: true,
-  colors2024: { 'neutral-title-1': '#192945' },
+  colors2024: {
+    'neutral-title-1': '#192945',
+    'neutral-bg-5': '#E0E5EC',
+  },
   colors: {},
 };
 const mockDarkTheme = {
   isLight: false,
-  colors2024: { 'neutral-title-1': '#F7FAFC' },
+  colors2024: {
+    'neutral-title-1': '#F7FAFC',
+    'neutral-bg-5': '#2A2C34',
+  },
   colors: {},
 };
 const mockThemeContext = React.createContext(mockLightTheme);
@@ -180,7 +186,10 @@ jest.mock('@rneui/base', () => ({
   Skeleton: require('react-native').View,
 }));
 jest.mock('@/assets2024/icons/address', () => ({
-  ArrowCircleCC: require('react-native').View,
+  ArrowCircleCC: (props: Record<string, unknown>) => {
+    const { View } = require('react-native');
+    return <View testID="arrow-circle-icon" {...props} />;
+  },
 }));
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: ({ getStyle }: { getStyle: (theme: object) => object }) => {
@@ -711,7 +720,11 @@ describe('MultiChart balance presentation', () => {
   it('navigates to Home asset tab when pressing the right arrow button', () => {
     const onPressNetWorth = jest.fn();
     const view = render(tree({ onPressNetWorth }));
-    fireEvent.press(view.getByTestId('home-balance-card-arrow'));
+    const arrowBtn = view.getByTestId('home-balance-card-arrow');
+    expect(view.getByTestId('arrow-circle-icon').props.backgroundColor).toBe(
+      mockLightTheme.colors2024['neutral-bg-5'],
+    );
+    fireEvent.press(arrowBtn);
     expect(onPressNetWorth).toHaveBeenCalledTimes(1);
   });
 

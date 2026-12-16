@@ -33,6 +33,7 @@ export function AccountSwitcherModal({
   token,
   panelLinearGradientProps,
   getAccountDisabledTips,
+  title,
 }: AccountSwitcherAopProps<{
   inScreen?: boolean;
   token?: ITokenItem;
@@ -42,6 +43,7 @@ export function AccountSwitcherModal({
   getAccountDisabledTips?: React.ComponentProps<
     typeof AccountsPanelInModal
   >['getAccountDisabledTips'];
+  title?: string;
 }>) {
   const { isVisible, toggleSceneVisible } = useAccountSceneVisible(forScene);
   const modalRef = useRef<AppBottomSheetModal>(null);
@@ -106,6 +108,7 @@ export function AccountSwitcherModal({
                 scrollToBottom={scrollToBottom}
                 token={token}
                 getAccountDisabledTips={getAccountDisabledTips}
+                title={title}
               />
             </RenderActivityBoundary>
           </View>

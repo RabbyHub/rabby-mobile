@@ -138,6 +138,10 @@
     },
     "AccountSelector": {
       "title": "เลือกกระเป๋าเงิน",
+      "selectWalletToSwap": "เลือกกระเป๋าเงินเพื่อแลกเปลี่ยน",
+      "selectWalletToBridge": "เลือกกระเป๋าเงินเพื่อบริดจ์",
+      "selectWalletToSend": "เลือกกระเป๋าเงินเพื่อส่ง",
+      "selectWalletToConvert": "เลือกกระเป๋าเงินเพื่อแปลง",
       "allWallets": "กระเป๋าเงินทั้งหมด"
     },
     "globalWarning": {

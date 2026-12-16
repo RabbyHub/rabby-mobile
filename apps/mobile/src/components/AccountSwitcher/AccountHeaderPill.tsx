@@ -137,7 +137,9 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
         style={!isNavigate && isOpen ? styles.reverseCaret : null}
         width={caretSize}
         height={caretSize}
-        bgColor={useGlass ? 'transparent' : colors2024['neutral-bg-5']}
+        bgColor={
+          isNavigate ? colors2024['neutral-line'] : colors2024['neutral-bg-5']
+        }
         lineColor={colors2024[disabled ? 'neutral-foot' : 'neutral-title-1']}
       />
     </>
@@ -244,8 +246,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexShrink: 1,
     minWidth: 0,
     fontFamily: 'SF Pro Rounded',
-    fontSize: 16,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 18,
     fontWeight: '500',
     color: colors2024['neutral-body'],
     includeFontPadding: false,

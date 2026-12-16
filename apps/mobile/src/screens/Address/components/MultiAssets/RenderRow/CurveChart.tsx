@@ -274,7 +274,7 @@ export const MultiChart = memo(function MultiChart({
   /** A tap on the 24h change opened (`true`) or closed the 24h chart. */
   onToggleCurve?: (expanded: boolean) => void;
 } & RNViewProps) {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const { styles, colors2024 } = useTheme2024({ getStyle });
   const {
     curveAvailability,
     curveList,
@@ -363,9 +363,7 @@ export const MultiChart = memo(function MultiChart({
                 width={26}
                 height={26}
                 color={colors2024['neutral-body']}
-                backgroundColor={
-                  colors2024[isLight ? 'neutral-bg-2' : 'neutral-bg-1']
-                }
+                backgroundColor={colors2024['neutral-bg-5']}
               />
             </Pressable>
           </View>

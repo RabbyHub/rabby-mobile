@@ -3771,6 +3771,10 @@
     },
     "AccountSelector": {
       "title": "Выбрать кошелек",
+      "selectWalletToSwap": "Выберите кошелек для обмена",
+      "selectWalletToBridge": "Выберите кошелек для моста",
+      "selectWalletToSend": "Выберите кошелек для отправки",
+      "selectWalletToConvert": "Выберите кошелек для конвертации",
       "allWallets": "Все кошельки"
     },
     "globalWarning": {

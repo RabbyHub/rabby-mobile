@@ -3824,6 +3824,10 @@
     },
     "AccountSelector": {
       "title": "ウォレットを選択",
+      "selectWalletToSwap": "スワップするウォレットを選択",
+      "selectWalletToBridge": "ブリッジするウォレットを選択",
+      "selectWalletToSend": "送信するウォレットを選択",
+      "selectWalletToConvert": "変換するウォレットを選択",
       "allWallets": "すべてのウォレット"
     },
     "globalWarning": {

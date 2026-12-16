@@ -32,7 +32,10 @@ jest.mock('./hooks', () => ({
     toggleSceneVisible: jest.fn(),
   }),
 }));
-jest.mock('./AccountsPanel', () => ({ AccountsPanelInModal: () => null }));
+const mockAccountsPanelInModal = jest.fn((_props: any) => null);
+jest.mock('./AccountsPanel', () => ({
+  AccountsPanelInModal: (props: any) => mockAccountsPanelInModal(props),
+}));
 jest.mock('./dappAccountSwitcherServices', () => ({
   withDappAccountSwitcherServices: (component: unknown) => component,
 }));
@@ -70,6 +73,7 @@ describe.each([
 ])('%s', (_name, renderSwitcher) => {
   beforeEach(() => {
     mockPresent.mockClear();
+    mockAccountsPanelInModal.mockClear();
   });
   afterEach(() => {
     jest.restoreAllMocks();
@@ -89,5 +93,27 @@ describe.each([
     rerender(<Screen tick={1} />);
     expect(dismiss).toHaveBeenCalledTimes(1);
     expect(mockPresent).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('AccountSwitcherModal title forwarding', () => {
+  beforeEach(() => {
+    mockAccountsPanelInModal.mockClear();
+  });
+
+  it('forwards optional title prop to AccountsPanelInModal', () => {
+    render(
+      <AccountSwitcherModal
+        forScene="MakeTransactionAbout"
+        title="Select Wallet to Swap"
+      />,
+    );
+
+    expect(mockAccountsPanelInModal).toHaveBeenCalledWith(
+      expect.objectContaining({
+        forScene: 'MakeTransactionAbout',
+        title: 'Select Wallet to Swap',
+      }),
+    );
   });
 });

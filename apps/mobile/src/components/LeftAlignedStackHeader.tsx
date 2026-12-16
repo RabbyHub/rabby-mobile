@@ -7,12 +7,12 @@ import { HeaderBackButton, navBack } from '@/components/NavigationHeaderBack';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { Text } from '@/components/Typography';
 import { GlassSurface, hasGlass } from '@/components2024/GlassSurface';
-import { ScreenLayouts } from '@/constant/layout';
 import { useTheme2024 } from '@/hooks/theme';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
 import { createGetStyles2024 } from '@/utils/styles';
 
 const LEFT_ALIGNED_HEADER_HORIZONTAL_INSET = 16;
+export const LEFT_ALIGNED_HEADER_HEIGHT = 44;
 
 type LeftAlignedStackHeaderProps = {
   title?: string;
@@ -56,7 +56,7 @@ export const LeftAlignedStackHeader = ({
         style={[
           styles.row,
           {
-            height: ScreenLayouts.headerAreaHeight,
+            height: LEFT_ALIGNED_HEADER_HEIGHT,
             paddingLeft:
               LEFT_ALIGNED_HEADER_HORIZONTAL_INSET + columnInset.left,
             paddingRight:

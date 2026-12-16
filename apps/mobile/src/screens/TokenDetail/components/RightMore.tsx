@@ -17,7 +17,7 @@ import { MODAL_GATE_IDS } from '@/utils/modalGate';
 import { createRemoveTokenConfirmPopup } from '@/components2024/RemoveTokenConfirmPopup';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 
-const COMPACT_HIT_SLOP = { top: 10, bottom: 10, left: 4, right: 14 } as const;
+const COMPACT_HIT_SLOP = { top: 10, bottom: 10, left: 12, right: 4 } as const;
 
 /** Token header actions with a confirmation before removal. */
 export const RightMore: React.FC<{
@@ -150,6 +150,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   triggerCompact: {
     width: 28,
+    alignItems: 'center',
   },
   compactTooltipWrapper: {
     // Tip 外层 childWrapper 默认高度为 auto，在 alignItems: 'center' 顶栏内会让

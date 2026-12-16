@@ -153,6 +153,10 @@
     },
     "AccountSelector": {
       "title": "Selecionar carteira",
+      "selectWalletToSwap": "Selecionar carteira para trocar",
+      "selectWalletToBridge": "Selecionar carteira para transferir entre redes",
+      "selectWalletToSend": "Selecionar carteira para enviar",
+      "selectWalletToConvert": "Selecionar carteira para converter",
       "allWallets": "Todas as carteiras"
     },
     "globalWarning": {

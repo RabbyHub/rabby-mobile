@@ -3696,6 +3696,10 @@
     },
     "AccountSelector": {
       "title": "Sélectionner le portefeuille",
+      "selectWalletToSwap": "Sélectionner un portefeuille pour échanger",
+      "selectWalletToBridge": "Sélectionner un portefeuille pour transférer",
+      "selectWalletToSend": "Sélectionner un portefeuille pour envoyer",
+      "selectWalletToConvert": "Sélectionner un portefeuille pour convertir",
       "allWallets": "Tous les portefeuilles"
     },
     "globalWarning": {

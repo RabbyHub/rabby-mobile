@@ -169,12 +169,12 @@ describe('RightMore native header trigger', () => {
     expect(compactTrigger.props.hitSlop).toEqual({
       top: 10,
       bottom: 10,
-      left: 4,
-      right: 14,
+      left: 12,
+      right: 4,
     });
     expect(compactTrigger.props.style).toEqual([
       expect.objectContaining({ width: 44 }),
-      expect.objectContaining({ width: 28 }),
+      expect.objectContaining({ width: 28, alignItems: 'center' }),
     ]);
   });
 });

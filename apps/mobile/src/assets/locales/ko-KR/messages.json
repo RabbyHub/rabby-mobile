@@ -3769,6 +3769,10 @@
     },
     "AccountSelector": {
       "title": "지갑 선택",
+      "selectWalletToSwap": "스왑할 지갑 선택",
+      "selectWalletToBridge": "브리지할 지갑 선택",
+      "selectWalletToSend": "전송할 지갑 선택",
+      "selectWalletToConvert": "변환할 지갑 선택",
       "allWallets": "모든 지갑"
     },
     "globalWarning": {

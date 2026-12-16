@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import Animated from 'react-native-reanimated';
 
@@ -58,6 +59,7 @@ function markSendNFTRenderPerf(
 markSendNFTPerf('module_loaded');
 
 const SendNFTScreenBody = React.memo(function SendNFTScreenBody() {
+  const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle: getStyles });
   const { scrollViewRef, scrollViewStyle } = useSendNFTInternalShallowSelector(
     ctx => ({
@@ -80,7 +82,11 @@ const SendNFTScreenBody = React.memo(function SendNFTScreenBody() {
 
   return (
     <NormalScreenContainer2024 type="bg1">
-      <AccountSwitcherModal forScene="SendNFT" inScreen />
+      <AccountSwitcherModal
+        forScene="SendNFT"
+        inScreen
+        title={t('component.AccountSelector.selectWalletToSend')}
+      />
       <View style={styles.sendNFTScreen}>
         <AnimatedKeyboardAwareScrollView
           innerRef={handleScrollViewRef}

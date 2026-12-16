@@ -675,4 +675,50 @@ describe('account balance selection lifecycle', () => {
       }),
     );
   });
+
+  it('does not trigger a duplicate balance fetch when 0->1 creation persists the already-effective single address', async () => {
+    const newlyCreated = {
+      address: '0xAAA',
+      type: 'HdKeyring',
+      brandName: 'Mnemonic',
+    };
+    accountState = {
+      accounts: [],
+      hasFetchedAccounts: true,
+      isFetchingAccounts: false,
+      pinnedAddresses: [],
+    };
+    homeActiveAddressState = {
+      mode: 'all',
+      singleAccount: null,
+    };
+
+    const { ensureAccountBalanceSelectionLifecycle } =
+      require('./balanceAccountSelection') as typeof import('./balanceAccountSelection');
+
+    await ensureAccountBalanceSelectionLifecycle();
+    mockBatchGetTotalBalance.mockClear();
+
+    // 1. fetchAccounts 返回唯一新钱包，生效范围已切到 single:0xaaa 并触发一次余额拉取
+    accountState = {
+      accounts: [newlyCreated],
+      hasFetchedAccounts: true,
+      isFetchingAccounts: false,
+      pinnedAddresses: [],
+    };
+    accountSubscriber?.(accountState);
+    await flushPromises();
+    await flushPromises();
+    expect(mockBatchGetTotalBalance).toHaveBeenCalledTimes(1);
+
+    // 2. 紧接着 navigateToHomeWithAccount 持久化 setHomeActiveSingle(newlyCreated)，生效范围未变化，不再重复拉取
+    homeActiveAddressState = {
+      mode: 'single',
+      singleAccount: newlyCreated,
+    };
+    homeActiveAddressSubscriber?.();
+    await flushPromises();
+    await flushPromises();
+    expect(mockBatchGetTotalBalance).toHaveBeenCalledTimes(1);
+  });
 });

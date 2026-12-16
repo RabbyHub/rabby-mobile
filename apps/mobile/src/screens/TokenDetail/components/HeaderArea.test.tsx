@@ -37,7 +37,10 @@ const mockPreFetchData = jest.fn();
 const mockSwitchSceneCurrentAccount = jest.fn();
 const mockUseAccountSceneVisible = jest.fn();
 const mockUseSceneAccountInfo = jest.fn();
-const mockRightMore = jest.fn((_props: any) => null);
+const mockRightMore = jest.fn((_props: any) => {
+  const { View } = require('react-native');
+  return <View testID="token-detail-header-more" />;
+});
 const mockAccountHeaderPill = jest.fn((props: any) => {
   const { TouchableOpacity, Text } = require('react-native');
   return (
@@ -247,7 +250,7 @@ describe('TokenDetailHeader account switcher integration', () => {
     expect(mockRightMore.mock.calls[0]?.[0]?.compact).toBeUndefined();
   });
 
-  it('renders compact AccountHeaderPill + compact RightMore and respects Duo columnInset', () => {
+  it('renders compact RightMore before compact AccountHeaderPill and respects Duo columnInset', () => {
     mockColumnInset = { left: 12, right: 16 };
     renderHeader(
       <TokenDetailHeader
@@ -259,6 +262,17 @@ describe('TokenDetailHeader account switcher integration', () => {
 
     const pill = screen.getByTestId('token-detail-header-account');
     expect(pill).toBeTruthy();
+    const rightGroup = screen.getByTestId('token-detail-header-right-group');
+    const childTestIds = rightGroup.findAll(
+      node =>
+        typeof node.type === 'string' &&
+        (node.props.testID === 'token-detail-header-more' ||
+          node.props.testID === 'token-detail-header-account'),
+    );
+    expect(childTestIds.map(node => node.props.testID)).toEqual([
+      'token-detail-header-more',
+      'token-detail-header-account',
+    ]);
     expect(mockAccountHeaderPill).toHaveBeenCalledWith(
       expect.objectContaining({
         variant: 'compact',

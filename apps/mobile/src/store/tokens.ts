@@ -1,4 +1,5 @@
 import { createTokenDisplayExclusion } from './tokenDisplayExclusion';
+import { ASSET_EXPIRED_TIME } from '@/constant/expireTime';
 import { queryTokensCache } from '@/core/apis/tokenCache';
 import { openapi } from '@/core/request';
 import { zCreate, zMutative } from '@/core/utils/reexports';
@@ -96,6 +97,60 @@ const committedSingleChainRevisionByAddress = new Map<
   Map<string, number>
 >();
 const committedFullChainRevisionByAddress = new Map<string, number>();
+// 空地址在 SQLite tokenitem 表中恒为 0 行，无法靠行更新时间判断过期；
+// 记录最近一次全链远端确认为空的时间戳，避免刚建新钱包同秒内重复打 used_chain_list 触发 429。
+const lastFullChainEmptySyncAtByAddress = new Map<string, number>();
+const inFlightUsedChainListByAddress = new Map<
+  string,
+  ReturnType<typeof openapi.usedChainList>
+>();
+
+const fetchUsedChainListDeduped = (address: string) => {
+  const normalizedAddress = address.toLowerCase();
+  const existing = inFlightUsedChainListByAddress.get(normalizedAddress);
+  if (existing) {
+    return existing;
+  }
+  const promise = openapi.usedChainList(address).finally(() => {
+    if (inFlightUsedChainListByAddress.get(normalizedAddress) === promise) {
+      inFlightUsedChainListByAddress.delete(normalizedAddress);
+    }
+  });
+  inFlightUsedChainListByAddress.set(normalizedAddress, promise);
+  return promise;
+};
+
+const hasFreshEmptyFullChainSnapshot = (
+  state: Pick<TokenListState, 'tokenListMap' | 'sourceSnapshotReadyByAddress'>,
+  address: string,
+  now = Date.now(),
+) => {
+  const normalizedAddress = address.toLowerCase();
+  const syncedAt = lastFullChainEmptySyncAtByAddress.get(normalizedAddress);
+  if (syncedAt === undefined || now - syncedAt > ASSET_EXPIRED_TIME) {
+    return false;
+  }
+  const tokens = state.tokenListMap[normalizedAddress];
+  return (
+    Boolean(state.sourceSnapshotReadyByAddress[normalizedAddress]) &&
+    Array.isArray(tokens) &&
+    tokens.length === 0
+  );
+};
+
+const recordFullChainEmptySyncTimestamps = (
+  tokenMap: Record<string, ITokenItem[]>,
+) => {
+  const syncedAt = Date.now();
+  Object.entries(tokenMap).forEach(([address, tokens]) => {
+    const normalizedAddress = address.toLowerCase();
+    if (!tokens.length) {
+      lastFullChainEmptySyncAtByAddress.set(normalizedAddress, syncedAt);
+    } else {
+      lastFullChainEmptySyncAtByAddress.delete(normalizedAddress);
+    }
+  });
+};
 
 const recordCommittedSingleChainRevision = (
   address: string,
@@ -3724,6 +3779,8 @@ registerSyncAbortHandler(() => {
   tokenProjectionPersistenceGate.clear();
   tokenCacheHydrator.invalidateAll();
   pendingTokenPatches.clear();
+  lastFullChainEmptySyncAtByAddress.clear();
+  inFlightUsedChainListByAddress.clear();
 });
 
 const tokenListStore = zCreate<TokenListState>((set, get) => ({
@@ -3863,9 +3920,19 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
                 projectionRestorePromise,
               ],
             );
-            const isExpired = Object.values(expirationByAddress).some(Boolean);
+            const currentTokenState = get();
+            const effectiveExpirationByAddress = Object.fromEntries(
+              lowerAddresses.map(address => [
+                address,
+                Boolean(expirationByAddress[address]) &&
+                  !hasFreshEmptyFullChainSnapshot(currentTokenState, address),
+              ]),
+            );
+            const isExpired = Object.values(effectiveExpirationByAddress).some(
+              Boolean,
+            );
             confirmedLocalAddresses = lowerAddresses.filter(
-              address => !expirationByAddress[address],
+              address => !effectiveExpirationByAddress[address],
             );
             trace.mark('expiry-resolved', {
               isExpired,
@@ -4085,7 +4152,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           });
           const remoteAddressResults = await Promise.allSettled(
             lowerAddresses.map(async address => {
-              const chains = await openapi.usedChainList(address);
+              const chains = await fetchUsedChainListDeduped(address);
               const chainIdList = chains.map(item => item.id);
               usedChainListSucceededAddressCount += 1;
               requestedChainCount += chainIdList.length;
@@ -4233,6 +4300,9 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
               applicableRealTimeTokenMap[address] || [],
             ]),
           );
+          recordFullChainEmptySyncTimestamps(
+            completeApplicableRealTimeTokenMap,
+          );
           if (Object.keys(completeApplicableRealTimeTokenMap).length) {
             settleTokenProjectionPersistence(
               persistenceTicket,
@@ -4278,7 +4348,9 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
     );
     let isExpired: boolean;
     try {
-      isExpired = await isDataExpired(normalizedAddress);
+      isExpired =
+        (await isDataExpired(normalizedAddress)) &&
+        !hasFreshEmptyFullChainSnapshot(get(), normalizedAddress);
       trace.mark('expiry-resolved', { isExpired });
     } catch (error) {
       trace.fail({ phase: 'expiry' });
@@ -4460,7 +4532,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
         chainIdList = [targetChainServerId];
       } else {
         // 单地址的查询还是使用 usedChainList，不然担心 token 选择器之类的地方用户找不到自己的 token
-        const chains = await openapi.usedChainList(address);
+        const chains = await fetchUsedChainListDeduped(address);
         chainIdList = chains.map(item => item.id);
       }
       if (!isCurrentRequest()) {
@@ -4541,6 +4613,9 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
         set(() => ({
           tokenListMap: nextTokenListMap,
         }));
+        if (nextAddressTokens.length > 0) {
+          lastFullChainEmptySyncAtByAddress.delete(normalizedAddress);
+        }
         recordCommittedSingleChainRevision(
           normalizedAddress,
           targetChainServerId,
@@ -4588,6 +4663,9 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           [normalizedAddress],
           remoteFetchRevision,
         );
+        recordFullChainEmptySyncTimestamps({
+          [normalizedAddress]: mergedResults,
+        });
         settleTokenProjectionPersistence(
           persistenceTicket,
           syncRemoteTokens(normalizedAddress, mergedResults),

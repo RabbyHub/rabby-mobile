@@ -3651,6 +3651,10 @@
     },
     "AccountSelector": {
       "title": "Cüzdan Seçin",
+      "selectWalletToSwap": "Takas İçin Cüzdan Seçin",
+      "selectWalletToBridge": "Köprü İçin Cüzdan Seçin",
+      "selectWalletToSend": "Göndermek İçin Cüzdan Seçin",
+      "selectWalletToConvert": "Dönüştürmek İçin Cüzdan Seçin",
       "allWallets": "Tüm Cüzdanlar"
     },
     "globalWarning": {

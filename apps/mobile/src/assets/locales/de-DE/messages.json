@@ -256,6 +256,10 @@
     },
     "AccountSelector": {
       "title": "Wallet auswählen",
+      "selectWalletToSwap": "Wallet zum Tauschen auswählen",
+      "selectWalletToBridge": "Wallet zum Bridgen auswählen",
+      "selectWalletToSend": "Wallet zum Senden auswählen",
+      "selectWalletToConvert": "Wallet zum Konvertieren auswählen",
       "allWallets": "Alle Wallets"
     },
     "globalWarning": {

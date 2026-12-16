@@ -3651,6 +3651,10 @@
     },
     "AccountSelector": {
       "title": "Pilih Dompet",
+      "selectWalletToSwap": "Pilih Dompet untuk Swap",
+      "selectWalletToBridge": "Pilih Dompet untuk Bridge",
+      "selectWalletToSend": "Pilih Dompet untuk Mengirim",
+      "selectWalletToConvert": "Pilih Dompet untuk Konversi",
       "allWallets": "Semua Dompet"
     },
     "globalWarning": {
