@@ -19,6 +19,7 @@ import { APP_URLS, isNonPublicProductionEnv } from '@/constant';
 import { toast } from '@/components2024/Toast';
 import { useUnmountedRef } from './common/useMount';
 import { zCreate } from '@/core/utils/reexports';
+import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import { RefLikeObject } from '@/utils/type';
 import {
   hasUpgradePromptReceipt,
@@ -117,6 +118,15 @@ const triggerCheckVersion = async (
       openedModalIdRef.current = '';
     });
 };
+
+export function useCouldUpgrade() {
+  return useActivityStore(
+    remoteVersionStore,
+    s => Boolean(s.couldUpgrade),
+    Object.is,
+    { storeLabel: 'app-could-upgrade' },
+  );
+}
 
 export function useUpgradeInfo() {
   const remoteVersion = remoteVersionStore(s => s);

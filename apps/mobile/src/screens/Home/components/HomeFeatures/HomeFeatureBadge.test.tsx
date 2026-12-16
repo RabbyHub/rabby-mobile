@@ -2,11 +2,16 @@ import React from 'react';
 import { render, screen } from '@testing-library/react-native';
 
 import { MultiHomeFeatTitle } from '@/constant/newStyle';
-import { HomeFeatureBadge, SupportTitleUnreadDot } from './HomeFeatureBadge';
+import {
+  HomeFeatureBadge,
+  SettingsTitleUpgradeDot,
+  SupportTitleUnreadDot,
+} from './HomeFeatureBadge';
 
 let mockStartupReady = true;
 let mockFeedbackUnreadCount = 0;
 let mockAllPendingTxCount = 0;
+let mockCouldUpgrade = false;
 
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: ({ getStyle }: { getStyle: (ctx: any) => any }) => {
@@ -28,6 +33,10 @@ jest.mock('@/core/utils/homeStartupReady', () => ({
 
 jest.mock('@/components/Screenshot/useFeedbackUnreadCount', () => ({
   useFeedbackUnreadCount: () => mockFeedbackUnreadCount,
+}));
+
+jest.mock('@/hooks/version', () => ({
+  useCouldUpgrade: () => mockCouldUpgrade,
 }));
 
 jest.mock('../../hooks/approvals', () => ({
@@ -74,6 +83,7 @@ describe('HomeFeatureBadge & SupportTitleUnreadDot', () => {
     mockStartupReady = true;
     mockFeedbackUnreadCount = 0;
     mockAllPendingTxCount = 0;
+    mockCouldUpgrade = false;
   });
 
   it('renders History pending badge from Top-10 allPendingTxCount', () => {
@@ -107,5 +117,27 @@ describe('HomeFeatureBadge & SupportTitleUnreadDot', () => {
     mockFeedbackUnreadCount = 4;
     render(<SupportTitleUnreadDot />);
     expect(screen.queryByTestId('home-feature-support-unread-dot')).toBeNull();
+  });
+
+  it('renders red dot on Settings title when couldUpgrade is true', () => {
+    mockCouldUpgrade = true;
+    render(<SettingsTitleUpgradeDot />);
+    expect(
+      screen.getByTestId('home-feature-settings-upgrade-dot'),
+    ).toBeTruthy();
+  });
+
+  it('renders nothing on Settings title when couldUpgrade is false or startup is not ready', () => {
+    render(<SettingsTitleUpgradeDot />);
+    expect(
+      screen.queryByTestId('home-feature-settings-upgrade-dot'),
+    ).toBeNull();
+
+    mockStartupReady = false;
+    mockCouldUpgrade = true;
+    render(<SettingsTitleUpgradeDot />);
+    expect(
+      screen.queryByTestId('home-feature-settings-upgrade-dot'),
+    ).toBeNull();
   });
 });
