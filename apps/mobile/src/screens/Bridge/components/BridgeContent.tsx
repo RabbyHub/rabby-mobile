@@ -38,7 +38,7 @@ import BridgeToken from './BridgeToken';
 import BridgeSwitchBtn from './BridgeSwitchBtn';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import BridgeShowMore from './BridgeShowMore';
-import { tokenPriceImpact, useBridge } from '../hooks/token';
+import { useBridge } from '../hooks/token';
 import { SWAP_FEE_RATE } from '@/screens/Swap/hooks/fee';
 import { Button } from '@/components2024/Button';
 
@@ -81,7 +81,11 @@ import {
   QuoteDetailSheet,
   useQuoteDetailSheet,
 } from '../../SwapBridge/QuoteDetailSheet';
-import { getQuoteStatus, getQuoteRisk } from '../../SwapBridge/quoteDisplay';
+import {
+  getQuoteStatus,
+  getQuoteRisk,
+  tokenPriceImpact,
+} from '../../SwapBridge/quoteDisplay';
 import { Text } from '@/components/Typography';
 import ChainIconImage from '@/components/Chain/ChainIconImage';
 import { getTokenSymbol } from '@/utils/token';

@@ -1,3 +1,7 @@
+import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
+import { formatUsdValue } from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
+import BigNumber from 'bignumber.js';
+
 export type QuoteRisk = 'price' | 'gas' | 'low' | 'high';
 export type QuoteStatus = 'loading' | 'insufficient' | 'noQuote' | 'ready';
 
@@ -57,3 +61,38 @@ export function getQuoteRisk({
     return 'high';
   }
 }
+
+export const tokenPriceImpact = (
+  fromToken?: Pick<TokenItem, 'price'>,
+  toToken?: Pick<TokenItem, 'price'>,
+  fromAmount?: string | number,
+  toAmount?: string | number,
+) => {
+  if (
+    !fromToken ||
+    !toToken ||
+    fromAmount == null ||
+    fromAmount === '' ||
+    toAmount == null ||
+    toAmount === ''
+  ) {
+    return;
+  }
+
+  const fromUsdBn = new BigNumber(fromAmount).times(fromToken.price || 0);
+  // A quoted token without a USD price is valued at zero by the loss check.
+  // Use that same value for the percentage shown on the page and in the sheet.
+  const toUsdBn = new BigNumber(toAmount).times(toToken.price || 0);
+  if (!fromUsdBn.isFinite() || !fromUsdBn.gt(0) || !toUsdBn.isFinite()) {
+    return;
+  }
+
+  const difference = toUsdBn.minus(fromUsdBn);
+  const cut = difference.div(fromUsdBn).times(100);
+
+  return {
+    showLoss: cut.lte(-5),
+    lossUsd: formatUsdValue(difference.abs().toString()),
+    displayDiff: cut.toFixed(2) + '%',
+  };
+};

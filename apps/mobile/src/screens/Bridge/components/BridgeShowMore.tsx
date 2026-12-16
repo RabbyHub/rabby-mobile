@@ -12,7 +12,10 @@ import {
   hasGasTip,
   type QuoteConfirmReason,
 } from '../../SwapBridge/quoteConfirmation';
-import type { QuoteRisk } from '../../SwapBridge/quoteDisplay';
+import type {
+  QuoteRisk,
+  tokenPriceImpact,
+} from '../../SwapBridge/quoteDisplay';
 import {
   GasAccountCheckResult,
   TokenItem,
@@ -22,7 +25,6 @@ import {
   formatBridgeDuration,
   getBridgeDurationColor,
 } from '../utils/duration';
-import type { tokenPriceImpact } from '../hooks/token';
 import { AppSwitch } from '@/components';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
