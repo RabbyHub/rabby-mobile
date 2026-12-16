@@ -115,11 +115,16 @@ const renderBar = (position: number) => {
   };
   const view = render(<HomeDrawerTabBar {...props} />);
   layoutTabs(view);
-  // The style callback reads the measured labels on its next run.
+  // The style callbacks read the measured labels on their next run.
   view.rerender(<HomeDrawerTabBar {...props} />);
-  return StyleSheet.flatten(
-    view.getByTestId('home-drawer-tab-underline').props.style,
-  );
+  const styleOf = (testID: string) =>
+    StyleSheet.flatten(view.getByTestId(testID).props.style);
+  return {
+    bar: styleOf('home-drawer-tab-underline'),
+    start: styleOf('home-drawer-tab-underline-start'),
+    middle: styleOf('home-drawer-tab-underline-middle'),
+    end: styleOf('home-drawer-tab-underline-end'),
+  };
 };
 
 describe('HomeDrawerTabBar row', () => {
@@ -163,23 +168,41 @@ describe('HomeDrawerTabBar underline', () => {
   });
 
   it('sits under the selected label', () => {
-    const style = renderBar(1);
-    // The favorites label: x 100, 32 wide, from a 48-wide bar.
-    expect(style.transform).toEqual([
-      { translateX: 100 + (32 - 48) / 2 },
-      { scaleX: 32 / 48 },
+    const { start, middle, end } = renderBar(1);
+    // The favorites label: x 100, 32 wide. Caps 4 wide at both ends, the
+    // 48-wide middle stretched over the 28 between their centres.
+    expect(start.transform).toEqual([{ translateX: 100 }]);
+    expect(end.transform).toEqual([{ translateX: 100 + 32 - 4 }]);
+    expect(middle.transform).toEqual([
+      { translateX: 100 + 2 + (28 - 48) / 2 },
+      { scaleX: 28 / 48 },
     ]);
   });
 
-  it('follows the swipe with a transform only, never a new width', () => {
-    const style = renderBar(0.25);
+  it('follows the swipe with transforms only, never a new width', () => {
+    const { bar, start, middle, end } = renderBar(0.25);
     // A quarter of the way from the first label (x 20, 64 wide) to the
     // second (x 100, 32 wide): left edge 40, 56 wide.
-    expect(style.width).toBe(48);
-    expect(style.transform).toEqual([
-      { translateX: 40 + (56 - 48) / 2 },
-      { scaleX: 56 / 48 },
+    expect(bar.opacity).toBe(1);
+    expect(start.width).toBe(4);
+    expect(end.width).toBe(4);
+    expect(middle.width).toBe(48);
+    expect(start.transform).toEqual([{ translateX: 40 }]);
+    expect(end.transform).toEqual([{ translateX: 40 + 56 - 4 }]);
+    expect(middle.transform).toEqual([
+      { translateX: 40 + 2 + (52 - 48) / 2 },
+      { scaleX: 52 / 48 },
     ]);
-    expect(style.opacity).toBe(1);
+  });
+
+  it('keeps its ends round however much the bar is stretched', () => {
+    const { start, end } = renderBar(0);
+    // Round caps that are only moved: no scale ever reaches them.
+    for (const cap of [start, end]) {
+      expect(cap.borderRadius).toBe(cap.height / 2);
+      expect(cap.width).toBe(cap.height);
+      expect(cap.transform).toHaveLength(1);
+      expect(cap.transform[0]).not.toHaveProperty('scaleX');
+    }
   });
 });
