@@ -1,4 +1,6 @@
 import React from 'react';
+import { Text } from 'react-native';
+import { render } from '@testing-library/react-native';
 import {
   isCoreServiceLoaded,
   isCoreServiceRegistered,
@@ -13,6 +15,7 @@ import {
   serviceDependency,
   type CoreServiceInjectedProps,
   withCoreServices,
+  withPreparedCoreServices,
 } from './serviceDependencies';
 
 const SWAP_DEPENDENCIES = [serviceDependency('swapService')] as const;
@@ -194,5 +197,71 @@ describe('core service dependencies', () => {
 
     unregisterService?.();
     unregisterLoader();
+  });
+
+  it('skips fallback and prepare on warm mount when isPrepared returns true', () => {
+    const service = {
+      getSlippage: () => '0.5',
+    } as CoreServiceRegistry['swapService'];
+    const unregisterService = registerService('swapService', service);
+    const prepare = jest.fn();
+    let prepared = false;
+
+    const TestChild: React.FC<
+      { title: string } & CoreServiceInjectedProps<typeof SWAP_DEPENDENCIES>
+    > = ({ title }) => React.createElement(Text, { testID: 'child' }, title);
+
+    const Wrapped = withPreparedCoreServices(SWAP_DEPENDENCIES, TestChild, {
+      prepare: () => {
+        prepare();
+        prepared = true;
+      },
+      isPrepared: () => prepared,
+      fallback: React.createElement(Text, { testID: 'fallback' }, 'loading'),
+    });
+
+    try {
+      const firstMount = render(
+        React.createElement(Wrapped, { title: 'first' }),
+      );
+      expect(firstMount.getByTestId('child').props.children).toBe('first');
+      expect(prepare).toHaveBeenCalledTimes(1);
+      firstMount.unmount();
+
+      // Capture exact first-render output when already prepared: must render child immediately without fallback.
+      const seenTestIds: string[] = [];
+      const ObservingChild: React.FC<
+        { title: string } & CoreServiceInjectedProps<typeof SWAP_DEPENDENCIES>
+      > = ({ title }) => {
+        seenTestIds.push('child');
+        return React.createElement(Text, { testID: 'child' }, title);
+      };
+      const ObservingFallback = () => {
+        seenTestIds.push('fallback');
+        return React.createElement(Text, { testID: 'fallback' }, 'loading');
+      };
+      const WarmWrapped = withPreparedCoreServices(
+        SWAP_DEPENDENCIES,
+        ObservingChild,
+        {
+          prepare: () => {
+            prepare();
+            prepared = true;
+          },
+          isPrepared: () => prepared,
+          fallback: React.createElement(ObservingFallback),
+        },
+      );
+
+      const secondMount = render(
+        React.createElement(WarmWrapped, { title: 'second' }),
+      );
+      expect(secondMount.getByTestId('child').props.children).toBe('second');
+      expect(seenTestIds.length).toBeGreaterThan(0);
+      expect(seenTestIds.every(id => id === 'child')).toBe(true);
+      expect(prepare).toHaveBeenCalledTimes(1);
+    } finally {
+      unregisterService();
+    }
   });
 });

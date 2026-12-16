@@ -102,4 +102,23 @@ describe('createRaceSafeHydratedAtom', () => {
     expect(store.get(hydratedAtom)).toBe('prepared-value');
     unsubscribe();
   });
+
+  it('skips hydrate on mount when prepare was called beforehand', async () => {
+    const hydrate = jest.fn(async () => 'remote-value');
+    const hydratedAtom = createRaceSafeHydratedAtom({
+      initialValue: 'default',
+      hydrate,
+      commitUpdate: async (_previous, update: string) => update,
+    });
+
+    hydratedAtom.prepare('sync-prepared-value');
+
+    const store = createStore();
+    const unsubscribe = store.sub(hydratedAtom, () => undefined);
+    await Promise.resolve();
+
+    expect(hydrate).not.toHaveBeenCalled();
+    expect(getDefaultStore().get(hydratedAtom)).toBe('sync-prepared-value');
+    unsubscribe();
+  });
 });

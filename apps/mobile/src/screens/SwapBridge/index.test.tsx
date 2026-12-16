@@ -1,5 +1,11 @@
 import React from 'react';
-import { Keyboard, Platform, TextInput, View } from 'react-native';
+import {
+  InteractionManager,
+  Keyboard,
+  Platform,
+  TextInput,
+  View,
+} from 'react-native';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { RootNames } from '@/constant/layout';
@@ -9,6 +15,7 @@ const mockRegressionActions = new Map<string, () => Promise<void>>();
 const mockSceneMounts = { swap: 0, bridge: 0 };
 const mockCommittedScenes = new Map<string, boolean>();
 let mockServiceReady = true;
+let mockProbeAllPagerKeys = false;
 
 // Route-scoped navigation boundary for component contracts. Native-stack's
 // provider placement and the actual iOS transition still need device coverage.
@@ -62,25 +69,26 @@ jest.mock('@rabby-wallet/rn-collapsible-scene-view', () => {
   }) => {
     const seen = ReactModule.useRef<Set<string>>(new Set());
     seen.current.add(requestedKey);
+    const renderedKeys = mockProbeAllPagerKeys
+      ? keys
+      : keys.filter(key => seen.current.has(key));
     return ReactModule.createElement(
       RNView,
       { testID },
-      keys
-        .filter(key => seen.current.has(key))
-        .map(key =>
-          ReactModule.createElement(
-            RNView,
-            {
-              key,
-              style: key === requestedKey ? null : { display: 'none' },
-            },
-            renderPage(key, {
-              selected: key === requestedKey,
-              interactive: true,
-              visible: true,
-            }),
-          ),
+      renderedKeys.map(key =>
+        ReactModule.createElement(
+          RNView,
+          {
+            key,
+            style: key === requestedKey ? null : { display: 'none' },
+          },
+          renderPage(key, {
+            selected: key === requestedKey,
+            interactive: true,
+            visible: seen.current.has(key),
+          }),
         ),
+      ),
     );
   };
   return {
@@ -252,6 +260,7 @@ beforeEach(() => {
   mockCommittedScenes.clear();
   mockRegressionActions.clear();
   mockServiceReady = true;
+  mockProbeAllPagerKeys = false;
 });
 
 describe('SwapBridge route-owned scenes', () => {
@@ -525,6 +534,114 @@ describe('SwapBridge configured header', () => {
     } finally {
       Platform.OS = initialPlatform;
       dismissSpy.mockRestore();
+    }
+  });
+
+  it('defers neighbor prewarm until after interactions and 800ms delay even without requestIdleCallback', () => {
+    jest.useFakeTimers();
+    const originalRequestIdleCallback = (globalThis as any).requestIdleCallback;
+    const interactionCallbacks: Array<() => void> = [];
+    const cancelInteraction = jest.fn();
+    const runAfterSpy = jest
+      .spyOn(InteractionManager, 'runAfterInteractions')
+      .mockImplementation((task?: (() => any) | { gen: () => any }) => {
+        if (typeof task === 'function') {
+          interactionCallbacks.push(task);
+        }
+        return {
+          then: jest.fn(),
+          done: jest.fn(),
+          cancel: cancelInteraction,
+        } as any;
+      });
+
+    try {
+      delete (globalThis as any).requestIdleCallback;
+      mockProbeAllPagerKeys = true;
+      const context = routeProps('swap');
+      const view = render(
+        <RouteBoundary context={context}>
+          <SwapBridgeScreen />
+        </RouteBoundary>,
+      );
+
+      expect(view.getByTestId('swap-scene')).toBeTruthy();
+      expect(
+        view.queryByTestId('bridge-scene', { includeHiddenElements: true }),
+      ).toBeNull();
+      expect(mockSceneMounts).toEqual({ swap: 1, bridge: 0 });
+      expect(interactionCallbacks).toHaveLength(1);
+
+      act(() => {
+        interactionCallbacks.forEach(cb => cb());
+        jest.advanceTimersByTime(799);
+      });
+      expect(
+        view.queryByTestId('bridge-scene', { includeHiddenElements: true }),
+      ).toBeNull();
+      expect(mockSceneMounts).toEqual({ swap: 1, bridge: 0 });
+
+      act(() => {
+        jest.advanceTimersByTime(1);
+      });
+      expect(
+        view.getByTestId('bridge-scene', { includeHiddenElements: true }),
+      ).toBeTruthy();
+      expect(mockSceneMounts).toEqual({ swap: 1, bridge: 1 });
+    } finally {
+      if (originalRequestIdleCallback !== undefined) {
+        (globalThis as any).requestIdleCallback = originalRequestIdleCallback;
+      }
+      runAfterSpy.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it('cancels pending neighbor prewarm when unmounted before delay fires', () => {
+    jest.useFakeTimers();
+    const originalRequestIdleCallback = (globalThis as any).requestIdleCallback;
+    const interactionCallbacks: Array<() => void> = [];
+    const cancelInteraction = jest.fn();
+    const runAfterSpy = jest
+      .spyOn(InteractionManager, 'runAfterInteractions')
+      .mockImplementation((task?: (() => any) | { gen: () => any }) => {
+        if (typeof task === 'function') {
+          interactionCallbacks.push(task);
+        }
+        return {
+          then: jest.fn(),
+          done: jest.fn(),
+          cancel: cancelInteraction,
+        } as any;
+      });
+
+    try {
+      delete (globalThis as any).requestIdleCallback;
+      mockProbeAllPagerKeys = true;
+      const context = routeProps('swap');
+      const view = render(
+        <RouteBoundary context={context}>
+          <SwapBridgeScreen />
+        </RouteBoundary>,
+      );
+
+      act(() => {
+        interactionCallbacks.forEach(cb => cb());
+        jest.advanceTimersByTime(300);
+      });
+      view.unmount();
+
+      act(() => {
+        jest.advanceTimersByTime(1000);
+      });
+      expect(cancelInteraction).toHaveBeenCalledTimes(1);
+      expect(mockSceneMounts).toEqual({ swap: 1, bridge: 0 });
+    } finally {
+      if (originalRequestIdleCallback !== undefined) {
+        (globalThis as any).requestIdleCallback = originalRequestIdleCallback;
+      }
+      runAfterSpy.mockRestore();
+      jest.useRealTimers();
     }
   });
 });

@@ -16,6 +16,18 @@ export const TwpStepApproveModal = (
   props: ModalProps & TwpStepApproveInnerProps,
 ) => {
   const { open, onCancel } = props;
+  const [hasOpened, setHasOpened] = React.useState(open);
+
+  React.useEffect(() => {
+    if (open) {
+      setHasOpened(true);
+    }
+  }, [open]);
+
+  if (!hasOpened && !open) {
+    return null;
+  }
+
   return (
     <SwapModal visible={open} onCancel={onCancel}>
       <TwpStepApproveInner {...props} />

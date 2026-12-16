@@ -63,6 +63,7 @@ import { getBridgeQuoteApproval } from '../utils/bridgeApproval';
 import { mergeBridgeQuoteBatch } from '../utils/quoteResultBatch';
 import { useSceneActiveAsync } from '@/screens/SwapBridge/hooks/useSceneActiveAsync';
 import { getRabbyFeeInfo } from '@/screens/Swap/hooks/fee';
+import { fetchLatestBridgeHistoryCached } from './latestBridgeHistoryCache';
 
 const BRIDGE_QUOTE_REFRESH_INTERVAL = 1000 * 30;
 
@@ -1150,12 +1151,7 @@ export const useBridge = ({
       }
 
       try {
-        const latestTx = await openapi.getBridgeHistoryList({
-          user_addr: userAddress,
-          start: 0,
-          limit: 1,
-          is_all: true,
-        });
+        const latestTx = await fetchLatestBridgeHistoryCached(userAddress);
         if (
           !canCommit() ||
           latestFromChainRef.current !== effectiveFromChain ||
