@@ -6,6 +6,7 @@ import type { QuoteConfirmReason } from './quoteConfirmation';
 import { QuoteEntry } from './QuoteEntry';
 import type { QuoteStatus } from './quoteDisplay';
 
+jest.mock('@/assets2024/icons/common/close-cc.svg', () => () => null);
 jest.mock('@/assets2024/icons/bridge/IconRefreshCC.svg', () => () => null);
 jest.mock('@/assets/icons/common/right-2-cc.svg', () => () => null);
 jest.mock('@/assets2024/icons/common/arrow-right-cc.svg', () => () => null);
@@ -16,6 +17,11 @@ jest.mock('@/assets2024/icons/common/warning-circle-cc.svg', () => () => null);
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   default: { View: require('react-native').View },
+  useDerivedValue: (read: () => number) => ({
+    get value() {
+      return read();
+    },
+  }),
 }));
 jest.mock('@react-navigation/native', () => ({
   useRoute: () => ({ key: 'quotes' }),
@@ -40,22 +46,36 @@ jest.mock('@/components2024/CheckBox', () => ({
 // Only the native sheet animation is synchronous here. Keep children mounted
 // when closed so we can detect a remount of the gas selector on open/close.
 const mockSnapToIndex = jest.fn();
+const mockSheetIndex = { value: 0 };
+const mockSheetHeight = { value: 320 };
+const mockFooterPosition = { value: 200 };
 jest.mock('@gorhom/bottom-sheet', () => {
   const ReactModule = require('react');
   const { View, Text: NativeText } = require('react-native');
+  const SheetContext = ReactModule.createContext(null);
   return {
     __esModule: true,
+    BottomSheetHandle: () => null,
+    useBottomSheet: () => ReactModule.useContext(SheetContext),
+    useBottomSheetInternal: () => ({
+      animatedIndex: mockSheetIndex,
+      animatedSheetHeight: mockSheetHeight,
+    }),
     default: ReactModule.forwardRef(
       (
         {
           children,
           onClose,
           index,
+          handleComponent: Handle,
           footerComponent: Footer,
         }: React.PropsWithChildren<{
           onClose: () => void;
           index: number;
-          footerComponent: React.ComponentType;
+          handleComponent: React.ComponentType;
+          footerComponent: React.ComponentType<{
+            animatedFooterPosition: { value: number };
+          }>;
         }>,
         ref: React.Ref<{
           close: () => void;
@@ -76,9 +96,12 @@ jest.mock('@gorhom/bottom-sheet', () => {
         }));
         return (
           <View testID="sheet" index={index}>
+            <SheetContext.Provider value={{ close }}>
+              <Handle />
+            </SheetContext.Provider>
             {position === 0 && <NativeText onPress={close}>Dismiss</NativeText>}
             {children}
-            <Footer />
+            <Footer animatedFooterPosition={mockFooterPosition} />
           </View>
         );
       },
@@ -93,8 +116,8 @@ jest.mock('@gorhom/bottom-sheet', () => {
         {children}
       </View>
     ),
-    BottomSheetFooter: ({ children }: React.PropsWithChildren) => (
-      <View testID="sheet-footer">{children}</View>
+    BottomSheetFooter: (props: React.PropsWithChildren) => (
+      <View testID="sheet-footer" {...props} />
     ),
   };
 });
@@ -169,6 +192,21 @@ function Form({
   );
 }
 
+it('moves the footer with the sheet while opening and dragging it closed', () => {
+  const view = render(<Form status="ready" />);
+  fireEvent.press(view.getByText('Open'));
+  const position =
+    view.getByTestId('sheet-footer').props.animatedFooterPosition;
+
+  // The stock footer moves up relative to the sheet as it slides down.
+  // Keep its offset from the handle constant, including before it is visible.
+  for (const hidden of [0.875, 0.5, 0, 0.25, 0.75, 0]) {
+    mockSheetIndex.value = -hidden;
+    mockFooterPosition.value = 200 - hidden * mockSheetHeight.value;
+    expect(position.value).toBe(200);
+  }
+});
+
 it('explains insufficient gas in the detail entry and keeps the sheet deposit row accessible', () => {
   const view = render(
     <Form risk={false} status="ready" reason="notEnoughGas">
@@ -216,7 +254,7 @@ it('opens only on request, even if a quote refresh resizes the sheet', () => {
   expect(view.getByTestId('sheet-action')).toBeDisabled();
 });
 
-it('resets the acknowledgment on dismissal and keeps gas controls mounted', () => {
+it('resets the acknowledgment on header close and keeps gas controls mounted', () => {
   const mounted = jest.fn();
   const unmounted = jest.fn();
   function GasRow() {
@@ -237,7 +275,14 @@ it('resets the acknowledgment on dismissal and keeps gas controls mounted', () =
   expect(view.getByText('Gas')).toBeTruthy();
   fireEvent.press(view.getByText('unchecked'));
   expect(view.getByText('checked')).toBeTruthy();
-  fireEvent.press(view.getByText('Dismiss'));
+  const close = view.getByRole('button', { name: 'global.closeButton' });
+  expect(
+    within(view.getByTestId('scroll')).queryByRole('button', {
+      name: 'global.closeButton',
+    }),
+  ).toBeNull();
+  fireEvent.press(close);
+  expect(view.queryByTestId('sheet-action')).toBeNull();
   expect(view.queryByText('checked')).toBeNull();
   fireEvent.press(view.getByText('Open'));
   expect(view.getByText('unchecked')).toBeTruthy();

@@ -6,17 +6,25 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { useRoute } from '@react-navigation/native';
 import { Portal } from '@gorhom/portal';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useDerivedValue,
+} from 'react-native-reanimated';
 import BottomSheet, {
   BottomSheetBackdrop,
   BottomSheetFooter,
   type BottomSheetFooterProps,
+  BottomSheetHandle,
+  type BottomSheetHandleProps,
   BottomSheetScrollView,
   useBottomSheet,
+  useBottomSheetInternal,
   type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
+import IconCloseCC from '@/assets2024/icons/common/close-cc.svg';
 import { SignRiskWarning } from '@/components/SignRiskWarning';
 import { Text } from '@/components/Typography';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
@@ -60,7 +68,35 @@ export function useQuoteDetailSheet(
   return { ref, visible, open, onClose };
 }
 
-const TITLE_AND_SPACING = 48 + 24 + 20;
+const HEADER_HEIGHT = 48;
+const TITLE_AND_SPACING = HEADER_HEIGHT + 24 + 20;
+
+function QuoteHandle(props: BottomSheetHandleProps) {
+  const { close } = useBottomSheet();
+  const { t } = useTranslation();
+  const { colors2024, styles } = useTheme2024({ getStyle });
+  return (
+    <View style={styles.header}>
+      <BottomSheetHandle
+        {...props}
+        style={styles.handle}
+        indicatorStyle={styles.indicator}
+      />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('global.closeButton')}
+        hitSlop={8}
+        onPress={() => close()}
+        style={styles.closeButton}>
+        <IconCloseCC
+          width={20}
+          height={20}
+          color={colors2024['neutral-foot']}
+        />
+      </Pressable>
+    </View>
+  );
+}
 
 function Backdrop({ animatedIndex, ...props }: BottomSheetBackdropProps) {
   const { isLight } = useTheme2024();
@@ -108,9 +144,23 @@ const stylesHeader = StyleSheet.create({
 // context so changing the checkbox or quote does not remount DirectSignBtn.
 const FooterContent = React.createContext<React.ReactNode>(null);
 
-function QuoteFooter(props: BottomSheetFooterProps) {
+function QuoteFooter({ animatedFooterPosition }: BottomSheetFooterProps) {
   const content = React.useContext(FooterContent);
-  return <BottomSheetFooter {...props}>{content}</BottomSheetFooter>;
+  const { animatedIndex, animatedSheetHeight } = useBottomSheetInternal();
+  const position = useDerivedValue(() => {
+    // Gorhom pins the footer to the screen. Restore the remaining travel of
+    // this single-stop sheet, leaving the open and keyboard offsets intact.
+    const hidden = Math.max(0, -animatedIndex.value);
+    return (
+      animatedFooterPosition.value +
+      hidden * Math.max(0, animatedSheetHeight.value)
+    );
+  });
+  return (
+    <BottomSheetFooter animatedFooterPosition={position}>
+      {content}
+    </BottomSheetFooter>
+  );
 }
 
 export function QuoteDetailSheet({
@@ -215,8 +265,7 @@ export function QuoteDetailSheet({
             backdropComponent={sheet.visible ? Backdrop : undefined}
             style={{ marginLeft: inset.left, marginRight: inset.right }}
             backgroundStyle={styles.background}
-            handleStyle={styles.handle}
-            handleIndicatorStyle={styles.indicator}
+            handleComponent={QuoteHandle}
             keyboardBlurBehavior="restore">
             <BottomSheetScrollView
               enableFooterMarginAdjustment
@@ -266,14 +315,16 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     borderTopRightRadius: 32,
     borderCurve: 'continuous',
   },
+  header: { height: HEADER_HEIGHT },
   handle: { paddingTop: 8, paddingBottom: 12 },
+  closeButton: { position: 'absolute', top: 20, right: 20 },
   indicator: {
     width: 48,
     height: 4,
     borderRadius: 2,
     backgroundColor: colors2024['neutral-secondary'],
   },
-  content: { paddingTop: 24, paddingHorizontal: 20 },
+  content: { paddingHorizontal: 20 },
   compactTitle: { marginBottom: 12 },
   title: {
     fontFamily: 'SF Pro Rounded',
