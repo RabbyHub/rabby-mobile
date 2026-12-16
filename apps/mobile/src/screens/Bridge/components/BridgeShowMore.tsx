@@ -256,7 +256,7 @@ const BridgeShowMore = ({
         </>
       );
 
-      if (!clickable) {
+      if (!clickable || (!sourceName && !sourceLogo)) {
         return <View style={styles.quoteContainer}>{content}</View>;
       }
 

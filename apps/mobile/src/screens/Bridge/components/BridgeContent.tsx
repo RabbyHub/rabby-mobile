@@ -1007,7 +1007,7 @@ export const BridgeContent = ({
     Number(amount) > 0 &&
     !quoteLoading &&
     !quoteList?.length;
-  const showStickyInfo = !!fromToken && !!toToken && !noQuote;
+  const showStickyInfo = !!fromToken && !!toToken;
   const hideBridgeProgress = amountAvailable || !!selectedBridgeQuote;
   const showClosedMarketTip =
     (!!fromToken || !!toToken) && quoteBlockedByClosedMarket;

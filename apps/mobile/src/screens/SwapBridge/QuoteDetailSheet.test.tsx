@@ -1,11 +1,29 @@
 import React from 'react';
-import { Pressable, Text } from 'react-native';
-import { fireEvent, render, within } from '@testing-library/react-native';
+import { Keyboard, Pressable, Text } from 'react-native';
+import { act, fireEvent, render, within } from '@testing-library/react-native';
 import { QuoteDetailSheet, useQuoteDetailSheet } from './QuoteDetailSheet';
 import type { QuoteConfirmReason } from './quoteConfirmation';
+import { BridgeSlippage } from '../Bridge/components/BridgeSlippage';
 import { QuoteEntry } from './QuoteEntry';
 import type { QuoteStatus } from './quoteDisplay';
 
+jest.mock('@/assets2024/icons/bridge/IconBluePolygon.svg', () => () => null);
+jest.mock('@/components2024/CustomSkeleton', () => ({
+  CustomSkeleton: () => null,
+}));
+jest.mock('@/constant/layout', () => ({
+  BOTTOM_BUTTON_SINGLE_HEIGHT: 52,
+  BOTTOM_BUTTON_TOP_OFFSET: 12,
+}));
+jest.mock('@/components2024/Button', () => ({
+  Button: ({ title, onPress }: { title: string; onPress: () => void }) => {
+    const NativeText = require('react-native').Text;
+    return <NativeText onPress={onPress}>{title}</NativeText>;
+  },
+}));
+jest.mock('@rneui/base', () => ({
+  Input: require('react-native').TextInput,
+}));
 jest.mock('@/assets2024/icons/common/close-cc.svg', () => () => null);
 jest.mock('@/assets2024/icons/bridge/IconRefreshCC.svg', () => () => null);
 jest.mock('@/assets/icons/common/right-2-cc.svg', () => () => null);
@@ -206,6 +224,70 @@ it('moves the footer with the sheet while opening and dragging it closed', () =>
     expect(position.value).toBe(200);
   }
 });
+
+it.each(['swap', 'bridge'] as const)(
+  'edits %s slippage without authorizing the old or missing quote',
+  async type => {
+    const confirm = jest.fn();
+    let resolve!: () => void;
+    const persisted = new Promise<void>(done => {
+      resolve = done;
+    });
+    const onChange = jest.fn(() => persisted);
+    const form = (status: QuoteStatus, value: string) => (
+      <Form
+        risk={false}
+        status={status}
+        onConfirm={confirm}
+        reason={status === 'noQuote' ? 'noQuote' : undefined}>
+        <BridgeSlippage
+          type={type}
+          value={type === 'swap' ? '2.5' : value}
+          displaySlippage={value}
+          visible
+          showWarning
+          onChange={onChange}
+          autoSlippage={type === 'swap' && value === '1'}
+          isCustomSlippage
+          setAutoSlippage={jest.fn()}
+          setIsCustomSlippage={jest.fn()}
+        />
+      </Form>
+    );
+    // Swap's auto suggestion can differ from the stored manual value.
+    const view = render(form('noQuote', '1'));
+    fireEvent.press(view.getByText('page.swap.no-quote-found'));
+    expect(view.getByTestId('sheet-action')).toBeDisabled();
+    fireEvent.press(view.getByText('page.swap.slippage-tolerance'));
+    const input = view.getByPlaceholderText('0.1');
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    fireEvent(input, 'focus');
+    fireEvent.changeText(input, '2.5');
+    expect(onChange).not.toHaveBeenCalled();
+    // A quote can arrive while the draft is still on the keyboard.
+    view.rerender(form('ready', '1'));
+    expect(view.queryByText('Confirm')).toBeNull();
+    fireEvent.press(view.getByText('global.Done'));
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    dismiss.mockRestore();
+    fireEvent(input, 'blur');
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenCalledWith('2.5');
+    expect(view.queryByText('Confirm')).toBeNull();
+    expect(confirm).not.toHaveBeenCalled();
+    view.rerender(form('loading', '2.5'));
+    await act(async () => {
+      resolve();
+      await persisted;
+    });
+    expect(view.getByTestId('sheet-action')).toBeDisabled();
+    view.rerender(form('ready', '2.5'));
+    expect(view.getByTestId('sheet-action')).toBeEnabled();
+    expect(confirm).not.toHaveBeenCalled();
+    fireEvent.press(view.getByTestId('sheet-action'));
+    expect(confirm).toHaveBeenCalledTimes(1);
+  },
+);
 
 it('explains insufficient gas in the detail entry and keeps the sheet deposit row accessible', () => {
   const view = render(
