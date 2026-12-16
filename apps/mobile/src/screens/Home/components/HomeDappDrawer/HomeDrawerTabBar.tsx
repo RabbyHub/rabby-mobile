@@ -26,22 +26,34 @@ const BAR_PADDING_X = 20;
 /** Each tab's own room on either side of its label: half the gap between two labels. */
 const TAB_PADDING_X = 8;
 /**
- * Tabs and the action sit on the first floor's title line, and the underline
- * on its indicator line, so the two floors line up when one replaces the
- * other.
+ * From the labels' centre line to the top of the underline. The text ends
+ * about 6 under its centre line, which leaves about 8 between the text and
+ * the underline, so the underline reads as the label's rather than the
+ * cards' (they start 12 under it).
  */
-const ROW_PADDING_TOP =
-  HOME_TOP_HEADER_SIZES.headerTitleCenterY * 2 -
-  HOME_TOP_HEADER_SIZES.headerHeight;
+const LABEL_CENTER_TO_UNDERLINE = 14;
+/**
+ * The underline sits on the first floor's indicator line, so the two floors
+ * line up when one replaces the other. Tabs and the action keep a fixed
+ * distance above it rather than following the first floor's title row: they
+ * sit closer to the underline than the first floor's title does to its
+ * indicator, and that row can be taller. They are centred in what is left of
+ * the row under this padding.
+ */
+const ROW_PADDING_TOP = Math.max(
+  0,
+  HOME_TOP_HEADER_SIZES.headerHeight - LABEL_CENTER_TO_UNDERLINE * 2,
+);
 const ACTION_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 };
 const PIXEL_RATIO = PixelRatio.get();
+const UNDERLINE_HEIGHT = HOME_TOP_HEADER_SIZES.headerIndicatorHeight;
 /**
- * The underline's laid-out width, about a two-character label's. It is
- * stretched to each label with `scaleX`, so a swipe changes no layout; a base
- * near the usual label widths keeps the scale, and the squeeze it puts on
- * the rounded ends, close to 1.
+ * The underline is two round caps and a straight middle, so a swipe changes
+ * no layout and its ends stay round: the caps are only moved, and only the
+ * middle, which has no rounding to distort, is stretched with `scaleX` from
+ * this laid-out width.
  */
-const UNDERLINE_BASE_WIDTH = 48;
+const UNDERLINE_MIDDLE_BASE_WIDTH = 48;
 
 export type HomeDrawerTabBarAction = {
   label: string;
@@ -57,6 +69,41 @@ export type HomeDrawerTab = {
 
 /** A label's place in the strip's content. */
 type LabelLayout = { x: number; width: number };
+
+/**
+ * The underline's left edge and width at a pager position, between the
+ * labels on either side. Both are snapped to device pixels so the bar does
+ * not shimmer while it travels.
+ */
+function underlineSpan(layouts: LabelLayout[], position: number) {
+  'worklet';
+  const steps = layouts.map((_, i) => i);
+  const x =
+    layouts.length > 1
+      ? interpolate(
+          position,
+          steps,
+          layouts.map(layout => layout.x),
+          Extrapolate.CLAMP,
+        )
+      : layouts[0].x;
+  const width =
+    layouts.length > 1
+      ? interpolate(
+          position,
+          steps,
+          layouts.map(layout => layout.width),
+          Extrapolate.CLAMP,
+        )
+      : layouts[0].width;
+  return {
+    left: Math.round(x * PIXEL_RATIO) / PIXEL_RATIO,
+    width: Math.max(
+      UNDERLINE_HEIGHT,
+      Math.round(width * PIXEL_RATIO) / PIXEL_RATIO,
+    ),
+  };
+}
 
 type HomeDrawerTabBarProps = {
   /** Every page of the pager, in order. */
@@ -204,43 +251,47 @@ export function HomeDrawerTabBar({
     [placeSelectedTab],
   );
 
-  // Transform only: the bar keeps its laid-out width and is stretched to the
-  // label with `scaleX`, which works from its centre, so the shift makes up
-  // for that to put its left edge on the label's. The left edge is snapped
-  // to device pixels so the bar does not shimmer while it travels.
-  const underlineStyle = useAnimatedStyle(() => {
+  // Transform only. Each piece reads the shared values itself: a value read
+  // only inside a helper worklet would not make the style update.
+  const underlineStyle = useAnimatedStyle(() => ({
+    opacity: labelLayouts.value.length === 0 ? 0 : 1,
+  }));
+  const underlineStartStyle = useAnimatedStyle(() => {
     const layouts = labelLayouts.value;
     if (layouts.length === 0) {
-      return { opacity: 0 };
+      return {};
     }
-    const position = indexDecimal.value;
-    const steps = layouts.map((_, i) => i);
-    const x =
-      layouts.length > 1
-        ? interpolate(
-            position,
-            steps,
-            layouts.map(layout => layout.x),
-            Extrapolate.CLAMP,
-          )
-        : layouts[0].x;
-    const width =
-      layouts.length > 1
-        ? interpolate(
-            position,
-            steps,
-            layouts.map(layout => layout.width),
-            Extrapolate.CLAMP,
-          )
-        : layouts[0].width;
-    const left = Math.round(x * PIXEL_RATIO) / PIXEL_RATIO;
+    const { left } = underlineSpan(layouts, indexDecimal.value);
+    return { transform: [{ translateX: left }] };
+  });
+  // From the centre of one cap to the centre of the other, under both. The
+  // stretch works from the middle's centre, so the shift makes up for it.
+  const underlineMiddleStyle = useAnimatedStyle(() => {
+    const layouts = labelLayouts.value;
+    if (layouts.length === 0) {
+      return {};
+    }
+    const { left, width } = underlineSpan(layouts, indexDecimal.value);
+    const span = width - UNDERLINE_HEIGHT;
     return {
-      opacity: 1,
       transform: [
-        { translateX: left + (width - UNDERLINE_BASE_WIDTH) / 2 },
-        { scaleX: width / UNDERLINE_BASE_WIDTH },
+        {
+          translateX:
+            left +
+            UNDERLINE_HEIGHT / 2 +
+            (span - UNDERLINE_MIDDLE_BASE_WIDTH) / 2,
+        },
+        { scaleX: span / UNDERLINE_MIDDLE_BASE_WIDTH },
       ],
     };
+  });
+  const underlineEndStyle = useAnimatedStyle(() => {
+    const layouts = labelLayouts.value;
+    if (layouts.length === 0) {
+      return {};
+    }
+    const { left, width } = underlineSpan(layouts, indexDecimal.value);
+    return { transform: [{ translateX: left + width - UNDERLINE_HEIGHT }] };
   });
 
   // Android only: claim sideways drags that start on the action, so the Home
@@ -283,8 +334,20 @@ export function HomeDrawerTabBar({
         <Animated.View
           testID="home-drawer-tab-underline"
           pointerEvents="none"
-          style={[styles.underline, underlineStyle]}
-        />
+          style={[styles.underline, underlineStyle]}>
+          <Animated.View
+            testID="home-drawer-tab-underline-middle"
+            style={[styles.underlineMiddle, underlineMiddleStyle]}
+          />
+          <Animated.View
+            testID="home-drawer-tab-underline-start"
+            style={[styles.underlineCap, underlineStartStyle]}
+          />
+          <Animated.View
+            testID="home-drawer-tab-underline-end"
+            style={[styles.underlineCap, underlineEndStyle]}
+          />
+        </Animated.View>
       </ScrollView>
       {action ? (
         <GestureDetector gesture={actionGesture}>
@@ -327,10 +390,25 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     position: 'absolute',
     top: HOME_TOP_HEADER_SIZES.headerHeight,
     left: 0,
-    width: UNDERLINE_BASE_WIDTH,
-    height: HOME_TOP_HEADER_SIZES.headerIndicatorHeight,
-    borderRadius: 12,
+    right: 0,
+    height: UNDERLINE_HEIGHT,
+  },
+  underlineCap: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: UNDERLINE_HEIGHT,
+    height: UNDERLINE_HEIGHT,
+    borderRadius: UNDERLINE_HEIGHT / 2,
     borderCurve: 'continuous',
+    backgroundColor: isLight ? 'rgba(0, 0, 0, 1)' : colors2024['brand-default'],
+  },
+  underlineMiddle: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: UNDERLINE_MIDDLE_BASE_WIDTH,
+    height: UNDERLINE_HEIGHT,
     backgroundColor: isLight ? 'rgba(0, 0, 0, 1)' : colors2024['brand-default'],
   },
   actionArea: {
