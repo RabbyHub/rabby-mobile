@@ -128,7 +128,7 @@ const renderBar = (position: number) => {
 };
 
 describe('HomeDrawerTabBar row', () => {
-  it('keeps the labels 20 above the underline under a taller header', () => {
+  it('keeps the labels 14 above the underline under a taller header', () => {
     const view = render(
       <HomeDrawerTabBar
         tabs={tabs}
@@ -146,7 +146,7 @@ describe('HomeDrawerTabBar row', () => {
     // The label is centred in the part of the tab under its top padding.
     const labelCenter = tab.paddingTop + (tab.height - tab.paddingTop) / 2;
     expect(underline.top).toBe(54);
-    expect(underline.top - labelCenter).toBe(20);
+    expect(underline.top - labelCenter).toBe(14);
   });
 });
 

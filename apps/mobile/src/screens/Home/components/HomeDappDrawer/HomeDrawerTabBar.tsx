@@ -26,16 +26,19 @@ const BAR_PADDING_X = 20;
 /** Each tab's own room on either side of its label: half the gap between two labels. */
 const TAB_PADDING_X = 8;
 /**
- * From the labels' centre line to the top of the underline, as in the design
- * (labels centred at 26, underline at 46).
+ * From the labels' centre line to the top of the underline. The text ends
+ * about 6 under its centre line, which leaves about 8 between the text and
+ * the underline, so the underline reads as the label's rather than the
+ * cards' (they start 12 under it).
  */
-const LABEL_CENTER_TO_UNDERLINE = 20;
+const LABEL_CENTER_TO_UNDERLINE = 14;
 /**
  * The underline sits on the first floor's indicator line, so the two floors
  * line up when one replaces the other. Tabs and the action keep a fixed
- * distance above it rather than following the first floor's title row, which
- * can be taller: they are centred in what is left of the row under this
- * padding.
+ * distance above it rather than following the first floor's title row: they
+ * sit closer to the underline than the first floor's title does to its
+ * indicator, and that row can be taller. They are centred in what is left of
+ * the row under this padding.
  */
 const ROW_PADDING_TOP = Math.max(
   0,
