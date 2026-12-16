@@ -3824,6 +3824,7 @@
       "selectWalletToBridge": "選擇錢包以跨鏈",
       "selectWalletToSend": "選擇錢包以發送",
       "selectWalletToConvert": "選擇錢包以轉換",
+      "selectWalletToViewApprovals": "選擇錢包以查看授權",
       "allWallets": "全部錢包"
     },
     "globalWarning": {

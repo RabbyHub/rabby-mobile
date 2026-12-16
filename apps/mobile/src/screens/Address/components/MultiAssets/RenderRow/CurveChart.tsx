@@ -249,7 +249,7 @@ const ChartContent = memo(function ChartContent({
                 <LineChart.Path
                   showInactivePath={false}
                   color={pathColor}
-                  width={2}>
+                  width={1.5}>
                   <LineChart.Gradient color={pathColor} />
                 </LineChart.Path>
                 <LineChart.CursorLine color={colors['neutral-line']} />
@@ -274,7 +274,7 @@ const ChartContent = memo(function ChartContent({
             <Path
               d={`M0,${CHART_HEIGHT / 2} L${chartWidth},${CHART_HEIGHT / 2}`}
               stroke={pathColor}
-              strokeWidth={2}
+              strokeWidth={1.5}
               strokeOpacity={0.6}
               fill="none"
             />

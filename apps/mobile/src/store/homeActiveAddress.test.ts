@@ -111,16 +111,61 @@ describe('homeActiveAddress', () => {
       'all',
     );
 
-    // Watch/Safe 单地址、大小写匹配与 keyring 类型隔离
-    const list = [accA, watchAcc, safeAcc];
+    // 仅 1 个自有钱包 + Watch/Safe/WalletConnect：隐藏 All Wallets，默认选中唯一自有钱包，但仍可手动切到 Watch/Safe
+    const wcAcc = mk(
+      '0xEeEe000000000000000000000000000000000005',
+      KEYRING_CLASS.WALLETCONNECT,
+    );
+    const soloOwnedWithExtras = [accA, watchAcc, safeAcc, wcAcc];
+    setHomeActiveAll();
+    expect(resolve(soloOwnedWithExtras)).toEqual({
+      mode: 'single',
+      singleAccount: accA,
+      canUseAllMode: false,
+      isUsingAllMode: false,
+    });
     setHomeActiveSingle(watchAcc);
-    expect(resolve(list).singleAccount).toEqual(watchAcc);
+    expect(resolve(soloOwnedWithExtras)).toEqual({
+      mode: 'single',
+      singleAccount: watchAcc,
+      canUseAllMode: false,
+      isUsingAllMode: false,
+    });
     setHomeActiveSingle(safeAcc);
-    expect(resolve(list).singleAccount).toEqual(safeAcc);
+    expect(resolve(soloOwnedWithExtras).singleAccount).toEqual(safeAcc);
     setHomeActiveSingle(mk(W.toUpperCase(), KEYRING_CLASS.WATCH));
-    expect(resolve(list).singleAccount).toEqual(watchAcc);
+    expect(resolve(soloOwnedWithExtras).singleAccount).toEqual(watchAcc);
     setHomeActiveSingle(mk(W, KEYRING_CLASS.PRIVATE_KEY));
-    expect(resolve(list).isUsingAllMode).toBe(true);
+    expect(resolve(soloOwnedWithExtras)).toEqual({
+      mode: 'single',
+      singleAccount: accA,
+      canUseAllMode: false,
+      isUsingAllMode: false,
+    });
+
+    // 仅有 Watch/Safe（0 个自有钱包）：隐藏 All Wallets，默认落首账户而非 $0 空壳，支持手动切换
+    const watchAndSafeOnly = [watchAcc, safeAcc];
+    setHomeActiveAll();
+    expect(resolve(watchAndSafeOnly)).toEqual({
+      mode: 'single',
+      singleAccount: watchAcc,
+      canUseAllMode: false,
+      isUsingAllMode: false,
+    });
+    setHomeActiveSingle(safeAcc);
+    expect(resolve(watchAndSafeOnly).singleAccount).toEqual(safeAcc);
+
+    // >=2 个自有钱包 + Watch/Safe：启用 All Wallets，不匹配单地址时回退 All Wallets
+    const multiOwnedWithExtras = [accA, accB, watchAcc, safeAcc];
+    setHomeActiveSingle(watchAcc);
+    expect(resolve(multiOwnedWithExtras)).toEqual({
+      mode: 'single',
+      singleAccount: watchAcc,
+      canUseAllMode: true,
+      isUsingAllMode: false,
+    });
+    setHomeActiveSingle(mk(W, KEYRING_CLASS.PRIVATE_KEY));
+    expect(resolve(multiOwnedWithExtras).isUsingAllMode).toBe(true);
   });
 
   it('defaults to all wallets in memory, strips extra fields, and short-circuits no-op writes', () => {

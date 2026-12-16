@@ -157,6 +157,7 @@
       "selectWalletToBridge": "Seleccionar cartera para hacer puente",
       "selectWalletToSend": "Seleccionar cartera para enviar",
       "selectWalletToConvert": "Seleccionar cartera para convertir",
+      "selectWalletToViewApprovals": "Seleccionar cartera para ver aprobaciones",
       "allWallets": "Todas las carteras"
     },
     "globalWarning": {

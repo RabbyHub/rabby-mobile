@@ -301,3 +301,30 @@ it('returns a below-threshold overpull to zero without starting a request', () =
   expect(onRefresh).not.toHaveBeenCalled();
   expect(result.current.styles.scrollTopStyle.height).toBe(0);
 });
+
+it('ignores vertical pull gestures when disabled (empty placeholder state)', () => {
+  const onRefresh = jest.fn(async () => undefined);
+  const { result, rerender } = renderHook(() => {
+    const gesture = usePulldownRefreshGesture({
+      scrollViewYValue: { value: 0 } as any,
+      onJsPulldownRefresh: onRefresh,
+      enabled: false,
+    });
+    const styles = usePulldownRefreshStyles({
+      states: gesture.svs,
+      indicatorSpaceHeight: pulldownRefreshSizes.homeHeaderHeight,
+    });
+    return { ...gesture, styles };
+  });
+
+  act(() => {
+    mockCallbacks.onStart({});
+    mockCallbacks.onUpdate({
+      translationY: pulldownRefreshSizes.homeHeaderHeight + 100,
+    });
+    mockCallbacks.onEnd({}, true);
+  });
+  rerender({});
+  expect(result.current.styles.scrollTopStyle.height).toBe(0);
+  expect(onRefresh).not.toHaveBeenCalled();
+});

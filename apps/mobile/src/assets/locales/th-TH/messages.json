@@ -142,6 +142,7 @@
       "selectWalletToBridge": "เลือกกระเป๋าเงินเพื่อบริดจ์",
       "selectWalletToSend": "เลือกกระเป๋าเงินเพื่อส่ง",
       "selectWalletToConvert": "เลือกกระเป๋าเงินเพื่อแปลง",
+      "selectWalletToViewApprovals": "เลือกกระเป๋าเงินเพื่อดูการอนุมัติ",
       "allWallets": "กระเป๋าเงินทั้งหมด"
     },
     "globalWarning": {

@@ -3651,6 +3651,7 @@
       "selectWalletToBridge": "Pilih Dompet untuk Bridge",
       "selectWalletToSend": "Pilih Dompet untuk Mengirim",
       "selectWalletToConvert": "Pilih Dompet untuk Konversi",
+      "selectWalletToViewApprovals": "Pilih Dompet untuk melihat Persetujuan",
       "allWallets": "Semua Dompet"
     },
     "globalWarning": {

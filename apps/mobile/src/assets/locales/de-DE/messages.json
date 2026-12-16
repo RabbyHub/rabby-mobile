@@ -260,6 +260,7 @@
       "selectWalletToBridge": "Wallet zum Bridgen auswählen",
       "selectWalletToSend": "Wallet zum Senden auswählen",
       "selectWalletToConvert": "Wallet zum Konvertieren auswählen",
+      "selectWalletToViewApprovals": "Wallet auswählen, um Genehmigungen anzuzeigen",
       "allWallets": "Alle Wallets"
     },
     "globalWarning": {

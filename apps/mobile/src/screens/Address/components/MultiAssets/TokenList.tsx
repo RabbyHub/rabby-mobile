@@ -924,6 +924,8 @@ export const TokenList = () => {
     return item.type;
   }, []);
 
+  const isEmptyPlaceholderOnly = hasNoAssets && customTestnetItems.length === 0;
+
   const scrollY = useCurrentTabScrollY();
   const {
     panGestureRef,
@@ -931,6 +933,7 @@ export const TokenList = () => {
     svs: { pullDistance, svIsRefreshing, svIsManualRefreshing },
   } = usePulldownRefreshGesture({
     scrollViewYValue: scrollY,
+    enabled: !isEmptyPlaceholderOnly,
     onJsPulldownRefresh: ctx => {
       ctx.svIsManualRefreshing.value = true;
       return onRefresh();
@@ -986,6 +989,7 @@ export const TokenList = () => {
           contentContainerStyle={[
             styles.list,
             pulldownRefreshReturns.scrollableStyle.list,
+            isEmptyPlaceholderOnly && styles.emptyList,
           ]}
           ListHeaderComponent={
             <RefreshPlaceholderIOS
@@ -995,6 +999,7 @@ export const TokenList = () => {
             />
           }
           // ListFooterComponent={ListRenderFooter}
+          scrollEnabled={!isEmptyPlaceholderOnly}
           showsVerticalScrollIndicator={false}
           bounces={false}
           overScrollMode={'never'}
@@ -1004,6 +1009,7 @@ export const TokenList = () => {
             refreshControl: (
               <RNGHRefreshControl
                 style={styles.refreshControl}
+                enabled={!isEmptyPlaceholderOnly}
                 refreshing={isRefreshing}
                 onRefresh={onRefresh}
               />
@@ -1037,6 +1043,11 @@ const getStyles = createGetStyles2024(({ safeAreaInsets }) => ({
   list: {
     paddingHorizontal: 12,
     paddingBottom: getHomeBottomBarSpace(safeAreaInsets.bottom),
+  },
+  emptyList: {
+    flexGrow: 1,
+    minHeight: 0,
+    justifyContent: 'center',
   },
   tokenSectionHeader: {
     paddingLeft: 0,

@@ -1,4 +1,7 @@
-import type { KeyringAccount } from '@rabby-wallet/keyring-utils';
+import {
+  KEYRING_CLASS,
+  type KeyringAccount,
+} from '@rabby-wallet/keyring-utils';
 import { zCreate } from '@/core/utils/reexports';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import accountStore from '@/store/account';
@@ -99,7 +102,21 @@ export const homeActiveAddressStore = zCreate<HomeActiveAddressState>(
   () => INITIAL_STATE,
 );
 
-/** 解析首页生效地址范围：默认全部钱包（仅内存态，重启恢复 All Wallets）；<=1 账户固定单地址；>=2 账户支持 Watch/Safe 单地址或回退全部钱包。 */
+function isCountedAsMyHomeAccount(account: Pick<KeyringAccount, 'type'>) {
+  return (
+    account.type !== KEYRING_CLASS.WATCH &&
+    account.type !== KEYRING_CLASS.GNOSIS &&
+    account.type !== KEYRING_CLASS.WALLETCONNECT
+  );
+}
+
+/**
+ * 解析首页生效地址范围（纯内存态，重启恢复默认）：
+ * - 先尊重本次运行手动选中的单地址（含 Watch / Safe / WalletConnect）；
+ * - 仅当自有钱包（排除 Watch / Safe / WalletConnect）>= 2 个时启用 All Wallets；
+ * - 仅有 1 个自有钱包时默认选中该唯一自有钱包（隐藏 All Wallets，但仍可手动切到 Watch / Safe）；
+ * - 仅有 Watch / Safe / WalletConnect 时默认回落到首个账户，避免落入 $0 空壳 All Wallets。
+ */
 export function resolveEffectiveHomeAddress<
   TAccount extends KeyringAccount = KeyringAccountWithAlias,
 >(
@@ -118,18 +135,24 @@ export function resolveEffectiveHomeAddress<
       ? singleEffective(safe.singleAccount as TAccount)
       : ALL_EFFECTIVE;
   }
-  if (accounts.length === 1) {
-    return singleEffective(accounts[0] ?? null);
-  }
+
+  const myAccounts = accounts.filter(isCountedAsMyHomeAccount);
+  const canUseAllMode = myAccounts.length >= 2;
+
   if (safe.mode === 'single' && safe.singleAccount) {
     const matched = accounts.find(acc =>
       isSameAccount(acc, safe.singleAccount),
     );
     if (matched) {
-      return singleEffective(matched, true);
+      return singleEffective(matched, canUseAllMode);
     }
   }
-  return ALL_EFFECTIVE;
+
+  if (canUseAllMode) {
+    return ALL_EFFECTIVE;
+  }
+
+  return singleEffective(myAccounts[0] ?? accounts[0] ?? null, false);
 }
 
 /** 生成首页激活范围的稳定键，供余额选址与链筛选订阅复用。 */

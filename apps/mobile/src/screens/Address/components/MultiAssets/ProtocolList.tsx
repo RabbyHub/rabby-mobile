@@ -699,6 +699,8 @@ export const ProtocolList = () => {
     }
   }, [triggerUpdate, scopedAddresses]);
 
+  const isEmptyPlaceholderOnly = protocolProjectionViewState === 'empty';
+
   const scrollY = useCurrentTabScrollY();
   const {
     panGestureRef,
@@ -706,6 +708,7 @@ export const ProtocolList = () => {
     svs: { pullDistance, svIsRefreshing, svIsManualRefreshing },
   } = usePulldownRefreshGesture({
     scrollViewYValue: scrollY,
+    enabled: !isEmptyPlaceholderOnly,
     onJsPulldownRefresh: ctx => {
       ctx.svIsManualRefreshing.value = true;
       return onRefresh();
@@ -782,12 +785,14 @@ export const ProtocolList = () => {
               __PICK_MANUAL__
             />
           }
+          scrollEnabled={!isEmptyPlaceholderOnly}
           showsVerticalScrollIndicator={false}
           showsHorizontalScrollIndicator={false}
           style={styles.container}
           contentContainerStyle={[
             styles.list,
             pulldownRefreshReturns.scrollableStyle.list,
+            isEmptyPlaceholderOnly && styles.emptyList,
           ]}
           bounces={false}
           overScrollMode={'never'}
@@ -797,6 +802,7 @@ export const ProtocolList = () => {
             refreshControl: (
               <RNGHRefreshControl
                 style={styles.refreshControl}
+                enabled={!isEmptyPlaceholderOnly}
                 refreshing={isRefreshing}
                 onRefresh={onRefresh}
               />
@@ -816,6 +822,11 @@ const getStyles = createGetStyles2024(({ safeAreaInsets }) => ({
   list: {
     paddingHorizontal: 12,
     paddingBottom: getHomeBottomBarSpace(safeAreaInsets.bottom),
+  },
+  emptyList: {
+    flexGrow: 1,
+    minHeight: 0,
+    justifyContent: 'center',
   },
   emptyAssets: {
     marginHorizontal: 0,

@@ -3692,6 +3692,7 @@
       "selectWalletToBridge": "Select Wallet to Bridge",
       "selectWalletToSend": "Select Wallet to Send",
       "selectWalletToConvert": "Select Wallet to Convert",
+      "selectWalletToViewApprovals": "Select Wallet to view Approvals",
       "allWallets": "All Wallets"
     },
     "globalWarning": {

@@ -120,9 +120,13 @@ describe('ApprovalAddressListSheet', () => {
 
   it('filters out Watch/Safe, sorts by alertCount then approvalCount, and notifies selection', () => {
     const onSelectAccount = jest.fn();
-    const { getAllByTestId, getByTestId, queryByTestId } = render(
+    const { getAllByTestId, getByTestId, getByText, queryByTestId } = render(
       <ApprovalAddressListSheet onSelectAccount={onSelectAccount} />,
     );
+
+    expect(
+      getByText('component.AccountSelector.selectWalletToViewApprovals'),
+    ).toBeTruthy();
 
     expect(
       queryByTestId('approval-item-0x2222000000000000000000000000000000000002'),

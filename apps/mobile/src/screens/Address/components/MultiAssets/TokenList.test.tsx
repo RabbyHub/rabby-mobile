@@ -1,6 +1,8 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { getHomeBottomBarSpace } from '@/constant/layout';
 import { TokenList } from './TokenList';
 
 const mockUseScrollToTopOnChainChange = jest.fn((_args?: unknown) => false);
@@ -217,7 +219,12 @@ jest.mock('@/screens/Home/components/TokenProjectionSectionList', () => {
   const ReactModule = require('react');
   const { View } = require('react-native');
   return {
-    TokenProjectionSectionList: ({ sectionSpecs, renderItem }: any) => {
+    TokenProjectionSectionList: ({
+      sectionSpecs,
+      renderItem,
+      scrollEnabled,
+      contentContainerStyle,
+    }: any) => {
       const elements: React.ReactNode[] = [];
       sectionSpecs.forEach((spec: any) => {
         const items =
@@ -241,7 +248,11 @@ jest.mock('@/screens/Home/components/TokenProjectionSectionList', () => {
       });
       return ReactModule.createElement(
         View,
-        { testID: 'token-section-list' },
+        {
+          testID: 'token-section-list',
+          scrollEnabled,
+          contentContainerStyle,
+        },
         elements,
       );
     },
@@ -602,6 +613,58 @@ describe('TokenList LP-only empty state & scope scroll reset', () => {
       expect(
         screen.queryByTestId('custom-testnet-section-custom-999'),
       ).toBeNull();
+    } finally {
+      mockCustomTestnetSections = [];
+    }
+  });
+
+  it('disables vertical scroll and vertically centers the empty placeholder above the bottom bar only when no custom testnet items exist', () => {
+    mockProjectionState = {
+      availability: 'ready',
+      result: {
+        additionalCoreUsdValue: 0,
+        lowValueTokenPreviewLogoUrls: [],
+        lpLowValueTokenPreviewLogoUrls: [],
+        hasAdditionalTokens: false,
+        hasLpTokens: false,
+        segments: {
+          primary: { tokenIds: [], rows: [] },
+          additionalDefault: { tokenIds: [], rows: [] },
+          additionalLp: { tokenIds: [], rows: [] },
+          lowValueDefault: { tokenIds: [], rows: [] },
+          lowValueLp: { tokenIds: [], rows: [] },
+        },
+      },
+    };
+
+    const view = render(<TokenList />);
+    const emptyList = screen.getByTestId('token-section-list');
+    expect(emptyList.props.scrollEnabled).toBe(false);
+    expect(
+      StyleSheet.flatten(emptyList.props.contentContainerStyle),
+    ).toMatchObject({
+      flexGrow: 1,
+      minHeight: 0,
+      justifyContent: 'center',
+      paddingBottom: getHomeBottomBarSpace(0),
+    });
+
+    // 存在自定义测试网分区时，空主网占位下方还有内容，保持可滚动且不居中
+    mockCustomTestnetSections = [
+      {
+        chain: { id: 999, serverId: 'custom-999', name: 'Custom' },
+        tokens: [],
+        usdValue: 0,
+      },
+    ];
+    try {
+      view.rerender(<TokenList />);
+      const listWithTestnet = screen.getByTestId('token-section-list');
+      expect(listWithTestnet.props.scrollEnabled).toBe(true);
+      expect(
+        StyleSheet.flatten(listWithTestnet.props.contentContainerStyle)
+          .justifyContent,
+      ).toBeUndefined();
     } finally {
       mockCustomTestnetSections = [];
     }

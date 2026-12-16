@@ -526,6 +526,8 @@ const NFTListInner = () => {
     onForeground: handleForeground,
   });
 
+  const isEmptyPlaceholderOnly = nftProjectionViewState === 'empty';
+
   const scrollY = useCurrentTabScrollY();
   const {
     panGestureRef,
@@ -533,6 +535,7 @@ const NFTListInner = () => {
     svs: { pullDistance, svIsRefreshing, svIsManualRefreshing },
   } = usePulldownRefreshGesture({
     scrollViewYValue: scrollY,
+    enabled: !isEmptyPlaceholderOnly,
     onJsPulldownRefresh: ctx => {
       ctx.svIsManualRefreshing.value = true;
       return onRefresh();
@@ -599,12 +602,14 @@ const NFTListInner = () => {
             />
           }
           // ListFooterComponent={ListRenderFooter}
+          scrollEnabled={!isEmptyPlaceholderOnly}
           showsVerticalScrollIndicator={false}
           showsHorizontalScrollIndicator={false}
           style={styles.container}
           contentContainerStyle={[
             styles.list,
             pulldownRefreshReturns.scrollableStyle.list,
+            isEmptyPlaceholderOnly && styles.emptyList,
           ]}
           bounces={false}
           overScrollMode={'never'}
@@ -614,6 +619,7 @@ const NFTListInner = () => {
             refreshControl: (
               <RNGHRefreshControl
                 style={styles.refreshControl}
+                enabled={!isEmptyPlaceholderOnly}
                 refreshing={isRefreshing}
                 onRefresh={onRefresh}
               />
@@ -647,6 +653,11 @@ const getStyles = createGetStyles2024(ctx => ({
   list: {
     paddingHorizontal: 12,
     paddingBottom: getHomeBottomBarSpace(ctx.safeAreaInsets.bottom),
+  },
+  emptyList: {
+    flexGrow: 1,
+    minHeight: 0,
+    justifyContent: 'center',
   },
   sectionHeader: {
     height: ASSETS_SECTION_HEADER,

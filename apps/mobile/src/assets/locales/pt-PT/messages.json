@@ -157,6 +157,7 @@
       "selectWalletToBridge": "Selecionar carteira para transferir entre redes",
       "selectWalletToSend": "Selecionar carteira para enviar",
       "selectWalletToConvert": "Selecionar carteira para converter",
+      "selectWalletToViewApprovals": "Selecionar carteira para ver aprovações",
       "allWallets": "Todas as carteiras"
     },
     "globalWarning": {

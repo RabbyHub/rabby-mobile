@@ -3696,6 +3696,7 @@
       "selectWalletToBridge": "Sélectionner un portefeuille pour transférer",
       "selectWalletToSend": "Sélectionner un portefeuille pour envoyer",
       "selectWalletToConvert": "Sélectionner un portefeuille pour convertir",
+      "selectWalletToViewApprovals": "Sélectionner un portefeuille pour voir les approbations",
       "allWallets": "Tous les portefeuilles"
     },
     "globalWarning": {

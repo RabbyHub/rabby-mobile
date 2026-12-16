@@ -232,7 +232,6 @@ export const RootNames = {
   Perps: 'Perps',
   PerpsMarketDetail: 'PerpsMarketDetail',
   PerpsSearch: 'PerpsSearch',
-  /** @deprecated */
 
   StackAddress: 'StackAddress',
   AddressList: 'AddressList',

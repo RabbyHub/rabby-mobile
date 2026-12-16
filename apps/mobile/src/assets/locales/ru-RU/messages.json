@@ -3771,6 +3771,7 @@
       "selectWalletToBridge": "Выберите кошелек для моста",
       "selectWalletToSend": "Выберите кошелек для отправки",
       "selectWalletToConvert": "Выберите кошелек для конвертации",
+      "selectWalletToViewApprovals": "Выберите кошелек для просмотра подтверждений",
       "allWallets": "Все кошельки"
     },
     "globalWarning": {
