@@ -90,8 +90,8 @@ describe('EntryFreezeSlowToastContent', () => {
       screen.getByText('Non-production diagnostic only — hidden in production'),
     ).toBeTruthy();
     expect(screen.getByText('Total white')).toBeTruthy();
-    expect(screen.getByText('Load time')).toBeTruthy();
-    expect(screen.getByText('Entry transition')).toBeTruthy();
+    expect(screen.getByText('Load (excl. transition)')).toBeTruthy();
+    expect(screen.getByText('Transition')).toBeTruthy();
     expect(screen.getByText('Post-entry')).toBeTruthy();
     expect(screen.getByTestId('entry-freeze-slow-total')).toHaveTextContent(
       '820ms',
@@ -120,6 +120,22 @@ describe('EntryFreezeSlowToastContent', () => {
         screen.getByTestId('entry-freeze-slow-total').props.style,
       ).color,
     ).toBe(NORMAL_COLOR);
+  });
+
+  it('labels bottom-sheet clocks with their post-open precision', () => {
+    render(
+      <EntryFreezeSlowToastContent
+        report={makeReport({
+          surface: 'bottom-sheet',
+          name: 'urlWebviewContainerRef',
+        })}
+      />,
+    );
+
+    expect(screen.getByText('Load (post-open)')).toBeTruthy();
+    expect(screen.getByText('Sheet open')).toBeTruthy();
+    expect(screen.queryByText('Load (excl. transition)')).toBeNull();
+    expect(screen.queryByText('Transition')).toBeNull();
   });
 
   it('highlights only post-entry when only that clock exceeds', () => {
