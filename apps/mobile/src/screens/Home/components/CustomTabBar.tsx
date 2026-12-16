@@ -22,7 +22,6 @@ import Animated, {
 } from 'react-native-reanimated';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
-import { useMeasureLayoutForHomeGuidanceMultipleTabs } from '@/components2024/Animations/HomeGuidanceMultipleTabs';
 import { ChainSelector } from '@/screens/Home/components/AssetRenderItems/SectionHeaders';
 import { Text } from '@/components/Typography';
 import { RootNames } from '@/constant/layout';
@@ -72,19 +71,15 @@ const LAST_ASSET_PAGE_INDEX = TabbarLabels[HomeTabName.nft].index;
 type IndicatorProps = {
   indexDecimal: Animated.SharedValue<number>;
   fadeIn?: boolean;
-  secondaryIndicatorViewRef?: React.RefObject<View | null>;
   onLeftPress?: () => void;
   onRightPress?: () => void;
-  handleMeasureSecondaryIndicator?: () => void;
 };
 
 const Indicator = ({
   indexDecimal,
   fadeIn = false,
-  secondaryIndicatorViewRef,
   onLeftPress,
   onRightPress,
-  handleMeasureSecondaryIndicator,
 }: IndicatorProps) => {
   const { styles, reanimatedStyles } = useTheme2024({
     getStyle: indicatorStyles,
@@ -143,16 +138,6 @@ const Indicator = ({
           onPress={onRightPress}
           style={styles.rightPressable}
           hitSlop={rightHitSlop}
-        />
-      ) : null}
-      {/* Measure the drawn rail rather than its larger touch area. */}
-      {secondaryIndicatorViewRef ? (
-        <View
-          ref={secondaryIndicatorViewRef}
-          collapsable={false}
-          pointerEvents="none"
-          onLayout={handleMeasureSecondaryIndicator}
-          style={[styles.indicatorBarMirror, { width: slotWidth }]}
         />
       ) : null}
     </Animated.View>
@@ -250,15 +235,6 @@ const indicatorStyles = createGetStyles2024(
       },
       indicatorBgBox: {
         backgroundColor: colors2024['neutral-bg-1'],
-      },
-      // Same box as the drawn bar: the container insets it 20pt from the right
-      // edge, and the bar itself is not offset by the pressable's hit padding.
-      indicatorBarMirror: {
-        position: 'absolute',
-        right: 20,
-        top: indicatorMarginTop + indicatorHitPaddingY,
-        height: indicatorHeight,
-        opacity: 0,
       },
       leftPressable: {
         position: 'absolute',
@@ -620,7 +596,7 @@ function AssetsTabBar({
   );
 }
 
-// The NFT copy needs no pager sampling or guidance measurement.
+// The NFT copy needs no pager sampling.
 export function StaticHomeChromeStrip() {
   const { styles } = useTheme2024({ getStyle: getStyles });
   const frozenIndex = useSharedValue(LAST_ASSET_PAGE_INDEX);
@@ -829,20 +805,11 @@ export const HomeCustomMaterialTabBar = ({
     };
   });
 
-  const { secondaryIndicatorViewRef, measureSecondaryIndicator } =
-    useMeasureLayoutForHomeGuidanceMultipleTabs();
-
-  const handleMeasureSecondaryIndicator = useCallback(() => {
-    measureSecondaryIndicator();
-  }, [measureSecondaryIndicator]);
-
   return (
     <Animated.View style={[styles.container, containerStyle]}>
       <Indicator
         indexDecimal={visibleIndex}
         fadeIn
-        secondaryIndicatorViewRef={secondaryIndicatorViewRef}
-        handleMeasureSecondaryIndicator={handleMeasureSecondaryIndicator}
         onLeftPress={() => {
           apisHomeTabIndex.setTabIndex(0);
         }}

@@ -28,7 +28,6 @@ import { scene24hBalanceStore } from '@/store/balance24h';
 import { resetFetchHistoryTxCount } from './hooks/history';
 import { getReadyNavigationInstance } from '@/utils/navigation';
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
-import { HomeGuidanceMultipleTabs } from '@/components2024/Animations/HomeGuidanceMultipleTabs';
 import { deleteLongTimeCurveCache } from '@/utils/24balanceCurveCache';
 import { deleteLongTime24hBalanceCache } from '@/utils/24hBalanceCache';
 import { setIsFoldMultiChart } from '../Address/components/MultiAssets/RenderRow/CurveChart';
@@ -350,12 +349,7 @@ function HomePostStartupEffects({
     return null;
   }
 
-  return (
-    <>
-      <HomeDeferredLifecycle />
-      <HomeGuidanceMultipleTabs />
-    </>
-  );
+  return <HomeDeferredLifecycle />;
 }
 
 function MultiAddressHome(): JSX.Element {
