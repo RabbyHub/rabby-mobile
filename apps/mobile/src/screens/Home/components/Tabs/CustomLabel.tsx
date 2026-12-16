@@ -31,7 +31,8 @@ interface CustomLabelProps {
   style?: TextProps['style'];
 }
 
-const LABEL_WIDTH = 70;
+const LABEL_WIDTH = 62;
+const PLATE_HEIGHT = 30;
 // Snap animated offsets to whole device pixels. A translated text layer that
 // lands on sub-pixel offsets is re-rasterised at every step, which reads as a
 // horizontal shimmer/tremble while the row is moving.
@@ -165,7 +166,7 @@ const CustomLabel = ({ variant = 'plate', ...props }: CustomLabelProps) =>
 
 export default CustomLabel;
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyles = createGetStyles2024(({ colors2024 }) => ({
   container: {
     position: 'relative',
     flexDirection: 'row',
@@ -194,30 +195,32 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
     overflow: 'hidden',
   },
   plate: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: (HOME_TOP_HEADER_SIZES.headerTabItemHeight - PLATE_HEIGHT) / 2,
+    height: PLATE_HEIGHT,
     borderRadius: 8,
     borderCurve: 'continuous',
-    // Match the pre-plate implementation: the active chip is near-black in
-    // light mode and plain white in dark mode, with the dark active label on
-    // top of it. Using the themed `neutral-bg-1` here made the dark-mode chip
-    // near-black and left the dark active label unreadable.
-    backgroundColor: isLight ? ThemeColors2024.dark['neutral-bg-1'] : '#FFF',
+    backgroundColor: colors2024['neutral-line'],
   },
   label: {
-    fontSize: 16,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 18,
     fontWeight: '700',
     fontFamily: 'SF Pro Rounded',
     textTransform: 'none',
     textAlign: 'center',
   },
   labelInactive: {
+    fontFamily: 'SF Pro Rounded',
+    fontWeight: '500',
     color: colors2024['neutral-secondary'],
   },
   labelActive: {
-    color: isLight
-      ? ThemeColors2024.dark['neutral-title-1']
-      : ThemeColors2024.light['neutral-title-1'],
+    fontFamily: 'SF Pro Rounded',
+    fontWeight: '700',
+    color: colors2024['neutral-title-1'],
   },
 }));
 
