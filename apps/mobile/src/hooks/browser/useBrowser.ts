@@ -300,17 +300,6 @@ export const browserApis = {
   },
 
   navigateToBrowserScreen: () => {
-    // if (route.name === RootNames.BrowserScreen) {
-    //   return;
-    // }
-    // navigation.dispatch(
-    //   TabActions.jumpTo(RootNames.StackBrowser, {
-    //     screen: RootNames.BrowserScreen,
-    //   }),
-    // );
-    // navigation.navigate(RootNames.StackBrowser, {
-    //   screen: RootNames.BrowserScreen,
-    // });
     setIsShowManagePopup(false);
   },
 

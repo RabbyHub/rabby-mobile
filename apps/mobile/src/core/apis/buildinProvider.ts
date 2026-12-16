@@ -15,5 +15,3 @@ const buildinProvider = {
 setGlobalProvider(buildinProvider);
 
 export { EthereumProvider } from './ethereumProvider';
-
-export default buildinProvider;

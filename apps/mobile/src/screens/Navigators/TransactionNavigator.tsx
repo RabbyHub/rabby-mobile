@@ -52,9 +52,6 @@ import { useTranslation } from 'react-i18next';
 import { PerpsOriginScreen } from '../Perps/index';
 import { PerpsMarketDetailScreen } from '../PerpsMarketDetail';
 import { PerpsMarketDetailHeader } from '../PerpsMarketDetail/components/PerpsMarketDetailHeader';
-import { PerpsHistoryScreen } from '../PerpsHistory';
-import { PerpsProHistoryScreen } from '../PerpsProHistory';
-import { PerpsProHistoryHeader } from '../PerpsProHistory/components/PerpsProHistoryHeader';
 import { PerpsSearchScreen } from '../PerpsSearch';
 import LendingHistory from '../Lending/components/LendingHistory';
 import LendingScreen from '../Lending';
@@ -611,34 +608,6 @@ export default function TransactionNavigator() {
             },
           })
         }
-      />
-
-      <TransactionStack.Screen
-        name={RootNames.PerpsHistory}
-        component={withScreenPropsInjection(PerpsHistoryScreen)}
-        options={mergeScreenOptions({
-          title: t('page.perpsHistory.title'),
-          // ...headerPresets.withBgCard1_2024,
-          headerTintColor: colors['neutral-title-1'],
-          headerTitleStyle: {
-            fontSize: 20,
-            ...RoundedFontStyles.heavy,
-            color: colors['neutral-title-1'],
-          },
-          headerStyle: {
-            backgroundColor: colors2024['neutral-bg-1'],
-          },
-        })}
-      />
-      <TransactionStack.Screen
-        name={RootNames.PerpsProHistory}
-        component={withScreenPropsInjection(PerpsProHistoryScreen)}
-        options={mergeScreenOptions({
-          title: t('page.perps.pro.history.title'),
-          header: () => (
-            <PerpsProHistoryHeader title={t('page.perps.pro.history.title')} />
-          ),
-        })}
       />
 
       <TransactionStack.Screen

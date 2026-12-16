@@ -41,17 +41,6 @@ export function getWalletConnectChainByCaip2(caip2?: string | null) {
   return findChain({ id: chainId }) || null;
 }
 
-export function getWalletConnectChainByProviderContext(
-  chainId?: string | null,
-) {
-  return getWalletConnectChainByCaip2(chainId);
-}
-
-export function getWalletConnectChainIdForRequest(chainId?: string | null) {
-  const chain = getWalletConnectChainByCaip2(chainId);
-  return chain ? chainToCaip2(chain) : null;
-}
-
 export function isSupportedWalletConnectMethod(method: string) {
   return WALLETCONNECT_SUPPORTED_METHODS.includes(method);
 }

@@ -17,7 +17,7 @@ import { Text } from '@/components/Typography';
 
 const ImagesList = [PrivateKeyPNG, SeedPNG, SeedPNG];
 
-export default function AllAddressIcon({
+function AllAddressIcon({
   imageSourceList = [],
   containerWidth = 58,
   size = 40,

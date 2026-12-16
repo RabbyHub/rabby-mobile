@@ -1,8 +1,6 @@
 // export const ANDROID_DESKTOP_MODE_UA =
 //   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36';
 
-import { Platform } from 'react-native';
-
 export const DESKTOP_MODE_UA =
   'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Safari/537.36';
 
@@ -12,13 +10,13 @@ export const USER_AGENT = {
     'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36',
 };
 
-export const IOS_APP_STORE_URL_PREFIXES = [
+const IOS_APP_STORE_URL_PREFIXES = [
   'itms-apps://',
   'itms-appss://',
   'https://itunes.apple.com',
   'https://apps.apple.com',
 ];
-export const ANDROID_APP_STORE_URL_PREFIXES = [
+const ANDROID_APP_STORE_URL_PREFIXES = [
   'market://',
   'https://play.google.com/store',
 ];
@@ -29,7 +27,3 @@ export const APP_STORE_URL_PREFIXES = [
 ];
 
 export const BOTTOM_SHEET_EXTRA = 36;
-export const GROW_WEBVIEW_THRESHOLD = 10;
-export const SHRINK_WEBVIEW_THRESHOLD = 10;
-export const EXTRA_WEBVIEW_HEIGHT = Platform.OS === 'ios' ? 68 : 44;
-export const EXTRA_MIN_MARGIN = 16;

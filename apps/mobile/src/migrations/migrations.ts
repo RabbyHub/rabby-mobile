@@ -2,7 +2,6 @@ import {
   APP_STORE_NAMES,
   GET_SERVICE_BY_NAME,
   MIGRATABLE_STORE_SERVICE,
-  STORE_BASED_SERVICE,
   STORE_SERVICE_MAP,
 } from '@/core/storage/storeConstant';
 import {
@@ -45,20 +44,6 @@ export const serviceMigrations: {
   dapps: dappServiceMigration,
   whitelist: whitelistServiceMigration,
 };
-
-export function migrateServices(services: STORE_SERVICE_MAP) {
-  for (const [serviceName, migration] of Object.entries(serviceMigrations)) {
-    const service = services[serviceName as MIGRATABLE_STORE_SERVICE];
-    if (!service) {
-      continue;
-    }
-    migrateService(
-      serviceName as MIGRATABLE_STORE_SERVICE,
-      service as STORE_BASED_SERVICE,
-      services,
-    );
-  }
-}
 
 export function migrateService<U extends MIGRATABLE_STORE_SERVICE>(
   serviceName: U,

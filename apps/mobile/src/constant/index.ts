@@ -133,12 +133,3 @@ export const APP_FEATURE_SWITCH = {
     return !!this.customizePassword;
   },
 };
-
-export const SELF_HOST_SAFE_NETWORKS = [
-  '1',
-  '56',
-  '10',
-  '42161',
-  '137',
-  '8453',
-];

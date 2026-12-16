@@ -88,10 +88,7 @@ export const SCREEN_PARAM_FIXTURES: Record<string, ScreenFixture> = {
   // an undefined market and crashes.
   PerpsMarketDetail: () => ({ market: 'ETH' }),
 
-  // Receive address list only needs the chain/token context for its header.
-  ReceiveAddressList: () => ({ chainEnum: 'ETH', tokenSymbol: 'USDC' }),
   ImportRabbyWallet: () => ({ flow: 'create' }),
-  PerpsProHistory: () => ({ initialTab: 'history' }),
   PerpsSearch: () => ({ initialTab: 'market', autoFocus: false }),
 };
 
