@@ -1012,7 +1012,9 @@
         "meme": "Memecoin",
         "market": "Pazar",
         "gasDeposit": "Gas Yatırma",
-        "convertDust": "Küçük Bakiyeleri Dönüştür"
+        "convertDust": "Küçük Bakiyeleri Dönüştür",
+        "settings": "Ayarlar",
+        "support": "Destek"
       },
       "swipeUp": {
         "editMore": "Daha fazla özelliği düzenlemek için yukarı kaydırın",
@@ -3648,7 +3650,8 @@
       "title": "Borsa Kaynağını Seçin"
     },
     "AccountSelector": {
-      "title": "Cüzdan Seçin"
+      "title": "Cüzdan Seçin",
+      "allWallets": "Tüm Cüzdanlar"
     },
     "globalWarning": {
       "networkError": {

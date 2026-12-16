@@ -255,7 +255,8 @@
       "title": "Quelle auswählen"
     },
     "AccountSelector": {
-      "title": "Wallet auswählen"
+      "title": "Wallet auswählen",
+      "allWallets": "Alle Wallets"
     },
     "globalWarning": {
       "networkError": {
@@ -1078,7 +1079,9 @@
         "meme": "Memecoin",
         "market": "Markt",
         "gasDeposit": "Gas Einzahlung",
-        "convertDust": "Kleinstbeträge umwandeln"
+        "convertDust": "Kleinstbeträge umwandeln",
+        "settings": "Einstellungen",
+        "support": "Support"
       },
       "swipeUp": {
         "editMore": "Wischen Sie nach oben, um weitere Funktionen zu bearbeiten",

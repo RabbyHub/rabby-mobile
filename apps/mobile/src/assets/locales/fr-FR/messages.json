@@ -884,7 +884,9 @@
         "meme": "Memecoin",
         "market": "Marché",
         "gasDeposit": "Dépôt de Gas",
-        "convertDust": "Convertir les petits soldes"
+        "convertDust": "Convertir les petits soldes",
+        "settings": "Paramètres",
+        "support": "Assistance"
       },
       "swipeUp": {
         "editMore": "Faites glisser vers le haut pour modifier plus de fonctionnalités",
@@ -3693,7 +3695,8 @@
       "title": "Sélectionner la source d'échange"
     },
     "AccountSelector": {
-      "title": "Sélectionner le portefeuille"
+      "title": "Sélectionner le portefeuille",
+      "allWallets": "Tous les portefeuilles"
     },
     "globalWarning": {
       "networkError": {

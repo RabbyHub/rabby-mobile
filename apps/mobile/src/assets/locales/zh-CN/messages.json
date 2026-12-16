@@ -845,7 +845,9 @@
         "meme": "Memecoin",
         "market": "市场",
         "gasDeposit": "Gas 充值",
-        "convertDust": "兑换零散资产"
+        "convertDust": "兑换零散资产",
+        "settings": "设置",
+        "support": "客服"
       },
       "swipeUp": {
         "editMore": "上滑编辑更多功能",
@@ -3775,7 +3777,8 @@
       "title": "选择交易所来源"
     },
     "AccountSelector": {
-      "title": "选择钱包"
+      "title": "选择钱包",
+      "allWallets": "全部钱包"
     },
     "globalWarning": {
       "networkError": {

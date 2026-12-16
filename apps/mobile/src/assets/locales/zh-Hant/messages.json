@@ -922,7 +922,9 @@
         "meme": "Memecoin",
         "market": "市場",
         "gasDeposit": "存入 Gas",
-        "convertDust": "兌換零散資產"
+        "convertDust": "兌換零散資產",
+        "settings": "設定",
+        "support": "客服"
       },
       "swipeUp": {
         "editMore": "上滑編輯更多功能",
@@ -3821,7 +3823,8 @@
       "title": "選擇交易所來源"
     },
     "AccountSelector": {
-      "title": "選擇錢包"
+      "title": "選擇錢包",
+      "allWallets": "全部錢包"
     },
     "globalWarning": {
       "networkError": {
