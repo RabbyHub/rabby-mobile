@@ -9,7 +9,7 @@ import {
 import { requestReadOnlyETHRpc } from '@/core/apis/readOnlyRpc';
 import { openapi } from '@/core/request';
 import type { Account } from '@/types/account';
-import { isTempoChain, normalizeTempoChainServerId } from '@/utils/tempoChain';
+import { isTempoChain } from '@/utils/tempoChain';
 import { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import BigNumber from 'bignumber.js';
@@ -102,8 +102,6 @@ const TEMPO_FEE_TOKEN_WHITELIST_MAP = new Map(
 );
 
 export { isTempoChain } from '@/utils/tempoChain';
-
-const normalizeChainServerId = normalizeTempoChainServerId;
 
 const isSameTokenId = (a?: string | null, b?: string | null) => {
   if (!a || !b) {
@@ -507,28 +505,6 @@ export const buildTempoBatchTransaction = <
   );
 };
 
-export const resolveTempoDefaultTokenId = (params: {
-  chainServerId?: string | null;
-  tokenId?: string | null;
-  nativeTokenId?: string | null;
-}) => {
-  const { chainServerId, tokenId, nativeTokenId } = params;
-
-  if (!isTempoChain(chainServerId)) {
-    return tokenId || nativeTokenId || '';
-  }
-
-  if (
-    !tokenId ||
-    isSameTokenId(tokenId, nativeTokenId) ||
-    tokenId.toLowerCase() === normalizeChainServerId(chainServerId)
-  ) {
-    return TEMPO_PATH_USD_TOKEN;
-  }
-
-  return tokenId;
-};
-
 const readAddressByMethod = async (params: {
   account: Account;
   userAddress: string;
@@ -611,14 +587,6 @@ export const getTempoUserFeeTokenPreference = async (params: {
   }
 
   return null;
-};
-
-export const getTempoFeeTokenAddress = async (params: {
-  account: Account;
-  userAddress?: string | null;
-  chainServerId?: string | null;
-}) => {
-  return (await getTempoUserFeeTokenPreference(params)) || TEMPO_PATH_USD_TOKEN;
 };
 
 const readErc20Balance = async (params: {

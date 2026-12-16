@@ -38,10 +38,6 @@ function setUserTokenSettings(
   });
 }
 
-export function getUserTokenSettingsInMemory() {
-  return userTokenSettingsStore.getState();
-}
-
 const fetchUserTokenSettings = async () => {
   const data = await getDisplayUserTokenSettings();
   setUserTokenSettings(data);

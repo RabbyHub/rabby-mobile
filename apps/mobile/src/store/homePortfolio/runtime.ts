@@ -394,18 +394,3 @@ export function getHome24hProjection() {
   ensureHomeProjectionLifecycle();
   return home24hProjectionStore.getState();
 }
-
-export function getHomeCurveProjection() {
-  ensureHomeProjectionLifecycle();
-  return homeCurveProjectionStore.getState();
-}
-
-export function getHomeRefreshProjection() {
-  ensureHomeProjectionLifecycle();
-  return homeRefreshProjectionStore.getState();
-}
-
-export function getHomeContentReadinessProjection() {
-  ensureHomeProjectionLifecycle();
-  return homeContentReadinessProjectionStore.getState();
-}

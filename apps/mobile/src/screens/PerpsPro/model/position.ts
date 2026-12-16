@@ -91,17 +91,6 @@ export const buildPerpsPositionViewModelFromTopology = (
   };
 };
 
-export const buildPerpsPositionViewModel = (
-  assetPosition: AssetPosition,
-  openOrders: readonly OpenOrder[],
-  accountMarginRatio: string | null = null,
-): PerpsPositionViewModel | null =>
-  buildPerpsPositionViewModelFromTopology(
-    assetPosition,
-    buildPerpsOpenOrderTopology(openOrders),
-    accountMarginRatio,
-  );
-
 export const sortPerpsPositions = (
   positions: PerpsPositionViewModel[],
 ): PerpsPositionViewModel[] =>

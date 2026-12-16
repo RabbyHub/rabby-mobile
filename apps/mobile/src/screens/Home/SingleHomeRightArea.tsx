@@ -44,18 +44,6 @@ export function setRefreshHistoryId(valOrFunc: UpdaterOrPartials<number>) {
   });
 }
 
-export function useRefreshHistoryId() {
-  return {
-    refreshHistoryId: useActivityStore(
-      refreshHistoryIdState,
-      state => state.refreshId,
-      Object.is,
-      { storeLabel: 'single-address-history-refresh' },
-    ),
-    setRefreshHistoryId,
-  };
-}
-
 export const HeaderRightHistory: React.FC<HeaderRightHistoryProps> = ({
   isInTokenDetail,
   isMultiAddress,

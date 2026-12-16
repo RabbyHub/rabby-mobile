@@ -1,7 +1,6 @@
 import { NativeModules } from 'react-native';
 import {
   DEV_CONSOLE_URL as DEV_CONSOLE_URL_,
-  RABBY_MOBILE_E2E_SILENT_LOGS as RABBY_MOBILE_E2E_SILENT_LOGS_,
   RABBY_MOBILE_WALLETCONNECT_PROJECT_ID as RABBY_MOBILE_WALLETCONNECT_PROJECT_ID_,
 } from '@env';
 
@@ -15,9 +14,6 @@ export type AppBuildChannel = 'selfhost' | 'selfhost-reg' | 'appstore';
 export const BUILD_CHANNEL =
   (process.env.buildchannel as AppBuildChannel) || 'selfhost-reg';
 export const DEV_CONSOLE_URL = DEV_CONSOLE_URL_;
-export const IS_E2E_SILENT_LOGS =
-  RABBY_MOBILE_E2E_SILENT_LOGS_ === 'true' ||
-  process.env.RABBY_MOBILE_E2E_SILENT_LOGS === 'true';
 
 type AppBuildGitInfo = {
   BUILD_GIT_HASH: string;

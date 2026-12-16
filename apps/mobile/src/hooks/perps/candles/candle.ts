@@ -81,11 +81,6 @@ export const mergePerpsCandles = (
   return Array.from(byTime.values()).sort((a, b) => a.time - b.time);
 };
 
-export const upsertPerpsCandle = (
-  candles: ReadonlyArray<PerpsCandle>,
-  candle: PerpsCandle,
-) => mergePerpsCandles(candles, [candle]);
-
 const getAggregationBucket = (
   interval: Extract<PerpsCandleDataInterval, '1w' | '1M'>,
   time: number,

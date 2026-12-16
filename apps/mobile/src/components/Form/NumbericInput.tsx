@@ -7,8 +7,6 @@ import {
 } from 'react';
 import { StyleSheet, TextInputProps, TextStyle } from 'react-native';
 
-import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
-
 import {
   ALLOWED_NUMBIC_INPUT,
   coerceFloat,
@@ -17,10 +15,6 @@ import {
 import { createGetStyles } from '@/utils/styles';
 import { useThemeStyles } from '@/hooks/theme';
 import { TextInput } from '@/components/Typography';
-
-type BottomSheetTextInputProps = React.ComponentProps<
-  typeof BottomSheetTextInput
->;
 
 type NumericInputComponentProps = TextInputProps & {
   ref?: Ref<TextInput>;
@@ -102,52 +96,6 @@ export const NumericInput = ({
       keyboardType={keyboardType}
       ref={ref}
       style={StyleSheet.flatten([styles.input, style])}
-      value={internalValue}
-      onChangeText={handleChange}
-    />
-  );
-};
-
-export const BottomSheetModalNumericInput = ({
-  style,
-  value,
-  onChangeText,
-  min = Number.NEGATIVE_INFINITY,
-  max = Number.POSITIVE_INFINITY,
-  keyboardType = 'decimal-pad',
-  ref,
-  ...props
-}: NumericInputProps &
-  Omit<BottomSheetTextInputProps, 'onChangeText'> & {
-    ref?: Ref<TextInput>;
-  }) => {
-  const [internalValue, setInternalValue] = useState(
-    correctInputToNumber(value || '', { min, max }).toString(),
-  );
-
-  const handleChange = useCallback(
-    (newValue: string) => {
-      if (/^\d*(\.\d*)?$/.test(newValue)) {
-        newValue = correctInputToNumber(newValue, { min, max }).toString();
-        setInternalValue(newValue);
-        onChangeText?.(newValue);
-      }
-    },
-    [min, max, onChangeText],
-  );
-
-  useEffect(() => {
-    setInternalValue(
-      correctInputToNumber(value || '', { min, max }).toString(),
-    );
-  }, [value, min, max]);
-
-  return (
-    <BottomSheetTextInput
-      {...props}
-      ref={ref as any}
-      keyboardType={keyboardType}
-      style={style}
       value={internalValue}
       onChangeText={handleChange}
     />

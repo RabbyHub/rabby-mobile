@@ -25,10 +25,6 @@ jest.mock(
   '@/assets2024/icons/perps/PerpsProMarginAlarm.svg',
   () => require('react-native').View,
 );
-jest.mock(
-  '@/assets2024/icons/perps/PerpsProMarginWarning.svg',
-  () => require('react-native').View,
-);
 jest.mock('@/components/AutoLockView', () => require('react-native').View);
 jest.mock('@/components/customized/BottomSheet', () => {
   const ReactModule = require('react');

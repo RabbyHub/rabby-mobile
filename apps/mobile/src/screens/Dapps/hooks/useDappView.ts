@@ -534,30 +534,3 @@ export function useOpenDappView() {
     clearActiveDappOrigin,
   };
 }
-
-const openedNonDappOriginAtom = atom<string | null>(null);
-/**
- * @deprecated
- */
-export function useOpenUrlView() {
-  const [openedNonDappOrigin, setOpenedNonDappOrigin] = useAtom(
-    openedNonDappOriginAtom,
-  );
-
-  const setOpenedUrl = useCallback(
-    (url: string) => {
-      setOpenedNonDappOrigin(url);
-    },
-    [setOpenedNonDappOrigin],
-  );
-
-  const removeOpenedUrl = useCallback(() => {
-    setOpenedNonDappOrigin(null);
-  }, [setOpenedNonDappOrigin]);
-
-  return {
-    openedNonDappOrigin,
-    setOpenedUrl,
-    removeOpenedUrl,
-  };
-}

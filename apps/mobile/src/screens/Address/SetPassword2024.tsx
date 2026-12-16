@@ -476,7 +476,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginTop: 24,
   },
   // The button keeps the 56pt bottom offset shared by the other steps of the
-  // address flow (CreateNewAddress, AddressListScreenContainer).
+  // address flow.
   footer: {
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
     paddingBottom: 56,

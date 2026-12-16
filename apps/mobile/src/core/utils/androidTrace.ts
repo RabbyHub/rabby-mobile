@@ -151,10 +151,6 @@ function logMissingNativeTraceOnce() {
   );
 }
 
-export function isAndroidTraceEnabled() {
-  return enabled;
-}
-
 export function nextAndroidTraceCookie() {
   nextCookieValue += 1;
   return nextCookieValue;

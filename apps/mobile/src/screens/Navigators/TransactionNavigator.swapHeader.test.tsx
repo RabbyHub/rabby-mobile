@@ -186,11 +186,6 @@ jest.mock('../PerpsMarketDetail', () => ({
 jest.mock('../PerpsMarketDetail/components/PerpsMarketDetailHeader', () => ({
   PerpsMarketDetailHeader: () => null,
 }));
-jest.mock('../PerpsHistory', () => ({ PerpsHistoryScreen: () => null }));
-jest.mock('../PerpsProHistory', () => ({ PerpsProHistoryScreen: () => null }));
-jest.mock('../PerpsProHistory/components/PerpsProHistoryHeader', () => ({
-  PerpsProHistoryHeader: () => null,
-}));
 jest.mock('../PerpsSearch', () => ({ PerpsSearchScreen: () => null }));
 jest.mock('../Lending/components/LendingHistory', () => () => null);
 jest.mock('../Lending', () => () => null);

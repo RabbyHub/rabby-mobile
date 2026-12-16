@@ -70,8 +70,6 @@ const listeners = enabled ? new Set<() => void>() : null;
 let nextCycleId = 0;
 let nextEventId = 0;
 
-export const isFeatureActivationDiagnosticsEnabled = enabled;
-
 function publish() {
   listeners?.forEach(listener => {
     try {

@@ -293,19 +293,6 @@ export const Button = ({
   );
 };
 
-export const PrimaryButton = (props: ButtonProps) => {
-  const { buttonStyle, containerStyle, titleStyle, ...rest } = props;
-  return (
-    <Button
-      {...rest}
-      containerStyle={[containerStyle, styles.primaryButtonContainer]}
-      buttonStyle={[buttonStyle, styles.primaryButton]}
-      titleStyle={[titleStyle, styles.primaryButtonTitle]}
-      type={'primary'}
-    />
-  );
-};
-
 const styles = StyleSheet.create({
   // containerNew: { height: 52, },
   // buttonNew: { height: '100%' },
