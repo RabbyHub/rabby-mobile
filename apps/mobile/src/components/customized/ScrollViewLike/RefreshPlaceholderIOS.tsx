@@ -102,12 +102,22 @@ export const usePulldownRefreshGesture = <
 >({
   scrollViewYValue,
   onJsPulldownRefresh: prop_onJsPulldownRefresh,
+  enabled = true,
 }: {
   scrollViewYValue: SharedValue<number>;
   onJsPulldownRefresh?: OnRefreshOnJs;
+  enabled?: boolean;
 }) => {
   const { pullDistance, svIsRefreshing, svIsManualRefreshing } =
     useIOSPulldownRefreshStates();
+  const svEnabled = useSharedValue(enabled);
+
+  useEffect(() => {
+    svEnabled.value = enabled;
+    if (!enabled && !svIsRefreshing.value) {
+      pullDistance.value = 0;
+    }
+  }, [enabled, pullDistance, svEnabled, svIsRefreshing]);
 
   const onJsPulldownRefresh = useMemoizedFn(async () => {
     try {
@@ -137,11 +147,13 @@ export const usePulldownRefreshGesture = <
       .failOffsetX([-24, 24])
       .maxPointers(1)
       .onStart(event => {
-        startValues.value.startedAtTop = scrollViewYValue.value <= 5;
+        startValues.value.startedAtTop =
+          svEnabled.value && scrollViewYValue.value <= 5;
       })
       .onUpdate(event => {
         pullRefresh: {
           if (
+            svEnabled.value &&
             SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING &&
             startValues.value.startedAtTop &&
             !svIsRefreshing.value
@@ -164,6 +176,7 @@ export const usePulldownRefreshGesture = <
         pullRefresh: {
           const hasImpactOnPanup = startValues.value.hasImpactOnPanup;
           if (
+            svEnabled.value &&
             SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING &&
             startValues.value.startedAtTop &&
             !svIsRefreshing.value
