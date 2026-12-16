@@ -87,11 +87,6 @@ import {
   getQuoteRisk,
   tokenPriceImpact,
 } from '../../SwapBridge/quoteDisplay';
-import { Text } from '@/components/Typography';
-import ChainIconImage from '@/components/Chain/ChainIconImage';
-import { getTokenSymbol } from '@/utils/token';
-import { formatTokenAmount } from '@/utils/number';
-import { useSafeSizes } from '@/hooks/useAppLayout';
 import { MarketClosedTip } from '@/components/Token/MarketClosedTip';
 import { storeApiExpSettingData } from '@/hooks/appSettings';
 import type { FormAmountMode } from '@/utils/form';
@@ -152,21 +147,6 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     transform: [{ translateX: -18 }, { translateY: -18 }],
   },
   card: { marginHorizontal: 20 },
-  summary: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    marginBottom: 20,
-  },
-  summaryAmount: {
-    flexShrink: 1,
-    fontFamily: 'SF Pro Rounded',
-    fontWeight: '500',
-    fontSize: 16,
-    lineHeight: 20,
-    color: colors2024['neutral-secondary'],
-  },
   buttonContainer: {
     backgroundColor: colors2024['neutral-bg-1'],
     paddingHorizontal: BOTTOM_BUTTON_HORIZONTAL_PADDING,
@@ -1423,8 +1403,6 @@ export const BridgeContent = ({
     />
   ) : null;
 
-  const { safeOffHeader } = useSafeSizes();
-  const [cardHeight, setCardHeight] = useState(0);
   const footerBottomOffset = getBottomButtonBottomOffset(bottom);
   // Reserve the actual button height in the page scroll view.
   const [footerHeight, setFooterHeight] = useState(0);
@@ -1468,9 +1446,7 @@ export const BridgeContent = ({
           extraHeight={200}
           keyboardOpeningTime={0}>
           <View style={styles.card}>
-            <View
-              style={styles.cardContainer}
-              onLayout={e => setCardHeight(e.nativeEvent.layout.height)}>
+            <View style={styles.cardContainer}>
               <BridgeToken
                 type="from"
                 sceneActive={sceneActive}
@@ -1497,7 +1473,6 @@ export const BridgeContent = ({
                 }
                 fromTokenId={fromToken?.id}
                 valueLoading={quoteLoading}
-                skeletonLoading
                 impact={
                   quoteStatus === 'ready' ? impact?.displayDiff : undefined
                 }
@@ -1573,34 +1548,6 @@ export const BridgeContent = ({
           title={detailTitle}
           footerHeight={footerReserveHeight}
           confirmReason={confirmReason}
-          compactSummary={{
-            formBottom: safeOffHeader + cardHeight,
-            content:
-              details.visible && fromToken && toToken && selectedBridgeQuote ? (
-                <View style={styles.summary}>
-                  <ChainIconImage chainServerId={fromToken.chain} size={16} />
-                  <Text
-                    style={styles.summaryAmount}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit>
-                    {formatTokenAmount(amount)} {getTokenSymbol(fromToken)}
-                  </Text>
-                  <Text style={styles.summaryAmount}>→</Text>
-                  <ChainIconImage chainServerId={toToken.chain} size={16} />
-                  <Text
-                    style={styles.summaryAmount}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit>
-                    {quoteLoading
-                      ? '—'
-                      : formatTokenAmount(
-                          selectedBridgeQuote.to_token_amount,
-                        )}{' '}
-                    {getTokenSymbol(toToken)}
-                  </Text>
-                </View>
-              ) : null,
-          }}
           showRisk={showRiskConfirm}
           checked={riskChecked}
           onToggle={() => setRiskChecked(checked => !checked)}

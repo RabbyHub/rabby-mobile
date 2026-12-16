@@ -1865,8 +1865,7 @@ const Swap = ({
 
               <View style={styles.swapTokenCard}>
                 <SwapTokenItem
-                  valueLoading={quoteLoading || amountSlider.pending}
-                  skeletonLoading
+                  valueLoading={quoteLoading}
                   noQuote={quoteStatus === 'noQuote'}
                   impact={risk === 'price' ? impact?.displayDiff : undefined}
                   token={receiveToken}
