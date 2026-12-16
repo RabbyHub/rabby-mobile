@@ -78,6 +78,19 @@ type FeedbackMessagesPage = {
   totalCount: number;
 };
 
+type CachedFeedbackMessagesPage = FeedbackMessagesPage & {
+  deviceId: string;
+};
+
+// 仅在进程内存中缓存最近一次最新页（最多 50 条），重进全屏客服页时首帧即可展示历史消息与欢迎语，
+// 避免退出卸载后每次重进都先只剩输入框、等接口返回才把对话顶出来。
+let cachedFeedbackMessagesPage: CachedFeedbackMessagesPage | null = null;
+
+/** 供单测在用例间重置内存缓存 */
+export function resetFeedbackMessagesCacheForTest() {
+  cachedFeedbackMessagesPage = null;
+}
+
 const DEFAULT_FEEDBACK_MESSAGE: ClientFeedbackMessage = {
   id: 'default-feedback-message',
   conversation_id: '',
@@ -492,6 +505,13 @@ const FeedbackHistoryChat: React.FC<{
   const deviceId = useCreation(() => {
     return makeDeviceUUID().deviceUUID;
   }, []);
+  const cachedInitialPage = useMemo(
+    () =>
+      cachedFeedbackMessagesPage?.deviceId === deviceId
+        ? cachedFeedbackMessagesPage
+        : null,
+    [deviceId],
+  );
 
   const {
     data: feedbackMessagesData,
@@ -501,16 +521,25 @@ const FeedbackHistoryChat: React.FC<{
     reloadAsync: reloadFeedbackMessagesAsync,
   } = useInfiniteScroll<FeedbackMessagesPage>(
     async currentData => {
+      const start = currentData?.list.length || 0;
       const res = await openapi.getClientFeedbackMessages({
         device_id: deviceId,
-        start: currentData?.list.length || 0,
+        start,
         limit: FEEDBACK_HISTORY_PAGE_SIZE,
       });
 
-      return {
+      const page = {
         list: res.messages,
         totalCount: res.total_count,
       };
+      if (start === 0) {
+        cachedFeedbackMessagesPage = {
+          deviceId,
+          ...page,
+        };
+      }
+
+      return page;
     },
     {
       manual: true,
@@ -663,6 +692,7 @@ const FeedbackHistoryChat: React.FC<{
         contentOffset.y > LOAD_MORE_TOP_THRESHOLD ||
         loadingMoreGuardRef.current ||
         loadingMore ||
+        !feedbackMessagesData ||
         noMore
       ) {
         return;
@@ -671,18 +701,29 @@ const FeedbackHistoryChat: React.FC<{
       loadingMoreGuardRef.current = true;
       loadMore();
     },
-    [loadMore, loadingMore, noMore],
+    [feedbackMessagesData, loadMore, loadingMore, noMore],
   );
+
+  const effectiveFeedbackMessagesData =
+    feedbackMessagesData ?? cachedInitialPage;
+  const effectiveNoMore = feedbackMessagesData
+    ? noMore
+    : cachedInitialPage
+    ? cachedInitialPage.list.length >= Math.max(cachedInitialPage.totalCount, 0)
+    : true;
 
   const feedbackMessages = useMemo(() => {
     return [
-      ...(noMore ? [DEFAULT_FEEDBACK_MESSAGE] : []),
+      ...(effectiveNoMore ? [DEFAULT_FEEDBACK_MESSAGE] : []),
       ...sortBy(
-        uniqBy(feedbackMessagesData?.list || [], message => message.id),
+        uniqBy(
+          effectiveFeedbackMessagesData?.list || [],
+          message => message.id,
+        ),
         message => message.create_at,
       ),
     ];
-  }, [feedbackMessagesData?.list, noMore]);
+  }, [effectiveFeedbackMessagesData?.list, effectiveNoMore]);
 
   const {
     runAsync: handleSubmitReply,
