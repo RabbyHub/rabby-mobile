@@ -63,6 +63,54 @@ export const isSameBridgeQuote = (
   );
 };
 
+export const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
+
+const getTokenUsdValue = ({
+  token,
+  amount,
+}: {
+  token?: TokenItem;
+  amount: string;
+}) => new BigNumber(amount || 0).times(token?.price || 0);
+
+const getBridgeQuoteToTokenUsdValue = ({
+  quote,
+  toToken,
+}: {
+  quote: SelectedBridgeQuote;
+  toToken: TokenItem;
+}) => new BigNumber(quote.to_token_amount || 0).times(toToken.price || 0);
+
+/**
+ * A quote may be displayed before every aggregator finished, but only when it
+ * is not obviously worse than the pay USD value (guard against a wildly
+ * under-quoted early row).
+ */
+export const canDisplayBridgeQuoteBeforeAllQuotesLoaded = ({
+  quote,
+  fromToken,
+  toToken,
+  amount,
+}: {
+  quote: SelectedBridgeQuote;
+  fromToken?: TokenItem;
+  toToken: TokenItem;
+  amount: string;
+}) => {
+  const fromUsdValue = getTokenUsdValue({
+    token: fromToken,
+    amount,
+  });
+
+  if (!fromUsdValue.gt(0)) {
+    return true;
+  }
+
+  return getBridgeQuoteToTokenUsdValue({ quote, toToken }).gte(
+    fromUsdValue.times(EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO),
+  );
+};
+
 export const getBestBridgeQuote = (
   quotes: SelectedBridgeQuote[],
   receiveToken: TokenItem,

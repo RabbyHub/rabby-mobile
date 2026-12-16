@@ -144,7 +144,6 @@ export const dexSwap = async (
     needApprove: boolean;
     spender: string;
     pay_token_id: string;
-    unlimited: boolean;
     gasPrice?: number;
     shouldTwoStepApprove: boolean;
     swapPreferMEVGuarded: boolean;
@@ -154,8 +153,6 @@ export const dexSwap = async (
       'tx_id' | 'tx'
     >;
     account: Account;
-    isApprove?: boolean;
-    isTwoStep?: boolean;
   },
   $ctx?: any,
   addSwapTxHistoryObj?: Omit<SwapTxHistoryItem, 'hash'>,
@@ -286,8 +283,6 @@ export const dexSwap = async (
         : undefined;
 
     if (shouldTwoStepApprove) {
-      // unTriggerTxCounter.increase(3);
-
       await approveToken({
         chainServerId: chainObj.serverId,
         id: pay_token_id,
@@ -304,14 +299,9 @@ export const dexSwap = async (
         account,
         nonceSequencer,
       });
-
-      // unTriggerTxCounter.decrease();
     }
 
     if (needApprove) {
-      if (!shouldTwoStepApprove) {
-        // unTriggerTxCounter.increase(2);
-      }
       await approveToken({
         chainServerId: chainObj.serverId,
         id: pay_token_id,
@@ -328,8 +318,6 @@ export const dexSwap = async (
         account,
         nonceSequencer,
       });
-
-      // unTriggerTxCounter.decrease();
     }
 
     if (postSwapParams) {
@@ -392,9 +380,7 @@ export const dexSwap = async (
       });
 
     console.log('after sendRequest');
-    // unTriggerTxCounter.decrease();
   } catch (e) {
-    // unTriggerTxCounter.reset();
     throw e;
   }
 };
@@ -417,7 +403,6 @@ export const buildDexSwap = async (
     needApprove: boolean;
     spender: string;
     pay_token_id: string;
-    unlimited: boolean;
     gasPrice?: number;
     shouldTwoStepApprove: boolean;
     swapPreferMEVGuarded: boolean;
@@ -446,8 +431,6 @@ export const buildDexSwap = async (
   const txs: Tx[] = [];
   try {
     if (shouldTwoStepApprove) {
-      // unTriggerTxCounter.increase(3);
-
       const res = await approveToken({
         chainServerId: chainObj.serverId,
         id: pay_token_id,
@@ -466,13 +449,9 @@ export const buildDexSwap = async (
       });
 
       txs.push(res.params[0]);
-      // unTriggerTxCounter.decrease();
     }
 
     if (needApprove) {
-      if (!shouldTwoStepApprove) {
-        // unTriggerTxCounter.increase(2);
-      }
       const res = await approveToken({
         chainServerId: chainObj.serverId,
         id: pay_token_id,
@@ -491,7 +470,6 @@ export const buildDexSwap = async (
       });
 
       txs.push(res.params[0]);
-      // unTriggerTxCounter.decrease();
     }
 
     if (postSwapParams) {
@@ -543,9 +521,5 @@ export const buildDexSwap = async (
     }
 
     return txs;
-
-    // unTriggerTxCounter.decrease();
-  } catch (e) {
-    // unTriggerTxCounter.reset();
-  }
+  } catch (e) {}
 };

@@ -116,7 +116,6 @@ export const createSwapRoute = ({
                     best.name as keyof typeof DEX_SPENDER_WHITELIST
                   ][chain.enum],
             pay_token_id: payToken.id,
-            unlimited: false,
             shouldTwoStepApprove: preExec.shouldTwoStepApprove,
             gasPrice: undefined,
             postSwapParams: {

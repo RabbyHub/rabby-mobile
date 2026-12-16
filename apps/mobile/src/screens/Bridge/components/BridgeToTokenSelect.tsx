@@ -30,10 +30,7 @@ import { Text } from '@/components/Typography';
 import { useRegressionScenarioComponentAction } from '@/devtools/regressionScenarios/react';
 
 interface BridgeToTokenSelectProps {
-  // allowClearAccountFilter?: boolean;
-  // account?: Account | null;
   token?: TokenItem;
-  onChange?(amount: string): void;
   onTokenChange(token: TokenItem): void;
   chainId: string;
   excludeTokens?: TokenItem['id'][];
@@ -46,9 +43,7 @@ const defaultExcludeTokens = [];
 const BridgeToTokenSelect = ({
   fromChainId,
   fromTokenId,
-  // account,
   token,
-  onChange,
   onTokenChange,
   chainId,
   excludeTokens = defaultExcludeTokens,
@@ -91,9 +86,8 @@ const BridgeToTokenSelect = ({
     return _favoriteFilterValue;
   }, [_favoriteFilterValue, hasSearchKeyword]);
 
-  const handleCurrentTokenChange = (token: TokenItem) => {
-    onChange && onChange('');
-    onTokenChange(token);
+  const handleCurrentTokenChange = (nextToken: TokenItem) => {
+    onTokenChange(nextToken);
     // Close the modal without triggering state update
     // The state update will be handled by handleTokenSelectorClose (via onCancel)
     // when the modal finishes closing, which avoids a race condition
@@ -223,7 +217,7 @@ const BridgeToTokenSelect = ({
 
   const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle });
-  const [_, setLongPressToken] = useLongPressTokenAtom();
+  const [, setLongPressToken] = useLongPressTokenAtom();
 
   const handleTokenChange = useMemoizedFn(async (tokenItem?: TokenItem) => {
     if (!tokenItem || !tokenItem.id) {
@@ -326,7 +320,7 @@ const BridgeToTokenSelect = ({
     </>
   );
 };
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStyles2024(({ colors2024 }) => ({
   wrapper: {
     borderRadius: 100,
     borderCurve: 'continuous',
@@ -336,28 +330,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  liquidityBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  headerBox: {
-    height: 48,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
-
-    paddingHorizontal: 24,
-  },
-  headerBoxText: {
-    fontSize: 17,
-    marginRight: 2,
-    fontWeight: '400',
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
   },
   token: {
     flexDirection: 'row',

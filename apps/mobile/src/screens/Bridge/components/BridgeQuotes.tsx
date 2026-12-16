@@ -23,32 +23,6 @@ import { Text } from '@/components/Typography';
 import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
 
 const getStyle = createGetStyles2024(({ colors, colors2024 }) => ({
-  bottomBg: {
-    backgroundColor: colors2024['neutral-bg-0'],
-  },
-  refreshBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  floatBottom: {
-    width: '100%',
-    height: 130,
-    paddingTop: 40,
-    position: 'absolute',
-    bottom: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  headerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingTop: 16,
-    paddingHorizontal: 20,
-    alignSelf: 'stretch',
-  },
-
   headerText: {
     marginTop: 14,
     fontSize: 20,
@@ -106,7 +80,6 @@ interface QuotesProps {
   payToken: TokenItem;
   receiveToken: TokenItem;
   list?: SelectedBridgeQuote[];
-  activeName?: string;
   visible: boolean;
   onClose: () => void;
   payAmount: string;
