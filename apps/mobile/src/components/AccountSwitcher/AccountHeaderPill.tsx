@@ -16,7 +16,7 @@ import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 
-import { resolveAccountDisplayName } from './accountSelectHelpers';
+import { resolveAccountPillLabel } from './accountSelectHelpers';
 import {
   StackedWalletAvatars,
   type StackedWalletAvatarAccount,
@@ -77,11 +77,14 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
       allAccounts.length ? allAccounts : account ? [account] : EMPTY_ACCOUNTS,
     [account, allAccounts],
   );
-  const displayName = useMemo(
+  const { label: displayName, isAddressFallback } = useMemo(
     () =>
       isAllAccounts
-        ? t('component.AccountSelector.allWallets')
-        : resolveAccountDisplayName(account),
+        ? {
+            label: t('component.AccountSelector.allWallets'),
+            isAddressFallback: false,
+          }
+        : resolveAccountPillLabel(account),
     [account, isAllAccounts, t],
   );
 
@@ -119,7 +122,10 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
     <>
       {avatarNode}
       {isNavigate && !!displayName && (
-        <Text style={styles.pillLabelNavigate} numberOfLines={1}>
+        <Text
+          style={styles.pillLabelNavigate}
+          numberOfLines={1}
+          ellipsizeMode={isAddressFallback ? 'middle' : 'tail'}>
           {displayName}
         </Text>
       )}

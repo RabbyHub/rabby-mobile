@@ -6,7 +6,7 @@ import {
   AccountHeaderPill,
   type AccountHeaderPillAccount,
 } from './AccountHeaderPill';
-import { resolveAccountDisplayName } from './accountSelectHelpers';
+import { resolveAccountPillLabel } from './accountSelectHelpers';
 
 const mockGetAliasName = jest.fn((..._a: unknown[]) => '');
 let mockHasGlass = false;
@@ -111,20 +111,36 @@ describe('AccountHeaderPill', () => {
     mockGetAliasName.mockReturnValue('');
   });
 
-  it('resolves aliases with trim, contact fallback, and full-address ellipsizing', () => {
-    expect(resolveAccountDisplayName({ ...acc2, aliasName: '  A  ' })).toBe(
-      'A',
-    );
+  it('resolves custom aliases with tail truncation and falls back default addresses to middle-ellipsized raw address', () => {
+    expect(resolveAccountPillLabel({ ...acc2, aliasName: '  A  ' })).toEqual({
+      label: 'A',
+      isAddressFallback: false,
+    });
     mockGetAliasName.mockReturnValue('  Contact  ');
-    expect(resolveAccountDisplayName({ ...acc2, aliasName: '   ' })).toBe(
-      'Contact',
-    );
+    expect(resolveAccountPillLabel({ ...acc2, aliasName: '   ' })).toEqual({
+      label: 'Contact',
+      isAddressFallback: false,
+    });
+    mockGetAliasName.mockReturnValue('0x5853ed...6deb85');
+    expect(resolveAccountPillLabel(acc2)).toEqual({
+      label: ADDR_2,
+      isAddressFallback: true,
+    });
     mockGetAliasName.mockReturnValue('');
-    expect(resolveAccountDisplayName(acc2)).toBe('0x5853ed...6deb85');
+    expect(resolveAccountPillLabel(acc2)).toEqual({
+      label: ADDR_2,
+      isAddressFallback: true,
+    });
     expect(
-      resolveAccountDisplayName({ ...acc2, aliasName: ADDR_2.toUpperCase() }),
-    ).toBe('0x5853ed...6deb85');
-    expect(resolveAccountDisplayName(null)).toBe('');
+      resolveAccountPillLabel({ ...acc2, aliasName: ADDR_2.toUpperCase() }),
+    ).toEqual({
+      label: ADDR_2,
+      isAddressFallback: true,
+    });
+    expect(resolveAccountPillLabel(null)).toEqual({
+      label: '',
+      isAddressFallback: false,
+    });
   });
 
   it('renders navigate and compact variants with variant align, 3-avatar cap, and opaque border', () => {
@@ -179,7 +195,19 @@ describe('AccountHeaderPill', () => {
         onPress={onPress}
       />,
     );
-    expect(screen.getByText('0x5853ed...6deb85')).toBeTruthy();
+    const fallbackAddrNode = screen.getByText(ADDR_2);
+    expect(fallbackAddrNode).toBeTruthy();
+    expect(fallbackAddrNode.props.ellipsizeMode).toBe('middle');
+
+    rerender(
+      <AccountHeaderPill
+        testID="pill"
+        variant="navigate"
+        account={acc1}
+        onPress={onPress}
+      />,
+    );
+    expect(screen.getByText('Hongbo').props.ellipsizeMode).toBe('tail');
 
     rerender(
       <AccountHeaderPill
