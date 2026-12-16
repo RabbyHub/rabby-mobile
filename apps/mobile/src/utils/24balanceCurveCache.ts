@@ -73,7 +73,7 @@ const get24hCurveDataWithCache = async (_address: string, force = false) => {
 
 export const deleteCurveCache = (_address: string) => {
   const address = _address.toLowerCase();
-  dayCurveMMKV.delete(address);
+  dayCurveMMKV.remove(address);
 };
 
 // delete all curve cache that is long time expired

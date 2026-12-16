@@ -71,7 +71,6 @@ import {
   useRegressionScenario,
   useRegressionScenarioAssertion,
 } from '@/devtools/regressionScenarios/react';
-import { IS_ANDROID } from '@/core/native/utils';
 import { formatAssetNetworth } from '@/utils/math';
 import { useScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
 import {
@@ -902,7 +901,8 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
         windowSize={TOKEN_LIST_WINDOW_SIZE}
         maxToRenderPerBatch={TOKEN_LIST_RENDER_BATCH_SIZE}
         updateCellsBatchingPeriod={TOKEN_LIST_BATCHING_PERIOD_MS}
-        removeClippedSubviews={IS_ANDROID}
+        // RN 0.82 Fabric: clipped rows left blank areas (QA 1615/1616)
+        removeClippedSubviews={false}
         maintainVisibleContentPosition={
           suspendVisibleAnchor ? undefined : { minIndexForVisible: 0 }
         }

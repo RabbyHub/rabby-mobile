@@ -20,6 +20,7 @@ import { useBrowserBookmark } from '@/hooks/browser/useBrowserBookmark';
 import type { NativeGesture } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,
+  type SharedValue,
   useAnimatedReaction,
 } from 'react-native-reanimated';
 import type { SCROLLABLE_STATUS } from '../../hooks/useHomeDrawerAnimate';
@@ -186,8 +187,8 @@ export type HomeDappDrawerContentHandle = {
 export const HomeDappDrawerContent: React.FC<{
   ref?: React.Ref<HomeDappDrawerContentHandle>;
   drawerScrollableGesture: NativeGesture;
-  drawerScrollOffsetY: Animated.SharedValue<number>;
-  scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
+  drawerScrollOffsetY: SharedValue<number>;
+  scrollableStatus: SharedValue<SCROLLABLE_STATUS>;
 }> = ({
   ref,
   drawerScrollableGesture,

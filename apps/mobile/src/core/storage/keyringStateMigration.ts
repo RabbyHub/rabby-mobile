@@ -31,12 +31,23 @@ type KeyringStateReadResult =
 
 export type KeyringStateStorage = {
   contains(key: string): boolean;
-  delete(key: string): void;
+  /** MMKV < 4. */
+  delete?(key: string): void;
+  /** MMKV 4. */
+  remove?(key: string): void;
   getString(key: string): string | null | undefined;
   set(key: string, value: string): void;
   sync?(): void;
   reload?(): void;
 };
+
+function deleteStorageKey(storage: KeyringStateStorage, key: string) {
+  if (storage.delete) {
+    storage.delete(key);
+    return;
+  }
+  storage.remove?.(key);
+}
 
 type KeyringStateDiagnosticStorage = Pick<
   KeyringStateStorage,
@@ -525,7 +536,7 @@ export function normalizePersistedKeyringState({
       // The encrypted keyring store is authoritative. Remove only a proven
       // duplicate legacy record so an invalid legacy value remains available
       // for diagnosis instead of being silently discarded.
-      legacyStorage.delete(key);
+      deleteStorageKey(legacyStorage, key);
     }
 
     return {
@@ -590,7 +601,7 @@ export function normalizePersistedKeyringState({
       // This is no longer an authority after the primary keyring state and encrypted
       // checkpoint have both been verified. Do not trim here: trim clears the
       // native cache and is not a durability primitive.
-      legacyStorage.delete(key);
+      deleteStorageKey(legacyStorage, key);
     }
 
     return {

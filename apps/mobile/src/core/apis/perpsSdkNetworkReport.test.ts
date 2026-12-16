@@ -73,7 +73,7 @@ const failInfoAt = async (ms: number, message = 'Network request failed') => {
 beforeEach(() => {
   jest.useFakeTimers();
   at(0);
-  appMMKV.delete(APP_MMKV_WEAK_KEYS.PERPS_NET_REPORT);
+  appMMKV.remove(APP_MMKV_WEAK_KEYS.PERPS_NET_REPORT);
   mockCaptureException.mockClear();
 });
 

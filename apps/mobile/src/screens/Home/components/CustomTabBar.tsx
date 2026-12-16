@@ -17,6 +17,7 @@ import Animated, {
   useFrameCallback,
   useAnimatedStyle,
   useSharedValue,
+  type SharedValue,
   runOnJS,
   withTiming,
   interpolate,
@@ -73,7 +74,7 @@ type ItemLayout = {
   x: number;
 };
 type IndicatorProps = {
-  indexDecimal: Animated.SharedValue<number>;
+  indexDecimal: SharedValue<number>;
   itemsLayout: ItemLayout[];
   style?: AnimatedStyle;
   fadeIn?: boolean;
@@ -472,7 +473,7 @@ const HOME_TAB_PAGE_COUNT = AssetsTabLabels.length + 1;
  * the shared value is already fresh when Reanimated's frame callbacks run.
  */
 function applyNativePagerOffset(
-  target: Animated.SharedValue<number>,
+  target: SharedValue<number>,
   offset: number,
   pageCount: number,
 ) {
@@ -484,7 +485,7 @@ function applyNativePagerOffset(
 }
 
 /** Installs the push setter. Returns whether the native binder is available. */
-function bindNativePagerOffset(target: Animated.SharedValue<number>): boolean {
+function bindNativePagerOffset(target: SharedValue<number>): boolean {
   'worklet';
   const bind = (global as any).__pagerOffsetBind;
   if (typeof bind !== 'function') {
@@ -501,11 +502,7 @@ function unbindNativePagerOffset() {
   }
 }
 
-function AssetsTabBar({
-  indexDecimal,
-}: {
-  indexDecimal: Animated.SharedValue<number>;
-}) {
+function AssetsTabBar({ indexDecimal }: { indexDecimal: SharedValue<number> }) {
   const { styles } = useTheme2024({ getStyle: getStyles });
   const { width: winWidth } = useWindowDimensions();
 
