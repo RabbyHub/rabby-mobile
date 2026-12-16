@@ -35,6 +35,13 @@ const ROW_PADDING_TOP =
   HOME_TOP_HEADER_SIZES.headerHeight;
 const ACTION_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 };
 const PIXEL_RATIO = PixelRatio.get();
+/**
+ * The underline's laid-out width, about a two-character label's. It is
+ * stretched to each label with `scaleX`, so a swipe changes no layout; a base
+ * near the usual label widths keeps the scale, and the squeeze it puts on
+ * the rounded ends, close to 1.
+ */
+const UNDERLINE_BASE_WIDTH = 48;
 
 export type HomeDrawerTabBarAction = {
   label: string;
@@ -197,8 +204,10 @@ export function HomeDrawerTabBar({
     [placeSelectedTab],
   );
 
-  // The offset is snapped to device pixels so the bar does not shimmer while
-  // it travels.
+  // Transform only: the bar keeps its laid-out width and is stretched to the
+  // label with `scaleX`, which works from its centre, so the shift makes up
+  // for that to put its left edge on the label's. The left edge is snapped
+  // to device pixels so the bar does not shimmer while it travels.
   const underlineStyle = useAnimatedStyle(() => {
     const layouts = labelLayouts.value;
     if (layouts.length === 0) {
@@ -224,10 +233,13 @@ export function HomeDrawerTabBar({
             Extrapolate.CLAMP,
           )
         : layouts[0].width;
+    const left = Math.round(x * PIXEL_RATIO) / PIXEL_RATIO;
     return {
       opacity: 1,
-      width,
-      transform: [{ translateX: Math.round(x * PIXEL_RATIO) / PIXEL_RATIO }],
+      transform: [
+        { translateX: left + (width - UNDERLINE_BASE_WIDTH) / 2 },
+        { scaleX: width / UNDERLINE_BASE_WIDTH },
+      ],
     };
   });
 
@@ -269,6 +281,7 @@ export function HomeDrawerTabBar({
           />
         ))}
         <Animated.View
+          testID="home-drawer-tab-underline"
           pointerEvents="none"
           style={[styles.underline, underlineStyle]}
         />
@@ -314,6 +327,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     position: 'absolute',
     top: HOME_TOP_HEADER_SIZES.headerHeight,
     left: 0,
+    width: UNDERLINE_BASE_WIDTH,
     height: HOME_TOP_HEADER_SIZES.headerIndicatorHeight,
     borderRadius: 12,
     borderCurve: 'continuous',
