@@ -46,7 +46,12 @@ const ROW_PADDING_TOP = Math.max(
 );
 const ACTION_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 };
 const PIXEL_RATIO = PixelRatio.get();
-const UNDERLINE_HEIGHT = HOME_TOP_HEADER_SIZES.headerIndicatorHeight;
+/**
+ * Thinner than the first floor's 4pt indicator, so it does not outweigh the
+ * labels. Its top stays on the indicator line, keeping the labels' distance;
+ * the cards do not move.
+ */
+const UNDERLINE_HEIGHT = 3;
 /**
  * The underline is two round caps and a straight middle, so a swipe changes
  * no layout and its ends stay round: the caps are only moved, and only the

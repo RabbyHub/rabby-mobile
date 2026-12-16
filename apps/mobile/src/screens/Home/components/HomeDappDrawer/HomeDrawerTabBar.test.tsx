@@ -172,10 +172,10 @@ describe('HomeDrawerTabBar underline', () => {
     // The favorites label: x 100, 32 wide. Caps 4 wide at both ends, the
     // 48-wide middle stretched over the 28 between their centres.
     expect(start.transform).toEqual([{ translateX: 100 }]);
-    expect(end.transform).toEqual([{ translateX: 100 + 32 - 4 }]);
+    expect(end.transform).toEqual([{ translateX: 100 + 32 - 3 }]);
     expect(middle.transform).toEqual([
-      { translateX: 100 + 2 + (28 - 48) / 2 },
-      { scaleX: 28 / 48 },
+      { translateX: 100 + 1.5 + (29 - 48) / 2 },
+      { scaleX: 29 / 48 },
     ]);
   });
 
@@ -184,14 +184,14 @@ describe('HomeDrawerTabBar underline', () => {
     // A quarter of the way from the first label (x 20, 64 wide) to the
     // second (x 100, 32 wide): left edge 40, 56 wide.
     expect(bar.opacity).toBe(1);
-    expect(start.width).toBe(4);
-    expect(end.width).toBe(4);
+    expect(start.width).toBe(3);
+    expect(end.width).toBe(3);
     expect(middle.width).toBe(48);
     expect(start.transform).toEqual([{ translateX: 40 }]);
-    expect(end.transform).toEqual([{ translateX: 40 + 56 - 4 }]);
+    expect(end.transform).toEqual([{ translateX: 40 + 56 - 3 }]);
     expect(middle.transform).toEqual([
-      { translateX: 40 + 2 + (52 - 48) / 2 },
-      { scaleX: 52 / 48 },
+      { translateX: 40 + 1.5 + (53 - 48) / 2 },
+      { scaleX: 53 / 48 },
     ]);
   });
 
