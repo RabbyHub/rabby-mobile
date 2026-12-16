@@ -5,7 +5,7 @@ export { register as registerLazyComponent };
 type RegisterSharedConfig = {
   cached?: boolean;
   group?: string;
-  name?: string;
+  name: string;
   placeholder?: React.SuspenseProps['fallback'];
   static?: object;
 };

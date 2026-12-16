@@ -18,7 +18,6 @@ import {
 import { renderAppStackHeader } from '@/components/AppStackHeader';
 import { useTheme2024 } from '@/hooks/theme';
 
-import SendScreen from '../Send/Send';
 import { SendHeaderRight } from '../Send/SubScreens/SelectPolyScreen/HeaderRight';
 import SendNFTScreen from '../SendNFT/SendNFT';
 
@@ -30,26 +29,18 @@ import {
 import { HistoryLocalDetailScreen } from '../Transaction/HistoryLocalDetailScreen';
 import { HistoryDetailHeader } from '../Transaction/components/HistoryDetailHeader';
 import { TransactionNavigatorParamList } from '@/navigation-type';
-import ApprovalsScreen from '../Approvals';
 import { ApprovalsHeader } from '../Approvals/components/Headers/ApprovalsHeader';
 import ReceiveScreen, { ReceiveHeaderTitle } from '../Receive/Receive';
-import SwapBridgeScreen from '../SwapBridge';
 import { renderSwapBridgeHeader } from '../SwapBridge/SwapBridgeHeader';
-import { ConvertDustScreen } from '../ConvertDust';
 import { MemeCoinBuyScreen } from '../MemeCoin/buy/MemeCoinBuyScreen';
 import { MemeCoinHeader } from '../MemeCoin/components/MemeCoinHeader';
 import { MemeCoinExecuteScreen } from '../MemeCoin/execute/MemeCoinExecuteScreen';
-import { MemeCoinHomeScreen } from '../MemeCoin/home/MemeCoinHomeScreen';
-import { GasAccountScreen } from '../GasAccount';
 import { GasAccountHeader } from '../GasAccount/components/HeaderRight';
 import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccountSwitcher';
-import MultiAddressHistory from '../Transaction/MultiAddressHistory';
 import { HistoryListHeaderTitle } from '../Transaction/components/HistoryListHeaderTitle';
 import { HistoryFilterMenu } from '../Transaction/components/HistoryFilterMenu';
-import { GnosisQueueScreen } from '../GnosisQueue';
 import { BatchRevokeScreen } from '../BatchRevoke/BatchRevoke';
 import { useTranslation } from 'react-i18next';
-import { PerpsOriginScreen } from '../Perps/index';
 import { PerpsMarketDetailScreen } from '../PerpsMarketDetail';
 import { PerpsMarketDetailHeader } from '../PerpsMarketDetail/components/PerpsMarketDetailHeader';
 import { PerpsHistoryScreen } from '../PerpsHistory';
@@ -57,8 +48,22 @@ import { PerpsProHistoryScreen } from '../PerpsProHistory';
 import { PerpsProHistoryHeader } from '../PerpsProHistory/components/PerpsProHistoryHeader';
 import { PerpsSearchScreen } from '../PerpsSearch';
 import LendingHistory from '../Lending/components/LendingHistory';
-import LendingScreen from '../Lending';
 import { renderLendingHeader } from '../Lending/components/LendingHeaderTitle';
+import {
+  ApprovalsScreen,
+  ConvertDustScreen,
+  GasAccountScreen,
+  GnosisTransactionQueueScreen,
+  HistoryScreen,
+  LendingScreen,
+  MemeCoinScreen,
+  MultiAddressHistoryScreen,
+  MultiSendScreen,
+  MultiSwapBridgeScreen,
+  PerpsScreen,
+  SendScreen,
+  SwapBridgeScreen,
+} from '@/perfs/loadables/navigatorScreens';
 import { Text } from '@/components/Typography';
 import { createGetStyles2024 } from '@/utils/styles';
 import { withRegressionScenario } from '@/devtools/regressionScenarios/react';
@@ -74,12 +79,9 @@ const CONVERT_DUST_HEADER_HEIGHT = 58;
 const RegressionSendScreen = withRegressionScenario(SendScreen, {
   screen: 'Send',
 });
-const RegressionMultiSendScreen = withRegressionScenario(
-  SendScreen.ForMultipleAddress,
-  {
-    screen: 'Send',
-  },
-);
+const RegressionMultiSendScreen = withRegressionScenario(MultiSendScreen, {
+  screen: 'Send',
+});
 const RegressionSwapBridgeScreen = withRegressionScenario(SwapBridgeScreen, {
   screen: 'SwapBridge',
 });
@@ -87,10 +89,8 @@ const RegressionReceiveScreen = withRegressionScenario(ReceiveScreen, {
   screen: 'Receive',
 });
 const RegressionMultiSwapBridgeScreen = withRegressionScenario(
-  SwapBridgeScreen.ForMultipleAddress,
-  {
-    screen: 'SwapBridge',
-  },
+  MultiSwapBridgeScreen,
+  { screen: 'SwapBridge' },
 );
 
 function ConvertDustHeader({
@@ -268,7 +268,7 @@ export default function TransactionNavigator() {
       />
       <TransactionStack.Screen
         name={RootNames.MultiAddressHistory}
-        component={withScreenPropsInjection(MultiAddressHistory)}
+        component={withScreenPropsInjection(MultiAddressHistoryScreen)}
         options={({ route, navigation }) =>
           renderHistoryRouteHeader(route, true, isShowAll =>
             navigation?.setParams({ isShowAll }),
@@ -296,9 +296,7 @@ export default function TransactionNavigator() {
       />
       <TransactionStack.Screen
         name={RootNames.History}
-        component={withScreenPropsInjection(
-          MultiAddressHistory.ForSingleAddress,
-        )}
+        component={withScreenPropsInjection(HistoryScreen)}
         options={({ route, navigation }) =>
           renderHistoryRouteHeader(route, false, isShowAll =>
             navigation?.setParams({ isShowAll }),
@@ -379,7 +377,7 @@ export default function TransactionNavigator() {
       />
       <TransactionStack.Screen
         name={RootNames.GnosisTransactionQueue}
-        component={withScreenPropsInjection(GnosisQueueScreen)}
+        component={withScreenPropsInjection(GnosisTransactionQueueScreen)}
         options={({ route }) =>
           mergeScreenOptions({
             // Declared on the route; the screen publishes `headerTotal` via
@@ -479,7 +477,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.MemeCoin}
-        component={withScreenPropsInjection(MemeCoinHomeScreen)}
+        component={withScreenPropsInjection(MemeCoinScreen)}
         options={mergeScreenOptions2024([
           {
             title: t('page.home.services.meme'),
@@ -541,7 +539,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.Perps}
-        component={withScreenPropsInjection(PerpsOriginScreen)}
+        component={withScreenPropsInjection(PerpsScreen)}
         options={mergeScreenOptions({
           headerShown: false,
           title: t('page.home.services.perps'),

@@ -15,7 +15,6 @@ import ImportNewAddressScreen from '@/screens/Address/ImportNewAddress';
 import { ImportSuccessScreen } from '../Address/ImportSuccessScreen';
 import { ImportWatchAddressScreen } from '../Address/ImportWatchAddressScreen';
 import { ImportWatchAddressScreen2024 } from '../Address/ImportWatchAddressScreen2024';
-import AddressDetailScreen from '../Address/AddressDetail';
 import { ImportMoreAddressScreen } from '../Address/ImportMoreAddressScreen';
 import { ImportMoreAddressScreenButton } from '../Address/ImportMoreAddressScreenButton';
 import { ImportSafeAddressScreen } from '../Address/ImportSafeAddressScreen';
@@ -45,21 +44,24 @@ import { AddressListScreenButton } from '../Address/AddressListScreenButton';
 import { WatchAddressListScreen } from '../Address/WatchAddressListScreen';
 import { SafeAddressListScreen } from '../Address/SafeAddressScreen';
 import { AddressNavigatorParamList } from '@/navigation-type';
-import { ApprovalAddressListScreen } from '@/screens/Address/ApprovalAddressListScreen';
 import { useAccounts } from '@/hooks/account';
 import { ReceiveAddressListScreen } from '../Address/ReceiveAddressListScreen';
 import { useTranslation } from 'react-i18next';
 import { filterMyAccounts } from '@/utils/account';
 import { SyncExtensionPasswordScreen } from '../SyncExtension/SyncExtensionPasswordScreen';
 import { SyncExtensionAccountSuccessfulScreen } from '../SyncExtension/SyncExtensionAccountSuccessScreen';
-import PointsScreen from '../Points';
 import { APP_TEST_PASSWORD } from '@/constant';
 import { withRegressionScenario } from '@/devtools/regressionScenarios/react';
 import { ImportMethodsHeader } from '../Address/ImportMethodsHeader';
 import { AutoFitCenterHeader } from '@/components/AutoFitCenterHeader';
-import { AddressDetailHeaderRight } from '../Address/AddressDetail';
+import { AddressDetailHeaderRight } from '../Address/AddressDetailHeaderRight';
 import { renderAppStackHeader } from '@/components/AppStackHeader';
 import { SafeWindowHeaderInset } from '@/components/SafeWindowFrame/headerInset';
+import {
+  AddressDetailScreen,
+  ApprovalAddressListScreen,
+  PointsScreen,
+} from '@/perfs/loadables/navigatorScreens';
 
 const AddressStack = createNativeStackNavigator<AddressNavigatorParamList>();
 const RegressionSyncExtensionPasswordScreen = withRegressionScenario(

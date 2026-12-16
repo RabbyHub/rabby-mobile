@@ -7,6 +7,7 @@ import { useSubmitFeedbackModalVisible } from '../hooks';
 const LazyScreenshotFeedbackSubmitModal = registerAppScreen<
   typeof import('./SubmitModal').ScreenshotFeedbackSubmitModal
 >({
+  name: 'ScreenshotFeedbackSubmitModalHost',
   loader: () =>
     import('./SubmitModal').then(m => ({
       default: m.ScreenshotFeedbackSubmitModal,

@@ -1466,6 +1466,8 @@ function ForMultipleAddressRouteEntry(
   return <ForMultipleAddressWithWhitelist {...props} />;
 }
 
+export const SendScreenForMultipleAddress = ForMultipleAddressRouteEntry;
+
 export default Object.assign(SendScreenRouteEntry, {
   ForMultipleAddress: ForMultipleAddressRouteEntry,
 });
