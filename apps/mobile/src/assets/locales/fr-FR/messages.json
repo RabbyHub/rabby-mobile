@@ -771,12 +771,11 @@
       "Balance": "Solde"
     },
     "swap": {
-      "detail": "Détails du swap",
+      "priceDetail": "Détail du prix",
       "confirmDisabled": {
         "notEnoughGas": "Gas insuffisant",
         "gasAccountUnavailable": "GasAccount indisponible. Vérifiez les paramètres de gas."
       },
-      "fetchingQuotes": "Recherche de devis…",
       "retryQuote": "Réessayer",
       "highGasFee": "Frais de gas élevés",
       "lowSlippage": "Glissement faible",
@@ -917,7 +916,6 @@
       }
     },
     "bridge": {
-      "detail": "Détails du bridge",
       "bridgeFrom": "Bridge depuis",
       "history": "Historique des ponts",
       "title": "Bridge",

@@ -640,12 +640,11 @@
       "gasSetting": "가스 설정"
     },
     "swap": {
-      "detail": "스왑 상세 정보",
+      "priceDetail": "가격 상세 정보",
       "confirmDisabled": {
         "notEnoughGas": "가스 부족",
         "gasAccountUnavailable": "GasAccount를 사용할 수 없습니다. 가스 설정을 확인하세요."
       },
-      "fetchingQuotes": "견적을 가져오는 중…",
       "retryQuote": "다시 시도",
       "highGasFee": "높은 가스비",
       "lowSlippage": "낮은 슬리피지",
@@ -816,7 +815,6 @@
       }
     },
     "bridge": {
-      "detail": "브리지 상세 정보",
       "bridgeTo": "브리지 도착지",
       "est-difference": "추정 차이:",
       "history": "브리지 히스토리",

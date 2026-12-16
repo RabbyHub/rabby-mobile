@@ -14,6 +14,7 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock('@/assets2024/icons/bridge/IconRefreshCC.svg', () => () => null);
+jest.mock('@/assets/icons/common/right-2-cc.svg', () => () => null);
 jest.mock('@/assets2024/icons/common/arrow-right-cc.svg', () => () => null);
 jest.mock('@/assets2024/icons/common/warning-circle-cc.svg', () => () => null);
 jest.mock('@/assets2024/icons/swap/waring.svg', () => () => null);
@@ -42,7 +43,7 @@ function renderEntry(
   const view = render(
     <QuoteEntry
       status={getQuoteStatus({ ...ready, ...flags })}
-      title="Swap Detail"
+      title="Price detail"
       onOpen={onOpen}
       onRetry={onRetry}
       risk={risk}
@@ -54,15 +55,18 @@ function renderEntry(
   return { ...view, onOpen, onRetry };
 }
 
-it.each([
-  { hasAmount: false },
-  { ready: false },
-  { loading: true, noQuote: true },
-  { insufficient: true },
-])('hides detail actions even with a previous quote for %o', flags => {
-  const view = renderEntry(flags, 'price');
-  expect(view.queryByRole('button')).toBeNull();
-  expect(view.queryByText('Swap Detail')).toBeNull();
+it.each([{ hasAmount: false }, { ready: false }, { insufficient: true }])(
+  'hides detail actions even with a previous quote for %o',
+  flags => {
+    const view = renderEntry(flags, 'price');
+    expect(view.queryByRole('button')).toBeNull();
+    expect(view.queryByText('Price detail')).toBeNull();
+  },
+);
+
+it('renders nothing while fetching a quote, even with a previous risk', () => {
+  const view = renderEntry({ loading: true, noQuote: true }, 'price');
+  expect(view.toJSON()).toBeNull();
 });
 
 it('allows only Retry when no quote was returned', () => {
@@ -76,7 +80,7 @@ it('allows only Retry when no quote was returned', () => {
 
 it('replaces the warning with the blocking gas reason without losing the details action', () => {
   const view = renderEntry({}, 'price', 'notEnoughGas');
-  expect(view.queryByText('Swap Detail')).toBeNull();
+  expect(view.queryByText('Price detail')).toBeNull();
   expect(view.queryByText(/price-impact|-7.2%/)).toBeNull();
   fireEvent.press(view.getByText('page.swap.confirmDisabled.notEnoughGas'));
   expect(view.onOpen).toHaveBeenCalledTimes(1);
@@ -103,7 +107,7 @@ it('keeps the warning entry for an unchecked risk', () => {
 
 it('opens details from an available quote', () => {
   const view = renderEntry({});
-  fireEvent.press(view.getByText('Swap Detail'));
+  fireEvent.press(view.getByText('Price detail'));
   expect(view.onOpen).toHaveBeenCalledTimes(1);
   expect(view.onRetry).not.toHaveBeenCalled();
 });

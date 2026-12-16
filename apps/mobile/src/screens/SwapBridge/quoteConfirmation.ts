@@ -6,7 +6,6 @@ export const confirmLabels = {
   noDapps: 'component.externalSwapBrideDappPopup.noDapps',
   marketClosed: 'page.swap.market-closed',
   insufficient: 'page.swap.insufficient-balance',
-  loading: 'page.swap.fetchingQuotes',
   noQuote: 'page.swap.no-quote-found',
   notEnoughGas: 'page.swap.confirmDisabled.notEnoughGas',
   gasAccountUnavailable: 'page.swap.confirmDisabled.gasAccountUnavailable',
@@ -85,7 +84,7 @@ export function getQuoteConfirmReason(
     return 'insufficient';
   }
   if (state.status === 'loading') {
-    return 'loading';
+    return;
   }
   if (state.status === 'noQuote' || !state.hasQuote) {
     return 'noQuote';

@@ -7,6 +7,7 @@ import { QuoteEntry } from './QuoteEntry';
 import type { QuoteStatus } from './quoteDisplay';
 
 jest.mock('@/assets2024/icons/bridge/IconRefreshCC.svg', () => () => null);
+jest.mock('@/assets/icons/common/right-2-cc.svg', () => () => null);
 jest.mock('@/assets2024/icons/common/arrow-right-cc.svg', () => () => null);
 jest.mock('@/assets2024/icons/swap/waring.svg', () => () => null);
 
@@ -139,21 +140,23 @@ function Form({
       <QuoteEntry
         status={status}
         confirmReason={reason}
-        title="Swap detail"
+        title="Price detail"
         slippage="3"
         onOpen={sheet.open}
         onRetry={jest.fn()}
       />
       <QuoteDetailSheet
         sheet={sheet}
-        title="Swap detail"
+        title="Price detail"
         footerHeight={100}
         confirmReason={reason}
         renderFooter={({ inSheet, active: actionActive }) => (
           <ConfirmAction
             inSheet={inSheet}
             ref={actionActive ? actionRef : undefined}
-            disabled={!!reason || (inSheet && risk && !checked)}
+            disabled={
+              status === 'loading' || !!reason || (inSheet && risk && !checked)
+            }
             onPress={risk && !inSheet ? sheet.open : onConfirm}
           />
         )}
@@ -184,17 +187,16 @@ it('explains insufficient gas in the detail entry and keeps the sheet deposit ro
   expect(view.getByTestId('page-action')).toBeEnabled();
 });
 
-it('does not duplicate an inline quote status and explains a refresh inside the sheet', () => {
+it('shows no loading hint in the sheet or on the page during a refresh', () => {
   const view = render(<Form risk={false} status="ready" />);
   fireEvent.press(view.getByText('Open'));
-  view.rerender(<Form risk={false} status="loading" reason="loading" />);
-  expect(
-    within(view.getByTestId('sheet-footer')).getByText(
-      'page.swap.fetchingQuotes',
-    ),
-  ).toBeTruthy();
+  view.rerender(<Form risk={false} status="loading" />);
+  const footer = within(view.getByTestId('sheet-footer'));
+  expect(footer.getByText(/.+/)).toHaveTextContent('Confirm');
+  expect(view.getByTestId('sheet-action')).toBeDisabled();
   fireEvent.press(view.getByText('Dismiss'));
-  expect(view.getAllByText('page.swap.fetchingQuotes')).toHaveLength(1);
+  expect(view.queryByText('Price detail')).toBeNull();
+  expect(view.getByTestId('page-action')).toBeDisabled();
 });
 
 it('opens only on request, even if a quote refresh resizes the sheet', () => {
@@ -203,7 +205,7 @@ it('opens only on request, even if a quote refresh resizes the sheet', () => {
   fireEvent.press(view.getByText('Open'));
   expect(mockSnapToIndex).toHaveBeenCalledWith(0);
   expect(view.getByTestId('sheet').props.index).toBe(-1);
-  view.rerender(<Form status="loading" reason="loading" />);
+  view.rerender(<Form status="loading" />);
   fireEvent.press(view.getByText('Dismiss'));
   view.rerender(<Form status="ready" />);
   expect(view.queryByTestId('sheet-action')).toBeNull();
@@ -246,10 +248,10 @@ it('resets the acknowledgment on dismissal and keeps gas controls mounted', () =
 it('does not request acknowledgment for a normal quote and closes when inactive', () => {
   const view = render(<Form risk={false} />);
   fireEvent.press(view.getByText('Open'));
-  expect(view.getByText('Swap detail')).toBeTruthy();
+  expect(view.getByText('Price detail')).toBeTruthy();
   expect(view.queryByText('unchecked')).toBeNull();
   view.rerender(<Form risk={false} active={false} />);
-  expect(view.queryByText('Swap detail')).toBeNull();
+  expect(view.queryByText('Price detail')).toBeNull();
 });
 
 it('keeps the page action mounted under the sheet and preserves the risk gate', () => {

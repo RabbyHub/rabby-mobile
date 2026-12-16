@@ -1368,7 +1368,7 @@ export const BridgeContent = ({
         isSlippageHigh,
       })
     : undefined;
-  const detailTitle = t('page.bridge.detail');
+  const detailTitle = t('page.swap.priceDetail');
   const details = useQuoteDetailSheet(
     sceneActive &&
       showStickyInfo &&

@@ -887,7 +887,6 @@
       "delete-title": "删除钱包"
     },
     "bridge": {
-      "detail": "跨链详情",
       "Select": "选择",
       "no-quote": "无报价",
       "est-receiving": "预计接收：",
@@ -1048,12 +1047,11 @@
       "delegatedAddress": "委托地址"
     },
     "swap": {
-      "detail": "兑换详情",
+      "priceDetail": "价格详情",
       "confirmDisabled": {
         "notEnoughGas": "Gas 不足",
         "gasAccountUnavailable": "GasAccount 不可用，请检查 Gas 设置"
       },
-      "fetchingQuotes": "正在获取报价…",
       "retryQuote": "重试",
       "highGasFee": "Gas 费过高",
       "lowSlippage": "滑点过低",

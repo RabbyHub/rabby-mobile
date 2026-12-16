@@ -111,11 +111,24 @@ it('only considers blocking native checks and handles unknown checks', () => {
   ).toBeUndefined();
 });
 
+it.each([false, true])(
+  'hides missing quotes and stale errors while loading (hasQuote=%s)',
+  hasQuote => {
+    expect(
+      getQuoteConfirmReason({
+        ...quote,
+        status: 'loading',
+        hasQuote,
+        signBlock: 'notEnoughGas',
+      }),
+    ).toBeUndefined();
+  },
+);
+
 const cases: [Partial<Input>, keyof typeof confirmLabels][] = [
   [{ noDapps: true, hasTokens: false }, 'noDapps'],
   [{ marketClosed: true, hasQuote: false }, 'marketClosed'],
   [{ insufficient: true, status: 'loading' }, 'insufficient'],
-  [{ status: 'loading', hasQuote: false }, 'loading'],
   [{ status: 'noQuote' }, 'noQuote'],
   [{ status: undefined, hasQuote: false }, 'noQuote'],
 ];

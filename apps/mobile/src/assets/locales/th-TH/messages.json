@@ -983,7 +983,6 @@
       }
     },
     "bridge": {
-      "detail": "รายละเอียดบริดจ์",
       "no-route-found": "ไม่พบเส้นทาง",
       "best": "ดีที่สุด",
       "bridgeFrom": "บริดจ์จาก",
@@ -1121,12 +1120,11 @@
       "delete-title": "ลบกระเป๋าเงิน"
     },
     "swap": {
-      "detail": "รายละเอียดการสวอป",
+      "priceDetail": "รายละเอียดราคา",
       "confirmDisabled": {
         "notEnoughGas": "ค่าแก๊สไม่เพียงพอ",
         "gasAccountUnavailable": "ไม่สามารถใช้ GasAccount ได้ โปรดตรวจสอบการตั้งค่าแก๊ส"
       },
-      "fetchingQuotes": "กำลังรับราคา…",
       "retryQuote": "ลองอีกครั้ง",
       "highGasFee": "ค่าแก๊สสูง",
       "lowSlippage": "Slippage ต่ำ",

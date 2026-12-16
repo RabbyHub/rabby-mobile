@@ -880,7 +880,6 @@
       "Balance": "Баланс"
     },
     "bridge": {
-      "detail": "Детали моста",
       "best": "Лучший",
       "bridgeTo": "Перевести в",
       "need-to-approve-token-before-bridge": "Необходимо утвердить токен перед использованием моста",
@@ -1070,12 +1069,11 @@
       }
     },
     "swap": {
-      "detail": "Детали обмена",
+      "priceDetail": "Детали цены",
       "confirmDisabled": {
         "notEnoughGas": "Недостаточно газа",
         "gasAccountUnavailable": "GasAccount недоступен. Проверьте настройки газа."
       },
-      "fetchingQuotes": "Загрузка котировок…",
       "retryQuote": "Повторить",
       "highGasFee": "Высокая комиссия за газ",
       "lowSlippage": "Низкое проскальзывание",

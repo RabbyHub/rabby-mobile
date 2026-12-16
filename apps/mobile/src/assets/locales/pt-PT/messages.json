@@ -1047,7 +1047,6 @@
       "delete-title": "Eliminar carteira"
     },
     "bridge": {
-      "detail": "Detalhes da ponte",
       "price-impact": "Impacto no preço",
       "no-quote": "Sem cotação",
       "est-payment": "Pagamento estimado:",
@@ -1166,12 +1165,11 @@
       }
     },
     "swap": {
-      "detail": "Detalhes da troca",
+      "priceDetail": "Detalhes do preço",
       "confirmDisabled": {
         "notEnoughGas": "Gas insuficiente",
         "gasAccountUnavailable": "GasAccount indisponível. Verifique as definições de gas."
       },
-      "fetchingQuotes": "A obter cotações…",
       "retryQuote": "Tentar novamente",
       "highGasFee": "Taxa de gás elevada",
       "lowSlippage": "Slippage baixo",
