@@ -37,10 +37,20 @@ export const getBottomButtonBottomOffset = (safeAreaBottom = 0) =>
 export const HOME_BOTTOM_BAR_HEIGHT = 56;
 export const HOME_BOTTOM_BAR_INNER_INSET = 4;
 export const HOME_BOTTOM_BAR_SIDE_OFFSET = 16;
-export const HOME_BOTTOM_BAR_GAP = BOTTOM_BUTTON_GAP;
-export const HOME_BOTTOM_BAR_BOTTOM_OFFSET = BOTTOM_BUTTON_GAP;
+export const HOME_BOTTOM_BAR_CAPSULE_MAX_WIDTH = 240;
+export const HOME_BOTTOM_BAR_GAP = 35;
+// Only iOS overlaps the safe area to sit closer to the home indicator.
+export const HOME_BOTTOM_BAR_BOTTOM_OFFSET = 8;
+export const HOME_BOTTOM_BAR_SAFE_AREA_INTRUSION = 12;
+export const getHomeBottomBarBottomOffset = (safeAreaBottom = 0) =>
+  IS_ANDROID
+    ? safeAreaBottom + HOME_BOTTOM_BAR_BOTTOM_OFFSET
+    : Math.max(
+        safeAreaBottom - HOME_BOTTOM_BAR_SAFE_AREA_INTRUSION,
+        HOME_BOTTOM_BAR_BOTTOM_OFFSET,
+      );
 export const getHomeBottomBarTravel = (safeAreaBottom = 0) =>
-  HOME_BOTTOM_BAR_HEIGHT + HOME_BOTTOM_BAR_BOTTOM_OFFSET + safeAreaBottom;
+  HOME_BOTTOM_BAR_HEIGHT + getHomeBottomBarBottomOffset(safeAreaBottom);
 export const getHomeBottomBarSpace = (safeAreaBottom = 0) =>
   getHomeBottomBarTravel(safeAreaBottom) + BOTTOM_BUTTON_TOP_OFFSET;
 

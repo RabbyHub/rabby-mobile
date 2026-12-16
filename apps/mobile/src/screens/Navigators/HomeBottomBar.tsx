@@ -19,8 +19,9 @@ import RcIconAssets from '@/assets2024/icons/home/bottomBar/assets-cc.svg';
 import RcIconOngoing from '@/assets2024/icons/home/bottomBar/ongoing-cc.svg';
 import RcIconPerps from '@/assets2024/icons/home/bottomBar/perps-cc.svg';
 import {
+  getHomeBottomBarBottomOffset,
   getHomeBottomBarTravel,
-  HOME_BOTTOM_BAR_BOTTOM_OFFSET,
+  HOME_BOTTOM_BAR_CAPSULE_MAX_WIDTH,
   HOME_BOTTOM_BAR_GAP,
   HOME_BOTTOM_BAR_HEIGHT,
   HOME_BOTTOM_BAR_INNER_INSET,
@@ -64,9 +65,9 @@ const SURFACE_RADIUS = HOME_BOTTOM_BAR_HEIGHT / 2;
 
 type TabSelectEvent = NativeSyntheticEvent<{ slot: number }>;
 
-// Existing iOS binaries may support glass but not the standalone tab bar.
-const NativeHomeTabBar =
-  hasGlass && UIManager.hasViewManagerConfig('RabbyHomeTabBar')
+// Older binaries only have the three-tab view, without a Perps button.
+const NativeHomeBottomBar =
+  hasGlass && UIManager.hasViewManagerConfig('RabbyHomeBottomBar')
     ? requireNativeComponent<
         ViewProps & {
           selectedSlot: number;
@@ -74,9 +75,12 @@ const NativeHomeTabBar =
           activeColor: ColorValue;
           inactiveColor: ColorValue;
           darkMode: boolean;
+          perpsGap: number;
+          perpsLabel: string;
+          onPerpsPress: () => void;
           onTabSelect: (event: TabSelectEvent) => void;
         }
-      >('RabbyHomeTabBar')
+      >('RabbyHomeBottomBar')
     : null;
 
 function selectBottomTab(slot: number) {
@@ -172,11 +176,11 @@ export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
   const editing = useIsHomeFeatureEditing();
   const selectedSlot = useHomeBottomBarSlot();
   const travel = getHomeBottomBarTravel(insets.bottom);
-  const capsuleWidth =
-    width -
-    HOME_BOTTOM_BAR_SIDE_OFFSET * 2 -
-    HOME_BOTTOM_BAR_GAP -
-    HOME_BOTTOM_BAR_HEIGHT;
+  const barWidth = width - HOME_BOTTOM_BAR_SIDE_OFFSET * 2;
+  const capsuleWidth = Math.min(
+    HOME_BOTTOM_BAR_CAPSULE_MAX_WIDTH,
+    barWidth - HOME_BOTTOM_BAR_GAP - HOME_BOTTOM_BAR_HEIGHT,
+  );
   const containerStyle = useAnimatedStyle(() => {
     const drawer = -homeDrawerAnimateMutable.pullPercent.value / 100;
     const y = clamp(
@@ -200,11 +204,17 @@ export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
       style={[
         styles.container,
         containerStyle,
-        { bottom: HOME_BOTTOM_BAR_BOTTOM_OFFSET + insets.bottom },
+        {
+          width: barWidth,
+          bottom: getHomeBottomBarBottomOffset(insets.bottom),
+        },
       ]}>
-      {NativeHomeTabBar ? (
-        <NativeHomeTabBar
-          style={{ width: capsuleWidth, height: HOME_BOTTOM_BAR_HEIGHT }}
+      {NativeHomeBottomBar ? (
+        <NativeHomeBottomBar
+          style={{ width: barWidth, height: HOME_BOTTOM_BAR_HEIGHT }}
+          perpsGap={HOME_BOTTOM_BAR_GAP}
+          perpsLabel={t('page.home.bottomBar.perps')}
+          onPerpsPress={handlePerpsPress}
           selectedSlot={selectedSlot}
           tabLabels={SLOTS.map(({ name }) => t(`page.home.bottomBar.${name}`))}
           activeColor={colors2024['neutral-title-1']}
@@ -213,21 +223,23 @@ export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
           onTabSelect={handleTabSelect}
         />
       ) : (
-        <FallbackTabs width={capsuleWidth} selectedSlot={selectedSlot} />
+        <>
+          <FallbackTabs width={capsuleWidth} selectedSlot={selectedSlot} />
+          <GlassSurface style={[styles.surface, styles.roundButton]}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('page.home.bottomBar.perps')}
+              style={styles.perpsAction}
+              onPress={handlePerpsPress}>
+              <RcIconPerps
+                width={24}
+                height={24}
+                color={colors2024['neutral-title-1']}
+              />
+            </Pressable>
+          </GlassSurface>
+        </>
       )}
-      <GlassSurface style={[styles.surface, styles.roundButton]}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('page.home.bottomBar.perps')}
-          style={styles.perpsAction}
-          onPress={handlePerpsPress}>
-          <RcIconPerps
-            width={24}
-            height={24}
-            color={colors2024['neutral-title-1']}
-          />
-        </Pressable>
-      </GlassSurface>
     </Animated.View>
   );
 }
@@ -236,8 +248,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   container: {
     position: 'absolute',
     left: HOME_BOTTOM_BAR_SIDE_OFFSET,
-    right: HOME_BOTTOM_BAR_SIDE_OFFSET,
     flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
     gap: HOME_BOTTOM_BAR_GAP,
   },

@@ -1,9 +1,14 @@
 #import <React/RCTViewManager.h>
 #import <UIKit/UIKit.h>
 
+#if __IPHONE_OS_VERSION_MAX_ALLOWED >= 260000
+
 // UIKit owns the selection interaction, but the existing Home pager owns the pages.
 @interface RabbyHomeTabBar : UIView <UITabBarDelegate>
 @property (nonatomic, strong) UITabBar *tabBar;
+@property (nonatomic, strong) UIButton *perpsButton;
+@property (nonatomic, assign) CGFloat perpsGap;
+@property (nonatomic, copy) RCTDirectEventBlock onPerpsPress;
 @property (nonatomic, copy) RCTDirectEventBlock onTabSelect;
 @property (nonatomic, strong) UIColor *iconActiveColor;
 @property (nonatomic, strong) UIColor *iconInactiveColor;
@@ -11,13 +16,16 @@
 
 @implementation RabbyHomeTabBar {
   NSDictionary<NSNumber *, UIImage *> *_templateIcons;
+  CGRect _tabPillFrame;
 }
 
 - (instancetype)initWithFrame:(CGRect)frame
 {
   if ((self = [super initWithFrame:frame])) {
     _tabBar = [[UITabBar alloc] initWithFrame:self.bounds];
-    _tabBar.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    // UIKit only uses itemWidth and itemSpacing for centered items.
+    _tabBar.itemPositioning = UITabBarItemPositioningCentered;
+    _tabBar.itemSpacing = 4;
     _tabBar.delegate = self;
 
     NSArray<NSString *> *icons = @[@"HomeTabOverview", @"HomeTabAssets", @"HomeTabOngoing"];
@@ -35,14 +43,71 @@
     _tabBar.items = items;
     _tabBar.selectedItem = items.firstObject;
     [self addSubview:_tabBar];
+
+    if (@available(iOS 26.0, *)) {
+      UIButtonConfiguration *config = [UIButtonConfiguration glassButtonConfiguration];
+      config.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+      config.contentInsets = NSDirectionalEdgeInsetsZero;
+      config.image = [UIImage imageNamed:@"HomeTabPerps"];
+      _perpsButton = [UIButton buttonWithConfiguration:config primaryAction:nil];
+      [_perpsButton addTarget:self action:@selector(pressPerps) forControlEvents:UIControlEventTouchUpInside];
+      [self addSubview:_perpsButton];
+    }
   }
   return self;
+}
+
+// The JS layout already places the bar above the home indicator, so the bar
+// overlaps the bottom safe area. Ignore it here or UIKit pushes the items up.
+- (UIEdgeInsets)safeAreaInsets
+{
+  return UIEdgeInsetsZero;
+}
+
+- (void)setPerpsGap:(CGFloat)gap
+{
+  _perpsGap = gap;
+  [self setNeedsLayout];
+}
+
+- (void)layoutSubviews
+{
+  [super layoutSubviews];
+  CGFloat diameter = CGRectGetHeight(self.bounds);
+  CGFloat available = CGRectGetWidth(self.bounds) - _perpsGap - diameter;
+  const CGFloat preferredTabWidth = 80;
+  NSUInteger count = _tabBar.items.count;
+  CGFloat tabsWidth = MIN(count * preferredTabWidth, MAX(0, available));
+  // Leave the same inset at both ends as between adjacent items.
+  CGFloat itemWidth = (tabsWidth - (count + 1) * _tabBar.itemSpacing) / count;
+  if (itemWidth > 0 && _tabBar.itemWidth != itemWidth) {
+    _tabBar.itemWidth = itemWidth;
+  }
+  CGFloat x = (available - tabsWidth) / 2;
+  _tabPillFrame = CGRectMake(x, 0, tabsWidth, diameter);
+  // The standalone iOS 26 bar reserves ~20pt on each side and 21pt below
+  // its glass. Expand only UIKit's frame, not the pill's layout or hit area.
+  _tabBar.frame = UIEdgeInsetsInsetRect(_tabPillFrame, UIEdgeInsetsMake(0, -20, -21, -20));
+  _perpsButton.frame = CGRectMake(CGRectGetMaxX(_tabPillFrame) + _perpsGap, 0, diameter, diameter);
+}
+
+- (BOOL)pointInside:(CGPoint)point withEvent:(UIEvent *)event
+{
+  return CGRectContainsPoint(_tabPillFrame, point) || CGRectContainsPoint(_perpsButton.frame, point);
+}
+
+- (void)pressPerps
+{
+  if (_onPerpsPress) {
+    _onPerpsPress(@{});
+  }
 }
 
 - (void)setIconActiveColor:(UIColor *)color
 {
   _iconActiveColor = color;
   self.tabBar.tintColor = color;
+  self.perpsButton.tintColor = color;
   [self applyPreColoredIcons];
 }
 
@@ -95,12 +160,12 @@
 
 @end
 
-@interface RabbyHomeTabBarManager : RCTViewManager
+@interface RabbyHomeBottomBarManager : RCTViewManager
 @end
 
-@implementation RabbyHomeTabBarManager
+@implementation RabbyHomeBottomBarManager
 
-RCT_EXPORT_MODULE(RabbyHomeTabBar)
+RCT_EXPORT_MODULE(RabbyHomeBottomBar)
 
 - (UIView *)view
 {
@@ -108,6 +173,9 @@ RCT_EXPORT_MODULE(RabbyHomeTabBar)
 }
 
 RCT_EXPORT_VIEW_PROPERTY(onTabSelect, RCTDirectEventBlock)
+RCT_EXPORT_VIEW_PROPERTY(onPerpsPress, RCTDirectEventBlock)
+RCT_EXPORT_VIEW_PROPERTY(perpsGap, CGFloat)
+RCT_REMAP_VIEW_PROPERTY(perpsLabel, perpsButton.accessibilityLabel, NSString)
 
 RCT_CUSTOM_VIEW_PROPERTY(activeColor, UIColor, RabbyHomeTabBar)
 {
@@ -142,3 +210,5 @@ RCT_CUSTOM_VIEW_PROPERTY(darkMode, BOOL, RabbyHomeTabBar)
 }
 
 @end
+
+#endif
