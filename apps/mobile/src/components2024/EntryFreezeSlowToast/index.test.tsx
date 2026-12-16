@@ -7,6 +7,7 @@ import {
   resetEntryFreezeSlowReportForTests,
   type EntryFreezeSlowReport,
 } from '@/utils/entryFreezeDiagnostics';
+import { toggleEntryFreezeSlowToast } from '@/store/entryFreezeSlowToast';
 
 import { EntryFreezeSlowToastContent, EntryFreezeSlowToastHost } from './index';
 
@@ -170,6 +171,7 @@ describe('EntryFreezeSlowToastContent', () => {
 describe('EntryFreezeSlowToastHost', () => {
   beforeEach(() => {
     resetEntryFreezeSlowReportForTests();
+    toggleEntryFreezeSlowToast(true);
   });
 
   it('renders a slow report as a toast', async () => {
@@ -222,5 +224,23 @@ describe('EntryFreezeSlowToastHost', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('does not render when the slow toast switch is disabled', () => {
+    toggleEntryFreezeSlowToast(false);
+
+    render(<EntryFreezeSlowToastHost />);
+
+    act(() => {
+      reportEntryFreezeTiming({
+        surface: 'screen',
+        name: 'TokenDetail',
+        key: 'token-1',
+        totalMs: 820,
+        postEntryMs: 320,
+      });
+    });
+
+    expect(screen.queryByTestId('entry-freeze-slow-toast')).toBeNull();
   });
 });

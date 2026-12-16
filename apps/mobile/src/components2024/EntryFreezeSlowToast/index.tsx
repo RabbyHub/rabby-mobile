@@ -12,6 +12,7 @@ import CloseBoldSVG from '@/assets2024/icons/common/close-bold-cc.svg';
 import { Text } from '@/components/Typography';
 import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 import { useTheme2024 } from '@/hooks/theme';
+import { useEntryFreezeSlowToastEnabled } from '@/store/entryFreezeSlowToast';
 import { createGetStyles2024 } from '@/utils/styles';
 import {
   getEntryFreezeSlowReport,
@@ -129,8 +130,9 @@ export function EntryFreezeSlowToastContent({
 export function EntryFreezeSlowToastHost() {
   const insets = useSafeAreaInsets();
   const { styles } = useTheme2024({ getStyle });
+  const showSlowToast = useEntryFreezeSlowToastEnabled();
   const [report, setReport] = useState<EntryFreezeSlowReport | null>(() =>
-    getEntryFreezeSlowReport(),
+    showSlowToast ? getEntryFreezeSlowReport() : null,
   );
   const opacity = useSharedValue(0);
   const translateY = useSharedValue(HIDDEN_TRANSLATE_Y);
@@ -166,10 +168,17 @@ export function EntryFreezeSlowToastHost() {
   }, [clearTimers, opacity, report, translateY]);
 
   useEffect(() => {
+    if (!showSlowToast) {
+      clearTimers();
+      closingRef.current = false;
+      setReport(null);
+      return;
+    }
+
     return subscribeEntryFreezeSlowReport(() => {
       setReport(getEntryFreezeSlowReport());
     });
-  }, []);
+  }, [clearTimers, showSlowToast]);
 
   useEffect(() => {
     if (!report) {
@@ -203,7 +212,7 @@ export function EntryFreezeSlowToastHost() {
     transform: [{ translateY: translateY.value }],
   }));
 
-  if (!isNonProductionDiagnosticsEnabled || !report) {
+  if (!isNonProductionDiagnosticsEnabled || !showSlowToast || !report) {
     return null;
   }
 
