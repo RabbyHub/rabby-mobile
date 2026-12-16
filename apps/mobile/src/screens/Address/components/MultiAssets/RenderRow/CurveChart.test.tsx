@@ -33,6 +33,7 @@ const mockBalanceStore = createStore(() => ({
 }));
 const mockChangeStore = createStore(() => ({
   availability: 'ready' as HomeProjectionAvailability,
+  selectionGeneration: 1,
   value: { rawChange: 0, changePercent: '', isLoss: false },
 }));
 const mockCurrencyStore = createStore(() => ({
@@ -1210,5 +1211,54 @@ describe('MultiChart balance presentation', () => {
     fireEvent.press(view.getByTestId('home-balance-card-arrow'));
     expect(onPressNetWorth).toHaveBeenCalledTimes(1);
     expect(getIsFoldMultiChart()).toBe(true);
+  });
+
+  it('updates 24h change text immediately on selection switch while preserving 300ms debounce within the same selection', () => {
+    jest.useFakeTimers();
+    try {
+      act(() => {
+        mockChangeStore.setState({
+          availability: 'ready',
+          selectionGeneration: 1,
+          value: { rawChange: 10, changePercent: '1.00%', isLoss: false },
+        });
+      });
+
+      const view = render(tree());
+      const getPercentText = () =>
+        view
+          .getByTestId(E2E_ID.home.portfolioCurveToggle)
+          .findAll(node => typeof node.props.animatedProps?.text === 'string')
+          .map(node => node.props.animatedProps.text as string)[0];
+
+      expect(getPercentText()).toContain('+1.00%');
+
+      // 同地址远端刷新：仍受 300ms 防抖保护
+      act(() => {
+        mockChangeStore.setState({
+          availability: 'ready',
+          selectionGeneration: 1,
+          value: { rawChange: 25, changePercent: '2.50%', isLoss: false },
+        });
+      });
+      expect(getPercentText()).toContain('+1.00%');
+
+      act(() => {
+        jest.advanceTimersByTime(300);
+      });
+      expect(getPercentText()).toContain('+2.50%');
+
+      // 切换地址（selectionGeneration 变更）：不等待 300ms，立即对齐新地址数值
+      act(() => {
+        mockChangeStore.setState({
+          availability: 'ready',
+          selectionGeneration: 2,
+          value: { rawChange: -80, changePercent: '8.00%', isLoss: true },
+        });
+      });
+      expect(getPercentText()).toContain('-8.00%');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

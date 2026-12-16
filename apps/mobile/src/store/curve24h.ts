@@ -618,7 +618,17 @@ class SceneCurve24hStore extends BaseStore<SceneCurveState> {
     normalized.forEach(address => {
       addressCurve24hStore.hydrateAddressCurveFromCache(address);
     });
-    this.scheduleCommit(scene);
+    const cachedCurveMap = addressCurve24hStore.getAddressCurveMap();
+    const hasCachedCurve = normalized.some(
+      address => !!cachedCurveMap[address]?.length,
+    );
+    if (hasCachedCurve) {
+      // 命中本地曲线缓存时同步直出，避免切地址后白等 200ms 防抖骨架屏；后续远端回包仍走 200ms 防抖合批
+      this.debouncedCommitters[scene].cancel();
+      this.commitSceneCombinedData(scene);
+    } else {
+      this.scheduleCommit(scene);
+    }
 
     const queue = sceneQueues[scene];
     // 先释放上一批的等待器再清空队列，避免 queue.clear() 丢弃未启动任务导致旧 Promise 永不 settle，

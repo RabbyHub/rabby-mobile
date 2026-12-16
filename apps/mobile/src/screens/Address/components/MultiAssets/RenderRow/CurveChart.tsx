@@ -35,7 +35,6 @@ import { ArrowCircleCC } from '@/assets2024/icons/address';
 import { E2E_ID } from '@/constant/e2e';
 import Svg, { Path } from 'react-native-svg';
 import { refreshDayCurve, sceneCurve24hStore } from '@/store/curve24h';
-import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
 import { resolveValFromUpdater, UpdaterOrPartials } from '@/core/utils/store';
 import { useHomeStartupReady } from '@/core/utils/homeStartupReady';
@@ -382,6 +381,29 @@ export const MultiChart = memo(function MultiChart({
   );
 });
 
+function useSelectionAwareDebouncedValue<T>(
+  value: T,
+  syncKey: string,
+  delayMs: number,
+): T {
+  const [state, setState] = useState({ syncKey, value });
+  if (state.syncKey !== syncKey) {
+    // 切地址或刚结束骨架屏时立即对齐最新值；同地址远端刷新仍保留原防抖保护
+    setState({ syncKey, value });
+  }
+  useEffect(() => {
+    if (state.syncKey === syncKey && Object.is(state.value, value)) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setState({ syncKey, value });
+    }, delayMs);
+    return () => clearTimeout(timer);
+  }, [delayMs, state.syncKey, state.value, syncKey, value]);
+
+  return state.syncKey === syncKey ? state.value : value;
+}
+
 interface IHeaderProps {
   tabName: string;
   data: CurvePoint[];
@@ -403,15 +425,21 @@ const ChartHeader = React.memo(
         rawNetWorth: state.value?.totalBalance || 0,
       })),
     );
-    const { changeAvailability, rawChange, rawChangePercent, isLoss } =
-      useHome24hProjection(
-        useShallow(state => ({
-          changeAvailability: state.availability,
-          rawChange: state.value?.rawChange ?? 0,
-          rawChangePercent: state.value?.changePercent ?? '',
-          isLoss: state.value?.isLoss ?? false,
-        })),
-      );
+    const {
+      changeAvailability,
+      changeSelectionGeneration,
+      rawChange,
+      rawChangePercent,
+      isLoss,
+    } = useHome24hProjection(
+      useShallow(state => ({
+        changeAvailability: state.availability,
+        changeSelectionGeneration: state.selectionGeneration ?? 0,
+        rawChange: state.value?.rawChange ?? 0,
+        rawChangePercent: state.value?.changePercent ?? '',
+        isLoss: state.value?.isLoss ?? false,
+      })),
+    );
     const startupReady = useHomeStartupReady();
     const showNetWorthLoading =
       !startupReady || isHomeProjectionWaitingForValue(balanceAvailability);
@@ -421,8 +449,19 @@ const ChartHeader = React.memo(
     const { styles, colors2024 } = useTheme2024({ getStyle });
     const { currentIndex } = LineChart.useChart();
     const { currency } = useCurrency();
-    const debouncedRawChange = useDebouncedValue(rawChange, 300);
-    const changePercent = useDebouncedValue(rawChangePercent, 300);
+    const changeDebounceSyncKey = `${changeSelectionGeneration}:${
+      showChangeLoading ? 'loading' : 'ready'
+    }`;
+    const debouncedRawChange = useSelectionAwareDebouncedValue(
+      rawChange,
+      changeDebounceSyncKey,
+      300,
+    );
+    const changePercent = useSelectionAwareDebouncedValue(
+      rawChangePercent,
+      changeDebounceSyncKey,
+      300,
+    );
 
     const netWorth = useMemo(() => {
       return formatSmallCurrencyValueParts(rawNetWorth, {
