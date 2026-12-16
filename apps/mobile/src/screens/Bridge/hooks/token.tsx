@@ -132,13 +132,10 @@ const useBridgeToken = (
   return { ...selection, chain, switchChain };
 };
 
-export const useBridge = (
-  isForMultipleAddress?: boolean,
-  {
-    active = true,
-    tabSelected = true,
-  }: { active?: boolean; tabSelected?: boolean } = {},
-) => {
+export const useBridge = ({
+  active = true,
+  tabSelected = true,
+}: { active?: boolean; tabSelected?: boolean } = {}) => {
   const setTokenRefreshId = useSetTokenRefreshId();
 
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({

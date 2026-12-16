@@ -14,7 +14,6 @@ import { GestureSlider as Slider } from '@/components/GestureSlider';
 import type { TokenSelectInst } from './TokenSelect';
 import TokenSelect from './TokenSelect';
 import SwapToTokenSelect from './SwapToTokenSelect';
-import LinearGradient from 'react-native-linear-gradient';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -22,7 +21,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import RcIconWalletCC from '@/assets2024/icons/swap/wallet-cc.svg';
 import { SliderBubblePortal } from './Slider';
 import type { Account } from '@/core/startupServices/preference';
-import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import {
   useAmountSliderPreview,
   type AmountSlider,
@@ -55,7 +53,6 @@ type SwapTokenItemProps = (
   currentQuote?: QuoteProvider;
   noQuote?: boolean;
   impact?: string;
-  skeletonLoading?: boolean;
   disabled?: boolean;
   sceneActive?: boolean;
 };
@@ -74,7 +71,6 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
     currentQuote,
     noQuote,
     impact,
-    skeletonLoading,
     disabled,
     sceneActive = true,
   } = props;
@@ -131,17 +127,6 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
   );
 
   const sliderTrackRef = useRef<View>(null);
-  const Linear = useCallback(() => {
-    return (
-      <LinearGradient
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        // eslint-disable-next-line react-native/no-inline-styles
-        style={{ height: '100%' }}
-        colors={[colors2024['neutral-line'], colors2024['neutral-bg-2']]}
-      />
-    );
-  }, [colors2024]);
 
   return (
     <Pressable style={styles.container} onPress={handleTokenModalOpen}>
@@ -222,13 +207,7 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
           <View style={styles.vecticalLine} />
         </View>
 
-        {valueLoading && skeletonLoading ? (
-          <CustomSkeleton
-            animation="wave"
-            LinearGradientComponent={Linear}
-            style={styles.skeleton}
-          />
-        ) : isFrom ? (
+        {isFrom ? (
           <>
             <AutoShrinkAmountTextInput
               ref={amountInputRef}
@@ -246,10 +225,7 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
               scrollEnabled={false}
               placeholderTextColor={colors2024['neutral-info']}
               onChangeText={onInputChange}
-              style={[
-                styles.input,
-                isFrom && inSufficient && styles.inSufficient,
-              ]}
+              style={[styles.input, inSufficient && styles.inSufficient]}
             />
             <KeyboardAccessoryHost
               nativeID={amountAccessoryID}
@@ -287,24 +263,16 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
           </Text>
         </View>
         <View style={styles.usdValueContainer}>
-          {valueLoading && skeletonLoading ? (
-            <CustomSkeleton
-              animation="wave"
-              LinearGradientComponent={Linear}
-              style={styles.skeleton2}
-            />
-          ) : (
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={StyleSheet.flatten([
-                styles.usdValue,
-                valueLoading && styles.loadingOpacity,
-              ])}>
-              {!noQuote && usdValue}
-              {!!impact && <Text style={styles.impact}> ({impact})</Text>}
-            </Text>
-          )}
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={StyleSheet.flatten([
+              styles.usdValue,
+              valueLoading && styles.loadingOpacity,
+            ])}>
+            {!noQuote && usdValue}
+            {!!impact && <Text style={styles.impact}> ({impact})</Text>}
+          </Text>
         </View>
       </View>
     </Pressable>
@@ -438,20 +406,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     color: colors2024['neutral-secondary'],
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-  },
-  skeleton: {
-    overflow: 'hidden',
-    backgroundColor: colors2024['neutral-line'],
-    height: 36,
-    width: 138,
-    borderRadius: 100,
-  },
-
-  skeleton2: {
-    backgroundColor: colors2024['neutral-line'],
-    height: 18,
-    width: 38,
-    borderRadius: 100,
   },
   outerThumb: {
     width: 14,

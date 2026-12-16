@@ -197,15 +197,6 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
   },
-  swapButton: {
-    width: BUTTON_SIZE,
-    height: BUTTON_SIZE,
-    borderRadius: BUTTON_SIZE / 2,
-    borderCurve: 'continuous',
-    borderWidth: 0.7,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 });
 
 export default BridgeSwitchBtn;

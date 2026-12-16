@@ -901,14 +901,10 @@
     },
     "bridge": {
       "Select": "选择",
-      "no-quote": "无报价",
-      "est-receiving": "预计接收：",
       "To": "至",
       "approve-and-bridge": "授权并跨链",
       "From": "来自",
       "the-following-bridge-route-are-found": "找到以下费率",
-      "no-quote-found": "未找到报价。",
-      "est-payment": "预计付款：",
       "duration": "{{duration}} 分钟",
       "showMore": {
         "title": "显示更多",
@@ -921,7 +917,6 @@
       "no-route-found": "未找到路线",
       "via-bridge": "通过 {{bridge}}",
       "history": "跨链历史",
-      "est-difference": "预估差异：",
       "need-to-approve-token-before-bridge": "在跨链之前需要授权代币",
       "price-impact": "价格影响",
       "bridgeTo": "跨链到",
@@ -1070,7 +1065,6 @@
       "lowSlippage": "滑点过低",
       "highSlippage": "滑点过高",
       "unable-to-fetch-the-price": "无法获取价格",
-      "chain": "链",
       "no-transaction-records": "没有交易记录",
       "from": "来自",
       "approve-swap": "授权并兑换",
@@ -1096,7 +1090,6 @@
       "source": "来源",
       "no-fees-for-wrap": "封装代币不收取 Rabby 费用",
       "gas-fee": "Gas 费：{{gasUsed}}",
-      "token": "代币",
       "transaction-might-be-frontrun-because-of-high-slippage-tolerance": "由于高滑点容忍度，交易可能会被抢跑。",
       "lowCreditModal": {
         "title": "该代币的信用值较低",

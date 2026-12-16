@@ -162,7 +162,6 @@ const BridgeShowMore = ({
   const [swapGasQuoteVisible, setSwapGasQuoteVisible] = useState(false);
 
   const showLossInfo = risk === 'price' && !!impact?.showLoss && !quoteLoading;
-  const showSourceFallback = !!insufficient || !fromToken || !supportDirectSign;
 
   const durationColor = useMemo(
     () => getBridgeDurationColor(duration, colors2024),
@@ -322,13 +321,13 @@ const BridgeShowMore = ({
       {type === 'bridge' && sourceContentRender()}
       {priceImpactContent}
 
-      {!showSourceFallback && fromToken ? (
+      {!insufficient && supportDirectSign && fromToken ? (
         <DirectSignGasInfo
           supportDirectSign={supportDirectSign}
           confirmReason={confirmReason}
           loading={!!quoteLoading}
           noQuote={!sourceLogo && !sourceName}
-          chainServeId={fromToken?.chain}
+          chainServeId={fromToken.chain}
           hideGasLevelInSummary
           showGasWarning={risk === 'gas'}
           textColor={risk === 'gas' ? colors2024['orange-default'] : undefined}
@@ -479,7 +478,6 @@ export const DirectSignGasInfo = ({
   supportDirectSign: boolean;
   confirmReason?: QuoteConfirmReason;
   loading: boolean;
-  openShowMore?: (v: boolean) => void;
   noQuote?: boolean;
   chainServeId: string;
   gasFeeListItemStyle?: RNViewProps['style'];

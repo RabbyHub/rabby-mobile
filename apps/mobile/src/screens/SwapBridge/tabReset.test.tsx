@@ -717,7 +717,7 @@ describe('Bridge tab form reset', () => {
   function setup() {
     return renderHook(
       ({ activeTab, focused }: SceneProps) =>
-        useBridge(false, {
+        useBridge({
           active: isSwapBridgeSceneActive({
             activeTab,
             scene: 'bridge',
