@@ -1170,9 +1170,6 @@
         "description": "Chụp màn hình bất cứ lúc nào để nhanh chóng báo cáo lỗi",
         "title": "Mẹo"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Kéo sang phải để xem tất cả tài sản"
-      },
       "copySeedPhraseSecureTip": {
         "tip3": "Không bao giờ chia sẻ cụm từ khôi phục của bạn. Chúng tôi sẽ không bao giờ yêu cầu điều đó.",
         "tip2": "Không dán hoặc lưu cụm từ khôi phục trong dịch vụ đám mây hay ứng dụng ghi chú.",
@@ -3632,10 +3629,6 @@
         "failedTitle": "Chuyển đổi kết thúc",
         "viewMoreDetail": "Xem thêm chi tiết",
         "fold": "Thu gọn"
-      },
-      "entryGuide": {
-        "title": "Bạn có thể tìm thấy tính năng chuyển đổi số dư nhỏ \n👇 tại Trang chủ",
-        "button": "Được rồi"
       },
       "stopSheet": {
         "title": "Dừng các giao dịch hoán đổi hiện tại?",

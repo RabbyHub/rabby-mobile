@@ -1333,9 +1333,6 @@
         "description": "隨時截圖，快速回報問題",
         "title": "提示"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "向右滑動以查看所有資產"
-      },
       "copySeedPhraseSecureTip": {
         "title": "妥善保密你的助記詞",
         "tip3": "請勿分享您的助記詞。我們永遠不會要求您提供它。",
@@ -3687,10 +3684,6 @@
         "failedTitle": "兌換已結束",
         "viewMoreDetail": "查看更多詳細資料",
         "fold": "摺疊"
-      },
-      "entryGuide": {
-        "title": "你可以在首頁找到「兌換零散資產」\n👇",
-        "button": "知道了"
       },
       "stopSheet": {
         "title": "停止目前兌換？",

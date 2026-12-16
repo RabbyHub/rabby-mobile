@@ -1205,9 +1205,6 @@
       "homeCenterTipScreenshot": {
         "title": "Tips",
         "description": "Take a screenshot anytime to quickly report a bug"
-      },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Swipe right to view all assets"
       }
     },
     "newAddress": {
@@ -3505,10 +3502,6 @@
         "failedTitle": "Conversion Ended",
         "viewMoreDetail": "View more details",
         "fold": "Fold"
-      },
-      "entryGuide": {
-        "title": "You can find Convert Dust \n👇 here on the Homepage",
-        "button": "Got it"
       },
       "stopSheet": {
         "title": "Stop the current swaps?",

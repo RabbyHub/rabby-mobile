@@ -1239,9 +1239,6 @@
         "description": "随时截屏，快速报告问题",
         "title": "小提示"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "向右滑动以查看所有资产"
-      },
       "copySeedPhraseSecureTip": {
         "tip2": "请勿在云服务或笔记应用中粘贴或保存您的助记词。",
         "copyAnyway": "仍要复制",
@@ -3662,10 +3659,6 @@
         "failedTitle": "兑换已结束",
         "viewMoreDetail": "查看更多详情",
         "fold": "折叠"
-      },
-      "entryGuide": {
-        "title": "您可以在首页找到转换零散资产\n👇",
-        "button": "知道了"
       },
       "stopSheet": {
         "title": "停止当前兑换？",

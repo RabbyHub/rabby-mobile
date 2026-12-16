@@ -1162,9 +1162,6 @@
         "description": "Herhangi bir zamanda bir hatayı hızlı bir şekilde bildirmek için ekran görüntüsü alın.",
         "title": "İpuçları"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Sağ kaydırarak tüm varlıkları görüntüleyin."
-      },
       "copySeedPhraseSecureTip": {
         "subTitle": "Kurtarma ifadenizi ele geçiren herkes fonlarınızın tüm kontrolünü alabilir.",
         "tip2": "Kurtarma ifadenizi bulut hizmetlerine veya not uygulamalarına yapıştırmayın ya da kaydetmeyin.",
@@ -3514,10 +3511,6 @@
         "failedTitle": "Dönüşüm Sona Erdi",
         "viewMoreDetail": "Daha fazla detay görüntüle",
         "fold": "Katla"
-      },
-      "entryGuide": {
-        "title": "Küçük Bakiyeleri Dönüştür özelliğini\n👇 Ana Sayfa'da bulabilirsiniz",
-        "button": "Tamam"
       },
       "stopSheet": {
         "title": "Mevcut takasları durdur?",
