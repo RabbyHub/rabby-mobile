@@ -55,7 +55,6 @@ const DEFAULT_HOME_FEATURES = new Set<MultiHomeFeatTitle>([
   MultiHomeFeatTitle.Approvals,
   MultiHomeFeatTitle.ConvertDust,
   MultiHomeFeatTitle.MemeCoin,
-  MultiHomeFeatTitle.Settings,
 ]);
 
 const KNOWN_FEATURES = new Set<MultiHomeFeatTitle>(HOME_FEATURES);
