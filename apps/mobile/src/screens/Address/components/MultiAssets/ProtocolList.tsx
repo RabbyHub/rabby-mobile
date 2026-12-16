@@ -7,11 +7,12 @@ import React, {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import type {
-  LayoutChangeEvent,
-  ListRenderItem,
-  ViewStyle,
-  ViewToken,
+import {
+  View,
+  type LayoutChangeEvent,
+  type ListRenderItem,
+  type ViewStyle,
+  type ViewToken,
 } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
@@ -39,6 +40,7 @@ import useProtocols, {
 } from '@/store/protocols';
 import { useShallow } from 'zustand/react/shallow';
 import { useHomeAssetsScope } from './hooks/useHomeAssetsScope';
+import { SafeAssetsQueueHeader } from './SafeAssetsQueueHeader';
 import addressBalanceStore from '@/store/balance';
 import {
   HOME_TOP_HEADER_SIZES,
@@ -154,8 +156,13 @@ export const ProtocolList = () => {
     !!regressionScenarioRunId &&
     !!regressionScenarioReport;
 
-  const { isSingleMode, scopedAddresses, scopeKey, getAccountByAddress } =
-    useHomeAssetsScope();
+  const {
+    isSingleMode,
+    singleAccount,
+    scopedAddresses,
+    scopeKey,
+    getAccountByAddress,
+  } = useHomeAssetsScope();
   const selectedChainItem = useSelectedChainItem();
   const chain = selectedChainItem?.chain;
   const [showAllProtocols, setShowAllProtocols] = useState(false);
@@ -737,61 +744,67 @@ export const ProtocolList = () => {
   //   return null;
   // }
   return (
-    <GestureDetector gesture={panGestureRef.current}>
-      <TabsFlatList
-        keyExtractor={getProtocolListItemId}
-        data={portfolioListData}
-        key={isFocused ? 'defi-focused' : 'defi-unfocused'}
-        renderItem={renderItem}
-        initialNumToRender={10}
-        windowSize={5}
-        maxToRenderPerBatch={8}
-        updateCellsBatchingPeriod={32}
-        removeClippedSubviews={IS_ANDROID}
-        {...(!IS_ANDROID &&
-          !suspendVisibleAnchor &&
-          !isPullRefreshVisible &&
-          !isProtocolDisplayLoading && {
-            maintainVisibleContentPosition: { minIndexForVisible: 0 },
-          })}
-        onLayout={onHighCardinalityListLayout}
-        onContentSizeChange={onHighCardinalityListContentSizeChange}
-        onViewableItemsChanged={onHighCardinalityViewableItemsChanged}
-        ItemSeparatorComponent={ListRenderSeparator}
-        ListHeaderComponent={
-          <>
+    <View
+      style={[
+        styles.container,
+        pulldownRefreshReturns.scrollableStyle.container,
+      ]}>
+      <SafeAssetsQueueHeader
+        label={t('page.singleHome.sectionHeader.Defi')}
+        isSingleMode={isSingleMode}
+        singleAccount={singleAccount}
+      />
+      <GestureDetector gesture={panGestureRef.current}>
+        <TabsFlatList
+          keyExtractor={getProtocolListItemId}
+          data={portfolioListData}
+          key={isFocused ? 'defi-focused' : 'defi-unfocused'}
+          renderItem={renderItem}
+          initialNumToRender={10}
+          windowSize={5}
+          maxToRenderPerBatch={8}
+          updateCellsBatchingPeriod={32}
+          removeClippedSubviews={IS_ANDROID}
+          {...(!IS_ANDROID &&
+            !suspendVisibleAnchor &&
+            !isPullRefreshVisible &&
+            !isProtocolDisplayLoading && {
+              maintainVisibleContentPosition: { minIndexForVisible: 0 },
+            })}
+          onLayout={onHighCardinalityListLayout}
+          onContentSizeChange={onHighCardinalityListContentSizeChange}
+          onViewableItemsChanged={onHighCardinalityViewableItemsChanged}
+          ItemSeparatorComponent={ListRenderSeparator}
+          ListHeaderComponent={
             <RefreshPlaceholderIOS
               hooksReturn={pulldownRefreshReturns}
               animatedStyle={pulldownRefreshReturns.refreshPlaceholderStyle}
               __PICK_MANUAL__
             />
-          </>
-        }
-        showsVerticalScrollIndicator={false}
-        showsHorizontalScrollIndicator={false}
-        style={[
-          styles.container,
-          pulldownRefreshReturns.scrollableStyle.container,
-        ]}
-        contentContainerStyle={[
-          styles.list,
-          pulldownRefreshReturns.scrollableStyle.list,
-        ]}
-        bounces={false}
-        overScrollMode={'never'}
-        scrollEventThrottle={16}
-        simultaneousHandlers={[panGestureRef]}
-        {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
-          refreshControl: (
-            <RNGHRefreshControl
-              style={styles.refreshControl}
-              refreshing={isRefreshing}
-              onRefresh={onRefresh}
-            />
-          ),
-        })}
-      />
-    </GestureDetector>
+          }
+          showsVerticalScrollIndicator={false}
+          showsHorizontalScrollIndicator={false}
+          style={styles.container}
+          contentContainerStyle={[
+            styles.list,
+            pulldownRefreshReturns.scrollableStyle.list,
+          ]}
+          bounces={false}
+          overScrollMode={'never'}
+          scrollEventThrottle={16}
+          simultaneousHandlers={[panGestureRef]}
+          {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
+            refreshControl: (
+              <RNGHRefreshControl
+                style={styles.refreshControl}
+                refreshing={isRefreshing}
+                onRefresh={onRefresh}
+              />
+            ),
+          })}
+        />
+      </GestureDetector>
+    </View>
   );
 };
 
