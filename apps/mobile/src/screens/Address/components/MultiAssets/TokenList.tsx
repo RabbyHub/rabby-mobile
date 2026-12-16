@@ -38,6 +38,8 @@ import {
 import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import { isTabsSwiping } from './hooks';
 import { useHomeAssetsScope } from './hooks/useHomeAssetsScope';
+import { prefetchTokenDetailInfo } from '@/store/tokenDetail';
+import { storeApiAccountsSwitcher } from '@/hooks/accountsSwitcher';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { EmptyAssets } from '@/screens/Home/components/AssetRenderItems/EmptyAssets';
 import { HomeTabName as TabName } from '@/hooks/navigation';
@@ -608,6 +610,21 @@ export const TokenList = () => {
     ) => {
       if (isTabsSwiping.value) {
         return;
+      }
+      const prefetchAddress =
+        account?.address ||
+        storeApiAccountsSwitcher.getSceneAccountInfo({
+          forScene: 'TokenDetail',
+        }).finalSceneCurrentAccount?.address ||
+        token.owner_addr;
+      if (prefetchAddress) {
+        void prefetchTokenDetailInfo({
+          address: prefetchAddress,
+          chain: token.chain,
+          tokenId: token.id,
+          isCustomTestnetToken: !!options?.isCustomTestnetToken,
+          baseToken: token,
+        });
       }
       navigateDeprecated(RootNames.TokenDetail, {
         token: token,

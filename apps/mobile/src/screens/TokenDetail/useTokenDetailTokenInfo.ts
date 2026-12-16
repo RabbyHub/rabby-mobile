@@ -1,86 +1,93 @@
-import { useRequest } from 'ahooks';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
+
+import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import type { ITokenItem } from '@/store/tokens';
+import {
+  ensureTokenDetailInfo,
+  getTokenDetailBalanceStatus,
+  getTokenDetailRequestKey,
+  refreshTokenDetailInfo,
+  tokenDetailInfoStore,
+} from '@/store/tokenDetail';
 
-export type TokenDetailBalanceStatus = 'ready' | 'loading' | 'unavailable';
+export {
+  getTokenDetailBalanceStatus,
+  getTokenDetailRequestKey,
+  type TokenDetailBalanceStatus,
+} from '@/store/tokenDetail';
 
-// History/search entry points deliberately pass amount: 0 as a placeholder.
-// Asset-list entries pass their real cached amount and should keep rendering
-// it while the authoritative refresh runs in the background.
-export function getTokenDetailBalanceStatus({
-  needUseCacheToken,
-  hasTokenInfo,
-  initialLoading,
-  routeTokenAmount,
-}: {
-  needUseCacheToken: boolean;
-  hasTokenInfo: boolean;
-  initialLoading: boolean;
-  routeTokenAmount?: number;
-}): TokenDetailBalanceStatus {
-  if (!needUseCacheToken || hasTokenInfo) {
-    return 'ready';
-  }
-  if (Number(routeTokenAmount) > 0) {
-    return 'ready';
-  }
-  return initialLoading ? 'loading' : 'unavailable';
-}
+// A prefetch triggered by the Home token press normally finishes during the
+// native push transition. Reuse it for a short window so the screen's first
+// mount/focus refresh does not immediately issue a duplicate request.
+export const TOKEN_DETAIL_INFO_REUSE_MS = 3000;
 
-export function getTokenDetailRequestKey({
+export function useTokenDetailTokenInfo({
   address,
-  chain,
-  tokenId,
-  isCustomTestnetToken,
+  token,
+  isCustomTestnetToken = false,
+  needUseCacheToken = false,
 }: {
   address?: string;
-  chain: string;
-  tokenId: string;
-  isCustomTestnetToken: boolean;
+  token: ITokenItem;
+  isCustomTestnetToken?: boolean;
+  needUseCacheToken?: boolean;
 }) {
-  return JSON.stringify([
-    address?.toLowerCase(),
-    chain,
-    tokenId,
+  const requestKey = getTokenDetailRequestKey({
+    address,
+    chain: token.chain,
+    tokenId: token.id,
     isCustomTestnetToken,
-  ]);
-}
-
-// Keep the existing debounced/manual request timing in the Screen. This hook
-// only binds the returned balance and initial failure to the requested scope.
-export function useTokenDetailTokenInfo({
-  requestKey,
-  fetchToken,
-}: {
-  requestKey: string;
-  fetchToken: () => Promise<ITokenItem>;
-}) {
-  const [failedRequestKey, setFailedRequestKey] = useState<string>();
-  const { data, runAsync, cancel } = useRequest(
-    async (key: string) => ({ key, token: await fetchToken() }),
-    {
-      manual: true,
-      onBefore: () => setFailedRequestKey(undefined),
-      onError: (_error, [key]) => setFailedRequestKey(key),
-    },
+  });
+  const record = useActivityStore(
+    tokenDetailInfoStore,
+    state => state.infoByKey[requestKey],
+    Object.is,
+    { storeLabel: 'token-detail-info' },
   );
+  const tokenInfo = record?.tokenInfo;
+  const initialLoading = !tokenInfo && !record?.failed;
+  const balanceStatus = getTokenDetailBalanceStatus({
+    needUseCacheToken,
+    hasTokenInfo: !!tokenInfo,
+    initialLoading,
+    routeTokenAmount: token.amount,
+  });
 
-  useEffect(() => () => cancel(), [cancel, requestKey]);
+  useEffect(() => {
+    if (!address) {
+      return;
+    }
+    void ensureTokenDetailInfo(
+      {
+        address,
+        chain: token.chain,
+        tokenId: token.id,
+        isCustomTestnetToken,
+        baseToken: token,
+      },
+      { maxAgeMs: TOKEN_DETAIL_INFO_REUSE_MS },
+    );
+    // The scope key covers address/chain/token; token is only a merge base.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [address, token.chain, token.id, isCustomTestnetToken]);
 
   const refreshAsync = useCallback(async () => {
-    try {
-      return await runAsync(requestKey);
-    } catch {
-      // The unavailable presentation is explicit; a failed initial request
-      // must not keep showing a loading animation or a fabricated zero.
+    if (!address) {
       return undefined;
     }
-  }, [requestKey, runAsync]);
+    return refreshTokenDetailInfo({
+      address,
+      chain: token.chain,
+      tokenId: token.id,
+      isCustomTestnetToken,
+      baseToken: token,
+    });
+  }, [address, token, isCustomTestnetToken]);
 
-  const tokenInfo = data?.key === requestKey ? data.token : undefined;
   return {
     tokenInfo,
+    initialLoading,
+    balanceStatus,
     refreshAsync,
-    initialLoading: !tokenInfo && failedRequestKey !== requestKey,
   };
 }
