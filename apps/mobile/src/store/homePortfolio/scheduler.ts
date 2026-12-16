@@ -84,9 +84,11 @@ export function createHomeProjectionScheduler(options: SchedulerOptions) {
 
   const pendingInvalidations = new Set<HomeProjectionInvalidation>();
   let isScheduled = false;
+  let scheduleGeneration = 0;
   let lastFlushedAt = 0;
 
   const flush = () => {
+    scheduleGeneration += 1;
     isScheduled = false;
 
     if (!pendingInvalidations.size) {
@@ -105,12 +107,23 @@ export function createHomeProjectionScheduler(options: SchedulerOptions) {
     }
 
     isScheduled = true;
+    const generation = ++scheduleGeneration;
     const scheduledAt = now();
     const elapsedSinceLastFlush = lastFlushedAt
       ? scheduledAt - lastFlushedAt
       : minIntervalMs;
     const delayMs = Math.max(0, minIntervalMs - elapsedSinceLastFlush);
-    const runOnFrame = () => scheduleFrame(flush);
+    const runOnFrame = () => {
+      if (generation !== scheduleGeneration) {
+        return;
+      }
+      scheduleFrame(() => {
+        if (generation !== scheduleGeneration) {
+          return;
+        }
+        flush();
+      });
+    };
 
     if (delayMs > 0) {
       scheduleTimer(runOnFrame, delayMs);

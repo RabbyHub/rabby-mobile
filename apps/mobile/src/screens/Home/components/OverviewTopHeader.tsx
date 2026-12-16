@@ -13,7 +13,9 @@ import { AccountHeaderPill } from '@/components/AccountSwitcher/AccountHeaderPil
 import { computeResponsivePillMaxWidth } from '@/components/AccountSwitcher/accountSelectHelpers';
 import type { StackedWalletAvatarAccount } from '@/components/AccountSwitcher/StackedWalletAvatars';
 import { RootNames } from '@/constant/layout';
+import { hasGlass } from '@/components2024/GlassSurface';
 import { useWindowDimensions } from '@/core/dimensions';
+import { useSafeSizes } from '@/hooks/useAppLayout';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 
@@ -159,6 +161,7 @@ const HomeHeaderAccountPill = React.memo(function HomeHeaderAccountPill({
   return (
     <AccountHeaderPill
       variant="navigate"
+      glass
       isAllAccounts={effectiveHome.isUsingAllMode}
       allAccounts={stackedAccounts}
       account={effectiveHome.singleAccount}
@@ -357,22 +360,42 @@ export function TabsTopHeader({
     !showBalanceLoadingWithoutLocal &&
     !showChangeLoadingWithoutLocal;
 
-  // The header is a scene overlay now: it collapses with the shared scene
-  // offset and only fades while the dapp drawer is pulled up.
-  const { opacityStyle, pullPercent } = useHomeDrawerOpacityStyle();
+  // iOS 26 液态玻璃下保持 opacity 为 1 和完整高度、向上滑出屏幕，避免二楼跳转返回后毛玻璃丢失。
+  const { opacityStyle, pullPercent } = useHomeDrawerOpacityStyle({
+    preserveOpacity: hasGlass,
+  });
+  const { safeHeaderTop } = useSafeSizes();
+  const headerOffscreenY = -(
+    HOME_TOP_HEADER_SIZES.topHeaderHeight +
+    safeHeaderTop +
+    16
+  );
 
-  // Collapse the header's height as the dapp drawer takes over. Without this
-  // the header keeps its full height while faded, which leaves a blank band
-  // above the drawer's tab row and lets the header box cover the top of those
-  // tabs.
-  const headerStyle = useAnimatedStyle(() => ({
-    height: interpolate(
-      pullPercent.value,
-      [0, -100],
-      [HOME_TOP_HEADER_SIZES.topHeaderHeight, 0],
-      Extrapolate.CLAMP,
-    ),
-  }));
+  const headerStyle = useAnimatedStyle(() => {
+    if (hasGlass) {
+      return {
+        height: HOME_TOP_HEADER_SIZES.topHeaderHeight,
+        transform: [
+          {
+            translateY: interpolate(
+              pullPercent.value,
+              [0, -16],
+              [0, headerOffscreenY],
+              Extrapolate.CLAMP,
+            ),
+          },
+        ],
+      };
+    }
+    return {
+      height: interpolate(
+        pullPercent.value,
+        [0, -100],
+        [HOME_TOP_HEADER_SIZES.topHeaderHeight, 0],
+        Extrapolate.CLAMP,
+      ),
+    };
+  }, [headerOffscreenY]);
 
   // Left side: total-balance label on the overview, live balance from the first
   // asset page on. Same band as the right-hand forms so both halves of the

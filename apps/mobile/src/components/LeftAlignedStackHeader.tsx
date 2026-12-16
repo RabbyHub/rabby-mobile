@@ -1,9 +1,12 @@
 import React from 'react';
 import { Platform, View } from 'react-native';
 
-import { HeaderBackButton } from '@/components/NavigationHeaderBack';
+import { default as RcIconHeaderBack } from '@/assets/icons/header/back-cc.svg';
+import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
+import { HeaderBackButton, navBack } from '@/components/NavigationHeaderBack';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { Text } from '@/components/Typography';
+import { GlassSurface, hasGlass } from '@/components2024/GlassSurface';
 import { ScreenLayouts } from '@/constant/layout';
 import { useTheme2024 } from '@/hooks/theme';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
@@ -15,6 +18,9 @@ type LeftAlignedStackHeaderProps = {
   title?: string;
   /** 右侧操作区内容 */
   right?: React.ReactNode;
+  /** 仅在 iOS 26+ 支持液态玻璃时启用返回按钮圆形毛玻璃效果；Android 与 iOS < 26 保持现状 */
+  glassBackButton?: boolean;
+  backButtonTestID?: string;
   testID?: string;
   rowTestID?: string;
 };
@@ -26,12 +32,15 @@ type LeftAlignedStackHeaderProps = {
 export const LeftAlignedStackHeader = ({
   title,
   right,
+  glassBackButton = false,
+  backButtonTestID,
   testID,
   rowTestID,
 }: LeftAlignedStackHeaderProps) => {
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const headerTop = useCustomHeaderTop();
   const columnInset = useSystemColumnInset();
+  const useGlassBack = Boolean(glassBackButton && hasGlass);
 
   return (
     <View
@@ -54,11 +63,28 @@ export const LeftAlignedStackHeader = ({
               LEFT_ALIGNED_HEADER_HORIZONTAL_INSET + columnInset.right,
           },
         ]}>
-        <View style={styles.left}>
-          <HeaderBackButton
-            style={styles.backButton}
-            tintColor={colors2024['neutral-title-1']}
-          />
+        <View style={[styles.left, useGlassBack && styles.leftWithGlassBack]}>
+          {useGlassBack ? (
+            <GlassSurface style={styles.backGlass}>
+              <CustomTouchableOpacity
+                accessibilityRole="button"
+                onPress={navBack}
+                style={styles.backButtonGlass}
+                testID={backButtonTestID}>
+                <RcIconHeaderBack
+                  width={20}
+                  height={20}
+                  color={colors2024['neutral-title-1']}
+                />
+              </CustomTouchableOpacity>
+            </GlassSurface>
+          ) : (
+            <HeaderBackButton
+              testID={backButtonTestID}
+              style={styles.backButton}
+              tintColor={colors2024['neutral-title-1']}
+            />
+          )}
           {title ? (
             <Text numberOfLines={1} ellipsizeMode="tail" style={styles.title}>
               {title}
@@ -88,8 +114,21 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 6,
     minWidth: 0,
   },
+  leftWithGlassBack: {
+    gap: 8,
+  },
   backButton: {
     flexShrink: 0,
+  },
+  backGlass: {
+    borderRadius: 22,
+    flexShrink: 0,
+  },
+  backButtonGlass: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   title: {
     flexShrink: 1,

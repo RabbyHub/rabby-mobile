@@ -5,6 +5,7 @@ import { useFeedbackUnreadCount } from '@/components/Screenshot/useFeedbackUnrea
 import { MultiHomeFeatTitle } from '@/constant/newStyle';
 import { useHomePostStartupReady } from '@/core/utils/homeStartupReady';
 import { useTheme2024 } from '@/hooks/theme';
+import { useCouldUpgrade } from '@/hooks/version';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useApprovalAlertTotal } from '../../hooks/approvals';
 import { useHomeAllPendingTxCount } from '../../hooks/history';
@@ -36,7 +37,7 @@ function SupportUnreadDotInner() {
     <View
       pointerEvents="none"
       testID="home-feature-support-unread-dot"
-      style={styles.supportUnreadDot}
+      style={styles.titleRedDot}
     />
   ) : null;
 }
@@ -51,6 +52,32 @@ export const SupportTitleUnreadDot = React.memo(
     }
 
     return <SupportUnreadDotInner />;
+  },
+);
+
+function SettingsUpgradeDotInner() {
+  const couldUpgrade = useCouldUpgrade();
+  const { styles } = useTheme2024({ getStyle });
+
+  return couldUpgrade ? (
+    <View
+      pointerEvents="none"
+      testID="home-feature-settings-upgrade-dot"
+      style={styles.titleRedDot}
+    />
+  ) : null;
+}
+
+/** 仅 Settings 卡片挂载：有可升级版本时在 Settings 文案右上角展示红点，无更新时不渲染。 */
+export const SettingsTitleUpgradeDot = React.memo(
+  function SettingsTitleUpgradeDot() {
+    const startupReady = useHomePostStartupReady();
+
+    if (!startupReady) {
+      return null;
+    }
+
+    return <SettingsUpgradeDotInner />;
   },
 );
 
@@ -86,7 +113,7 @@ export const HomeFeatureBadge = React.memo(function HomeFeatureBadge({
 });
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
-  supportUnreadDot: {
+  titleRedDot: {
     width: 5,
     height: 5,
     borderRadius: 3,

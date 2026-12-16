@@ -10,7 +10,10 @@ import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { openapi } from '@/core/request';
 import { getScreenshotFeedbackExtraSafely } from '../hooks';
-import { FeedbackHistoryScreen } from './BottomSheet';
+import {
+  FeedbackHistoryScreen,
+  resetFeedbackMessagesCacheForTest,
+} from './BottomSheet';
 
 // 客服页回复框地址勾选与全屏生命周期单测
 const CHECKBOX_TEST_ID = 'feedback-chat-include-address';
@@ -206,6 +209,7 @@ async function renderChat() {
 describe('FeedbackHistoryScreen address sharing', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    resetFeedbackMessagesCacheForTest();
     mockIsFocused = true;
     mockRefreshKey = 0;
     rememberedChoice().setState({ includeAddress: true });
@@ -269,6 +273,7 @@ describe('FeedbackHistoryScreen address sharing', () => {
 describe('FeedbackHistoryScreen lifecycle', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    resetFeedbackMessagesCacheForTest();
     mockIsFocused = true;
     mockRefreshKey = 0;
     rememberedChoice().setState({ includeAddress: true });
@@ -606,5 +611,158 @@ describe('FeedbackHistoryScreen lifecycle', () => {
         value: originalAppState as AppStateStatus,
       });
     }
+  });
+
+  it('冷启动首次进入在接口返回前先展示 1 条 Rabby 欢迎语，返回后不重复展示', async () => {
+    let resolveInitial!: (value: {
+      messages: Array<{
+        id: string;
+        conversation_id: string;
+        sender: 'user' | 'ops';
+        ops_user_id: string | null;
+        content: string;
+        image_url_list: string[];
+        video_url_list: string[];
+        source: string;
+        create_at: number;
+      }>;
+      total_count: number;
+    }) => void;
+    jest.mocked(openapi.getClientFeedbackMessages).mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveInitial = resolve;
+        }),
+    );
+
+    const view = render(<FeedbackHistoryScreen />);
+    unmountChat = view.unmount;
+
+    const welcomeText =
+      'Need help? Share your feedback directly with the Rabby team in this chat.';
+    expect(view.getAllByText(welcomeText)).toHaveLength(1);
+
+    await act(async () => {
+      resolveInitial({
+        messages: [
+          {
+            id: 'msg-first-1',
+            conversation_id: 'conv-1',
+            sender: 'user',
+            ops_user_id: null,
+            content: 'hello rabby',
+            image_url_list: [],
+            video_url_list: [],
+            source: '',
+            create_at: 1700000001,
+          },
+        ],
+        total_count: 1,
+      });
+    });
+
+    await waitFor(() => expect(view.getByText('hello rabby')).toBeTruthy());
+    expect(view.getAllByText(welcomeText)).toHaveLength(1);
+  });
+
+  it('退出再重进全屏客服页时首帧立刻展示缓存的历史消息与欢迎语，接口返回后无缝更新', async () => {
+    jest.mocked(openapi.getClientFeedbackMessages).mockResolvedValueOnce({
+      messages: [
+        {
+          id: 'msg-cached-1',
+          conversation_id: 'conv-1',
+          sender: 'user',
+          ops_user_id: null,
+          content: 'previous feedback',
+          image_url_list: [],
+          video_url_list: [],
+          source: '',
+          create_at: 1700000001,
+        },
+      ],
+      total_count: 1,
+    });
+
+    const firstView = render(<FeedbackHistoryScreen />);
+    unmountChat = firstView.unmount;
+    await waitFor(() =>
+      expect(firstView.getByText('previous feedback')).toBeTruthy(),
+    );
+    expect(
+      firstView.getByText(
+        'Need help? Share your feedback directly with the Rabby team in this chat.',
+      ),
+    ).toBeTruthy();
+
+    // 退出页面卸载
+    firstView.unmount();
+    unmountChat = null;
+
+    // 第二次重新进入：接口尚未返回前，应直接展示缓存的欢迎语和历史消息
+    let resolveReload!: (value: {
+      messages: Array<{
+        id: string;
+        conversation_id: string;
+        sender: 'user' | 'ops';
+        ops_user_id: string | null;
+        content: string;
+        image_url_list: string[];
+        video_url_list: string[];
+        source: string;
+        create_at: number;
+      }>;
+      total_count: number;
+    }) => void;
+    jest.mocked(openapi.getClientFeedbackMessages).mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveReload = resolve;
+        }),
+    );
+
+    const secondView = render(<FeedbackHistoryScreen />);
+    unmountChat = secondView.unmount;
+
+    expect(
+      secondView.getByText(
+        'Need help? Share your feedback directly with the Rabby team in this chat.',
+      ),
+    ).toBeTruthy();
+    expect(secondView.getByText('previous feedback')).toBeTruthy();
+
+    // 接口返回最新消息后无缝更新
+    await act(async () => {
+      resolveReload({
+        messages: [
+          {
+            id: 'msg-cached-1',
+            conversation_id: 'conv-1',
+            sender: 'user',
+            ops_user_id: null,
+            content: 'previous feedback',
+            image_url_list: [],
+            video_url_list: [],
+            source: '',
+            create_at: 1700000001,
+          },
+          {
+            id: 'msg-new-2',
+            conversation_id: 'conv-1',
+            sender: 'ops',
+            ops_user_id: 'ops-1',
+            content: 'latest reply',
+            image_url_list: [],
+            video_url_list: [],
+            source: '',
+            create_at: 1700000002,
+          },
+        ],
+        total_count: 2,
+      });
+    });
+
+    await waitFor(() =>
+      expect(secondView.getByText('latest reply')).toBeTruthy(),
+    );
   });
 });

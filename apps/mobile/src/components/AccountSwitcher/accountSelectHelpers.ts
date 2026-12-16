@@ -8,25 +8,36 @@ type AccountDisplayInput = {
   aliasName?: string;
 };
 
-/** 解析账户展示名称：去空白、回退联系人别名，并将全地址别名折叠为缩略地址 */
-export function resolveAccountDisplayName(
+export type ResolvedAccountPillLabel = {
+  label: string;
+  /** true 表示未设置自定义备注（命中默认地址/缩略地址），应交由原生 ellipsizeMode="middle" 省略，避免出现两段 "..." */
+  isAddressFallback: boolean;
+};
+
+/** 解析顶部胶囊展示名称：优先自定义备注；命中默认缩略地址或原地址时返回完整地址并标记中段省略 */
+export function resolveAccountPillLabel(
   account?: AccountDisplayInput | null,
-): string {
+): ResolvedAccountPillLabel {
   if (!account?.address) {
-    return '';
+    return { label: '', isAddressFallback: false };
   }
   const shortAddr = ellipsisAddress(account.address);
   const alias =
-    account.aliasName?.trim() ||
-    getAliasName(account.address)?.trim() ||
-    shortAddr;
+    account.aliasName?.trim() || getAliasName(account.address)?.trim() || '';
   if (
+    !alias ||
     alias.toLowerCase() === shortAddr.toLowerCase() ||
     isSameAddress(alias, account.address)
   ) {
-    return shortAddr;
+    return {
+      label: account.address,
+      isAddressFallback: true,
+    };
   }
-  return alias;
+  return {
+    label: alias,
+    isAddressFallback: false,
+  };
 }
 
 /** 按内容列宽比例计算头部地址胶囊最大宽度（适配 360dp 安卓与 Duo 382pt 外屏） */

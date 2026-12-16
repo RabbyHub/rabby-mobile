@@ -364,4 +364,43 @@ describe('hooks/useMultiCurve', () => {
       curveStoreModule.addressCurve24hStore.getAddressCurve('0xempty'),
     ).toEqual([]);
   });
+
+  it('commits cached curve synchronously on address switch without waiting for 200ms debounce', async () => {
+    curveCache.setCurveCache('0xaaa', {
+      data: [
+        { timestamp: 1, usd_value: 100 },
+        { timestamp: 2, usd_value: 120 },
+      ],
+      updateTime: Date.now(),
+    });
+    curveCache.setCurveCache('0xbbb', {
+      data: [
+        { timestamp: 1, usd_value: 500 },
+        { timestamp: 2, usd_value: 650 },
+      ],
+      updateTime: Date.now(),
+    });
+    curveStoreModule.sceneCurve24hStore.setHomeCurveExpanded(true);
+
+    await multiCurveModule.refreshDayCurve({ addresses: ['0xaaa'] });
+    expect(
+      (
+        curveStoreModule.sceneCurve24hStore.getState().combinedData.Home
+          .list[0] as unknown as { usd_value?: number }
+      )?.usd_value,
+    ).toBe(100);
+
+    // 切到已有本地缓存的 0xbbb：未推进 200ms debounce 时即已同步上屏
+    const pendingB = multiCurveModule.refreshDayCurve({ addresses: ['0xbbb'] });
+    expect(
+      (
+        curveStoreModule.sceneCurve24hStore.getState().combinedData.Home
+          .list[0] as unknown as { usd_value?: number }
+      )?.usd_value,
+    ).toBe(500);
+    expect(
+      curveStoreModule.sceneCurve24hStore.getState().sceneComputing.Home,
+    ).toBe(false);
+    await pendingB;
+  });
 });

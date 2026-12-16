@@ -52,12 +52,12 @@ const DEFAULT_MORE = [
   Watchlist,
   GasAccount,
   Points,
-  Settings,
   Support,
+  Settings,
 ];
 
 describe('getHomeFeatureLayout', () => {
-  it('starts with Lending, Watchlist, Gas deposit, Rabby Points, Settings and Support on the second floor', () => {
+  it('starts with Lending, Watchlist, Gas deposit, Rabby Points, Support and Settings on the second floor', () => {
     expect(getHomeFeatureLayout(getEmptyHomeFeatureChoices())).toEqual({
       home: [
         Swap,
@@ -71,7 +71,7 @@ describe('getHomeFeatureLayout', () => {
         ConvertDust,
         MemeCoin,
       ],
-      more: [Lending, Watchlist, GasAccount, Points, Settings, Support],
+      more: [Lending, Watchlist, GasAccount, Points, Support, Settings],
     });
   });
 
@@ -104,8 +104,8 @@ describe('getHomeFeatureLayout', () => {
       Lending,
       GasAccount,
       Points,
-      Settings,
       Support,
+      Settings,
     ]);
   });
 
@@ -132,8 +132,8 @@ describe('getHomeFeatureLayout', () => {
       MemeCoin,
       Watchlist,
       GasAccount,
-      Settings,
       Support,
+      Settings,
     ]);
   });
 
@@ -226,8 +226,8 @@ describe('moveHomeFeature', () => {
       Lending,
       GasAccount,
       Points,
-      Settings,
       Support,
+      Settings,
     ]);
   });
 
@@ -325,8 +325,8 @@ describe('normalizeHomeFeatureChoices', () => {
       Lending,
       Watchlist,
       Points,
-      Settings,
       Support,
+      Settings,
     ]);
   });
 });

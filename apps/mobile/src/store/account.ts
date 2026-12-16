@@ -58,6 +58,8 @@ class AccountStore extends BaseStore<AccountStoreState> {
   private hasStartedLifecycle = false;
   private hasHydratedPinnedAddresses = false;
   private deferredFetchAccountReasons = new Set<string>();
+  private isFetchInFlight = false;
+  private pendingForcedFetch = false;
 
   private readonly hydratePinnedAddressesInParallel =
     this.createAvoidParallelAsyncMethod(async () => {
@@ -70,6 +72,7 @@ class AccountStore extends BaseStore<AccountStoreState> {
   private readonly fetchAccountsInParallel =
     this.createAvoidParallelAsyncMethod(
       async (options?: { force?: boolean }) => {
+        this.isFetchInFlight = true;
         this.setState(prev => {
           if (prev.isFetchingAccounts) {
             return prev;
@@ -80,7 +83,12 @@ class AccountStore extends BaseStore<AccountStoreState> {
         });
 
         try {
-          const accounts = await fetchAllAccounts(options);
+          let accounts = await fetchAllAccounts(options);
+          while (this.pendingForcedFetch) {
+            this.pendingForcedFetch = false;
+            invalidateFetchAllAccountsCache();
+            accounts = await fetchAllAccounts({ force: true });
+          }
           this.setState({
             accounts,
             hasFetchedAccounts: true,
@@ -88,11 +96,14 @@ class AccountStore extends BaseStore<AccountStoreState> {
           });
           return accounts;
         } catch (error) {
+          this.pendingForcedFetch = false;
           this.setState({
             hasFetchedAccounts: true,
             isFetchingAccounts: false,
           });
           throw error;
+        } finally {
+          this.isFetchInFlight = false;
         }
       },
     );
@@ -135,6 +146,12 @@ class AccountStore extends BaseStore<AccountStoreState> {
   refreshPinnedAddresses = () => this.hydratePinnedAddressesInParallel();
 
   fetchAccounts = async (options?: { force?: boolean }) => {
+    if (options?.force) {
+      invalidateFetchAllAccountsCache();
+      if (this.isFetchInFlight) {
+        this.pendingForcedFetch = true;
+      }
+    }
     return this.fetchAccountsInParallel(options);
   };
 

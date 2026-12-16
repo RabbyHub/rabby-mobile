@@ -6,9 +6,10 @@ import {
   AccountHeaderPill,
   type AccountHeaderPillAccount,
 } from './AccountHeaderPill';
-import { resolveAccountDisplayName } from './accountSelectHelpers';
+import { resolveAccountPillLabel } from './accountSelectHelpers';
 
 const mockGetAliasName = jest.fn((..._a: unknown[]) => '');
+let mockHasGlass = false;
 
 const COLORS = {
   'neutral-bg-1': '#ffffff',
@@ -20,6 +21,25 @@ const COLORS = {
   'neutral-title-1': '#192945',
 };
 
+jest.mock('@/components2024/GlassSurface', () => ({
+  get hasGlass() {
+    return mockHasGlass;
+  },
+  GlassSurface: ({
+    children,
+    ...props
+  }: {
+    children?: React.ReactNode;
+    [key: string]: unknown;
+  }) => {
+    const { View } = require('react-native');
+    return (
+      <View testID="glass-surface" {...props}>
+        {children}
+      </View>
+    );
+  },
+}));
 jest.mock('@/core/apis/contact', () => ({
   getAliasName: (...a: unknown[]) => mockGetAliasName(...a),
 }));
@@ -87,23 +107,40 @@ const ancestorStyle = (
 describe('AccountHeaderPill', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockHasGlass = false;
     mockGetAliasName.mockReturnValue('');
   });
 
-  it('resolves aliases with trim, contact fallback, and full-address ellipsizing', () => {
-    expect(resolveAccountDisplayName({ ...acc2, aliasName: '  A  ' })).toBe(
-      'A',
-    );
+  it('resolves custom aliases with tail truncation and falls back default addresses to middle-ellipsized raw address', () => {
+    expect(resolveAccountPillLabel({ ...acc2, aliasName: '  A  ' })).toEqual({
+      label: 'A',
+      isAddressFallback: false,
+    });
     mockGetAliasName.mockReturnValue('  Contact  ');
-    expect(resolveAccountDisplayName({ ...acc2, aliasName: '   ' })).toBe(
-      'Contact',
-    );
+    expect(resolveAccountPillLabel({ ...acc2, aliasName: '   ' })).toEqual({
+      label: 'Contact',
+      isAddressFallback: false,
+    });
+    mockGetAliasName.mockReturnValue('0x5853ed...6deb85');
+    expect(resolveAccountPillLabel(acc2)).toEqual({
+      label: ADDR_2,
+      isAddressFallback: true,
+    });
     mockGetAliasName.mockReturnValue('');
-    expect(resolveAccountDisplayName(acc2)).toBe('0x5853ed...6deb85');
+    expect(resolveAccountPillLabel(acc2)).toEqual({
+      label: ADDR_2,
+      isAddressFallback: true,
+    });
     expect(
-      resolveAccountDisplayName({ ...acc2, aliasName: ADDR_2.toUpperCase() }),
-    ).toBe('0x5853ed...6deb85');
-    expect(resolveAccountDisplayName(null)).toBe('');
+      resolveAccountPillLabel({ ...acc2, aliasName: ADDR_2.toUpperCase() }),
+    ).toEqual({
+      label: ADDR_2,
+      isAddressFallback: true,
+    });
+    expect(resolveAccountPillLabel(null)).toEqual({
+      label: '',
+      isAddressFallback: false,
+    });
   });
 
   it('renders navigate and compact variants with variant align, 3-avatar cap, and opaque border', () => {
@@ -120,23 +157,25 @@ describe('AccountHeaderPill', () => {
     expect(screen.getByText('All Wallets')).toBeTruthy();
     const navigateCaret = screen.getByTestId('caret-down-icon');
     expect(navigateCaret.props.dir).toBe('right');
-    expect(navigateCaret.props.width).toBe(18);
-    expect(navigateCaret.props.height).toBe(18);
+    expect(navigateCaret.props.width).toBe(14);
+    expect(navigateCaret.props.height).toBe(14);
     const pillStyle = StyleSheet.flatten(
       screen.getByTestId('pill').props.style,
     );
-    expect(pillStyle.height).toBe(44);
+    expect(pillStyle.height).toBeUndefined();
+    expect(pillStyle.borderRadius).toBe(8);
     expect(pillStyle.paddingHorizontal).toBe(8);
+    expect(pillStyle.paddingVertical).toBe(6);
     expect(pillStyle.gap).toBe(4);
     expect(pillStyle.backgroundColor).toBe(COLORS['neutral-bg-5']);
     expect(pillStyle.borderColor).toBe(COLORS['neutral-line']);
     const labelStyle = StyleSheet.flatten(
       screen.getByText('All Wallets').props.style,
     );
-    expect(labelStyle.fontSize).toBe(16);
-    expect(labelStyle.lineHeight).toBe(20);
+    expect(labelStyle.fontSize).toBe(14);
+    expect(labelStyle.lineHeight).toBe(18);
     expect(labelStyle.fontWeight).toBe('500');
-    expect(labelStyle.color).toBe(COLORS['neutral-body']);
+    expect(labelStyle.color).toBe(COLORS['neutral-foot']);
     expect(screen.queryByTestId(`wallet-icon-${ADDR_4}`)).toBeNull();
     expect(
       ancestorStyle(
@@ -158,7 +197,19 @@ describe('AccountHeaderPill', () => {
         onPress={onPress}
       />,
     );
-    expect(screen.getByText('0x5853ed...6deb85')).toBeTruthy();
+    const fallbackAddrNode = screen.getByText(ADDR_2);
+    expect(fallbackAddrNode).toBeTruthy();
+    expect(fallbackAddrNode.props.ellipsizeMode).toBe('middle');
+
+    rerender(
+      <AccountHeaderPill
+        testID="pill"
+        variant="navigate"
+        account={acc1}
+        onPress={onPress}
+      />,
+    );
+    expect(screen.getByText('Hongbo').props.ellipsizeMode).toBe('tail');
 
     rerender(
       <AccountHeaderPill
@@ -174,6 +225,7 @@ describe('AccountHeaderPill', () => {
       screen.getByTestId('pill').props.style,
     );
     expect(compactPillStyle.minHeight).toBe(32);
+    expect(compactPillStyle.borderRadius).toBe(9999);
     expect(compactPillStyle.height).toBeUndefined();
     expect(compactPillStyle.paddingHorizontal).toBe(8);
     expect(compactPillStyle.paddingVertical).toBe(5);
@@ -216,5 +268,73 @@ describe('AccountHeaderPill', () => {
       <AccountHeaderPill variant="navigate" isAllAccounts allAccounts={[]} />,
     );
     expect(toJSON()).toBeNull();
+  });
+
+  it('uses Liquid Glass capsule only when glass prop and hasGlass are both true', () => {
+    const onPress = jest.fn();
+
+    // Android / iOS < 26: hasGlass === false 保持原实心底色胶囊
+    mockHasGlass = false;
+    const { rerender } = render(
+      <AccountHeaderPill
+        testID="pill"
+        variant="navigate"
+        glass
+        account={acc1}
+        onPress={onPress}
+      />,
+    );
+    expect(screen.queryByTestId('glass-surface')).toBeNull();
+    expect(
+      StyleSheet.flatten(screen.getByTestId('pill').props.style)
+        .backgroundColor,
+    ).toBe(COLORS['neutral-bg-5']);
+    expect(screen.getByTestId('caret-down-icon').props.bgColor).toBe(
+      COLORS['neutral-bg-5'],
+    );
+
+    // iOS 26+: hasGlass === true 且传入 glass 时切到毛玻璃胶囊
+    mockHasGlass = true;
+    rerender(
+      <AccountHeaderPill
+        testID="pill"
+        variant="navigate"
+        glass
+        account={acc1}
+        onPress={onPress}
+      />,
+    );
+    const glassSurface = screen.getByTestId('glass-surface');
+    expect(glassSurface.props.interactive).toBe(true);
+    expect(StyleSheet.flatten(glassSurface.props.style)).toMatchObject({
+      height: 44,
+      borderRadius: 22,
+      paddingHorizontal: 10,
+    });
+    expect(
+      StyleSheet.flatten(screen.getByText('Hongbo').props.style),
+    ).toMatchObject({
+      fontSize: 16,
+      lineHeight: 20,
+      color: COLORS['neutral-body'],
+    });
+    expect(screen.getByTestId('caret-down-icon').props.width).toBe(18);
+    expect(screen.getByTestId('caret-down-icon').props.height).toBe(18);
+    expect(screen.getByTestId('caret-down-icon').props.bgColor).toBe(
+      'transparent',
+    );
+    fireEvent.press(screen.getByTestId('pill'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+
+    // 未开启 glass 的页面（如 TokenDetail compact）即使在 iOS 26+ 也不使用毛玻璃
+    rerender(
+      <AccountHeaderPill
+        testID="pill"
+        variant="compact"
+        account={acc1}
+        onPress={onPress}
+      />,
+    );
+    expect(screen.queryByTestId('glass-surface')).toBeNull();
   });
 });

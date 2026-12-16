@@ -59,7 +59,10 @@ jest.mock('react-native-haptic-feedback', () => ({
 import tokenListStore from './tokens';
 import { queryTokensCache } from '@/core/apis/tokenCache';
 import { requestOpenApiWithChainId } from '@/utils/openapi';
-import { syncRemoteTokens } from '@/databases/sync/assets';
+import {
+  syncRemoteTokens,
+  syncRemoteTokensForAddresses,
+} from '@/databases/sync/assets';
 import { TokenItemEntity } from '@/databases/entities/tokenitem';
 
 const ADDR = '0x1111111111111111111111111111111111111111';
@@ -99,6 +102,9 @@ describe('tokens single-chain sync isolation', () => {
   const mockedRequest = jest.mocked(requestOpenApiWithChainId);
   const mockedCache = jest.mocked(queryTokensCache);
   const mockedSyncRemoteTokens = jest.mocked(syncRemoteTokens);
+  const mockedSyncRemoteTokensForAddresses = jest.mocked(
+    syncRemoteTokensForAddresses,
+  );
   const mockedBatchMultiAddressTokens = jest.mocked(
     TokenItemEntity.batchMultiAddressTokens,
   );
@@ -206,5 +212,154 @@ describe('tokens single-chain sync isolation', () => {
       cleanupStale: false,
       cleanupStaleChainServerId: 'eth',
     });
+  });
+
+  it('preserves newer Swap single-chain balance in memory and SQLite when older Home batchGetTokenList finishes later', async () => {
+    const homeEth = deferred<ITokenItem[]>();
+    const homeArb = deferred<ITokenItem[]>();
+    const swapEth = deferred<ITokenItem[]>();
+    let ethCallCount = 0;
+
+    mockedRequest.mockImplementation(async runner => {
+      return runner({
+        openapi: {
+          listToken: (_address: string, chain: string) => {
+            if (chain === 'eth') {
+              ethCallCount += 1;
+              return ethCallCount === 1 ? homeEth.promise : swapEth.promise;
+            }
+            return homeArb.promise;
+          },
+        } as any,
+      });
+    });
+
+    const homePromise = tokenListStore.getState().batchGetTokenList([ADDR]);
+    await new Promise(resolve => setTimeout(resolve, 10));
+
+    // 首页先拿到 eth 旧余额 20，arb 仍在途
+    homeEth.resolve([makeToken('usdc', 'eth', 20, 1)]);
+    await new Promise(resolve => setTimeout(resolve, 10));
+
+    // Swap 单链刷新返回最新余额 50
+    const swapPromise = tokenListStore
+      .getState()
+      .getTokenList(ADDR, true, 'eth');
+    await new Promise(resolve => setTimeout(resolve, 10));
+    swapEth.resolve([makeToken('usdc', 'eth', 50, 1)]);
+    await swapPromise;
+
+    // 首页 arb 随后返回，全链提交不得把 eth 倒覆盖回 20
+    homeArb.resolve([makeToken('arb', 'arb', 10, 2)]);
+    await homePromise;
+
+    const latestTokens = tokenListStore.getState().tokenListMap[ADDR] || [];
+    const ethUsdc = latestTokens.find(
+      t => t.chain === 'eth' && t.id === 'usdc',
+    );
+    const arbToken = latestTokens.find(
+      t => t.chain === 'arb' && t.id === 'arb',
+    );
+    expect(ethUsdc?.amount).toBe(50);
+    expect(arbToken?.amount).toBe(10);
+
+    expect(mockedSyncRemoteTokensForAddresses).toHaveBeenCalledWith({
+      [ADDR]: expect.arrayContaining([
+        expect.objectContaining({ chain: 'eth', id: 'usdc', amount: 50 }),
+        expect.objectContaining({ chain: 'arb', id: 'arb', amount: 10 }),
+      ]),
+    });
+  });
+
+  it('does not resurrect sold-out single-chain tokens when older Home batchGetTokenList finishes later', async () => {
+    const homeEth = deferred<ITokenItem[]>();
+    const homeArb = deferred<ITokenItem[]>();
+    const swapEth = deferred<ITokenItem[]>();
+    let ethCallCount = 0;
+
+    mockedRequest.mockImplementation(async runner => {
+      return runner({
+        openapi: {
+          listToken: (_address: string, chain: string) => {
+            if (chain === 'eth') {
+              ethCallCount += 1;
+              return ethCallCount === 1 ? homeEth.promise : swapEth.promise;
+            }
+            return homeArb.promise;
+          },
+        } as any,
+      });
+    });
+
+    const homePromise = tokenListStore.getState().batchGetTokenList([ADDR]);
+    await new Promise(resolve => setTimeout(resolve, 10));
+    homeEth.resolve([makeToken('usdc', 'eth', 20, 1)]);
+
+    const swapPromise = tokenListStore
+      .getState()
+      .getTokenList(ADDR, true, 'eth');
+    await new Promise(resolve => setTimeout(resolve, 10));
+    swapEth.resolve([]);
+    await swapPromise;
+
+    homeArb.resolve([makeToken('arb', 'arb', 10, 2)]);
+    await homePromise;
+
+    const latestTokens = tokenListStore.getState().tokenListMap[ADDR] || [];
+    expect(latestTokens.map(t => `${t.chain}:${t.id}`)).toEqual(['arb:arb']);
+    expect(mockedSyncRemoteTokensForAddresses).toHaveBeenCalledWith({
+      [ADDR]: [
+        expect.objectContaining({ chain: 'arb', id: 'arb', amount: 10 }),
+      ],
+    });
+  });
+
+  it('ignores stale single-chain response that started before a newer Home batchGetTokenList commit', async () => {
+    const staleSwapEth = deferred<ITokenItem[]>();
+    const newerHomeEth = deferred<ITokenItem[]>();
+    const newerHomeArb = deferred<ITokenItem[]>();
+    let ethCallCount = 0;
+
+    mockedRequest.mockImplementation(async runner => {
+      return runner({
+        openapi: {
+          listToken: (_address: string, chain: string) => {
+            if (chain === 'eth') {
+              ethCallCount += 1;
+              return ethCallCount === 1
+                ? staleSwapEth.promise
+                : newerHomeEth.promise;
+            }
+            return newerHomeArb.promise;
+          },
+        } as any,
+      });
+    });
+
+    // 先发起旧单链请求（慢返回）
+    const staleSwapPromise = tokenListStore
+      .getState()
+      .getTokenList(ADDR, true, 'eth');
+    await new Promise(resolve => setTimeout(resolve, 10));
+
+    // 后发起新全链请求并先完成
+    const newerHomePromise = tokenListStore
+      .getState()
+      .batchGetTokenList([ADDR], true);
+    await new Promise(resolve => setTimeout(resolve, 10));
+    newerHomeEth.resolve([makeToken('usdc', 'eth', 80, 1)]);
+    newerHomeArb.resolve([makeToken('arb', 'arb', 15, 2)]);
+    await newerHomePromise;
+
+    // 旧单链回包 20 到达，不得倒覆盖 80，也不得落盘
+    staleSwapEth.resolve([makeToken('usdc', 'eth', 20, 1)]);
+    await staleSwapPromise;
+
+    const latestTokens = tokenListStore.getState().tokenListMap[ADDR] || [];
+    const ethUsdc = latestTokens.find(
+      t => t.chain === 'eth' && t.id === 'usdc',
+    );
+    expect(ethUsdc?.amount).toBe(80);
+    expect(mockedSyncRemoteTokens).not.toHaveBeenCalled();
   });
 });

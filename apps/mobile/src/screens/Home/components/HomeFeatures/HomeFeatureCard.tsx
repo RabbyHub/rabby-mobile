@@ -11,7 +11,11 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { useHomeFeatureNewTag } from '../../hooks/useHomeFeatureNewTag';
 import { NewTag } from '../NewTag';
 import { HOME_FEATURE_LIFT_SCALE } from './constants';
-import { HomeFeatureBadge, SupportTitleUnreadDot } from './HomeFeatureBadge';
+import {
+  HomeFeatureBadge,
+  SettingsTitleUpgradeDot,
+  SupportTitleUnreadDot,
+} from './HomeFeatureBadge';
 import { useHomeFeatureLongPressArea } from './HomeFeatureLongPressArea';
 import type { HomeFeatureItem } from './useHomeFeatureMenu';
 
@@ -91,6 +95,8 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
           </Text>
           {!editing && item.key === MultiHomeFeatTitle.Support ? (
             <SupportTitleUnreadDot />
+          ) : !editing && item.key === MultiHomeFeatTitle.Settings ? (
+            <SettingsTitleUpgradeDot />
           ) : null}
         </View>
         {shouldShowNewTag ? (

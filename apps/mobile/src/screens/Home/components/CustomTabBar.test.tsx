@@ -7,7 +7,10 @@ import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
 import { RootNames } from '@/constant/layout';
 import { apisHomeTabIndex } from '@/hooks/navigation';
 import { homeDrawerAnimateMutable } from '../hooks/useHomeDrawerAnimate';
-import { HomeCustomMaterialTabBar } from './CustomTabBar';
+import {
+  HomeCustomMaterialTabBar,
+  StaticHomeChromeStrip,
+} from './CustomTabBar';
 
 // Component unit coverage: execute the real style callbacks at controlled
 // inputs. This does not simulate Fabric mounting, native hit testing, animation
@@ -348,6 +351,16 @@ describe('HomeCustomMaterialTabBar presentation contract', () => {
     mockSelectedAddresses = ['0xddd'];
     view.rerender(<HomeCustomMaterialTabBar />);
     expect(mockBatchGetTokenList).toHaveBeenCalledTimes(2);
+  });
+
+  it('skips token backfill side effect in StaticHomeChromeStrip copy', () => {
+    mockIsFocused = true;
+    mockTabIndex = 3;
+    mockSelectedAddresses = ['0xeee'];
+    mockTokensConfirmed = false;
+
+    render(<StaticHomeChromeStrip />);
+    expect(mockBatchGetTokenList).not.toHaveBeenCalled();
   });
 
   it('shows Queue entry only for Safe single-address mode and opens GnosisTransactionQueue', () => {

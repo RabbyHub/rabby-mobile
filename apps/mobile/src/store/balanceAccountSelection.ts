@@ -161,20 +161,26 @@ async function initAccountBalanceSelectionLifecycle() {
         source: 'accounts_changed',
       });
 
-      await addressBalanceStore.hydrateCachedBalancesForAccounts(
-        snapshot.selectedAccounts,
-      );
+      const memoryBalanceMap = addressBalanceStore.getAddressValueMap?.();
+      const hasMissingMemoryBalance =
+        !memoryBalanceMap ||
+        snapshot.selectedAddresses.some(address => !memoryBalanceMap[address]);
+      if (hasMissingMemoryBalance) {
+        await addressBalanceStore.hydrateCachedBalancesForAccounts(
+          snapshot.selectedAccounts,
+        );
 
-      if (
-        syncGeneration !==
-        accountBalanceSelectionLifecycleStateRef.syncGeneration
-      ) {
-        return;
+        if (
+          syncGeneration !==
+          accountBalanceSelectionLifecycleStateRef.syncGeneration
+        ) {
+          return;
+        }
+
+        commitAccountBalanceSelectionSnapshot(snapshot, {
+          source: 'accounts_changed',
+        });
       }
-
-      commitAccountBalanceSelectionSnapshot(snapshot, {
-        source: 'accounts_changed',
-      });
 
       // 切换首页地址（如切到 Watch / Safe / 非 Top10 地址）时按缓存 TTL 补拉缺失余额
       if (fetchRemoteIfNeeded && snapshot.selectedAddresses.length) {

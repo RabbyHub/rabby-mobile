@@ -33,6 +33,7 @@ const mockBalanceStore = createStore(() => ({
 }));
 const mockChangeStore = createStore(() => ({
   availability: 'ready' as HomeProjectionAvailability,
+  selectionGeneration: 1,
   value: { rawChange: 0, changePercent: '', isLoss: false },
 }));
 const mockCurrencyStore = createStore(() => ({
@@ -860,6 +861,80 @@ describe('MultiChart balance presentation', () => {
     ).toBe(false);
   });
 
+  it('toggles expand and collapse when tapping the right-side preview or expanded spacer in both All Wallets and Single Address modes', () => {
+    const view = render(tree());
+
+    // All Wallets：点击右侧预览图展开 -> 再点击空占位框收起 -> 再点预览图重新展开
+    expect(getIsFoldMultiChart()).toBe(true);
+    fireEvent.press(view.getByTestId('home-mini-curve-placeholder-trigger'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(false);
+    expect(view.queryByTestId('home-mini-curve-placeholder')).toBeNull();
+
+    fireEvent.press(view.getByTestId('home-mini-curve-spacer'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(true);
+    expect(view.getByTestId('home-mini-curve-placeholder')).toBeTruthy();
+
+    fireEvent.press(view.getByTestId('home-mini-curve-placeholder-trigger'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(false);
+
+    // 切到单地址并复位折叠态：点击迷你曲线展开 -> 再点击空占位框收起
+    const singleAddr = '0xAbCd000000000000000000000000000000001234';
+    mockCurveList = [
+      {
+        timestamp: 1,
+        value: 100,
+        rawChange: 0,
+        changePercent: '0%',
+        isLoss: false,
+        clockTimeString: '00:00',
+      },
+      {
+        timestamp: 2,
+        value: 120,
+        rawChange: 20,
+        changePercent: '20%',
+        isLoss: false,
+        clockTimeString: '12:00',
+      },
+    ];
+    act(() => {
+      setIsFoldMultiChart(true);
+      mockEffectiveHomeStore.setState({
+        mode: 'single',
+        singleAccount: {
+          address: singleAddr,
+          type: 'Simple Key Pair',
+          brandName: 'Private Key',
+        },
+        canUseAllMode: true,
+        isUsingAllMode: false,
+      });
+      mockCurveStore.setState({
+        availability: 'ready',
+        selectionSignature: singleAddr.toLowerCase(),
+        activity: { isFetchingRemote: false },
+      });
+    });
+
+    fireEvent.press(view.getByTestId('home-mini-curve-trigger'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(false);
+    expect(view.queryByTestId('home-mini-curve-sparkline')).toBeNull();
+
+    fireEvent.press(view.getByTestId('home-mini-curve-spacer'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(true);
+    expect(view.getByTestId('home-mini-curve-sparkline')).toBeTruthy();
+  });
+
   it('shows loading skeleton instead of drawing previous address curve when switching Single Address A -> B', () => {
     const addrA = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
     const addrB = '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
@@ -1042,7 +1117,7 @@ describe('MultiChart balance presentation', () => {
     ).toBeTruthy();
   });
 
-  it('keeps expanded LineChart unmounted while collapsed in Single Address mode, mounts on expand, unmounts after collapse, and uses transform-only mini-curve reveal', () => {
+  it('keeps expanded LineChart unmounted while collapsed in Single Address mode, mounts on expand, unmounts after collapse, and renders mini-curve directly without reveal transform', () => {
     jest.useFakeTimers();
     try {
       const singleAddr = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
@@ -1090,13 +1165,11 @@ describe('MultiChart balance presentation', () => {
       expect(
         view.queryByTestId('home-expanded-line-chart', includingHidden),
       ).toBeNull();
-      // 迷你曲线遮罩使用纯 transform，不在 worklet 里动画 width
+      // 迷你曲线直接完整展示，不使用自左到右遮罩动画
       const sparklineStyle = StyleSheet.flatten(
         view.getByTestId('home-mini-curve-sparkline').props.style,
       );
-      expect(sparklineStyle.transform).toEqual([
-        { translateX: expect.any(Number) },
-      ]);
+      expect(sparklineStyle.transform).toBeUndefined();
 
       // 点击展开后立刻挂载大 <LineChart>
       const mockedRefreshDayCurve = jest.mocked(refreshDayCurve);
@@ -1212,5 +1285,54 @@ describe('MultiChart balance presentation', () => {
     fireEvent.press(view.getByTestId('home-balance-card-arrow'));
     expect(onPressNetWorth).toHaveBeenCalledTimes(1);
     expect(getIsFoldMultiChart()).toBe(true);
+  });
+
+  it('updates 24h change text immediately on selection switch while preserving 300ms debounce within the same selection', () => {
+    jest.useFakeTimers();
+    try {
+      act(() => {
+        mockChangeStore.setState({
+          availability: 'ready',
+          selectionGeneration: 1,
+          value: { rawChange: 10, changePercent: '1.00%', isLoss: false },
+        });
+      });
+
+      const view = render(tree());
+      const getPercentText = () =>
+        view
+          .getByTestId(E2E_ID.home.portfolioCurveToggle)
+          .findAll(node => typeof node.props.animatedProps?.text === 'string')
+          .map(node => node.props.animatedProps.text as string)[0];
+
+      expect(getPercentText()).toContain('+1.00%');
+
+      // 同地址远端刷新：仍受 300ms 防抖保护
+      act(() => {
+        mockChangeStore.setState({
+          availability: 'ready',
+          selectionGeneration: 1,
+          value: { rawChange: 25, changePercent: '2.50%', isLoss: false },
+        });
+      });
+      expect(getPercentText()).toContain('+1.00%');
+
+      act(() => {
+        jest.advanceTimersByTime(300);
+      });
+      expect(getPercentText()).toContain('+2.50%');
+
+      // 切换地址（selectionGeneration 变更）：不等待 300ms，立即对齐新地址数值
+      act(() => {
+        mockChangeStore.setState({
+          availability: 'ready',
+          selectionGeneration: 2,
+          value: { rawChange: -80, changePercent: '8.00%', isLoss: true },
+        });
+      });
+      expect(getPercentText()).toContain('-8.00%');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

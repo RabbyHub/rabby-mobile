@@ -1,15 +1,22 @@
 import React, { useMemo } from 'react';
-import { StyleProp, TouchableOpacity, View, ViewStyle } from 'react-native';
+import {
+  Pressable,
+  StyleProp,
+  TouchableOpacity,
+  View,
+  ViewStyle,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { KeyringAccount } from '@rabby-wallet/keyring-utils';
 
 import { CaretArrowIconCC } from '@/components/Icons/CaretArrowIconCC';
 import { Text } from '@/components/Typography';
+import { GlassSurface, hasGlass } from '@/components2024/GlassSurface';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 
-import { resolveAccountDisplayName } from './accountSelectHelpers';
+import { resolveAccountPillLabel } from './accountSelectHelpers';
 import {
   StackedWalletAvatars,
   type StackedWalletAvatarAccount,
@@ -38,6 +45,8 @@ export type AccountHeaderPillProps = {
   allAccounts?: readonly StackedWalletAvatarAccount[];
   isOpen?: boolean;
   disabled?: boolean;
+  /** 仅在 iOS 26+ 支持液态玻璃时启用胶囊毛玻璃效果；Android 与 iOS < 26 保持现状 */
+  glass?: boolean;
   align?: AccountHeaderPillAlign;
   maxWidth?: number;
   onPress?: () => void;
@@ -45,7 +54,7 @@ export type AccountHeaderPillProps = {
   testID?: string;
 };
 
-/** 统一顶部地址指示/切换胶囊（不依赖模糊/液态玻璃） */
+/** 统一顶部地址指示/切换胶囊（通过 glass 按需在 iOS 26+ 启用液态玻璃） */
 export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
   variant,
   account,
@@ -53,6 +62,7 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
   allAccounts = EMPTY_ACCOUNTS,
   isOpen = false,
   disabled = false,
+  glass = false,
   align,
   maxWidth = 180,
   onPress,
@@ -67,15 +77,20 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
       allAccounts.length ? allAccounts : account ? [account] : EMPTY_ACCOUNTS,
     [account, allAccounts],
   );
-  const displayName = useMemo(
+  const { label: displayName, isAddressFallback } = useMemo(
     () =>
       isAllAccounts
-        ? t('component.AccountSelector.allWallets')
-        : resolveAccountDisplayName(account),
+        ? {
+            label: t('component.AccountSelector.allWallets'),
+            isAddressFallback: false,
+          }
+        : resolveAccountPillLabel(account),
     [account, isAllAccounts, t],
   );
 
   const isNavigate = variant === 'navigate';
+  const useGlass = Boolean(glass && hasGlass);
+  const caretSize = isNavigate && useGlass ? 18 : 14;
 
   let avatarNode: React.ReactNode;
   if (isAllAccounts) {
@@ -104,6 +119,30 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
     );
   }
 
+  const content = (
+    <>
+      {avatarNode}
+      {isNavigate && !!displayName && (
+        <Text
+          style={
+            useGlass ? styles.pillLabelNavigateGlass : styles.pillLabelNavigate
+          }
+          numberOfLines={1}
+          ellipsizeMode={isAddressFallback ? 'middle' : 'tail'}>
+          {displayName}
+        </Text>
+      )}
+      <CaretArrowIconCC
+        dir={isNavigate ? 'right' : 'down'}
+        style={!isNavigate && isOpen ? styles.reverseCaret : null}
+        width={caretSize}
+        height={caretSize}
+        bgColor={useGlass ? 'transparent' : colors2024['neutral-bg-5']}
+        lineColor={colors2024[disabled ? 'neutral-foot' : 'neutral-title-1']}
+      />
+    </>
+  );
+
   return (
     <View style={[styles.outerContainer, { maxWidth }, style]}>
       <View
@@ -111,34 +150,36 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
           styles.widthLimiter,
           { alignSelf: align ?? DEFAULT_ALIGN[variant] },
         ]}>
-        <TouchableOpacity
-          testID={testID}
-          hitSlop={PILL_HIT_SLOP}
-          disabled={disabled || !onPress}
-          activeOpacity={0.7}
-          style={[
-            styles.pill,
-            isNavigate ? styles.pillNavigate : styles.pillCompact,
-            disabled && styles.pillDisabled,
-          ]}
-          onPress={onPress}>
-          {avatarNode}
-          {isNavigate && !!displayName && (
-            <Text style={styles.pillLabelNavigate} numberOfLines={1}>
-              {displayName}
-            </Text>
-          )}
-          <CaretArrowIconCC
-            dir={isNavigate ? 'right' : 'down'}
-            style={!isNavigate && isOpen ? styles.reverseCaret : null}
-            width={isNavigate ? 18 : 14}
-            height={isNavigate ? 18 : 14}
-            bgColor={colors2024['neutral-bg-5']}
-            lineColor={
-              colors2024[disabled ? 'neutral-foot' : 'neutral-title-1']
-            }
-          />
-        </TouchableOpacity>
+        {useGlass ? (
+          <Pressable
+            testID={testID}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: disabled || !onPress }}
+            hitSlop={PILL_HIT_SLOP}
+            disabled={disabled || !onPress}
+            style={styles.pillGlassTarget}
+            onPress={onPress}>
+            <GlassSurface
+              interactive={!disabled}
+              style={[styles.pillGlass, disabled && styles.pillDisabled]}>
+              {content}
+            </GlassSurface>
+          </Pressable>
+        ) : (
+          <TouchableOpacity
+            testID={testID}
+            hitSlop={PILL_HIT_SLOP}
+            disabled={disabled || !onPress}
+            activeOpacity={0.7}
+            style={[
+              styles.pill,
+              isNavigate ? styles.pillNavigate : styles.pillCompact,
+              disabled && styles.pillDisabled,
+            ]}
+            onPress={onPress}>
+            {content}
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );
@@ -152,21 +193,54 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     maxWidth: '100%',
     minWidth: 0,
-    minHeight: 32,
     backgroundColor: colors2024['neutral-bg-5'],
     borderWidth: 1,
     borderColor: colors2024['neutral-line'],
-    borderRadius: 9999,
     borderCurve: 'continuous',
   },
+  // 非液态玻璃态（Android / iOS < 26）对齐 Swap 右上角地址选择器基础样式
   pillNavigate: {
-    height: 44,
-    paddingHorizontal: 8,
     gap: 4,
+    borderRadius: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
   },
-  pillCompact: { gap: 4, paddingHorizontal: 8, paddingVertical: 5 },
+  pillCompact: {
+    minHeight: 32,
+    borderRadius: 9999,
+    gap: 4,
+    paddingHorizontal: 8,
+    paddingVertical: 5,
+  },
+  pillGlassTarget: {
+    maxWidth: '100%',
+    minWidth: 0,
+  },
+  pillGlass: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    maxWidth: '100%',
+    minWidth: 0,
+    height: 44,
+    paddingHorizontal: 10,
+    gap: 4,
+    borderRadius: 22,
+    borderCurve: 'continuous',
+  },
   pillDisabled: { opacity: 0.7 },
   pillLabelNavigate: {
+    flexShrink: 1,
+    minWidth: 0,
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '500',
+    color: colors2024['neutral-foot'],
+    includeFontPadding: false,
+    textAlignVertical: 'center',
+  },
+  pillLabelNavigateGlass: {
     flexShrink: 1,
     minWidth: 0,
     fontFamily: 'SF Pro Rounded',
