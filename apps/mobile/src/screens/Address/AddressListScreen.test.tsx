@@ -14,6 +14,8 @@ import { perfEvents } from '@/core/utils/perf';
 import { AddressListScreen } from './AddressListScreen';
 import { AddressListHeader } from './components/AddressListHeader';
 
+const mockNavBack = jest.fn();
+let mockHasGlass = false;
 const mockGoBack = jest.fn();
 const mockCanGoBack = jest.fn(() => true);
 const mockNavigateDeprecated = jest.fn();
@@ -134,8 +136,53 @@ jest.mock('@/components/SafeWindowFrame/backdrop', () => ({
   useSystemColumnInset: () => ({ left: 0, right: 0 }),
 }));
 
+jest.mock('@/components2024/GlassSurface', () => ({
+  get hasGlass() {
+    return mockHasGlass;
+  },
+  GlassSurface: ({
+    children,
+    ...props
+  }: {
+    children?: React.ReactNode;
+    [key: string]: unknown;
+  }) => {
+    const { View } = require('react-native');
+    return (
+      <View testID="wallets-back-glass-surface" {...props}>
+        {children}
+      </View>
+    );
+  },
+}));
+
+jest.mock('@/assets/icons/header/back-cc.svg', () => ({
+  __esModule: true,
+  default: (props: Record<string, unknown>) => {
+    const { View } = require('react-native');
+    return <View testID="wallets-back-icon" {...props} />;
+  },
+}));
+
+jest.mock('@/components/CustomTouchableOpacity', () => ({
+  CustomTouchableOpacity: ({
+    children,
+    ...props
+  }: {
+    children?: React.ReactNode;
+    [key: string]: unknown;
+  }) => {
+    const { TouchableOpacity } = require('react-native');
+    return <TouchableOpacity {...props}>{children}</TouchableOpacity>;
+  },
+}));
+
 jest.mock('@/components/NavigationHeaderBack', () => ({
-  HeaderBackButton: () => null,
+  HeaderBackButton: ({ testID }: { testID?: string }) => {
+    const { View } = require('react-native');
+    return <View testID={testID || 'legacy-header-back'} />;
+  },
+  navBack: (...args: unknown[]) => mockNavBack(...args),
 }));
 
 jest.mock('@/components/Typography', () => ({
@@ -284,6 +331,7 @@ jest.mock('@/utils/navigation', () => ({
 describe('AddressListScreen & AddressListHeader', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockHasGlass = false;
     mockCanGoBack.mockReturnValue(true);
     mockHasFetchedAccounts = true;
     mockIsFocused = true;
@@ -310,6 +358,30 @@ describe('AddressListScreen & AddressListHeader', () => {
 
     expect(screen.queryByTestId('wallets-header-settings-button')).toBeNull();
     expect(screen.getByTestId('address-list-add-btn-address')).toBeTruthy();
+    expect(screen.queryByTestId('wallets-back-glass-surface')).toBeNull();
+    expect(screen.getByTestId('wallets-header-back')).toBeTruthy();
+  });
+
+  it('uses circular Liquid Glass back button in AddressListHeader only when hasGlass is true', () => {
+    mockHasGlass = true;
+    render(<AddressListHeader />);
+
+    const glassSurface = screen.getByTestId('wallets-back-glass-surface');
+    expect(StyleSheet.flatten(glassSurface.props.style)).toMatchObject({
+      borderRadius: 22,
+    });
+    const backBtn = screen.getByTestId('wallets-header-back');
+    expect(StyleSheet.flatten(backBtn.props.style)).toMatchObject({
+      width: 44,
+      height: 44,
+    });
+    expect(screen.getByTestId('wallets-back-icon').props).toMatchObject({
+      width: 20,
+      height: 20,
+    });
+
+    fireEvent.press(backBtn);
+    expect(mockNavBack).toHaveBeenCalledTimes(1);
   });
 
   it('hides All Wallets when only one account exists', () => {

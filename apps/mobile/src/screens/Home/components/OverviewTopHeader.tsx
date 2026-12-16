@@ -159,6 +159,7 @@ const HomeHeaderAccountPill = React.memo(function HomeHeaderAccountPill({
   return (
     <AccountHeaderPill
       variant="navigate"
+      glass
       isAllAccounts={effectiveHome.isUsingAllMode}
       allAccounts={stackedAccounts}
       account={effectiveHome.singleAccount}

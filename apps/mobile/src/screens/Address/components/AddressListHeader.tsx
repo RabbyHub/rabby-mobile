@@ -19,6 +19,8 @@ export const AddressListHeader = () => {
     <LeftAlignedStackHeader
       testID="wallets-header"
       rowTestID="wallets-header-row"
+      backButtonTestID="wallets-header-back"
+      glassBackButton
       title={t('component.multiAddressModal.title')}
       right={
         <View testID="wallets-header-right" style={styles.right}>

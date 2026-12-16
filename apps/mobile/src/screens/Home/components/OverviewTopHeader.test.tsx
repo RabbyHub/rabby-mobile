@@ -370,6 +370,7 @@ describe('Home header clicks', () => {
     expect(mockPillRender).toHaveBeenCalledTimes(1);
     expect(mockPillRender.mock.calls[0]?.[0]).toMatchObject({
       variant: 'navigate',
+      glass: true,
       isAllAccounts: true,
       align: 'flex-end',
     });

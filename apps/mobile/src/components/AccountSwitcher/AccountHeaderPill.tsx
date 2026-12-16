@@ -1,10 +1,17 @@
 import React, { useMemo } from 'react';
-import { StyleProp, TouchableOpacity, View, ViewStyle } from 'react-native';
+import {
+  Pressable,
+  StyleProp,
+  TouchableOpacity,
+  View,
+  ViewStyle,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { KeyringAccount } from '@rabby-wallet/keyring-utils';
 
 import { CaretArrowIconCC } from '@/components/Icons/CaretArrowIconCC';
 import { Text } from '@/components/Typography';
+import { GlassSurface, hasGlass } from '@/components2024/GlassSurface';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -38,6 +45,8 @@ export type AccountHeaderPillProps = {
   allAccounts?: readonly StackedWalletAvatarAccount[];
   isOpen?: boolean;
   disabled?: boolean;
+  /** 仅在 iOS 26+ 支持液态玻璃时启用胶囊毛玻璃效果；Android 与 iOS < 26 保持现状 */
+  glass?: boolean;
   align?: AccountHeaderPillAlign;
   maxWidth?: number;
   onPress?: () => void;
@@ -45,7 +54,7 @@ export type AccountHeaderPillProps = {
   testID?: string;
 };
 
-/** 统一顶部地址指示/切换胶囊（不依赖模糊/液态玻璃） */
+/** 统一顶部地址指示/切换胶囊（通过 glass 按需在 iOS 26+ 启用液态玻璃） */
 export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
   variant,
   account,
@@ -53,6 +62,7 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
   allAccounts = EMPTY_ACCOUNTS,
   isOpen = false,
   disabled = false,
+  glass = false,
   align,
   maxWidth = 180,
   onPress,
@@ -76,6 +86,7 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
   );
 
   const isNavigate = variant === 'navigate';
+  const useGlass = Boolean(glass && hasGlass);
 
   let avatarNode: React.ReactNode;
   if (isAllAccounts) {
@@ -104,6 +115,25 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
     );
   }
 
+  const content = (
+    <>
+      {avatarNode}
+      {isNavigate && !!displayName && (
+        <Text style={styles.pillLabelNavigate} numberOfLines={1}>
+          {displayName}
+        </Text>
+      )}
+      <CaretArrowIconCC
+        dir={isNavigate ? 'right' : 'down'}
+        style={!isNavigate && isOpen ? styles.reverseCaret : null}
+        width={isNavigate ? 18 : 14}
+        height={isNavigate ? 18 : 14}
+        bgColor={useGlass ? 'transparent' : colors2024['neutral-bg-5']}
+        lineColor={colors2024[disabled ? 'neutral-foot' : 'neutral-title-1']}
+      />
+    </>
+  );
+
   return (
     <View style={[styles.outerContainer, { maxWidth }, style]}>
       <View
@@ -111,34 +141,36 @@ export const AccountHeaderPill: React.FC<AccountHeaderPillProps> = ({
           styles.widthLimiter,
           { alignSelf: align ?? DEFAULT_ALIGN[variant] },
         ]}>
-        <TouchableOpacity
-          testID={testID}
-          hitSlop={PILL_HIT_SLOP}
-          disabled={disabled || !onPress}
-          activeOpacity={0.7}
-          style={[
-            styles.pill,
-            isNavigate ? styles.pillNavigate : styles.pillCompact,
-            disabled && styles.pillDisabled,
-          ]}
-          onPress={onPress}>
-          {avatarNode}
-          {isNavigate && !!displayName && (
-            <Text style={styles.pillLabelNavigate} numberOfLines={1}>
-              {displayName}
-            </Text>
-          )}
-          <CaretArrowIconCC
-            dir={isNavigate ? 'right' : 'down'}
-            style={!isNavigate && isOpen ? styles.reverseCaret : null}
-            width={isNavigate ? 18 : 14}
-            height={isNavigate ? 18 : 14}
-            bgColor={colors2024['neutral-bg-5']}
-            lineColor={
-              colors2024[disabled ? 'neutral-foot' : 'neutral-title-1']
-            }
-          />
-        </TouchableOpacity>
+        {useGlass ? (
+          <Pressable
+            testID={testID}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: disabled || !onPress }}
+            hitSlop={PILL_HIT_SLOP}
+            disabled={disabled || !onPress}
+            style={styles.pillGlassTarget}
+            onPress={onPress}>
+            <GlassSurface
+              interactive={!disabled}
+              style={[styles.pillGlass, disabled && styles.pillDisabled]}>
+              {content}
+            </GlassSurface>
+          </Pressable>
+        ) : (
+          <TouchableOpacity
+            testID={testID}
+            hitSlop={PILL_HIT_SLOP}
+            disabled={disabled || !onPress}
+            activeOpacity={0.7}
+            style={[
+              styles.pill,
+              isNavigate ? styles.pillNavigate : styles.pillCompact,
+              disabled && styles.pillDisabled,
+            ]}
+            onPress={onPress}>
+            {content}
+          </TouchableOpacity>
+        )}
       </View>
     </View>
   );
@@ -165,6 +197,22 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 4,
   },
   pillCompact: { gap: 4, paddingHorizontal: 8, paddingVertical: 5 },
+  pillGlassTarget: {
+    maxWidth: '100%',
+    minWidth: 0,
+  },
+  pillGlass: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    maxWidth: '100%',
+    minWidth: 0,
+    height: 44,
+    paddingHorizontal: 10,
+    gap: 4,
+    borderRadius: 22,
+    borderCurve: 'continuous',
+  },
   pillDisabled: { opacity: 0.7 },
   pillLabelNavigate: {
     flexShrink: 1,

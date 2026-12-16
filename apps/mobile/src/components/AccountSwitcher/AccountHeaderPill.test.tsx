@@ -9,6 +9,7 @@ import {
 import { resolveAccountDisplayName } from './accountSelectHelpers';
 
 const mockGetAliasName = jest.fn((..._a: unknown[]) => '');
+let mockHasGlass = false;
 
 const COLORS = {
   'neutral-bg-1': '#ffffff',
@@ -20,6 +21,25 @@ const COLORS = {
   'neutral-title-1': '#192945',
 };
 
+jest.mock('@/components2024/GlassSurface', () => ({
+  get hasGlass() {
+    return mockHasGlass;
+  },
+  GlassSurface: ({
+    children,
+    ...props
+  }: {
+    children?: React.ReactNode;
+    [key: string]: unknown;
+  }) => {
+    const { View } = require('react-native');
+    return (
+      <View testID="glass-surface" {...props}>
+        {children}
+      </View>
+    );
+  },
+}));
 jest.mock('@/core/apis/contact', () => ({
   getAliasName: (...a: unknown[]) => mockGetAliasName(...a),
 }));
@@ -87,6 +107,7 @@ const ancestorStyle = (
 describe('AccountHeaderPill', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockHasGlass = false;
     mockGetAliasName.mockReturnValue('');
   });
 
@@ -216,5 +237,64 @@ describe('AccountHeaderPill', () => {
       <AccountHeaderPill variant="navigate" isAllAccounts allAccounts={[]} />,
     );
     expect(toJSON()).toBeNull();
+  });
+
+  it('uses Liquid Glass capsule only when glass prop and hasGlass are both true', () => {
+    const onPress = jest.fn();
+
+    // Android / iOS < 26: hasGlass === false 保持原实心底色胶囊
+    mockHasGlass = false;
+    const { rerender } = render(
+      <AccountHeaderPill
+        testID="pill"
+        variant="navigate"
+        glass
+        account={acc1}
+        onPress={onPress}
+      />,
+    );
+    expect(screen.queryByTestId('glass-surface')).toBeNull();
+    expect(
+      StyleSheet.flatten(screen.getByTestId('pill').props.style)
+        .backgroundColor,
+    ).toBe(COLORS['neutral-bg-5']);
+    expect(screen.getByTestId('caret-down-icon').props.bgColor).toBe(
+      COLORS['neutral-bg-5'],
+    );
+
+    // iOS 26+: hasGlass === true 且传入 glass 时切到毛玻璃胶囊
+    mockHasGlass = true;
+    rerender(
+      <AccountHeaderPill
+        testID="pill"
+        variant="navigate"
+        glass
+        account={acc1}
+        onPress={onPress}
+      />,
+    );
+    const glassSurface = screen.getByTestId('glass-surface');
+    expect(glassSurface.props.interactive).toBe(true);
+    expect(StyleSheet.flatten(glassSurface.props.style)).toMatchObject({
+      height: 44,
+      borderRadius: 22,
+      paddingHorizontal: 10,
+    });
+    expect(screen.getByTestId('caret-down-icon').props.bgColor).toBe(
+      'transparent',
+    );
+    fireEvent.press(screen.getByTestId('pill'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+
+    // 未开启 glass 的页面（如 TokenDetail compact）即使在 iOS 26+ 也不使用毛玻璃
+    rerender(
+      <AccountHeaderPill
+        testID="pill"
+        variant="compact"
+        account={acc1}
+        onPress={onPress}
+      />,
+    );
+    expect(screen.queryByTestId('glass-surface')).toBeNull();
   });
 });
