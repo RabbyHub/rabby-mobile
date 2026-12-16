@@ -13,7 +13,6 @@ import {
 } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { GlassSurface, hasGlass } from '@/components2024/GlassSurface';
 import { Button } from '@/components2024/Button';
 import { PerpsAccountCard } from './components/PerpsAccountCard';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
@@ -366,17 +365,15 @@ const PerpsActionButton = React.memo(function PerpsActionButton({
   direction: 'Long' | 'Short';
 }) {
   const { t } = useTranslation();
-  const { colors2024, styles } = useTheme2024({ getStyle: getButtonStyles });
+  const { styles } = useTheme2024({ getStyle: getButtonStyles });
   const long = direction === 'Long';
-  const tint = colors2024[long ? 'green-default' : 'red-default'];
 
   return (
-    <GlassSurface style={styles.footerBtnItem} tintColor={tint}>
+    <View style={styles.footerBtnItem}>
       <Button
         type="primary"
-        noShadow={hasGlass}
-        height={BOTTOM_BUTTON_DOUBLE_HEIGHT}
-        buttonStyle={hasGlass ? styles.glassButton : { backgroundColor: tint }}
+        titleStyle={styles.openPositionBtn}
+        buttonStyle={long ? styles.longBtn : styles.shortBtn}
         title={
           long
             ? t('page.perpsDetail.action.long')
@@ -393,7 +390,7 @@ const PerpsActionButton = React.memo(function PerpsActionButton({
           });
         }}
       />
-    </GlassSurface>
+    </View>
   );
 });
 
@@ -434,13 +431,21 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
 }));
 
-const getButtonStyles = createGetStyles2024(() => ({
+const getButtonStyles = createGetStyles2024(({ colors2024 }) => ({
   footerBtnItem: {
     flex: 1,
-    borderRadius: BOTTOM_BUTTON_DOUBLE_HEIGHT / 2,
   },
-  glassButton: {
-    backgroundColor: 'transparent',
-    borderRadius: BOTTOM_BUTTON_DOUBLE_HEIGHT / 2,
+  longBtn: {
+    backgroundColor: colors2024['green-default'],
+    height: BOTTOM_BUTTON_DOUBLE_HEIGHT,
+  },
+  shortBtn: {
+    backgroundColor: colors2024['red-default'],
+    height: BOTTOM_BUTTON_DOUBLE_HEIGHT,
+  },
+  openPositionBtn: {
+    fontSize: 18,
+    lineHeight: 22,
+    fontWeight: '700',
   },
 }));
