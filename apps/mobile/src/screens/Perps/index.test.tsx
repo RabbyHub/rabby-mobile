@@ -7,6 +7,17 @@ jest.mock('@/devtools/perpsAnnouncementScenarios/ui', () => ({
   PerpsAnnouncementScenarioPicker: () => null,
 }));
 
+const mockWithTiming = jest.fn((value: number) => value);
+const mockMakeMutable = jest.fn((value: number) => ({ value }));
+
+jest.mock('react-native-reanimated', () => ({
+  Easing: { cubic: 'cubic', out: (easing: unknown) => easing },
+  ReduceMotion: { System: 'system' },
+  cancelAnimation: jest.fn(),
+  makeMutable: (value: number) => mockMakeMutable(value),
+  withTiming: (value: number) => mockWithTiming(value),
+}));
+
 const mockSetViewMode = jest.fn(async () => true);
 const mockUseEnsurePerpsRuntime = jest.fn();
 const mockPrefetchBaseline = jest.fn();
@@ -285,6 +296,30 @@ describe('PerpsOriginScreen', () => {
     fireEvent.press(screen.getByTestId('switch-to-simple'));
     expect(mockSetViewMode).toHaveBeenCalledWith('simple');
     expect(mockHidePortfolioBreakdown).toHaveBeenCalledTimes(2);
+  });
+
+  it('enters at the saved mode without animating the switch', () => {
+    const screen = render(<PerpsOriginScreen />);
+    mockViewModeState = {
+      ...mockViewModeState,
+      hydrated: true,
+      viewMode: 'pro',
+    };
+    screen.rerender(<PerpsOriginScreen />);
+
+    expect(mockMakeMutable).toHaveBeenCalledTimes(1);
+    expect(mockMakeMutable).toHaveBeenCalledWith(1);
+    expect(mockWithTiming).not.toHaveBeenCalled();
+  });
+
+  it('moves the switch on press and returns it when the save fails', async () => {
+    mockSetViewMode.mockResolvedValueOnce(false);
+    mockViewModeState = { ...mockViewModeState, hydrated: true };
+    const screen = render(<PerpsOriginScreen />);
+
+    await act(async () => fireEvent.press(screen.getByTestId('switch-to-pro')));
+
+    expect(mockWithTiming.mock.calls).toEqual([[1], [0]]);
   });
 
   it('starts the exact Pro intent on press-in and cancels an abandoned press', () => {
