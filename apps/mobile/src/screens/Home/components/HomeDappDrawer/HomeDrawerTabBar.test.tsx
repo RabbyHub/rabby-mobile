@@ -2,6 +2,7 @@ import { fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 
+import { DRAWER_TOP_BAR_HEIGHT } from './constants';
 import { HomeDrawerTabBar } from './HomeDrawerTabBar';
 
 // Component unit coverage: the real underline style callback at controlled
@@ -38,8 +39,8 @@ jest.mock('react-native-reanimated', () => {
 });
 
 // A first-floor header taller than the default one (54 instead of 46, title
-// line at 22 instead of 26), as a Home header redesign may make it. The row
-// arithmetic must hold away from the defaults.
+// line at 22 instead of 26, indicator 32 under it), as a Home header redesign
+// may make it. The row arithmetic must hold away from the defaults.
 jest.mock('@/constant/home', () => {
   const actual = jest.requireActual('@/constant/home');
   return {
@@ -128,7 +129,7 @@ const renderBar = (position: number) => {
 };
 
 describe('HomeDrawerTabBar row', () => {
-  it('keeps the labels 14 above the underline under a taller header', () => {
+  it("puts the labels on the first floor's title line and the underline 14 under them", () => {
     const view = render(
       <HomeDrawerTabBar
         tabs={tabs}
@@ -145,8 +146,11 @@ describe('HomeDrawerTabBar row', () => {
     );
     // The label is centred in the part of the tab under its top padding.
     const labelCenter = tab.paddingTop + (tab.height - tab.paddingTop) / 2;
-    expect(underline.top).toBe(54);
-    expect(underline.top - labelCenter).toBe(14);
+    expect(labelCenter).toBe(22);
+    expect(underline.top).toBe(36);
+    // The strip ends with the underline instead of on the indicator line 18
+    // lower, so the pages start 12 under it.
+    expect(DRAWER_TOP_BAR_HEIGHT).toBe(39);
   });
 });
 

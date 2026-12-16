@@ -14,11 +14,15 @@ import Animated, {
 import type { SharedValue } from 'react-native-reanimated';
 
 import { Text } from '@/components/Typography';
-import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
 import { IS_ANDROID } from '@/core/native/utils';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import { DRAWER_TOP_BAR_HEIGHT } from './constants';
+import {
+  DRAWER_TAB_LABEL_TO_UNDERLINE,
+  DRAWER_TAB_UNDERLINE_HEIGHT as UNDERLINE_HEIGHT,
+  DRAWER_TAB_UNDERLINE_TOP as UNDERLINE_TOP,
+  DRAWER_TOP_BAR_HEIGHT,
+} from './constants';
 import { HomeDrawerTabLabel } from './HomeDrawerTabLabel';
 
 /** Same left edge as the first floor's header. */
@@ -26,32 +30,16 @@ const BAR_PADDING_X = 20;
 /** Each tab's own room on either side of its label: half the gap between two labels. */
 const TAB_PADDING_X = 8;
 /**
- * From the labels' centre line to the top of the underline. The text ends
- * about 6 under its centre line, which leaves about 8 between the text and
- * the underline, so the underline reads as the label's rather than the
- * cards' (they start 12 under it).
- */
-const LABEL_CENTER_TO_UNDERLINE = 14;
-/**
- * The underline sits on the first floor's indicator line, so the two floors
- * line up when one replaces the other. Tabs and the action keep a fixed
- * distance above it rather than following the first floor's title row: they
- * sit closer to the underline than the first floor's title does to its
- * indicator, and that row can be taller. They are centred in what is left of
- * the row under this padding.
+ * Tabs and the action reach down to the underline; their content is centred
+ * in what is left under this padding, which puts it
+ * `DRAWER_TAB_LABEL_TO_UNDERLINE` above the underline.
  */
 const ROW_PADDING_TOP = Math.max(
   0,
-  HOME_TOP_HEADER_SIZES.headerHeight - LABEL_CENTER_TO_UNDERLINE * 2,
+  UNDERLINE_TOP - DRAWER_TAB_LABEL_TO_UNDERLINE * 2,
 );
 const ACTION_HIT_SLOP = { top: 12, bottom: 12, left: 12, right: 12 };
 const PIXEL_RATIO = PixelRatio.get();
-/**
- * Thinner than the first floor's 4pt indicator, so it does not outweigh the
- * labels. Its top stays on the indicator line, keeping the labels' distance;
- * the cards do not move.
- */
-const UNDERLINE_HEIGHT = 3;
 /**
  * The underline is two round caps and a straight middle, so a swipe changes
  * no layout and its ends stay round: the caps are only moved, and only the
@@ -384,7 +372,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     paddingHorizontal: BAR_PADDING_X - TAB_PADDING_X,
   },
   tab: {
-    height: HOME_TOP_HEADER_SIZES.headerHeight,
+    height: UNDERLINE_TOP,
     paddingTop: ROW_PADDING_TOP,
     paddingHorizontal: TAB_PADDING_X,
     justifyContent: 'center',
@@ -393,7 +381,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   // there to the label of the page on screen.
   underline: {
     position: 'absolute',
-    top: HOME_TOP_HEADER_SIZES.headerHeight,
+    top: UNDERLINE_TOP,
     left: 0,
     right: 0,
     height: UNDERLINE_HEIGHT,
@@ -417,7 +405,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     backgroundColor: isLight ? 'rgba(0, 0, 0, 1)' : colors2024['brand-default'],
   },
   actionArea: {
-    height: HOME_TOP_HEADER_SIZES.headerHeight,
+    height: UNDERLINE_TOP,
     paddingTop: ROW_PADDING_TOP,
     paddingLeft: 8,
     paddingRight: BAR_PADDING_X,
