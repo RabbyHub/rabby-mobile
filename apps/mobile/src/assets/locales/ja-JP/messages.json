@@ -3822,6 +3822,7 @@
       "selectWalletToBridge": "ブリッジするウォレットを選択",
       "selectWalletToSend": "送信するウォレットを選択",
       "selectWalletToConvert": "変換するウォレットを選択",
+      "selectWalletToViewApprovals": "承認を確認するウォレットを選択",
       "allWallets": "すべてのウォレット"
     },
     "globalWarning": {

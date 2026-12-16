@@ -90,7 +90,9 @@ export function ApprovalAddressListSheet({
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>{t('page.approvalsAddressList.title')}</Text>
+      <Text style={styles.title}>
+        {t('component.AccountSelector.selectWalletToViewApprovals')}
+      </Text>
       <BottomSheetFlatList
         data={displayAccounts}
         keyExtractor={item => `${item.address}-${item.type}-${item.brandName}`}
@@ -118,6 +120,7 @@ const getStyle = createGetStyles2024(ctx => ({
     fontWeight: '800',
     color: ctx.colors2024['neutral-title-1'],
     textAlign: 'center',
+    paddingHorizontal: 20,
   },
   listContainer: {
     flex: 1,

@@ -1,7 +1,7 @@
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import MoreSVG from '@/assets/icons/home/more-cc.svg';
+import MoreSVG from '@/assets2024/icons/common/more-cc.svg';
 import RcIconCorrectCC from '@/components/AccountSwitcher/icons/correct-cc.svg';
 import React, { useCallback } from 'react';
 import {
@@ -41,10 +41,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   manageButton: {
     position: 'absolute',
-    top: 24,
-    right: 16,
-    width: 26,
-    height: 26,
+    top: 22,
+    right: 14,
+    width: 30,
+    height: 30,
     alignItems: 'center',
     justifyContent: 'center',
     zIndex: 1,
@@ -56,7 +56,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     zIndex: 1,
   },
   selectedCheckIconWithManage: {
-    right: 54,
+    right: 56,
   },
   itemWithSelectedCheck: {
     // 无管理按钮时避开勾选图标；有管理按钮时配合 rootItemWithInlineArrow 的 marginRight(36) 共留白 88
@@ -186,11 +186,11 @@ export const AddressItemEntry = (props: AddressItemProps) => {
             accessibilityRole="button"
             accessibilityLabel={manageAccessibilityLabel}
             onPress={onManage}
-            hitSlop={11}
+            hitSlop={9}
             style={styles.manageButton}>
             <MoreSVG
-              width={24}
-              height={24}
+              width={18}
+              height={18}
               color={colors2024['neutral-title-1']}
             />
           </Pressable>

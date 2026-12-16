@@ -3649,6 +3649,7 @@
       "selectWalletToBridge": "Köprü İçin Cüzdan Seçin",
       "selectWalletToSend": "Göndermek İçin Cüzdan Seçin",
       "selectWalletToConvert": "Dönüştürmek İçin Cüzdan Seçin",
+      "selectWalletToViewApprovals": "Onayları Görüntülemek İçin Cüzdan Seçin",
       "allWallets": "Tüm Cüzdanlar"
     },
     "globalWarning": {

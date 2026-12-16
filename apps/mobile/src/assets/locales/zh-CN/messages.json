@@ -3776,6 +3776,7 @@
       "selectWalletToBridge": "选择钱包跨链",
       "selectWalletToSend": "选择钱包发送",
       "selectWalletToConvert": "选择钱包转换",
+      "selectWalletToViewApprovals": "选择钱包查看授权",
       "allWallets": "全部钱包"
     },
     "globalWarning": {

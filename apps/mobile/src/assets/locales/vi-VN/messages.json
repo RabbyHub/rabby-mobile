@@ -3767,6 +3767,7 @@
       "selectWalletToBridge": "Chọn ví để cầu nối",
       "selectWalletToSend": "Chọn ví để gửi",
       "selectWalletToConvert": "Chọn ví để chuyển đổi",
+      "selectWalletToViewApprovals": "Chọn ví để xem Phê duyệt",
       "allWallets": "Tất cả ví"
     },
     "globalWarning": {

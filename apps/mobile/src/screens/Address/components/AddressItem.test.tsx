@@ -4,7 +4,16 @@ import type { KeyringAccountWithAlias } from '@/types/account';
 
 const mockNavigateToHomeWithAccount = jest.fn();
 
-jest.mock('@/assets/icons/home/more-cc.svg', () => () => null);
+const mockMoreIcon = jest.fn((_props: Record<string, unknown>) => null);
+
+jest.mock('@/assets2024/icons/common/more-cc.svg', () => ({
+  __esModule: true,
+  default: (props: Record<string, unknown>) => mockMoreIcon(props),
+}));
+jest.mock(
+  '@/components/AccountSwitcher/icons/correct-cc.svg',
+  () => () => null,
+);
 
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: () => ({
@@ -79,6 +88,9 @@ describe('AddressItemEntry', () => {
 
     fireEvent.press(screen.getByLabelText('Manage wallet'));
 
+    expect(mockMoreIcon).toHaveBeenCalledWith(
+      expect.objectContaining({ width: 18, height: 18 }),
+    );
     expect(onManage).toHaveBeenCalledTimes(1);
     expect(mockNavigateToHomeWithAccount).not.toHaveBeenCalled();
 

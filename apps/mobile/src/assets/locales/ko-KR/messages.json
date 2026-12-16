@@ -3767,6 +3767,7 @@
       "selectWalletToBridge": "브리지할 지갑 선택",
       "selectWalletToSend": "전송할 지갑 선택",
       "selectWalletToConvert": "변환할 지갑 선택",
+      "selectWalletToViewApprovals": "승인을 확인할 지갑 선택",
       "allWallets": "모든 지갑"
     },
     "globalWarning": {
