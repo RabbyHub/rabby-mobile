@@ -39,7 +39,7 @@ export const PerpsOriginScreen = () => {
     usePerpsViewMode();
   const [initialMode, setInitialMode] = useState(route.params?.initialViewMode);
   const effectiveMode = initialMode ?? viewMode;
-  const { animateToMode, progress: modeProgress } = usePerpsModeTransition(
+  const { progress: modeProgress, switchMode } = usePerpsModeTransition(
     hydrated || initialMode ? effectiveMode : null,
   );
   const marketDataStatus = perpsStore(state => state.marketDataStatus);
@@ -156,36 +156,38 @@ export const PerpsOriginScreen = () => {
       startProIntent();
       proIntentCommittedRef.current = true;
     }
-    // The switch travels while the mode is saved and the Pro scene rendered.
-    animateToMode('pro');
-    setViewMode('pro').then(success => {
-      if (success) {
-        setInitialMode(undefined);
-      } else {
-        cancelProIntent();
-        animateToMode('simple');
-      }
-    });
+    // The mode is saved, and the scenes exchanged, once the switch has
+    // travelled.
+    switchMode('pro', () =>
+      setViewMode('pro').then(success => {
+        if (success) {
+          setInitialMode(undefined);
+        } else {
+          cancelProIntent();
+        }
+        return success;
+      }),
+    );
   }, [
-    animateToMode,
     cancelProIntent,
     hidePortfolioBreakdown,
     setViewMode,
     startProIntent,
+    switchMode,
   ]);
 
   const switchToSimple = useCallback(() => {
     hidePortfolioBreakdown();
     cancelProIntent();
-    animateToMode('simple');
-    void setViewMode('simple').then(success => {
-      if (success) {
-        setInitialMode(undefined);
-      } else {
-        animateToMode('pro');
-      }
-    });
-  }, [animateToMode, cancelProIntent, hidePortfolioBreakdown, setViewMode]);
+    switchMode('simple', () =>
+      setViewMode('simple').then(success => {
+        if (success) {
+          setInitialMode(undefined);
+        }
+        return success;
+      }),
+    );
+  }, [cancelProIntent, hidePortfolioBreakdown, setViewMode, switchMode]);
 
   const captureRegionAlertLayout = useCallback((event: LayoutChangeEvent) => {
     const height = Math.ceil(event.nativeEvent.layout.height);

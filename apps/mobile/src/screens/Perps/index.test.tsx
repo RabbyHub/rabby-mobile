@@ -15,8 +15,12 @@ jest.mock('react-native-reanimated', () => ({
   ReduceMotion: { System: 'system' },
   cancelAnimation: jest.fn(),
   makeMutable: (value: number) => mockMakeMutable(value),
+  useReducedMotion: () => false,
   withTiming: (value: number) => mockWithTiming(value),
 }));
+
+// The mode is saved once the pressed switch has travelled.
+const finishTravel = () => act(async () => jest.runOnlyPendingTimers());
 
 const mockSetViewMode = jest.fn(async () => true);
 const mockUseEnsurePerpsRuntime = jest.fn();
@@ -266,6 +270,7 @@ describe('PerpsOriginScreen', () => {
   });
 
   it('switches mutually exclusive scenes without remounting the route Runtime', async () => {
+    jest.useFakeTimers();
     mockViewModeState = {
       ...mockViewModeState,
       hydrated: true,
@@ -280,7 +285,8 @@ describe('PerpsOriginScreen', () => {
       nativeEvent: { layout: { height: 52, width: 361, x: 16, y: 56 } },
     });
 
-    await act(async () => fireEvent.press(screen.getByTestId('switch-to-pro')));
+    fireEvent.press(screen.getByTestId('switch-to-pro'));
+    await finishTravel();
     expect(mockSetViewMode).toHaveBeenCalledWith('pro');
     expect(mockHidePortfolioBreakdown).toHaveBeenCalledTimes(1);
 
@@ -299,6 +305,7 @@ describe('PerpsOriginScreen', () => {
     expect(mockRuntimeUnmounts).toBe(0);
 
     fireEvent.press(screen.getByTestId('switch-to-simple'));
+    await finishTravel();
     expect(mockSetViewMode).toHaveBeenCalledWith('simple');
     expect(mockHidePortfolioBreakdown).toHaveBeenCalledTimes(2);
   });
@@ -316,23 +323,30 @@ describe('PerpsOriginScreen', () => {
     expect(mockWithTiming).not.toHaveBeenCalled();
   });
 
-  it('moves the switch on press and returns it when the save fails', async () => {
+  it('moves the switch on press, saves once it has travelled and returns it when the save fails', async () => {
+    jest.useFakeTimers();
     mockSetViewMode.mockResolvedValueOnce(false);
     mockViewModeState = { ...mockViewModeState, hydrated: true };
     const screen = render(<PerpsOriginScreen />);
 
-    await act(async () => fireEvent.press(screen.getByTestId('switch-to-pro')));
+    fireEvent.press(screen.getByTestId('switch-to-pro'));
+    // A press during the travel is ignored.
+    fireEvent.press(screen.getByTestId('switch-to-pro'));
+    expect(mockWithTiming.mock.calls).toEqual([[1]]);
+    expect(mockSetViewMode).not.toHaveBeenCalled();
 
+    await finishTravel();
+    expect(mockSetViewMode).toHaveBeenCalledTimes(1);
     expect(mockWithTiming.mock.calls).toEqual([[1], [0]]);
   });
 
-  it('mounts the switch of the other scene at rest while the pressed one travels', async () => {
+  it('mounts the switch of the other scene at rest while the pressed one travels', () => {
     // The pressed switch is part of the way to Pro when the Pro scene arrives.
     mockWithTiming.mockReturnValueOnce(0.4);
     mockViewModeState = { ...mockViewModeState, hydrated: true };
     const screen = render(<PerpsOriginScreen />);
 
-    await act(async () => fireEvent.press(screen.getByTestId('switch-to-pro')));
+    fireEvent.press(screen.getByTestId('switch-to-pro'));
     mockViewModeState = { ...mockViewModeState, viewMode: 'pro' };
     screen.rerender(<PerpsOriginScreen />);
 
@@ -437,16 +451,17 @@ it.each([false, true])(
   'honors a stock Pro entry before/after preference hydration (%s)',
   async hydrated => {
     jest.clearAllMocks();
+    jest.useFakeTimers();
     mockRouteParams = { initialViewMode: 'pro' };
     mockViewModeState = { ...mockViewModeState, hydrated, viewMode: 'simple' };
     const screen = render(<PerpsOriginScreen />);
     expect(screen.getByTestId('pro-scene')).toBeTruthy();
     expect(screen.queryByTestId('simple-scene')).toBeNull();
     expect(mockSetViewMode).not.toHaveBeenCalled();
-    await act(async () =>
-      fireEvent.press(screen.getByTestId('switch-to-simple')),
-    );
+    fireEvent.press(screen.getByTestId('switch-to-simple'));
+    await finishTravel();
     expect(mockSetViewMode).toHaveBeenCalledWith('simple');
     screen.unmount();
+    jest.useRealTimers();
   },
 );
