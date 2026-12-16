@@ -81,7 +81,9 @@ jest.mock('@/databases/hooks/history', () => ({
   syncMultiAddressesHistory: jest.fn(),
 }));
 jest.mock('@/hooks/navigation', () => ({}));
-jest.mock('../Home/hooks/singleHome', () => ({}));
+jest.mock('@/hooks/homeNavigation', () => ({
+  navigateToHomeWithAccount: jest.fn(),
+}));
 jest.mock('@/core/apis/account', () => ({
   accountEvents: { emit: jest.fn() },
 }));
@@ -180,4 +182,42 @@ it('marks additional imports for immediate success content and waits for sheet d
     finishDismiss();
     jest.useRealTimers();
   }
+});
+
+it('awaits fetchAccounts before navigating to Home Tab 2 when pressing View Wallet for a single address', async () => {
+  const { navigateToHomeWithAccount } = require('@/hooks/homeNavigation');
+  mockParams.type = KEYRING_TYPE.HdKeyring;
+  mockParams.brandName = KEYRING_TYPE.HdKeyring;
+  mockParams.address = ['0x0000000000000000000000000000000000000009'];
+
+  let resolveFetch!: () => void;
+  mockFetchAccounts.mockImplementationOnce(
+    () =>
+      new Promise<void>(resolve => {
+        resolveFetch = resolve;
+      }),
+  );
+
+  render(<ImportSuccessScreen2024 />);
+  const viewWalletBtnProps = mockButton.mock.calls[0][0];
+  expect(viewWalletBtnProps.title).toBe('page.importSuccess.viewAddress');
+
+  const pressPromise = viewWalletBtnProps.onPress();
+  await Promise.resolve();
+  await Promise.resolve();
+  // fetchAccounts 尚未完成前不得抢先切单地址并跳首页，避免多钱包场景回退 All Wallets
+  expect(mockFetchAccounts).toHaveBeenCalledTimes(1);
+  expect(navigateToHomeWithAccount).not.toHaveBeenCalled();
+
+  resolveFetch();
+  await pressPromise;
+
+  expect(navigateToHomeWithAccount).toHaveBeenCalledWith(
+    expect.objectContaining({
+      address: '0x0000000000000000000000000000000000000009',
+      type: KEYRING_TYPE.HdKeyring,
+      brandName: KEYRING_TYPE.HdKeyring,
+    }),
+    expect.objectContaining({ navigation: expect.anything() }),
+  );
 });

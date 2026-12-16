@@ -11,6 +11,10 @@ describe('accountStore pinned address hydration', () => {
   const mockGetAllAccounts = jest.fn();
   const mockRemoveAddress = jest.fn();
   const mockFetchAllAccounts = jest.fn();
+  const mockRunAfterHomePostStartupReady = jest.fn();
+  const mockPerfSubscribe = jest.fn();
+  const mockBindKeyringEvent = jest.fn(() => Promise.resolve());
+  const mockBindKeyringStore = jest.fn(() => Promise.resolve());
   let resolvePinnedAddresses:
     | ((addresses: (typeof persistedAddress)[]) => void)
     | null;
@@ -30,6 +34,12 @@ describe('accountStore pinned address hydration', () => {
     mockUpdatePinnedAddresses.mockResolvedValue(undefined);
     mockRemoveAddress.mockResolvedValue(undefined);
     mockFetchAllAccounts.mockResolvedValue([]);
+    mockRunAfterHomePostStartupReady.mockImplementation((cb: () => void) =>
+      cb(),
+    );
+    mockPerfSubscribe.mockImplementation(() => ({ remove: jest.fn() }));
+    mockBindKeyringEvent.mockResolvedValue(undefined);
+    mockBindKeyringStore.mockResolvedValue(undefined);
 
     jest.doMock('react-native', () => ({
       InteractionManager: {
@@ -59,7 +69,7 @@ describe('accountStore pinned address hydration', () => {
     jest.doMock('@/databases/entities/accountInfo', () => ({
       AccountInfoEntity: {
         deleteByAccount: jest.fn(),
-        getAccountsAddedIn: jest.fn(),
+        getAccountsAddedIn: jest.fn().mockResolvedValue([]),
         recordNewAccount: jest.fn(),
         trimExpiredAccounts: jest.fn(),
       },
@@ -74,8 +84,8 @@ describe('accountStore pinned address hydration', () => {
       deleteDBResourceForAddress: jest.fn(),
     }));
     jest.doMock('@/core/serviceApi/keyring', () => ({
-      bindKeyringEvent: jest.fn(),
-      bindKeyringStore: jest.fn(),
+      bindKeyringEvent: (...args: unknown[]) => mockBindKeyringEvent(...args),
+      bindKeyringStore: (...args: unknown[]) => mockBindKeyringStore(...args),
     }));
     jest.doMock('@/core/serviceApi/preference', () => ({
       clearNeedsBackupReminder: jest.fn(),
@@ -90,7 +100,9 @@ describe('accountStore pinned address hydration', () => {
       transactionHistoryServiceApi: { clearSuccessAndFailList: jest.fn() },
     }));
     jest.doMock('@/core/utils/perf', () => ({
-      perfEvents: { subscribe: jest.fn() },
+      perfEvents: {
+        subscribe: (...args: unknown[]) => mockPerfSubscribe(...args),
+      },
     }));
     jest.doMock('@/utils/events', () => ({
       EVENT_SWITCH_ACCOUNT: 'EVENT_SWITCH_ACCOUNT',
@@ -110,7 +122,8 @@ describe('accountStore pinned address hydration', () => {
       checkAddedAccountsGasAccountIfNeeded: jest.fn(),
     }));
     jest.doMock('@/core/utils/homeStartupReady', () => ({
-      runAfterHomePostStartupReady: jest.fn(),
+      runAfterHomePostStartupReady: (...args: unknown[]) =>
+        mockRunAfterHomePostStartupReady(...args),
     }));
 
     accountStore = require('./account').default;
@@ -177,5 +190,36 @@ describe('accountStore pinned address hydration', () => {
     expect(accountStore.getState().pinnedAddresses).toEqual([]);
     expect(mockFetchAllAccounts).toHaveBeenCalledWith({ force: true });
     expect(accountStore.getState().accounts).toEqual([]);
+  });
+
+  it('hydrates pinned addresses after Home post-startup ready on POST_UNLOCK_UI_READY', async () => {
+    jest.useFakeTimers();
+    try {
+      let postUnlockListener: (() => void) | undefined;
+      mockPerfSubscribe.mockImplementation(
+        (event: string, listener: () => void) => {
+          if (event === 'POST_UNLOCK_UI_READY') {
+            postUnlockListener = listener;
+          }
+          return { remove: jest.fn() };
+        },
+      );
+      mockGetPinnedAddresses.mockResolvedValueOnce([persistedAddress]);
+
+      accountStore.startLifecycle();
+      expect(postUnlockListener).toBeDefined();
+
+      postUnlockListener?.();
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(mockRunAfterHomePostStartupReady).toHaveBeenCalled();
+      expect(mockGetPinnedAddresses).toHaveBeenCalledTimes(1);
+      expect(accountStore.getState().pinnedAddresses).toEqual([
+        persistedAddress,
+      ]);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

@@ -33,6 +33,7 @@ const mockBalanceStore = createStore(() => ({
 }));
 const mockChangeStore = createStore(() => ({
   availability: 'ready' as HomeProjectionAvailability,
+  selectionGeneration: 1,
   value: { rawChange: 0, changePercent: '', isLoss: false },
 }));
 const mockCurrencyStore = createStore(() => ({
@@ -40,13 +41,35 @@ const mockCurrencyStore = createStore(() => ({
 }));
 const mockCurveStore = createStore(() => ({
   availability: 'ready',
+  selectionSignature: '',
   activity: { isFetchingRemote: false },
 }));
 const mockEmptyCurveList: never[] = [];
 const mockCurveProviderRender = jest.fn();
-let mockHomeCurveExpanded = false;
+const mockHomeCurveExpandedStore = createStore(() => ({ expanded: false }));
+type MockEffectiveHomeState = {
+  mode: 'all' | 'single';
+  singleAccount: { address: string; type: string; brandName: string } | null;
+  canUseAllMode: boolean;
+  isUsingAllMode: boolean;
+};
+const mockEffectiveHomeStore = createStore<MockEffectiveHomeState>(() => ({
+  mode: 'all',
+  singleAccount: null,
+  canUseAllMode: true,
+  isUsingAllMode: true,
+}));
+let mockCurveList: Array<{
+  timestamp: number;
+  value: number;
+  rawChange: number;
+  changePercent: string;
+  isLoss: boolean;
+  clockTimeString: string;
+}> = [];
 const mockTickerMount = jest.fn();
 const mockTickerUnmount = jest.fn();
+const mockWithTiming = jest.fn((value: unknown, _config?: unknown) => value);
 const includingHidden = { includeHiddenElements: true };
 const mockLightTheme = {
   isLight: true,
@@ -69,13 +92,33 @@ jest.mock('react-native-reanimated', () => ({
     View: require('react-native').View,
     createAnimatedComponent: (component: unknown) => component,
   },
+  cancelAnimation: jest.fn(),
   Easing: {
     inOut: (fn: unknown) => fn,
     out: (fn: unknown) => fn,
+    bezier: () => jest.fn(),
     ease: jest.fn(),
     cubic: jest.fn(),
   },
+  Extrapolation: { CLAMP: 'clamp' },
+  interpolate: (value: number, input: number[], output: number[]) => {
+    if (value <= input[0]!) {
+      return output[0]!;
+    }
+    if (value >= input[input.length - 1]!) {
+      return output[output.length - 1]!;
+    }
+    for (let i = 0; i < input.length - 1; i += 1) {
+      if (value >= input[i]! && value <= input[i + 1]!) {
+        const ratio = (value - input[i]!) / (input[i + 1]! - input[i]!);
+        return output[i]! + ratio * (output[i + 1]! - output[i]!);
+      }
+    }
+    return output[0]!;
+  },
   makeMutable: (value: unknown) => ({ value }),
+  useSharedValue: (value: unknown) =>
+    require('react').useRef({ value }).current,
   useDerivedValue: (derive: () => unknown) => {
     // Preserve the native hook's per-mount SharedValue identity. Derivation is
     // synchronous here; this does not model UI-thread mapper scheduling.
@@ -86,33 +129,58 @@ jest.mock('react-native-reanimated', () => ({
   },
   useAnimatedStyle: (derive: () => unknown) => derive(),
   useAnimatedProps: (derive: () => unknown) => derive(),
-  withTiming: (value: unknown) => value,
+  withTiming: (value: unknown, config?: unknown) =>
+    mockWithTiming(value, config),
 }));
-jest.mock('react-native-wagmi-charts', () => ({
-  LineChart: {
-    Provider: ({ children }: { children: React.ReactNode }) => {
-      mockCurveProviderRender();
-      return children;
+jest.mock('react-native-wagmi-charts', () => {
+  const { View } = require('react-native');
+  const LineChart = Object.assign(
+    ({ children }: { children?: React.ReactNode }) =>
+      require('react').createElement(View, null, children),
+    {
+      Provider: ({ children }: { children: React.ReactNode }) => {
+        mockCurveProviderRender();
+        return children;
+      },
+      useChart: () => ({ currentIndex: { value: -1 } }),
+      Path: View,
+      Gradient: View,
+      CursorLine: View,
+      CursorCrosshair: View,
     },
-    useChart: () => ({ currentIndex: { value: -1 } }),
-  },
-}));
+  );
+  return { LineChart };
+});
 jest.mock('d3-shape', () => ({ curveCatmullRom: jest.fn() }));
 jest.mock('react-native-svg', () => ({
   __esModule: true,
   default: require('react-native').View,
+  Defs: require('react-native').View,
+  LinearGradient: require('react-native').View,
   Path: require('react-native').View,
+  Stop: require('react-native').View,
 }));
+jest.mock('@/store/homeActiveAddress', () => ({
+  useHomeEffectiveAddress: () =>
+    require('@/hooks/storeActivity/useActivityStore').useActivityStore(
+      mockEffectiveHomeStore,
+      (state: MockEffectiveHomeState) => state,
+    ),
+  getHomeEffectiveAddressSnapshot: () => mockEffectiveHomeStore.getState(),
+}));
+jest.mock(
+  '@/assets2024/images/home/mini-curve-up.png',
+  () => 'mini-curve-up.png',
+);
+jest.mock(
+  '@/assets2024/images/home/mini-curve-loss.png',
+  () => 'mini-curve-loss.png',
+);
 jest.mock('@rneui/base', () => ({
   Skeleton: require('react-native').View,
 }));
-jest.mock('@/assets2024/icons/home/IconSmallWalletCC.svg', () => ({
-  __esModule: true,
-  default: require('react-native').View,
-}));
-jest.mock('@/assets2024/icons/home/IconSmallArrowCC.svg', () => ({
-  __esModule: true,
-  default: require('react-native').View,
+jest.mock('@/assets2024/icons/address', () => ({
+  ArrowCircleCC: require('react-native').View,
 }));
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: ({ getStyle }: { getStyle: (theme: object) => object }) => {
@@ -157,10 +225,16 @@ jest.mock('@/components/Perf/PerfDetector', () => ({
 jest.mock('@/store/curve24h', () => ({
   refreshDayCurve: jest.fn(),
   sceneCurve24hStore: {
-    getHomeCurveExpanded: () => mockHomeCurveExpanded,
+    getHomeCurveExpanded: () =>
+      mockHomeCurveExpandedStore?.getState().expanded ?? false,
     setHomeCurveExpanded: (expanded: boolean) => {
-      mockHomeCurveExpanded = expanded;
+      mockHomeCurveExpandedStore?.setState({ expanded });
     },
+    useHomeCurveExpanded: () =>
+      require('zustand').useStore(
+        mockHomeCurveExpandedStore,
+        (state: { expanded: boolean }) => state.expanded,
+      ),
   },
 }));
 jest.mock(
@@ -196,7 +270,8 @@ jest.mock('@/components/Animated/TabFocusedTickerText', () => {
 });
 jest.mock('@/store/homePortfolio', () => ({
   EMPTY_HOME_CURVE_LIST: [],
-  getHomeCurveProjectionList: () => mockEmptyCurveList,
+  getHomeCurveProjectionList: () =>
+    mockCurveList.length ? mockCurveList : mockEmptyCurveList,
   isHomeProjectionWaitingForValue: jest.requireActual(
     '@/store/homePortfolio/model',
   ).isHomeProjectionWaitingForValue,
@@ -205,11 +280,6 @@ jest.mock('@/store/homePortfolio', () => ({
       mockCurveStore,
       select,
     ),
-  useHomeAccountProjection: (select: (state: object) => unknown) =>
-    select({
-      matteredAccountLength: 3,
-      isPendingMatteredAccountLength: false,
-    }),
   useHomeBalanceProjection: (select: (state: object) => unknown) =>
     require('@/hooks/storeActivity/useActivityStore').useActivityStore(
       mockBalanceStore,
@@ -229,11 +299,24 @@ describe('MultiChart balance presentation', () => {
   beforeEach(() => {
     mockStartupReady = true;
     mockNavigation.focused = true;
+    act(() =>
+      mockEffectiveHomeStore.setState({
+        mode: 'all',
+        singleAccount: null,
+        canUseAllMode: true,
+        isUsingAllMode: true,
+      }),
+    );
+    mockCurveList = [];
     act(() => mockBalanceStore.setState({ availability: 'ready' }));
     act(() => mockBalanceStore.setState({ value: { totalBalance: 1234 } }));
     act(() => mockCurrencyStore.setState({ currency: 'USD' }));
     act(() =>
-      mockCurveStore.setState({ activity: { isFetchingRemote: false } }),
+      mockCurveStore.setState({
+        availability: 'ready',
+        selectionSignature: '',
+        activity: { isFetchingRemote: false },
+      }),
     );
     setIsFoldMultiChart(true);
     jest.mocked(refreshDayCurve).mockClear();
@@ -244,6 +327,7 @@ describe('MultiChart balance presentation', () => {
     mockCurveProviderRender.mockClear();
     mockTickerMount.mockClear();
     mockTickerUnmount.mockClear();
+    mockWithTiming.mockClear();
   });
 
   const tree = (
@@ -274,7 +358,9 @@ describe('MultiChart balance presentation', () => {
     expect(refreshDayCurve).toHaveBeenCalledTimes(1);
 
     fireEvent.press(toggle, { stopPropagation: jest.fn() });
-    setIsFoldMultiChart(true);
+    act(() => {
+      setIsFoldMultiChart(true);
+    });
     expect(getIsFoldMultiChart()).toBe(true);
     expect(refreshDayCurve).toHaveBeenCalledTimes(2);
   });
@@ -287,8 +373,10 @@ describe('MultiChart balance presentation', () => {
     fireEvent.press(toggle, { stopPropagation: jest.fn() });
     fireEvent.press(toggle, { stopPropagation: jest.fn() });
     // Folding it from code is not a tap.
-    setIsFoldMultiChart(false);
-    setIsFoldMultiChart(true);
+    act(() => {
+      setIsFoldMultiChart(false);
+      setIsFoldMultiChart(true);
+    });
 
     expect(onToggleCurve.mock.calls).toEqual([[true], [false]]);
   });
@@ -306,6 +394,9 @@ describe('MultiChart balance presentation', () => {
         </ScreenStoreActivityProvider>
       );
       const view = render(renderTree(true));
+      act(() => {
+        setIsFoldMultiChart(false);
+      });
       expect(
         view.getByTestId(E2E_ID.home.portfolioBalanceLoading),
       ).toBeTruthy();
@@ -372,9 +463,10 @@ describe('MultiChart balance presentation', () => {
       view.queryByTestId(E2E_ID.home.portfolioCurveLoading, includingHidden),
     ).toBeNull();
 
-    act(() =>
-      mockCurveStore.setState({ activity: { isFetchingRemote: true } }),
-    );
+    act(() => {
+      setIsFoldMultiChart(false);
+      mockCurveStore.setState({ activity: { isFetchingRemote: true } });
+    });
     view.rerender(tree());
     expect(
       view.getByTestId(E2E_ID.home.portfolioCurveLoading, includingHidden),
@@ -614,5 +706,633 @@ describe('MultiChart balance presentation', () => {
     expect(view.getByTestId('balance-ticker', includingHidden)).toBe(ticker);
     expect(mockTickerMount).toHaveBeenCalledTimes(1);
     expect(mockTickerUnmount).not.toHaveBeenCalled();
+  });
+
+  it('navigates to Home asset tab when pressing the right arrow button', () => {
+    const onPressNetWorth = jest.fn();
+    const view = render(tree({ onPressNetWorth }));
+    fireEvent.press(view.getByTestId('home-balance-card-arrow'));
+    expect(onPressNetWorth).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows static PNG in All Wallets collapsed mode, hides it on expand, and fetches Top-10 curve only on expand', () => {
+    const view = render(tree());
+
+    // All Wallets 收起态展示静态 PNG，不提前请求 Top 10 曲线
+    expect(view.getByTestId('home-mini-curve-placeholder').props.source).toBe(
+      'mini-curve-up.png',
+    );
+    expect(view.queryByTestId('home-mini-curve-sparkline')).toBeNull();
+    expect(refreshDayCurve).not.toHaveBeenCalled();
+
+    // 涨跌切色仅体现在 PNG 与文字，不再渲染左侧彩色趋势箭头
+    act(() => {
+      mockChangeStore.setState({
+        availability: 'ready',
+        value: { rawChange: 50, changePercent: '5%', isLoss: false },
+      });
+    });
+    expect(view.queryByTestId('home-balance-trend-up')).toBeNull();
+    expect(view.queryByTestId('home-balance-trend-down')).toBeNull();
+    expect(view.getByTestId('home-mini-curve-placeholder').props.source).toBe(
+      'mini-curve-up.png',
+    );
+
+    act(() => {
+      mockChangeStore.setState({
+        availability: 'ready',
+        value: { rawChange: -50, changePercent: '5%', isLoss: true },
+      });
+    });
+    expect(view.queryByTestId('home-balance-trend-down')).toBeNull();
+    expect(view.queryByTestId('home-balance-trend-up')).toBeNull();
+    expect(view.getByTestId('home-mini-curve-placeholder').props.source).toBe(
+      'mini-curve-loss.png',
+    );
+
+    // 点击展开后，上方 PNG 消失，但保留等宽占位避免余额字号跳动，且开始请求 Top 10 曲线
+    const collapsedWidth = StyleSheet.flatten(
+      view.getByTestId('home-mini-curve-placeholder-trigger').props.style,
+    ).width;
+    fireEvent.press(view.getByTestId(E2E_ID.home.portfolioCurveToggle), {
+      stopPropagation: jest.fn(),
+    });
+    expect(view.queryByTestId('home-mini-curve-placeholder')).toBeNull();
+    expect(
+      StyleSheet.flatten(view.getByTestId('home-mini-curve-spacer').props.style)
+        .width,
+    ).toBe(collapsedWidth);
+    expect(refreshDayCurve).toHaveBeenCalledTimes(1);
+
+    // 程序化折叠后 PNG 直接恢复完整展示，不重播 700ms 绘线动画
+    mockWithTiming.mockClear();
+    act(() => {
+      setIsFoldMultiChart(true);
+    });
+    expect(view.getByTestId('home-mini-curve-placeholder')).toBeTruthy();
+    expect(view.queryByTestId('home-mini-curve-spacer')).toBeNull();
+    expect(
+      mockWithTiming.mock.calls.some(
+        ([, cfg]) =>
+          typeof cfg === 'object' &&
+          cfg !== null &&
+          (cfg as { duration?: number }).duration === 700,
+      ),
+    ).toBe(false);
+  });
+
+  it('requests and renders real 24h mini curve in Single Address mode and hides it when expanded', () => {
+    const singleAddr = '0xAbCd000000000000000000000000000000001234';
+    act(() => {
+      mockEffectiveHomeStore.setState({
+        mode: 'single',
+        singleAccount: {
+          address: singleAddr,
+          type: 'Simple Key Pair',
+          brandName: 'Private Key',
+        },
+        canUseAllMode: true,
+        isUsingAllMode: false,
+      });
+    });
+    mockCurveList = [
+      {
+        timestamp: 1,
+        value: 100,
+        rawChange: 0,
+        changePercent: '0%',
+        isLoss: false,
+        clockTimeString: '00:00',
+      },
+      {
+        timestamp: 2,
+        value: 120,
+        rawChange: 20,
+        changePercent: '20%',
+        isLoss: false,
+        clockTimeString: '12:00',
+      },
+    ];
+    act(() => {
+      mockCurveStore.setState({
+        availability: 'ready',
+        selectionSignature: singleAddr.toLowerCase(),
+        activity: { isFetchingRemote: false },
+      });
+    });
+
+    const view = render(tree());
+
+    expect(refreshDayCurve).toHaveBeenCalledWith({
+      addresses: [singleAddr.toLowerCase()],
+      force: false,
+      reason: 'manual_refresh',
+    });
+    expect(view.getByTestId('home-mini-curve-sparkline')).toBeTruthy();
+    expect(view.queryByTestId('home-mini-curve-placeholder')).toBeNull();
+
+    // 点击展开完整曲线时，上方小曲线消失但保留等宽占位
+    const singleCollapsedWidth = StyleSheet.flatten(
+      view.getByTestId('home-mini-curve-trigger').props.style,
+    ).width;
+    fireEvent.press(view.getByTestId('home-mini-curve-trigger'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(false);
+    expect(view.queryByTestId('home-mini-curve-sparkline')).toBeNull();
+    expect(
+      StyleSheet.flatten(view.getByTestId('home-mini-curve-spacer').props.style)
+        .width,
+    ).toBe(singleCollapsedWidth);
+
+    // 收起后上方小曲线直接完整展示，不重播 900ms 从左到右绘线动画
+    mockWithTiming.mockClear();
+    act(() => {
+      setIsFoldMultiChart(true);
+    });
+    expect(view.getByTestId('home-mini-curve-sparkline')).toBeTruthy();
+    expect(
+      mockWithTiming.mock.calls.some(
+        ([, cfg]) =>
+          typeof cfg === 'object' &&
+          cfg !== null &&
+          (cfg as { duration?: number }).duration === 900,
+      ),
+    ).toBe(false);
+  });
+
+  it('toggles expand and collapse when tapping the right-side preview or expanded spacer in both All Wallets and Single Address modes', () => {
+    const view = render(tree());
+
+    // All Wallets：点击右侧预览图展开 -> 再点击空占位框收起 -> 再点预览图重新展开
+    expect(getIsFoldMultiChart()).toBe(true);
+    fireEvent.press(view.getByTestId('home-mini-curve-placeholder-trigger'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(false);
+    expect(view.queryByTestId('home-mini-curve-placeholder')).toBeNull();
+
+    fireEvent.press(view.getByTestId('home-mini-curve-spacer'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(true);
+    expect(view.getByTestId('home-mini-curve-placeholder')).toBeTruthy();
+
+    fireEvent.press(view.getByTestId('home-mini-curve-placeholder-trigger'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(false);
+
+    // 切到单地址并复位折叠态：点击迷你曲线展开 -> 再点击空占位框收起
+    const singleAddr = '0xAbCd000000000000000000000000000000001234';
+    mockCurveList = [
+      {
+        timestamp: 1,
+        value: 100,
+        rawChange: 0,
+        changePercent: '0%',
+        isLoss: false,
+        clockTimeString: '00:00',
+      },
+      {
+        timestamp: 2,
+        value: 120,
+        rawChange: 20,
+        changePercent: '20%',
+        isLoss: false,
+        clockTimeString: '12:00',
+      },
+    ];
+    act(() => {
+      setIsFoldMultiChart(true);
+      mockEffectiveHomeStore.setState({
+        mode: 'single',
+        singleAccount: {
+          address: singleAddr,
+          type: 'Simple Key Pair',
+          brandName: 'Private Key',
+        },
+        canUseAllMode: true,
+        isUsingAllMode: false,
+      });
+      mockCurveStore.setState({
+        availability: 'ready',
+        selectionSignature: singleAddr.toLowerCase(),
+        activity: { isFetchingRemote: false },
+      });
+    });
+
+    fireEvent.press(view.getByTestId('home-mini-curve-trigger'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(false);
+    expect(view.queryByTestId('home-mini-curve-sparkline')).toBeNull();
+
+    fireEvent.press(view.getByTestId('home-mini-curve-spacer'), {
+      stopPropagation: jest.fn(),
+    });
+    expect(getIsFoldMultiChart()).toBe(true);
+    expect(view.getByTestId('home-mini-curve-sparkline')).toBeTruthy();
+  });
+
+  it('shows loading skeleton instead of drawing previous address curve when switching Single Address A -> B', () => {
+    const addrA = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const addrB = '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb';
+    act(() => {
+      mockEffectiveHomeStore.setState({
+        mode: 'single',
+        singleAccount: {
+          address: addrA,
+          type: 'Simple Key Pair',
+          brandName: 'Private Key',
+        },
+        canUseAllMode: true,
+        isUsingAllMode: false,
+      });
+    });
+    mockCurveList = [
+      {
+        timestamp: 1,
+        value: 100,
+        rawChange: 0,
+        changePercent: '0%',
+        isLoss: false,
+        clockTimeString: '00:00',
+      },
+      {
+        timestamp: 2,
+        value: 150,
+        rawChange: 50,
+        changePercent: '50%',
+        isLoss: false,
+        clockTimeString: '12:00',
+      },
+    ];
+    act(() => {
+      mockCurveStore.setState({
+        availability: 'ready',
+        selectionSignature: addrA,
+        activity: { isFetchingRemote: false },
+      });
+    });
+
+    const view = render(tree());
+    expect(view.getByTestId('home-mini-curve-sparkline')).toBeTruthy();
+
+    // 切到单地址 B，但曲线投影仍归属 A：不得把 A 的曲线画给 B，必须展示骨架屏
+    act(() => {
+      mockEffectiveHomeStore.setState({
+        mode: 'single',
+        singleAccount: {
+          address: addrB,
+          type: 'Simple Key Pair',
+          brandName: 'Private Key',
+        },
+        canUseAllMode: true,
+        isUsingAllMode: false,
+      });
+    });
+    expect(view.queryByTestId('home-mini-curve-sparkline')).toBeNull();
+    expect(view.getByTestId('home-mini-curve-loading')).toBeTruthy();
+
+    // 曲线投影同步归属 B 后才绘制 B 的真实曲线
+    act(() => {
+      mockCurveStore.setState({
+        availability: 'ready',
+        selectionSignature: addrB,
+        activity: { isFetchingRemote: false },
+      });
+    });
+    expect(view.getByTestId('home-mini-curve-sparkline')).toBeTruthy();
+    expect(view.queryByTestId('home-mini-curve-loading')).toBeNull();
+  });
+
+  it('pauses Single Address mini curve updates while Overview RenderActivityBoundary is inactive', () => {
+    const singleAddr = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    act(() => {
+      mockEffectiveHomeStore.setState({
+        mode: 'single',
+        singleAccount: {
+          address: singleAddr,
+          type: 'Simple Key Pair',
+          brandName: 'Private Key',
+        },
+        canUseAllMode: true,
+        isUsingAllMode: false,
+      });
+    });
+    mockCurveList = [];
+    act(() => {
+      mockCurveStore.setState({
+        availability: 'loading',
+        selectionSignature: singleAddr,
+        activity: { isFetchingRemote: true },
+      });
+    });
+
+    const renderTree = (active: boolean) => (
+      <ScreenStoreActivityProvider label="curve-test-home">
+        <RenderActivityBoundary active={active} label="curve-test-overview">
+          {tree()}
+        </RenderActivityBoundary>
+      </ScreenStoreActivityProvider>
+    );
+
+    const view = render(renderTree(true));
+    expect(view.getByTestId('home-mini-curve-loading')).toBeTruthy();
+
+    // 切走 Overview Tab 后，后台曲线返回不得唤醒离屏迷你曲线重绘
+    view.rerender(renderTree(false));
+    const renderCountBeforeUpdate = mockCurveProviderRender.mock.calls.length;
+    mockCurveList = [
+      {
+        timestamp: 1,
+        value: 100,
+        rawChange: 0,
+        changePercent: '0%',
+        isLoss: false,
+        clockTimeString: '00:00',
+      },
+      {
+        timestamp: 2,
+        value: 120,
+        rawChange: 20,
+        changePercent: '20%',
+        isLoss: false,
+        clockTimeString: '12:00',
+      },
+    ];
+    act(() => {
+      mockCurveStore.setState({
+        availability: 'ready',
+        selectionSignature: singleAddr,
+        activity: { isFetchingRemote: false },
+      });
+    });
+
+    expect(mockCurveProviderRender).toHaveBeenCalledTimes(
+      renderCountBeforeUpdate,
+    );
+    expect(
+      view.queryByTestId('home-mini-curve-sparkline', includingHidden),
+    ).toBeNull();
+
+    // 回到 Overview Tab 后立即渲染已就绪的迷你曲线
+    view.rerender(renderTree(true));
+    expect(view.getByTestId('home-mini-curve-sparkline')).toBeTruthy();
+  });
+
+  it('shows CurveLoader during All-Wallets loading with empty curve and hides All-Wallets PNG while accounts are unresolved', () => {
+    act(() => {
+      mockCurveStore.setState({
+        availability: 'unresolved',
+        selectionSignature: '',
+        activity: { isFetchingRemote: false },
+      });
+    });
+    const view = render(tree());
+    // 冷启动账户未解析时展示骨架屏，避免单钱包用户闪现 All Wallets PNG
+    expect(view.getByTestId('home-mini-curve-loading')).toBeTruthy();
+    expect(view.queryByTestId('home-mini-curve-placeholder')).toBeNull();
+
+    // 收起态即使曲线处于 loading 也不得挂载隐藏的 CurveLoader，避免骨架屏动画永久空转
+    act(() => {
+      mockCurveStore.setState({
+        availability: 'loading',
+        selectionSignature: '',
+        activity: { isFetchingRemote: false },
+      });
+    });
+    expect(
+      view.queryByTestId(E2E_ID.home.portfolioCurveLoading, includingHidden),
+    ).toBeNull();
+    expect(view.getByTestId('home-mini-curve-placeholder')).toBeTruthy();
+
+    // All Wallets 展开且曲线数据为空、处于 loading（含 200ms debounce）时展示 CurveLoader 而非 114px 空白
+    act(() => {
+      setIsFoldMultiChart(false);
+    });
+    expect(
+      view.getByTestId(E2E_ID.home.portfolioCurveLoading, includingHidden),
+    ).toBeTruthy();
+  });
+
+  it('keeps expanded LineChart unmounted while collapsed in Single Address mode, mounts on expand, unmounts after collapse, and renders mini-curve directly without reveal transform', () => {
+    jest.useFakeTimers();
+    try {
+      const singleAddr = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+      act(() => {
+        mockEffectiveHomeStore.setState({
+          mode: 'single',
+          singleAccount: {
+            address: singleAddr,
+            type: 'Simple Key Pair',
+            brandName: 'Private Key',
+          },
+          canUseAllMode: true,
+          isUsingAllMode: false,
+        });
+      });
+      mockCurveList = [
+        {
+          timestamp: 1,
+          value: 100,
+          rawChange: 0,
+          changePercent: '0%',
+          isLoss: false,
+          clockTimeString: '00:00',
+        },
+        {
+          timestamp: 2,
+          value: 120,
+          rawChange: 20,
+          changePercent: '20%',
+          isLoss: false,
+          clockTimeString: '12:00',
+        },
+      ];
+      act(() => {
+        mockCurveStore.setState({
+          availability: 'ready',
+          selectionSignature: singleAddr,
+          activity: { isFetchingRemote: false },
+        });
+      });
+
+      const view = render(tree());
+
+      // 默认折叠态即使单地址已有曲线数据，也不挂载重型大 <LineChart>
+      expect(
+        view.queryByTestId('home-expanded-line-chart', includingHidden),
+      ).toBeNull();
+      // 迷你曲线直接完整展示，不使用自左到右遮罩动画
+      const sparklineStyle = StyleSheet.flatten(
+        view.getByTestId('home-mini-curve-sparkline').props.style,
+      );
+      expect(sparklineStyle.transform).toBeUndefined();
+
+      // 点击展开后立刻挂载大 <LineChart>
+      const mockedRefreshDayCurve = jest.mocked(refreshDayCurve);
+      mockedRefreshDayCurve.mockClear();
+      fireEvent.press(view.getByTestId('home-mini-curve-trigger'), {
+        stopPropagation: jest.fn(),
+      });
+      expect(
+        view.getByTestId('home-expanded-line-chart', includingHidden),
+      ).toBeTruthy();
+      expect(mockedRefreshDayCurve).toHaveBeenCalledTimes(1);
+
+      // 收起期间短暂保留用于 300ms 合拢动画，动画结束后自动卸载；收起重新展示迷你曲线不得重复触发 refreshDayCurve
+      act(() => {
+        setIsFoldMultiChart(true);
+      });
+      expect(
+        view.getByTestId('home-expanded-line-chart', includingHidden),
+      ).toBeTruthy();
+      act(() => {
+        jest.advanceTimersByTime(320);
+      });
+      expect(
+        view.queryByTestId('home-expanded-line-chart', includingHidden),
+      ).toBeNull();
+      expect(mockedRefreshDayCurve).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps Skeleton instead of flashing All-Wallets PNG when accounts are not resolved yet even if curveAvailability is loading', () => {
+    act(() => {
+      mockEffectiveHomeStore.setState({
+        mode: 'all',
+        singleAccount: null,
+        canUseAllMode: true,
+        isUsingAllMode: true,
+        hasResolvedAccounts: false,
+      } as any);
+      mockCurveStore.setState({
+        availability: 'loading',
+        selectionSignature: '',
+        activity: { isFetchingRemote: false },
+      });
+    });
+
+    const view = render(tree());
+    expect(view.getByTestId('home-mini-curve-loading')).toBeTruthy();
+    expect(view.queryByTestId('home-mini-curve-placeholder')).toBeNull();
+
+    // 账户解析完成后才展示 All Wallets 静态 PNG
+    act(() => {
+      mockEffectiveHomeStore.setState({
+        mode: 'all',
+        singleAccount: null,
+        canUseAllMode: true,
+        isUsingAllMode: true,
+        hasResolvedAccounts: true,
+      } as any);
+    });
+    expect(view.getByTestId('home-mini-curve-placeholder')).toBeTruthy();
+  });
+
+  it('keeps expanded LineChart mounted during background refresh, renders flat line when empty, and folds on balance arrow press', () => {
+    const onPressNetWorth = jest.fn();
+    mockCurveList = [
+      {
+        timestamp: 1,
+        value: 100,
+        rawChange: 0,
+        changePercent: '0%',
+        isLoss: false,
+        clockTimeString: '00:00',
+      },
+      {
+        timestamp: 2,
+        value: 120,
+        rawChange: 20,
+        changePercent: '20%',
+        isLoss: false,
+        clockTimeString: '12:00',
+      },
+    ];
+    const view = render(tree({ onPressNetWorth }));
+    act(() => {
+      setIsFoldMultiChart(false);
+      mockCurveStore.setState({ activity: { isFetchingRemote: true } });
+    });
+
+    // 已有曲线数据时后台刷新不得卸载 LineChart 闪骨架屏
+    expect(
+      view.getByTestId('home-expanded-line-chart', includingHidden),
+    ).toBeTruthy();
+    expect(
+      view.queryByTestId(E2E_ID.home.portfolioCurveLoading, includingHidden),
+    ).toBeNull();
+
+    // 空数据且非 loading 展开态展示平直线兜底而非空白
+    mockCurveList = [];
+    act(() => {
+      mockCurveStore.setState({
+        availability: 'empty',
+        activity: { isFetchingRemote: false },
+      });
+    });
+    view.rerender(tree({ onPressNetWorth }));
+    expect(
+      view.getByTestId('home-expanded-flat-chart', includingHidden),
+    ).toBeTruthy();
+
+    // 点余额卡右侧箭头跳转资产页时同步收起曲线
+    fireEvent.press(view.getByTestId('home-balance-card-arrow'));
+    expect(onPressNetWorth).toHaveBeenCalledTimes(1);
+    expect(getIsFoldMultiChart()).toBe(true);
+  });
+
+  it('updates 24h change text immediately on selection switch while preserving 300ms debounce within the same selection', () => {
+    jest.useFakeTimers();
+    try {
+      act(() => {
+        mockChangeStore.setState({
+          availability: 'ready',
+          selectionGeneration: 1,
+          value: { rawChange: 10, changePercent: '1.00%', isLoss: false },
+        });
+      });
+
+      const view = render(tree());
+      const getPercentText = () =>
+        view
+          .getByTestId(E2E_ID.home.portfolioCurveToggle)
+          .findAll(node => typeof node.props.animatedProps?.text === 'string')
+          .map(node => node.props.animatedProps.text as string)[0];
+
+      expect(getPercentText()).toContain('+1.00%');
+
+      // 同地址远端刷新：仍受 300ms 防抖保护
+      act(() => {
+        mockChangeStore.setState({
+          availability: 'ready',
+          selectionGeneration: 1,
+          value: { rawChange: 25, changePercent: '2.50%', isLoss: false },
+        });
+      });
+      expect(getPercentText()).toContain('+1.00%');
+
+      act(() => {
+        jest.advanceTimersByTime(300);
+      });
+      expect(getPercentText()).toContain('+2.50%');
+
+      // 切换地址（selectionGeneration 变更）：不等待 300ms，立即对齐新地址数值
+      act(() => {
+        mockChangeStore.setState({
+          availability: 'ready',
+          selectionGeneration: 2,
+          value: { rawChange: -80, changePercent: '8.00%', isLoss: true },
+        });
+      });
+      expect(getPercentText()).toContain('-8.00%');
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

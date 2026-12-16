@@ -41,6 +41,9 @@ jest.mock('@/hooks/storeActivity/RenderActivityBoundary', () => ({
   RenderActivityBoundary: ({ children }: { children: React.ReactNode }) =>
     children,
 }));
+jest.mock('@/hooks/useEnsurePinnedAddressesHydrated', () => ({
+  useEnsurePinnedAddressesHydrated: jest.fn(),
+}));
 jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
 }));

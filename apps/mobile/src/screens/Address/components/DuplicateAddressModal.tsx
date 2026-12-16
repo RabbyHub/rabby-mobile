@@ -10,7 +10,7 @@ import { KeyringAccountWithAlias, useAccounts } from '@/hooks/account';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { AddressItem } from '@/components2024/AddressItem/AddressItem';
 import { FooterButtonGroup } from '@/components2024/FooterButtonGroup';
-import { apisSingleHome } from '@/screens/Home/hooks/singleHome';
+import { navigateToHomeWithAccount } from '@/hooks/homeNavigation';
 import { Text } from '@/components/Typography';
 
 const { isSameAddress } = addressUtils;
@@ -65,7 +65,7 @@ export const DuplicateAddressModal: React.FC = () => {
 
   const handleSwitch = React.useCallback(async () => {
     if (currentAccount) {
-      apisSingleHome.navigateToSingleHome(currentAccount);
+      navigateToHomeWithAccount(currentAccount);
     }
   }, [currentAccount]);
 

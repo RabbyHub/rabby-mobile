@@ -152,7 +152,8 @@
       "title": "Seleccionar fuente de intercambio"
     },
     "AccountSelector": {
-      "title": "Seleccionar cartera"
+      "title": "Seleccionar cartera",
+      "allWallets": "Todas las carteras"
     },
     "globalWarning": {
       "networkError": {
@@ -975,7 +976,9 @@
         "meme": "Memecoin",
         "market": "Mercado",
         "gasDeposit": "Depósito de Gas",
-        "convertDust": "Convertir saldos residuales"
+        "convertDust": "Convertir saldos residuales",
+        "settings": "Configuración",
+        "support": "Soporte"
       },
       "swipeUp": {
         "editMore": "Desliza hacia arriba para editar más funciones",

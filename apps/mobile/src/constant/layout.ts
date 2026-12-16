@@ -168,6 +168,7 @@ export const RootNames = {
 
   StackSettings: 'StackSettings',
   Settings: 'Settings',
+  FeedbackChat: 'FeedbackChat',
   SetPassword: 'SetPassword',
   WalletConnect: 'WalletConnect',
   CustomTestnet: 'CustomTestnet',
@@ -234,7 +235,7 @@ export const RootNames = {
   /** @deprecated */
 
   StackAddress: 'StackAddress',
-  /** @deprecated */
+  AddressList: 'AddressList',
   ApprovalAddressList: 'ApprovalAddressList',
   /** @deprecated */
   ImportNewAddress: 'ImportNewAddress',
@@ -271,9 +272,6 @@ export const RootNames = {
   Scanner: 'Scanner',
   BackupPrivateKey: 'BackupPrivateKey',
   RestoreFromCloud: 'RestoreFromCloud',
-
-  SingleAddressStack: 'SingleAddressStack',
-  SingleAddressHome: 'SingleAddressHome',
 
   DappWebViewStubOnHome: 'DappWebViewStubOnHome',
   TokenDetail: 'TokenDetail',
@@ -395,6 +393,7 @@ function makeScreenSpecConfig() {
 
       // StackSettings
       [RootNames.Settings]: transparentDefault2024Conf,
+      [RootNames.FeedbackChat]: bg1Default2024Conf,
       [RootNames.SetPassword]: blueLightConf,
       [RootNames.WalletConnect]: transparentDefault2024Conf,
       [RootNames.CustomTestnet]: card2DefaultConf,
@@ -454,6 +453,7 @@ function makeScreenSpecConfig() {
       [RootNames.PerpsSearch]: bg1Default2024Conf,
 
       // StackAddress
+      [RootNames.AddressList]: bg1Default2024Conf,
       [RootNames.ApprovalAddressList]: bg1Default2024Conf,
       [RootNames.ImportNewAddress]: bg1Default2024Conf,
       [RootNames.ImportHardwareAddress]: bg1Default2024Conf,
@@ -487,9 +487,6 @@ function makeScreenSpecConfig() {
       [RootNames.Scanner]: transparentDefault2024Conf,
       [RootNames.BackupPrivateKey]: bg1Default2024Conf,
       [RootNames.RestoreFromCloud]: bg1Default2024Conf,
-
-      [RootNames.SingleAddressStack]: bg1Default2024Conf,
-      [RootNames.SingleAddressHome]: transparentDefault2024Conf,
 
       [RootNames.DappWebViewStubOnHome]: {
         statusBarStyle,

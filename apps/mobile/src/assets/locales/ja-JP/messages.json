@@ -915,7 +915,9 @@
         "meme": "ミームコイン",
         "market": "市場",
         "gasDeposit": "ガスデポジット",
-        "convertDust": "ダスト変換"
+        "convertDust": "ダスト変換",
+        "settings": "設定",
+        "support": "サポート"
       },
       "swipeUp": {
         "editMore": "上にスワイプしてその他の機能を編集",
@@ -3833,7 +3835,8 @@
       "title": "交換元を選択"
     },
     "AccountSelector": {
-      "title": "ウォレットを選択"
+      "title": "ウォレットを選択",
+      "allWallets": "すべてのウォレット"
     },
     "globalWarning": {
       "networkError": {

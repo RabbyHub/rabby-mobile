@@ -8,31 +8,15 @@ import { MultiAddressHomeHeader } from './MultiAddressHomeHeader';
 // Component contract only. The native Paper/Fabric interop border composition
 // still requires visual validation on iOS; the gradient is an external boundary.
 let mockIsLight = true;
-let mockWalletsPress: () => void;
 let mockNetWorthPress: () => void;
 let mockToggleCurve: (expanded: boolean) => void;
 const mockSetHomeTabIndex = jest.fn();
 let mockChartTabName: string;
-let mockModalParams: any;
-let mockIsFocused = true;
-let mockModalSequence = 0;
-const mockRemoveModal = jest.fn();
-const mockShowAddWallet = jest.fn();
-const mockNavigation = { isFocused: () => mockIsFocused };
-jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => mockNavigation,
-}));
 jest.mock('react-native-linear-gradient', () => {
   const ReactModule = require('react');
   return (props: object) =>
     ReactModule.createElement(require('react-native').View, props);
 });
-jest.mock('react-native-reanimated', () => ({
-  __esModule: true,
-  default: { View: require('react-native').View },
-  Easing: { out: (fn: unknown) => fn, cubic: () => undefined },
-  FadeInUp: { duration: () => ({ easing: () => undefined }) },
-}));
 jest.mock('@react-native-community/blur', () => ({
   BlurView: require('react-native').View,
 }));
@@ -55,7 +39,6 @@ jest.mock('@/utils/styles', () => ({
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-jest.mock('@/hooks/account', () => ({ usePinnedAccountList: () => [] }));
 jest.mock('@/hooks/useGlobalStatus', () => ({
   useGlobalStatus: () => ({ isDisConnect: false }),
 }));
@@ -65,39 +48,17 @@ jest.mock('@/components2024/GlobalWarning/Warining', () => ({
 jest.mock('../hooks/useHideBalance', () => ({
   useHideBalance: () => ['SHOW'],
 }));
-jest.mock('./HomeAddressItem', () => ({ HomeAddressItem: () => null }));
 jest.mock(
   '@/screens/Address/components/MultiAssets/RenderRow/CurveChart',
   () => ({
-    MultiChart: ({
-      onPressWalletList,
-      onPressNetWorth,
-      onToggleCurve,
-      tabName,
-    }: any) => {
-      mockWalletsPress = onPressWalletList;
+    MultiChart: ({ onPressNetWorth, onToggleCurve, tabName }: any) => {
       mockNetWorthPress = onPressNetWorth;
       mockToggleCurve = onToggleCurve;
       mockChartTabName = tabName;
       return null;
     },
-    setIsFoldMultiChart: jest.fn(),
   }),
 );
-jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
-  createGlobalBottomSheetModal2024: (params: any) => {
-    mockModalParams = params;
-    return `wallets-${++mockModalSequence}`;
-  },
-  removeGlobalBottomSheetModal2024: (...args: any[]) =>
-    mockRemoveModal(...args),
-}));
-jest.mock('@/components2024/GlobalBottomSheetModal/types', () => ({
-  MODAL_NAMES: {},
-}));
-jest.mock('@/components2024/GlobalBottomSheetModal/apiGlobalModal', () => ({
-  apiGlobalModal: { showAddSelectMethodModal: () => mockShowAddWallet() },
-}));
 jest.mock('@/hooks/navigation', () => ({
   apisHomeTabIndex: {
     homeTabScrollerRef: {
@@ -108,13 +69,6 @@ jest.mock('@/hooks/navigation', () => ({
 }));
 jest.mock('../utils/homeEntryAnalytics', () => ({
   trackHomeControlClick: jest.fn(),
-}));
-jest.mock('@/store/balance24h', () => ({ balance24hStore: {} }));
-jest.mock('@/store/homePortfolio/consistency', () => ({
-  buildPortfolioAddressChange: jest.fn(),
-}));
-jest.mock('@/hooks/storeActivity/useActivityStore', () => ({
-  useActivityStore: jest.fn(),
 }));
 
 it.each([true, false])(
@@ -160,56 +114,13 @@ it.each([true, false])(
   },
 );
 
-describe('wallet sheet to add-wallet navigation', () => {
-  beforeEach(() => {
-    mockIsFocused = true;
-    mockRemoveModal.mockClear();
-    mockShowAddWallet.mockClear();
-  });
-
-  it('waits for native dismissal and consumes repeated add taps once', () => {
-    render(<MultiAddressHomeHeader />);
-    act(() => mockWalletsPress());
-    act(() => {
-      mockModalParams.onAddAddressPress();
-      mockModalParams.onAddAddressPress();
-    });
-    expect(mockShowAddWallet).not.toHaveBeenCalled();
-    expect(mockRemoveModal).toHaveBeenCalledTimes(1);
-    expect(mockRemoveModal).toHaveBeenCalledWith(expect.any(String), {
-      waitForDismiss: true,
-    });
-    act(() => mockModalParams.bottomSheetModalProps.onDismiss());
-    expect(mockShowAddWallet).toHaveBeenCalledTimes(1);
-    act(() => mockModalParams.bottomSheetModalProps.onDismiss());
-    expect(mockShowAddWallet).toHaveBeenCalledTimes(1);
-  });
-
-  it.each(['backdrop', 'blur', 'unmount', 'new-sheet'])(
-    'does not open add-wallet after %s',
-    reason => {
-      const view = render(<MultiAddressHomeHeader />);
-      act(() => mockWalletsPress());
-      const previous = mockModalParams;
-      if (reason !== 'backdrop') {
-        act(() => previous.onAddAddressPress());
-      }
-      if (reason === 'blur') mockIsFocused = false;
-      if (reason === 'unmount') view.unmount();
-      if (reason === 'new-sheet') act(() => mockWalletsPress());
-      act(() => previous.bottomSheetModalProps.onDismiss?.());
-      expect(mockShowAddWallet).not.toHaveBeenCalled();
-    },
-  );
-});
-
 describe('balance card clicks', () => {
   beforeEach(() => {
     jest.mocked(trackHomeControlClick).mockClear();
     mockSetHomeTabIndex.mockClear();
   });
 
-  it('reports a tap on the balance and opens the Portfolio page', () => {
+  it('reports a tap on the balance or arrow and opens the second Home tab', () => {
     render(<MultiAddressHomeHeader />);
     act(() => mockNetWorthPress());
     expect(trackHomeControlClick).toHaveBeenCalledWith('portfolio_expand');
@@ -224,11 +135,5 @@ describe('balance card clicks', () => {
       ['balance_change_24h', { balance_change_24h_after: 'expanded' }],
       ['balance_change_24h', { balance_change_24h_after: 'collapsed' }],
     ]);
-  });
-
-  it('reports a tap on the wallet selector', () => {
-    render(<MultiAddressHomeHeader />);
-    act(() => mockWalletsPress());
-    expect(trackHomeControlClick).toHaveBeenCalledWith('wallet_selector');
   });
 });

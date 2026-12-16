@@ -792,7 +792,9 @@
         "meme": "밈코인",
         "market": "시장",
         "gasDeposit": "가스 예치",
-        "convertDust": "소액 전환"
+        "convertDust": "소액 전환",
+        "settings": "설정",
+        "support": "고객 지원"
       },
       "swipeUp": {
         "editMore": "위로 스와이프하여 더 많은 기능 편집하기",
@@ -3778,7 +3780,8 @@
       "title": "거래소 선택"
     },
     "AccountSelector": {
-      "title": "지갑 선택"
+      "title": "지갑 선택",
+      "allWallets": "모든 지갑"
     },
     "globalWarning": {
       "networkError": {

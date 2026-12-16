@@ -36,11 +36,11 @@ import { createGetStyles2024 } from '@/utils/styles';
 import CreateSelectMethod from '../Address/CreateSelectMethod';
 import SetPassword2024 from '../Address/SetPassword2024';
 import CreateChooseBackup from '../Address/CreateChooseBackup';
+import { AddressListScreen } from '../Address/AddressListScreen';
+import { AddressListHeader } from '../Address/components/AddressListHeader';
 import { AddressNavigatorParamList } from '@/navigation-type';
 import { ApprovalAddressListScreen } from '@/screens/Address/ApprovalAddressListScreen';
-import { useAccounts } from '@/hooks/account';
 import { useTranslation } from 'react-i18next';
-import { filterMyAccounts } from '@/utils/account';
 import { SyncExtensionPasswordScreen } from '../SyncExtension/SyncExtensionPasswordScreen';
 import { SyncExtensionAccountSuccessfulScreen } from '../SyncExtension/SyncExtensionAccountSuccessScreen';
 import PointsScreen from '../Points';
@@ -52,6 +52,7 @@ import { AddressDetailHeaderRight } from '../Address/AddressDetail';
 import { renderAppStackHeader } from '@/components/AppStackHeader';
 
 const AddressStack = createNativeStackNavigator<AddressNavigatorParamList>();
+const renderAddressListHeader = () => <AddressListHeader />;
 const RegressionSyncExtensionPasswordScreen = withRegressionScenario(
   SyncExtensionPasswordScreen,
   {
@@ -92,13 +93,6 @@ export function AddressNavigator() {
   const { mergeScreenOptions, mergeScreenOptions2024 } = useStackScreenConfig();
   const { colors, colors2024, styles } = useTheme2024({ getStyle });
   const { t } = useTranslation();
-  const { accounts } = useAccounts({
-    disableAutoFetch: true,
-  });
-  const mainAddressCount = React.useMemo(
-    () => filterMyAccounts(accounts).length,
-    [accounts],
-  );
 
   return (
     <AddressStack.Navigator
@@ -116,6 +110,16 @@ export function AddressNavigator() {
         },
         headerTitle: '',
       })}>
+      <AddressStack.Screen
+        name={RootNames.AddressList}
+        component={withScreenPropsInjection(AddressListScreen)}
+        options={mergeScreenOptions({
+          header: renderAddressListHeader,
+          headerBackVisible: false,
+          headerLeft: () => null,
+          unstable_headerLeftItems: () => [],
+        })}
+      />
       <AddressStack.Screen
         name={RootNames.ApprovalAddressList}
         component={withScreenPropsInjection(ApprovalAddressListScreen)}

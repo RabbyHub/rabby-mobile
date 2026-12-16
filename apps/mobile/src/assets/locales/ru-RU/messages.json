@@ -1015,7 +1015,9 @@
         "meme": "Memecoin",
         "market": "Рынок",
         "gasDeposit": "Газовый депозит",
-        "convertDust": "Мелкие остатки"
+        "convertDust": "Мелкие остатки",
+        "settings": "Настройки",
+        "support": "Поддержка"
       },
       "swipeUp": {
         "editMore": "Проведите вверх, чтобы изменить другие функции",
@@ -3780,7 +3782,8 @@
       "title": "Выберите источник обмена"
     },
     "AccountSelector": {
-      "title": "Выбрать кошелек"
+      "title": "Выбрать кошелек",
+      "allWallets": "Все кошельки"
     },
     "globalWarning": {
       "networkError": {

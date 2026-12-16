@@ -1263,7 +1263,9 @@
         "meme": "Memecoin",
         "market": "Thị trường",
         "gasDeposit": "Nạp Gas",
-        "convertDust": "Chuyển đổi Dust"
+        "convertDust": "Chuyển đổi Dust",
+        "settings": "Cài đặt",
+        "support": "Hỗ trợ"
       },
       "swipeUp": {
         "editMore": "Kéo lên để chỉnh sửa thêm tính năng",
@@ -3778,7 +3780,8 @@
       "title": "Chọn Nguồn Giao Dịch"
     },
     "AccountSelector": {
-      "title": "Chọn Ví"
+      "title": "Chọn Ví",
+      "allWallets": "Tất cả ví"
     },
     "globalWarning": {
       "networkError": {

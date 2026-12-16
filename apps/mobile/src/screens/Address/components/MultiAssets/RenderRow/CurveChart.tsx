@@ -6,15 +6,24 @@ import {
   formatCurrencyValueParts,
   formatSmallCurrencyValueParts,
 } from '@/utils/currency';
-import React, { memo, useMemo } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import React, { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  GestureResponderEvent,
+  PixelRatio,
+  Pressable,
+  View,
+} from 'react-native';
+import { useWindowDimensions } from '@/core/dimensions';
 import { createGetStyles2024 } from '@/utils/styles';
 import Animated, {
   Easing,
+  Extrapolation,
+  interpolate,
   makeMutable,
   useAnimatedProps,
   useAnimatedStyle,
   useDerivedValue,
+  useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import { CurveLoader } from '@/screens/TokenDetail/components/TokenPriceChart/CurveLoader';
@@ -22,12 +31,10 @@ import { useCurrency } from '@/hooks/useCurrency';
 import { BALANCE_HIDE_TYPE } from '@/screens/Home/hooks/useHideBalance';
 import { Skeleton } from '@rneui/base';
 import { LoadingLinear } from '@/screens/TokenDetail/components/TokenPriceChart/LoadingLinear';
-import RcIconSmallWalletCC from '@/assets2024/icons/home/IconSmallWalletCC.svg';
-import RcIconSmallArrowCC from '@/assets2024/icons/home/IconSmallArrowCC.svg';
+import { ArrowCircleCC } from '@/assets2024/icons/address';
 import { E2E_ID } from '@/constant/e2e';
 import Svg, { Path } from 'react-native-svg';
 import { refreshDayCurve, sceneCurve24hStore } from '@/store/curve24h';
-import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
 import { resolveValFromUpdater, UpdaterOrPartials } from '@/core/utils/store';
 import { useHomeStartupReady } from '@/core/utils/homeStartupReady';
@@ -41,14 +48,15 @@ import {
   getHomeCurveProjectionList,
   isHomeProjectionWaitingForValue,
   useHome24hProjection,
-  useHomeAccountProjection,
   useHomeBalanceProjection,
   useHomeCurveProjection,
 } from '@/store/homePortfolio';
+import { HomeMiniCurveSlot } from './HomeMiniCurve';
 
-const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedSVG = Animated.createAnimatedComponent(Svg);
 const CHART_HORIZONTAL_INSET = 66;
+const CHART_EXPAND_DURATION_MS = 300;
+const CHART_COLLAPSE_UNMOUNT_DELAY_MS = CHART_EXPAND_DURATION_MS + 20;
 
 const MAX_NETWORTH_FS = 38;
 const MIN_NETWORTH_FS = 24;
@@ -59,7 +67,16 @@ const NETWORTH_FONT_SIZE_OPTIONS = {
   threshold: NETWORTH_FIT_LEN,
 };
 
-const svIsFoldMultiChart = makeMutable(true);
+const PORTFOLIO_ARROW_HIT_SLOP = {
+  top: 10,
+  bottom: 10,
+  left: 4,
+  right: 10,
+} as const;
+
+const svIsFoldMultiChart = makeMutable(
+  !sceneCurve24hStore.getHomeCurveExpanded(),
+);
 
 export function setIsFoldMultiChart(valOrFunc: UpdaterOrPartials<boolean>) {
   const { newVal } = resolveValFromUpdater(getIsFoldMultiChart(), valOrFunc, {
@@ -93,49 +110,153 @@ const ChartContent = memo(function ChartContent({
   );
 
   const CHART_HEIGHT = 114;
+  const chartWidth = Math.max(winWidth - CHART_HORIZONTAL_INSET, 0);
+  const pixelRatio = PixelRatio.get();
+
+  // 默认折叠态不挂载重型 <LineChart>（单地址冷启动也会拉回曲线数据），仅展开时挂载、收起动画结束后卸载
+  const isExpanded = sceneCurve24hStore.useHomeCurveExpanded();
+  const [keepLineChartMounted, setKeepLineChartMounted] = useState(isExpanded);
+
+  // 保持模块级共享值与 store 折叠态单向兜底同步（如锁屏直接重置 store 时避免 114px 空白脱节）
+  useEffect(() => {
+    if (svIsFoldMultiChart.value === isExpanded) {
+      svIsFoldMultiChart.value = !isExpanded;
+    }
+  }, [isExpanded]);
+  if (isExpanded && !keepLineChartMounted) {
+    setKeepLineChartMounted(true);
+  }
+  useEffect(() => {
+    if (isExpanded || !keepLineChartMounted) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setKeepLineChartMounted(false);
+    }, CHART_COLLAPSE_UNMOUNT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [isExpanded, keepLineChartMounted]);
+  const shouldMountLineChart = isExpanded || keepLineChartMounted;
+
+  // 对齐 PerpsAccountCard：Material 标准缓动 + 高度与错峰透明度（展开先撑高再淡入，收起先淡出再合拢）
+  const expandProgress = useDerivedValue(() =>
+    withTiming(svIsFoldMultiChart.value ? 0 : 1, {
+      duration: CHART_EXPAND_DURATION_MS,
+      easing: Easing.bezier(0.4, 0, 0.2, 1),
+    }),
+  );
+
+  // 仅在展开且真实曲线数据就绪（非 loading）时从左到右绘出，避免 All Wallets 首次加载期间动画提前播完
+  const svCanDrawChart = useSharedValue(
+    !isAnyAddrLoading && chartsData.length > 0,
+  );
+  useEffect(() => {
+    svCanDrawChart.value = !isAnyAddrLoading && chartsData.length > 0;
+  }, [chartsData.length, isAnyAddrLoading, svCanDrawChart]);
+
+  const drawProgress = useDerivedValue(() =>
+    !svIsFoldMultiChart.value && svCanDrawChart.value
+      ? withTiming(1, {
+          duration: 600,
+          easing: Easing.bezier(0.4, 0, 0.2, 1),
+        })
+      : withTiming(0, {
+          duration: 200,
+          easing: Easing.bezier(0.4, 0, 0.2, 1),
+        }),
+  );
 
   const animatedContainerStyle = useAnimatedStyle(() => {
     return {
-      height: withTiming(svIsFoldMultiChart.value ? 0 : CHART_HEIGHT, {
-        easing: svIsFoldMultiChart.value
-          ? Easing.inOut(Easing.ease)
-          : Easing.inOut(Easing.cubic),
-        duration: svIsFoldMultiChart.value ? 200 : 300,
-      }),
-      opacity: withTiming(svIsFoldMultiChart.value ? 0 : 1, {
-        easing: Easing.inOut(Easing.ease),
-        duration: 200,
-      }),
+      height: expandProgress.value * CHART_HEIGHT,
+      opacity: interpolate(
+        expandProgress.value,
+        [0, 0.4, 1],
+        [0, 0.1, 1],
+        Extrapolation.CLAMP,
+      ),
+      overflow: 'hidden',
     };
   });
 
+  // 双层反方向 translateX 裁剪：纯 transform 合成，避免 600ms 绘线期间每帧触发 Yoga 布局重算
+  const chartClipMaskStyle = useAnimatedStyle(() => {
+    const rawOffset = (1 - drawProgress.value) * chartWidth;
+    const snapped = Math.round(rawOffset * pixelRatio) / pixelRatio;
+    return {
+      transform: [{ translateX: -snapped }],
+    };
+  }, [chartWidth, pixelRatio]);
+
+  const chartContentCounterStyle = useAnimatedStyle(() => {
+    const rawOffset = (1 - drawProgress.value) * chartWidth;
+    const snapped = Math.round(rawOffset * pixelRatio) / pixelRatio;
+    return {
+      transform: [{ translateX: snapped }],
+    };
+  }, [chartWidth, pixelRatio]);
+
+  const chartFrameStyle = useMemo(
+    () => ({ width: chartWidth, height: CHART_HEIGHT }),
+    [chartWidth],
+  );
+
   return (
     <Animated.View style={[animatedContainerStyle]}>
-      {isAnyAddrLoading ? (
+      {!shouldMountLineChart ? null : isAnyAddrLoading ? (
         <CurveLoader
           {...makeTestIDProps(E2E_ID.home.portfolioCurveLoading)}
           style={styles.loading}
         />
       ) : chartsData.length ? (
-        <LineChart
-          height={CHART_HEIGHT}
-          width={winWidth - CHART_HORIZONTAL_INSET}
-          shape={d3Shape.curveCatmullRom}
+        <View
+          testID="home-expanded-line-chart"
+          style={[styles.chartClip, chartFrameStyle]}>
+          <Animated.View
+            style={[styles.chartClip, chartFrameStyle, chartClipMaskStyle]}>
+            <Animated.View style={[chartFrameStyle, chartContentCounterStyle]}>
+              <LineChart
+                height={CHART_HEIGHT}
+                width={chartWidth}
+                shape={d3Shape.curveCatmullRom}
+                style={[
+                  styles.relative,
+                  hideType === 'HIDE' && styles.balanceOpacity,
+                ]}>
+                <LineChart.Path
+                  showInactivePath={false}
+                  color={pathColor}
+                  width={2}>
+                  <LineChart.Gradient color={pathColor} />
+                </LineChart.Path>
+                <LineChart.CursorLine color={colors['neutral-line']} />
+                <LineChart.CursorCrosshair
+                  color={pathColor}
+                  outerSize={12}
+                  size={8}
+                />
+              </LineChart>
+            </Animated.View>
+          </Animated.View>
+        </View>
+      ) : (
+        <View
+          testID="home-expanded-flat-chart"
           style={[
-            styles.relative,
+            styles.chartClip,
+            chartFrameStyle,
             hideType === 'HIDE' && styles.balanceOpacity,
           ]}>
-          <LineChart.Path showInactivePath={false} color={pathColor} width={2}>
-            <LineChart.Gradient color={pathColor} />
-          </LineChart.Path>
-          <LineChart.CursorLine color={colors['neutral-line']} />
-          <LineChart.CursorCrosshair
-            color={pathColor}
-            outerSize={12}
-            size={8}
-          />
-        </LineChart>
-      ) : null}
+          <Svg width={chartWidth} height={CHART_HEIGHT}>
+            <Path
+              d={`M0,${CHART_HEIGHT / 2} L${chartWidth},${CHART_HEIGHT / 2}`}
+              stroke={pathColor}
+              strokeWidth={2}
+              strokeOpacity={0.6}
+              fill="none"
+            />
+          </Svg>
+        </View>
+      )}
     </Animated.View>
   );
 });
@@ -145,32 +266,28 @@ export const MultiChart = memo(function MultiChart({
   hideType,
   style,
   onPressNetWorth,
-  onPressWalletList,
   onToggleCurve,
 }: {
   tabName: string;
   hideType: BALANCE_HIDE_TYPE;
   onPressNetWorth?: () => void;
-  onPressWalletList?: () => void;
   /** A tap on the 24h change opened (`true`) or closed the 24h chart. */
   onToggleCurve?: (expanded: boolean) => void;
 } & RNViewProps) {
-  const { styles } = useTheme2024({ getStyle });
-  const { curveAvailability, curveList, isCurveFetchingRemote } =
-    useHomeCurveProjection(
-      useShallow(state => ({
-        curveAvailability: state.availability,
-        curveList: getHomeCurveProjectionList(state),
-        isCurveFetchingRemote: state.activity.isFetchingRemote,
-      })),
-    );
-  const { matteredAccountLength, isPendingMatteredAccountLength } =
-    useHomeAccountProjection(
-      useShallow(state => ({
-        matteredAccountLength: state.matteredAccountLength,
-        isPendingMatteredAccountLength: state.isPendingMatteredAccountLength,
-      })),
-    );
+  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const {
+    curveAvailability,
+    curveList,
+    curveSelectionSignature,
+    isCurveFetchingRemote,
+  } = useHomeCurveProjection(
+    useShallow(state => ({
+      curveAvailability: state.availability,
+      curveList: getHomeCurveProjectionList(state),
+      curveSelectionSignature: state.selectionSignature,
+      isCurveFetchingRemote: state.activity.isFetchingRemote,
+    })),
+  );
   const isLoss = useHome24hProjection(state => state.value?.isLoss || false);
   const startupReady = useHomeStartupReady();
 
@@ -179,9 +296,30 @@ export const MultiChart = memo(function MultiChart({
   const chartsData = startupReady ? curveList : EMPTY_HOME_CURVE_LIST;
   const isCurveLoading =
     startupReady &&
+    chartsData.length === 0 &&
     (isCurveFetchingRemote ||
-      (chartsData.length > 0 &&
-        isHomeProjectionWaitingForValue(curveAvailability)));
+      isHomeProjectionWaitingForValue(curveAvailability));
+
+  const handlePressNetWorth = useCallback(() => {
+    setIsFoldMultiChart(true);
+    onPressNetWorth?.();
+  }, [onPressNetWorth]);
+
+  const handleToggleCurve = useCallback(
+    (e: GestureResponderEvent) => {
+      e.stopPropagation();
+      const nextValue = !getIsFoldMultiChart();
+      setIsFoldMultiChart(nextValue);
+      onToggleCurve?.(!nextValue);
+      if (!nextValue) {
+        refreshDayCurve({
+          force: false,
+          reason: 'manual_refresh',
+        });
+      }
+    },
+    [onToggleCurve],
+  );
 
   return (
     <View
@@ -191,21 +329,46 @@ export const MultiChart = memo(function MultiChart({
       }}>
       <View style={styles.chartContainer}>
         <LineChart.Provider data={chartsData}>
-          {/* Keep the summary current even after leaving Home. */}
-          <StoreActivityBoundary active label="home-overview-balance">
-            <ChartHeader
-              tabName={tabName}
-              data={chartsData}
+          <View style={styles.charHeader}>
+            {/* Keep the summary current even after leaving Home. */}
+            <StoreActivityBoundary active label="home-overview-balance">
+              <ChartHeader
+                tabName={tabName}
+                data={chartsData}
+                hideType={hideType}
+                onPressNetWorth={handlePressNetWorth}
+                onToggleCurve={handleToggleCurve}
+              />
+            </StoreActivityBoundary>
+            <HomeMiniCurveSlot
+              isLoss={isLoss}
               hideType={hideType}
-              matteredAccountCount={matteredAccountLength}
-              isMatteredAccountCountPending={
-                !startupReady || isPendingMatteredAccountLength
-              }
-              onPressNetWorth={onPressNetWorth}
-              onPressWalletList={onPressWalletList}
-              onToggleCurve={onToggleCurve}
+              curveAvailability={curveAvailability}
+              curveList={chartsData}
+              curveSelectionSignature={curveSelectionSignature}
+              isCurveFetchingRemote={isCurveFetchingRemote}
+              startupReady={startupReady}
+              onPress={handleToggleCurve}
             />
-          </StoreActivityBoundary>
+            <Pressable
+              testID="home-balance-card-arrow"
+              accessibilityRole="button"
+              style={({ pressed }) => [
+                styles.portfolioArrowButton,
+                pressed && styles.portfolioArrowPressed,
+              ]}
+              onPress={handlePressNetWorth}
+              hitSlop={PORTFOLIO_ARROW_HIT_SLOP}>
+              <ArrowCircleCC
+                width={26}
+                height={26}
+                color={colors2024['neutral-body']}
+                backgroundColor={
+                  colors2024[isLight ? 'neutral-bg-2' : 'neutral-bg-1']
+                }
+              />
+            </Pressable>
+          </View>
           <ChartContent
             data={chartsData}
             hideType={hideType}
@@ -218,25 +381,42 @@ export const MultiChart = memo(function MultiChart({
   );
 });
 
+function useSelectionAwareDebouncedValue<T>(
+  value: T,
+  syncKey: string,
+  delayMs: number,
+): T {
+  const [state, setState] = useState({ syncKey, value });
+  if (state.syncKey !== syncKey) {
+    // 切地址或刚结束骨架屏时立即对齐最新值；同地址远端刷新仍保留原防抖保护
+    setState({ syncKey, value });
+  }
+  useEffect(() => {
+    if (state.syncKey === syncKey && Object.is(state.value, value)) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setState({ syncKey, value });
+    }, delayMs);
+    return () => clearTimeout(timer);
+  }, [delayMs, state.syncKey, state.value, syncKey, value]);
+
+  return state.syncKey === syncKey ? state.value : value;
+}
+
 interface IHeaderProps {
   tabName: string;
   data: CurvePoint[];
   hideType: BALANCE_HIDE_TYPE;
-  matteredAccountCount: number;
-  isMatteredAccountCountPending: boolean;
   onPressNetWorth?: () => void;
-  onPressWalletList?: () => void;
-  onToggleCurve?: (expanded: boolean) => void;
+  onToggleCurve: (event: GestureResponderEvent) => void;
 }
 const ChartHeader = React.memo(
   ({
     tabName,
     hideType,
     data: _data,
-    matteredAccountCount,
-    isMatteredAccountCountPending,
     onPressNetWorth,
-    onPressWalletList,
     onToggleCurve,
   }: IHeaderProps) => {
     const { balanceAvailability, rawNetWorth } = useHomeBalanceProjection(
@@ -245,15 +425,21 @@ const ChartHeader = React.memo(
         rawNetWorth: state.value?.totalBalance || 0,
       })),
     );
-    const { changeAvailability, rawChange, rawChangePercent, isLoss } =
-      useHome24hProjection(
-        useShallow(state => ({
-          changeAvailability: state.availability,
-          rawChange: state.value?.rawChange ?? 0,
-          rawChangePercent: state.value?.changePercent ?? '',
-          isLoss: state.value?.isLoss ?? false,
-        })),
-      );
+    const {
+      changeAvailability,
+      changeSelectionGeneration,
+      rawChange,
+      rawChangePercent,
+      isLoss,
+    } = useHome24hProjection(
+      useShallow(state => ({
+        changeAvailability: state.availability,
+        changeSelectionGeneration: state.selectionGeneration ?? 0,
+        rawChange: state.value?.rawChange ?? 0,
+        rawChangePercent: state.value?.changePercent ?? '',
+        isLoss: state.value?.isLoss ?? false,
+      })),
+    );
     const startupReady = useHomeStartupReady();
     const showNetWorthLoading =
       !startupReady || isHomeProjectionWaitingForValue(balanceAvailability);
@@ -263,10 +449,19 @@ const ChartHeader = React.memo(
     const { styles, colors2024 } = useTheme2024({ getStyle });
     const { currentIndex } = LineChart.useChart();
     const { currency } = useCurrency();
-    const debouncedRawChange = useDebouncedValue(rawChange, 300);
-    const changePercent = useDebouncedValue(rawChangePercent, 300);
-    const displayMatteredAccountCount =
-      matteredAccountCount >= 10 ? '10' : String(matteredAccountCount);
+    const changeDebounceSyncKey = `${changeSelectionGeneration}:${
+      showChangeLoading ? 'loading' : 'ready'
+    }`;
+    const debouncedRawChange = useSelectionAwareDebouncedValue(
+      rawChange,
+      changeDebounceSyncKey,
+      300,
+    );
+    const changePercent = useSelectionAwareDebouncedValue(
+      rawChangePercent,
+      changeDebounceSyncKey,
+      300,
+    );
 
     const netWorth = useMemo(() => {
       return formatSmallCurrencyValueParts(rawNetWorth, {
@@ -281,29 +476,33 @@ const ChartHeader = React.memo(
       }).text;
     }, [currency, debouncedRawChange]);
 
+    const isExpanded = sceneCurve24hStore.useHomeCurveExpanded();
     const data = useMemo(() => {
-      return (
-        _data?.map(item => {
-          return {
-            ...item,
-            netWorth: formatSmallCurrencyValueParts(item.value, {
-              currency,
-              formatMillion: false,
-              decimalOverMillion: 2,
-            }).text,
-            change: formatCurrencyValueParts(Math.abs(item.rawChange), {
-              currency,
-            }).text,
-          };
-        }) || []
-      );
-    }, [_data, currency]);
+      // 收起态无法手势拖动大曲线，跳过对 ~286 个点的全量金额格式化与 worklet 序列化
+      if (!isExpanded || !_data?.length) {
+        return EMPTY_HOME_CURVE_LIST;
+      }
+      return _data.map(item => {
+        return {
+          ...item,
+          netWorth: formatSmallCurrencyValueParts(item.value, {
+            currency,
+            formatMillion: false,
+            decimalOverMillion: 2,
+          }).text,
+          change: formatCurrencyValueParts(Math.abs(item.rawChange), {
+            currency,
+          }).text,
+        };
+      });
+    }, [_data, currency, isExpanded]);
 
     const percentChange = useDerivedValue(() => {
       if (hideType === 'HIDE') {
         return '***';
       }
       const isActiveIndexData =
+        !svIsFoldMultiChart.value &&
         data?.[currentIndex?.value]?.changePercent !== undefined;
       const formatChangeValue = isActiveIndexData
         ? data?.[currentIndex.value]?.change ?? change
@@ -323,6 +522,9 @@ const ChartHeader = React.memo(
     }, [data, currentIndex.value, change, changePercent, isLoss, hideType]);
 
     const dateTime = useDerivedValue(() => {
+      if (svIsFoldMultiChart.value) {
+        return '24h';
+      }
       return (
         (data?.[currentIndex?.value]?.netWorth
           ? data?.[currentIndex?.value]?.clockTimeString
@@ -348,7 +550,7 @@ const ChartHeader = React.memo(
           color: colors2024['neutral-body'],
         };
       }
-      if (data?.[currentIndex?.value]) {
+      if (!svIsFoldMultiChart.value && data?.[currentIndex?.value]) {
         return {
           ...styles.changePercent,
           display: 'flex',
@@ -376,16 +578,10 @@ const ChartHeader = React.memo(
       };
     }, [dateTime.value, hideType]);
 
-    const arrowStrokeProps = useAnimatedProps(() => {
-      return {
-        stroke: colors2024['neutral-secondary'],
-      };
-    }, [isLoss, data, currentIndex, colors2024, hideType]);
-
     const arrowRotation = useDerivedValue(() => {
       return withTiming(svIsFoldMultiChart.value ? 90 : -90, {
-        duration: 600,
-        easing: Easing.out(Easing.cubic),
+        duration: 300,
+        easing: Easing.bezier(0.4, 0, 0.2, 1),
       });
     });
     const animatedSvgStyle = useAnimatedStyle(() => {
@@ -397,8 +593,9 @@ const ChartHeader = React.memo(
     const isHidden = useMemo(() => {
       return hideType === 'HIDE';
     }, [hideType]);
+
     return (
-      <Animated.View style={styles.charHeader}>
+      <View style={styles.headerLeftColumn}>
         <View style={styles.netWorthContainer}>
           <Pressable
             style={[
@@ -429,29 +626,6 @@ const ChartHeader = React.memo(
               LinearGradientComponent={LoadingLinear}
             />
           )}
-
-          <Pressable
-            style={({ pressed }) => [
-              styles.accountBg,
-              pressed && { opacity: 0.6 },
-            ]}
-            onPress={onPressWalletList}
-            hitSlop={8}>
-            <RcIconSmallWalletCC color={colors2024['neutral-title-1']} />
-            {isMatteredAccountCountPending ? (
-              <Skeleton
-                width={18}
-                height={16}
-                style={styles.accountCountSkeleton}
-                LinearGradientComponent={LoadingLinear}
-              />
-            ) : (
-              <Text style={styles.accountText}>
-                {displayMatteredAccountCount}
-              </Text>
-            )}
-            <RcIconSmallArrowCC color={colors2024['neutral-title-1']} />
-          </Pressable>
         </View>
         {showChangeLoading ? (
           <Skeleton
@@ -464,18 +638,7 @@ const ChartHeader = React.memo(
         ) : (
           <Pressable
             {...makeTestIDProps(E2E_ID.home.portfolioCurveToggle)}
-            onPress={e => {
-              e.stopPropagation();
-              const nextValue = !getIsFoldMultiChart();
-              setIsFoldMultiChart(nextValue);
-              onToggleCurve?.(!nextValue);
-              if (!nextValue) {
-                refreshDayCurve({
-                  force: false,
-                  reason: 'manual_refresh',
-                });
-              }
-            }}
+            onPress={onToggleCurve}
             hitSlop={10}
             pressRetentionOffset={10}
             style={styles.changeSection}>
@@ -494,40 +657,46 @@ const ChartHeader = React.memo(
                     style={styles.changeTime}
                     animatedProps={dateTimeAnimatedProps}
                   />
-                  <View style={styles.percentChangeContainer}>
-                    <AnimatedSVG
-                      style={animatedSvgStyle}
-                      width={16}
-                      height={16}
-                      viewBox="0 0 24 24"
-                      fill="none">
-                      <AnimatedPath
-                        d="M8.4 4.80005L15.6 12L8.4 19.2"
-                        strokeWidth={2}
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        animatedProps={arrowStrokeProps}
-                      />
-                    </AnimatedSVG>
-                  </View>
+                  <AnimatedSVG
+                    style={animatedSvgStyle}
+                    width={16}
+                    height={16}
+                    viewBox="0 0 24 24"
+                    fill="none">
+                    <Path
+                      d="M8.4 4.80005L15.6 12L8.4 19.2"
+                      stroke={colors2024['neutral-secondary']}
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </AnimatedSVG>
                 </>
               )}
             </View>
           </Pressable>
         )}
-      </Animated.View>
+      </View>
     );
   },
 );
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   charHeader: {
-    alignContent: 'flex-start',
-    justifyContent: 'flex-start',
-    flexDirection: 'column',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     width: '100%',
     maxWidth: '100%',
-    gap: 2,
-    // ...makeDebugBorder('blue'),
+    gap: 8,
+  },
+  headerLeftColumn: {
+    flex: 1,
+    minWidth: 0,
+    overflow: 'hidden',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    justifyContent: 'flex-start',
+    gap: 4,
   },
   skeletonNetWorth: {
     borderRadius: 8,
@@ -553,12 +722,15 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     // Same height for the shown row and the hidden `***` placeholder so the
     // card cannot jump between hide/show (QA 1175).
     height: 18,
+    maxWidth: '100%',
+    overflow: 'hidden',
     flexDirection: 'row',
     gap: 2,
     alignItems: 'center',
     justifyContent: 'flex-start',
   },
   changeRowContent: {
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 2,
@@ -579,11 +751,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   changeTime: {
     fontSize: 14,
-    fontWeight: '700',
+    fontWeight: '500',
     lineHeight: 18,
     color: colors2024['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
-    marginLeft: 4,
+    marginLeft: 2,
   },
   container: {
     maxWidth: '100%',
@@ -596,6 +768,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     // ...makeDebugBorder('red'),
   },
   chartContainer: {},
+  chartClip: {
+    overflow: 'hidden',
+  },
   loading: {
     width: '100%',
     height: 114,
@@ -610,56 +785,25 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     // hidden value (`******`) is shorter than a real balance. Without this the
     // card grows while that transition renders (QA 1175).
     height: 42,
+    width: '100%',
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
   },
   netWorthTextContainer: {
     flex: 1,
-    marginRight: 12,
+    minWidth: 0,
   },
   hidden: {
     display: 'none',
   },
-  accountBg: {
-    minWidth: 74,
-    padding: 8,
-    paddingLeft: 11,
-    borderRadius: 10,
-    borderCurve: 'continuous',
-    backgroundColor: isLight
-      ? colors2024['neutral-line']
-      : colors2024['brand-default'],
-    shadowColor: colors2024['brand-light-1'],
-    shadowOffset: { width: 0, height: 9.411 },
-    shadowOpacity: 0.1,
-    shadowRadius: 22.587,
-    flexDirection: 'row',
-    justifyContent: 'center',
+  portfolioArrowButton: {
+    width: 26,
+    height: 26,
     alignItems: 'center',
-    zIndex: 30,
-    // position: 'absolute',
-    // top: 28,
-    // right: 20,
-    // elevation: 500,
+    justifyContent: 'center',
   },
-  accountText: {
-    fontSize: 16,
-    fontWeight: '700',
-    textAlign: 'left',
-    color: colors2024['neutral-title-1'],
-    lineHeight: 20,
-    fontFamily: 'SF Pro Rounded',
-    paddingLeft: 6,
-  },
-  accountCountSkeleton: {
-    marginLeft: 6,
-    borderRadius: 4,
-    borderCurve: 'continuous',
-  },
-  percentChangeContainer: {
-    // flexDirection: 'row',
-    // alignItems: 'center',
-    // justifyContent: 'flex-end',
+  portfolioArrowPressed: {
+    opacity: 0.6,
   },
 }));

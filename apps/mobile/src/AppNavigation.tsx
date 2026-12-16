@@ -95,13 +95,11 @@ import {
   TestkitsNavigator,
   TransactionNavigator,
 } from '@/perfs/loadables/navigators';
-import { SingleAddressNavigator } from '@/screens/Navigators/SingleAddressNavigator';
 import { HomeScreenNavigator } from '@/perfs/loadables/homeRootNavigator';
 import { GetStartedNavigator } from './screens/Navigators/GetStartedNavigator';
 import { APP_TEST_PASSWORD, NEED_DEVSETTINGBLOCKS } from './constant';
 import { startReadableAccountBootstrapWarmups } from './setup-app-before-render';
 import { useHomePostStartupReady } from './core/utils/homeStartupReady';
-import { FeedbackHistoryHost } from './components/Screenshot/FeedbackHistory/GlobalHost';
 import { setServiceRuntimeDiagnosticsContextProvider } from './core/serviceApi/serviceRuntimeDiagnostics';
 import {
   withRegressionScenario,
@@ -388,7 +386,6 @@ function AppNavigationOverlayGlobals({
   return (
     <>
       <ScreenshotFeedbackHost />
-      <FeedbackHistoryHost />
       {postUnlockGlobalsEnabled && <ToggleCollateralModal />}
 
       {/** @warning put all business stub components before this modal */}
@@ -584,10 +581,6 @@ export default function AppNavigation() {
                     name={RootNames.StackHomeNonTab}
                     component={withScreenPropsInjection(HomeNonTabNavigator)}
                     options={RootAnimOptions}
-                  />
-                  <RootStack.Screen
-                    name={RootNames.SingleAddressStack}
-                    component={withScreenPropsInjection(SingleAddressNavigator)}
                   />
                   <RootStack.Screen
                     name={RootNames.Unlock}
@@ -813,13 +806,28 @@ export default function AppNavigation() {
                                 (route.params as { token?: any } | undefined)
                                   ?.token
                               }
+                              account={
+                                (
+                                  route.params as
+                                    | {
+                                        account?: React.ComponentProps<
+                                          typeof TokenDetailHeader
+                                        >['account'];
+                                      }
+                                    | undefined
+                                )?.account
+                              }
+                              routeParams={route.params}
                               isCustomTestnetToken={
                                 (
-                                  route.params as {
-                                    isCustomTestnetToken?: boolean;
-                                  }
+                                  route.params as
+                                    | {
+                                        isCustomTestnetToken?: boolean;
+                                      }
+                                    | undefined
                                 )?.isCustomTestnetToken
                               }
+                              showAccountSwitcher
                             />
                           ),
                           headerStyle: {

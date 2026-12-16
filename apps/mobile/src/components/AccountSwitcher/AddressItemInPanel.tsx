@@ -20,9 +20,9 @@ import { Text } from '@/components/Typography';
 import { toast } from '@/components2024/Toast';
 const MY_ADDRESS_LIMIT = 3;
 export const AddressItemSizes = {
-  radiusValue: 20,
-  useAllItemH: 78,
-  itemH: 78,
+  radiusValue: 16,
+  useAllItemH: 74,
+  itemH: 74,
   itemGap: 12,
   get myAddressesAreaVisiableH() {
     return (
@@ -129,13 +129,12 @@ export function AddressItemInPanel({
       style={[
         styles.addressItemView,
         style,
-        isCurrent || isPressing ? styles.active : null,
+        isPressing ? styles.active : null,
       ]}>
       <AccountSwitcherContextMenu account={account}>
         <TouchableOpacity
           style={StyleSheet.flatten([
             styles.addressItemContainer,
-            isCurrent && styles.addressItemContainerCurrent,
             isPressing && styles.containerPressing,
             disabledTips && styles.addressItemContainerDisabled,
           ])}
@@ -155,7 +154,7 @@ export function AddressItemInPanel({
               return (
                 <View style={styles.addressItemInner}>
                   <WalletIcon
-                    borderRadius={14}
+                    borderRadius={12}
                     width={46}
                     height={46}
                     style={styles.walletIcon}
@@ -290,13 +289,12 @@ export function AddressItemInPanelForTokenDetail({
       style={[
         styles.addressItemView,
         style,
-        isCurrent || isPressing ? styles.active : null,
+        isPressing ? styles.active : null,
       ]}>
       <AccountSwitcherContextMenu account={account}>
         <TouchableOpacity
           style={StyleSheet.flatten([
             styles.addressItemContainer,
-            isCurrent && styles.addressItemContainerCurrent,
             isPressing && styles.containerPressing,
             disabledTips && styles.addressItemContainerDisabled,
           ])}
@@ -316,7 +314,7 @@ export function AddressItemInPanelForTokenDetail({
               return (
                 <View style={styles.addressItemInner}>
                   <WalletIcon
-                    borderRadius={14}
+                    borderRadius={12}
                     width={46}
                     height={46}
                     style={styles.walletIcon}
@@ -376,6 +374,9 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
     addressItemView: {
       borderRadius: AddressItemSizes.radiusValue,
       borderCurve: 'continuous',
+      borderColor: ctx.isLight
+        ? ctx.colors2024['neutral-bg-1']
+        : ctx.colors2024['neutral-bg-2'],
       overflow: 'hidden',
     },
     active: {
@@ -385,21 +386,20 @@ const getAddressItemInPanelStyle = createGetStyles2024(ctx => {
       backgroundColor: ctx.colors2024['brand-light-1'],
     },
     addressItemContainer: {
-      padding: 16,
+      padding: 14,
+      justifyContent: 'center',
       backgroundColor: ctx.isLight
         ? ctx.colors2024['neutral-bg-1']
         : ctx.colors2024['neutral-bg-2'],
       height: AddressItemSizes.itemH,
-    },
-    addressItemContainerCurrent: {
-      backgroundColor: ctx.colors2024['brand-light-1'],
     },
     addressItemContainerDisabled: {
       opacity: 0.4,
     },
     addressItemInner: {
       flexDirection: 'row',
-      height: 52,
+      alignItems: 'center',
+      height: 46,
       width: '100%',
     },
     walletIcon: { marginRight: 8 },

@@ -285,7 +285,29 @@ export function ensureHomeProjectionLifecycle() {
 
   hasStartedHomeProjectionLifecycle = true;
 
-  balanceAccountsStore.subscribe(() => {
+  let lastSelectedSignature = getHomeSelectionSignature(
+    balanceAccountsStore.getState().selectedAddresses,
+  );
+  let selectionFlushQueued = false;
+
+  balanceAccountsStore.subscribe(state => {
+    const nextSelectedSignature = getHomeSelectionSignature(
+      state.selectedAddresses,
+    );
+    if (nextSelectedSignature !== lastSelectedSignature) {
+      lastSelectedSignature = nextSelectedSignature;
+      // 仅在选中地址集合真实切换时，于当前同步栈（SELECTION_CHANGED 缓存水合）结束后的微任务原子 flush，
+      // 避免撞上 120ms 冷却导致「左侧停旧地址 + 右侧已出 Loading，冷却后左右一起跳变」；
+      // 同地址的余额/24h/曲线后台刷新仍全部走 120ms 冷却节流。
+      if (!selectionFlushQueued) {
+        selectionFlushQueued = true;
+        Promise.resolve().then(() => {
+          selectionFlushQueued = false;
+          homeProjectionScheduler.flushNow('account');
+        });
+      }
+      return;
+    }
     homeProjectionScheduler.schedule('account');
   });
   accountStore.subscribe(() => {
@@ -308,15 +330,6 @@ export function ensureHomeProjectionLifecycle() {
   });
 
   homeProjectionScheduler.flushNow('account');
-}
-
-export function useHomeAccountProjection<T>(
-  selector: (state: HomeAccountProjection) => T,
-) {
-  ensureHomeProjectionLifecycle();
-  return useActivityStore(homeAccountProjectionStore, selector, Object.is, {
-    storeLabel: 'home-account-projection',
-  });
 }
 
 export function useHomeBalanceProjection<T>(

@@ -65,8 +65,6 @@ import { useSubscribePosition } from '@/hooks/perps/usePerpsStore';
 import { useFetchCexInfo } from '@/hooks/useAddrDesc';
 import { refreshDayCurve } from '@/store/curve24h';
 import { scene24hBalanceStore } from '@/store/balance24h';
-import { deleteLongTimeCurveCache } from '@/utils/24balanceCurveCache';
-import { deleteLongTime24hBalanceCache } from '@/utils/24hBalanceCache';
 import { apisLending } from '../../Lending/hooks';
 import { PerpsMultiAssetPosition } from '../../Perps/components/PerpsMultiAssetPosition';
 import { useHomePositionAccounts } from '../../Perps/components/PerpsMultiAssetPosition/useHomePositionAccounts';
@@ -89,10 +87,7 @@ import {
 } from '../hooks/homeFeatureLayout';
 import { canSwipeToSecondFloor } from '../utils/homeFeatureLayout';
 import { MultiAddressHomeHeader } from '../components/MultiAddressHomeHeader';
-import {
-  refreshSuccessAndFailList,
-  resetFetchHistoryTxCount,
-} from '../hooks/history';
+import { refreshSuccessAndFailList } from '../hooks/history';
 import type { TabsScrollViewProps } from '@/components/customized/react-native-collapsible-tab-view/ScrollView';
 import { TabsScrollView } from '@/components/customized/react-native-collapsible-tab-view/ScrollView';
 import type { RNGHScrollView } from '@/components/customized/reexports';
@@ -119,7 +114,6 @@ import { svsLayout } from '@/hooks/useAppLayout';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 
 import { getHomeBottomBarTravel } from '@/constant/layout';
-import { useHomeBottomBarScrollPublisher } from '../hooks/useHomeBottomBarScroll';
 import type { ScrollHandlerProps } from '@/components/customized/react-native-collapsible-tab-view/hooks';
 import { triggerImpact } from '@/utils/common';
 import type { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
@@ -1254,15 +1248,6 @@ function HomeOverviewPostStartupEffects({
   useFetchCexInfo();
 
   useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      deleteLongTimeCurveCache();
-      deleteLongTime24hBalanceCache();
-    }, 0);
-
-    return () => clearTimeout(timeoutId);
-  }, []);
-
-  useEffect(() => {
     const historyWarmupHandle = scheduleStartupTask(
       () => warmHomeHistoryAfterStartup(),
       STARTUP_TASKS.homeHistoryWarmup,
@@ -1291,12 +1276,6 @@ function HomeOverviewPostStartupEffects({
 
   useFocusEffect(
     useCallback(() => {
-      resetFetchHistoryTxCount();
-    }, []),
-  );
-
-  useFocusEffect(
-    useCallback(() => {
       const isFirstTrigger = isFirstTriggerRef.current;
       const canRefreshOverview = couldDoRefresh();
 
@@ -1316,9 +1295,10 @@ function HomeOverviewPostStartupEffects({
           force: isFirstTrigger,
           reason: 'manual_refresh',
         });
+        // 首次聚焦复用 10 分钟曲线缓存，避免单地址频繁重启击穿缓存并与 HomeMiniCurve 重复请求；仅下拉刷新传 force: true
         refreshDayCurve({
           addresses: balanceAddresses.length ? balanceAddresses : undefined,
-          force: isFirstTrigger,
+          force: false,
           reason: 'manual_refresh',
         });
       });
@@ -1553,8 +1533,6 @@ export const HomeOverview = React.memo(() => {
   const { styles } = useTheme2024({
     getStyle,
   });
-
-  useHomeBottomBarScrollPublisher();
 
   const { triggerUpdate } = addressBalanceStore.useAccountsBalanceTrigger();
 

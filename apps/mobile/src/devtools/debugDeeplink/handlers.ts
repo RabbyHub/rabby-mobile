@@ -35,7 +35,7 @@ import {
 import { executeOnUIRuntimeSync } from 'react-native-reanimated';
 import { pagerOffsetStrategy } from '@/screens/Home/pagerOffsetStrategy';
 import { debugHomeChromeBridge } from '@/screens/Home/debugHomeChromeBridge';
-import { apisSingleHome } from '@/screens/Home/hooks/singleHome';
+import { navigateToHomeWithAccount } from '@/hooks/homeNavigation';
 
 import type { DebugDeeplinkAction, DebugDeeplinkContext } from './types';
 
@@ -333,7 +333,7 @@ export function handleDebugActions(
           if (!account) {
             return;
           }
-          apisSingleHome.navigateToSingleHome(account as any);
+          navigateToHomeWithAccount(account as any);
           return;
         }
         if (target === 'chainLoading') {

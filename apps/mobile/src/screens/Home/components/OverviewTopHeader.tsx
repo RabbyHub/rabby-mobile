@@ -1,27 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
 import {
   GestureResponderEvent,
-  PixelRatio,
   Pressable,
   StyleSheet,
   View,
 } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
+import { StackActions } from '@react-navigation/native';
 import { useTranslation } from 'react-i18next';
-import usePrevious from 'react-use/lib/usePrevious';
 
-import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
-import { E2E_ID } from '@/constant/e2e';
+import { AccountHeaderPill } from '@/components/AccountSwitcher/AccountHeaderPill';
+import { computeResponsivePillMaxWidth } from '@/components/AccountSwitcher/accountSelectHelpers';
+import type { StackedWalletAvatarAccount } from '@/components/AccountSwitcher/StackedWalletAvatars';
 import { RootNames } from '@/constant/layout';
+import { useWindowDimensions } from '@/core/dimensions';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 
-import RcIconSetting from '@/assets2024/icons/common/IconSetting.svg';
-import { useUpgradeInfo } from '@/hooks/version';
-
 import RcIconEyeCC from '@/assets2024/icons/home/eye-cc.svg';
 import RcIconEyeCloseCC from '@/assets2024/icons/home/eye-close-cc.svg';
-import { FeedbackHistoryHeaderEntry } from '@/components/Screenshot/FeedbackHistory/HeaderEntry';
 import {
   HOME_TOP_HEADER_SIZES,
   ITEM_LAYOUT_PADDING_HORIZONTAL,
@@ -29,8 +26,6 @@ import {
 } from '@/constant/home';
 import { useMemoizedFn } from 'ahooks';
 import { useHideBalance } from '../hooks/useHideBalance';
-import { LocalWebView } from '@/components/WebView/LocalWebView/LocalWebView';
-import { AddressListScreenButton } from '@/screens/Address/AddressListScreenButton';
 import { useCurrency } from '@/hooks/useCurrency';
 import { formatSmallCurrencyValueParts } from '@/utils/currency';
 import LoadingCircle from '@/components2024/RotateLoadingCircle';
@@ -40,24 +35,38 @@ import Animated, {
   interpolate,
   useAnimatedStyle,
   useSharedValue,
+  withTiming,
 } from 'react-native-reanimated';
-import { apisHomeTabIndex, useIsHomeAssetTab } from '@/hooks/navigation';
-import IconPerpEdit from '@/assets2024/icons/perps/icon-switch-mode.svg';
-import useTokenList from '@/store/tokens';
+import {
+  apisHomeTabIndex,
+  useIsHomeAssetTab,
+  useRabbyAppNavigation,
+} from '@/hooks/navigation';
 import { useHomeDrawerOpacityStyle } from '../hooks/useHomeDrawerAnimate';
 import { IS_ANDROID } from '@/core/native/utils';
 import { Text } from '@/components/Typography';
-import { makeTestIDProps, type E2ETestID } from '@/utils/makeTestIDProps';
 import { useShallow } from 'zustand/react/shallow';
-import { MultiHeaderRightHistory } from '../MultiHeaderRightHistory';
 import { trackHomeControlClick } from '../utils/homeEntryAnalytics';
 import RefreshNudgedTickerText from '@/components/Animated/RefreshNudgedTickerText';
+import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import {
+  storeApiAccountsSwitcher,
+  switchSceneCurrentAccount,
+} from '@/hooks/accountsSwitcher';
+import accountStore from '@/store/account';
+import {
+  getHomeEffectiveAddressSnapshot,
+  useHomeEffectiveAddress,
+} from '@/store/homeActiveAddress';
 import {
   isHomeProjectionWaitingForValue,
   useHome24hProjection,
   useHomeBalanceProjection,
   useHomeRefreshProjection,
 } from '@/store/homePortfolio';
+import { filterMyAccounts } from '@/utils/account';
+import { useHomePendingTxCount } from '../hooks/history';
+import { HomePendingSpinner } from './HomePending';
 
 const EMPTY_CHANGE_DATA = {
   rawChange: 0,
@@ -73,7 +82,178 @@ const BALANCE_TICKER_FONT_SIZE = {
   React.ComponentProps<typeof RefreshNudgedTickerText>['fontSizeByLength']
 >;
 
-const HeaderHeight = 30;
+const EMPTY_STACKED_ACCOUNTS: readonly StackedWalletAvatarAccount[] = [];
+const HEADER_PILL_MAX_WIDTH = 196;
+const HEADER_PILL_MIN_WIDTH = 112;
+const PENDING_HIT_SLOP = { top: 10, bottom: 10, left: 10, right: 6 } as const;
+
+function selectHomeStackedAvatarAccounts(
+  state: ReturnType<typeof accountStore.getState>,
+): readonly StackedWalletAvatarAccount[] {
+  const myAccounts = filterMyAccounts(state.accounts);
+  const source = myAccounts.length ? myAccounts : state.accounts;
+  if (!source.length) {
+    return EMPTY_STACKED_ACCOUNTS;
+  }
+  return source.slice(0, 3).map(acc => ({
+    address: acc.address,
+    type: acc.type,
+    brandName: acc.brandName,
+  }));
+}
+
+function areStackedAvatarAccountsEqual(
+  prev: readonly StackedWalletAvatarAccount[],
+  next: readonly StackedWalletAvatarAccount[],
+) {
+  if (prev === next) {
+    return true;
+  }
+  if (prev.length !== next.length) {
+    return false;
+  }
+  return prev.every(
+    (item, idx) =>
+      item.address === next[idx]?.address &&
+      item.type === next[idx]?.type &&
+      item.brandName === next[idx]?.brandName,
+  );
+}
+
+/** 首页顶部右侧常驻地址胶囊（独立叶子订阅，隔离余额/24h 刷新与账户切换重绘）。 */
+const HomeHeaderAccountPill = React.memo(function HomeHeaderAccountPill({
+  isCopy = false,
+}: {
+  isCopy?: boolean;
+}) {
+  const navigation = useRabbyAppNavigation();
+  const { width: windowWidth } = useWindowDimensions();
+  const effectiveHome = useHomeEffectiveAddress();
+  const stackedAccounts = useActivityStore(
+    accountStore.useStore,
+    state =>
+      effectiveHome.isUsingAllMode
+        ? selectHomeStackedAvatarAccounts(state)
+        : EMPTY_STACKED_ACCOUNTS,
+    areStackedAvatarAccountsEqual,
+    { storeLabel: 'home-header-stacked-avatars' },
+  );
+
+  const handlePress = useCallback(() => {
+    trackHomeControlClick('wallet_selector');
+    navigation.navigateDeprecated(RootNames.StackAddress, {
+      screen: RootNames.AddressList,
+      params: {},
+    });
+  }, [navigation]);
+
+  // windowWidth 已为折叠屏可用内容列宽（Duo 外屏 382pt）
+  const pillMaxWidth = computeResponsivePillMaxWidth({
+    windowWidth,
+    horizontalPadding: ITEM_LAYOUT_PADDING_HORIZONTAL + 2,
+    ratio: 0.48,
+    minWidth: HEADER_PILL_MIN_WIDTH,
+    maxWidth: HEADER_PILL_MAX_WIDTH,
+  });
+
+  return (
+    <AccountHeaderPill
+      variant="navigate"
+      glass
+      isAllAccounts={effectiveHome.isUsingAllMode}
+      allAccounts={stackedAccounts}
+      account={effectiveHome.singleAccount}
+      align="flex-end"
+      maxWidth={pillMaxWidth}
+      onPress={handlePress}
+      testID={isCopy ? undefined : 'home-header-account-pill'}
+    />
+  );
+});
+
+/** 首页 Tab 2–4 顶部右侧 Pending 旋转入口（仅存在 Pending 交易时展示，位于地址胶囊左侧）。 */
+const HomeHeaderPendingEntry = React.memo(function HomeHeaderPendingEntry({
+  isCopy = false,
+  indexDecimal = apisHomeTabIndex.svTabIndexDecimal,
+}: {
+  isCopy?: boolean;
+  indexDecimal?: Animated.SharedValue<number>;
+}) {
+  const isAssetTab = useIsHomeAssetTab();
+  const pendingTxCount = useHomePendingTxCount();
+  const navigation = useRabbyAppNavigation();
+  const navigatingRef = useRef(false);
+  const mountOpacity = useSharedValue(0);
+
+  const shouldShow = isAssetTab && pendingTxCount > 0;
+  useEffect(() => {
+    if (!shouldShow) {
+      mountOpacity.value = 0;
+      return;
+    }
+    mountOpacity.value = withTiming(1, { duration: 180 });
+  }, [mountOpacity, shouldShow]);
+
+  const animatedStyle = useAnimatedStyle(() => {
+    const tabOpacity = 1 - overviewOpacity(indexDecimal.value);
+    return {
+      opacity: tabOpacity * mountOpacity.value,
+      pointerEvents: tabOpacity > 0.5 ? 'auto' : 'none',
+    };
+  });
+
+  const handlePress = useCallback(async () => {
+    if (navigatingRef.current) {
+      return;
+    }
+    navigatingRef.current = true;
+    try {
+      const effectiveHome = getHomeEffectiveAddressSnapshot();
+      if (!effectiveHome.isUsingAllMode && effectiveHome.singleAccount) {
+        await switchSceneCurrentAccount('History', effectiveHome.singleAccount);
+        navigation.dispatch(
+          StackActions.push(RootNames.StackTransaction, {
+            screen: RootNames.History,
+            params: {
+              currentAddress: effectiveHome.singleAccount.address.toLowerCase(),
+            },
+          }),
+        );
+        return;
+      }
+
+      storeApiAccountsSwitcher.toggleUseAllAccountsOnScene(
+        'MultiHistory',
+        true,
+      );
+      navigation.dispatch(
+        StackActions.push(RootNames.StackTransaction, {
+          screen: RootNames.MultiAddressHistory,
+          params: {},
+        }),
+      );
+    } finally {
+      navigatingRef.current = false;
+    }
+  }, [navigation]);
+
+  if (!shouldShow) {
+    return null;
+  }
+
+  return (
+    <Animated.View style={animatedStyle}>
+      <TouchableOpacity
+        testID={isCopy ? undefined : 'home-header-pending-entry'}
+        hitSlop={PENDING_HIT_SLOP}
+        activeOpacity={0.7}
+        onPress={handlePress}>
+        <HomePendingSpinner size={18} />
+      </TouchableOpacity>
+    </Animated.View>
+  );
+});
+
 const handleSwitchToTokenTab = (index: number) => {
   apisHomeTabIndex.setTabIndex(index);
 };
@@ -101,75 +281,17 @@ const HeaderNetWorthTicker = React.memo(function HeaderNetWorthTicker({
   );
 });
 
-/**
- * The header has three right-hand forms, one per landing tab:
- * 0 = overview (feedback + address + settings)
- * 1 = token (display-mode pill + history)
- * 2 = defi / nft (address + settings + history)
- *
- * Each form crossfades inside a band centred on the 0.5-page mark where the
- * pager decides which page wins, so the chrome turns with the finger instead
- * of waiting for the settle commit. Adjacent forms always sum to 1, so the
- * band never shows a blank or a double-exposed pair.
- */
 const FORM_BAND = 0.24;
-/** How far a form travels while it is fading in or out. */
-const FORM_SLIDE = 6;
-/**
- * Width the right-hand history/clock anchor occupies: its 20dp icon plus the
- * 16dp gap to the left-hand group. The left-hand forms are anchored this far
- * from the right edge, so the anchor is shared by every asset tab instead of
- * being re-laid-out (or re-mounted) whenever the left group changes.
- */
-const ANCHOR_WIDTH = 36;
 
 function smoothstep(t: number) {
   'worklet';
   return t * t * (3 - 2 * t);
 }
 
-function formOpacity(p: number, index: number) {
+function overviewOpacity(p: number) {
   'worklet';
-  // defi and nft share one form: freeze the track at 2 so it never fades out.
-  const q = clamp(p, 0, 2);
-  const rise = smoothstep(
-    clamp((q - (index - 0.5 - FORM_BAND / 2)) / FORM_BAND, 0, 1),
-  );
-  const fall = smoothstep(
-    clamp((q - (index + 0.5 - FORM_BAND / 2)) / FORM_BAND, 0, 1),
-  );
-  // The eased flanks spend less time near 50/50, so the two forms never sit
-  // half-and-half over each other for long.
-  return rise * (1 - fall);
-}
-
-function formSlideX(p: number, index: number) {
-  'worklet';
-  // Zero whenever a form is settled. While the swap is in flight the form
-  // drifts a few dp along the swipe: the incoming form enters from the side the
-  // finger came from and the outgoing one leaves towards the side the finger is
-  // heading to. Swiping left brings the next form in from the right, swiping
-  // right mirrors it.
-  //
-  // The overview form and the pinned history/clock anchor deliberately do not
-  // use this: they share one slot on the overview boundary and must trade
-  // places in-place, otherwise the gear and the clock slide past each other.
-  const d = p - index;
-  const away = 1 - formOpacity(p, index);
-  // d < 0 means this form is on the incoming side of the drag.
-  return (d < 0 ? 1 : -1) * away * FORM_SLIDE;
-}
-
-function trackFeedbackPress() {
-  trackHomeControlClick('header_feedback');
-}
-
-function trackAddPress() {
-  trackHomeControlClick('header_add');
-}
-
-function trackSettingsPress() {
-  trackHomeControlClick('header_settings');
+  const fall = smoothstep(clamp((p - (0.5 - FORM_BAND / 2)) / FORM_BAND, 0, 1));
+  return 1 - fall;
 }
 
 export function TabsTopHeader({
@@ -185,14 +307,12 @@ export function TabsTopHeader({
       totalBalance: state.value?.totalBalance || 0,
     })),
   );
-  const { changeAvailability, changeData, changeActivity } =
-    useHome24hProjection(
-      useShallow(state => ({
-        changeAvailability: state.availability,
-        changeData: state.value || EMPTY_CHANGE_DATA,
-        changeActivity: state.activity,
-      })),
-    );
+  const { changeAvailability, changeData } = useHome24hProjection(
+    useShallow(state => ({
+      changeAvailability: state.availability,
+      changeData: state.value || EMPTY_CHANGE_DATA,
+    })),
+  );
   const isBalanceOrChangeRefreshing = useHomeRefreshProjection(
     state => state.isBalanceFetchingRemote || state.is24hChangeFetchingRemote,
   );
@@ -200,49 +320,19 @@ export function TabsTopHeader({
     isHomeProjectionWaitingForValue(balanceAvailability);
   const showChangeLoadingWithoutLocal =
     isHomeProjectionWaitingForValue(changeAvailability);
-  const isChangeAnyLoading = changeActivity.isActive;
-  const data = changeData;
-  const scene24hLoading = isChangeAnyLoading;
 
-  const { navigation } = useSafeSetNavigationOptions();
   const { t } = useTranslation();
   const { styles, colors2024 } = useTheme2024({ getStyle });
-  const { remoteVersion } = useUpgradeInfo();
 
   const [hideType, setHideType] = useHideBalance();
-  const handleHideTypeChange = useMemoizedFn(
-    (event?: GestureResponderEvent) => {
-      event?.stopPropagation?.();
-      const nextHideType = hideType === 'HIDE' ? 'SHOW' : 'HIDE';
-      setHideType(nextHideType);
-      trackHomeControlClick('balance_visibility', {
-        balance_visibility_after:
-          nextHideType === 'HIDE' ? 'hidden' : 'visible',
-      });
-    },
-  );
+  const handleHideTypeChange = useMemoizedFn(() => {
+    const nextHideType = hideType === 'HIDE' ? 'SHOW' : 'HIDE';
+    setHideType(nextHideType);
+    trackHomeControlClick('balance_visibility', {
+      balance_visibility_after: nextHideType === 'HIDE' ? 'hidden' : 'visible',
+    });
+  });
   const { currency } = useCurrency();
-  const tokenDisplayMode = useTokenList(s => s.tokenDisplayMode);
-  const setTokenDisplayMode = useTokenList(s => s.setTokenDisplayMode);
-
-  const tokenDisplayModeLabel = useMemo(() => {
-    if (tokenDisplayMode === 'bySymbol') {
-      return 'By Symbol';
-    }
-    if (tokenDisplayMode === 'byAsset') {
-      return 'By Asset';
-    }
-    return 'By Address';
-  }, [tokenDisplayMode]);
-  const handleToggleTokenDisplayMode = useCallback(() => {
-    if (tokenDisplayMode === 'byAddress') {
-      setTokenDisplayMode('byAsset');
-    } else if (tokenDisplayMode === 'byAsset') {
-      setTokenDisplayMode('bySymbol');
-    } else {
-      setTokenDisplayMode('byAddress');
-    }
-  }, [setTokenDisplayMode, tokenDisplayMode]);
 
   const netWorth = useMemo(() => {
     return formatSmallCurrencyValueParts(totalBalance, {
@@ -256,36 +346,17 @@ export function TabsTopHeader({
     netWorthValue.value = netWorth;
   }, [netWorth, netWorthValue]);
   const changePercent = useMemo(() => {
-    if (!data.changePercent) {
+    if (!changeData.changePercent) {
       return '';
     }
-    return `${data.isLoss ? '-' : '+'}${data.changePercent}`;
-  }, [data.changePercent, data.isLoss]);
-  const showChangeLoading = showChangeLoadingWithoutLocal;
-  const showHeaderSideLoadingIndicator = useMemo(() => {
-    return showBalanceLoadingWithoutLocal || isBalanceOrChangeRefreshing;
-  }, [isBalanceOrChangeRefreshing, showBalanceLoadingWithoutLocal]);
+    return `${changeData.isLoss ? '-' : '+'}${changeData.changePercent}`;
+  }, [changeData.changePercent, changeData.isLoss]);
+  const showHeaderSideLoadingIndicator =
+    showBalanceLoadingWithoutLocal || isBalanceOrChangeRefreshing;
   const showNetWorthSideLoadingIndicator =
     showHeaderSideLoadingIndicator &&
     !showBalanceLoadingWithoutLocal &&
-    !showChangeLoading;
-
-  const gasketWebViewRef = useRef<LocalWebView>(null);
-
-  const previousLoading = usePrevious(scene24hLoading);
-  useEffect(() => {
-    if (data.isLoss) {
-      return;
-    }
-    if (!scene24hLoading && previousLoading) {
-      gasketWebViewRef.current?.sendMessage?.({
-        type: 'GASKETVIEW:TOGGLE_LOADING',
-        info: {
-          loading: previousLoading,
-        },
-      });
-    }
-  }, [data.isLoss, previousLoading, scene24hLoading]);
+    !showChangeLoadingWithoutLocal;
 
   // The header is a scene overlay now: it collapses with the shared scene
   // offset and only fades while the dapp drawer is pulled up.
@@ -308,96 +379,45 @@ export function TabsTopHeader({
   // asset page on. Same band as the right-hand forms so both halves of the
   // header turn at the same moment.
   const totalBalanceStyle = useAnimatedStyle(() => {
-    const opacity = formOpacity(indexDecimal.value, 0);
+    const opacity = overviewOpacity(indexDecimal.value);
     return {
       opacity,
       pointerEvents: opacity > 0.5 ? 'auto' : 'none',
     };
   });
   const netWorthStyle = useAnimatedStyle(() => {
-    const opacity = 1 - formOpacity(indexDecimal.value, 0);
+    const opacity = 1 - overviewOpacity(indexDecimal.value);
     return {
       opacity,
       pointerEvents: opacity > 0.5 ? 'auto' : 'none',
     };
   });
-  const overviewFormStyle = useAnimatedStyle(() => {
-    const p = indexDecimal.value;
-    const opacity = formOpacity(p, 0);
-    return {
-      opacity,
-      pointerEvents: opacity > 0.5 ? 'box-none' : 'none',
-    };
-  });
-  const tokenFormStyle = useAnimatedStyle(() => {
-    const p = indexDecimal.value;
-    const opacity = formOpacity(p, 1);
-    return {
-      opacity,
-      transform: [{ translateX: formSlideX(p, 1) }],
-      pointerEvents: opacity > 0.5 ? 'box-none' : 'none',
-    };
-  });
-  const assetsFormStyle = useAnimatedStyle(() => {
-    const p = indexDecimal.value;
-    const opacity = formOpacity(p, 2);
-    return {
-      opacity,
-      transform: [{ translateX: formSlideX(p, 2) }],
-      pointerEvents: opacity > 0.5 ? 'box-none' : 'none',
-    };
-  });
-  // The history/clock is the same element in the token, defi and nft forms, so
-  // it is mounted once and only fades across the overview boundary. Moving
-  // between asset tabs never touches it.
-  const anchorStyle = useAnimatedStyle(() => {
-    const p = indexDecimal.value;
-    const opacity = 1 - formOpacity(p, 0);
-    // The gear and the clock trade places inside the same slot, so this is a
-    // straight foreground/background swap: both fade in place and neither
-    // travels. Any vertical offset here makes the handoff read as a jump, and
-    // it fights the token form sliding in from above.
-    return {
-      opacity,
-      pointerEvents: opacity > 0.5 ? 'box-none' : 'none',
-    };
-  });
 
-  // The settings entry is part of two forms (overview and defi/nft), so it has
-  // to exist twice. Keep the documented test id on the overview copy and give
-  // the assets copy its own id instead of leaving two identical ids mounted.
-  const renderSettingsEntry = (testID: E2ETestID, onPress?: () => void) => (
-    <Pressable
-      style={styles.settingEntry}
-      {...makeTestIDProps(isCopy ? null : testID)}
-      onPress={event => {
-        event?.stopPropagation?.();
-        onPress?.();
-        navigation.navigateDeprecated(RootNames.StackSettings, {
-          screen: RootNames.Settings,
-          params: {},
-        });
-      }}>
-      <View style={styles.headerTouchableIcon}>
-        <RcIconSetting
-          width={20}
-          height={20}
-          color={colors2024['neutral-title-1']}
-        />
-        {remoteVersion.couldUpgrade && <View style={styles.redDot} />}
-      </View>
-    </Pressable>
-  );
+  const handlePressEmptyHeader = useCallback((event: GestureResponderEvent) => {
+    // 仅点击顶栏空白区时切到资产 Tab，避免误拦截地址胶囊点击
+    if (event.target !== event.currentTarget) {
+      return;
+    }
+    // 仅在稳定停留在 Tab 0（Overview）时点击顶栏空白区才切到 Token Tab，避免在 DeFi/NFT 或滑动中误跳
+    const position = apisHomeTabIndex.svTabIndexDecimal.value;
+    if (position > 0.05) {
+      return;
+    }
+    handleSwitchToTokenTab(1);
+  }, []);
 
   return (
     <Animated.View style={[styles.headerBox, opacityStyle, headerStyle]}>
-      <View style={styles.leftBox}>
+      <View testID="home-header-left-box" style={styles.leftBox}>
         <Animated.View style={[styles.leftContent, totalBalanceStyle]}>
-          <Text style={styles.balanceTextBox}>
+          <Text
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            style={styles.totalBalanceText}>
             {t('page.nextComponent.multiAddressHome.totalBalance')}
           </Text>
           <TouchableOpacity
-            style={[IS_ANDROID && { top: 2 }]}
+            style={[styles.eyeButton, IS_ANDROID && styles.eyeButtonAndroid]}
             onPress={handleHideTypeChange}>
             {hideType === 'HIDE' ? (
               <RcIconEyeCloseCC
@@ -417,6 +437,11 @@ export function TabsTopHeader({
           showHeaderSideLoadingIndicator ? (
             <LoadingCircle />
           ) : null}
+          <Pressable
+            testID="home-header-empty-spacer"
+            style={styles.emptySpaceTrigger}
+            onPress={handlePressEmptyHeader}
+          />
         </Animated.View>
         <Animated.View style={[styles.leftContent, netWorthStyle]}>
           <Pressable
@@ -434,10 +459,12 @@ export function TabsTopHeader({
             )}
             {!showBalanceLoadingWithoutLocal && changePercent ? (
               <Text
+                numberOfLines={1}
+                ellipsizeMode="tail"
                 style={[
                   styles.changePercentText,
                   {
-                    color: data.isLoss
+                    color: changeData.isLoss
                       ? colors2024['red-default']
                       : colors2024['green-default'],
                   },
@@ -445,7 +472,7 @@ export function TabsTopHeader({
                 {changePercent}
               </Text>
             ) : null}
-            {showChangeLoading ? (
+            {showChangeLoadingWithoutLocal ? (
               <View style={styles.changeLoadingBox}>
                 <LoadingCircle />
               </View>
@@ -459,65 +486,11 @@ export function TabsTopHeader({
       </View>
 
       <Pressable
+        testID={isCopy ? undefined : 'home-header-right-area'}
         style={styles.rightArea}
-        onPress={event => {
-          // RNGH header buttons do not stop RN responder bubbling. Only the
-          // empty header area should switch tabs, never Add Wallet / Feedback.
-          if (event.target !== event.currentTarget) {
-            return;
-          }
-          // The finger owns the pager mid-swipe; never start a jump then.
-          const position = apisHomeTabIndex.svTabIndexDecimal.value;
-          if (position > 0.05 && position < 0.95) {
-            return;
-          }
-          handleSwitchToTokenTab(1);
-        }}>
-        {/* All three forms stay mounted and only animate opacity/translate, so
-            the form turns with the drag instead of waiting for the settle
-            commit. Pointer events follow whichever form is more than half
-            visible, so a faded-out form can never swallow a tap. The visible
-            form is `box-none`, not `auto`: each slot stretches across the
-            whole right-hand header row, so a filled slot would swallow every
-            tap between the title and the icons. Those taps must keep reaching
-            the Pressable below, which switches to the Token tab (QA 1396). */}
-        <Animated.View style={[styles.rightAnchorSlot, anchorStyle]}>
-          <MultiHeaderRightHistory />
-        </Animated.View>
-        <Animated.View style={[styles.rightFormSlot, overviewFormStyle]}>
-          <FeedbackHistoryHeaderEntry
-            style={styles.feedbackEntry}
-            onPress={trackFeedbackPress}
-          />
-          <AddressListScreenButton type="address" onPress={trackAddPress} />
-          {renderSettingsEntry(E2E_ID.home.settingsButton, trackSettingsPress)}
-        </Animated.View>
-        <Animated.View
-          style={[
-            styles.rightFormSlot,
-            styles.rightFormSlotAnchored,
-            tokenFormStyle,
-          ]}>
-          <TouchableOpacity onPress={handleToggleTokenDisplayMode}>
-            <View style={styles.displayModeButton}>
-              <Text style={styles.displayModeText}>
-                {tokenDisplayModeLabel}
-              </Text>
-              <IconPerpEdit color={colors2024['neutral-body']} />
-            </View>
-          </TouchableOpacity>
-        </Animated.View>
-        <Animated.View
-          style={[
-            styles.rightFormSlot,
-            styles.rightFormSlotAnchored,
-            assetsFormStyle,
-          ]}>
-          {/* Header taps are reported on the overview only: these copies on
-              the asset tabs are not. */}
-          <AddressListScreenButton type="address" />
-          {renderSettingsEntry(E2E_ID.home.settingsButtonAssets)}
-        </Animated.View>
+        onPress={handlePressEmptyHeader}>
+        <HomeHeaderPendingEntry isCopy={isCopy} indexDecimal={indexDecimal} />
+        <HomeHeaderAccountPill isCopy={isCopy} />
       </Pressable>
     </Animated.View>
   );
@@ -534,13 +507,18 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingTop: HOME_TOP_HEADER_SIZES.headerTitlePaddingTop,
-    paddingBottom: 0,
-    paddingHorizontal: ITEM_LAYOUT_PADDING_HORIZONTAL + 4,
+    paddingBottom:
+      HOME_TOP_HEADER_SIZES.topHeaderHeight -
+      HOME_TOP_HEADER_SIZES.headerControlsHeight,
+    paddingLeft: ITEM_LAYOUT_PADDING_HORIZONTAL + 4,
+    paddingRight: ITEM_LAYOUT_PADDING_HORIZONTAL,
     position: 'relative',
   },
   leftBox: {
     height: '100%',
     flex: 1,
+    minWidth: 0,
+    overflow: 'hidden',
     position: 'relative',
   },
   leftContent: {
@@ -550,15 +528,39 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     gap: 4,
   },
+  eyeButton: {
+    flexShrink: 0,
+  },
+  eyeButtonAndroid: {
+    top: 2,
+  },
+  emptySpaceTrigger: {
+    flex: 1,
+    minWidth: 0,
+    height: '100%',
+  },
   netWorthPressable: {
     height: '100%',
     flex: 1,
+    minWidth: 0,
     flexDirection: 'row',
     justifyContent: 'flex-start',
     alignItems: 'center',
     gap: 4,
   },
+  totalBalanceText: {
+    flexShrink: 1,
+    minWidth: 0,
+    color: colors2024['neutral-title-1'],
+    fontWeight: '700',
+    fontSize: 20,
+    lineHeight: 24,
+    textAlign: 'left',
+    fontFamily: 'SF Pro Rounded',
+  },
   balanceTextBox: {
+    flexShrink: 1,
+    minWidth: 0,
     color: colors2024['neutral-title-1'],
     fontWeight: '700',
     fontSize: 18,
@@ -573,6 +575,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
   },
   changePercentText: {
+    flexShrink: 1,
+    minWidth: 0,
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
@@ -589,96 +593,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     alignItems: 'center',
-    flex: 1,
-    // The forms are absolutely positioned inside this row, so the row has no
-    // in-flow content of its own. Stretch it to the header's height instead of
-    // letting it collapse: the forms then centre on the same line the single
-    // row used to centre on.
+    gap: 12,
+    flexShrink: 0,
     alignSelf: 'stretch',
-    // position: 'relative',
-    // ...makeDebugBorder(),
-  },
-  // Exactly the box the right-hand area already had: every form is laid out the
-  // same way the single row was laid out before, so a settled form sits on the
-  // original line. Only the swap in flight adds a small translate on top.
-  rightFormSlot: {
-    ...StyleSheet.absoluteFillObject,
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-  },
-  // Asset-tab forms sit to the left of the pinned anchor instead of at the edge.
-  rightFormSlotAnchored: {
-    right: ANCHOR_WIDTH,
-  },
-  // One instance, pinned to the right edge for every asset tab.
-  rightAnchorSlot: {
-    ...StyleSheet.absoluteFillObject,
-    justifyContent: 'center',
-    alignItems: 'flex-end',
-  },
-  displayModeButton: {
-    height: HeaderHeight,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-5'],
-    // justifyContent: 'center',
-    alignItems: 'center',
-    display: 'flex',
-    flexDirection: 'row',
-    gap: 4,
-    borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-  },
-  displayModeText: {
-    fontSize: 14,
-    lineHeight: 18,
-    includeFontPadding: false,
-    textAlignVertical: 'center',
-    color: colors2024['neutral-body'],
-    fontWeight: '500',
-    fontFamily: 'SF Pro Rounded',
-    // position: 'relative',
-    // ...makeDebugBorder(),
-  },
-  headerTouchableIcon: {
-    width: 20,
-    height: 20,
-    position: 'relative',
-    // `IconSetting.svg` is a 19x18 artwork letterboxed inside the 20dp box, so
-    // its ink sits ~0.2dp above the frame centre. Nudge it down by half a
-    // physical pixel so the gear and the symmetric 24x24 history glyph share a
-    // single optical centre while they cross-fade in the same slot.
-    transform: [{ translateY: 0.5 / PixelRatio.get() }],
-  },
-  feedbackEntry: {
-    height: '100%',
-    paddingRight: 12,
-    // ...makeDebugBorder('yellow'),
-  },
-  settingEntry: {
-    // marginRight: -ITEM_LAYOUT_PADDING_HORIZONTAL,
-    flexDirection: 'row',
-    height: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingLeft: 12,
-    paddingRight: 0,
-    position: 'relative',
-    // ...makeDebugBorder(),
-  },
-  redDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    borderCurve: 'continuous',
-    backgroundColor: colors2024['red-default'],
-    position: 'absolute',
-    top: 0,
-    right: -3,
-  },
-  pendingHistoryBox: {
-    marginLeft: 16,
+    marginLeft: 8,
   },
 }));

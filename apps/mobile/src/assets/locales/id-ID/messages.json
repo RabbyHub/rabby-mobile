@@ -1021,7 +1021,9 @@
         "meme": "Memecoin",
         "market": "Pasar",
         "gasDeposit": "Setoran Gas",
-        "convertDust": "Konversi Dust"
+        "convertDust": "Konversi Dust",
+        "settings": "Pengaturan",
+        "support": "Dukungan"
       },
       "swipeUp": {
         "editMore": "Geser ke atas untuk mengedit fitur lainnya",
@@ -3660,7 +3662,8 @@
       "title": "Pilih Sumber Pertukaran"
     },
     "AccountSelector": {
-      "title": "Pilih Dompet"
+      "title": "Pilih Dompet",
+      "allWallets": "Semua Dompet"
     },
     "globalWarning": {
       "networkError": {

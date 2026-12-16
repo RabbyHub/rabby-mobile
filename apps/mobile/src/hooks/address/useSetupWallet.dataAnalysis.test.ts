@@ -32,7 +32,9 @@ jest.mock('@/core/serviceApi/preference', () => ({
     mockSetUserBehaviorTrackingOptOut(value),
 }));
 jest.mock('@/core/utils/authReadinessDiagnostics', () => ({}));
-jest.mock('@/screens/Home/hooks/singleHome', () => ({ apisSingleHome: {} }));
+jest.mock('@/hooks/homeNavigation', () => ({
+  navigateToHomeWithAccount: jest.fn(),
+}));
 jest.mock('@/hooks/navigation', () => ({ apisHomeTabIndex: {} }));
 jest.mock('@/hooks/useLock', () => ({}));
 jest.mock('@/hooks/biometrics', () => ({ useBiometrics: jest.fn() }));

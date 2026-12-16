@@ -137,7 +137,8 @@
       "title": "เลือกแหล่งแลกเปลี่ยน"
     },
     "AccountSelector": {
-      "title": "เลือกกระเป๋าเงิน"
+      "title": "เลือกกระเป๋าเงิน",
+      "allWallets": "กระเป๋าเงินทั้งหมด"
     },
     "globalWarning": {
       "networkError": {
@@ -908,7 +909,9 @@
         "meme": "Memecoin",
         "market": "ตลาด",
         "gasDeposit": "ฝาก Gas",
-        "convertDust": "แปลง Dust"
+        "convertDust": "แปลง Dust",
+        "settings": "การตั้งค่า",
+        "support": "ฝ่ายสนับสนุน"
       },
       "swipeUp": {
         "editMore": "เลื่อนขึ้นเพื่อแก้ไขฟีเจอร์เพิ่มเติม",

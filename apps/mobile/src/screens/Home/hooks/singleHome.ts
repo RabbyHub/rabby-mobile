@@ -1,11 +1,9 @@
 import type { ChainListItem } from '@/components2024/SelectChainWithDistribute';
-import { RootNames } from '@/constant/layout';
 import type { Account } from '@/core/startupServices/preference';
 import { zCreate } from '@/core/utils/reexports';
 import type { UpdaterOrPartials } from '@/core/utils/store';
 import { resolveValFromUpdater } from '@/core/utils/store';
 import { useAlias2 } from '@/hooks/alias';
-import { resetNavigationOnTopOfHome } from '@/hooks/navigation';
 import {
   useAddressBalance,
   useIsLoadingBalance,
@@ -18,12 +16,7 @@ import {
   useAddress24hChangeFlowState,
 } from '@/store/balance24h';
 import { buildPortfolioAddressChange } from '@/store/homePortfolio/consistency';
-import { navigateDeprecated } from '@/utils/navigation';
 import { ellipsisAddress } from '@/utils/address';
-import {
-  beginFeatureActivation,
-  markFeatureActivation,
-} from '@/core/utils/featureActivationDiagnostics';
 import { useEffect, useMemo, useRef } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
@@ -34,15 +27,6 @@ type SingleHomeState = {
   selectedChain: ChainListItem | null;
   foldChart: boolean;
 };
-
-function isSameSingleHomeAccount(prev: Account | null, next: Account) {
-  return (
-    !!prev &&
-    prev.address.toLowerCase() === next.address.toLowerCase() &&
-    prev.type === next.type &&
-    prev.brandName === next.brandName
-  );
-}
 
 function shouldKeepPreviousSelectData(
   prev: ReturnType<typeof makeDefaultSelectData> | null,
@@ -77,69 +61,8 @@ function getDefault(): SingleHomeState {
   };
 }
 const singleHomeState = zCreate<SingleHomeState>(() => getDefault());
-let nextNavigationId = 0;
 
-function presetSingHomeAccount(account: Account, navigationId: number) {
-  singleHomeState.setState(prev => {
-    const nextState = {
-      ...getDefault(),
-      currentAccount: account,
-      navigationId,
-    };
-
-    if (isSameSingleHomeAccount(prev.currentAccount, account)) {
-      return {
-        ...nextState,
-        foldChart: prev.foldChart,
-        selectedChain: prev.selectedChain,
-      };
-    }
-
-    return nextState;
-  });
-}
 export const apisSingleHome = {
-  navigateToSingleHome: (
-    account: Account,
-    options?: { replace?: boolean; activationCycleId?: number },
-  ) => {
-    const cycleId =
-      options?.activationCycleId ||
-      beginFeatureActivation(
-        'single-address',
-        'single_address_navigation_requested',
-      );
-    const navigationId = ++nextNavigationId;
-    presetSingHomeAccount(account, navigationId);
-    markFeatureActivation('single-address', 'state-prepared', {
-      cycleId,
-      reason: 'single_home_account_preset',
-    });
-    const { replace } = options || {};
-    markFeatureActivation('single-address', 'navigation-dispatched', {
-      cycleId,
-      reason: replace
-        ? 'replace_after_state_preset'
-        : 'navigate_after_state_preset',
-    });
-    if (replace) {
-      resetNavigationOnTopOfHome(RootNames.SingleAddressStack, {
-        screen: RootNames.SingleAddressHome,
-        params: {
-          account: account,
-          navigationId,
-        },
-      });
-    } else {
-      navigateDeprecated(RootNames.SingleAddressStack, {
-        screen: RootNames.SingleAddressHome,
-        params: {
-          account: account,
-          navigationId,
-        },
-      });
-    }
-  },
   clearCurrentAccount: (navigationId: number | undefined) => {
     singleHomeState.setState(prev => {
       // A replaced screen can unmount after the next account was prepared.

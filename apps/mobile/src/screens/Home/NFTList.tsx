@@ -52,10 +52,6 @@ import {
   useNftListComputedStore,
 } from '@/store/nfts';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
-import {
-  useRegressionScenario,
-  useRegressionScenarioAssertion,
-} from '@/devtools/regressionScenarios/react';
 import { IS_ANDROID } from '@/core/native/utils';
 import { useScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
 
@@ -175,7 +171,6 @@ const NFTListInner = ({ onForeground, onRefresh }: Props) => {
     { storeLabel: 'single-address-computed-nfts' },
   );
   const nftRowCount = nftIndex.rows.length;
-  const isNftContentReady = nftRowCount > 0 || !loadingNft;
 
   const refreshNftList = useCallback(() => {
     reloadNftList?.();
@@ -231,46 +226,6 @@ const NFTListInner = ({ onForeground, onRefresh }: Props) => {
       .map(item => item.data)
       .flat();
   }, [loadingNft, nftIndex, nftRowCount, showAllNfts, t]);
-
-  const regressionScenario = useRegressionScenario<'SingleAddressHome'>();
-  const regressionRunId = regressionScenario.active
-    ? regressionScenario.runId
-    : null;
-  const isSingleAddressRegression =
-    regressionScenario.active &&
-    regressionScenario.scenario === 'single-address';
-  const [readyRegressionRunId, setReadyRegressionRunId] = useState<
-    string | null
-  >(null);
-  useEffect(() => {
-    if (!isSingleAddressRegression || !isFocused || !isNftContentReady) {
-      setReadyRegressionRunId(null);
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      setReadyRegressionRunId(regressionRunId);
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [
-    isFocused,
-    isNftContentReady,
-    isSingleAddressRegression,
-    nftIndex.rows.length,
-    regressionRunId,
-  ]);
-  useRegressionScenarioAssertion(
-    'single-address-nfts-ready',
-    isSingleAddressRegression &&
-      readyRegressionRunId === regressionRunId &&
-      isFocused &&
-      isNftContentReady
-      ? {
-          backgroundRefreshing: loadingNft,
-          nftCount: nftIndex.rows.length,
-        }
-      : null,
-  );
 
   const handlePressNft = useCallback(
     (item: NftItemWithCollection) => {

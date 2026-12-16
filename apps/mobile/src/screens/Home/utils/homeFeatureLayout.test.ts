@@ -24,6 +24,8 @@ const {
   Points,
   ConvertDust,
   MemeCoin,
+  Settings,
+  Support,
   Stocks,
   Swap,
   Bridge,
@@ -45,10 +47,10 @@ const DEFAULT_HOME = [
   Stocks,
   ConvertDust,
 ];
-const DEFAULT_MORE = [Lending, Watchlist, MemeCoin, Points];
+const DEFAULT_MORE = [Lending, Watchlist, MemeCoin, Points, Settings, Support];
 
 describe('getHomeFeatureLayout', () => {
-  it('starts with Lending, Watchlist, Memecoin and Rabby Points on the second floor', () => {
+  it('starts with Lending, Watchlist, Memecoin, Rabby Points, Settings and Support on the second floor', () => {
     expect(getHomeFeatureLayout(getEmptyHomeFeatureChoices())).toEqual({
       home: [
         Swap,
@@ -62,7 +64,7 @@ describe('getHomeFeatureLayout', () => {
         Stocks,
         ConvertDust,
       ],
-      more: [Lending, Watchlist, MemeCoin, Points],
+      more: [Lending, Watchlist, MemeCoin, Points, Settings, Support],
     });
   });
 
@@ -91,7 +93,7 @@ describe('getHomeFeatureLayout', () => {
     const layout = getHomeFeatureLayout({ home: [Watchlist], more: [] });
 
     expect(layout.home).toEqual([...DEFAULT_HOME, Watchlist]);
-    expect(layout.more).toEqual([Lending, MemeCoin, Points]);
+    expect(layout.more).toEqual([Lending, MemeCoin, Points, Settings, Support]);
   });
 
   it('shows each floor in the order of the full list, whatever the order of the choices', () => {
@@ -117,6 +119,8 @@ describe('getHomeFeatureLayout', () => {
       GasAccount,
       Watchlist,
       MemeCoin,
+      Settings,
+      Support,
     ]);
   });
 
@@ -209,6 +213,8 @@ describe('moveHomeFeature', () => {
       Lending,
       MemeCoin,
       Points,
+      Settings,
+      Support,
     ]);
   });
 
@@ -301,7 +307,14 @@ describe('normalizeHomeFeatureChoices', () => {
       ConvertDust,
       MemeCoin,
     ]);
-    expect(layout.more).toEqual([History, Lending, Watchlist, Points]);
+    expect(layout.more).toEqual([
+      History,
+      Lending,
+      Watchlist,
+      Points,
+      Settings,
+      Support,
+    ]);
   });
 });
 

@@ -113,6 +113,8 @@ describe('feature cards', () => {
     [MultiHomeFeatTitle.GasAccount, 'gas_deposit', 'Gas Deposit'],
     [MultiHomeFeatTitle.ConvertDust, 'convert_dust', 'Convert Dust'],
     [MultiHomeFeatTitle.Points, 'rabby_points', 'Rabby Points'],
+    [MultiHomeFeatTitle.Settings, 'settings', 'Settings'],
+    [MultiHomeFeatTitle.Support, 'support', 'Support'],
   ])('%s', (key, entryId, name) => {
     trackHomeFeatureClick(key, 'home');
     expect(mockTrack).toHaveBeenCalledWith('home_entry_clicked', {

@@ -65,6 +65,7 @@ import {
   getHomePagerJump,
   type HomePagerJump,
 } from '@/screens/Home/utils/homePager';
+import { useHomeBottomBarScrollPublisher } from '@/screens/Home/hooks/useHomeBottomBarScroll';
 
 /**
  * `react-native-pager-view` ships `setScrollEnabledImperatively` in JS, but the
@@ -76,6 +77,13 @@ import {
 const PAGER_VIEW_IMPERATIVE_SCROLL_SUPPORTED = true;
 
 const AnimatedPagerView = Animated.createAnimatedComponent(PagerView);
+
+const HomeBottomBarScrollPublisher = React.memo(
+  function HomeBottomBarScrollPublisher() {
+    useHomeBottomBarScrollPublisher();
+    return null;
+  },
+);
 
 type MultiAssetsContainerProps = CollapsibleProps & {
   workletOnIndexDecimalChange: (ctx: HomePagerChange) => void;
@@ -576,6 +584,7 @@ export const MultiAssetsContainer = React.memo(
           width,
           allowHeaderOverscroll,
         }}>
+        <HomeBottomBarScrollPublisher />
         <Animated.View
           style={[styles.container, { width }, containerStyle]}
           onLayout={onLayout}

@@ -1039,7 +1039,9 @@
         "perps": "Perps",
         "meme": "Memecoin",
         "lending": "Lending",
-        "convertDust": "Convert Dust"
+        "convertDust": "Convert Dust",
+        "settings": "Settings",
+        "support": "Support"
       },
       "swipeUp": {
         "editMore": "Swipe up to edit More",
@@ -3703,7 +3705,8 @@
       "title": "Select Exchange Source"
     },
     "AccountSelector": {
-      "title": "Select Wallet"
+      "title": "Select Wallet",
+      "allWallets": "All Wallets"
     },
     "globalWarning": {
       "buttonText": "Refresh",

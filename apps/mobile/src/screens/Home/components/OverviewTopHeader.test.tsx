@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import { apisHomeTabIndex, HomeTabName } from '@/hooks/navigation';
-import { E2E_ID } from '@/constant/e2e';
+import { RootNames } from '@/constant/layout';
 import { trackHomeControlClick } from '../utils/homeEntryAnalytics';
 import { TabsTopHeader } from './OverviewTopHeader';
 import type { HomeRefreshProjection } from '@/store/homePortfolio/refresh';
@@ -12,6 +12,7 @@ type TickerProps = React.ComponentProps<
 >;
 
 const mockTickerRender = jest.fn<void, [TickerProps]>();
+const mockPillRender = jest.fn<void, [Record<string, unknown>]>();
 let mockTotalBalance = 100;
 let mockCurrency = 'USD';
 let mockRefreshing = false;
@@ -19,9 +20,47 @@ let mockChangeRefreshing = false;
 let mockCurveRefreshing = false;
 let mockChangePercent = '';
 let mockThemeColor = '#123456';
-let mockFeedbackPress: (() => void) | undefined;
-const mockAddPresses: Array<(() => void) | undefined> = [];
 const mockNavigateDeprecated = jest.fn();
+const mockDispatch = jest.fn();
+const mockToggleUseAllAccountsOnScene = jest.fn();
+const mockSwitchSceneCurrentAccount = jest.fn(() => Promise.resolve());
+const mockPendingSpinnerRender = jest.fn<void, [{ size?: number }]>();
+let mockPendingTxCount = 0;
+const mockPendingListeners = new Set<() => void>();
+const setMockPendingTxCount = (next: number) => {
+  mockPendingTxCount = next;
+  mockPendingListeners.forEach(listener => listener());
+};
+let mockEffectiveHome: {
+  mode: 'all' | 'single';
+  singleAccount: {
+    address: string;
+    type: string;
+    brandName: string;
+    aliasName?: string;
+  } | null;
+  canUseAllMode: boolean;
+  isUsingAllMode: boolean;
+} = {
+  mode: 'all',
+  singleAccount: null,
+  canUseAllMode: true,
+  isUsingAllMode: true,
+};
+let mockStoreAccounts = [
+  {
+    address: '0x1111111111111111111111111111111111111111',
+    type: 'HD Key Tree',
+    brandName: 'Mnemonic',
+    aliasName: 'Wallet 1',
+  },
+  {
+    address: '0x2222222222222222222222222222222222222222',
+    type: 'Simple Key Pair',
+    brandName: 'Private Key',
+    aliasName: 'Wallet 2',
+  },
+];
 
 // Exercise the real parent responder handler. Native RNGH/RN bubbling and
 // Fabric screen retention are separately verified on devices, not by Jest.
@@ -37,6 +76,7 @@ jest.mock('react-native-reanimated', () => ({
   useAnimatedStyle: (callback: () => object) => callback(),
   useSharedValue: (value: unknown) =>
     require('react').useRef({ value }).current,
+  withTiming: (value: unknown) => value,
   // `@/utils/styles` -> `@/core/dimensions` -> `@/hooks/useAppLayout` builds
   // its layout mutables at module scope.
   makeMutable: (value: unknown) => ({ value }),
@@ -47,7 +87,6 @@ jest.mock('react-native-gesture-handler', () => ({
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-jest.mock('@/assets2024/icons/common/IconSetting.svg', () => () => null);
 jest.mock(
   '@/assets2024/icons/home/eye-cc.svg',
   () =>
@@ -56,16 +95,87 @@ jest.mock(
     },
 );
 jest.mock('@/assets2024/icons/home/eye-close-cc.svg', () => () => null);
-jest.mock('@/assets2024/icons/perps/icon-switch-mode.svg', () => () => null);
 jest.mock('@/core/native/utils', () => ({ IS_ANDROID: true }));
-jest.mock('@/components/AppStatusBar', () => ({
-  useSafeSetNavigationOptions: () => ({
-    navigation: { navigateDeprecated: mockNavigateDeprecated },
+jest.mock('@/constant/layout', () => ({
+  RootNames: {
+    StackAddress: 'StackAddress',
+    AddressList: 'AddressList',
+    StackTransaction: 'StackTransaction',
+    History: 'History',
+    MultiAddressHistory: 'MultiAddressHistory',
+  },
+}));
+jest.mock('@react-navigation/native', () => ({
+  StackActions: {
+    push: (name: string, params?: unknown) => ({
+      type: 'PUSH',
+      payload: { name, params },
+    }),
+  },
+}));
+jest.mock('@/hooks/accountsSwitcher', () => ({
+  storeApiAccountsSwitcher: {
+    toggleUseAllAccountsOnScene: (...args: unknown[]) =>
+      mockToggleUseAllAccountsOnScene(...args),
+  },
+  switchSceneCurrentAccount: (...args: unknown[]) =>
+    mockSwitchSceneCurrentAccount(...args),
+}));
+jest.mock('../hooks/history', () => ({
+  useHomePendingTxCount: () =>
+    require('react').useSyncExternalStore(
+      (listener: () => void) => {
+        mockPendingListeners.add(listener);
+        return () => mockPendingListeners.delete(listener);
+      },
+      () => mockPendingTxCount,
+      () => mockPendingTxCount,
+    ),
+}));
+jest.mock('./HomePending', () => ({
+  HomePendingSpinner: (props: { size?: number }) => {
+    mockPendingSpinnerRender(props);
+    const ReactModule = require('react');
+    const { View } = require('react-native');
+    return ReactModule.createElement(View, {
+      testID: 'home-header-pending-spinner',
+      size: props.size,
+    });
+  },
+}));
+jest.mock('@/components/AccountSwitcher/AccountHeaderPill', () => ({
+  AccountHeaderPill: require('react').memo(function MockAccountHeaderPill(
+    props: Record<string, unknown>,
+  ) {
+    mockPillRender(props);
+    const ReactModule = require('react');
+    const { TouchableOpacity } = require('react-native');
+    return ReactModule.createElement(TouchableOpacity, {
+      testID: props.testID,
+      onPress: props.onPress,
+    });
   }),
 }));
-jest.mock('@/constant/layout', () => ({ RootNames: {} }));
-jest.mock('@/hooks/version', () => ({
-  useUpgradeInfo: () => ({ remoteVersion: { couldUpgrade: false } }),
+jest.mock('@/hooks/storeActivity/useActivityStore', () => ({
+  useActivityStore: (
+    store: { getState: () => unknown },
+    selector: (state: unknown) => unknown,
+  ) => selector(store.getState()),
+}));
+jest.mock('@/store/account', () => ({
+  __esModule: true,
+  default: {
+    useStore: {
+      getState: () => ({ accounts: mockStoreAccounts }),
+    },
+  },
+}));
+jest.mock('@/store/homeActiveAddress', () => ({
+  useHomeEffectiveAddress: () => mockEffectiveHome,
+  getHomeEffectiveAddressSnapshot: () => mockEffectiveHome,
+}));
+jest.mock('@/utils/account', () => ({
+  filterMyAccounts: (accounts: typeof mockStoreAccounts) => accounts,
 }));
 jest.mock('@/utils/currency', () => ({
   formatSmallCurrencyValueParts: (
@@ -111,12 +221,11 @@ jest.mock('@/hooks/navigation', () => ({
       mockIsHomeAssetTab,
       mockIsHomeAssetTab,
     ),
+  useRabbyAppNavigation: () => ({
+    navigateDeprecated: mockNavigateDeprecated,
+    dispatch: mockDispatch,
+  }),
   HomeTabName: { overview: 'overview', token: 'token' },
-}));
-jest.mock('@/store/tokens', () => ({
-  __esModule: true,
-  default: (selector: (state: object) => unknown) =>
-    selector({ tokenDisplayMode: 'byAddress', setTokenDisplayMode: jest.fn() }),
 }));
 jest.mock('@/store/homePortfolio', () => ({
   isHomeProjectionWaitingForValue: () => false,
@@ -156,9 +265,6 @@ jest.mock('@/hooks/theme', () => ({
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
-jest.mock('@/components/WebView/LocalWebView/LocalWebView', () => ({
-  LocalWebView: () => null,
-}));
 jest.mock(
   '@/components2024/RotateLoadingCircle',
   () => () =>
@@ -177,21 +283,6 @@ jest.mock('@/components/Animated/RefreshNudgedTickerText', () => ({
     });
   }),
 }));
-jest.mock('../MultiHeaderRightHistory', () => ({
-  MultiHeaderRightHistory: () => null,
-}));
-jest.mock('@/components/Screenshot/FeedbackHistory/HeaderEntry', () => ({
-  FeedbackHistoryHeaderEntry: ({ onPress }: { onPress?: () => void }) => {
-    mockFeedbackPress = onPress;
-    return null;
-  },
-}));
-jest.mock('@/screens/Address/AddressListScreenButton', () => ({
-  AddressListScreenButton: ({ onPress }: { onPress?: () => void }) => {
-    mockAddPresses.push(onPress);
-    return null;
-  },
-}));
 jest.mock('../utils/homeEntryAnalytics', () => ({
   trackHomeControlClick: jest.fn(),
 }));
@@ -207,7 +298,9 @@ function getHeaderArea() {
 beforeEach(() => {
   jest.clearAllMocks();
   apisHomeTabIndex.svTabName.value = HomeTabName.overview;
+  apisHomeTabIndex.svTabIndexDecimal.value = 0;
   mockTabIndex = 0;
+  mockPendingTxCount = 0;
   mockTotalBalance = 100;
   mockCurrency = 'USD';
   mockRefreshing = false;
@@ -215,8 +308,26 @@ beforeEach(() => {
   mockCurveRefreshing = false;
   mockChangePercent = '';
   mockThemeColor = '#123456';
-  mockFeedbackPress = undefined;
-  mockAddPresses.length = 0;
+  mockEffectiveHome = {
+    mode: 'all',
+    singleAccount: null,
+    canUseAllMode: true,
+    isUsingAllMode: true,
+  };
+  mockStoreAccounts = [
+    {
+      address: '0x1111111111111111111111111111111111111111',
+      type: 'HD Key Tree',
+      brandName: 'Mnemonic',
+      aliasName: 'Wallet 1',
+    },
+    {
+      address: '0x2222222222222222222222222222222222222222',
+      type: 'Simple Key Pair',
+      brandName: 'Private Key',
+      aliasName: 'Wallet 2',
+    },
+  ];
 });
 
 it('pauses the asset ticker on Ongoing and resumes it on NFT', () => {
@@ -229,10 +340,13 @@ it('pauses the asset ticker on Ongoing and resumes it on NFT', () => {
   expect(mockTickerRender.mock.lastCall?.[0].active).toBe(true);
 });
 
-it('does not duplicate settings identifiers in the NFT header copy', () => {
+it('does not duplicate right-area identifiers in the NFT header copy', () => {
+  mockTabIndex = 3;
+  setMockPendingTxCount(1);
   render(<TabsTopHeader isCopy />);
-  expect(screen.queryByTestId(E2E_ID.home.settingsButton)).toBeNull();
-  expect(screen.queryByTestId(E2E_ID.home.settingsButtonAssets)).toBeNull();
+  expect(screen.queryByTestId('home-header-account-pill')).toBeNull();
+  expect(screen.queryByTestId('home-header-pending-entry')).toBeNull();
+  expect(screen.queryByTestId('home-header-right-area')).toBeNull();
 });
 
 describe('Home header clicks', () => {
@@ -252,40 +366,98 @@ describe('Home header clicks', () => {
     });
   });
 
-  // Only the form of the current pager page takes taps. Both settings entries
-  // open Settings; only the overview's is reported.
-  it.each([
-    [E2E_ID.home.settingsButton, 0, true],
-    [E2E_ID.home.settingsButtonAssets, 2, false],
-  ])(
-    'opens Settings from %s on page %s; reported: %s',
-    (testID, pagerIndex, reported) => {
-      apisHomeTabIndex.svTabIndexDecimal.value = pagerIndex;
-      try {
-        render(<TabsTopHeader />);
-        fireEvent.press(screen.getByTestId(testID), {
-          stopPropagation: jest.fn(),
-        });
-        expect(mockNavigateDeprecated).toHaveBeenCalledTimes(1);
-        expect(jest.mocked(trackHomeControlClick).mock.calls).toEqual(
-          reported ? [['header_settings']] : [],
-        );
-      } finally {
-        apisHomeTabIndex.svTabIndexDecimal.value = 0;
-      }
-    },
-  );
-
-  it('reports Feedback and the overview Add, not the asset tabs Add', () => {
+  it('renders the navigate AccountHeaderPill across tabs and opens Wallets screen on press', () => {
     render(<TabsTopHeader />);
-    mockFeedbackPress?.();
-    expect(trackHomeControlClick).toHaveBeenLastCalledWith('header_feedback');
-    // One Add button per right-hand form, in order: the overview, then the
-    // asset tabs, which reports nothing.
-    const [overviewAdd, assetsAdd] = mockAddPresses;
-    expect(assetsAdd).toBeUndefined();
-    overviewAdd?.();
-    expect(trackHomeControlClick).toHaveBeenLastCalledWith('header_add');
+    const pill = screen.getByTestId('home-header-account-pill');
+    expect(pill).toBeTruthy();
+    expect(mockPillRender).toHaveBeenCalledTimes(1);
+    expect(mockPillRender.mock.calls[0]?.[0]).toMatchObject({
+      variant: 'navigate',
+      glass: true,
+      isAllAccounts: true,
+      align: 'flex-end',
+    });
+
+    fireEvent.press(pill);
+    expect(trackHomeControlClick).toHaveBeenCalledWith('wallet_selector');
+    expect(mockNavigateDeprecated).toHaveBeenCalledWith(
+      RootNames.StackAddress,
+      {
+        screen: RootNames.AddressList,
+        params: {},
+      },
+    );
+  });
+
+  it('renders single account info on the header pill when Home is in single-address mode', () => {
+    mockEffectiveHome = {
+      mode: 'single',
+      singleAccount: mockStoreAccounts[0]!,
+      canUseAllMode: true,
+      isUsingAllMode: false,
+    };
+
+    render(<TabsTopHeader />);
+    expect(mockPillRender.mock.calls[0]?.[0]).toMatchObject({
+      variant: 'navigate',
+      isAllAccounts: false,
+      account: mockStoreAccounts[0],
+    });
+  });
+
+  it('keeps AccountHeaderPill memoized across unrelated balance and refresh rerenders', () => {
+    const { rerender } = render(<TabsTopHeader />);
+    expect(mockPillRender).toHaveBeenCalledTimes(1);
+
+    mockTotalBalance = 9999;
+    mockRefreshing = true;
+    mockChangePercent = '3.5%';
+    rerender(<TabsTopHeader />);
+
+    expect(mockPillRender).toHaveBeenCalledTimes(1);
+  });
+
+  it('clips leftBox, keeps rightArea shrink-free without 50/50 split, and truncates long header texts to single line', () => {
+    mockChangePercent = '12.34%';
+    render(<TabsTopHeader />);
+
+    const leftBoxStyle = StyleSheet.flatten(
+      screen.getByTestId('home-header-left-box').props.style,
+    );
+    expect(leftBoxStyle).toMatchObject({
+      flex: 1,
+      minWidth: 0,
+      overflow: 'hidden',
+    });
+
+    const rightAreaStyle = StyleSheet.flatten(
+      screen.getByTestId('home-header-right-area').props.style,
+    );
+    expect(rightAreaStyle.flexShrink).toBe(0);
+    expect(rightAreaStyle.flex).toBeUndefined();
+
+    const titleNode = screen.getByText(
+      'page.nextComponent.multiAddressHome.totalBalance',
+    );
+    expect(titleNode.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(titleNode.props.style)).toMatchObject({
+      flexShrink: 1,
+      minWidth: 0,
+    });
+
+    const percentNode = screen.getByText('+12.34%');
+    expect(percentNode.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(percentNode.props.style)).toMatchObject({
+      flexShrink: 1,
+      minWidth: 0,
+    });
+
+    // 中间空白占位点击可跳转到资产 Tab
+    fireEvent.press(screen.getByTestId('home-header-empty-spacer'), {
+      target: 303,
+      currentTarget: 303,
+    });
+    expect(apisHomeTabIndex.setTabIndex).toHaveBeenCalledWith(1);
   });
 });
 
@@ -302,26 +474,6 @@ it('still switches to assets when the empty header area itself is pressed', () =
   getHeaderArea().props.onPress({ target: 101, currentTarget: 101 });
   expect(apisHomeTabIndex.setTabIndex).toHaveBeenCalledTimes(1);
   expect(apisHomeTabIndex.setTabIndex).toHaveBeenCalledWith(1);
-});
-
-it('keeps the right-hand form slots box-none so the empty header still switches tabs', () => {
-  render(<TabsTopHeader />);
-  const rightSlots = screen.UNSAFE_root.findAll(node => {
-    const style = StyleSheet.flatten(node.props.style);
-    return (
-      style?.justifyContent === 'flex-end' && style?.pointerEvents !== undefined
-    );
-  });
-  // overview / token / defi+nft forms all stretch across the right-hand row.
-  expect(rightSlots.length).toBeGreaterThanOrEqual(3);
-  const pointerEvents = rightSlots.map(
-    slot => StyleSheet.flatten(slot.props.style)?.pointerEvents,
-  );
-  // The settled overview form must let empty taps through. `auto` here would
-  // swallow every tap between the title and the icons, so the Pressable below
-  // could never switch to the Token tab (QA 1396).
-  expect(pointerEvents).toContain('box-none');
-  expect(pointerEvents).not.toContain('auto');
 });
 
 it('shows balance and 24h refresh activity independently of curve loading', () => {
@@ -427,4 +579,146 @@ it('pauses the header ticker on overview, disables width animation, and toggles 
   });
   expect(mockTickerRender).toHaveBeenCalledTimes(3);
   expect(mockTickerRender.mock.calls[2]?.[0].active).toBe(false);
+});
+
+describe('Home header pending entry (tabs 2-4)', () => {
+  it('shows 18px spinner only on asset tabs when pendingTxCount > 0 without rerendering AccountHeaderPill', () => {
+    const { act } = require('@testing-library/react-native');
+    mockPendingTxCount = 2;
+    render(<TabsTopHeader />);
+
+    // Tab 1（Overview）即使有 pending 也不展示入口
+    expect(screen.queryByTestId('home-header-pending-entry')).toBeNull();
+    expect(mockPillRender).toHaveBeenCalledTimes(1);
+
+    // 切到 Tab 2（Assets）且有 pending：展示 18px 旋转弧，位于地址胶囊左侧、间距 12
+    act(() => {
+      apisHomeTabIndex.svTabIndexDecimal.value = 1;
+      setMockTabIndex(1);
+    });
+    expect(screen.getByTestId('home-header-pending-entry')).toBeTruthy();
+    expect(screen.getByTestId('home-header-pending-spinner').props.size).toBe(
+      18,
+    );
+    expect(
+      StyleSheet.flatten(
+        screen.getByTestId('home-header-right-area').props.style,
+      ).gap,
+    ).toBe(12);
+    expect(mockPillRender).toHaveBeenCalledTimes(1);
+
+    // pending 清零后立刻隐藏，且不触发 AccountHeaderPill 重绘
+    act(() => {
+      setMockPendingTxCount(0);
+    });
+    expect(screen.queryByTestId('home-header-pending-entry')).toBeNull();
+    expect(mockPillRender).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens MultiAddressHistory in All Wallets mode and single-address History in Single Address mode', async () => {
+    const { act } = require('@testing-library/react-native');
+    mockTabIndex = 1;
+    apisHomeTabIndex.svTabIndexDecimal.value = 1;
+    mockPendingTxCount = 1;
+
+    const { rerender } = render(<TabsTopHeader />);
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('home-header-pending-entry'));
+    });
+    expect(mockToggleUseAllAccountsOnScene).toHaveBeenCalledWith(
+      'MultiHistory',
+      true,
+    );
+    expect(mockDispatch).toHaveBeenCalledWith({
+      type: 'PUSH',
+      payload: {
+        name: RootNames.StackTransaction,
+        params: {
+          screen: RootNames.MultiAddressHistory,
+          params: {},
+        },
+      },
+    });
+
+    jest.clearAllMocks();
+    mockEffectiveHome = {
+      mode: 'single',
+      singleAccount: mockStoreAccounts[0]!,
+      canUseAllMode: true,
+      isUsingAllMode: false,
+    };
+    rerender(<TabsTopHeader />);
+
+    await act(async () => {
+      await fireEvent.press(screen.getByTestId('home-header-pending-entry'));
+    });
+    expect(mockSwitchSceneCurrentAccount).toHaveBeenCalledWith(
+      'History',
+      mockStoreAccounts[0],
+    );
+    expect(mockToggleUseAllAccountsOnScene).not.toHaveBeenCalled();
+    expect(mockDispatch).toHaveBeenCalledWith({
+      type: 'PUSH',
+      payload: {
+        name: RootNames.StackTransaction,
+        params: {
+          screen: RootNames.History,
+          params: {
+            currentAddress: mockStoreAccounts[0]!.address.toLowerCase(),
+          },
+        },
+      },
+    });
+  });
+
+  it('prevents duplicate History pushes on rapid double tap in Single Address mode', async () => {
+    const { act } = require('@testing-library/react-native');
+    mockTabIndex = 1;
+    apisHomeTabIndex.svTabIndexDecimal.value = 1;
+    mockPendingTxCount = 1;
+    mockEffectiveHome = {
+      mode: 'single',
+      singleAccount: mockStoreAccounts[0]!,
+      canUseAllMode: true,
+      isUsingAllMode: false,
+    };
+
+    let resolveSwitch: (() => void) | null = null;
+    mockSwitchSceneCurrentAccount.mockImplementationOnce(
+      () =>
+        new Promise<void>(resolve => {
+          resolveSwitch = resolve;
+        }),
+    );
+
+    render(<TabsTopHeader />);
+    const pendingBtn = screen.getByTestId('home-header-pending-entry');
+
+    // 在切址异步未完成时连点两次，只允许推入一次 History
+    fireEvent.press(pendingBtn);
+    fireEvent.press(pendingBtn);
+
+    await act(async () => {
+      resolveSwitch?.();
+      await Promise.resolve();
+    });
+
+    expect(mockSwitchSceneCurrentAccount).toHaveBeenCalledTimes(1);
+    expect(mockDispatch).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not jump back to Token tab when tapping empty rightArea on DeFi or NFT tab', () => {
+    mockTabIndex = 2;
+    apisHomeTabIndex.svTabIndexDecimal.value = 2;
+    render(<TabsTopHeader />);
+
+    const rightArea = screen.getByTestId('home-header-right-area');
+    fireEvent.press(rightArea, { target: rightArea, currentTarget: rightArea });
+    expect(apisHomeTabIndex.setTabIndex).not.toHaveBeenCalled();
+
+    apisHomeTabIndex.svTabIndexDecimal.value = 3;
+    fireEvent.press(rightArea, { target: rightArea, currentTarget: rightArea });
+    expect(apisHomeTabIndex.setTabIndex).not.toHaveBeenCalled();
+  });
 });

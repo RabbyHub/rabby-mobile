@@ -9,6 +9,13 @@ export const SettingsScreen = registerAppScreen<
   name: PRELOAD_SCREENS[RootNames.Settings],
 });
 
+export const FeedbackChatScreen = registerAppScreen<
+  typeof import('@/screens/FeedbackChat').default
+>({
+  loader: () => import('@/screens/FeedbackChat'),
+  name: RootNames.FeedbackChat,
+});
+
 export const SetPasswordScreen = registerAppScreen<
   typeof import('@/screens/ManagePassword/SetPassword').default
 >({

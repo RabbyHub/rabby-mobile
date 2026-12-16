@@ -89,7 +89,6 @@ export type RootStackParamsList = {
     disableGoBack?: boolean;
   };
   [RootNames.RestoreFromCloud]?: {};
-  [RootNames.SingleAddressStack]?: NavigatorScreenParams<SingleAddressNavigatorParamList>;
   [RootNames.SelectImportMethod]?: {};
   [RootNames.ImportRabbyWallet]?: {
     flow?: 'onboarding' | 'in_app';
@@ -138,7 +137,9 @@ export type RootStackParamsList = {
  * based on the react-navigation's bottom tab navigator.
  */
 export type HomeNavigatorParamsList = {
-  [RootNames.Home]?: {};
+  [RootNames.Home]?: {
+    initialTabName?: 'overview' | 'token' | 'defi' | 'nft';
+  };
   /** @deprecated */
   [RootNames.DappWebViewStubOnHome]?: {
     dappsWebViewFromRoute?:
@@ -283,19 +284,13 @@ export type AddressNavigatorParamList = {
     privateKeyVaultId: string;
   };
   [RootNames.RestoreFromCloud]?: {};
+  [RootNames.AddressList]?: {};
   [RootNames.ApprovalAddressList]?: {};
   [RootNames.SyncExtensionPassword]?: {};
   [RootNames.SyncExtensionAccountSuccess]?: {
     newAccounts: Account[];
   };
   [RootNames.Points]?: {};
-};
-
-export type SingleAddressNavigatorParamList = {
-  [RootNames.SingleAddressHome]: {
-    account?: Account;
-    navigationId?: number;
-  };
 };
 
 export type TransactionNavigatorParamList = {
@@ -447,6 +442,7 @@ export type SettingNavigatorParamList = {
   [RootNames.Settings]?: {
     // enterActionType?: 'setBiometrics' | 'setAutoLockExpireTime';
   };
+  [RootNames.FeedbackChat]?: {};
   [RootNames.ProviderControllerTester]?: {};
   [RootNames.WalletConnect]?: {};
   [RootNames.SetPassword]?:
@@ -480,7 +476,6 @@ type _NestedScreensParamsDict = {
   GetStartedNavigatorParamsList: GetStartedNavigatorParamsList;
   TestKitsNavigatorParamsList: TestKitsNavigatorParamsList;
   AddressNavigatorParamList: AddressNavigatorParamList;
-  SingleAddressNavigatorParamList: SingleAddressNavigatorParamList;
   TransactionNavigatorParamList: TransactionNavigatorParamList;
   SettingNavigatorParamList: SettingNavigatorParamList;
   DappsNavigatorParamsList: DappsNavigatorParamsList;
