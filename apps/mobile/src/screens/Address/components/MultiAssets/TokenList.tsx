@@ -1096,6 +1096,7 @@ export const TokenList = () => {
         // ListFooterComponent={ListRenderFooter}
         bounces={false}
         overScrollMode={'never'}
+        showsVerticalScrollIndicator={false}
         scrollEventThrottle={16}
         simultaneousHandlers={[panGestureRef]}
         {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {

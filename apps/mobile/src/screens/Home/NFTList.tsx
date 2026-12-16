@@ -30,14 +30,8 @@ import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import { NftItemWithCollection, useSingleNftListController } from './hooks/nft';
 import { EmptyAssets } from './components/AssetRenderItems/EmptyAssets';
 import { ItemLoader } from './components/Skeleton';
-import {
-  Tabs,
-  useCurrentTabScrollY,
-  useFocusedTab,
-} from 'react-native-collapsible-tab-view';
+import { Tabs, useFocusedTab } from 'react-native-collapsible-tab-view';
 import { useIsFocused } from '@react-navigation/native';
-import { useAnimatedReaction } from 'react-native-reanimated';
-import { runOnJS } from 'react-native-reanimated';
 import { useSingleHomeAccount, useSingleHomeChain } from './hooks/singleHome';
 import { Text } from '@/components/Typography';
 import { useAppForeground } from '@/hooks/useAppForeground';
@@ -141,7 +135,6 @@ const NFTListInner = ({ onForeground, onRefresh }: Props) => {
   const { selectedChain } = useSingleHomeChain();
 
   const [showAllNfts, setShowAllNfts] = useState(false);
-  const [showScrollIndicator, setShowScrollIndicator] = useState(false);
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
   const isScreenFocused = useIsFocused();
 
@@ -381,21 +374,6 @@ const NFTListInner = ({ onForeground, onRefresh }: Props) => {
     return <View style={{ height: FOOTER_HEIGHT }} />;
   }, []);
 
-  const scrollY = useCurrentTabScrollY();
-  const handleScrollIndicatorChange = useCallback(
-    (showIndicator: boolean) => setShowScrollIndicator(showIndicator),
-    [],
-  );
-
-  useAnimatedReaction(
-    () => scrollY.value >= 89,
-    (showIndicator, previousShowIndicator) => {
-      if (showIndicator === previousShowIndicator) {
-        return;
-      }
-      runOnJS(handleScrollIndicatorChange)(showIndicator);
-    },
-  );
   return (
     <View style={styles.container}>
       <Tabs.FlatList
@@ -412,7 +390,7 @@ const NFTListInner = ({ onForeground, onRefresh }: Props) => {
         // estimatedItemSize={ASSETS_ITEM_HEIGHT_NEW + ASSETS_SEPARATOR_HEIGHT}
         ItemSeparatorComponent={ListRenderSeparator}
         ListFooterComponent={ListRenderFooter}
-        showsVerticalScrollIndicator={showScrollIndicator}
+        showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         style={[styles.bgContainer, styles.list]}
         refreshControl={

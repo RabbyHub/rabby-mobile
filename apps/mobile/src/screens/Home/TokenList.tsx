@@ -14,13 +14,8 @@ import {
 import { RefreshControl } from 'react-native-gesture-handler';
 import { CollapsibleRefreshControl } from '@/components/customized/ScrollViewLike/CollapsibleRefreshControl';
 import { useTranslation } from 'react-i18next';
-import {
-  Tabs,
-  useCurrentTabScrollY,
-  useFocusedTab,
-} from 'react-native-collapsible-tab-view';
+import { Tabs, useFocusedTab } from 'react-native-collapsible-tab-view';
 import { useIsFocused } from '@react-navigation/native';
-import { runOnJS, useAnimatedReaction } from 'react-native-reanimated';
 import { useShallow } from 'zustand/shallow';
 
 import { navigateDeprecated } from '@/utils/navigation';
@@ -607,8 +602,6 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
       : null,
   );
 
-  const [showScrollIndicator, setShowScrollIndicator] = useState(false);
-
   const tokenRowStyle = useMemo(
     () =>
       StyleSheet.flatten([styles.renderItemWrapper, !isLight && styles.bg2]),
@@ -872,22 +865,6 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     return <View style={{ height: FOOTER_HEIGHT }} />;
   }, []);
 
-  const scrollY = useCurrentTabScrollY();
-  const handleScrollIndicatorChange = useCallback(
-    (showIndicator: boolean) => setShowScrollIndicator(showIndicator),
-    [],
-  );
-
-  useAnimatedReaction(
-    () => scrollY.value >= 89,
-    (showIndicator, previousShowIndicator) => {
-      if (showIndicator === previousShowIndicator) {
-        return;
-      }
-      runOnJS(handleScrollIndicatorChange)(showIndicator);
-    },
-  );
-
   return (
     <View style={styles.container}>
       <TokenProjectionSectionList
@@ -910,7 +887,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
         renderSectionFooter={ListSeparator}
         stickySectionHeadersEnabled={false}
         ListFooterComponent={ListRenderFooter}
-        showsVerticalScrollIndicator={showScrollIndicator}
+        showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         style={[styles.bgContainer, styles.list]}
         refreshControl={

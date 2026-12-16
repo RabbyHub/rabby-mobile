@@ -119,6 +119,7 @@ export const OngoingPage = React.memo(function OngoingPage() {
       windowSize={3}
       bounces={false}
       overScrollMode="never"
+      showsVerticalScrollIndicator={false}
       style={styles.scroll}
       contentContainerStyle={styles.content}
       renderItem={({ item, index }) => (
