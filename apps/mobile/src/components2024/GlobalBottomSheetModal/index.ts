@@ -1,5 +1,5 @@
 import type { MODAL_ID } from './types';
-import { EVENT_NAMES } from './types';
+import { EVENT_NAMES, type RemoveParams } from './types';
 import { globalSheetModalEvents } from './event';
 import { apisAppWin2024 } from '@/core/serviceApi/appWin';
 import { bindKeyringEventAfterRegistration } from '@/core/serviceApi/keyring';
@@ -19,8 +19,18 @@ const allIds = new IdSet<MODAL_ID>();
 globalSheetModalEvents.on(EVENT_NAMES.CREATE, (id: MODAL_ID) => {
   allIds.add(id);
 });
-globalSheetModalEvents.on(EVENT_NAMES.REMOVE, (id: MODAL_ID) => {
-  allIds.delete(id);
+globalSheetModalEvents.on(
+  EVENT_NAMES.REMOVE,
+  (id: MODAL_ID, params?: RemoveParams) => {
+    if (!params?.waitForDismiss) {
+      allIds.delete(id);
+    }
+  },
+);
+globalSheetModalEvents.on(EVENT_NAMES.CLOSED, (id: MODAL_ID) => {
+  if (allIds.has(id)) {
+    allIds.delete(id);
+  }
 });
 bindKeyringEventAfterRegistration('lock', () => {
   allIds.forEach(id => {

@@ -70,7 +70,7 @@ describe('theme font normalization', () => {
     });
   });
 
-  it('applies the same mapping through both theme factories', () => {
+  it('applies the mapping through the 2024 theme factory', () => {
     const logicalStyles = () => ({
       title: {
         fontFamily: 'SF Pro Rounded',
@@ -82,9 +82,7 @@ describe('theme font normalization', () => {
       ...getRoundedFontStyle('900', platform),
       color: '#123456',
     };
-    const classical = createGetStyles2024(logicalStyles).getStyles(context);
     const current = createGetStyles2024(logicalStyles).getStyles(context);
-    expect(StyleSheet.flatten(classical.title)).toEqual(expected);
     expect(StyleSheet.flatten(current.title)).toEqual(expected);
   });
 

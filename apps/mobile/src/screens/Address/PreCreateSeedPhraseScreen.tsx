@@ -9,6 +9,9 @@ import { GDriveIcon } from '@/assets/icons/address/gdrive-icon';
 import { ManualIcon } from '@/assets/icons/address/manual-icon';
 import { WalletItem } from './components/WalletItem';
 import { apiMnemonic } from '@/core/apis';
+import { keyringServiceApi } from '@/core/serviceApi/keyring';
+import { useCreateAddressProc } from '@/hooks/address/useNewUser';
+import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import { navigateDeprecated } from '@/utils/navigation';
 import { RootNames } from '@/constant/layout';
 import {
@@ -66,8 +69,13 @@ export const PreCreateSeedPhraseScreen = () => {
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
   const nav = useNavigation();
+  const { storeSeedPharse, storeAddressList } = useCreateAddressProc();
+  const [seedReady, setSeedReady] = React.useState(false);
 
   const handleBackupToCloud = React.useCallback(() => {
+    if (!seedReady) {
+      return;
+    }
     const id = createGlobalBottomSheetModal2024({
       name: MODAL_NAMES.SEED_PHRASE_BACKUP_TO_CLOUD,
       bottomSheetModalProps: {
@@ -86,17 +94,52 @@ export const PreCreateSeedPhraseScreen = () => {
         nav.goBack();
       },
     });
-  }, [nav]);
+  }, [nav, seedReady]);
 
   const handleBackupToPaper = React.useCallback(() => {
+    if (!seedReady) {
+      return;
+    }
     navigateDeprecated(RootNames.StackAddress, {
       screen: RootNames.CreateMnemonic,
     });
-  }, []);
+  }, [seedReady]);
 
   React.useEffect(() => {
-    apiMnemonic.generatePreMnemonic();
-  }, []);
+    let cancelled = false;
+    (async () => {
+      try {
+        const seedPhrase = await apiMnemonic.generatePreMnemonic();
+        if (cancelled) {
+          return;
+        }
+        const Keyring = (await keyringServiceApi.getKeyringClassForType(
+          KEYRING_CLASS.MNEMONIC,
+        )) as any;
+        const keyring = new Keyring({ mnemonic: seedPhrase, passphrase: '' });
+        const accountsToCreate: any[] = keyring?.getAddresses(0, 1) ?? [];
+        storeSeedPharse(seedPhrase);
+        storeAddressList(
+          accountsToCreate.map(acc => ({
+            address: acc.address,
+            aliasName: '',
+            index: acc.index,
+          })),
+        );
+        if (!cancelled) {
+          setSeedReady(true);
+        }
+      } catch (error) {
+        console.error(
+          '[PreCreateSeedPhraseScreen] generatePreMnemonic failed',
+          error,
+        );
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [storeAddressList, storeSeedPharse]);
 
   return (
     <NormalScreenContainer>
@@ -116,6 +159,7 @@ export const PreCreateSeedPhraseScreen = () => {
         <WalletItem
           style={styles.walletItem}
           Icon={IS_IOS ? ICloudIcon : GDriveIcon}
+          disable={!seedReady}
           title={
             IS_IOS
               ? t('page.newAddress.seedPhrase.icloudBackup')
@@ -126,6 +170,7 @@ export const PreCreateSeedPhraseScreen = () => {
         <WalletItem
           style={styles.walletItem}
           Icon={ManualIcon}
+          disable={!seedReady}
           title={t('page.newAddress.seedPhrase.manuallyBackup')}
           onPress={handleBackupToPaper}
         />
