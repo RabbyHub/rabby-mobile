@@ -879,7 +879,6 @@ export const useBridge = ({
     setQuoteRequestId(fetchIdRef.current);
     setQuotesList([]);
     setSelectedBridgeQuote(undefined);
-    setPending(false);
   }, [
     active,
     userAddress,
@@ -895,20 +894,11 @@ export const useBridge = ({
     setSelectedBridgeQuote,
   ]);
 
-  useEffect(() => {
+  // A changed quote (including slippage) is pending during the debounce,
+  // before useAsyncFn starts loading. Follow the same inputs as useDebounce.
+  useLayoutEffect(() => {
     setPending(canQuoteAmount);
-  }, [
-    canQuoteAmount,
-    userAddress,
-    fromToken?.id,
-    toToken?.id,
-    fromChain,
-    toChain,
-    amount,
-    feeRate,
-    aggregatorsList.length,
-    refreshId,
-  ]);
+  }, [canQuoteAmount, getQuoteList, sliderPending]);
 
   const [, cancelDebounce] = useDebounce(
     () => {
