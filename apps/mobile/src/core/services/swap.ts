@@ -18,10 +18,20 @@ import {
   SWAP_SUPPORT_CHAINS,
 } from '@/constant/swap';
 import { APP_STORE_NAMES } from '@/core/storage/storeConstant';
+import type { SwapBridgeTag } from '@/constant/swapBridgeTag';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import { getTxMatchData } from '@/utils/tempoTx';
 
 export type ViewKey = keyof typeof CEX | keyof typeof DEX;
+
+/**
+ * The swap_trade body known before the tx is sent. `tag` is the scenario
+ * that started the swap; it is required so every caller declares one.
+ */
+export type SwapQuoteInfo = Omit<
+  Parameters<OpenApiService['postSwap']>[0],
+  'tx' | 'tx_id'
+> & { tag: SwapBridgeTag };
 
 export type SwapServiceStore = {
   autoSlippage: boolean;
@@ -309,16 +319,9 @@ export class SwapService extends StoreServiceBase<
     });
   };
 
-  txQuotes: Record<
-    string,
-    Omit<Parameters<OpenApiService['postSwap']>[0], 'tx' | 'tx_id'>
-  > = {};
+  txQuotes: Record<string, SwapQuoteInfo> = {};
 
-  addTx = (
-    chain: CHAINS_ENUM,
-    data: string,
-    quoteInfo: Omit<Parameters<OpenApiService['postSwap']>[0], 'tx' | 'tx_id'>,
-  ) => {
+  addTx = (chain: CHAINS_ENUM, data: string, quoteInfo: SwapQuoteInfo) => {
     this.txQuotes[`${chain}-${data}`] = quoteInfo;
   };
 
@@ -347,6 +350,7 @@ export class SwapService extends StoreServiceBase<
             quote: quoteInfo.quote,
             dex_id: quoteInfo.dex_id,
             fee_rate: quoteInfo.fee_rate,
+            tag: quoteInfo.tag,
           },
         });
       });

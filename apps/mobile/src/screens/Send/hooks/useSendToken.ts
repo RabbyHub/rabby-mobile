@@ -112,6 +112,10 @@ import {
   needsNativeTransferGasEstimate,
   resolveNativeTransferGasLimit,
 } from '../nativeTransferGas';
+import {
+  isPositiveSendAmount,
+  isSendAmountSettledForPrefetch,
+} from '../directSubmitPrefetch';
 
 function makeDefaultToken(): TokenItemWithEntity & {
   tokenId?: string;
@@ -1192,6 +1196,17 @@ export function useSendTokenForm({
     },
   );
 
+  const prepareRef = useRef<Promise<Tx | void>>(undefined);
+  const prepareCountRef = useRef(0);
+
+  const invalidatePreparedTx = useCallback(() => {
+    // Bump rather than reset: a reset lets the counter return to a value an
+    // in-flight prepare still holds, so its stale tx would pass the
+    // `ref === prepareCountRef.current` checks and get prefetched.
+    prepareCountRef.current += 1;
+    prepareRef.current = undefined;
+  }, []);
+
   const prepareDirectSubmitMiniTx = useMemoizedFn(async (ref: number) => {
     const chain = findChain({
       serverId: currentToken.chain,
@@ -1199,6 +1214,9 @@ export function useSendTokenForm({
 
     const { to, amount, messageDataForSendToEoa, messageDataForContractCall } =
       getLatestFormValues();
+    if (!isPositiveSendAmount(amount)) {
+      return;
+    }
     const latestScreenState = getSendTokenScreenState();
 
     const params = getParams({
@@ -1314,6 +1332,20 @@ export function useSendTokenForm({
   const handleIgnoreGasFeeChange = useCallback((b: boolean) => {
     setIgnoreMiniSignGasFee(b);
   }, []);
+
+  /**
+   * Run right after a send is signed, before any await. Until the amount is
+   * cleared, the auto-prepare effect may build the sent amount again; once it
+   * is cleared, the debounced amount still holds the old value for 300ms. Both
+   * prefetch a tx the user never asked for, on the next nonce with the
+   * just-sent tx replayed as pending, and its pre-exec fails as soon as that tx
+   * is mined.
+   */
+  const stopPrefetchAfterSent = useMemoizedFn(() => {
+    invalidatePreparedTx();
+    setStableAmountValue('');
+    handleFieldChange('amount', '');
+  });
 
   const handleSubmit = useCallback(
     async ({
@@ -1466,6 +1498,7 @@ export function useSendTokenForm({
                   trigger: 'sendToken',
                 },
               });
+              stopPrefetchAfterSent();
 
               await persistSendTxHistory({
                 token: currentToken,
@@ -1481,7 +1514,6 @@ export function useSendTokenForm({
 
               runFetchPendingCount();
               runFetchLocalPendingTx();
-              handleFieldChange('amount', '');
               sendTokenEventsRef.current.emit(
                 SendTokenEvents.ON_SIGNED_SUCCESS,
                 { hash: last(res) || '' },
@@ -1548,6 +1580,7 @@ export function useSendTokenForm({
             .then(async resp => {
               const hash = resp as string;
               console.debug('hash', hash);
+              stopPrefetchAfterSent();
               if (currentAccount?.type !== KEYRING_CLASS.GNOSIS) {
                 await persistSendTxHistory({
                   token: currentToken,
@@ -1564,7 +1597,6 @@ export function useSendTokenForm({
 
               runFetchPendingCount();
               runFetchLocalPendingTx();
-              handleFieldChange('amount', '');
               sendTokenEventsRef.current.emit(
                 SendTokenEvents.ON_SIGNED_SUCCESS,
                 { hash },
@@ -1599,7 +1631,7 @@ export function useSendTokenForm({
       persistSendTxHistory,
       runFetchPendingCount,
       runFetchLocalPendingTx,
-      handleFieldChange,
+      stopPrefetchAfterSent,
       toAddress,
     ],
   );
@@ -2192,14 +2224,6 @@ export function useSendTokenForm({
     },
   );
 
-  const prepareRef = useRef<Promise<Tx | void>>(undefined);
-  const prepareCountRef = useRef(0);
-
-  const invalidatePreparedTx = useCallback(() => {
-    prepareCountRef.current += 1;
-    prepareRef.current = undefined;
-  }, []);
-
   // A prepared MiniSign transaction cannot cross a change of transfer.
   React.useLayoutEffect(() => {
     invalidatePreparedTx();
@@ -2356,7 +2380,10 @@ export function useSendTokenForm({
       !chainItem?.isTestnet &&
       canPrepareDirectSubmit &&
       formValues.to &&
-      stableAmountValue
+      isSendAmountSettledForPrefetch({
+        latestAmount: getLatestFormValues().amount,
+        stableAmount: stableAmountValue,
+      })
     ) {
       prepareCountRef.current += 1;
       putScreenState({ buildTxsCount: prepareCountRef.current });
@@ -2378,6 +2405,7 @@ export function useSendTokenForm({
     currentAccount?.address,
     screenState.estimatedGas,
     prepareDirectSubmitMiniTx,
+    getLatestFormValues,
   ]);
 
   const svBottomAreaHeight = useSharedValue(220);

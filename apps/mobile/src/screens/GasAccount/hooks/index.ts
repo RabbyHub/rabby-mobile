@@ -1,13 +1,7 @@
-import { RootNames } from '@/constant/layout';
 import { openapi } from '@/core/request';
-import { openExternalUrl } from '@/core/utils/linking';
-import { navigationRef } from '@/utils/navigation';
 import { useCallback, useEffect, useMemo } from 'react';
-import { Linking, Platform } from 'react-native';
-import useAsync from 'react-use/lib/useAsync';
 import { gasAccountStore, storeApiGasAccount, useGasAccountSign } from './atom';
 import { useMemoizedFn, useRequest } from 'ahooks';
-import { apisHomeTabIndex } from '@/hooks/navigation';
 import { getIsGasAccountLoggedIn } from './loginState';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { useShallow } from 'zustand/react/shallow';
@@ -114,28 +108,6 @@ export const useGasAccountInfoV2 = ({ address }: { address?: string }) => {
   };
 };
 
-export const useGasAccountGoBack = () => {
-  const navigation = navigationRef;
-  return useCallback(() => {
-    if (navigation.canGoBack()) {
-      navigation.goBack();
-    } else {
-      navigation.reset({
-        index: 0,
-        routes: [
-          {
-            name: RootNames.StackRoot,
-            params: {
-              screen: RootNames.Home,
-            },
-          },
-        ],
-      });
-      apisHomeTabIndex.setTabIndex(0);
-    }
-  }, [navigation]);
-};
-
 export const useGasAccountMethods = () => {
   return {
     login: storeApiGasAccount.loginGasAccount,
@@ -219,42 +191,4 @@ export const useGasAccountHistorySummary = () => {
     loading: summary.status === 'refreshing' && !summary.lastFetchedAt,
     hasHistory,
   };
-};
-
-export const gotoDeBankAppL2 = () => {
-  const gotoAppStore = () =>
-    openExternalUrl(
-      Platform.OS === 'android'
-        ? 'https://play.google.com/store/apps/details?id=com.debank.meme'
-        : 'https://apps.apple.com/us/app/debank-crypto-defi-portfolio/id1621278377',
-    );
-
-  const urlScheme = 'debank://account';
-
-  Linking.canOpenURL(urlScheme)
-    .then(supported => {
-      if (supported) {
-        Linking.openURL(urlScheme);
-      } else {
-        gotoAppStore();
-      }
-    })
-    .catch(() => {
-      gotoAppStore();
-    });
-};
-
-export const useAml = () => {
-  const { accountId } = useGasAccountSign();
-
-  const { value } = useAsync(async () => {
-    if (accountId) {
-      return openapi.getGasAccountAml(accountId);
-    }
-    return {
-      is_risk: false,
-    };
-  }, [accountId]);
-
-  return value?.is_risk;
 };

@@ -1,5 +1,5 @@
 import { createRef, useCallback, useMemo, useRef } from 'react';
-import { atom, useAtom, useAtomValue } from 'jotai';
+import { atom, useAtom } from 'jotai';
 
 import type { DappInfo } from '@/core/services/dappService';
 import { useDapps } from '@/hooks/useDapps';
@@ -67,16 +67,6 @@ activeDappOriginAtom.onMount = set => {
     activeDappStateEvents.removeListener('updated', listener);
   };
 };
-export function useOpenedActiveDappState() {
-  const activeDappOrigin = useAtomValue(activeDappOriginAtom);
-  const activeTabId = useAtomValue(activeDappTabIdAtom);
-
-  return {
-    activeDappOrigin,
-    activeTabId: activeTabId,
-    hasActiveDapp: !!activeDappOrigin,
-  };
-}
 
 export type OpenedDappItem = {
   origin: DappInfo['origin'];
@@ -111,16 +101,6 @@ const dappsViewConfigAtom = atom({
     : DAPPS_VIEW_LIMIT.expireDuration,
 });
 const openedDappWebViewRecordsAtom = atom<OpenedDappItem[]>([]);
-/**
- * @deprecated
- */
-export function useOpenedDappsRecordsOnDEV() {
-  const openedDappRecords = useAtomValue(openedDappWebViewRecordsAtom);
-
-  return {
-    openedDappRecords,
-  };
-}
 
 function makeDappWebViewTabId(seed?: string) {
   if (seed) {
@@ -161,10 +141,6 @@ const useDappLastUsedAccount = () => {
   };
 };
 
-export const OPEN_DAPP_VIEW_INDEXES = {
-  expanded: 1,
-  collapsed: 0,
-};
 export type DappWebViewHideContext = {
   webviewId: string | undefined;
   dappOrigin: string;
@@ -513,32 +489,5 @@ export function useDappWebViewScreen() {
     closeOpenedDapp,
 
     clearActiveDappOrigin,
-  };
-}
-
-const openedNonDappOriginAtom = atom<string | null>(null);
-/**
- * @deprecated
- */
-export function useOpenUrlView() {
-  const [openedNonDappOrigin, setOpenedNonDappOrigin] = useAtom(
-    openedNonDappOriginAtom,
-  );
-
-  const setOpenedUrl = useCallback(
-    (url: string) => {
-      setOpenedNonDappOrigin(url);
-    },
-    [setOpenedNonDappOrigin],
-  );
-
-  const removeOpenedUrl = useCallback(() => {
-    setOpenedNonDappOrigin(null);
-  }, [setOpenedNonDappOrigin]);
-
-  return {
-    openedNonDappOrigin,
-    setOpenedUrl,
-    removeOpenedUrl,
   };
 }
