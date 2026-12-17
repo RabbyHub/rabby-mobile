@@ -1,0 +1,38 @@
+name: iOS Plist Guard
+
+# The shared iOS Info.plist must stay machine-parseable: sentry-cli and other
+# packaging tools read it directly. Keep this guard iOS-only and cheap; the
+# full archive/signing/TestFlight rehearsal runs on the canary machine.
+on:
+  pull_request:
+    paths:
+      - 'apps/mobile/ios/**'
+      - 'apps/mobile/scripts/ci/check-ios-plists.sh'
+      - '.github/workflows/ios-plist-guard.yml'
+  push:
+    branches: [develop]
+    paths:
+      - 'apps/mobile/ios/**'
+      - 'apps/mobile/scripts/ci/check-ios-plists.sh'
+      - '.github/workflows/ios-plist-guard.yml'
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash -ieol pipefail {0}
+
+concurrency:
+  group: ios-plist-guard-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: iOS plist guard
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout git repo
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - name: Check iOS plists
+        run: bash apps/mobile/scripts/ci/check-ios-plists.sh

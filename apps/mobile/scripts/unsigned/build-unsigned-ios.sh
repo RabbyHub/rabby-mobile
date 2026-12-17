@@ -141,6 +141,7 @@ XCODE_ENV
 unsigned_prepare_ios_artifacts || exit $?
 unsigned_prepare_ios_native_deps || exit $?
 bash "$script_dir/patch-swift-file-literals.sh" || exit $?
+bash "$project_dir/scripts/ci/check-ios-plists.sh" || exit $?
 sh ./ios/patches/override-xcconfig-release.sh
 # NOTE: do not delete Pods/.last_build_configuration here — it forces a full
 # `pod install` on every build, which invalidates every pod target and defeats
@@ -281,6 +282,12 @@ fi
 if [ ! -d "$built_app" ]; then
   echo "[unsigned] unsigned app not found at $built_app" >&2
   exit 1
+fi
+
+if [ "$requested_channel" = "regression" ]; then
+  bash "$project_dir/scripts/ci/check-ios-plists.sh" --built-app "$built_app" --expect-mock-scheme || exit $?
+else
+  bash "$project_dir/scripts/ci/check-ios-plists.sh" --built-app "$built_app" --forbid-mock-scheme || exit $?
 fi
 
 if [ "$ios_lane" = "build" ]; then
