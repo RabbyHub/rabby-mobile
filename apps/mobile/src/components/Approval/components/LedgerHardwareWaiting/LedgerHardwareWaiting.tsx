@@ -13,8 +13,8 @@ import { ApprovalPopupContainer } from '../Popup/ApprovalPopupContainer';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import { StyleSheet, View } from 'react-native';
 import LedgerSVG from '@/assets/icons/wallet/ledger.svg';
-import type { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
 import { adjustV } from '@/utils/gnosis';
 import { apisSafe } from '@/core/apis/safe';
 import {
@@ -34,6 +34,7 @@ import useAsync from 'react-use/lib/useAsync';
 import { useUnmount } from 'ahooks';
 import { Text } from '@/components/Typography';
 import { useRetryMinPending } from '@/components/Approval/hooks/useRetryMinPending';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface ApprovalParams {
   address: string;
@@ -92,7 +93,7 @@ export const LedgerHardwareWaiting = ({
   params: ApprovalParams;
   account: Account;
 }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { setVisible, visible, closePopup } = useCommonPopupView();
   const [statusProp, setStatusProp] =

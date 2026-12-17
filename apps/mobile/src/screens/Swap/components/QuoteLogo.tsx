@@ -1,6 +1,6 @@
 import IconQuoteLoading from '@/assets/icons/swap/quote-loading.svg';
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, Image, View } from 'react-native';
 
@@ -17,8 +17,9 @@ export const QuoteLogo = ({
   loaded?: boolean;
   size?: number;
 }) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const { styles, classicalColors: colors } = useTheme2024({
+    getStyle: getStyles,
+  });
 
   const imageStyle = useMemo(() => {
     const imageSize = !loaded && (isLoading || isCex) ? 18 : size;
@@ -79,7 +80,7 @@ export const QuoteLogo = ({
   );
 };
 
-const getStyles = createGetStyles(_ => ({
+const getStyles = createGetStyles2024(_ => ({
   container: {
     position: 'relative',
     justifyContent: 'center',

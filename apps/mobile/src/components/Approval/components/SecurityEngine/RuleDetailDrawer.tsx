@@ -12,11 +12,12 @@ import { SecurityEngineLevelOrder } from '@/constant/security';
 
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { RcIconNavBack } from '@/components/WebView/icons';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getThresholdWrapperStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
@@ -120,8 +121,11 @@ const ThresholdItem = ({ rule, level }: { rule: RuleConfig; level: Level }) => {
         return '';
     }
   }, [rule, level]);
-  const colors = useThemeColors();
-  const styles = getThresholdWrapperStyles(colors);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(
+    () => getThresholdWrapperStyles(colors),
+    [colors],
+  );
   return (
     <View style={StyleSheet.flatten([styles.thresholdWrapper, styles[level]])}>
       <SecurityLevel level={level} />
@@ -202,8 +206,11 @@ const RuleDetailDrawer = ({
     });
   }, [rule]);
 
-  const colors = useThemeColors();
-  const styles = getRuleDetailDrawerWrapperStyles(colors);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(
+    () => getRuleDetailDrawerWrapperStyles(colors),
+    [colors],
+  );
   const width = getDimensionsSnapshot('window').width;
 
   const transAnim = React.useRef(new Animated.Value(0));

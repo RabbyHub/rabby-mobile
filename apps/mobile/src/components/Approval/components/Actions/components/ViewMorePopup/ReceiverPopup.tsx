@@ -6,7 +6,7 @@ import * as Values from '../Values';
 import LogoWithText from '../LogoWithText';
 import { ellipsisTokenSymbol, getTokenSymbol } from '@/utils/token';
 import { getStyle } from '../getStyle';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import useCommonStyle from '@/components/Approval/hooks/useCommonStyle';
 import DescItem from '../DescItem';
 import { ALIAS_ADDRESS } from '@/constant/gas';
@@ -24,8 +24,8 @@ export interface ReceiverPopupProps extends Props {
 
 export const ReceiverPopup: React.FC<Props> = ({ data }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
-  const styles = getStyle(colors);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = useMemo(() => getStyle(colors), [colors]);
   const commonStyle = useCommonStyle();
 
   const receiverType = useMemo(() => {

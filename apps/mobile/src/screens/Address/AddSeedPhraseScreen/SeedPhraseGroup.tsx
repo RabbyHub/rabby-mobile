@@ -1,6 +1,6 @@
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { StyleSheet, View, StyleProp, ViewStyle } from 'react-native';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { TypeKeyringGroup } from '@/hooks/useWalletTypeData';
 import { AddressItemInner } from '../components/AddressItemInner';
 import { Button } from '@/components';
@@ -22,9 +22,9 @@ const SeedPhraseGroupContent: React.FC<Props> = ({
   onAddAddress,
   style,
 }) => {
-  const { styles } = useThemeStyles(getStyle);
+  const { styles } = useTheme2024({ getStyle: getStyle });
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   return (
     <View style={StyleSheet.flatten([styles.main, style])}>
@@ -59,41 +59,43 @@ const SeedPhraseGroupContent: React.FC<Props> = ({
 
 export const SeedPhraseGroup = withWhitelistService(SeedPhraseGroupContent);
 
-const getStyle = createGetStyles(colors => {
-  return {
-    main: {
-      borderRadius: 6,
-      borderCurve: 'continuous',
-      backgroundColor: colors['neutral-card1'],
-    },
-    headline: {
-      padding: 15,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderColor: colors['neutral-line'],
-    },
-    headlineText: {
-      fontSize: 16,
-      color: colors['neutral-title-1'],
-      fontWeight: '500',
-    },
-    body: {
-      paddingHorizontal: 16,
-    },
-    item: {
-      paddingVertical: 14,
-    },
-    footer: {
-      paddingHorizontal: 16,
-      paddingBottom: 16,
-      paddingTop: 8,
-    },
-    button: {
-      backgroundColor: colors['blue-light1'],
-    },
-    buttonText: {
-      color: colors['blue-default'],
-      fontSize: 18,
-      fontWeight: '500',
-    },
-  };
-});
+const getStyle = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      main: {
+        borderRadius: 6,
+        borderCurve: 'continuous',
+        backgroundColor: colors2024['neutral-card-1'],
+      },
+      headline: {
+        padding: 15,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderColor: colors['neutral-line'],
+      },
+      headlineText: {
+        fontSize: 16,
+        color: colors2024['neutral-title-1'],
+        fontWeight: '500',
+      },
+      body: {
+        paddingHorizontal: 16,
+      },
+      item: {
+        paddingVertical: 14,
+      },
+      footer: {
+        paddingHorizontal: 16,
+        paddingBottom: 16,
+        paddingTop: 8,
+      },
+      button: {
+        backgroundColor: colors['blue-light1'],
+      },
+      buttonText: {
+        color: colors['blue-default'],
+        fontSize: 18,
+        fontWeight: '500',
+      },
+    };
+  },
+);

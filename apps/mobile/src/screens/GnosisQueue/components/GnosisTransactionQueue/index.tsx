@@ -1,6 +1,6 @@
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import type { CHAINS_ENUM } from '@/types/chain';
 import { TouchableOpacity } from '@gorhom/bottom-sheet';
 import type { SafeTransactionItem } from '@rabby-wallet/gnosis-sdk/dist/api';
@@ -61,8 +61,11 @@ export const GnosisTransactionQueue: React.FC<{
   reload,
   onRefresh,
 }) => {
-  const themeColors = useThemeColors();
-  const styles = useMemo(() => getStyles(themeColors), [themeColors]);
+  const {
+    styles,
+    colors2024,
+    classicalColors: themeColors,
+  } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
 
   const tabs = useMemo(() => {
@@ -141,43 +144,45 @@ export const GnosisTransactionQueue: React.FC<{
   );
 };
 
-const getStyles = createGetStyles(colors => ({
-  container: {
-    flexDirection: 'column',
-    height: '100%',
-  },
-  empty: {
-    flexGrow: 1,
-    alignItems: 'center',
-    paddingTop: 200,
-  },
-  emptyText: {
-    color: colors['neutral-body'],
-    fontSize: 13,
-  },
-  tabsContainer: {
-    paddingHorizontal: 20,
-  },
-  tabs: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 16,
-  },
-  tabsItem: {
-    borderBottomWidth: 2,
-    borderBottomColor: 'transparent',
-  },
-  tabsItemActive: {
-    borderBottomColor: colors['blue-default'],
-  },
-  tabsItemTitle: {
-    color: colors['neutral-body'],
-    fontSize: 15,
-    lineHeight: 18,
-    paddingBottom: 4,
-    fontWeight: '500',
-  },
-  active: {
-    color: colors['blue-default'],
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    container: {
+      flexDirection: 'column',
+      height: '100%',
+    },
+    empty: {
+      flexGrow: 1,
+      alignItems: 'center',
+      paddingTop: 200,
+    },
+    emptyText: {
+      color: colors2024['neutral-body'],
+      fontSize: 13,
+    },
+    tabsContainer: {
+      paddingHorizontal: 20,
+    },
+    tabs: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 16,
+    },
+    tabsItem: {
+      borderBottomWidth: 2,
+      borderBottomColor: 'transparent',
+    },
+    tabsItemActive: {
+      borderBottomColor: colors['blue-default'],
+    },
+    tabsItemTitle: {
+      color: colors2024['neutral-body'],
+      fontSize: 15,
+      lineHeight: 18,
+      paddingBottom: 4,
+      fontWeight: '500',
+    },
+    active: {
+      color: colors['blue-default'],
+    },
+  }),
+);

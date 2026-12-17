@@ -1,5 +1,4 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -13,13 +12,14 @@ import { apiMnemonic } from '@/core/apis';
 import { navigateDeprecated } from '@/utils/navigation';
 import { RootNames } from '@/constant/layout';
 import {
-  createGlobalBottomSheetModal,
-  removeGlobalBottomSheetModal,
-} from '@/components/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModal2024,
+  removeGlobalBottomSheetModal2024,
+} from '@/components2024/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import { IS_IOS } from '@/core/native/utils';
 import { useNavigation } from '@react-navigation/native';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
@@ -62,37 +62,66 @@ const getStyles = (colors: AppColorsVariants) =>
   });
 
 export const PreCreateSeedPhraseScreen = () => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { t } = useTranslation();
   const nav = useNavigation();
+  const [seedReady, setSeedReady] = React.useState(false);
 
   const handleBackupToCloud = React.useCallback(() => {
-    const id = createGlobalBottomSheetModal({
+    if (!seedReady) {
+      return;
+    }
+    const id = createGlobalBottomSheetModal2024({
       name: MODAL_NAMES.SEED_PHRASE_BACKUP_TO_CLOUD,
       bottomSheetModalProps: {
         enableDynamicSizing: true,
         maxDynamicContentSize: 460,
       },
-      onDone: isNoMnemonic => {
+      // This legacy entry point keeps the native pre-mnemonic handoff and
+      // never copies the seed phrase into the global create-address process.
+      fromPreMnemonic: true,
+      onDone: () => {
         setTimeout(() => {
-          removeGlobalBottomSheetModal(id);
+          removeGlobalBottomSheetModal2024(id);
         }, 0);
-        if (isNoMnemonic) {
-          nav.goBack();
-        }
+      },
+      onUnavailable: () => {
+        setTimeout(() => {
+          removeGlobalBottomSheetModal2024(id);
+        }, 0);
+        nav.goBack();
       },
     });
-  }, [nav]);
+  }, [nav, seedReady]);
 
   const handleBackupToPaper = React.useCallback(() => {
+    if (!seedReady) {
+      return;
+    }
     navigateDeprecated(RootNames.StackAddress, {
       screen: RootNames.CreateMnemonic,
     });
-  }, []);
+  }, [seedReady]);
 
   React.useEffect(() => {
-    apiMnemonic.generatePreMnemonic();
+    let cancelled = false;
+    apiMnemonic
+      .generatePreMnemonic()
+      .then(() => {
+        if (!cancelled) {
+          setSeedReady(true);
+        }
+      })
+      .catch(error => {
+        console.error(
+          '[PreCreateSeedPhraseScreen] generatePreMnemonic failed',
+          error,
+        );
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
@@ -113,6 +142,7 @@ export const PreCreateSeedPhraseScreen = () => {
         <WalletItem
           style={styles.walletItem}
           Icon={IS_IOS ? ICloudIcon : GDriveIcon}
+          disable={!seedReady}
           title={
             IS_IOS
               ? t('page.newAddress.seedPhrase.icloudBackup')
@@ -123,6 +153,7 @@ export const PreCreateSeedPhraseScreen = () => {
         <WalletItem
           style={styles.walletItem}
           Icon={ManualIcon}
+          disable={!seedReady}
           title={t('page.newAddress.seedPhrase.manuallyBackup')}
           onPress={handleBackupToPaper}
         />

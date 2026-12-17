@@ -3,7 +3,7 @@ import {
   RcIconKeychainFingerprintCC,
   RcIconPasswordCC,
 } from '@/assets/icons/lock';
-import { AuthenticationModal } from '@/components/AuthenticationModal/AuthenticationModal';
+import { AuthenticationModal2024 } from '@/components/AuthenticationModal/AuthenticationModal2024';
 import { useAuthenticationModal } from '@/components/AuthenticationModal/hooks';
 import { apisLock } from '@/core/apis';
 import { unlockTimeEvent, updateUnlockTime } from '@/core/apis/lock';
@@ -150,7 +150,7 @@ export const useSubmitAction = ({
       // use password to verify
       const handleAuthWithPassword = async () => {
         if (!(await isCurrentAttempt(attempt))) return;
-        AuthenticationModal.show({
+        AuthenticationModal2024.show({
           title: t('page.signFooterBar.confirmWithPassword'),
           onFinished: handleFinished,
           onCancel: handleCancel,

@@ -61,8 +61,17 @@ jest.mock('@/components', () => ({
   },
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {}, colors2024: {} }),
-  useThemeColors: () => ({}),
+  useTheme2024: (opts?: { getStyle?: any }) => ({
+    styles:
+      opts?.getStyle?.getStyles?.({
+        colors2024: {},
+        classicalColors: {},
+        colors: {},
+      }) ?? {},
+    colors2024: {},
+    classicalColors: {},
+    colors: {},
+  }),
   useGetBinaryMode: () => 'light',
 }));
 jest.mock('@/utils/styles', () => ({

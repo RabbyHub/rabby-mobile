@@ -31,7 +31,7 @@ import IconQuestionMark from '@/assets/icons/sign/question-mark-24-cc.svg';
 import type { Chain } from '@/constant/chains';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Tip } from '@/components';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import CoboSafeCreate from './CoboSafeCreate';
 import CoboSafeModificationDelegatedAddress from './CoboSafeModificationDelegatedAddress';
 import CoboSafeModificationRule from './CoboSafeModificationRule';
@@ -85,7 +85,7 @@ const ActionItem = ({
   origin: string;
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getMessageStyles(colors), [colors]);
   const { styles: actionStyles } = useTheme2024({ getStyle: getActionsStyle });
 

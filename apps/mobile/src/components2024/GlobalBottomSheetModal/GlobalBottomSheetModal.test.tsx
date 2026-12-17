@@ -151,6 +151,45 @@ it('emits CLOSING when a close animation starts and keeps the caller onAnimate',
   }
 });
 
+it('settles a wait-for-dismiss sheet synchronously when clear-all runs', async () => {
+  mockPresent.mockClear();
+  mockClose.mockClear();
+  const closed = jest.fn();
+  const removed = jest.fn();
+  const id: MODAL_ID = 'WALLETCONNECT_PAIRING_clear_all';
+  globalSheetModalEvents.on(EVENT_NAMES.CLOSED, closed);
+  globalSheetModalEvents.on(EVENT_NAMES.REMOVE, removed);
+  const view = render(<GlobalBottomSheetModal2024 />);
+  try {
+    await act(async () => {
+      globalSheetModalEvents.emit(EVENT_NAMES.CREATE, id, {
+        name: MODAL_NAMES.WALLETCONNECT_PAIRING,
+      });
+      await Promise.resolve();
+    });
+
+    act(() => {
+      globalSheetModalEvents.emit(EVENT_NAMES.REMOVE, id, {
+        waitForDismiss: true,
+      });
+    });
+    expect(closed).not.toHaveBeenCalled();
+
+    act(() => removeAllGlobalBottomSheetModals());
+
+    expect(closed).toHaveBeenCalledWith(id);
+    expect(
+      removed.mock.calls.some(
+        ([callId, params]) => callId === id && params?.waitForDismiss === false,
+      ),
+    ).toBe(true);
+  } finally {
+    view.unmount();
+    globalSheetModalEvents.off(EVENT_NAMES.CLOSED, closed);
+    globalSheetModalEvents.off(EVENT_NAMES.REMOVE, removed);
+  }
+});
+
 it.each(['remove', 'clear-all', 'unmount'] as const)(
   'does not resurrect a pending sheet after %s while approval lookup is resolving',
   async cancellation => {

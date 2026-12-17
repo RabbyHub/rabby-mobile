@@ -15,7 +15,7 @@ import {
   View,
 } from 'react-native';
 import * as Sentry from '@sentry/react-native';
-import { useAppTheme, useThemeColors } from '@/hooks/theme';
+import { useAppTheme, useTheme2024 } from '@/hooks/theme';
 
 import { navigationRef } from '@/utils/navigation';
 import { RootNames } from './constant/layout';
@@ -28,14 +28,13 @@ import { analytics } from './utils/analytics/ga4';
 
 import { AppStatusBar } from './components/AppStatusBar';
 import AutoLockView from './components/AutoLockView';
-import { GlobalBottomSheetModal } from './components/GlobalBottomSheetModal/GlobalBottomSheetModal';
 import { GlobalBottomSheetModal2024 } from './components2024/GlobalBottomSheetModal/GlobalBottomSheetModal';
 import { useAppUnlocked } from './hooks/useLock';
 import { resolveWalletEntryDestination } from './core/utils/walletEntryState';
 
 import type { RootStackParamsList } from './navigation-type';
 
-// import { GlobalAccountSwitcherStub } from './components/AccountSwitcher/SheetModal';
+// import {GlobalAccountSwitcherStub} from './components/AccountSwitcher/SheetModal';
 import { toast } from './components2024/Toast';
 import RNHelpers from './core/native/RNHelpers';
 import { IS_IOS } from './core/native/utils';
@@ -436,7 +435,7 @@ export default function AppNavigation() {
   const { binaryTheme: colorScheme } = useAppTheme({ isAppTop: true });
   const { t } = useTranslation();
 
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   React.useEffect(
     () =>
@@ -527,7 +526,6 @@ export default function AppNavigation() {
     <AutoLockView.ForAppNav
       style={{ flex: 1, backgroundColor: colors['neutral-bg-2'] }}>
       <AppStatusBar />
-      <GlobalBottomSheetModal />
       <GlobalBottomSheetModal2024 />
       {/* <GlobalAccountSwitcherStub /> */}
       <View style={appNavigationStyles.layout}>
@@ -896,11 +894,11 @@ export default function AppNavigation() {
                         headerShadowVisible: false,
                         headerShown: true,
                         headerStyle: {
-                          backgroundColor: colors['neutral-black'],
+                          backgroundColor: colors2024['neutral-black'],
                         },
-                        headerTintColor: colors['neutral-title-2'],
+                        headerTintColor: colors2024['neutral-title-2'],
                         headerTitleStyle: {
-                          color: colors['neutral-title-2'],
+                          color: colors2024['neutral-title-2'],
                           ...RoundedFontStyles.heavy,
                         },
                       })}

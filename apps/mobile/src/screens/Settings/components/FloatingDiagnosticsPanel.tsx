@@ -9,8 +9,8 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated';
 
-import { createGetStyles } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
 import { useAutoLockCountDown } from './LockAbout';
 import { colord } from 'colord';
 import { NEED_DEVSETTINGBLOCKS } from '@/constant';
@@ -204,7 +204,9 @@ function useKeyringUnlockStatus() {
 }
 
 function FloatingUnlockStatusBar() {
-  const { styles } = useThemeStyles(getFloatingDiagnosticsPanelStyles);
+  const { styles } = useTheme2024({
+    getStyle: getFloatingDiagnosticsPanelStyles,
+  });
   const isUnlocked = useKeyringUnlockStatus();
 
   const positionLeft = useSharedValue(
@@ -286,7 +288,9 @@ function FloatingDiagnosticsPanelContent({
 }: {
   floatingView: FloatingDiagnosticsPanelState;
 }) {
-  const { styles } = useThemeStyles(getFloatingDiagnosticsPanelStyles);
+  const { styles } = useTheme2024({
+    getStyle: getFloatingDiagnosticsPanelStyles,
+  });
   const { devNeedCountdown, countdownTextStyles, countdownTextProps } =
     useAutoLockCountDown();
   const { collapsed, toggleCollapsed, showAutoLockCountdown } = floatingView;
@@ -596,143 +600,145 @@ function FloatingDiagnosticsPanelContent({
   );
 }
 
-const getFloatingDiagnosticsPanelStyles = createGetStyles(colors => {
-  return {
-    portal: {
-      position: 'absolute',
-      inset: 0,
-      zIndex: 999,
-    },
-    unlockStatusPortal: {
-      position: 'absolute',
-      inset: 0,
-      zIndex: 1000,
-    },
-    container: {
-      position: 'absolute',
-      backgroundColor: 'transparent',
-    },
-    unlockStatusBar: {
-      position: 'absolute',
-      left: 0,
-      top: 0,
-      width: UNLOCK_STATUS_BAR_WIDTH,
-      height: UNLOCK_STATUS_BAR_HEIGHT,
-      borderRadius: 18,
-      borderCurve: 'continuous',
-      paddingHorizontal: 12,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      borderWidth: 1,
-      shadowColor: '#000000',
-      shadowOpacity: 0.18,
-      shadowRadius: 10,
-      shadowOffset: {
-        width: 0,
-        height: 4,
+const getFloatingDiagnosticsPanelStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      portal: {
+        position: 'absolute',
+        inset: 0,
+        zIndex: 999,
       },
-      elevation: 8,
-    },
-    unlockStatusBarUnlocked: {
-      backgroundColor: colord('#0F172A').alpha(0.84).toRgbString(),
-      borderColor: colord('#37D67A').alpha(0.42).toRgbString(),
-    },
-    unlockStatusBarLocked: {
-      backgroundColor: colord('#0F172A').alpha(0.84).toRgbString(),
-      borderColor: colord('#FFB648').alpha(0.48).toRgbString(),
-    },
-    unlockStatusDot: {
-      width: 8,
-      height: 8,
-      borderRadius: 4,
-      borderCurve: 'continuous',
-    },
-    unlockStatusDotUnlocked: {
-      backgroundColor: '#37D67A',
-    },
-    unlockStatusDotLocked: {
-      backgroundColor: '#FFB648',
-    },
-    unlockStatusText: {
-      color: '#FFFFFF',
-      fontSize: 13,
-      lineHeight: 18,
-      fontWeight: '700',
-    },
-    handle: {
-      position: 'absolute',
-      width: HANDLE_SIZE,
-      height: HANDLE_SIZE,
-      borderRadius: HANDLE_SIZE / 2,
-      borderCurve: 'continuous',
-      opacity: 0.94,
-      backgroundColor: colors['blue-default'],
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    panelBody: {
-      position: 'absolute',
-      top: 0,
-      bottom: 0,
-      backgroundColor: colord('#000000').alpha(0.56).toRgbString(),
-      borderWidth: 1,
-      justifyContent: 'center',
-      alignItems: 'flex-start',
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-      overflow: 'hidden',
-    },
-    label: {
-      color: colord('#ffffff').alpha(0.82).toRgbString(),
-      fontSize: 13,
-      lineHeight: 18,
-      fontWeight: '500',
-    },
-    row: {
-      width: '100%',
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 12,
-    },
-    panelBlock: {
-      width: '100%',
-    },
-    panelBlockGap: {
-      marginTop: 10,
-      paddingTop: 10,
-      borderTopWidth: 1,
-      borderTopColor: colord('#ffffff').alpha(0.12).toRgbString(),
-    },
-    summaryText: {
-      fontSize: 13,
-      lineHeight: 18,
-      fontWeight: '500',
-    },
-    detailText: {
-      marginTop: 6,
-      color: colord('#ffffff').alpha(0.72).toRgbString(),
-      fontSize: 12,
-      lineHeight: 16,
-    },
-    badge: {
-      position: 'absolute',
-      top: 6,
-      minWidth: 20,
-      height: 20,
-      borderRadius: 10,
-      borderCurve: 'continuous',
-      paddingHorizontal: 6,
-      backgroundColor: '#FFB648',
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    badgeText: {
-      color: '#111827',
-      fontSize: 11,
-      lineHeight: 14,
-      fontWeight: '700',
-    },
-  };
-});
+      unlockStatusPortal: {
+        position: 'absolute',
+        inset: 0,
+        zIndex: 1000,
+      },
+      container: {
+        position: 'absolute',
+        backgroundColor: 'transparent',
+      },
+      unlockStatusBar: {
+        position: 'absolute',
+        left: 0,
+        top: 0,
+        width: UNLOCK_STATUS_BAR_WIDTH,
+        height: UNLOCK_STATUS_BAR_HEIGHT,
+        borderRadius: 18,
+        borderCurve: 'continuous',
+        paddingHorizontal: 12,
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 8,
+        borderWidth: 1,
+        shadowColor: '#000000',
+        shadowOpacity: 0.18,
+        shadowRadius: 10,
+        shadowOffset: {
+          width: 0,
+          height: 4,
+        },
+        elevation: 8,
+      },
+      unlockStatusBarUnlocked: {
+        backgroundColor: colord('#0F172A').alpha(0.84).toRgbString(),
+        borderColor: colord('#37D67A').alpha(0.42).toRgbString(),
+      },
+      unlockStatusBarLocked: {
+        backgroundColor: colord('#0F172A').alpha(0.84).toRgbString(),
+        borderColor: colord('#FFB648').alpha(0.48).toRgbString(),
+      },
+      unlockStatusDot: {
+        width: 8,
+        height: 8,
+        borderRadius: 4,
+        borderCurve: 'continuous',
+      },
+      unlockStatusDotUnlocked: {
+        backgroundColor: '#37D67A',
+      },
+      unlockStatusDotLocked: {
+        backgroundColor: '#FFB648',
+      },
+      unlockStatusText: {
+        color: '#FFFFFF',
+        fontSize: 13,
+        lineHeight: 18,
+        fontWeight: '700',
+      },
+      handle: {
+        position: 'absolute',
+        width: HANDLE_SIZE,
+        height: HANDLE_SIZE,
+        borderRadius: HANDLE_SIZE / 2,
+        borderCurve: 'continuous',
+        opacity: 0.94,
+        backgroundColor: colors['blue-default'],
+        justifyContent: 'center',
+        alignItems: 'center',
+      },
+      panelBody: {
+        position: 'absolute',
+        top: 0,
+        bottom: 0,
+        backgroundColor: colord('#000000').alpha(0.56).toRgbString(),
+        borderWidth: 1,
+        justifyContent: 'center',
+        alignItems: 'flex-start',
+        paddingHorizontal: 14,
+        paddingVertical: 10,
+        overflow: 'hidden',
+      },
+      label: {
+        color: colord('#ffffff').alpha(0.82).toRgbString(),
+        fontSize: 13,
+        lineHeight: 18,
+        fontWeight: '500',
+      },
+      row: {
+        width: '100%',
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 12,
+      },
+      panelBlock: {
+        width: '100%',
+      },
+      panelBlockGap: {
+        marginTop: 10,
+        paddingTop: 10,
+        borderTopWidth: 1,
+        borderTopColor: colord('#ffffff').alpha(0.12).toRgbString(),
+      },
+      summaryText: {
+        fontSize: 13,
+        lineHeight: 18,
+        fontWeight: '500',
+      },
+      detailText: {
+        marginTop: 6,
+        color: colord('#ffffff').alpha(0.72).toRgbString(),
+        fontSize: 12,
+        lineHeight: 16,
+      },
+      badge: {
+        position: 'absolute',
+        top: 6,
+        minWidth: 20,
+        height: 20,
+        borderRadius: 10,
+        borderCurve: 'continuous',
+        paddingHorizontal: 6,
+        backgroundColor: '#FFB648',
+        justifyContent: 'center',
+        alignItems: 'center',
+      },
+      badgeText: {
+        color: '#111827',
+        fontSize: 11,
+        lineHeight: 14,
+        fontWeight: '700',
+      },
+    };
+  },
+);
