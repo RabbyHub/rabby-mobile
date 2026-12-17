@@ -127,18 +127,9 @@ export const APP_TEST_PWD = __DEV__ ? APP_TEST_PASSWORD : '';
 
 export const APP_FEATURE_SWITCH = {
   customizePassword: true,
-  transactionNotification: false,
+  transactionNotification: true,
   showBiometricUnlockProgressToast: false,
   get biometricsAuth() {
     return !!this.customizePassword;
   },
 };
-
-export const SELF_HOST_SAFE_NETWORKS = [
-  '1',
-  '56',
-  '10',
-  '42161',
-  '137',
-  '8453',
-];

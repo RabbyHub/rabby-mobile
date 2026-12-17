@@ -1,15 +1,12 @@
 import type { Chain } from '@/constant/chains';
 import { CHAINS_ENUM } from '@/constant/chains';
 import { DEFAULT_GAS_LIMIT_RATIO, MINIMUM_GAS_LIMIT } from '@/constant/gas';
-import { KEYRING_CATEGORY_MAP } from '@rabby-wallet/keyring-utils';
 import { addressUtils } from '@rabby-wallet/base-utils';
 
 import type {
-  ExplainTxResponse,
   GasLevel,
   Tx,
   TxAllHistoryResult,
-  TxDisplayItem,
   TxHistoryResult,
   TxPushType,
 } from '@rabby-wallet/rabby-api/dist/types';
@@ -158,15 +155,7 @@ export const validateGasPriceRange = (tx: Tx) => {
   return true;
 };
 
-export {
-  applySelectedGasToTx,
-  convert1559ToLegacy,
-  convertLegacyTo1559,
-} from './transactionGas';
-
-export function getKRCategoryByType(type?: string) {
-  return KEYRING_CATEGORY_MAP[type as any] || null;
-}
+export { applySelectedGasToTx, convertLegacyTo1559 } from './transactionGas';
 
 // return maxPriorityPrice or maxGasPrice
 export const calcMaxPriorityFee = (
@@ -183,19 +172,6 @@ export const calcMaxPriorityFee = (
   }
   return target.price;
 };
-
-export function makeTransactionId(
-  fromAddr: string,
-  nonce: number | string,
-  chainEnum: string,
-) {
-  if (typeof nonce === 'number') {
-    nonce = `0x${nonce.toString(16)}`;
-  } else if (typeof nonce === 'string') {
-    nonce = nonce.startsWith('0x') ? nonce : `0x${nonce}`;
-  }
-  return `${fromAddr}_${nonce}_${chainEnum}`;
-}
 
 const hstInterface = new ethers.utils.Interface(abi);
 
@@ -322,69 +298,6 @@ export function getCustomTxParamsData(
   }
 }
 
-export function varyTxSignType(txDetail: ExplainTxResponse | null) {
-  let isNFT = false;
-  let isToken = false;
-  let gaCategory: 'Security' | 'Send' = 'Send';
-  let gaAction:
-    | 'signTx'
-    | 'signDeclineTokenApproval'
-    | 'signDeclineNFTApproval'
-    | 'signDeclineTokenAndNFTApproval' = 'signTx';
-
-  if (
-    txDetail?.type_deploy_contract ||
-    txDetail?.type_cancel_tx ||
-    txDetail?.type_call
-  ) {
-    // nothing to do
-  }
-  if (
-    txDetail?.type_cancel_token_approval ||
-    txDetail?.type_cancel_single_nft_approval ||
-    txDetail?.type_cancel_nft_collection_approval
-  ) {
-    gaCategory = 'Security';
-  } else {
-    gaCategory = 'Send';
-  }
-
-  if (
-    txDetail?.type_send ||
-    txDetail?.type_cancel_token_approval ||
-    txDetail?.type_token_approval
-  ) {
-    isToken = true;
-  }
-
-  if (
-    txDetail?.type_cancel_single_nft_approval ||
-    txDetail?.type_cancel_nft_collection_approval ||
-    txDetail?.type_single_nft_approval ||
-    txDetail?.type_nft_collection_approval ||
-    txDetail?.type_nft_send
-  ) {
-    isNFT = true;
-  }
-
-  if (gaCategory === 'Security') {
-    if (isToken && !isNFT) {
-      gaAction = 'signDeclineTokenApproval';
-    } else if (!isToken && isNFT) {
-      gaAction = 'signDeclineNFTApproval';
-    } else if (isToken && isNFT) {
-      gaAction = 'signDeclineTokenAndNFTApproval';
-    }
-  }
-
-  return {
-    gaCategory,
-    gaAction,
-    isNFT,
-    isToken,
-  };
-}
-
 /**
  * @description accept input data as hex or string, and return the formatted result
  */
@@ -420,38 +333,6 @@ export function formatTxInputDataOnERC20(maybeHex: string) {
   }
 
   return result;
-}
-
-function formatNumberArg(arg: string | number, opt = {} as BigNumber.Format) {
-  const bn = new BigNumber(arg);
-  const format = {
-    prefix: '',
-    decimalSeparator: '.',
-    groupSeparator: '',
-    groupSize: 3,
-    secondaryGroupSize: 0,
-    fractionGroupSeparator: ' ',
-    fractionGroupSize: 0,
-    suffix: '',
-    ...opt,
-  };
-
-  return bn.toFormat(0, format);
-}
-
-export function formatTxExplainAbiData(abi?: ExplainTxResponse['abi'] | null) {
-  return [
-    abi?.func,
-    '(',
-    (abi?.params || [])
-      ?.map((argValue, idx) => {
-        const argValueText =
-          typeof argValue === 'number' ? formatNumberArg(argValue) : argValue;
-        return `arg${idx}=${argValueText}`;
-      })
-      .join(', '),
-    ')',
-  ].join('');
 }
 
 export const checkGasAndNonce = ({
@@ -621,26 +502,6 @@ export function openTxExternalUrl(input: {
   }
 
   return result;
-}
-
-export function txResultToDisplayTxItems(
-  res: TxHistoryResult | TxAllHistoryResult,
-) {
-  const { cate_dict, project_dict, history_list } = res;
-  const tokenDict =
-    (res as TxAllHistoryResult).token_uuid_dict ||
-    (res as TxHistoryResult).token_dict;
-
-  const displayList: TxDisplayItem[] = history_list
-    .map(item => ({
-      ...item,
-      projectDict: project_dict,
-      cateDict: cate_dict,
-      tokenDict: tokenDict,
-    }))
-    .sort((v1, v2) => v2.time_at - v1.time_at);
-
-  return displayList;
 }
 
 export function txResultToToHistoryDisplayItem(input: {

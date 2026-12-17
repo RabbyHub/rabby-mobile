@@ -376,6 +376,24 @@ describe('hooks/biometrics', () => {
     });
   });
 
+  it('keeps an existing entry when Android re-enrollment is cancelled', async () => {
+    const { module, mockSetGenericPassword, mockResetGenericPassword } =
+      await setup({
+        authType: KEYCHAIN_AUTH_TYPES.BIOMETRICS,
+        defaultBiometricsAuthenticationType: KEYCHAIN_AUTH_TYPES.BIOMETRICS,
+        supportedBiometryType: 'Fingerprint',
+      });
+    mockSetGenericPassword.mockRejectedValueOnce(
+      new Error('code: 13, msg: Cancel'),
+    );
+    await expect(
+      module.storeApisBiometrics.toggleBiometrics(true, {
+        validatedPassword: 'plain-password',
+      }),
+    ).resolves.toBe(false);
+    expect(mockResetGenericPassword).not.toHaveBeenCalled();
+  });
+
   it('requires a successful biometric prompt for the API 29 compatibility path', async () => {
     const { module, mockRequestGenericPassword } = await setup({
       supportedBiometryType: 'Fingerprint',

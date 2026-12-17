@@ -5,6 +5,10 @@ import { RoundedFontStyles } from '@/core/utils/fonts';
 
 import { useStackScreenConfig } from '@/hooks/navigation';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
+import {
+  entryFreezeScreenLayout,
+  entryFreezeScreenListeners,
+} from '@/utils/entryFreezeGate';
 import { useTheme2024 } from '@/hooks/theme';
 import { DEFAULT_NAVBAR_FONT_SIZE, RootNames } from '@/constant/layout';
 import ImportNewAddressScreen from '@/screens/Address/ImportNewAddress';
@@ -33,19 +37,14 @@ import { ImportPrivateKeyScreen2024 } from '../Address/ImportPrivateKeyScreen202
 import { ImportSeedPhraseScreen2024 } from '../Address/ImportSeedPhraseScreen2024';
 import { ImportSuccessScreen2024 } from '../Address/ImportSuccessScreen2024';
 import { createGetStyles2024 } from '@/utils/styles';
-import CreateNewAddress from '../Address/CreateNewAddress';
 import CreateSelectMethod from '../Address/CreateSelectMethod';
 import SetPassword2024 from '../Address/SetPassword2024';
 import CreateChooseBackup from '../Address/CreateChooseBackup';
-import { AddressListScreenButton } from '../Address/AddressListScreenButton';
-import { WatchAddressListScreen } from '../Address/WatchAddressListScreen';
-import { SafeAddressListScreen } from '../Address/SafeAddressScreen';
+import { AddressListScreen } from '../Address/AddressListScreen';
+import { AddressListHeader } from '../Address/components/AddressListHeader';
 import { AddressNavigatorParamList } from '@/navigation-type';
 import { ApprovalAddressListScreen } from '@/screens/Address/ApprovalAddressListScreen';
-import { useAccounts } from '@/hooks/account';
-import { ReceiveAddressListScreen } from '../Address/ReceiveAddressListScreen';
 import { useTranslation } from 'react-i18next';
-import { filterMyAccounts } from '@/utils/account';
 import { SyncExtensionPasswordScreen } from '../SyncExtension/SyncExtensionPasswordScreen';
 import { SyncExtensionAccountSuccessfulScreen } from '../SyncExtension/SyncExtensionAccountSuccessScreen';
 import PointsScreen from '../Points';
@@ -55,9 +54,9 @@ import { ImportMethodsHeader } from '../Address/ImportMethodsHeader';
 import { AutoFitCenterHeader } from '@/components/AutoFitCenterHeader';
 import { AddressDetailHeaderRight } from '../Address/AddressDetail';
 import { renderAppStackHeader } from '@/components/AppStackHeader';
-import { SafeWindowHeaderInset } from '@/components/SafeWindowFrame/headerInset';
 
 const AddressStack = createNativeStackNavigator<AddressNavigatorParamList>();
+const renderAddressListHeader = () => <AddressListHeader />;
 const RegressionSyncExtensionPasswordScreen = withRegressionScenario(
   SyncExtensionPasswordScreen,
   {
@@ -98,16 +97,11 @@ export function AddressNavigator() {
   const { mergeScreenOptions, mergeScreenOptions2024 } = useStackScreenConfig();
   const { colors, colors2024, styles } = useTheme2024({ getStyle });
   const { t } = useTranslation();
-  const { accounts } = useAccounts({
-    disableAutoFetch: true,
-  });
-  const mainAddressCount = React.useMemo(
-    () => filterMyAccounts(accounts).length,
-    [accounts],
-  );
 
   return (
     <AddressStack.Navigator
+      screenListeners={entryFreezeScreenListeners}
+      screenLayout={entryFreezeScreenLayout}
       screenOptions={mergeScreenOptions({
         gestureEnabled: false,
         headerTitleAlign: 'center',
@@ -123,16 +117,14 @@ export function AddressNavigator() {
         headerTitle: '',
       })}>
       <AddressStack.Screen
-        name={RootNames.ReceiveAddressList}
-        component={withScreenPropsInjection(ReceiveAddressListScreen)}
-        options={mergeScreenOptions2024([
-          {
-            headerTitle: t('page.receiveAddressList.title'),
-            title: t('page.receiveAddressList.title'),
-            headerTintColor: colors2024['neutral-title-1'],
-            headerTitleStyle: styles.headerTitleText,
-          },
-        ])}
+        name={RootNames.AddressList}
+        component={withScreenPropsInjection(AddressListScreen)}
+        options={mergeScreenOptions({
+          header: renderAddressListHeader,
+          headerBackVisible: false,
+          headerLeft: () => null,
+          unstable_headerLeftItems: () => [],
+        })}
       />
       <AddressStack.Screen
         name={RootNames.ApprovalAddressList}
@@ -146,39 +138,6 @@ export function AddressNavigator() {
           },
         ])}
       />
-      <AddressStack.Screen
-        name={RootNames.WatchAddressList}
-        component={withScreenPropsInjection(WatchAddressListScreen)}
-        options={mergeScreenOptions({
-          headerTitle: t('screens.addressStackTitle.WatchAddressList'),
-          title: t('screens.addressStackTitle.WatchAddressList'),
-          headerTintColor: colors2024['neutral-title-1'],
-          headerTitleStyle: styles.headerTitleText,
-          // eslint-disable-next-line react/no-unstable-nested-components
-          headerRight: () => (
-            <SafeWindowHeaderInset>
-              <AddressListScreenButton type="watch-address" />
-            </SafeWindowHeaderInset>
-          ),
-        })}
-      />
-      <AddressStack.Screen
-        name={RootNames.SafeAddressList}
-        component={withScreenPropsInjection(SafeAddressListScreen)}
-        options={mergeScreenOptions({
-          headerTitle: t('screens.addressStackTitle.SafeAddressList'),
-          title: t('screens.addressStackTitle.SafeAddressList'),
-          headerTintColor: colors2024['neutral-title-1'],
-          headerTitleStyle: styles.headerTitleText,
-          // eslint-disable-next-line react/no-unstable-nested-components
-          headerRight: () => (
-            <SafeWindowHeaderInset>
-              <AddressListScreenButton type="safe-address" />
-            </SafeWindowHeaderInset>
-          ),
-        })}
-      />
-
       <AddressStack.Screen
         name={RootNames.ImportNewAddress}
         component={withScreenPropsInjection(ImportNewAddressScreen)}
@@ -292,34 +251,6 @@ export function AddressNavigator() {
           },
           headerTitleStyle: styles.headerTitleText,
         })}
-      />
-      <AddressStack.Screen
-        name={RootNames.CreateNewAddress}
-        component={withScreenPropsInjection(CreateNewAddress)}
-        options={({ route }) => {
-          const useCreateTitle =
-            !!route.params?.title || !!route.params?.isFirstCreate;
-          const titleKey = useCreateTitle
-            ? 'screens.addressStackTitle.CreateNewAddress'
-            : 'screens.addressStackTitle.ConfrimAddress';
-          const title = t(titleKey);
-
-          return mergeScreenOptions({
-            // Centred JS header: equal leading/trailing slots keep the title on
-            // the screen centre, and the shared typography ladder shrinks or
-            // two-lines long translations instead of letting them drift right
-            // and clip (the native slot centred inside the post-back area).
-            header: renderAppStackHeader(() => ({
-              title,
-              titleKey,
-              backgroundColor: colors2024['neutral-bg-1'],
-            })),
-            headerBackVisible: false,
-            headerLeft: () => null,
-            unstable_headerLeftItems: () => [],
-            title,
-          });
-        }}
       />
       <AddressStack.Screen
         name={RootNames.SetPassword2024}

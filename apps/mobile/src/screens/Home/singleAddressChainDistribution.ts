@@ -1,5 +1,4 @@
 import BigNumber from 'bignumber.js';
-import { isEqual } from 'lodash';
 
 import { isAppChain } from '@/screens/Home/utils/appchain';
 import type { IProtocolItem } from '@/store/protocols';
@@ -22,12 +21,6 @@ export type SingleAddressChainInfo = {
 };
 
 export type SingleAddressChainDomain = 'token' | 'portfolio' | 'nft';
-
-export type AddressChainDomainUpdate = {
-  address: string;
-  domain: SingleAddressChainDomain;
-  chainUnit: ChainAssetsUnit;
-};
 
 export const makeSingleAddressChainInfo = (): SingleAddressChainInfo => ({
   token: {},
@@ -118,62 +111,4 @@ export const recomputeSingleAddressChainInfo = (
     });
   });
   return computeChainDistribution(chainUnit);
-};
-
-export const updateSingleAddressChainDomain = (
-  previous: SingleAddressChainInfo,
-  domain: SingleAddressChainDomain,
-  chainUnit: ChainAssetsUnit,
-): SingleAddressChainInfo => {
-  if (isEqual(previous[domain], chainUnit)) {
-    return previous;
-  }
-
-  const next = {
-    ...previous,
-    [domain]: chainUnit,
-  };
-  const computedResult = recomputeSingleAddressChainInfo(next);
-
-  return {
-    ...next,
-    computedResult: isEqual(previous.computedResult, computedResult)
-      ? previous.computedResult
-      : computedResult,
-  };
-};
-
-export const applyAddressChainDomainUpdates = (
-  previousState: Record<string, SingleAddressChainInfo>,
-  updates: AddressChainDomainUpdate[],
-) => {
-  let nextState = previousState;
-
-  updates.forEach(({ address, domain, chainUnit }) => {
-    const normalizedAddress = address.toLowerCase();
-    const previousInfo =
-      nextState[normalizedAddress] || makeSingleAddressChainInfo();
-    const nextInfo = updateSingleAddressChainDomain(
-      previousInfo,
-      domain,
-      chainUnit,
-    );
-    if (nextInfo === previousInfo) {
-      return;
-    }
-    if (nextState === previousState) {
-      nextState = { ...previousState };
-    }
-    nextState[normalizedAddress] = nextInfo;
-  });
-
-  return nextState;
-};
-
-export const getChangedAddressKeys = <T>(
-  previous: Record<string, T>,
-  next: Record<string, T>,
-) => {
-  const keys = new Set([...Object.keys(previous), ...Object.keys(next)]);
-  return Array.from(keys).filter(key => previous[key] !== next[key]);
 };

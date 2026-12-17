@@ -41,6 +41,13 @@ describe('currency utils', () => {
       formatSmallCurrencyValueParts(1_260_000, { currency: usd }).text,
     ).toBe('$1.26M');
     expect(
+      formatSmallCurrencyValueParts(1_260_000.45, {
+        currency: usd,
+        formatMillion: false,
+        decimalOverMillion: 0,
+      }).text,
+    ).toBe('$1,260,000');
+    expect(
       formatSmallCurrencyValueParts(1_260_000, {
         currency: usd,
         formatMillion: false,

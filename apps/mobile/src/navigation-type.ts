@@ -59,7 +59,6 @@ export type RootStackParamsList = {
   [RootNames.StackRoot]?: NavigatorScreenParams<HomeNavigatorParamsList>;
   [RootNames.StackHomeNonTab]?: NavigatorScreenParams<HomeNonTabNavigatorParamsList>;
   [RootNames.StackGetStarted]?: NavigatorScreenParams<GetStartedNavigatorParamsList>;
-  [RootNames.NotFound]?: {};
   [RootNames.Unlock]?: {
     disableAutoTriggerUnlock?: boolean;
     allowCancel?: boolean;
@@ -69,7 +68,6 @@ export type RootStackParamsList = {
     | { seedPhraseVaultId: string }
     | { privateKeyVaultId: string }
     | undefined;
-  [RootNames.AccountTransaction]: NavigatorScreenParams<AccountNavigatorParamList>;
   [RootNames.StackSettings]: NavigatorScreenParams<SettingNavigatorParamList>;
   [RootNames.StackTransaction]:
     | (NavigatorScreenParams<TransactionNavigatorParamList> & {
@@ -79,7 +77,6 @@ export type RootStackParamsList = {
     | undefined;
   [RootNames.StackAddress]: NavigatorScreenParams<AddressNavigatorParamList>;
   [RootNames.StackDapps]: NavigatorScreenParams<DappsNavigatorParamsList>;
-  [RootNames.StackBrowser]: NavigatorScreenParams<BrowserNavigatorParamsList>;
   [RootNames.StackTestkits]: NavigatorScreenParams<TestKitsNavigatorParamsList>;
   [RootNames.NftDetail]: {
     token: NFTItem | TransferingNFTItem | TokenItem | TokenItem[];
@@ -92,7 +89,6 @@ export type RootStackParamsList = {
     disableGoBack?: boolean;
   };
   [RootNames.RestoreFromCloud]?: {};
-  [RootNames.SingleAddressStack]?: NavigatorScreenParams<SingleAddressNavigatorParamList>;
   [RootNames.SelectImportMethod]?: {};
   [RootNames.ImportRabbyWallet]?: {
     flow?: 'onboarding' | 'in_app';
@@ -141,7 +137,9 @@ export type RootStackParamsList = {
  * based on the react-navigation's bottom tab navigator.
  */
 export type HomeNavigatorParamsList = {
-  [RootNames.Home]?: {};
+  [RootNames.Home]?: {
+    initialTabName?: 'overview' | 'token' | 'defi' | 'nft';
+  };
   /** @deprecated */
   [RootNames.DappWebViewStubOnHome]?: {
     dappsWebViewFromRoute?:
@@ -161,11 +159,6 @@ export type HomeNonTabNavigatorParamsList = {
 export type DappsNavigatorParamsList = {
   [RootNames.Dapps]?: {};
   [RootNames.FavoriteDapps]?: {};
-};
-
-export type BrowserNavigatorParamsList = {
-  [RootNames.BrowserScreen]?: {};
-  [RootNames.BrowserManageScreen]?: {};
 };
 
 type GetStartedNavigatorParamsList = {
@@ -197,7 +190,6 @@ type TestKitsNavigatorParamsList = {
   [RootNames.DevSwitches]?: {
     appLaunchLock?: boolean;
   };
-  [RootNames.DevScreenInjectionProbe]?: {};
   [RootNames.DevPerf]?: {};
   [RootNames.DebugLogViewer]?: {};
   [RootNames.StartupPerformanceLogViewer]?: {};
@@ -205,17 +197,7 @@ type TestKitsNavigatorParamsList = {
 };
 
 export type AddressNavigatorParamList = {
-  [RootNames.AddressList]?: {};
-  [RootNames.ReceiveAddressList]?: {
-    tokenSymbol?: string;
-    chainEnum?: CHAINS_ENUM;
-  };
   // [RootNames.MultiAddressHome]?: {};
-  [RootNames.CreateNewAddress]?: {
-    noSetupPassword?: boolean;
-    title?: string;
-    isFirstCreate?: boolean;
-  };
   [RootNames.SetPassword2024]?: {
     finishGoToScreen:
       | typeof RootNames.CreateSelectMethod
@@ -302,25 +284,13 @@ export type AddressNavigatorParamList = {
     privateKeyVaultId: string;
   };
   [RootNames.RestoreFromCloud]?: {};
-  [RootNames.WatchAddressList]?: {};
-  [RootNames.SafeAddressList]?: {};
+  [RootNames.AddressList]?: {};
   [RootNames.ApprovalAddressList]?: {};
   [RootNames.SyncExtensionPassword]?: {};
   [RootNames.SyncExtensionAccountSuccess]?: {
     newAccounts: Account[];
   };
   [RootNames.Points]?: {};
-};
-
-export type AccountNavigatorParamList = {
-  [RootNames.MyBundle]?: {};
-};
-
-export type SingleAddressNavigatorParamList = {
-  [RootNames.SingleAddressHome]: {
-    account?: Account;
-    navigationId?: number;
-  };
 };
 
 export type TransactionNavigatorParamList = {
@@ -413,7 +383,6 @@ export type TransactionNavigatorParamList = {
   };
   [RootNames.ConvertDust]?: {
     disableAccountSwitch?: boolean;
-    fromHomeConvertDustBanner?: boolean;
   };
   [RootNames.MemeCoin]?: undefined;
   [RootNames.MemeCoinBuy]: {
@@ -451,13 +420,6 @@ export type TransactionNavigatorParamList = {
     initialViewMode?: 'pro';
     requireExactMarket?: boolean;
   };
-  [RootNames.PerpsMarketList]?: {};
-  [RootNames.PerpsHistory]?: {
-    coin?: string;
-  };
-  [RootNames.PerpsProHistory]?: {
-    initialTab?: 'orders' | 'trade' | 'transaction' | 'funding';
-  };
   [RootNames.PerpsMarketDetail]: {
     market: string;
     fromSource?: 'openPosition' | 'marketDetail' | 'searchPerps' | '';
@@ -479,6 +441,7 @@ export type SettingNavigatorParamList = {
   [RootNames.Settings]?: {
     // enterActionType?: 'setBiometrics' | 'setAutoLockExpireTime';
   };
+  [RootNames.FeedbackChat]?: {};
   [RootNames.ProviderControllerTester]?: {};
   [RootNames.WalletConnect]?: {};
   [RootNames.SetPassword]?:
@@ -503,12 +466,7 @@ export type SettingNavigatorParamList = {
           | 'setAppLaunchLock'
           | 'lockWallet';
       };
-  [RootNames.SetBiometricsAuthentication]: {};
   [RootNames.CustomTestnet]?: {};
-  [RootNames.CustomRPC]?: {
-    chainId: number;
-    rpcUrl: string;
-  };
 };
 
 type _NestedScreensParamsDict = {
@@ -517,8 +475,6 @@ type _NestedScreensParamsDict = {
   GetStartedNavigatorParamsList: GetStartedNavigatorParamsList;
   TestKitsNavigatorParamsList: TestKitsNavigatorParamsList;
   AddressNavigatorParamList: AddressNavigatorParamList;
-  AccountNavigatorParamList: AccountNavigatorParamList;
-  SingleAddressNavigatorParamList: SingleAddressNavigatorParamList;
   TransactionNavigatorParamList: TransactionNavigatorParamList;
   SettingNavigatorParamList: SettingNavigatorParamList;
   DappsNavigatorParamsList: DappsNavigatorParamsList;

@@ -30,7 +30,7 @@ import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { getERC20Allowance } from '@/core/apis/provider';
 import { approveToken } from '@/core/apis/approvals';
 import { DirectSignGasInfo } from '@/screens/Bridge/components/BridgeShowMore';
-import { last, noop } from 'lodash';
+import { last } from 'lodash';
 import { isAccountSupportMiniApproval } from '@/utils/account';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import { toast } from '@/components2024/Toast';
@@ -659,7 +659,6 @@ export const WithdrawActionPopup: React.FC<PopupDetailProps> = ({
               <DirectSignGasInfo
                 supportDirectSign={true}
                 loading={false}
-                openShowMore={noop}
                 chainServeId={chainInfo?.serverId || ''}
                 textColor={colors2024['neutral-title-1']}
               />

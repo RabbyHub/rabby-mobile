@@ -40,7 +40,7 @@ import { getERC20Allowance } from '@/core/apis/provider';
 import { approveToken } from '@/core/apis/approvals';
 import { ETH_USDT_CONTRACT } from '@/constant/swap';
 import { useMiniSigner } from '@/hooks/useSigner';
-import { debounce, last, noop } from 'lodash';
+import { debounce, last } from 'lodash';
 import { formatTokenAmount } from '@/utils/number';
 import { useTranslation } from 'react-i18next';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
@@ -777,7 +777,6 @@ const RepayActionPopupContent: React.FC<PopupDetailProps> = ({
               <DirectSignGasInfo
                 supportDirectSign={true}
                 loading={false}
-                openShowMore={noop}
                 chainServeId={chainInfo?.serverId || ''}
               />
             </View>

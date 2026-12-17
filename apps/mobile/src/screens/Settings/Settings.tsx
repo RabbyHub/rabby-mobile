@@ -158,9 +158,9 @@ import {
 } from './Modals/DevModalDevServer';
 import {
   FORCE_DISABLE_FEEDBACK_BY_SCREENSHOT,
-  toggleFeedbackHistoryVisible,
   useScreenshotToReportEnabled,
 } from '@/components/Screenshot/hooks';
+import { openFeedbackChat } from '@/components/Screenshot/openFeedbackChat';
 import { SwitchScreenshotToReport } from './components/SwitchScreenshotToReport';
 import { SwitchEntryFreeze } from './components/SwitchEntryFreeze';
 import {
@@ -799,20 +799,6 @@ function SettingsBlocks() {
               );
             },
           },
-          // {
-          //   label: t('page.setting.modifyRPCURL'),
-          //   icon: RcRPC,
-          //   onPress: () => {
-          //     navigation.dispatch(
-          //       StackActions.push(RootNames.StackSettings, {
-          //         screen: RootNames.CustomRPC,
-          //         params: {
-          //           source: 'settings',
-          //         },
-          //       }),
-          //     );
-          //   },
-          // },
           {
             key: 'removed-token',
             render: () => <RemovedTokenSettingItem />,
@@ -842,7 +828,7 @@ function SettingsBlocks() {
             label: t('page.setting.bugReportChat'),
             icon: RcBugReport,
             onPress: () => {
-              toggleFeedbackHistoryVisible(true);
+              openFeedbackChat();
             },
             // visible: !FORCE_DISABLE_FEEDBACK_BY_SCREENSHOT,
           },

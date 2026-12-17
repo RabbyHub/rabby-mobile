@@ -717,7 +717,7 @@ describe('Bridge tab form reset', () => {
   function setup() {
     return renderHook(
       ({ activeTab, focused }: SceneProps) =>
-        useBridge(false, {
+        useBridge({
           active: isSwapBridgeSceneActive({
             activeTab,
             scene: 'bridge',
@@ -822,6 +822,49 @@ describe('Bridge tab form reset', () => {
       jest.mocked(getBridgeQuotes).mock.lastCall?.[1].fromTokenRawAmount,
     ).toBe('60000000000000000000');
   });
+
+  it.each([true, false])(
+    'keeps Bridge loading across the slippage debounce until the new quote settles (has quote: %s)',
+    async hasQuote => {
+      mockBridgeAggregators.push({ id: 'test' });
+      jest.mocked(getBridgeQuotes).mockResolvedValueOnce([bridgeQuote(2000)]);
+      const { result } = setup();
+      await settle();
+      act(() => result.current.handleAmountChange('1'));
+      await settle();
+      expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(2000);
+      expect(result.current.slippage).toBe('0.5');
+
+      act(() => {
+        result.current.setAutoSlippage(false);
+        result.current.setSlippage('1');
+      });
+      expect(result.current).toMatchObject({
+        quoteList: [],
+        selectedBridgeQuote: undefined,
+        quoteLoading: true,
+        allQuotesLoaded: false,
+      });
+      expect(getBridgeQuotes).toHaveBeenCalledTimes(1);
+
+      const next = deferred<BridgeQuoteListItem[]>();
+      jest.mocked(getBridgeQuotes).mockReturnValueOnce(next.promise);
+      await settle();
+      expect(getBridgeQuotes).toHaveBeenCalledTimes(2);
+      expect(jest.mocked(getBridgeQuotes).mock.lastCall?.[1].slippage).toBe(
+        '0.01',
+      );
+      expect(result.current.quoteLoading).toBe(true);
+
+      await act(async () => next.resolve(hasQuote ? [bridgeQuote(1999)] : []));
+      expect(result.current.quoteLoading).toBe(false);
+      expect(result.current.allQuotesLoaded).toBe(true);
+      expect(result.current.quoteList).toHaveLength(hasQuote ? 1 : 0);
+      expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(
+        hasQuote ? 1999 : undefined,
+      );
+    },
+  );
 
   it.each(['route', 'approval'] as const)(
     'ignores an old %s response and quotes only the released cross-chain amount',

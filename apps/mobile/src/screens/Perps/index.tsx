@@ -11,27 +11,36 @@ import { RootNames } from '@/constant/layout';
 import type { TransactionNavigatorParamList } from '@/navigation-type';
 import { PerpsProScreen } from '../PerpsPro';
 import { PERPS_PORTFOLIO_BREAKDOWN_TIPS_OWNER } from '../PerpsShared/constants';
+import {
+  PerpsModeProgressProvider,
+  usePerpsModeTransition,
+} from '../PerpsShared/perpsModeTransition';
 import { buildPerpsProMarkets } from '../PerpsPro/model/market';
 import { resolveInitialPerpsProMarket } from '../PerpsPro/model/resolveInitialMarket';
 import { getPerpsProMarketSession } from '../PerpsPro/session/perpsProMarketSession';
 import { prefetchPerpsProZeroAddressLeverageBaseline } from '../PerpsPro/scene/perpsProZeroAddressLeverageBaseline';
 import { prewarmPerpsProEntryIntent } from '../PerpsPro/scene/perpsProEntryIntent';
 import { usePerpsViewMode } from './hooks/usePerpsViewMode';
+import { usePerpsPermissionRefresh } from '@/hooks/perps/usePerpsPermissionRefresh';
 import { PerpsSimpleScreen } from './PerpsSimpleScreen';
+import { PerpsAnnouncementScenarioPicker } from '@/devtools/perpsAnnouncementScenarios/ui';
 import type { PerpsRegionAlertLayout } from './components/PerpsRegionAlert';
 
 export const PerpsOriginScreen = () => {
   useEnsurePerpsRuntime();
+  usePerpsPermissionRefresh();
 
   const route =
     useRoute<
       RouteProp<TransactionNavigatorParamList, typeof RootNames.Perps>
     >();
   const navigation = useRabbyAppNavigation();
-  const { hasVisitedPro, hydrated, savingMode, setViewMode, viewMode } =
-    usePerpsViewMode();
+  const { hydrated, savingMode, setViewMode, viewMode } = usePerpsViewMode();
   const [initialMode, setInitialMode] = useState(route.params?.initialViewMode);
   const effectiveMode = initialMode ?? viewMode;
+  const { progress: modeProgress, switchMode } = usePerpsModeTransition(
+    hydrated || initialMode ? effectiveMode : null,
+  );
   const marketDataStatus = perpsStore(state => state.marketDataStatus);
   const proIntentCancelRef = useRef<(() => void) | null>(null);
   const proIntentCommittedRef = useRef(false);
@@ -146,22 +155,38 @@ export const PerpsOriginScreen = () => {
       startProIntent();
       proIntentCommittedRef.current = true;
     }
-    setViewMode('pro').then(success => {
-      if (!success) {
-        cancelProIntent();
-      } else {
-        setInitialMode(undefined);
-      }
-    });
-  }, [cancelProIntent, hidePortfolioBreakdown, setViewMode, startProIntent]);
+    // The mode is saved, and the scenes exchanged, once the switch has
+    // travelled.
+    switchMode('pro', () =>
+      setViewMode('pro').then(success => {
+        if (success) {
+          setInitialMode(undefined);
+        } else {
+          cancelProIntent();
+        }
+        return success;
+      }),
+    );
+  }, [
+    cancelProIntent,
+    hidePortfolioBreakdown,
+    setViewMode,
+    startProIntent,
+    switchMode,
+  ]);
 
   const switchToSimple = useCallback(() => {
     hidePortfolioBreakdown();
     cancelProIntent();
-    void setViewMode('simple').then(success => {
-      if (success) setInitialMode(undefined);
-    });
-  }, [cancelProIntent, hidePortfolioBreakdown, setViewMode]);
+    switchMode('simple', () =>
+      setViewMode('simple').then(success => {
+        if (success) {
+          setInitialMode(undefined);
+        }
+        return success;
+      }),
+    );
+  }, [cancelProIntent, hidePortfolioBreakdown, setViewMode, switchMode]);
 
   const captureRegionAlertLayout = useCallback((event: LayoutChangeEvent) => {
     const height = Math.ceil(event.nativeEvent.layout.height);
@@ -172,28 +197,28 @@ export const PerpsOriginScreen = () => {
     regionAlertLayoutRef.current = { height, width };
   }, []);
 
-  if (!hydrated && !initialMode) {
+  if (!modeProgress) {
     return null;
   }
 
-  if (effectiveMode === 'pro') {
-    return (
-      <PerpsProScreen
-        initialRegionAlertLayout={regionAlertLayoutRef.current}
-        isModeSwitching={savingMode !== null}
-        onSwitchToSimple={switchToSimple}
-      />
-    );
-  }
-
   return (
-    <PerpsSimpleScreen
-      isModeSwitching={savingMode !== null}
-      onPressInPro={handlePressInPro}
-      onPressOutPro={handlePressOutPro}
-      onRegionAlertLayout={captureRegionAlertLayout}
-      onSwitchToPro={switchToPro}
-      showProNewBadge={!hasVisitedPro}
-    />
+    <PerpsModeProgressProvider value={modeProgress}>
+      {effectiveMode === 'pro' ? (
+        <PerpsProScreen
+          initialRegionAlertLayout={regionAlertLayoutRef.current}
+          isModeSwitching={savingMode !== null}
+          onSwitchToSimple={switchToSimple}
+        />
+      ) : (
+        <PerpsSimpleScreen
+          isModeSwitching={savingMode !== null}
+          onPressInPro={handlePressInPro}
+          onPressOutPro={handlePressOutPro}
+          onRegionAlertLayout={captureRegionAlertLayout}
+          onSwitchToPro={switchToPro}
+        />
+      )}
+      <PerpsAnnouncementScenarioPicker />
+    </PerpsModeProgressProvider>
   );
 };

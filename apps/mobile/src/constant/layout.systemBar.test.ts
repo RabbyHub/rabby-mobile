@@ -17,7 +17,6 @@ const transparentScreenNames = [
   RootNames.Receive,
   RootNames.Perps,
   RootNames.Scanner,
-  RootNames.SingleAddressHome,
   RootNames.TokenDetail,
   RootNames.TokenMarketInfo,
 ] as const;
