@@ -490,6 +490,19 @@ const NFTListInner = () => {
     ],
   );
 
+  const handleForeground = useCallback(() => {
+    if (isLoading || !isFocusing || !scopedAddresses.length) {
+      return;
+    }
+    triggerUpdate(false);
+    batchGetNFTList(false, { realTimeAddresses: scopedAddresses });
+  }, [isLoading, isFocusing, scopedAddresses, triggerUpdate, batchGetNFTList]);
+
+  useAppForeground({
+    enabled: isFocusing,
+    onForeground: handleForeground,
+  });
+
   const onRefresh = useCallback(async () => {
     const balanceRefresh = triggerUpdate(true);
     const nftListRefresh = batchGetNFTList(true, {
@@ -507,19 +520,6 @@ const NFTListInner = () => {
     }
   }, [batchGetNFTList, scopedAddresses, triggerUpdate]);
 
-  const handleForeground = useCallback(() => {
-    if (isLoading || !isFocusing || !scopedAddresses.length) {
-      return;
-    }
-    triggerUpdate(false);
-    batchGetNFTList(false, { realTimeAddresses: scopedAddresses });
-  }, [isLoading, isFocusing, scopedAddresses, triggerUpdate, batchGetNFTList]);
-
-  useAppForeground({
-    enabled: isFocusing,
-    onForeground: handleForeground,
-  });
-
   const isEmptyPlaceholderOnly = nftProjectionViewState === 'empty';
 
   const scrollY = useCurrentTabScrollY();
@@ -529,7 +529,6 @@ const NFTListInner = () => {
     svs: { pullDistance, svIsRefreshing, svIsManualRefreshing },
   } = usePulldownRefreshGesture({
     scrollViewYValue: scrollY,
-    enabled: !isEmptyPlaceholderOnly,
     onJsPulldownRefresh: ctx => {
       ctx.svIsManualRefreshing.value = true;
       return onRefresh();
@@ -573,7 +572,10 @@ const NFTListInner = () => {
         updateCellsBatchingPeriod={NFT_LIST_BATCHING_PERIOD_MS}
         removeClippedSubviews={IS_ANDROID}
         maintainVisibleContentPosition={
-          suspendVisibleAnchor || isPullRefreshVisible || isNftDisplayLoading
+          suspendVisibleAnchor ||
+          isPullRefreshVisible ||
+          isNftDisplayLoading ||
+          isEmptyPlaceholderOnly
             ? undefined
             : { minIndexForVisible: 0 }
         }
@@ -586,7 +588,6 @@ const NFTListInner = () => {
           />
         }
         // ListFooterComponent={ListRenderFooter}
-        scrollEnabled={!isEmptyPlaceholderOnly}
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         style={[
@@ -606,7 +607,6 @@ const NFTListInner = () => {
           refreshControl: (
             <RNGHRefreshControl
               style={styles.refreshControl}
-              enabled={!isEmptyPlaceholderOnly}
               refreshing={isRefreshing}
               onRefresh={onRefresh}
             />

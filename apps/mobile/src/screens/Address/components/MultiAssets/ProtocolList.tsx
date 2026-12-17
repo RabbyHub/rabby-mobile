@@ -675,6 +675,9 @@ export const ProtocolList = () => {
     ],
   );
 
+  // if (!isFocusing) {
+  //   return null;
+  // }
   const onRefresh = useCallback(async () => {
     const balanceRefresh = triggerUpdate(true);
     const protocolRefresh = scopedAddresses.length
@@ -701,7 +704,6 @@ export const ProtocolList = () => {
     svs: { pullDistance, svIsRefreshing, svIsManualRefreshing },
   } = usePulldownRefreshGesture({
     scrollViewYValue: scrollY,
-    enabled: !isEmptyPlaceholderOnly,
     onJsPulldownRefresh: ctx => {
       ctx.svIsManualRefreshing.value = true;
       return onRefresh();
@@ -736,9 +738,6 @@ export const ProtocolList = () => {
     states: { pullDistance, svIsRefreshing, svIsManualRefreshing },
   });
 
-  // if (!isFocusing) {
-  //   return null;
-  // }
   return (
     <GestureDetector gesture={panGestureRef.current}>
       <TabsFlatList
@@ -754,7 +753,8 @@ export const ProtocolList = () => {
         {...(!IS_ANDROID &&
           !suspendVisibleAnchor &&
           !isPullRefreshVisible &&
-          !isProtocolDisplayLoading && {
+          !isProtocolDisplayLoading &&
+          !isEmptyPlaceholderOnly && {
             maintainVisibleContentPosition: { minIndexForVisible: 0 },
           })}
         onLayout={onHighCardinalityListLayout}
@@ -768,7 +768,6 @@ export const ProtocolList = () => {
             __PICK_MANUAL__
           />
         }
-        scrollEnabled={!isEmptyPlaceholderOnly}
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         style={[
@@ -788,7 +787,6 @@ export const ProtocolList = () => {
           refreshControl: (
             <RNGHRefreshControl
               style={styles.refreshControl}
-              enabled={!isEmptyPlaceholderOnly}
               refreshing={isRefreshing}
               onRefresh={onRefresh}
             />

@@ -932,7 +932,6 @@ export const TokenList = () => {
     svs: { pullDistance, svIsRefreshing, svIsManualRefreshing },
   } = usePulldownRefreshGesture({
     scrollViewYValue: scrollY,
-    enabled: !isEmptyPlaceholderOnly,
     onJsPulldownRefresh: ctx => {
       ctx.svIsManualRefreshing.value = true;
       return onRefresh();
@@ -991,7 +990,6 @@ export const TokenList = () => {
           />
         }
         // ListFooterComponent={ListRenderFooter}
-        scrollEnabled={!isEmptyPlaceholderOnly}
         showsVerticalScrollIndicator={false}
         bounces={false}
         overScrollMode={'never'}
@@ -1001,7 +999,6 @@ export const TokenList = () => {
           refreshControl: (
             <RNGHRefreshControl
               style={styles.refreshControl}
-              enabled={!isEmptyPlaceholderOnly}
               refreshing={isRefreshing}
               onRefresh={onRefresh}
             />
@@ -1018,7 +1015,8 @@ export const TokenList = () => {
         maintainVisibleContentPosition={
           suspendVisibleAnchor ||
           isPullRefreshVisible ||
-          isTokenListDisplayLoading
+          isTokenListDisplayLoading ||
+          isEmptyPlaceholderOnly
             ? undefined
             : { minIndexForVisible: 0 }
         }

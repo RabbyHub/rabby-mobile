@@ -7,6 +7,15 @@ import { TokenList } from './TokenList';
 
 const mockUseScrollToTopOnChainChange = jest.fn((_args?: unknown) => false);
 const mockBatchGetTokenList = jest.fn();
+const mockUsePulldownRefreshGesture = jest.fn((_args?: unknown) => ({
+  panGestureRef: { current: {} },
+  isRefreshing: false,
+  svs: {
+    pullDistance: { value: 0 },
+    svIsRefreshing: { value: false },
+    svIsManualRefreshing: { value: false },
+  },
+}));
 const mockEnsureMultiAssetsResult = jest.fn(
   (..._args: unknown[]) => 'mock-projection-key',
 );
@@ -215,6 +224,7 @@ jest.mock('@/screens/Home/components/TokenProjectionSectionList', () => {
       renderItem,
       scrollEnabled,
       contentContainerStyle,
+      maintainVisibleContentPosition,
     }: any) => {
       const elements: React.ReactNode[] = [];
       sectionSpecs.forEach((spec: any) => {
@@ -243,6 +253,7 @@ jest.mock('@/screens/Home/components/TokenProjectionSectionList', () => {
           testID: 'token-section-list',
           scrollEnabled,
           contentContainerStyle,
+          maintainVisibleContentPosition,
         },
         elements,
       );
@@ -354,15 +365,8 @@ jest.mock(
     RefreshPlaceholderIOS: () => null,
     useSuspendedVisibleAnchor: () => false,
     setPulldownRefreshStage: jest.fn(),
-    usePulldownRefreshGesture: () => ({
-      panGestureRef: { current: {} },
-      isRefreshing: false,
-      svs: {
-        pullDistance: { value: 0 },
-        svIsRefreshing: { value: false },
-        svIsManualRefreshing: { value: false },
-      },
-    }),
+    usePulldownRefreshGesture: (args: unknown) =>
+      mockUsePulldownRefreshGesture(args),
     usePulldownRefreshStyles: () => ({
       scrollableStyle: { container: {}, list: {} },
       refreshPlaceholderStyle: {},
@@ -606,7 +610,7 @@ describe('TokenList LP-only empty state & scope scroll reset', () => {
     }
   });
 
-  it('disables vertical scroll and vertically centers the empty placeholder above the bottom bar only when no custom testnet items exist', () => {
+  it('keeps vertical scroll and pull-to-refresh enabled while vertically centering the empty placeholder above the bottom bar', () => {
     mockProjectionState = {
       availability: 'ready',
       result: {
@@ -627,7 +631,11 @@ describe('TokenList LP-only empty state & scope scroll reset', () => {
 
     const view = render(<TokenList />);
     const emptyList = screen.getByTestId('token-section-list');
-    expect(emptyList.props.scrollEnabled).toBe(false);
+    expect(emptyList.props.scrollEnabled).not.toBe(false);
+    expect(emptyList.props.maintainVisibleContentPosition).toBeUndefined();
+    expect(mockUsePulldownRefreshGesture).toHaveBeenLastCalledWith(
+      expect.not.objectContaining({ enabled: false }),
+    );
     expect(
       StyleSheet.flatten(emptyList.props.contentContainerStyle),
     ).toMatchObject({
@@ -648,7 +656,10 @@ describe('TokenList LP-only empty state & scope scroll reset', () => {
     try {
       view.rerender(<TokenList />);
       const listWithTestnet = screen.getByTestId('token-section-list');
-      expect(listWithTestnet.props.scrollEnabled).toBe(true);
+      expect(listWithTestnet.props.scrollEnabled).not.toBe(false);
+      expect(listWithTestnet.props.maintainVisibleContentPosition).toEqual({
+        minIndexForVisible: 0,
+      });
       expect(
         StyleSheet.flatten(listWithTestnet.props.contentContainerStyle)
           .justifyContent,
