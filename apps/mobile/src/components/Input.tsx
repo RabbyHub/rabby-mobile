@@ -1,4 +1,3 @@
-import React from 'react';
 import {
   View,
   StyleSheet,
@@ -7,10 +6,8 @@ import {
   TextInputProps,
 } from 'react-native';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
-
+import React, { type ReactNode } from 'react';
 import { useTheme2024 } from '@/hooks/theme';
-import { ReactNode } from 'react';
-import { TextInput } from '@/components/Typography';
 import type { AppColorsVariants } from '@/utils/styles';
 
 interface InputProps extends TextInputProps {
@@ -58,20 +55,6 @@ const getStyle = (colors: AppColorsVariants) =>
     addOnAfter: {},
   });
 
-const Input = ({ customStyle, ...props }: InputProps) => {
-  const { classicalColors: colors } = useTheme2024();
-  const styles = React.useMemo(() => getStyle(colors), [colors]);
-  return (
-    <TextInput
-      style={{
-        ...styles.input,
-        ...(customStyle || {}),
-      }}
-      {...props}
-    />
-  );
-};
-
 export const BottomSheetInput = ({
   customStyle,
   addonAfter,
@@ -112,5 +95,3 @@ export const BottomSheetInput = ({
     />
   );
 };
-
-export default Input;

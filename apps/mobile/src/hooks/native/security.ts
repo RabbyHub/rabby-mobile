@@ -113,8 +113,3 @@ export function useIOSScreenshottedJustNow() {
     clearScreenshotJustNow,
   };
 }
-
-export const storeApiSecurity = {
-  setIOSScreenCapture,
-  clearScreenshotJustNow,
-};

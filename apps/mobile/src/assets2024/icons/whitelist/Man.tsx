@@ -23,5 +23,3 @@ export const ManIcon = ({
     />
   </Svg>
 );
-
-export default ManIcon;

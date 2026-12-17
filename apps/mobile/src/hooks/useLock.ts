@@ -57,9 +57,6 @@ function syncUnlockSessionValidity() {
 apisLock.unlockTimeEvent.addListener('updated', syncUnlockSessionValidity);
 apisLock.appLaunchLockEvent.addListener('changed', syncUnlockSessionValidity);
 
-export function useSetAppLock() {
-  return { setAppLock: storeApiLock.setAppLock };
-}
 export function useAppUnlocked() {
   return {
     isAppUnlocked: useAppLockState(state => state.appUnlocked),
@@ -70,15 +67,6 @@ export function useAppUnlocked() {
     getIsAppUnlocked: storeApiLock.getIsAppUnlocked,
     setAppLock: storeApiLock.setAppLock,
   };
-}
-
-export function useIsPostUnlockLockedSession() {
-  const appUnlocked = useAppLockState(state => state.appUnlocked);
-  const isUnlockSessionValid = useAppLockState(
-    state => state.isUnlockSessionValid,
-  );
-
-  return !appUnlocked && isUnlockSessionValid;
 }
 
 export function getPwdStatus() {
@@ -190,13 +178,6 @@ export const getTriedUnlock = async () => {
       return result;
     });
 };
-
-/**
- * @description only use this hooks on the top level of your app
- */
-export function useTryUnlockAppWithBuiltinOnTop() {
-  return { getTriedUnlock };
-}
 
 const isLoadingRef: RefLikeObject<boolean> = { current: false };
 export const fetchLockInfo = makeAvoidParallelAsyncFunc(async () => {
@@ -396,14 +377,6 @@ function setSetPasswordFirst(
   setPasswordFirstStore.setState(
     prev => resolveValFromUpdater(prev, valOrFunc).newVal,
   );
-}
-export function useSetPasswordFirstState() {
-  const isOnSettingsWaiting = setPasswordFirstStore(s => s.isOnSettingsWaiting);
-
-  return {
-    isOnSettingsWaiting,
-    updateSetPasswordFirst: setSetPasswordFirst,
-  };
 }
 
 export const shouldRedirectToSetPasswordBefore2024 = async ({

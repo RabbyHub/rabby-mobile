@@ -4,10 +4,7 @@ import { runOnJS } from 'react-native-reanimated';
 import { syncCexInfo } from '../sync/assets';
 import { AddrDescResponse, Cex } from '@rabby-wallet/rabby-api/dist/types';
 import { getCexId } from '@/utils/addressCexId';
-import {
-  globalSupportCexList,
-  waitForCexSupportListReady,
-} from '@/hooks/useCexSupportList';
+import { waitForCexSupportListReady } from '@/hooks/useCexSupportList';
 import {
   findSupportedExchange,
   normalizeCex,
@@ -63,37 +60,6 @@ export const getAddrDescWithCexLocalCacheSync = async (
     addressDesc.desc.cex = cexInfo;
     syncCexInfo(address, cexInfo);
     return addressDesc?.desc;
-  } catch (error) {
-    // may 429 error
-    return undefined;
-  }
-};
-
-export const getInitDescWithCexLocalCache = (
-  address?: FirstParameter<typeof openapi.addrDesc>,
-): AddrDescResponse['desc'] | undefined => {
-  if (!address) {
-    return;
-  }
-  try {
-    const localCexId = getCexId(address);
-    const localCexInfo = findSupportedExchange(
-      globalSupportCexList,
-      localCexId,
-    );
-    if (!localCexInfo) {
-      return undefined;
-    }
-    return {
-      cex: projectItemToCex(localCexInfo),
-      usd_value: 0,
-      born_at: 0,
-      is_danger: false,
-      is_spam: false,
-      is_scam: false,
-      name: '',
-      id: '', // fix type check init default undefined
-    };
   } catch (error) {
     // may 429 error
     return undefined;
