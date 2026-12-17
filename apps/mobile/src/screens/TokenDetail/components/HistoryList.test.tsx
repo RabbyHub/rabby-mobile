@@ -20,10 +20,15 @@ jest.mock('@react-navigation/native', () => ({
   useIsFocused: () => mockIsFocused,
 }));
 jest.mock('@/databases/sync/_event', () => ({
-  useAppOrmSyncEvents: (options: {
+  onAppOrmSyncEvents: (options: {
     onRemoteDataUpserted: typeof mockOnHistorySynced;
   }) => {
     mockOnHistorySynced = options.onRemoteDataUpserted;
+    return {
+      remove: () => {
+        mockOnHistorySynced = () => {};
+      },
+    };
   },
 }));
 jest.mock('@/hooks/theme', () => ({
@@ -35,30 +40,44 @@ jest.mock('@/utils/styles', () => ({
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-jest.mock('@/hooks/accountsSwitcher', () => ({
-  useSceneAccountInfo: () => ({
-    isSceneUsingAllAccounts: false,
-    sceneCurrentAccountDepKey: 'unchanged-scene-account',
-  }),
+jest.mock('@/store/account', () => ({
+  accountStore: {
+    getState: () => ({
+      accounts: [
+        { address: '0xb', type: 'Simple Key Pair' },
+        { address: '0xc', type: 'Watch Address' },
+      ],
+    }),
+  },
+}));
+jest.mock('@/utils/account', () => ({
+  isSupportDBAccount: (account?: { type: string }) =>
+    account?.type !== 'Watch Address',
+}));
+jest.mock('@/core/serviceApi/whitelist', () => ({
+  whitelistServiceApi: { getWhitelist: async () => ['0xtrusted'] },
 }));
 jest.mock('@/databases/entities/historyItem', () => ({
   HistoryItemEntity: {
-    getTokenHistoryItemSortedByTime: (...args: unknown[]) =>
-      mockGetTokenHistory(...args),
+    getHistoryItemsPaginated: async (
+      owners: string[],
+      options: { pageSize: number },
+    ) => {
+      const items: Row[] = await mockGetTokenHistory(owners, options);
+      const last = items.at(-1);
+      return {
+        items,
+        hasMore: items.length === options.pageSize,
+        nextCursor: last && { id: last.id, timeAt: last.time_at },
+      };
+    },
   },
-  toHistoryPageCursor: (row: { id: string; time_at: number }) => ({
-    id: row.id,
-    timeAt: row.time_at,
-  }),
 }));
-jest.mock('@/screens/Transaction/components/utils', () => ({
+jest.mock('@/utils/historyDisplay', () => ({
   ensureHistoryListItemFromDb: (row: unknown) => row,
-  fetchHistoryTokenItem: jest.fn(),
-  getHistoryItemType: jest.fn(),
 }));
 jest.mock('@/core/serviceApi/transactionHistory', () => ({
   getTransactionHistorySucceedListSnapshot: () => [],
-  getTransactionHistoryTransactions: jest.fn(async () => ({})),
   transactionHistoryServiceApi: {
     clearSuccessAndFailList: jest.fn(async () => undefined),
   },
@@ -144,8 +163,10 @@ it('does not request another first page when the native list reaches its end dur
   const initial = deferredRows();
   mockGetTokenHistory.mockReturnValue(initial.promise);
   render(<TokenDetailHistoryList finalAccount={account} token={token} />);
+  await act(async () => undefined);
   expect(mockGetTokenHistory).toHaveBeenCalledTimes(1);
   fireEvent.press(screen.getByTestId('load-more'));
+  await act(async () => undefined);
   expect(mockGetTokenHistory).toHaveBeenCalledTimes(1);
   await act(async () => initial.resolve(rows('initial')));
   expect(screen.getByText('initial-0')).toBeVisible();
@@ -168,6 +189,7 @@ it('keeps sync revalidation silent while preserving the displayed rows', async (
   render(<TokenDetailHistoryList finalAccount={account} token={token} />);
   await act(async () => undefined);
   act(() => mockOnHistorySynced({ owner_addr: '0xa', success: true }));
+  await act(async () => undefined);
   expect(mockGetTokenHistory).toHaveBeenCalledTimes(2);
   expect(screen.getByText('initial-0')).toBeVisible();
   expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBeFalsy();
@@ -246,6 +268,7 @@ it('keeps a manual refresh active until its replacing sync request settles', asy
   fireEvent.press(screen.getByTestId('refresh'));
   expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBe(true);
   act(() => mockOnHistorySynced({ owner_addr: '0xa', success: true }));
+  await act(async () => undefined);
   expect(mockGetTokenHistory).toHaveBeenCalledTimes(3);
   expect(onRefresh).toHaveBeenCalledTimes(1);
 
@@ -295,13 +318,13 @@ it('starts a different token from its first page even when the previous token ex
   );
   await act(async () => undefined);
   expect(mockGetTokenHistory).toHaveBeenCalledTimes(2);
-  expect(mockGetTokenHistory).toHaveBeenLastCalledWith(
-    '0xa',
-    null,
-    'token-b',
-    'eth',
-    20,
-  );
+  expect(mockGetTokenHistory).toHaveBeenLastCalledWith(['0xa'], {
+    cursor: null,
+    token: { id: 'token-b', chain: 'eth' },
+    pageSize: 20,
+    filterScamAndSmallTx: true,
+    trustedSigners: ['0xtrusted', '0xb'],
+  });
   expect(screen.queryByText('a-0')).toBeNull();
   expect(screen.getByText('b-0')).toBeVisible();
 });
@@ -321,6 +344,7 @@ it('keeps a late previous-account result out of the current token history', asyn
       token={token}
     />,
   );
+  await act(async () => undefined);
   expect(mockGetTokenHistory).toHaveBeenCalledTimes(2);
   await act(async () => second.resolve(rows('current')));
   expect(screen.getByText('current-0')).toBeVisible();
@@ -341,6 +365,7 @@ it('coalesces repeated end-reached callbacks before React publishes loadingMore'
     onEndReached();
     onEndReached();
   });
+  await act(async () => undefined);
   expect(mockGetTokenHistory).toHaveBeenCalledTimes(2);
   await act(async () => nextPage.resolve(rows('next')));
   expect(screen.getByText('initial-0')).toBeVisible();
@@ -358,6 +383,7 @@ it('does not let a late load-more page replace a completed manual refresh', asyn
   await act(async () => undefined);
   fireEvent.press(screen.getByTestId('load-more'));
   fireEvent.press(screen.getByTestId('refresh'));
+  await act(async () => undefined);
   expect(mockGetTokenHistory).toHaveBeenCalledTimes(3);
   await act(async () => refreshed.resolve(rows('refreshed')));
   expect(screen.getByText('refreshed-0')).toBeVisible();
@@ -384,22 +410,22 @@ it('retains loaded rows and the committed DB cursor when a refresh fails', async
   expect(screen.getByText('older-19')).toBeVisible();
   expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBeFalsy();
   expect(toast.error).toHaveBeenCalledTimes(1);
-  expect(mockGetTokenHistory).toHaveBeenLastCalledWith(
-    '0xa',
-    null,
-    'token-a',
-    'eth',
-    40,
-  );
+  expect(mockGetTokenHistory).toHaveBeenLastCalledWith(['0xa'], {
+    cursor: null,
+    token: { id: 'token-a', chain: 'eth' },
+    pageSize: 40,
+    filterScamAndSmallTx: true,
+    trustedSigners: ['0xtrusted', '0xb'],
+  });
   fireEvent.press(screen.getByTestId('load-more'));
   await act(async () => undefined);
-  expect(mockGetTokenHistory).toHaveBeenLastCalledWith(
-    '0xa',
-    { id: 'older-19', timeAt: 61 },
-    'token-a',
-    'eth',
-    20,
-  );
+  expect(mockGetTokenHistory).toHaveBeenLastCalledWith(['0xa'], {
+    cursor: { id: 'older-19', timeAt: 61 },
+    token: { id: 'token-a', chain: 'eth' },
+    pageSize: 20,
+    filterScamAndSmallTx: true,
+    trustedSigners: ['0xtrusted', '0xb'],
+  });
   expect(screen.getByText('next-0')).toBeVisible();
 });
 
@@ -436,73 +462,23 @@ it('accepts a successful empty refresh and permits a later refresh from the begi
   expect(toast.error).not.toHaveBeenCalled();
   fireEvent.press(screen.getByTestId('refresh'));
   await act(async () => undefined);
-  expect(mockGetTokenHistory).toHaveBeenLastCalledWith(
-    '0xa',
-    null,
-    'token-a',
-    'eth',
-    20,
-  );
+  expect(mockGetTokenHistory).toHaveBeenLastCalledWith(['0xa'], {
+    cursor: null,
+    token: { id: 'token-a', chain: 'eth' },
+    pageSize: 20,
+    filterScamAndSmallTx: true,
+    trustedSigners: ['0xtrusted', '0xb'],
+  });
   expect(screen.getByText('new-0')).toBeVisible();
 });
 
-it('retains API-backed history and its remote cursor after a failed refresh', async () => {
-  const response = (prefix: string, count: number) => ({
-    history_list: rows(prefix, count).map(row => ({
-      ...row,
-      chain: 'eth',
-      sends: [],
-      receives: [],
-    })),
-    project_dict: {},
-    token_dict: {},
-  });
-  mockListTxHistory
-    .mockResolvedValueOnce(response('remote', 20))
-    .mockRejectedValueOnce(new Error('Network temporarily unavailable'))
-    .mockResolvedValueOnce(response('next', 1));
-  render(
-    <TokenDetailHistoryList
-      finalAccount={{ ...account, type: KEYRING_CLASS.WATCH }}
-      token={token}
-    />,
-  );
-  await act(async () => undefined);
-  fireEvent.press(screen.getByTestId('refresh'));
-  await act(async () => undefined);
-  expect(screen.getByText('remote-19')).toBeVisible();
-  fireEvent.press(screen.getByTestId('load-more'));
-  await act(async () => undefined);
-  expect(mockListTxHistory).toHaveBeenLastCalledWith({
-    id: '0xa',
-    start_time: 81,
-    page_count: 20,
-    chain_id: 'eth',
-    token_id: 'token-a',
-  });
-  expect(screen.getByText('remote-0')).toBeVisible();
-  expect(screen.getByText('next-0')).toBeVisible();
-});
-
 it.each([KEYRING_CLASS.WATCH, KEYRING_CLASS.GNOSIS])(
-  'keeps remote reloads at one 20-row page and can append after loading two pages: %s',
+  'uses local history exclusively for opening, paging and refreshing %s',
   async type => {
-    const response = (prefix: string, count: number, timeOffset = 0) => ({
-      history_list: rows(prefix, count).map(row => ({
-        ...row,
-        time_at: row.time_at - timeOffset,
-        chain: 'eth',
-        sends: [],
-        receives: [],
-      })),
-      project_dict: {},
-      token_dict: {},
-    });
-    mockListTxHistory
-      .mockResolvedValueOnce(response('remote', 20))
-      .mockResolvedValueOnce(response('older', 20, 20))
-      .mockResolvedValueOnce(response('refreshed', 20))
-      .mockResolvedValueOnce(response('next', 1, 20));
+    mockGetTokenHistory
+      .mockResolvedValueOnce(rows('local', 20))
+      .mockResolvedValueOnce(rows('next'))
+      .mockResolvedValueOnce([]);
     render(
       <TokenDetailHistoryList
         finalAccount={{ ...account, type }}
@@ -510,37 +486,20 @@ it.each([KEYRING_CLASS.WATCH, KEYRING_CLASS.GNOSIS])(
       />,
     );
     await act(async () => undefined);
+    expect(screen.getByText('local-0')).toBeVisible();
     fireEvent.press(screen.getByTestId('load-more'));
     await act(async () => undefined);
-    expect(screen.getByText('remote-0')).toBeVisible();
-    expect(screen.getByText('older-19')).toBeVisible();
-
+    expect(screen.getByText('next-0')).toBeVisible();
     fireEvent.press(screen.getByTestId('refresh'));
     await act(async () => undefined);
-    expect(mockListTxHistory).toHaveBeenNthCalledWith(3, {
-      id: '0xa',
-      start_time: 0,
-      page_count: 20,
-      chain_id: 'eth',
-      token_id: 'token-a',
-    });
-    expect(screen.getByText('refreshed-19')).toBeVisible();
-    expect(screen.queryByText('older-19')).toBeNull();
-
-    // A full remote page is not exhausted just because the old local window
-    // contained 40 rows. Its cursor must still permit the next API request.
-    fireEvent.press(screen.getByTestId('load-more'));
-    await act(async () => undefined);
-    expect(mockListTxHistory).toHaveBeenCalledTimes(4);
-    expect(mockListTxHistory).toHaveBeenLastCalledWith({
-      id: '0xa',
-      start_time: 81,
-      page_count: 20,
-      chain_id: 'eth',
-      token_id: 'token-a',
-    });
-    expect(screen.getByText('next-0')).toBeVisible();
-    expect(mockGetTokenHistory).not.toHaveBeenCalled();
+    expect(mockGetTokenHistory).toHaveBeenCalledTimes(3);
+    expect(mockListTxHistory).not.toHaveBeenCalled();
+    expect(mockHistoryList.mock.calls.at(-1)![0].isNeedFetchFromApi).toBe(
+      false,
+    );
+    expect(!!mockHistoryList.mock.calls.at(-1)![0].emptyComponent).toBe(
+      type !== KEYRING_CLASS.WATCH,
+    );
   },
 );
 
@@ -651,6 +610,7 @@ it('ignores failed syncs and syncs belonging to other accounts', async () => {
     mockOnHistorySynced({ owner_addr: '0xb', success: true });
     mockOnHistorySynced({ owner_addr: '0xa', success: false });
   });
+  await act(async () => undefined);
   expect(mockGetTokenHistory).toHaveBeenCalledTimes(1);
 });
 
@@ -670,6 +630,7 @@ it('catches up once on focus without revalidating inactive token history', async
   await act(async () =>
     mockOnHistorySynced({ owner_addr: '0xa', success: true }),
   );
+  await act(async () => undefined);
   expect(mockGetTokenHistory).toHaveBeenCalledTimes(1);
   mockIsFocused = true;
   view.rerender(
@@ -700,22 +661,21 @@ it('preserves the loaded history window and keyset cursor during sync revalidati
   await act(async () =>
     mockOnHistorySynced({ owner_addr: '0xa', success: true }),
   );
-  expect(mockGetTokenHistory).toHaveBeenNthCalledWith(
-    3,
-    '0xa',
-    null,
-    'token-a',
-    'eth',
-    40,
-  );
+  expect(mockGetTokenHistory).toHaveBeenNthCalledWith(3, ['0xa'], {
+    cursor: null,
+    token: { id: 'token-a', chain: 'eth' },
+    pageSize: 40,
+    filterScamAndSmallTx: true,
+    trustedSigners: ['0xtrusted', '0xb'],
+  });
   expect(screen.getByText('next-19')).toBeVisible();
   fireEvent.press(screen.getByTestId('load-more'));
   await act(async () => undefined);
-  expect(mockGetTokenHistory).toHaveBeenLastCalledWith(
-    '0xa',
-    { id: 'next-19', timeAt: 61 },
-    'token-a',
-    'eth',
-    20,
-  );
+  expect(mockGetTokenHistory).toHaveBeenLastCalledWith(['0xa'], {
+    cursor: { id: 'next-19', timeAt: 61 },
+    token: { id: 'token-a', chain: 'eth' },
+    pageSize: 20,
+    filterScamAndSmallTx: true,
+    trustedSigners: ['0xtrusted', '0xb'],
+  });
 });
