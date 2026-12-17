@@ -223,7 +223,7 @@
     "ongoing": {
       "title": "En curso",
       "emptyPositions": "Aquí aparecerán tus posiciones abiertas en contratos perpetuos",
-      "emptyDapps": "Aquí aparecerán las DApps conectadas"
+      "emptyDapps": "Aquí aparecerán las pestañas de DApps abiertas"
     },
     "stocks": {
       "cachedAt": "Datos de mercado del {{time}}",

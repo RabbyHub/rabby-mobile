@@ -33,7 +33,7 @@
     "ongoing": {
       "title": "Ongoing",
       "emptyPositions": "Open perp positions will appear here",
-      "emptyDapps": "Connected DApps will appear here"
+      "emptyDapps": "Open DApp tabs will appear here"
     },
     "stocks": {
       "cachedAt": "Market data as of {{time}}",

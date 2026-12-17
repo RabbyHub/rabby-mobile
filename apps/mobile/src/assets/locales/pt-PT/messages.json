@@ -326,7 +326,7 @@
     "ongoing": {
       "title": "Em curso",
       "emptyPositions": "As suas posições abertas em contratos perpétuos aparecerão aqui",
-      "emptyDapps": "As DApps ligadas aparecerão aqui"
+      "emptyDapps": "Os separadores de DApps abertos aparecerão aqui"
     },
     "stocks": {
       "cachedAt": "Dados de mercado de {{time}}",

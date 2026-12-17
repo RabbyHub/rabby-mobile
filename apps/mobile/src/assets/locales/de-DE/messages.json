@@ -326,7 +326,7 @@
     "ongoing": {
       "title": "Laufend",
       "emptyPositions": "Offene Perps-Positionen werden hier angezeigt",
-      "emptyDapps": "Verbundene DApps werden hier angezeigt"
+      "emptyDapps": "Offene DApp-Tabs werden hier angezeigt"
     },
     "stocks": {
       "cachedAt": "Marktdaten vom {{time}}",

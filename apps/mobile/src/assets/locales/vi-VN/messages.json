@@ -151,7 +151,7 @@
     "ongoing": {
       "title": "Đang hoạt động",
       "emptyPositions": "Các vị thế hợp đồng vĩnh cửu đang mở sẽ xuất hiện ở đây",
-      "emptyDapps": "Các DApp đã kết nối sẽ xuất hiện ở đây"
+      "emptyDapps": "Các tab DApp đang mở sẽ xuất hiện ở đây"
     },
     "stocks": {
       "cachedAt": "Dữ liệu thị trường lúc {{time}}",
