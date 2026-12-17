@@ -61,7 +61,10 @@ final class GestureResidueDiagnostics {
     WritableArray residues = Arguments.createArray();
 
     if (probeEnabled) {
-      collectNativeResidues(reactContext);
+      // Registry orphan polling is not a reliable leak signal on Android:
+      // handlers of inactive/detached screens legitimately have view == null.
+      // The shared-Gesture guard in the RNGH patch is the accurate detector
+      // here and reports through the same snapshot when needed.
       synchronized (RECORDS) {
         for (Map<String, Object> record : RECORDS) {
           residues.pushMap(toWritableMap(record));
