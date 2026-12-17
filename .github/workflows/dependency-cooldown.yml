@@ -1,0 +1,65 @@
+name: Dependency Cooldown
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '**/package.json'
+      - '**/yarn.lock'
+      - '**/*.gradle'
+      - '**/*.gradle.kts'
+      - '**/*.lockfile'
+      - '**/gradle.properties'
+      - '**/Podfile'
+      - '**/Podfile.lock'
+      - '**/*.podspec'
+      - '**/Gemfile'
+      - '**/Gemfile.lock'
+      - '**/Pluginfile'
+      - '.yarnrc.yml'
+      - 'scripts/check-dependency-cooldown.js'
+      - 'scripts/check-dependency-cooldown.test.js'
+      - '.github/workflows/dependency-cooldown.yml'
+
+permissions: {}
+
+concurrency:
+  group: dependency-cooldown-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check dependency publication ages
+    # Match the repository's external-contributor convention: forks skip.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Fetch public PR commits
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git init .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          git fetch --filter=blob:none --no-tags origin "$PR_BASE_SHA" \
+            "+refs/pull/${PR_NUMBER}/head:refs/remotes/origin/pr/${PR_NUMBER}/head"
+          git checkout --detach "$PR_HEAD_SHA"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          token: ''
+
+      - name: Test dependency cooldown checker
+        run: node --test scripts/check-dependency-cooldown.test.js
+
+      - name: Check changed dependency versions
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          MINIMUM_DEPENDENCY_AGE_DAYS: '15'
+        run: node scripts/check-dependency-cooldown.js
