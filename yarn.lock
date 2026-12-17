@@ -38590,8 +38590,8 @@ __metadata:
 
 "react-native-keychain@patch:react-native-keychain@npm%3A10.0.0#../../.yarn/patches/react-native-keychain-npm-10.0.0-rabby.patch::locator=rabby-mobile%40workspace%3Aapps%2Fmobile":
   version: 10.0.0
-  resolution: "react-native-keychain@patch:react-native-keychain@npm%3A10.0.0#../../.yarn/patches/react-native-keychain-npm-10.0.0-rabby.patch::version=10.0.0&hash=7a2947&locator=rabby-mobile%40workspace%3Aapps%2Fmobile"
-  checksum: 10/fd2c0d579787c5a810c0a80be8361638dfaebf16858f31b452f444638aa624dc07f4f9f5f64a0ab99e6f024645504a638c715a2e8be45da3dcf0c2e48c4ac166
+  resolution: "react-native-keychain@patch:react-native-keychain@npm%3A10.0.0#../../.yarn/patches/react-native-keychain-npm-10.0.0-rabby.patch::version=10.0.0&hash=fe50e2&locator=rabby-mobile%40workspace%3Aapps%2Fmobile"
+  checksum: 10/f4232f9e7db536f483cd3d1dd3387a58891ba147c9a8c78a122d497c6ef0343a4951e6ac4c007d0e55462becaea810ef174425ed2c73452f42549e5c6e7d698d
   languageName: node
   linkType: hard
 
