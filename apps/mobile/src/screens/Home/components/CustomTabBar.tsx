@@ -1,7 +1,6 @@
 import { PixelRatio, useWindowDimensions, View, Pressable } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import { IS_ANDROID } from '@/core/native/utils';
-import { MaterialTabBar } from 'react-native-collapsible-tab-view';
 
 import React, { useCallback, useEffect, useRef } from 'react';
 import { useIsFocused } from '@react-navigation/native';
@@ -60,8 +59,6 @@ import { usePagerOffsetStrategy } from '../pagerOffsetStrategy';
 import { useLegacyHomeChromeBridge } from '../debugHomeChromeBridge';
 
 const { editingFloorTravel } = homeDrawerAnimateMutable;
-
-const LAST_ASSET_PAGE_INDEX = TabbarLabels[HomeTabName.nft].index;
 
 type IndicatorProps = {
   indexDecimal: Animated.SharedValue<number>;
@@ -281,7 +278,7 @@ function SideChainTokensBackfiller({
   return null;
 }
 
-function SideChainSelector({ isCopy = false }: { isCopy?: boolean }) {
+function SideChainSelector() {
   const { styles, isLight, colors2024 } = useTheme2024({ getStyle: getStyles });
   const chainStatsLoading = useChainStatsLoading();
 
@@ -339,7 +336,6 @@ function SideChainSelector({ isCopy = false }: { isCopy?: boolean }) {
   const projectionReady = useChainProjectionReady();
   // Identical loading state for every address; only the settled outcome differs
   // (chains -> keep the filter, none -> hide the pill, keep the slot).
-  // The NFT copy must stop observing balance changes while its page is inactive.
   const hasResolvedSelection = useActivityStore(
     balanceAccountsStore,
     state => state.hasResolvedSelection,
@@ -407,12 +403,10 @@ function SideChainSelector({ isCopy = false }: { isCopy?: boolean }) {
         styles.chainSelectorSlot,
         hidden && styles.chainSelectorSlotHidden,
       ]}>
-      {!isCopy ? (
-        <SideChainTokensBackfiller
-          selectedAddresses={selectedAddresses}
-          tokensLoading={tokensLoading}
-        />
-      ) : null}
+      <SideChainTokensBackfiller
+        selectedAddresses={selectedAddresses}
+        tokensLoading={tokensLoading}
+      />
       <ChainSelector
         top3Chains={top3Chains}
         onChainClick={handleOnChainClick}
@@ -424,8 +418,6 @@ function SideChainSelector({ isCopy = false }: { isCopy?: boolean }) {
   );
 }
 
-type MaterialTabBarProps = React.ComponentProps<typeof MaterialTabBar>;
-
 const AssetsTabLabels = [
   TabbarLabels[HomeTabName.token],
   TabbarLabels[HomeTabName.defi],
@@ -436,9 +428,8 @@ const AssetsTabLabels = [
 // row shimmer while it rides in.
 const STRIP_PIXEL = PixelRatio.get();
 
-// The home pager: overview + token + defi + nft + ongoing. Used to ignore
-// offsets published by an unrelated pager while the home chrome is mounted.
-const HOME_TAB_PAGE_COUNT = TabbarLabels[HomeTabName.ongoing].index + 1;
+// Ongoing is outside the four-page native pager.
+const HOME_TAB_PAGE_COUNT = TabbarLabels[HomeTabName.nft].index + 1;
 
 /**
  * Push variant (QA 1396): native calls this worklet on every sampled frame, so
@@ -476,10 +467,8 @@ function unbindNativePagerOffset() {
 
 function AssetsTabBar({
   indexDecimal,
-  isCopy = false,
 }: {
   indexDecimal: Animated.SharedValue<number>;
-  isCopy?: boolean;
 }) {
   const { styles } = useTheme2024({ getStyle: getStyles });
   const { width: winWidth } = useWindowDimensions();
@@ -537,28 +526,14 @@ function AssetsTabBar({
         })}
       </View>
       <View style={styles.rightControlsGroup}>
-        <SideChainSelector isCopy={isCopy} />
+        <SideChainSelector />
       </View>
     </Animated.View>
   );
 }
 
-// The NFT copy needs no pager sampling.
-export function StaticHomeChromeStrip() {
-  const { styles } = useTheme2024({ getStyle: getStyles });
-  const frozenIndex = useSharedValue(LAST_ASSET_PAGE_INDEX);
-
-  return (
-    <View style={styles.container}>
-      <Indicator indexDecimal={frozenIndex} />
-      <AssetsTabBar indexDecimal={frozenIndex} isCopy />
-    </View>
-  );
-}
-
-export const HomeCustomMaterialTabBar = ({
-  indexDecimal: rawIndexDecimal = apisHomeTabIndex.svTabIndexDecimal,
-}: Partial<Pick<MaterialTabBarProps, 'indexDecimal'>>) => {
+export const HomeCustomMaterialTabBar = () => {
+  const rawIndexDecimal = apisHomeTabIndex.svTabIndexDecimal;
   const { styles } = useTheme2024({ getStyle: getStyles });
   const { tabsOpacity } = useHomeDrawerOpacityStyle();
 

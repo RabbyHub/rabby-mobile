@@ -1,11 +1,9 @@
 import { useTheme2024 } from '@/hooks/theme';
-import { useSafeSizes } from '@/hooks/useAppLayout';
 import { autoLoginGasAccountIfNeeded } from '@/utils/autoLoginGasAccount';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useFocusEffect, useRoute } from '@react-navigation/native';
 import React, { useCallback, useEffect } from 'react';
 import { View } from 'react-native';
-import Animated, { clamp, useAnimatedStyle } from 'react-native-reanimated';
 
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import * as apisAccount from '@/core/apis/account';
@@ -19,6 +17,7 @@ import {
   apisHomeTabIndex,
   HomeTabName,
   resetNavigationTo,
+  resolveHomeTabName,
   TabbarLabels,
 } from '@/hooks/navigation';
 import { useSubscribePosition } from '@/hooks/perps/usePerpsStore';
@@ -358,17 +357,9 @@ function MultiAddressHome(): JSX.Element {
   });
   const route =
     useRoute<GetNestedScreenRouteProp<'HomeNavigatorParamsList', 'Home'>>();
-  const initialTabName =
-    (route.params?.initialTabName as HomeTabName | undefined) ??
-    HomeTabName.overview;
-  const initialTabIndex = TabbarLabels[initialTabName]?.index ?? 0;
-  const { safeHeaderTop } = useSafeSizes();
+  const initialTabName = resolveHomeTabName(route.params?.initialTabName);
+  const initialTabIndex = TabbarLabels[initialTabName].index;
   const pageBackground = colors2024[isLight ? 'neutral-bg-2' : 'neutral-bg-1'];
-  const bar = apisHomeTabIndex.svBottomBar;
-  // The pager starts below the status bar. Extend Ongoing's fill over that inset.
-  const ongoingInsetStyle = useAnimatedStyle(() => ({
-    opacity: clamp(bar.value.slot - 1, 0, 1),
-  }));
   useRendererDetect({ name: 'MultiAddressHome' });
 
   useEffect(() => {
@@ -389,19 +380,8 @@ function MultiAddressHome(): JSX.Element {
         start: { x: 0.5, y: 0 },
         end: { x: 0.5, y: 0.26 },
       }}
-      // Start the whole home scroll area below the status-bar inset. On the
-      // Duo outer screen safe-area-context reports `top = 0` while the native
-      // header still reserves ~38pt, so use the same effective value as the
-      // container instead of the raw safe-area top.
-      overwriteStyle={{ paddingTop: safeHeaderTop }}>
-      <Animated.View
-        pointerEvents="none"
-        style={[
-          styles.statusBarInset,
-          { height: safeHeaderTop, backgroundColor: pageBackground },
-          ongoingInsetStyle,
-        ]}
-      />
+      // TabsMultiAssets insets the content, not the full-height page background.
+      overwriteStyle={styles.fullHeight}>
       <View
         style={[styles.paddingContainer]}
         onTouchStart={() => {
@@ -420,11 +400,8 @@ function MultiAddressHome(): JSX.Element {
 }
 
 const getStyle = createGetStyles2024(() => ({
-  statusBarInset: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
+  fullHeight: {
+    paddingTop: 0,
   },
   paddingContainer: {
     paddingHorizontal: 0,

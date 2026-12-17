@@ -70,19 +70,14 @@ import { toast, toastLoading } from '@/components2024/Toast';
 import i18next from 'i18next';
 import { switchSceneCurrentAccount } from './accountsSwitcher';
 import { findMyAccountByOwnerAddress } from '@/core/notifications/utils';
-import {
-  Easing,
-  makeMutable,
-  runOnJS,
-  withTiming,
-} from 'react-native-reanimated';
+import { makeMutable } from 'react-native-reanimated';
 import PQueue from 'p-queue';
 import { resolveWalletEntryDestination } from '@/core/utils/walletEntryState';
 import { createAutoUnlockGate } from '@/utils/autoUnlockGate';
 import { logger } from '@/utils/logger';
 import {
+  getHomeBackTarget,
   getHomeBottomBarSlot,
-  type getHomePagerFrame,
 } from '@/screens/Home/utils/homePager';
 
 type NavigationInstance =
@@ -328,7 +323,7 @@ export const enum HomeTabName {
   token = 'token',
   defi = 'defi',
   nft = 'nft',
-  /** Fifth pager page, third bottom bar slot. */
+  /** Standalone Home destination, not a native pager page. */
   ongoing = 'ongoing',
 }
 export const TabbarLabels: {
@@ -344,8 +339,19 @@ export const TabbarLabels: {
   [HomeTabName.ongoing]: { index: 4, label: '' },
 };
 
+const homeTabNames = Object.keys(TabbarLabels) as HomeTabName[];
+
+export function resolveHomeTabName(name?: string) {
+  return homeTabNames.find(tab => tab === name) ?? HomeTabName.overview;
+}
+
+const ongoingIndex = TabbarLabels[HomeTabName.ongoing].index;
 const homeBottomBarSlot = (page: number) =>
-  getHomeBottomBarSlot(page, TabbarLabels[HomeTabName.ongoing].index);
+  getHomeBottomBarSlot(page, ongoingIndex);
+
+export function useIsHomeOngoing() {
+  return tabIndexStore(s => s.tabIndex === ongoingIndex);
+}
 
 export function useHomeBottomBarSlot() {
   return tabIndexStore(s => homeBottomBarSlot(s.tabIndex));
@@ -360,14 +366,9 @@ export function useHomeEagerTabs() {
   const [tabs, setTabs] = React.useState<HomeTabName[]>([]);
   useEffect(() => {
     const preload = ({ tabIndex }: { tabIndex: number }) => {
-      if (tabIndex <= 0) {
-        return;
+      if (tabIndex > 0 && tabIndex !== ongoingIndex) {
+        setTabs(current => (current.length ? current : [HomeTabName.nft]));
       }
-      const next =
-        tabIndex >= TabbarLabels[HomeTabName.nft].index
-          ? [HomeTabName.nft, HomeTabName.ongoing]
-          : [HomeTabName.nft];
-      setTabs(current => (next.length > current.length ? next : current));
     };
     preload(tabIndexStore.getState());
     return tabIndexStore.subscribe(preload);
@@ -379,30 +380,80 @@ export function useHomeEagerTabs() {
  * between its pages. Jumping to a page by its index or name is not affected.
  */
 export type HomeTabScrollerRef = CollapsibleRef<string> & {
-  setIndexWithoutAnimation: (page: number) => void;
+  setIndexWithoutAnimation: (page: number, scrollOnReselect?: boolean) => void;
   setSwipeEnabled: (enabled: boolean) => void;
 };
 const homeTabScrollerRef = React.createRef<HomeTabScrollerRef>();
+const ongoingRef = React.createRef<{ scrollToTop: () => void }>();
 export type HomePagerChange = {
   indexDecimal: number;
   tabName: HomeTabName;
-  frame: ReturnType<typeof getHomePagerFrame>;
-  directJump: boolean;
 };
 
 const tabIndexSvs = {
   svIndexDecimal: makeMutable(0),
   svTabName: makeMutable(HomeTabName.overview),
   svBottomBar: makeMutable({ slot: 0, selectedSlot: 0 }),
-  svJumpOffset: makeMutable(0),
 };
+
+function showHomeDestination(page: number, name: HomeTabName) {
+  const slot = homeBottomBarSlot(page);
+  tabIndexSvs.svBottomBar.value = { slot, selectedSlot: slot };
+  tabIndexSvs.svTabName.value = name;
+  if (tabIndexStore.getState().tabIndex !== page) {
+    tabIndexStore.setState({ tabIndex: page });
+  }
+}
+
+function selectHomeTab(page: number, animated: boolean) {
+  const current = tabIndexStore.getState().tabIndex;
+  if (page === ongoingIndex) {
+    if (current === ongoingIndex) {
+      ongoingRef.current?.scrollToTop();
+    } else {
+      showHomeDestination(page, HomeTabName.ongoing);
+    }
+    return;
+  }
+
+  const pager = homeTabScrollerRef.current;
+  const leavingOngoing = current === ongoingIndex;
+  // No native selection event when the pager is absent or already on the target.
+  const syncSelection =
+    leavingOngoing ||
+    !pager ||
+    (current !== page && pager.getCurrentIndex() === page);
+  if (animated && !leavingOngoing) {
+    pager?.setIndex(page);
+  } else {
+    pager?.setIndexWithoutAnimation(page, !leavingOngoing);
+  }
+  if (syncSelection) {
+    const name = homeTabNames.find(tab => TabbarLabels[tab].index === page);
+    if (name) {
+      showHomeDestination(page, name);
+    }
+  }
+}
+
 export const apisHomeTabIndex = {
+  ongoingRef,
   get homeTabScrollerRef() {
     return homeTabScrollerRef;
   },
-  // get tabIndex() {
-  //   return svTabIndexDecimal.value;
-  // },
+  selectBottomTab(page: number) {
+    selectHomeTab(page, false);
+  },
+  goBack() {
+    const page =
+      tabIndexStore.getState().tabIndex === ongoingIndex
+        ? ongoingIndex
+        : homeTabScrollerRef.current?.getCurrentIndex() ?? 0;
+    const target = getHomeBackTarget(page, ongoingIndex);
+    if (target !== null) {
+      selectHomeTab(target, true);
+    }
+  },
   get svTabIndexDecimal() {
     return tabIndexSvs.svIndexDecimal;
   },
@@ -412,27 +463,18 @@ export const apisHomeTabIndex = {
   get svBottomBar() {
     return tabIndexSvs.svBottomBar;
   },
-  get svJumpOffset() {
-    return tabIndexSvs.svJumpOffset;
-  },
   onTabSvsChange: (ctx: HomePagerChange) => {
     'worklet';
-    const { indexDecimal, tabName, frame, directJump } = ctx;
-    const { slot, selectedSlot } = frame;
+    const { indexDecimal, tabName } = ctx;
     tabIndexSvs.svIndexDecimal.value = indexDecimal;
+    // A late scroll sample from the covered pager cannot dismiss Ongoing.
+    if (tabIndexSvs.svTabName.value === HomeTabName.ongoing) {
+      return;
+    }
+    const slot = Math.min(1, Math.max(0, indexDecimal));
+    const selectedSlot = Math.round(slot);
     const bar = tabIndexSvs.svBottomBar;
     if (bar.value.slot !== slot || bar.value.selectedSlot !== selectedSlot) {
-      const shift = tabIndexSvs.svJumpOffset;
-      if (directJump) {
-        // One clock for the incoming page and pill, including a quick reversal.
-        shift.value = bar.value.slot + shift.value - slot;
-        shift.value = withTiming(0, {
-          duration: 180,
-          easing: Easing.out(Easing.quad),
-        });
-      } else if (shift.value !== 0) {
-        shift.value = 0;
-      }
       bar.value = { slot, selectedSlot };
     }
     if (tabName) {
@@ -440,7 +482,10 @@ export const apisHomeTabIndex = {
     }
   },
   isHomeAtFirstTab() {
-    return tabIndexSvs.svIndexDecimal.value === 0;
+    return (
+      tabIndexStore.getState().tabIndex !== ongoingIndex &&
+      tabIndexSvs.svIndexDecimal.value === 0
+    );
   },
   /**
    * Command a tab change. The pager owns the visible index: `svIndexDecimal`
@@ -449,13 +494,7 @@ export const apisHomeTabIndex = {
    * flash back to the previous tab right after a settle.
    */
   setTabIndex(val: number) {
-    'worklet';
-    runOnJS(() => {
-      if (tabIndexStore.getState().tabIndex !== val) {
-        tabIndexStore.setState({ tabIndex: val });
-      }
-    })();
-    homeTabScrollerRef.current?.setIndex(val);
+    selectHomeTab(val, true);
   },
   /**
    * Reset the home tab while the pager is (re)mounting, e.g. right after a
@@ -465,18 +504,12 @@ export const apisHomeTabIndex = {
    * the user came from (QA: NFT detail -> send -> home showed overview content
    * with the NFT tab still selected).
    */
-  resetTabIndex(val: number, tabName?: HomeTabName) {
-    const slot = homeBottomBarSlot(val);
-    tabIndexSvs.svJumpOffset.value = 0;
-    tabIndexSvs.svBottomBar.value = { slot, selectedSlot: slot };
-    tabIndexSvs.svIndexDecimal.value = val;
-    if (tabName) {
-      tabIndexSvs.svTabName.value = tabName;
+  resetTabIndex(val: number, tabName: HomeTabName) {
+    showHomeDestination(val, tabName);
+    if (val !== ongoingIndex) {
+      tabIndexSvs.svIndexDecimal.value = val;
+      homeTabScrollerRef.current?.setIndex(val);
     }
-    if (tabIndexStore.getState().tabIndex !== val) {
-      tabIndexStore.setState({ tabIndex: val });
-    }
-    homeTabScrollerRef.current?.setIndex(val);
   },
   /**
    * Report a page the pager already settled on. This must never command the
@@ -484,7 +517,8 @@ export const apisHomeTabIndex = {
    * gesture and can overwrite an in-flight settle.
    */
   publishSettledIndex(val: number) {
-    if (tabIndexStore.getState().tabIndex !== val) {
+    const current = tabIndexStore.getState().tabIndex;
+    if (current !== ongoingIndex && current !== val) {
       tabIndexStore.setState({ tabIndex: val });
     }
   },
@@ -500,8 +534,8 @@ export function resetNavigationTo(
   switch (type) {
     default:
     case 'Home': {
-      const initialTabName = homeParams?.initialTabName ?? HomeTabName.overview;
-      const initialTabIndex = TabbarLabels[initialTabName]?.index ?? 0;
+      const initialTabName = resolveHomeTabName(homeParams?.initialTabName);
+      const initialTabIndex = TabbarLabels[initialTabName].index;
       navigation.reset({
         index: 0,
         routes: [

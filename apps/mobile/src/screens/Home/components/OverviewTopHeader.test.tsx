@@ -366,13 +366,13 @@ it('pauses the asset ticker on Ongoing and resumes it on NFT', () => {
   expect(mockTickerRender.mock.lastCall?.[0].active).toBe(true);
 });
 
-it('does not duplicate right-area identifiers in the NFT header copy', () => {
+it('keeps a single active header on NFT', () => {
   mockTabIndex = 3;
   setMockPendingTxCount(1);
-  render(<TabsTopHeader isCopy />);
-  expect(screen.queryByTestId('home-header-account-pill')).toBeNull();
-  expect(screen.queryByTestId('home-header-pending-entry')).toBeNull();
-  expect(screen.queryByTestId('home-header-right-area')).toBeNull();
+  render(<TabsTopHeader />);
+  expect(screen.getAllByTestId('home-header-account-pill')).toHaveLength(1);
+  expect(screen.getAllByTestId('home-header-pending-entry')).toHaveLength(1);
+  expect(screen.getAllByTestId('home-header-right-area')).toHaveLength(1);
 });
 
 describe('Home header clicks', () => {
