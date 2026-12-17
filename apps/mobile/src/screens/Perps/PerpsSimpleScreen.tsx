@@ -52,6 +52,9 @@ import { PerpsProKeyboardAccessory } from '@/screens/PerpsPro/components/common/
 import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
 import { PerpsAnnouncement } from '../PerpsShared/components/PerpsAnnouncementBanner';
 
+/** Side inset of the page content: the cards, and the banners above them. */
+const CONTENT_HORIZONTAL_PADDING = 12;
+
 export type PerpsSimpleScreenProps = {
   isModeSwitching: boolean;
   onPressInPro?: () => void;
@@ -262,6 +265,7 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
 
   const regionAlert = !hasPermission ? (
     <PerpsRegionAlert
+      horizontalMargin={CONTENT_HORIZONTAL_PADDING}
       onLayout={onRegionAlertLayout}
       topSpacing={PERPS_REGION_ALERT_HEADER_SPACING}
     />
@@ -405,7 +409,7 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   container: {
     flex: 1,
     height: '100%',
-    paddingHorizontal: 12,
+    paddingHorizontal: CONTENT_HORIZONTAL_PADDING,
   },
   screenContainer: {
     position: 'relative',
@@ -415,8 +419,6 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   webviewWrapper: {
     flex: 1,
   },
-  // Cancels the list's side padding and top inset so the alert keeps the
-  // position it had above the list.
   announcement: {
     marginBottom: 12,
     marginTop: 6,
@@ -424,8 +426,10 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   announcementAfterAlert: {
     marginBottom: 12,
   },
+  // Cancels the list's side padding and top inset so the alert keeps the
+  // position it had above the list; its own inset aligns it with the cards.
   regionAlertInScroll: {
-    marginHorizontal: -12,
+    marginHorizontal: -CONTENT_HORIZONTAL_PADDING,
     marginTop: -2,
   },
   scrollContent: {

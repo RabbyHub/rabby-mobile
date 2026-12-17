@@ -201,10 +201,9 @@ export const PerpsMarketDetailScreen = () => {
   // As in Simple and Pro, the region warning sits above the announcement and
   // a market's own warning below it.
   const regionWarningFirst = marketWarning === 'region';
+  // The banner area is already padded to the width of the cards below.
   const warningAlert = marketWarning ? (
-    <View style={styles.warningAlertInScroll}>
-      <PerpsWarningAlert warning={marketWarning} />
-    </View>
+    <PerpsWarningAlert horizontalMargin={0} warning={marketWarning} />
   ) : null;
   usePerpsPermissionRefresh();
 
@@ -865,8 +864,6 @@ const getStyles = createGetStyles2024(ctx => {
     announcement: { marginBottom: 8, marginTop: 8 },
     // The region warning above already leaves its own bottom spacing.
     announcementAfterAlert: { marginBottom: 8 },
-    // Cancels the list's side padding so the alert keeps its full width.
-    warningAlertInScroll: { marginHorizontal: -12 },
     scrollContent: {
       // paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
     },

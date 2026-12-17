@@ -262,5 +262,9 @@ describe('PerpsSimpleScreen', () => {
 
     expect(onRegionAlertLayout).toHaveBeenCalledWith(event);
     expect(screen.getByTestId('perps-region-alert').props.topSpacing).toBe(8);
+    // The same side inset as the cards below it.
+    expect(
+      screen.getByTestId('perps-region-alert').props.horizontalMargin,
+    ).toBe(12);
   });
 });
