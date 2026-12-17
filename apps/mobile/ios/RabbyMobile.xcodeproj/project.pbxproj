@@ -478,6 +478,9 @@
 			buildActionMask = 2147483647;
 			files = (
 			);
+			inputPaths = (
+				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
+			);
 			name = "Inject mock URL scheme (Debug/Regression)";
 			outputPaths = (
 			);
