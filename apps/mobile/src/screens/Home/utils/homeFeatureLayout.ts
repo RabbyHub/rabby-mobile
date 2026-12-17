@@ -59,6 +59,60 @@ const DEFAULT_HOME_FEATURES = new Set<MultiHomeFeatTitle>([
 
 const KNOWN_FEATURES = new Set<MultiHomeFeatTitle>(HOME_FEATURES);
 
+/**
+ * The version the choices are stored with. Choices only say which cards the
+ * user moved, so they mean something against the cards and defaults of the
+ * release that stored them: a release that changes `DEFAULT_HOME_FEATURES`
+ * bumps this, and records what it leaves in `EARLIER_HOME_FEATURES` under
+ * the old number.
+ *
+ * - 0: 0.7.3 and 0.7.4, Memecoin on Home and Gas Deposit on More Features.
+ * - 1: Gas Deposit on Home and Memecoin on More Features.
+ */
+export const HOME_FEATURE_CHOICES_VERSION = 1;
+
+/** The cards, and those that started on Home, of every earlier version. */
+const EARLIER_HOME_FEATURES: Partial<
+  Record<
+    number,
+    {
+      features: readonly MultiHomeFeatTitle[];
+      defaultHome: ReadonlySet<MultiHomeFeatTitle>;
+    }
+  >
+> = {
+  0: {
+    features: [
+      MultiHomeFeatTitle.Swap,
+      MultiHomeFeatTitle.Bridge,
+      MultiHomeFeatTitle.Send,
+      MultiHomeFeatTitle.Receive,
+      MultiHomeFeatTitle.Perps,
+      MultiHomeFeatTitle.History,
+      MultiHomeFeatTitle.Stocks,
+      MultiHomeFeatTitle.Approvals,
+      MultiHomeFeatTitle.ConvertDust,
+      MultiHomeFeatTitle.MemeCoin,
+      MultiHomeFeatTitle.Lending,
+      MultiHomeFeatTitle.Watchlist,
+      MultiHomeFeatTitle.GasAccount,
+      MultiHomeFeatTitle.Points,
+    ],
+    defaultHome: new Set([
+      MultiHomeFeatTitle.Swap,
+      MultiHomeFeatTitle.Bridge,
+      MultiHomeFeatTitle.Send,
+      MultiHomeFeatTitle.Receive,
+      MultiHomeFeatTitle.Perps,
+      MultiHomeFeatTitle.History,
+      MultiHomeFeatTitle.Stocks,
+      MultiHomeFeatTitle.Approvals,
+      MultiHomeFeatTitle.ConvertDust,
+      MultiHomeFeatTitle.MemeCoin,
+    ]),
+  },
+};
+
 /** Nothing chosen yet: every card is where it starts. */
 export function getEmptyHomeFeatureChoices(): HomeFeatureChoices {
   return { home: [], more: [] };
@@ -78,18 +132,67 @@ export function getEmptyHomeFeatureChoices(): HomeFeatureChoices {
 export function getHomeFeatureLayout(
   choices: HomeFeatureChoices,
 ): HomeFeatureLayout {
+  return getLayoutFromDefaults(choices, HOME_FEATURES, DEFAULT_HOME_FEATURES);
+}
+
+function getLayoutFromDefaults(
+  choices: HomeFeatureChoices,
+  features: readonly MultiHomeFeatTitle[],
+  defaultHome: ReadonlySet<MultiHomeFeatTitle>,
+): HomeFeatureLayout {
   const chosenHome = new Set(choices.home);
   const chosenMore = new Set(choices.more);
   const layout: HomeFeatureLayout = { home: [], more: [] };
 
-  for (const key of HOME_FEATURES) {
+  for (const key of features) {
     const onHome =
-      chosenHome.has(key) ||
-      (DEFAULT_HOME_FEATURES.has(key) && !chosenMore.has(key));
+      chosenHome.has(key) || (defaultHome.has(key) && !chosenMore.has(key));
     layout[onHome ? 'home' : 'more'].push(key);
   }
 
   return layout;
+}
+
+/**
+ * Choices stored with an earlier version, made to fit this release's
+ * defaults.
+ *
+ * The cards the user never moved follow the new defaults, except onto a
+ * floor the user had emptied: someone who put every card on one floor still
+ * finds them all there. The cards the new defaults would put on that floor,
+ * cards added since included, are recorded as moved to the other one, as if
+ * the user had moved them too. Any other choices are kept as they are.
+ */
+export function upgradeHomeFeatureChoices(
+  choices: HomeFeatureChoices,
+  storedVersion: number,
+): HomeFeatureChoices {
+  const earlier = EARLIER_HOME_FEATURES[storedVersion];
+  if (!earlier) {
+    return choices;
+  }
+
+  // Laid out as that release showed them: cards added since were not there
+  // to sit on either floor.
+  const before = getLayoutFromDefaults(
+    choices,
+    earlier.features,
+    earlier.defaultHome,
+  );
+  const emptied: HomeFeaturePlace | null = !before.home.length
+    ? 'home'
+    : !before.more.length
+    ? 'more'
+    : null;
+  if (!emptied) {
+    return choices;
+  }
+
+  const kept: HomeFeaturePlace = emptied === 'home' ? 'more' : 'home';
+  return getHomeFeatureLayout(choices)[emptied].reduce(
+    (next, key) => moveHomeFeature(next, key, kept),
+    choices,
+  );
 }
 
 /** The known keys of a stored list, once each, in display order. */
