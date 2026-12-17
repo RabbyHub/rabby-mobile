@@ -1,12 +1,13 @@
 import RcHeaderBack from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import { Text } from '@/components/Typography';
+import { GlassSurface, hasGlass } from '@/components2024/GlassSurface';
 import type { PerpsViewMode } from '@/core/services/perpsService';
 import { navBack } from '@/hooks/navigation';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import React from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { PERPS_HEADER_HEIGHT } from '../constants';
 import { PerpsAccountTrigger } from './PerpsAccountTrigger';
@@ -57,18 +58,23 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
         ]}
         testID="perps-header">
         <View style={styles.left} testID="perps-header-left">
-          <CustomTouchableOpacity
-            accessibilityRole="button"
-            onPress={navBack}
-            style={styles.backButton}
-            testID="perps-header-back">
-            <RcHeaderBack
-              color={colors2024['neutral-title-1']}
-              height={24}
-              width={24}
-              style={styles.backIcon}
-            />
-          </CustomTouchableOpacity>
+          <GlassSurface
+            style={styles.backGlass}
+            fallbackStyle={styles.backFallback}
+            testID="perps-header-back-surface">
+            <CustomTouchableOpacity
+              accessibilityRole="button"
+              onPress={navBack}
+              style={styles.backButton}
+              testID="perps-header-back">
+              <RcHeaderBack
+                color={colors2024['neutral-title-1']}
+                height={hasGlass ? 20 : 24}
+                width={hasGlass ? 20 : 24}
+                style={styles.backIcon}
+              />
+            </CustomTouchableOpacity>
+          </GlassSurface>
           <Text numberOfLines={1} style={styles.title}>
             Perps
           </Text>
@@ -132,14 +138,26 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     flex: 1,
     flexDirection: 'row',
-    gap: 4,
+    gap: hasGlass ? 8 : 4,
     minWidth: 0,
   },
-  // Plain arrow: the look without Liquid Glass (iOS < 26, Android).
-  backButton: {
+  backGlass: {
+    alignItems: 'center',
+    borderRadius: 22,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
+  },
+  backFallback: {
+    alignItems: 'center',
     height: 44,
     justifyContent: 'center',
     width: 24,
+  },
+  backButton: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   backIcon: { transform: [{ rotate: '180deg' }] },
   title: {

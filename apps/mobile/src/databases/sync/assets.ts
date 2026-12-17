@@ -67,6 +67,7 @@ type PendingTokenSyncRequest = {
 type PendingTokenAddressSync = {
   tokens: TokenItem[] | ITokenItem[];
   cleanupStale: boolean;
+  cleanupStaleChains: Set<string>;
   requests: PendingTokenSyncRequest[];
 };
 
@@ -221,9 +222,12 @@ async function prepareAppDataSourceWithDiag(
   });
 }
 
-function normalizeTokenInput(_tokens: TokenItem[] | ITokenItem[]) {
+function normalizeTokenInput(
+  _tokens: TokenItem[] | ITokenItem[],
+  insertEmptyPlaceholder = true,
+) {
   const data = [..._tokens];
-  if (data.length === 0) {
+  if (data.length === 0 && insertEmptyPlaceholder) {
     data.push(EMPTY_TOKEN_ITEM);
   }
 
@@ -236,8 +240,9 @@ function buildTokenEntities(
   address: string,
   _tokens: TokenItem[] | ITokenItem[],
   syncTimestamp: number,
+  insertEmptyPlaceholder = true,
 ) {
-  const tokens = normalizeTokenInput(_tokens);
+  const tokens = normalizeTokenInput(_tokens, insertEmptyPlaceholder);
   const tokenItems = tokens.map(raw => {
     const tokenItem = new TokenItemEntity();
     TokenItemEntity.fillEntity(tokenItem, address, raw);
@@ -335,10 +340,14 @@ async function persistPendingTokenSyncs(
       const updatedAt = item.cleanupStale
         ? syncTimestamp
         : await TokenItemEntity.getOldestUpdatedAt(address);
+      // 单链局部刷新返回空列表时只清理该链过期行，不写入跨链空占位行
+      const insertEmptyPlaceholder =
+        item.cleanupStale || item.cleanupStaleChains.size === 0;
       const { tokens, tokenItems } = buildTokenEntities(
         address,
         item.tokens,
         updatedAt,
+        insertEmptyPlaceholder,
       );
       rawCount += tokens.length;
       tokenItemsByAddress.set(address, tokenItems);
@@ -375,11 +384,26 @@ async function persistPendingTokenSyncs(
         skipEmit: true,
         afterBatches: async () => {
           await Promise.all(
-            pendingEntries.flatMap(([address, item]) =>
-              item.cleanupStale
-                ? [TokenItemEntity.cleanupStaleTokens(address, syncTimestamp)]
-                : [],
-            ),
+            pendingEntries.flatMap(([address, item]) => {
+              if (item.cleanupStale) {
+                return [
+                  TokenItemEntity.cleanupStaleTokens(address, syncTimestamp),
+                ];
+              }
+              if (!item.cleanupStaleChains.size) {
+                return [];
+              }
+              return Array.from(item.cleanupStaleChains).map(chain => {
+                const keepIds = item.tokens
+                  .filter(token => token.chain?.toLowerCase() === chain)
+                  .map(token => token.id);
+                return TokenItemEntity.cleanupStaleTokensByChain(
+                  address,
+                  chain,
+                  keepIds,
+                );
+              });
+            }),
           );
         },
       },
@@ -441,22 +465,67 @@ async function flushPendingTokenSyncs() {
   await tokenFlushInFlight;
 }
 
+/** 合并同一地址在 80ms 窗口内到达的多笔 Token 同步：单链刷新仅替换目标链切片，避免覆盖其他链或全量快照。 */
+function mergePendingTokenList(
+  existing: TokenItem[] | ITokenItem[],
+  incoming: TokenItem[] | ITokenItem[],
+  replaceChain?: string,
+): TokenItem[] | ITokenItem[] {
+  const merged = new Map<string, TokenItem | ITokenItem>();
+  existing.forEach(token => {
+    const chain = token.chain?.toLowerCase() || '';
+    if (replaceChain && chain === replaceChain) {
+      return;
+    }
+    merged.set(`${chain}:${token.id?.toLowerCase() || ''}`, token);
+  });
+  incoming.forEach(token => {
+    const chain = token.chain?.toLowerCase() || '';
+    merged.set(`${chain}:${token.id?.toLowerCase() || ''}`, token);
+  });
+  return Array.from(merged.values());
+}
+
 function enqueueTokenSync(
   address: string,
   tokens: TokenItem[] | ITokenItem[],
-  options: { cleanupStale?: boolean } = {},
+  options: {
+    cleanupStale?: boolean;
+    cleanupStaleChainServerId?: string;
+  } = {},
 ) {
   return new Promise<boolean>(resolve => {
     const cleanupStale = options.cleanupStale !== false;
+    const normalizedChain = options.cleanupStaleChainServerId
+      ?.trim()
+      .toLowerCase();
+    const incomingTokens = cloneTokenInput(tokens);
     const pending = pendingTokenSyncs.get(address);
     if (pending) {
-      pending.tokens = cloneTokenInput(tokens);
-      pending.cleanupStale = cleanupStale;
+      if (cleanupStale) {
+        pending.tokens = incomingTokens;
+        pending.cleanupStale = true;
+        pending.cleanupStaleChains.clear();
+      } else {
+        pending.tokens = mergePendingTokenList(
+          pending.tokens,
+          incomingTokens,
+          normalizedChain,
+        );
+        if (normalizedChain && !pending.cleanupStale) {
+          pending.cleanupStaleChains.add(normalizedChain);
+        }
+      }
       pending.requests.push({ resolve });
     } else {
+      const cleanupStaleChains = new Set<string>();
+      if (!cleanupStale && normalizedChain) {
+        cleanupStaleChains.add(normalizedChain);
+      }
       pendingTokenSyncs.set(address, {
-        tokens: cloneTokenInput(tokens),
+        tokens: incomingTokens,
         cleanupStale,
+        cleanupStaleChains,
         requests: [{ resolve }],
       });
     }
@@ -515,7 +584,10 @@ function emitProtocolSyncResult(
 export async function syncRemoteTokens(
   address: string,
   _tokens: TokenItem[] | ITokenItem[],
-  options: { cleanupStale?: boolean } = {},
+  options: {
+    cleanupStale?: boolean;
+    cleanupStaleChainServerId?: string;
+  } = {},
 ) {
   return enqueueTokenSync(address.toLowerCase(), _tokens, options);
 }

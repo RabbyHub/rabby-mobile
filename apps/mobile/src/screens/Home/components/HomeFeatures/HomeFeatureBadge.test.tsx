@@ -1,42 +1,153 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { render, screen } from '@testing-library/react-native';
 
 import { MultiHomeFeatTitle } from '@/constant/newStyle';
-import { HomeFeatureBadge } from './HomeFeatureBadge';
+import {
+  HomeFeatureBadge,
+  SettingsTitleUpgradeDot,
+  SupportTitleUnreadDot,
+} from './HomeFeatureBadge';
+
+let mockStartupReady = true;
+let mockFeedbackUnreadCount = 0;
+let mockPendingTxCount = 0;
+let mockApprovalAlertCount = 0;
+let mockCouldUpgrade = false;
+
+jest.mock('@/hooks/theme', () => ({
+  useTheme2024: ({ getStyle }: { getStyle: (ctx: any) => any }) => {
+    const colors2024 = new Proxy({}, { get: (_target, prop) => String(prop) });
+    return {
+      colors2024,
+      styles: getStyle({ colors2024 }),
+    };
+  },
+}));
+
+jest.mock('@/utils/styles', () => ({
+  createGetStyles2024: (fn: unknown) => fn,
+}));
 
 jest.mock('@/core/utils/homeStartupReady', () => ({
-  useHomePostStartupReady: () => true,
+  useHomePostStartupReady: () => mockStartupReady,
 }));
+
+jest.mock('@/components/Screenshot/useFeedbackUnreadCount', () => ({
+  useFeedbackUnreadCount: () => mockFeedbackUnreadCount,
+}));
+
+jest.mock('@/hooks/version', () => ({
+  useCouldUpgrade: () => mockCouldUpgrade,
+}));
+
 jest.mock('../../hooks/approvals', () => ({
-  useApprovalAlertTotal: () => 3,
+  useHomeApprovalAlertCount: () => mockApprovalAlertCount,
 }));
+
 jest.mock('../../hooks/history', () => ({
-  useHomePendingTxCount: () => 2,
+  useHomePendingTxCount: () => mockPendingTxCount,
 }));
+
 jest.mock('../BadgeText', () => {
-  const { Text } = jest.requireActual('react-native');
-  return { BadgeText: () => <Text>approvals</Text> };
+  const ReactModule = require('react');
+  const { Text } = require('react-native');
+  return {
+    BadgeText: ({ count }: { count?: number }) =>
+      count
+        ? ReactModule.createElement(
+            Text,
+            { testID: 'home-feature-badge-text' },
+            String(count),
+          )
+        : null,
+  };
 });
+
 jest.mock('../HomePending', () => {
-  const { Text } = jest.requireActual('react-native');
-  return { HomePendingBadge: () => <Text>pending</Text> };
+  const ReactModule = require('react');
+  const { Text } = require('react-native');
+  return {
+    HomePendingBadge: ({ number }: { number: number }) =>
+      ReactModule.createElement(
+        Text,
+        { testID: 'home-feature-history-pending-badge' },
+        String(number),
+      ),
+  };
 });
-jest.mock('../LendingHF', () => {
-  const { Text } = jest.requireActual('react-native');
-  return { LendingHF: () => <Text>health factor</Text> };
-});
-jest.mock('../PerpsPnl', () => {
-  const { Text } = jest.requireActual('react-native');
-  return { PerpsPnl: () => <Text>pnl</Text> };
-});
+jest.mock('../LendingHF', () => ({ LendingHF: () => null }));
+jest.mock('../PerpsPnl', () => ({ PerpsPnl: () => null }));
 
-describe('HomeFeatureBadge', () => {
-  it('shows the figure of a card that has one', () => {
-    const { getByText } = render(
-      <HomeFeatureBadge featureKey={MultiHomeFeatTitle.Approvals} />,
+describe('HomeFeatureBadge & SupportTitleUnreadDot', () => {
+  beforeEach(() => {
+    mockStartupReady = true;
+    mockFeedbackUnreadCount = 0;
+    mockPendingTxCount = 0;
+    mockApprovalAlertCount = 0;
+    mockCouldUpgrade = false;
+  });
+
+  it('renders History pending badge from active scope pendingTxCount', () => {
+    mockPendingTxCount = 2;
+    render(<HomeFeatureBadge featureKey={MultiHomeFeatTitle.History} />);
+    expect(
+      screen.getByTestId('home-feature-history-pending-badge').props.children,
+    ).toBe('2');
+  });
+
+  it('renders Approvals badge from active scope approvalAlertCount', () => {
+    mockApprovalAlertCount = 3;
+    render(<HomeFeatureBadge featureKey={MultiHomeFeatTitle.Approvals} />);
+    expect(screen.getByTestId('home-feature-badge-text').props.children).toBe(
+      '3',
     );
+  });
 
-    expect(getByText('approvals')).toBeTruthy();
+  it('does not render card top-right count badge on Support or Settings cards', () => {
+    mockFeedbackUnreadCount = 3;
+    render(<HomeFeatureBadge featureKey={MultiHomeFeatTitle.Support} />);
+    expect(screen.queryByTestId('home-feature-badge-text')).toBeNull();
+
+    render(<HomeFeatureBadge featureKey={MultiHomeFeatTitle.Settings} />);
+    expect(screen.queryByTestId('home-feature-badge-text')).toBeNull();
+  });
+
+  it('renders red dot on Support title when unreadCount > 0', () => {
+    mockFeedbackUnreadCount = 3;
+    render(<SupportTitleUnreadDot />);
+    expect(screen.getByTestId('home-feature-support-unread-dot')).toBeTruthy();
+  });
+
+  it('renders nothing on Support title when unreadCount is 0 or startup is not ready', () => {
+    render(<SupportTitleUnreadDot />);
+    expect(screen.queryByTestId('home-feature-support-unread-dot')).toBeNull();
+
+    mockStartupReady = false;
+    mockFeedbackUnreadCount = 4;
+    render(<SupportTitleUnreadDot />);
+    expect(screen.queryByTestId('home-feature-support-unread-dot')).toBeNull();
+  });
+
+  it('renders red dot on Settings title when couldUpgrade is true', () => {
+    mockCouldUpgrade = true;
+    render(<SettingsTitleUpgradeDot />);
+    expect(
+      screen.getByTestId('home-feature-settings-upgrade-dot'),
+    ).toBeTruthy();
+  });
+
+  it('renders nothing on Settings title when couldUpgrade is false or startup is not ready', () => {
+    render(<SettingsTitleUpgradeDot />);
+    expect(
+      screen.queryByTestId('home-feature-settings-upgrade-dot'),
+    ).toBeNull();
+
+    mockStartupReady = false;
+    mockCouldUpgrade = true;
+    render(<SettingsTitleUpgradeDot />);
+    expect(
+      screen.queryByTestId('home-feature-settings-upgrade-dot'),
+    ).toBeNull();
   });
 
   it.each([MultiHomeFeatTitle.GasAccount, MultiHomeFeatTitle.MemeCoin])(

@@ -30,6 +30,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "진행 중",
+      "emptyPositions": "보유 중인 무기한 선물 포지션이 여기에 표시됩니다",
+      "emptyDapps": "열려 있는 DApp 탭이 여기에 표시됩니다"
+    },
     "stocks": {
       "cachedAt": "{{time}} 기준 시장 데이터",
       "connectionIssue": "시장 데이터를 불러올 수 없습니다",
@@ -761,6 +766,12 @@
       }
     },
     "home": {
+      "bottomBar": {
+        "overview": "개요",
+        "assets": "자산",
+        "ongoing": "진행 중",
+        "perps": "무기한 선물"
+      },
       "setPasswordGuide": {
         "title": "비밀번호 설정",
         "desc": "비밀번호를 추가해 보안을 한층 강화하세요."
@@ -779,7 +790,9 @@
         "meme": "밈코인",
         "market": "시장",
         "gasDeposit": "가스 예치",
-        "convertDust": "소액 전환"
+        "convertDust": "소액 전환",
+        "settings": "설정",
+        "support": "고객 지원"
       },
       "swipeUp": {
         "editMore": "위로 스와이프하여 더 많은 기능 편집하기",
@@ -1237,9 +1250,6 @@
         "watchOnlyWallet": "보기 전용 월렛",
         "safeWallet": "Safe 지갑",
         "notTop10Address": "상위 10위 밖의 지갑",
-        "helpTitle": "상위 10개에 해당하지 않는 지갑",
-        "helpDescription2": "지갑을 고정하려면 길게 누르고 포함할 지갑을 조정할 수 있습니다.",
-        "helpDescription1": "데이터를 빠르고 정확하게 업데이트하기 위해 총 잔액과 포트폴리오에는 상위 10개 지갑만 포함됩니다.",
         "title": "다음 지갑은 총 잔액에 포함되지 않습니다."
       },
       "backup": "백업",
@@ -3751,7 +3761,13 @@
       "title": "거래소 선택"
     },
     "AccountSelector": {
-      "title": "지갑 선택"
+      "title": "지갑 선택",
+      "selectWalletToSwap": "스왑할 지갑 선택",
+      "selectWalletToBridge": "브리지할 지갑 선택",
+      "selectWalletToSend": "전송할 지갑 선택",
+      "selectWalletToConvert": "변환할 지갑 선택",
+      "selectWalletToViewApprovals": "승인을 확인할 지갑 선택",
+      "allWallets": "모든 지갑"
     },
     "globalWarning": {
       "networkError": {

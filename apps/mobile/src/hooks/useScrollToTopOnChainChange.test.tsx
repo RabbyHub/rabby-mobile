@@ -1,4 +1,4 @@
-import { renderHook } from '@testing-library/react-native';
+import { act, renderHook } from '@testing-library/react-native';
 
 import { useScrollToTopOnChainChange } from './useScrollToTopOnChainChange';
 
@@ -16,6 +16,10 @@ const mockTabsContext: {
     };
   };
   contentInset: { value: number };
+  scrollY?: { value: number[] };
+  scrollYCurrent?: { value: number };
+  tabNames?: { value: string[] };
+  focusedTab?: { value: string };
 } = {
   refMap: { token: {} },
   contentInset: { value: 0 },
@@ -34,7 +38,11 @@ jest.mock('react-native-reanimated', () => ({
 }));
 
 const flushFrames = () =>
-  new Promise<void>(resolve => setTimeout(resolve, 350));
+  act(async () => {
+    await new Promise<void>(resolve => setTimeout(resolve, 350));
+  });
+
+type ScrollToTopProps = Parameters<typeof useScrollToTopOnChainChange>[0];
 
 describe('useScrollToTopOnChainChange', () => {
   beforeEach(() => {
@@ -42,11 +50,15 @@ describe('useScrollToTopOnChainChange', () => {
     mockNativeScrollTo.mockClear();
     mockTabsContext.refMap.token = {};
     mockTabsContext.contentInset.value = 0;
+    mockTabsContext.scrollY = undefined;
+    mockTabsContext.scrollYCurrent = undefined;
+    mockTabsContext.tabNames = undefined;
+    mockTabsContext.focusedTab = undefined;
   });
 
   it('scrolls to top when the chain changes on the current tab', async () => {
     const { rerender } = renderHook(
-      props => useScrollToTopOnChainChange(props),
+      (props: ScrollToTopProps) => useScrollToTopOnChainChange(props),
       { initialProps: { chain: undefined, isCurrentTab: true } },
     );
 
@@ -65,7 +77,7 @@ describe('useScrollToTopOnChainChange', () => {
 
   it('defers the scroll while the tab is not current and runs on refocus', async () => {
     const { rerender } = renderHook(
-      props => useScrollToTopOnChainChange(props),
+      (props: ScrollToTopProps) => useScrollToTopOnChainChange(props),
       { initialProps: { chain: undefined, isCurrentTab: true } },
     );
 
@@ -93,7 +105,7 @@ describe('useScrollToTopOnChainChange', () => {
       },
     };
     const { rerender } = renderHook(
-      props => useScrollToTopOnChainChange(props),
+      (props: ScrollToTopProps) => useScrollToTopOnChainChange(props),
       { initialProps: { chain: undefined, isCurrentTab: true } },
     );
 
@@ -121,7 +133,7 @@ describe('useScrollToTopOnChainChange', () => {
         },
       };
       const { rerender } = renderHook(
-        props => useScrollToTopOnChainChange(props),
+        (props: ScrollToTopProps) => useScrollToTopOnChainChange(props),
         { initialProps: { chain: undefined, isCurrentTab: true } },
       );
 
@@ -135,4 +147,95 @@ describe('useScrollToTopOnChainChange', () => {
       });
     },
   );
+
+  it('resets scroll offset and shared scrollY when resetKey changes without a chain change', async () => {
+    mockTabsContext.scrollY = { value: [0, 640, 0, 0] };
+    mockTabsContext.scrollYCurrent = { value: 640 };
+    mockTabsContext.tabNames = { value: ['overview', 'token', 'defi', 'nft'] };
+    mockTabsContext.focusedTab = { value: 'token' };
+    mockTabsContext.refMap.token = {
+      current: {
+        getScrollResponder: () => ({
+          scrollTo: mockNativeScrollTo,
+          props: { contentInset: { top: 0 } },
+        }),
+      },
+    };
+
+    const { result, rerender } = renderHook(
+      (props: ScrollToTopProps) => useScrollToTopOnChainChange(props),
+      {
+        initialProps: {
+          chain: undefined,
+          resetKey: 'all:0x1,0x2:ready',
+          isCurrentTab: true,
+        },
+      },
+    );
+
+    expect(result.current).toBe(false);
+
+    rerender({
+      chain: undefined,
+      resetKey: 'single:0x2:ready',
+      isCurrentTab: true,
+    });
+
+    expect(result.current).toBe(true);
+    expect(mockTabsContext.scrollY.value[1]).toBe(0);
+    expect(mockTabsContext.scrollYCurrent.value).toBe(0);
+    expect(mockNativeScrollTo).toHaveBeenCalledWith({
+      x: 0,
+      y: -0,
+      animated: false,
+    });
+
+    await flushFrames();
+    expect(result.current).toBe(false);
+    expect(mockNativeScrollTo).toHaveBeenCalledTimes(2);
+  });
+
+  it('defers resetKey scroll until the screen and tab become active', async () => {
+    mockTabsContext.scrollY = { value: [0, 480, 0, 0] };
+    mockTabsContext.scrollYCurrent = { value: 480 };
+    mockTabsContext.tabNames = { value: ['overview', 'token', 'defi', 'nft'] };
+    mockTabsContext.focusedTab = { value: 'token' };
+    mockTabsContext.refMap.token = {
+      current: {
+        getScrollResponder: () => ({
+          scrollTo: mockNativeScrollTo,
+          props: { contentInset: { top: 0 } },
+        }),
+      },
+    };
+
+    const { rerender } = renderHook(
+      (props: ScrollToTopProps) => useScrollToTopOnChainChange(props),
+      {
+        initialProps: {
+          chain: undefined,
+          resetKey: 'all:0x1,0x2:ready',
+          isCurrentTab: true,
+        },
+      },
+    );
+
+    rerender({
+      chain: undefined,
+      resetKey: 'single:0x2:ready',
+      isCurrentTab: false,
+    });
+    await flushFrames();
+    expect(mockNativeScrollTo).not.toHaveBeenCalled();
+
+    rerender({
+      chain: undefined,
+      resetKey: 'single:0x2:ready',
+      isCurrentTab: true,
+    });
+    await flushFrames();
+    expect(mockTabsContext.scrollY.value[1]).toBe(0);
+    expect(mockTabsContext.scrollYCurrent.value).toBe(0);
+    expect(mockNativeScrollTo).toHaveBeenCalledTimes(2);
+  });
 });

@@ -203,6 +203,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "進行中",
+      "emptyPositions": "持有的永續合約倉位將顯示在這裡",
+      "emptyDapps": "已開啟的 DApp 標籤頁將顯示在這裡"
+    },
     "stocks": {
       "cachedAt": "行情資料更新於 {{time}}",
       "connectionIssue": "行情資料暫時無法使用",
@@ -893,6 +898,12 @@
       "delete-title": "刪除錢包"
     },
     "home": {
+      "bottomBar": {
+        "overview": "總覽",
+        "assets": "資產",
+        "ongoing": "進行中",
+        "perps": "合約"
+      },
       "setPasswordGuide": {
         "title": "設定密碼",
         "desc": "設定密碼，為錢包多加一層保護"
@@ -911,7 +922,9 @@
         "meme": "Memecoin",
         "market": "市場",
         "gasDeposit": "存入 Gas",
-        "convertDust": "兌換零散資產"
+        "convertDust": "兌換零散資產",
+        "settings": "設定",
+        "support": "客服"
       },
       "swipeUp": {
         "editMore": "上滑編輯更多功能",
@@ -2049,11 +2062,8 @@
       "notMatterAddressDialog": {
         "title": "以下錢包未計入總餘額",
         "watchOnlyWallet": "只讀錢包",
-        "helpTitle": "排名在前 10 名以外的錢包",
         "safeWallet": "Safe 錢包",
-        "notTop10Address": "排名在前 10 名以外的錢包",
-        "helpDescription2": "你可以長按置頂錢包，並調整納入計算的錢包。",
-        "helpDescription1": "為了確保資料更新及時準確，只有前 10 個錢包會計入總餘額和投資組合。"
+        "notTop10Address": "排名在前 10 名以外的錢包"
       },
       "basicInfo": "基本資訊",
       "backup": "備份",
@@ -3806,7 +3816,13 @@
       "title": "選擇交易所來源"
     },
     "AccountSelector": {
-      "title": "選擇錢包"
+      "title": "選擇錢包",
+      "selectWalletToSwap": "選擇錢包以兌換",
+      "selectWalletToBridge": "選擇錢包以跨鏈",
+      "selectWalletToSend": "選擇錢包以發送",
+      "selectWalletToConvert": "選擇錢包以轉換",
+      "selectWalletToViewApprovals": "選擇錢包以查看授權",
+      "allWallets": "全部錢包"
     },
     "globalWarning": {
       "networkError": {

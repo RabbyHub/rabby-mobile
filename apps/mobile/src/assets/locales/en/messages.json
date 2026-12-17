@@ -30,6 +30,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "Ongoing",
+      "emptyPositions": "Open perp positions will appear here",
+      "emptyDapps": "Open DApp tabs will appear here"
+    },
     "stocks": {
       "cachedAt": "Market data as of {{time}}",
       "connectionIssue": "Market data unavailable",
@@ -1003,6 +1008,12 @@
       "moreWallets": "More wallets"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Overview",
+        "assets": "Assets",
+        "ongoing": "Ongoing",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Set Password",
         "desc": "Add a password for extra protection."
@@ -1021,7 +1032,9 @@
         "perps": "Perps",
         "meme": "Memecoin",
         "lending": "Lending",
-        "convertDust": "Convert Dust"
+        "convertDust": "Convert Dust",
+        "settings": "Settings",
+        "support": "Support"
       },
       "swipeUp": {
         "editMore": "Swipe up to edit More",
@@ -1567,10 +1580,7 @@
         "title": "The following wallets are not Included in Total Balance",
         "notTop10Address": "Wallets ranked below the top 10",
         "safeWallet": "Safe Wallet",
-        "watchOnlyWallet": "Watch-Only Wallet",
-        "helpTitle": "Wallets ranked below the top 10",
-        "helpDescription1": "To ensure timely and accurate data updates, only your top 10 wallets are included in Total Balance and Portfolio.",
-        "helpDescription2": "You can long-press to pin wallets and adjust which ones are included."
+        "watchOnlyWallet": "Watch-Only Wallet"
       },
       "addressListScreen": {
         "moreWallets": "More Wallets",
@@ -3674,7 +3684,13 @@
       "title": "Select Exchange Source"
     },
     "AccountSelector": {
-      "title": "Select Wallet"
+      "title": "Select Wallet",
+      "selectWalletToSwap": "Select Wallet to Swap",
+      "selectWalletToBridge": "Select Wallet to Bridge",
+      "selectWalletToSend": "Select Wallet to Send",
+      "selectWalletToConvert": "Select Wallet to Convert",
+      "selectWalletToViewApprovals": "Select Wallet to view Approvals",
+      "allWallets": "All Wallets"
     },
     "globalWarning": {
       "buttonText": "Refresh",

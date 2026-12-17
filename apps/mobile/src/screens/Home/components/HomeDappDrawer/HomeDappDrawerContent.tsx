@@ -7,8 +7,10 @@ import React, {
   useState,
 } from 'react';
 import { View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 
 import { appMMKVInstance, atomByMMKV } from '@/core/storage/mmkv';
+import { useIsHomeAssetTab } from '@/hooks/navigation';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
@@ -56,6 +58,7 @@ import {
 } from './HomeDrawerTabBar';
 import { homeDrawerLastPageApi } from './homeDrawerLastPage';
 import { HomeMoreFeatures } from './HomeMoreFeatures';
+import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
 import {
   trackHomeControlClick,
   type HomeDrawerPage,
@@ -176,6 +179,47 @@ export type HomeDappDrawerContentHandle = {
   /** The page on screen now. */
   getPage: () => HomeDrawerPage;
 };
+
+/**
+ * 叶子活跃边界：只在首页聚焦、位于 Overview Tab、二楼展开且位于「More Features」页时
+ * 激活内部 `useActivityStore` 订阅（如 Support 客服未读 10s 轮询），离开首页或收起时立即停表。
+ */
+const MoreFeaturesActivityBoundary = React.memo(
+  function MoreFeaturesActivityBoundary({
+    isTabActive,
+    children,
+  }: {
+    isTabActive: boolean;
+    children: React.ReactNode;
+  }) {
+    const isScreenFocused = useIsFocused();
+    const isAssetTab = useIsHomeAssetTab();
+    const { isExpanded } = homeDrawerAnimateMutable;
+    const [isDrawerExpanded, setIsDrawerExpanded] = useState(
+      () => isExpanded.value,
+    );
+
+    useAnimatedReaction(
+      () => isExpanded.value,
+      (expanded, previousExpanded) => {
+        if (expanded !== previousExpanded) {
+          runOnJS(setIsDrawerExpanded)(expanded);
+        }
+      },
+      [],
+    );
+
+    return (
+      <StoreActivityBoundary
+        active={
+          isScreenFocused && !isAssetTab && isDrawerExpanded && isTabActive
+        }
+        label="home-dapp-drawer-more-features">
+        {children}
+      </StoreActivityBoundary>
+    );
+  },
+);
 
 export const HomeDappDrawerContent: React.FC<{
   ref?: React.Ref<HomeDappDrawerContentHandle>;
@@ -500,12 +544,14 @@ export const HomeDappDrawerContent: React.FC<{
   const renderTabContent = useMemoizedFn((tabKey: DrawerTabKey) => {
     if (tabKey === MORE_TAB) {
       return (
-        <HomeMoreFeatures
-          drawerScrollableGesture={drawerScrollableGesture}
-          drawerScrollOffsetY={drawerScrollOffsetY}
-          scrollableStatus={scrollableStatus}
-          isActive={currentTab === tabKey}
-        />
+        <MoreFeaturesActivityBoundary isTabActive={currentTab === tabKey}>
+          <HomeMoreFeatures
+            drawerScrollableGesture={drawerScrollableGesture}
+            drawerScrollOffsetY={drawerScrollOffsetY}
+            scrollableStatus={scrollableStatus}
+            isActive={currentTab === tabKey}
+          />
+        </MoreFeaturesActivityBoundary>
       );
     }
 

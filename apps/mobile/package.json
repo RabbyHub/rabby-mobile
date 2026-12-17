@@ -81,6 +81,7 @@
     "@aave-dao/aave-address-book": "4.49.3",
     "@aave/contract-helpers": "1.38.0",
     "@aave/math-utils": "1.38.0",
+    "@callstack/liquid-glass": "0.8.2",
     "@craftzdog/react-native-buffer": "6.0.5",
     "@eth-optimism/contracts-ts": "0.17.0",
     "@ethereumjs/common": "4.4.0",

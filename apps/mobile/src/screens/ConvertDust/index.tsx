@@ -513,6 +513,7 @@ export const ConvertDustScreen = () => {
       <AccountSwitcherModal
         forScene="MakeTransactionAbout"
         getAccountDisabledTips={getAccountDisabledTips}
+        title={t('component.AccountSelector.selectWalletToConvert')}
       />
     </>
   );

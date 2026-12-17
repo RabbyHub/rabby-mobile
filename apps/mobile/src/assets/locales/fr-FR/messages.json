@@ -39,6 +39,11 @@
     "IMPORTED_HD_KEYRING": "Importé avec une phrase de récupération"
   },
   "page": {
+    "ongoing": {
+      "title": "En cours",
+      "emptyPositions": "Vos positions ouvertes sur les contrats perpétuels s’afficheront ici",
+      "emptyDapps": "Les onglets de DApps ouverts s’afficheront ici"
+    },
     "stocks": {
       "cachedAt": "Données de marché du {{time}}",
       "connectionIssue": "Données de marché indisponibles",
@@ -862,6 +867,12 @@
       "moreWallets": "Plus de Portefeuilles"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Vue d’ensemble",
+        "assets": "Actifs",
+        "ongoing": "En cours",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Définir le mot de passe",
         "desc": "Ajoutez un mot de passe pour une protection supplémentaire."
@@ -880,7 +891,9 @@
         "meme": "Memecoin",
         "market": "Marché",
         "gasDeposit": "Dépôt de Gas",
-        "convertDust": "Convertir les petits soldes"
+        "convertDust": "Convertir les petits soldes",
+        "settings": "Paramètres",
+        "support": "Assistance"
       },
       "swipeUp": {
         "editMore": "Faites glisser vers le haut pour modifier plus de fonctionnalités",
@@ -1178,11 +1191,8 @@
       "notMatterAddressDialog": {
         "safeWallet": "Portefeuille Safe",
         "watchOnlyWallet": "Portefeuille en lecture seule",
-        "helpTitle": "Portefeuilles hors du top 10",
         "title": "Les portefeuilles suivants ne sont pas inclus dans le solde total",
-        "helpDescription1": "Pour garantir des mises à jour rapides et précises, seuls vos 10 principaux portefeuilles sont inclus dans le solde total et le portefeuille.",
-        "notTop10Address": "Portefeuilles hors du top 10",
-        "helpDescription2": "Vous pouvez appuyer longuement pour épingler les portefeuilles et ajuster lesquels sont inclus."
+        "notTop10Address": "Portefeuilles hors du top 10"
       },
       "basicInfo": "Informations de base",
       "backup": "Sauvegarde",
@@ -3678,7 +3688,13 @@
       "title": "Sélectionner la source d'échange"
     },
     "AccountSelector": {
-      "title": "Sélectionner le portefeuille"
+      "title": "Sélectionner le portefeuille",
+      "selectWalletToSwap": "Sélectionner un portefeuille pour échanger",
+      "selectWalletToBridge": "Sélectionner un portefeuille pour transférer",
+      "selectWalletToSend": "Sélectionner un portefeuille pour envoyer",
+      "selectWalletToConvert": "Sélectionner un portefeuille pour convertir",
+      "selectWalletToViewApprovals": "Sélectionner un portefeuille pour voir les approbations",
+      "allWallets": "Tous les portefeuilles"
     },
     "globalWarning": {
       "networkError": {

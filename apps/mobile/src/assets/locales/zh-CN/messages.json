@@ -157,6 +157,11 @@
     "IMPORTED_HD_KEYRING_NEED_PASSPHRASE": "通过助记词（密码短语）导入"
   },
   "page": {
+    "ongoing": {
+      "title": "进行中",
+      "emptyPositions": "持有的永续合约仓位将显示在这里",
+      "emptyDapps": "已打开的 DApp 标签页将显示在这里"
+    },
     "stocks": {
       "cachedAt": "行情数据更新于 {{time}}",
       "connectionIssue": "行情数据暂不可用",
@@ -816,6 +821,12 @@
       "Balance": "余额"
     },
     "home": {
+      "bottomBar": {
+        "overview": "概览",
+        "assets": "资产",
+        "ongoing": "进行中",
+        "perps": "合约"
+      },
       "setPasswordGuide": {
         "title": "设置密码",
         "desc": "设置密码，为钱包多加一层保护"
@@ -834,7 +845,9 @@
         "meme": "Memecoin",
         "market": "市场",
         "gasDeposit": "Gas 充值",
-        "convertDust": "兑换零散资产"
+        "convertDust": "兑换零散资产",
+        "settings": "设置",
+        "support": "客服"
       },
       "swipeUp": {
         "editMore": "上滑编辑更多功能",
@@ -1693,10 +1706,7 @@
         "notTop10Address": "排名在前10名之外的钱包",
         "title": "以下钱包未计入总余额",
         "safeWallet": "Safe 钱包",
-        "helpDescription1": "为确保数据及时、准确，只有排名前 10 的钱包会计入总余额和投资组合。",
-        "helpTitle": "排名在前10之外的钱包",
-        "watchOnlyWallet": "仅查看钱包",
-        "helpDescription2": "您可以长按以固定钱包并调整包含哪些钱包。"
+        "watchOnlyWallet": "仅查看钱包"
       },
       "basicInfo": "基本信息",
       "backup": "备份",
@@ -3760,7 +3770,13 @@
       "title": "选择交易所来源"
     },
     "AccountSelector": {
-      "title": "选择钱包"
+      "title": "选择钱包",
+      "selectWalletToSwap": "选择钱包兑换",
+      "selectWalletToBridge": "选择钱包跨链",
+      "selectWalletToSend": "选择钱包发送",
+      "selectWalletToConvert": "选择钱包转换",
+      "selectWalletToViewApprovals": "选择钱包查看授权",
+      "allWallets": "全部钱包"
     },
     "globalWarning": {
       "networkError": {

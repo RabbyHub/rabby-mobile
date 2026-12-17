@@ -2,32 +2,26 @@ import BigNumber from 'bignumber.js';
 
 function loadSendUtils() {
   jest.resetModules();
-  jest.doMock(
-    '@rabby-wallet/biz-utils/dist/isomorphic/biz-number',
-    () => {
-      return {
-        formatSpeicalAmount(input: number | string) {
-          return String(input);
-        },
-        formatTokenAmount(value: string | number | BigNumber) {
-          return new BigNumber(value).toFixed();
-        },
-        formatUsdValue(value: string | number, decimal = 2) {
-          const bnValue = new BigNumber(value);
-          if (bnValue.lt(0)) {
-            return `-$${bnValue.abs().toFormat(decimal)}`;
-          }
-          if (bnValue.gte(0.01) || bnValue.eq(0)) {
-            return `$${bnValue.toFormat(decimal)}`;
-          }
-          return '<$0.01';
-        },
-      };
-    },
-    {
-      virtual: true,
-    },
-  );
+  jest.doMock('@/utils/number', () => {
+    return {
+      formatSpeicalAmount(input: number | string) {
+        return String(input);
+      },
+      formatTokenAmount(value: string | number | BigNumber) {
+        return new BigNumber(value).toFixed();
+      },
+      formatUsdValue(value: string | number, decimal = 2) {
+        const bnValue = new BigNumber(value);
+        if (bnValue.lt(0)) {
+          return `-$${bnValue.abs().toFormat(decimal)}`;
+        }
+        if (bnValue.gte(0.01) || bnValue.eq(0)) {
+          return `$${bnValue.toFormat(decimal)}`;
+        }
+        return '<$0.01';
+      },
+    };
+  });
 
   return require('./utils') as typeof import('./utils');
 }

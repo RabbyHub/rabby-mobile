@@ -5,24 +5,61 @@ import {
   useTabNameContext,
   useTabsContext,
 } from 'react-native-collapsible-tab-view/src/hooks';
-import { runOnUI } from 'react-native-reanimated';
+import type { TabName } from 'react-native-collapsible-tab-view/src/types';
+import { runOnUI, type SharedValue } from 'react-native-reanimated';
+
+const resetTabScrollState = (
+  tabNameValue: TabName,
+  tabNamesSv?: SharedValue<TabName[]>,
+  scrollYSv?: SharedValue<number[]>,
+  scrollYCurrentSv?: SharedValue<number>,
+  focusedTabSv?: SharedValue<TabName>,
+) => {
+  'worklet';
+  if (tabNamesSv && scrollYSv) {
+    const tabIndex = tabNamesSv.value.indexOf(tabNameValue);
+    if (tabIndex >= 0 && scrollYSv.value[tabIndex] !== 0) {
+      const next = scrollYSv.value.slice();
+      next[tabIndex] = 0;
+      scrollYSv.value = next;
+    }
+  }
+  if (
+    scrollYCurrentSv &&
+    (!focusedTabSv || focusedTabSv.value === tabNameValue) &&
+    scrollYCurrentSv.value !== 0
+  ) {
+    scrollYCurrentSv.value = 0;
+  }
+};
 
 export const useScrollToTopOnChainChange = ({
   chain,
+  resetKey,
   isCurrentTab,
 }: {
   chain: string | null | undefined;
+  /** 除切链外同样需要重置滚动偏移与锚点的键（如切地址作用域或首屏加载落定） */
+  resetKey?: string | null | undefined;
   isCurrentTab: boolean;
 }) => {
-  const chainRef = useRef(chain);
+  const triggerKey = `${chain ?? ''}\u0000${resetKey ?? ''}`;
+  const triggerKeyRef = useRef(triggerKey);
   const pendingScrollRef = useRef(false);
   const [suspendVisibleAnchor, setSuspendVisibleAnchor] = useState(false);
   const tabName = useTabNameContext();
-  const { refMap, contentInset } = useTabsContext();
+  const {
+    refMap,
+    contentInset,
+    scrollY,
+    scrollYCurrent,
+    tabNames,
+    focusedTab,
+  } = useTabsContext();
   const scrollTo = useScroller();
 
-  if (chain !== chainRef.current) {
-    chainRef.current = chain;
+  if (triggerKey !== triggerKeyRef.current) {
+    triggerKeyRef.current = triggerKey;
     pendingScrollRef.current = true;
     if (!suspendVisibleAnchor) {
       setSuspendVisibleAnchor(true);
@@ -32,6 +69,15 @@ export const useScrollToTopOnChainChange = ({
   useLayoutEffect(() => {
     if (!pendingScrollRef.current || !isCurrentTab) {
       return;
+    }
+    if (scrollY || scrollYCurrent) {
+      runOnUI(resetTabScrollState)(
+        tabName,
+        tabNames,
+        scrollY,
+        scrollYCurrent,
+        focusedTab,
+      );
     }
     const target = refMap[tabName];
     const list = target?.current as
@@ -58,13 +104,17 @@ export const useScrollToTopOnChainChange = ({
     const timer = setTimeout(() => setSuspendVisibleAnchor(false), 250);
     return () => clearTimeout(timer);
   }, [
-    chain,
     contentInset,
+    focusedTab,
     isCurrentTab,
     refMap,
     scrollTo,
+    scrollY,
+    scrollYCurrent,
     suspendVisibleAnchor,
     tabName,
+    tabNames,
+    triggerKey,
   ]);
 
   return suspendVisibleAnchor;
