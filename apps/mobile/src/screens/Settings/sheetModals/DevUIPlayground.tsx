@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { RcArrowRightCC } from '@/assets/icons/common';
 
 import { AppBottomSheetModal } from '@/components';
@@ -34,6 +35,45 @@ export function useDevUIPlaygroundModalVisible() {
   };
 }
 
+/**
+ * Deliberately shares one Gesture object between two GestureDetectors to
+ * exercise the RNGH defensive patch: DEBUG builds throw, regression builds
+ * log a warning and show a toast.
+ */
+function SharedGestureGuardCase() {
+  const sharedGesture = React.useMemo(() => Gesture.Pan(), []);
+  return (
+    <View
+      style={{
+        height: 80,
+        marginTop: 12,
+        flexDirection: 'row',
+        gap: 8,
+      }}>
+      <GestureDetector gesture={sharedGesture}>
+        <View
+          style={{
+            flex: 1,
+            height: 80,
+            borderRadius: 8,
+            backgroundColor: '#334155',
+          }}
+        />
+      </GestureDetector>
+      <GestureDetector gesture={sharedGesture}>
+        <View
+          style={{
+            flex: 1,
+            height: 80,
+            borderRadius: 8,
+            backgroundColor: '#475569',
+          }}
+        />
+      </GestureDetector>
+    </View>
+  );
+}
+
 export default function DevUIPlaygroundModal({
   onCancel,
 }: RNViewProps & {
@@ -66,8 +106,18 @@ export default function DevUIPlaygroundModal({
   const { haventSetDevServer, setDevServerSettingsModalVisible } =
     useDevServerModalVisible();
 
+  const [showSharedGestureCase, setShowSharedGestureCase] =
+    React.useState(false);
+
   const Items = (() => {
     const list: DevTestItem[] = [
+      {
+        label: 'Shared Gesture Guard (defensive patch)',
+        icon: <RcCode style={styles.labelIcon} />,
+        onPress: () => {
+          setShowSharedGestureCase(true);
+        },
+      },
       {
         label: 'Upgrade Prompt Preview',
         icon: <RcCode style={styles.labelIcon} />,
@@ -251,8 +301,9 @@ export default function DevUIPlaygroundModal({
                 key={itemKey}
                 itemIndex={idx}
                 afterPress={async result => {
-                  if (!result?.keepModalVisible)
+                  if (!result?.keepModalVisible) {
                     setDevUIPlaygroundModalVisible(false);
+                  }
                 }}>
                 <View style={styles.leftCol}>
                   <View style={styles.iconWrapper}>{item.icon}</View>
@@ -262,6 +313,7 @@ export default function DevUIPlaygroundModal({
               </GeneralTestItem>
             );
           })}
+          {showSharedGestureCase ? <SharedGestureGuardCase /> : null}
         </BottomSheetScrollView>
       </AutoLockView>
     </AppBottomSheetModal>

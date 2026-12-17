@@ -1,5 +1,6 @@
 import { Gesture } from 'react-native-gesture-handler';
 
+import { toast } from '@/components2024/Toast';
 import { isNonPublicProductionEnv } from '@/constant';
 
 /**
@@ -14,7 +15,7 @@ export function assertRNGHSharedGesturePatch() {
   if (!isNonPublicProductionEnv) {
     return;
   }
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+
   const patchedTypes = require('react-native-gesture-handler/src/handlers/gestures/GestureDetector/types');
   if (patchedTypes?.RABBY_RNGH_SHARED_GESTURE_PATCH !== true) {
     throw new Error(
@@ -35,4 +36,15 @@ export function assertRNGHSharedGesturePatch() {
       '[RNGH patch missing] BaseGesture.initialize() was not found; the patch contract needs updating.',
     );
   }
+
+  // Regression-style builds do not throw on a shared Gesture object (the
+  // DEBUG build throws inside the patch); surface the message to the tester.
+  (globalThis as any).__RABBY_ON_RNGH_SHARED_GESTURE__ = (message: string) => {
+    console.error(message);
+    try {
+      toast.show(message);
+    } catch {
+      // Toast host may not be mounted yet.
+    }
+  };
 }

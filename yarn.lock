@@ -38447,7 +38447,7 @@ __metadata:
 
 "react-native-gesture-handler@patch:react-native-gesture-handler@npm%3A2.30.0#./.yarn/patches/react-native-gesture-handler-npm-2.30.0-rabby.patch::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
   version: 2.30.0
-  resolution: "react-native-gesture-handler@patch:react-native-gesture-handler@npm%3A2.30.0#./.yarn/patches/react-native-gesture-handler-npm-2.30.0-rabby.patch::version=2.30.0&hash=d959a3&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
+  resolution: "react-native-gesture-handler@patch:react-native-gesture-handler@npm%3A2.30.0#./.yarn/patches/react-native-gesture-handler-npm-2.30.0-rabby.patch::version=2.30.0&hash=6bcd48&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
   dependencies:
     "@egjs/hammerjs": "npm:^2.0.17"
     hoist-non-react-statics: "npm:^3.3.0"
@@ -38455,7 +38455,7 @@ __metadata:
   peerDependencies:
     react: "*"
     react-native: "*"
-  checksum: 10/6743b10f1e3371f091d6a171fafa5be2f20eb0b4889d82c96fc2c6ee25d055495680bc89578911c5bf94381146687cf7a521f36ee3107c011df5593d2362cbb5
+  checksum: 10/dba2ad168d2aed10a1511eb8c978dbd477d7fbbd133816020dd2778096746f29f73fceaeed310fb5dededa556e260b82efe6dcb05d01379a4ef6da72d9a0813c
   languageName: node
   linkType: hard
 
