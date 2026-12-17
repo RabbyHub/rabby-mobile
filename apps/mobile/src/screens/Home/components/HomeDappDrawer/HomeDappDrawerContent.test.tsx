@@ -1,6 +1,11 @@
+import 'react-native-gesture-handler/jestSetup';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 
+import { DappFavoriteList } from './DappFavoriteList';
+import { DappList } from './DappList';
+import { HomeMoreFeatures } from './HomeMoreFeatures';
 import { HomeDappDrawerContent } from './HomeDappDrawerContent';
 
 const mockLastPage: { page: string | null } = { page: null };
@@ -35,21 +40,10 @@ jest.mock('@/core/native/utils', () => ({
   IS_IOS: false,
 }));
 
-jest.mock('react-native-gesture-handler', () => {
-  const chainable: Record<string, unknown> = new Proxy(
-    {},
-    {
-      get: (_target, key) => (key === 'then' ? undefined : () => chainable),
-    },
-  );
-  return {
-    Gesture: {
-      Pan: () => chainable,
-      Native: () => chainable,
-    },
-    GestureDetector: ({ children }: { children?: React.ReactNode }) => children,
-  };
-});
+jest.mock('react-native-gesture-handler', () => ({
+  Gesture: jest.requireActual('react-native-gesture-handler').Gesture,
+  GestureDetector: ({ children }: { children?: React.ReactNode }) => children,
+}));
 
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: (opts?: { getStyle?: { getStyles?: Function } }) => {
@@ -155,10 +149,11 @@ jest.mock('./DappList', () => {
   };
 });
 
+const drawerGesture = Gesture.Pan();
 const renderContent = () =>
   render(
     <HomeDappDrawerContent
-      drawerScrollableGesture={{} as any}
+      drawerGesture={drawerGesture}
       drawerScrollOffsetY={{ value: 0 } as any}
       scrollableStatus={{ value: 0 } as any}
     />,
@@ -204,6 +199,32 @@ describe('HomeDappDrawerContent', () => {
     });
     // Each label is drawn twice, bold and regular, cross-faded by the pager.
     expect(view.getAllByText('page.home.moreFeatures.title')).toHaveLength(2);
+  });
+
+  it('gives each list a separate gesture linked to the drawer and Android pager', async () => {
+    const view = renderContent();
+    const more =
+      view.UNSAFE_getByType(HomeMoreFeatures).props.drawerScrollableGesture;
+    const getPager = () =>
+      view
+        .UNSAFE_getAllByType(GestureDetector)
+        .find(node => node.props.gesture.config.manualActivation)!.props
+        .gesture;
+    expect(getPager().config.simultaneousWith).toEqual([more]);
+    await settle();
+
+    const gestures = [
+      view.UNSAFE_getByType(HomeMoreFeatures),
+      view.UNSAFE_getByType(DappFavoriteList),
+      ...view.UNSAFE_getAllByType(DappList),
+    ].map(page => page.props.drawerScrollableGesture);
+    expect(gestures[0]).toBe(more);
+    expect(new Set(gestures).size).toBe(gestures.length);
+    const pager = getPager();
+    for (const gesture of gestures) {
+      expect(gesture.config.simultaneousWith).toContain(drawerGesture);
+      expect(pager.config.simultaneousWith).toContain(gesture);
+    }
   });
 
   it('opens on "More Features" the first time', async () => {

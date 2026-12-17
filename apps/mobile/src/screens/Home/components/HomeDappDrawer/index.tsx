@@ -54,6 +54,8 @@ import {
 
 const DRAWER_GESTURE_ACTIVE_OFFSET_Y = 8;
 const DRAWER_GESTURE_FAIL_OFFSET_X = 12;
+// Treat small residual scroll offsets as the top when handing off to the drawer.
+const DRAWER_SCROLL_TOP_TOLERANCE = 2;
 const DRAWER_CONTENT_IDLE_MOUNT_DELAY_MS = 3000;
 /**
  * While the feature cards are edited the panel starts its trip on screen,
@@ -246,7 +248,7 @@ export const HomeDappDrawer: React.FC<{
               const isDraggingDown = diffY > 0;
               const isDraggingUp = diffY < 0;
 
-              if (drawerScrollOffsetY.value > 0) {
+              if (drawerScrollOffsetY.value > DRAWER_SCROLL_TOP_TOLERANCE) {
                 if (isExpanded.value && isDraggingDown) {
                   return;
                 }
@@ -275,7 +277,7 @@ export const HomeDappDrawer: React.FC<{
             .onChange(event => {
               'worklet';
 
-              if (drawerScrollOffsetY.value > 0) {
+              if (drawerScrollOffsetY.value > DRAWER_SCROLL_TOP_TOLERANCE) {
                 return;
               }
 
@@ -312,7 +314,7 @@ export const HomeDappDrawer: React.FC<{
             .onChange(event => {
               'worklet';
 
-              if (drawerScrollOffsetY.value > 0) {
+              if (drawerScrollOffsetY.value > DRAWER_SCROLL_TOP_TOLERANCE) {
                 return;
               }
 
@@ -351,14 +353,6 @@ export const HomeDappDrawer: React.FC<{
       handleScrollBack,
       scrollableStatus,
     ],
-  );
-
-  const drawerScrollableGesture = useMemo(
-    () =>
-      Gesture.Native()
-        .simultaneousWithExternalGesture(drawerGesture)
-        .shouldCancelWhenOutside(false),
-    [drawerGesture],
   );
 
   const drawerTranslateYStyle = useAnimatedStyle(() => {
@@ -502,7 +496,7 @@ export const HomeDappDrawer: React.FC<{
                 {shouldMountContent ? (
                   <HomeDappDrawerContent
                     ref={contentRef}
-                    drawerScrollableGesture={drawerScrollableGesture}
+                    drawerGesture={drawerGesture}
                     drawerScrollOffsetY={drawerScrollOffsetY}
                     scrollableStatus={scrollableStatus}
                   />

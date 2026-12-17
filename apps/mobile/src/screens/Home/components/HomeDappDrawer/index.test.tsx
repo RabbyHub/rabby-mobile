@@ -1,7 +1,10 @@
-import { render } from '@testing-library/react-native';
+import 'react-native-gesture-handler/jestSetup';
+import { act, render } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import React from 'react';
 
+import { homeDrawerAnimateMutable } from '../../hooks/useHomeDrawerAnimate';
+import { HomeDappDrawerContent } from './HomeDappDrawerContent';
 import { HomeDappDrawer } from './index';
 
 // Duo: `screen` reports the 678pt cover display, the panel must use the
@@ -28,21 +31,10 @@ jest.mock('@/core/dimensions', () => ({
   getAppHeight: () => mockAppHeight.value,
 }));
 
-jest.mock('react-native-gesture-handler', () => {
-  const chainable: Record<string, unknown> = new Proxy(
-    {},
-    {
-      get: (_target, key) => (key === 'then' ? undefined : () => chainable),
-    },
-  );
-  return {
-    Gesture: {
-      Pan: () => chainable,
-      Native: () => chainable,
-    },
-    GestureDetector: ({ children }: { children?: React.ReactNode }) => children,
-  };
-});
+jest.mock('react-native-gesture-handler', () => ({
+  Gesture: jest.requireActual('react-native-gesture-handler').Gesture,
+  GestureDetector: ({ children }: { children?: React.ReactNode }) => children,
+}));
 
 jest.mock('@/hooks/theme', () => ({
   // Mirrors the real hook's shape: `getStyle` is a `createGetStyles2024` result.
@@ -138,6 +130,36 @@ const publishWindowHeight = (height: number) => {
   mockWindowHeight = height;
   mockAppHeight.value = height;
 };
+
+describe('HomeDappDrawer scroll handoff', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    homeDrawerAnimateMutable.translateY.value = -mockAppHeight.value;
+  });
+
+  afterEach(() => {
+    homeDrawerAnimateMutable.translateY.value = 0;
+    jest.useRealTimers();
+  });
+
+  it.each([
+    [0.5, 40],
+    [2, 40],
+    [3, 0],
+  ])('hands off a pull at offset %s only near the top', (offset, movement) => {
+    const view = render(<HomeDappDrawer />);
+    act(() => {
+      jest.runOnlyPendingTimers();
+    });
+    const content = view.UNSAFE_getByType(HomeDappDrawerContent);
+    content.props.drawerScrollOffsetY.value = offset;
+    const drawer = content.props.drawerGesture;
+    drawer.handlers.onChange({ translationY: 40 });
+    expect(homeDrawerAnimateMutable.translateY.value).toBe(
+      -mockAppHeight.value + movement,
+    );
+  });
+});
 
 describe('HomeDappDrawer screen sizing', () => {
   beforeEach(() => {

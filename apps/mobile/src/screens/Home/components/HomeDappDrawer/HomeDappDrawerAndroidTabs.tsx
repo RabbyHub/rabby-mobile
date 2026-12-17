@@ -43,7 +43,7 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   tabs,
   initialTabName,
   swipeEnabled = true,
-  drawerScrollableGesture,
+  scrollGestures,
   renderTabBar,
   onTabChange,
   renderTabContent,
@@ -52,11 +52,11 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   initialTabName?: T;
   /** Whether a sideways drag turns the page. A tab press always does. */
   swipeEnabled?: boolean;
-  drawerScrollableGesture: NativeGesture;
+  scrollGestures: readonly NativeGesture[];
   /** Tab bars are name-agnostic, as the iOS container hands them out. */
   renderTabBar?: (props: TabBarProps<string>) => React.ReactElement | null;
   onTabChange?: (tab: T) => void;
-  renderTabContent: (tab: T) => React.ReactNode;
+  renderTabContent: (index: number) => React.ReactNode;
 }) {
   const { styles } = useTheme2024({ getStyle });
   const { width } = useWindowDimensions();
@@ -180,7 +180,13 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
         .manualActivation(true)
         .maxPointers(1)
         .shouldCancelWhenOutside(false)
-        .simultaneousWithExternalGesture(drawerScrollableGesture)
+        // RNGH resolves relations to mounted handler tags. Refresh the list
+        // when the remaining pages mount on the second frame.
+        .simultaneousWithExternalGesture(
+          ...(mountsEveryPage
+            ? scrollGestures
+            : [scrollGestures[initialIndex]]),
+        )
         .onTouchesDown(event => {
           'worklet';
 
@@ -278,11 +284,13 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
         }),
     [
       currentIndex,
-      drawerScrollableGesture,
       focusedTab,
       indexDecimal,
+      initialIndex,
+      mountsEveryPage,
       notifyTabChange,
       pageWidth,
+      scrollGestures,
       setPagerSwipeActive,
       swipeEnabled,
       tabs,
@@ -311,7 +319,7 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
               pointerEvents={isSwipingPager ? 'none' : 'box-none'}
               style={[styles.androidPagerPage, { width: pageWidth }]}>
               {mountsEveryPage || index === initialIndex
-                ? renderTabContent(tab.id)
+                ? renderTabContent(index)
                 : null}
             </View>
           ))}

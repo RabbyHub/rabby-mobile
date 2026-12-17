@@ -19,7 +19,7 @@ import type { TabBarProps } from 'react-native-collapsible-tab-view';
 
 import type { DappInfo } from '@/core/services/dappService';
 import { useBrowserBookmark } from '@/hooks/browser/useBrowserBookmark';
-import type { NativeGesture } from 'react-native-gesture-handler';
+import { Gesture, type PanGesture } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,
   useAnimatedReaction,
@@ -223,15 +223,10 @@ const MoreFeaturesActivityBoundary = React.memo(
 
 export const HomeDappDrawerContent: React.FC<{
   ref?: React.Ref<HomeDappDrawerContentHandle>;
-  drawerScrollableGesture: NativeGesture;
+  drawerGesture: PanGesture;
   drawerScrollOffsetY: Animated.SharedValue<number>;
   scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
-}> = ({
-  ref,
-  drawerScrollableGesture,
-  drawerScrollOffsetY,
-  scrollableStatus,
-}) => {
+}> = ({ ref, drawerGesture, drawerScrollOffsetY, scrollableStatus }) => {
   const { styles } = useTheme2024({ getStyle });
 
   const { isExpanded } = homeDrawerAnimateMutable;
@@ -246,6 +241,16 @@ export const HomeDappDrawerContent: React.FC<{
   const drawerTabKeys = useMemo<DrawerTabKey[]>(
     () => [MORE_TAB, ...tabs.map(tabItem => tabItem.id)],
     [tabs],
+  );
+  // Each page needs its own RNGH handler tag, independent of translated labels.
+  const scrollGestures = useMemo(
+    () =>
+      Array.from({ length: drawerTabKeys.length }, () =>
+        Gesture.Native()
+          .simultaneousWithExternalGesture(drawerGesture)
+          .shouldCancelWhenOutside(false),
+      ),
+    [drawerGesture, drawerTabKeys.length],
   );
   // The floor opens on the page the user was last on, in this launch or an
   // earlier one, and on "More Features" the first time.
@@ -541,7 +546,9 @@ export const HomeDappDrawerContent: React.FC<{
     [barTabs, handlePressTab, tabBarAction],
   );
 
-  const renderTabContent = useMemoizedFn((tabKey: DrawerTabKey) => {
+  const renderTabContent = useMemoizedFn((index: number) => {
+    const tabKey = drawerTabKeys[index];
+    const drawerScrollableGesture = scrollGestures[index];
     if (tabKey === MORE_TAB) {
       return (
         <MoreFeaturesActivityBoundary isTabActive={currentTab === tabKey}>
@@ -593,7 +600,7 @@ export const HomeDappDrawerContent: React.FC<{
           tabs={androidTabs}
           initialTabName={initialTab}
           swipeEnabled={!isFeatureEditing}
-          drawerScrollableGesture={drawerScrollableGesture}
+          scrollGestures={scrollGestures}
           renderTabBar={renderTabBar}
           onTabChange={handleTabChange}
           renderTabContent={renderTabContent}
@@ -611,9 +618,9 @@ export const HomeDappDrawerContent: React.FC<{
             handleTabChange(tabName as DrawerTabKey);
           }}>
           {
-            drawerTabKeys.map(tabKey => (
+            drawerTabKeys.map((tabKey, index) => (
               <Tabs.Tab key={tabKey} name={tabKey}>
-                {renderTabContent(tabKey)}
+                {renderTabContent(index)}
               </Tabs.Tab>
             )) as unknown as React.ReactElement<any>
           }
