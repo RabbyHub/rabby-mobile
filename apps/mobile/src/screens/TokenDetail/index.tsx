@@ -107,6 +107,7 @@ const TokenDetailContent = () => {
     token,
     isCustomTestnetToken,
     needUseCacheToken: needUseCacheToken || isRouteTokenStaleForAccount,
+    enabled: isScreenFocused,
   });
   // History/search entry points pass amount: 0 as a placeholder, not as a
   // fetched balance. Normal asset-list entries keep showing their real cache

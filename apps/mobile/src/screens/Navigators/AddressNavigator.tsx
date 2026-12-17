@@ -15,7 +15,6 @@ import { ImportMoreAddressScreenButton } from '../Address/ImportMoreAddressScree
 import { CloudBackupButton } from '../Address/CloudBackupButton';
 import { IS_IOS } from '@/core/native/utils';
 import { createGetStyles2024 } from '@/utils/styles';
-import { AddressListScreen } from '../Address/AddressListScreen';
 import { AddressListHeader } from '../Address/components/AddressListHeader';
 import { AddressNavigatorParamList } from '@/navigation-type';
 import { useTranslation } from 'react-i18next';
@@ -27,6 +26,7 @@ import { AddressDetailHeaderRight } from '../Address/AddressDetailHeaderRight';
 import { renderAppStackHeader } from '@/components/AppStackHeader';
 import {
   AddSeedPhraseScreen,
+  AddressListScreen,
   AddressDetailScreen,
   ApprovalAddressListScreen,
   BackupPrivateKeyScreen,

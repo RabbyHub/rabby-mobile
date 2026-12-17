@@ -64,4 +64,3 @@ export const GetStartedNavigator = registerAppScreen<
     })),
   name: RootNames.StackGetStarted,
 });
-

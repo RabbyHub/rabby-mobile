@@ -16,6 +16,7 @@ export { GasAccountScreen } from '@/screens/GasAccount';
 export { GnosisQueueScreen as GnosisTransactionQueueScreen } from '@/screens/GnosisQueue';
 export { default as LendingScreen } from '@/screens/Lending';
 export { ApprovalAddressListScreen } from '@/screens/Address/ApprovalAddressListScreen';
+export { AddressListScreen } from '@/screens/Address/AddressListScreen';
 export { default as AddressDetailScreen } from '@/screens/Address/AddressDetail';
 export { default as PointsScreen } from '@/screens/Points';
 export { default as SendNFTScreen } from '@/screens/SendNFT/SendNFT';

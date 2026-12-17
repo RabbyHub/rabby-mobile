@@ -126,6 +126,16 @@ export const ApprovalAddressListScreen = registerAppScreen<
   name: RootNames.ApprovalAddressList,
 });
 
+export const AddressListScreen = registerAppScreen<
+  typeof import('@/screens/Address/AddressListScreen').AddressListScreen
+>({
+  loader: () =>
+    import('@/screens/Address/AddressListScreen').then(m => ({
+      default: m.AddressListScreen,
+    })),
+  name: RootNames.AddressList,
+});
+
 export const AddressDetailScreen = registerAppScreen<
   typeof import('@/screens/Address/AddressDetail').default
 >({
