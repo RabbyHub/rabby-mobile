@@ -2279,10 +2279,10 @@
       "title": "История"
     },
     "perps": {
+      "announcement": {
+        "title": "Объявление"
+      },
       "pro": {
-        "mode": {
-          "new": "Новое"
-        },
         "common": {
           "loading": "Загрузка…",
           "reconnecting": "Повторное подключение…",

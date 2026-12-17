@@ -115,6 +115,14 @@ describe('PerpsRegionAlert', () => {
     expect(message.props.numberOfLines).toBeUndefined();
   });
 
+  it('lets a host align the side inset with its own content', () => {
+    render(<PerpsRegionAlert horizontalMargin={12} />);
+
+    expect(
+      StyleSheet.flatten(screen.getByTestId('perps-region-alert').props.style),
+    ).toMatchObject({ marginHorizontal: 12 });
+  });
+
   it('reports the colored background layout to its page owner', () => {
     const onLayout = jest.fn();
     render(<PerpsRegionAlert onLayout={onLayout} />);

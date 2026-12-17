@@ -2334,10 +2334,10 @@
       "title": "歷史記錄"
     },
     "perps": {
+      "announcement": {
+        "title": "公告"
+      },
       "pro": {
-        "mode": {
-          "new": "新"
-        },
         "common": {
           "loading": "載入中…",
           "reconnecting": "正在重新連線…",

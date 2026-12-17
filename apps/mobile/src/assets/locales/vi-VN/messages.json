@@ -2279,10 +2279,10 @@
       "title": "Lịch sử"
     },
     "perps": {
+      "announcement": {
+        "title": "Thông báo"
+      },
       "pro": {
-        "mode": {
-          "new": "Mới"
-        },
         "common": {
           "loading": "Đang tải…",
           "reconnecting": "Đang kết nối lại…",

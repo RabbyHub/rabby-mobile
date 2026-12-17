@@ -2448,10 +2448,10 @@
       "title": "Histórico"
     },
     "perps": {
+      "announcement": {
+        "title": "Anúncio"
+      },
       "pro": {
-        "mode": {
-          "new": "Novo"
-        },
         "common": {
           "loading": "A carregar…",
           "reconnecting": "A restabelecer a ligação…",

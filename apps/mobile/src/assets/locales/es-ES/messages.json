@@ -2345,10 +2345,10 @@
       "title": "Historial"
     },
     "perps": {
+      "announcement": {
+        "title": "Anuncio"
+      },
       "pro": {
-        "mode": {
-          "new": "Nuevo"
-        },
         "common": {
           "loading": "Cargando…",
           "reconnecting": "Reconectando…",

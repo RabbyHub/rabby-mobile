@@ -2312,10 +2312,10 @@
       "builtInPageTitle": "内建页面"
     },
     "perps": {
+      "announcement": {
+        "title": "公告"
+      },
       "pro": {
-        "mode": {
-          "new": "新"
-        },
         "common": {
           "loading": "加载中…",
           "reconnecting": "正在重新连接…",

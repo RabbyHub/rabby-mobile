@@ -2330,10 +2330,10 @@
       "title": "ประวัติ"
     },
     "perps": {
+      "announcement": {
+        "title": "ประกาศ"
+      },
       "pro": {
-        "mode": {
-          "new": "ใหม่"
-        },
         "common": {
           "loading": "กำลังโหลด…",
           "reconnecting": "กำลังเชื่อมต่อใหม่…",

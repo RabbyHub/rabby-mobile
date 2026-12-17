@@ -2448,10 +2448,10 @@
       "title": "Verlauf"
     },
     "perps": {
+      "announcement": {
+        "title": "Ankündigung"
+      },
       "pro": {
-        "mode": {
-          "new": "Neu"
-        },
         "common": {
           "loading": "Wird geladen…",
           "reconnecting": "Verbindung wird wiederhergestellt…",
