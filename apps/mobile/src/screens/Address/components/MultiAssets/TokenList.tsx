@@ -93,7 +93,6 @@ import {
   type TokenProjectionSectionSpec,
 } from '@/screens/Home/components/TokenProjectionSectionList';
 import { resolveAssetProjectionViewState } from '@/store/assetProjectionAvailability';
-import { SafeAssetsQueueHeader } from './SafeAssetsQueueHeader';
 
 const MemoizedItemLoader = React.memo(ItemLoader);
 // SectionList counts its synthetic section cells against initialNumToRender.
@@ -968,71 +967,63 @@ export const TokenList = () => {
   });
 
   return (
-    <View
-      style={[
-        styles.container,
-        pulldownRefreshReturns.scrollableStyle.container,
-      ]}>
-      <SafeAssetsQueueHeader
-        label={t('page.singleHome.sectionHeader.Token')}
-        isSingleMode={isSingleMode}
-        singleAccount={singleAccount}
-      />
-      <GestureDetector gesture={panGestureRef.current}>
-        <TokenProjectionSectionList
-          projectionKey={multiAssetsKey}
-          scene="multi-address"
-          sectionSpecs={sectionSpecs}
-          ListComponent={TabsSectionList}
-          storeLabel="home-multi-assets-token-section-list"
-          style={styles.container}
-          contentContainerStyle={[
-            styles.list,
-            pulldownRefreshReturns.scrollableStyle.list,
-            isEmptyPlaceholderOnly && styles.emptyList,
-          ]}
-          ListHeaderComponent={
-            <RefreshPlaceholderIOS
-              hooksReturn={pulldownRefreshReturns}
-              animatedStyle={pulldownRefreshReturns.refreshPlaceholderStyle}
-              __PICK_MANUAL__
+    <GestureDetector gesture={panGestureRef.current}>
+      <TokenProjectionSectionList
+        projectionKey={multiAssetsKey}
+        scene="multi-address"
+        sectionSpecs={sectionSpecs}
+        ListComponent={TabsSectionList}
+        storeLabel="home-multi-assets-token-section-list"
+        style={[
+          styles.container,
+          pulldownRefreshReturns.scrollableStyle.container,
+        ]}
+        contentContainerStyle={[
+          styles.list,
+          pulldownRefreshReturns.scrollableStyle.list,
+          isEmptyPlaceholderOnly && styles.emptyList,
+        ]}
+        ListHeaderComponent={
+          <RefreshPlaceholderIOS
+            hooksReturn={pulldownRefreshReturns}
+            animatedStyle={pulldownRefreshReturns.refreshPlaceholderStyle}
+            __PICK_MANUAL__
+          />
+        }
+        // ListFooterComponent={ListRenderFooter}
+        scrollEnabled={!isEmptyPlaceholderOnly}
+        showsVerticalScrollIndicator={false}
+        bounces={false}
+        overScrollMode={'never'}
+        scrollEventThrottle={16}
+        simultaneousHandlers={[panGestureRef]}
+        {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
+          refreshControl: (
+            <RNGHRefreshControl
+              style={styles.refreshControl}
+              enabled={!isEmptyPlaceholderOnly}
+              refreshing={isRefreshing}
+              onRefresh={onRefresh}
             />
-          }
-          // ListFooterComponent={ListRenderFooter}
-          scrollEnabled={!isEmptyPlaceholderOnly}
-          showsVerticalScrollIndicator={false}
-          bounces={false}
-          overScrollMode={'never'}
-          scrollEventThrottle={16}
-          simultaneousHandlers={[panGestureRef]}
-          {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
-            refreshControl: (
-              <RNGHRefreshControl
-                style={styles.refreshControl}
-                enabled={!isEmptyPlaceholderOnly}
-                refreshing={isRefreshing}
-                onRefresh={onRefresh}
-              />
-            ),
-          })}
-          keyExtractor={keyExtractor}
-          renderItem={renderItem}
-          stickySectionHeadersEnabled={false}
-          initialNumToRender={TOKEN_LIST_INITIAL_RENDER_COUNT}
-          windowSize={TOKEN_LIST_WINDOW_SIZE}
-          maxToRenderPerBatch={TOKEN_LIST_RENDER_BATCH_SIZE}
-          updateCellsBatchingPeriod={TOKEN_LIST_BATCHING_PERIOD_MS}
-          removeClippedSubviews={IS_ANDROID}
-          maintainVisibleContentPosition={
-            suspendVisibleAnchor ||
-            isPullRefreshVisible ||
-            isTokenListDisplayLoading
-              ? undefined
-              : { minIndexForVisible: 0 }
-          }
-        />
-      </GestureDetector>
-    </View>
+          ),
+        })}
+        keyExtractor={keyExtractor}
+        renderItem={renderItem}
+        stickySectionHeadersEnabled={false}
+        initialNumToRender={TOKEN_LIST_INITIAL_RENDER_COUNT}
+        windowSize={TOKEN_LIST_WINDOW_SIZE}
+        maxToRenderPerBatch={TOKEN_LIST_RENDER_BATCH_SIZE}
+        updateCellsBatchingPeriod={TOKEN_LIST_BATCHING_PERIOD_MS}
+        removeClippedSubviews={IS_ANDROID}
+        maintainVisibleContentPosition={
+          suspendVisibleAnchor ||
+          isPullRefreshVisible ||
+          isTokenListDisplayLoading
+            ? undefined
+            : { minIndexForVisible: 0 }
+        }
+      />
+    </GestureDetector>
   );
 };
 

@@ -1,7 +1,10 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet, View } from 'react-native';
+import { createStore } from 'zustand';
+import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
+import { RootNames } from '@/constant/layout';
 import { apisHomeTabIndex } from '@/hooks/navigation';
 import { homeDrawerAnimateMutable } from '../hooks/useHomeDrawerAnimate';
 import { HomeCustomMaterialTabBar } from './CustomTabBar';
@@ -51,12 +54,38 @@ let mockTabIndex = 0;
 let mockSelectedAddresses: string[] = [];
 let mockTokensConfirmed = true;
 const mockBatchGetTokenList = jest.fn();
+const mockNavigationDispatch = jest.fn();
+type MockEffectiveHome = {
+  isUsingAllMode: boolean;
+  singleAccount: {
+    address: string;
+    type: KEYRING_TYPE;
+    brandName: string;
+  } | null;
+};
+const mockEffectiveHomeStore = createStore<MockEffectiveHome>(() => ({
+  isUsingAllMode: true,
+  singleAccount: null,
+}));
 
 jest.mock('@react-navigation/native', () => ({
+  StackActions: {
+    push: (name: string, params?: object) => ({
+      type: 'PUSH',
+      payload: { name, params },
+    }),
+  },
   useIsFocused: () => mockIsFocused,
+}));
+jest.mock('@/store/homeActiveAddress', () => ({
+  useHomeEffectiveAddress: () =>
+    require('zustand').useStore(mockEffectiveHomeStore),
 }));
 jest.mock('@/core/native/utils', () => ({ IS_ANDROID: true, IS_IOS: false }));
 jest.mock('react-native-collapsible-tab-view', () => ({}));
+jest.mock('@/components/Typography', () => ({
+  Text: require('react-native').Text,
+}));
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
   initReactI18next: { type: '3rdParty', init: () => undefined },
@@ -84,6 +113,9 @@ jest.mock('@/hooks/navigation', () => ({
   useHomeTabIndex: () => ({
     tabIndex: mockTabIndex,
     setTabIndex: jest.fn(),
+  }),
+  useRabbyAppNavigation: () => ({
+    dispatch: mockNavigationDispatch,
   }),
 }));
 
@@ -157,10 +189,15 @@ jest.mock('@/hooks/storeActivity/useActivityStore', () => ({
   useActivityStore: (store: object, selector: (state: object) => unknown) =>
     selector(store),
 }));
-jest.mock('./AssetRenderItems/SectionHeaders', () => ({
-  ChainSelector: () => null,
-  CHAIN_SELECTOR_SLOT_WIDTH: 96,
-}));
+jest.mock('./AssetRenderItems/SectionHeaders', () => {
+  const ReactModule = require('react');
+  const { View: NativeView } = require('react-native');
+  return {
+    ChainSelector: () =>
+      ReactModule.createElement(NativeView, { testID: 'home-chain-selector' }),
+    CHAIN_SELECTOR_SLOT_WIDTH: 96,
+  };
+});
 jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
   createGlobalBottomSheetModal2024: jest.fn(),
   removeGlobalBottomSheetModal2024: jest.fn(),
@@ -205,6 +242,10 @@ describe('HomeCustomMaterialTabBar presentation contract', () => {
     mockTabIndex = 0;
     mockSelectedAddresses = [];
     mockTokensConfirmed = true;
+    mockEffectiveHomeStore.setState({
+      isUsingAllMode: true,
+      singleAccount: null,
+    });
     apisHomeTabIndex.svTabIndexDecimal.value = 0;
     homeDrawerAnimateMutable.tabsOpacity.value = 1;
   });
@@ -308,9 +349,94 @@ describe('HomeCustomMaterialTabBar presentation contract', () => {
     expect(mockBatchGetTokenList).toHaveBeenCalledTimes(2);
   });
 
-  it('does not render Safe Queue entry in the top asset tab bar', () => {
+  it('shows ChainSelector instead of Safe Queue entry in All Wallets and non-Safe single-address modes', () => {
+    const hdAccount = {
+      address: '0x2222222222222222222222222222222222222222',
+      type: KEYRING_TYPE.HdKeyring,
+      brandName: 'Rabby',
+    };
+    const watchAccount = {
+      address: '0x3333333333333333333333333333333333333333',
+      type: KEYRING_TYPE.WatchAddressKeyring,
+      brandName: 'WATCH',
+    };
+
     apisHomeTabIndex.svTabIndexDecimal.value = 1;
     render(<HomeCustomMaterialTabBar />);
+    expect(
+      screen.getByTestId('home-chain-selector', {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy();
     expect(screen.queryByTestId('home-safe-queue-entry')).toBeNull();
+
+    act(() => {
+      mockEffectiveHomeStore.setState({
+        isUsingAllMode: false,
+        singleAccount: hdAccount,
+      });
+    });
+    expect(
+      screen.getByTestId('home-chain-selector', {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('home-safe-queue-entry')).toBeNull();
+
+    act(() => {
+      mockEffectiveHomeStore.setState({
+        isUsingAllMode: false,
+        singleAccount: watchAccount,
+      });
+    });
+    expect(
+      screen.getByTestId('home-chain-selector', {
+        includeHiddenElements: true,
+      }),
+    ).toBeTruthy();
+    expect(screen.queryByTestId('home-safe-queue-entry')).toBeNull();
+  });
+
+  it('replaces ChainSelector with Safe Queue entry in Safe single-address mode, skips chain backfill, and opens GnosisTransactionQueue', () => {
+    const safeAccount = {
+      address: '0x1111111111111111111111111111111111111111',
+      type: KEYRING_TYPE.GnosisKeyring,
+      brandName: 'Gnosis',
+    };
+
+    apisHomeTabIndex.svTabIndexDecimal.value = 1;
+    mockTabIndex = 2;
+    mockSelectedAddresses = [safeAccount.address];
+    mockTokensConfirmed = false;
+    mockEffectiveHomeStore.setState({
+      isUsingAllMode: false,
+      singleAccount: safeAccount,
+    });
+
+    render(<HomeCustomMaterialTabBar />);
+
+    expect(
+      screen.queryByTestId('home-chain-selector', {
+        includeHiddenElements: true,
+      }),
+    ).toBeNull();
+    const queueEntry = screen.getByTestId('home-safe-queue-entry');
+    expect(queueEntry).toBeTruthy();
+    expect(screen.getByText('page.home.services.queue')).toBeTruthy();
+    expect(mockBatchGetTokenList).not.toHaveBeenCalled();
+
+    fireEvent.press(queueEntry);
+    expect(mockNavigationDispatch).toHaveBeenCalledWith({
+      type: 'PUSH',
+      payload: {
+        name: RootNames.StackTransaction,
+        params: {
+          screen: RootNames.GnosisTransactionQueue,
+          params: {
+            account: safeAccount,
+          },
+        },
+      },
+    });
   });
 });
