@@ -12,13 +12,29 @@ export interface RPCStatusBadgeProps {
   chainEnum?: CHAINS_ENUM;
   badgeStyle?: ViewStyle;
   badgeSize?: number;
-  /**
-   * Pre-resolved status for list-level callers, so rows do not each subscribe
-   * to the custom RPC store or mount an independent request hook.
-   * Use `null` for "no badge"; omit to let the component resolve it.
-   */
-  rpcStatus?: 'success' | 'error' | null;
 }
+
+const RPCStatusBadgeFrame = ({
+  size,
+  children,
+  style,
+}: Pick<RPCStatusBadgeProps, 'size' | 'children' | 'style'>) => {
+  return (
+    <View
+      style={[
+        STATIC_CONTAINER_STYLE,
+        size
+          ? {
+              width: size,
+              height: size,
+            }
+          : {},
+        style,
+      ]}>
+      {children}
+    </View>
+  );
+};
 
 const RPCStatusBadgeView = ({
   size,
@@ -27,7 +43,9 @@ const RPCStatusBadgeView = ({
   badgeStyle,
   badgeSize,
   rpcStatus,
-}: RPCStatusBadgeProps) => {
+}: RPCStatusBadgeProps & {
+  rpcStatus: 'success' | 'error';
+}) => {
   const colors = useThemeColors();
   const styles = useMemo(() => getStyles(colors), [colors]);
 
@@ -58,16 +76,22 @@ const RPCStatusBadgeView = ({
   );
 };
 
-const RPCStatusBadgeWithStatus = (props: RPCStatusBadgeProps) => {
+export const RPCStatusBadge = (props: RPCStatusBadgeProps) => {
   const rpcStatus = useCustomRPCStatus(props.chainEnum);
+
+  if (!rpcStatus) {
+    return (
+      <RPCStatusBadgeFrame size={props.size} style={props.style}>
+        {props.children}
+      </RPCStatusBadgeFrame>
+    );
+  }
+
   return <RPCStatusBadgeView {...props} rpcStatus={rpcStatus} />;
 };
 
-export const RPCStatusBadge = (props: RPCStatusBadgeProps) => {
-  if (props.rpcStatus !== undefined) {
-    return <RPCStatusBadgeView {...props} />;
-  }
-  return <RPCStatusBadgeWithStatus {...props} />;
+const STATIC_CONTAINER_STYLE: ViewStyle = {
+  position: 'relative',
 };
 
 const getStyles = createGetStyles(colors => {
