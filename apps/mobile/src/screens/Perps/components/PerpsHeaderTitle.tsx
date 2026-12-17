@@ -77,7 +77,7 @@ export const PerpsSimpleHeader: React.FC<{
         accountBrandName={account?.brandName}
         accountExpanded={popupState.isShowLoginPopup}
         accountLabel={accountLabel}
-        accountTriggerVariant="capsule"
+        accountTriggerVariant="wallet-icon"
         activeMode="simple"
         isModeSwitching={isModeSwitching}
         onPressAccount={account ? handlePressAccount : undefined}

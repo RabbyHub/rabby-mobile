@@ -11,7 +11,7 @@ jest.mock('@/components/Typography', () => {
   return { Text };
 });
 
-jest.mock('@/assets2024/icons/perps/PerpsHeaderBackCapsule.svg', () => {
+jest.mock('@/assets2024/icons/perps/PerpsHeaderBack.svg', () => {
   const ReactModule = require('react');
   const { View } = require('react-native');
   return (props: object) => ReactModule.createElement(View, props);
@@ -89,14 +89,20 @@ describe('PerpsHeader', () => {
       backgroundColor: 'transparent',
       gap: 8,
       height: PERPS_HEADER_HEIGHT,
-      paddingLeft: 20,
+      paddingLeft: 16,
       paddingRight: 16,
       position: 'relative',
     });
     expect(screen.queryByTestId('perps-header-bottom-divider')).toBeNull();
     expect(
       StyleSheet.flatten(screen.getByTestId('perps-header-left').props.style),
-    ).toMatchObject({ flex: 1, gap: 8, minWidth: 0 });
+    ).toMatchObject({ flex: 1, gap: 4, minWidth: 0 });
+    // A plain arrow, without a capsule behind it.
+    const back = StyleSheet.flatten(
+      screen.getByTestId('perps-header-back').props.style,
+    );
+    expect(back).toMatchObject({ height: 44, width: 24 });
+    expect(back.backgroundColor).toBeUndefined();
     expect(screen.getByText('Perps')).toBeTruthy();
     expect(screen.queryByTestId('perps-header-background-mark')).toBeNull();
     expect(screen.getByTestId('mode-switch').props).toMatchObject({

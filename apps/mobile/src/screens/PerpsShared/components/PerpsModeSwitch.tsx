@@ -17,7 +17,6 @@ import { useTranslation } from 'react-i18next';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { usePerpsModeProgress } from '../perpsModeTransition';
-import { PERPS_HEADER_CAPSULE_HEIGHT } from './PerpsHeaderCapsule';
 
 export type PerpsModeSwitchProps = {
   activeMode: PerpsViewMode;
@@ -36,8 +35,9 @@ const MODE_OPTIONS: ReadonlyArray<{
   { label: 'Pro', value: 'pro' },
 ];
 
+const TRACK_HEIGHT = 44;
 const PADDING = 4;
-const PILL_HEIGHT = PERPS_HEADER_CAPSULE_HEIGHT - PADDING * 2;
+const PILL_HEIGHT = TRACK_HEIGHT - PADDING * 2;
 const PILL_PADDING = 8;
 const ICON_SIZE = 24;
 const ICON_LABEL_GAP = 4;
@@ -338,7 +338,7 @@ export const PerpsModeSwitch: React.FC<PerpsModeSwitchProps> = ({
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   container: {
-    height: PERPS_HEADER_CAPSULE_HEIGHT,
+    height: TRACK_HEIGHT,
     position: 'relative',
   },
   layer: {
@@ -358,9 +358,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   trackCapsule: {
     backgroundColor: colord(colors2024['neutral-bg-5']).alpha(1).toRgbString(),
-    borderRadius: PERPS_HEADER_CAPSULE_HEIGHT / 2,
+    borderRadius: TRACK_HEIGHT / 2,
     borderCurve: 'continuous',
-    height: PERPS_HEADER_CAPSULE_HEIGHT,
+    height: TRACK_HEIGHT,
     left: 0,
     position: 'absolute',
     top: 0,
