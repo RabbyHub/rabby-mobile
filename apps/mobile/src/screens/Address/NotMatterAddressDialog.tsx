@@ -36,8 +36,13 @@ export const NotMatterAddressDialog: React.FC<{
   onSelectAccount,
   selectedAccount,
 }) => {
-  const { myNotTop10Accounts, gnosisAccounts, watchAccounts, fetchAccounts } =
-    useHomeAssetAccountInfo();
+  const {
+    myNotTop10Accounts,
+    gnosisAccounts,
+    watchAccounts,
+    rawAllAccounts,
+    fetchAccounts,
+  } = useHomeAssetAccountInfo();
   const { bottom } = useSafeAreaInsets();
   const { t } = useTranslation();
   const { styles, colors2024 } = useTheme2024({ getStyle });
@@ -109,6 +114,24 @@ export const NotMatterAddressDialog: React.FC<{
 
     return result;
   }, [myNotTop10Accounts, gnosisAccounts, watchAccounts, t]);
+
+  const hadItemsRef = React.useRef(false);
+
+  useEffect(() => {
+    const hasItems = sections.length > 0;
+    const shouldClose = hadItemsRef.current && !hasItems;
+    hadItemsRef.current = hasItems;
+
+    if (!shouldClose) {
+      return;
+    }
+
+    if (rawAllAccounts.length > 0 && showBackArrow && onBack) {
+      onBack();
+      return;
+    }
+    onDone?.();
+  }, [onBack, onDone, rawAllAccounts.length, sections.length, showBackArrow]);
 
   const renderSectionHeader = useCallback(
     ({ section }) => (

@@ -765,4 +765,384 @@ describe('FeedbackHistoryScreen lifecycle', () => {
       expect(secondView.getByText('latest reply')).toBeTruthy(),
     );
   });
+
+  it('缓存重进时在首帧滚底前隐藏列表、布局后立即同步滚底并在首轮加载完成后再开启位置锚定', async () => {
+    jest.mocked(openapi.getClientFeedbackMessages).mockResolvedValueOnce({
+      messages: [
+        {
+          id: 'msg-scroll-1',
+          conversation_id: 'conv-1',
+          sender: 'user',
+          ops_user_id: null,
+          content: 'cached message',
+          image_url_list: [],
+          video_url_list: [],
+          source: '',
+          create_at: 1700000001,
+        },
+      ],
+      total_count: 1,
+    });
+
+    const firstView = render(<FeedbackHistoryScreen />);
+    unmountChat = firstView.unmount;
+    await waitFor(() =>
+      expect(firstView.getByText('cached message')).toBeTruthy(),
+    );
+    firstView.unmount();
+    unmountChat = null;
+
+    jest.useFakeTimers();
+    const scrollToEndSpy = jest.spyOn(RNScrollView.prototype, 'scrollToEnd');
+    try {
+      let resolveReload!: (value: {
+        messages: Array<{
+          id: string;
+          conversation_id: string;
+          sender: 'user' | 'ops';
+          ops_user_id: string | null;
+          content: string;
+          image_url_list: string[];
+          video_url_list: string[];
+          source: string;
+          create_at: number;
+        }>;
+        total_count: number;
+      }) => void;
+      jest.mocked(openapi.getClientFeedbackMessages).mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveReload = resolve;
+          }),
+      );
+
+      const secondView = render(<FeedbackHistoryScreen />);
+      unmountChat = secondView.unmount;
+
+      const scrollView = secondView.getByTestId('feedback-history-scroll-view');
+      expect(StyleSheet.flatten(scrollView.props.style).opacity).toBe(0);
+      expect(scrollView.props.maintainVisibleContentPosition).toBeUndefined();
+
+      scrollToEndSpy.mockClear();
+      act(() => {
+        fireEvent(scrollView, 'contentSizeChange', 375, 1200);
+      });
+      // 无需等待 200ms 定时器，onContentSizeChange 立即同步滚到底部
+      expect(scrollToEndSpy).toHaveBeenCalledWith({ animated: false });
+
+      act(() => {
+        jest.advanceTimersByTime(32);
+      });
+      expect(
+        StyleSheet.flatten(
+          secondView.getByTestId('feedback-history-scroll-view').props.style,
+        ).opacity,
+      ).toBeUndefined();
+
+      await act(async () => {
+        resolveReload({
+          messages: [
+            {
+              id: 'msg-scroll-1',
+              conversation_id: 'conv-1',
+              sender: 'user',
+              ops_user_id: null,
+              content: 'cached message',
+              image_url_list: [],
+              video_url_list: [],
+              source: '',
+              create_at: 1700000001,
+            },
+          ],
+          total_count: 1,
+        });
+      });
+      act(() => {
+        fireEvent(
+          secondView.getByTestId('feedback-history-scroll-view'),
+          'contentSizeChange',
+          375,
+          1200,
+        );
+        jest.advanceTimersByTime(32);
+      });
+
+      expect(
+        secondView.getByTestId('feedback-history-scroll-view').props
+          .maintainVisibleContentPosition,
+      ).toEqual({ minIndexForVisible: 0 });
+    } finally {
+      scrollToEndSpy.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it('缓存重进且远端消息与缓存一致时，向上分页加载历史消息不会触发强制滚回底部', async () => {
+    const latestMessage = {
+      id: 'msg-latest',
+      conversation_id: 'conv-1',
+      sender: 'user' as const,
+      ops_user_id: null,
+      content: 'latest message',
+      image_url_list: [],
+      video_url_list: [],
+      source: '',
+      create_at: 1700000002,
+    };
+    const olderMessage = {
+      id: 'msg-older',
+      conversation_id: 'conv-1',
+      sender: 'ops' as const,
+      ops_user_id: 'ops-1',
+      content: 'older history',
+      image_url_list: [],
+      video_url_list: [],
+      source: '',
+      create_at: 1700000001,
+    };
+
+    jest.mocked(openapi.getClientFeedbackMessages).mockResolvedValueOnce({
+      messages: [latestMessage],
+      total_count: 2,
+    });
+
+    const firstView = render(<FeedbackHistoryScreen />);
+    unmountChat = firstView.unmount;
+    await waitFor(() =>
+      expect(firstView.getByText('latest message')).toBeTruthy(),
+    );
+    firstView.unmount();
+    unmountChat = null;
+
+    jest.useFakeTimers();
+    const scrollToEndSpy = jest.spyOn(RNScrollView.prototype, 'scrollToEnd');
+    try {
+      let resolveReload!: (value: {
+        messages: Array<typeof latestMessage>;
+        total_count: number;
+      }) => void;
+      jest.mocked(openapi.getClientFeedbackMessages).mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveReload = resolve;
+          }),
+      );
+
+      const secondView = render(<FeedbackHistoryScreen />);
+      unmountChat = secondView.unmount;
+
+      const scrollView = secondView.getByTestId('feedback-history-scroll-view');
+      act(() => {
+        fireEvent(scrollView, 'contentSizeChange', 375, 1200);
+        jest.advanceTimersByTime(32);
+      });
+
+      await act(async () => {
+        resolveReload({
+          messages: [latestMessage],
+          total_count: 2,
+        });
+      });
+      act(() => {
+        jest.advanceTimersByTime(32);
+      });
+
+      scrollToEndSpy.mockClear();
+
+      jest.mocked(openapi.getClientFeedbackMessages).mockResolvedValueOnce({
+        messages: [olderMessage],
+        total_count: 2,
+      });
+
+      await act(async () => {
+        fireEvent(
+          secondView.getByTestId('feedback-history-scroll-view'),
+          'scrollEndDrag',
+          { nativeEvent: { contentOffset: { x: 0, y: 0 } } },
+        );
+      });
+
+      await waitFor(() =>
+        expect(secondView.getByText('older history')).toBeTruthy(),
+      );
+
+      act(() => {
+        fireEvent(
+          secondView.getByTestId('feedback-history-scroll-view'),
+          'contentSizeChange',
+          375,
+          1800,
+        );
+        jest.advanceTimersByTime(32);
+      });
+
+      expect(scrollToEndSpy).not.toHaveBeenCalled();
+    } finally {
+      scrollToEndSpy.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it('缓存重进且远端消息与缓存一致时，用户开始拖动后再发生内容高度变化不会触发强制滚回底部', async () => {
+    const cachedMessage = {
+      id: 'msg-drag-1',
+      conversation_id: 'conv-1',
+      sender: 'user' as const,
+      ops_user_id: null,
+      content: 'cached drag message',
+      image_url_list: [],
+      video_url_list: [],
+      source: '',
+      create_at: 1700000001,
+    };
+
+    jest.mocked(openapi.getClientFeedbackMessages).mockResolvedValueOnce({
+      messages: [cachedMessage],
+      total_count: 1,
+    });
+
+    const firstView = render(<FeedbackHistoryScreen />);
+    unmountChat = firstView.unmount;
+    await waitFor(() =>
+      expect(firstView.getByText('cached drag message')).toBeTruthy(),
+    );
+    firstView.unmount();
+    unmountChat = null;
+
+    jest.useFakeTimers();
+    const scrollToEndSpy = jest.spyOn(RNScrollView.prototype, 'scrollToEnd');
+    try {
+      let resolveReload!: (value: {
+        messages: Array<typeof cachedMessage>;
+        total_count: number;
+      }) => void;
+      jest.mocked(openapi.getClientFeedbackMessages).mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveReload = resolve;
+          }),
+      );
+
+      const secondView = render(<FeedbackHistoryScreen />);
+      unmountChat = secondView.unmount;
+
+      const scrollView = secondView.getByTestId('feedback-history-scroll-view');
+      act(() => {
+        fireEvent(scrollView, 'contentSizeChange', 375, 1200);
+        jest.advanceTimersByTime(32);
+      });
+
+      await act(async () => {
+        resolveReload({
+          messages: [cachedMessage],
+          total_count: 1,
+        });
+      });
+      act(() => {
+        jest.advanceTimersByTime(32);
+      });
+
+      scrollToEndSpy.mockClear();
+
+      act(() => {
+        fireEvent(
+          secondView.getByTestId('feedback-history-scroll-view'),
+          'scrollBeginDrag',
+        );
+        fireEvent(
+          secondView.getByTestId('feedback-history-scroll-view'),
+          'contentSizeChange',
+          375,
+          1400,
+        );
+        jest.advanceTimersByTime(32);
+      });
+
+      expect(scrollToEndSpy).not.toHaveBeenCalled();
+    } finally {
+      scrollToEndSpy.mockRestore();
+      jest.useRealTimers();
+    }
+  });
+
+  it('远端消息返回后下一帧滚底执行前用户开始拖动，仍会保留位置锚定并取消待执行的滚底', async () => {
+    const cachedMessage = {
+      id: 'msg-race-1',
+      conversation_id: 'conv-1',
+      sender: 'user' as const,
+      ops_user_id: null,
+      content: 'race message',
+      image_url_list: [],
+      video_url_list: [],
+      source: '',
+      create_at: 1700000001,
+    };
+
+    jest.mocked(openapi.getClientFeedbackMessages).mockResolvedValueOnce({
+      messages: [cachedMessage],
+      total_count: 2,
+    });
+
+    const firstView = render(<FeedbackHistoryScreen />);
+    unmountChat = firstView.unmount;
+    await waitFor(() =>
+      expect(firstView.getByText('race message')).toBeTruthy(),
+    );
+    firstView.unmount();
+    unmountChat = null;
+
+    jest.useFakeTimers();
+    const scrollToEndSpy = jest.spyOn(RNScrollView.prototype, 'scrollToEnd');
+    try {
+      let resolveReload!: (value: {
+        messages: Array<typeof cachedMessage>;
+        total_count: number;
+      }) => void;
+      jest.mocked(openapi.getClientFeedbackMessages).mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            resolveReload = resolve;
+          }),
+      );
+
+      const secondView = render(<FeedbackHistoryScreen />);
+      unmountChat = secondView.unmount;
+
+      const scrollView = secondView.getByTestId('feedback-history-scroll-view');
+      act(() => {
+        fireEvent(scrollView, 'contentSizeChange', 375, 1200);
+        jest.advanceTimersByTime(32);
+      });
+
+      await act(async () => {
+        resolveReload({
+          messages: [cachedMessage],
+          total_count: 2,
+        });
+      });
+
+      scrollToEndSpy.mockClear();
+
+      // 在 requestAnimationFrame 执行前用户开始拖动
+      act(() => {
+        fireEvent(
+          secondView.getByTestId('feedback-history-scroll-view'),
+          'scrollBeginDrag',
+        );
+      });
+
+      expect(
+        secondView.getByTestId('feedback-history-scroll-view').props
+          .maintainVisibleContentPosition,
+      ).toEqual({ minIndexForVisible: 0 });
+
+      act(() => {
+        jest.advanceTimersByTime(32);
+      });
+      expect(scrollToEndSpy).not.toHaveBeenCalled();
+    } finally {
+      scrollToEndSpy.mockRestore();
+      jest.useRealTimers();
+    }
+  });
 });

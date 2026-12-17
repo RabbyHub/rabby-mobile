@@ -37,8 +37,12 @@ export function HomeCenterArea() {
     getStyle,
   });
 
+  const effectiveHome = useHomeEffectiveAddress();
+  const singleAccount = !effectiveHome.isUsingAllMode
+    ? effectiveHome.singleAccount
+    : null;
   const { accountToShowReceiveTip, isLoadingAccountToShowReceiveTip } =
-    useAccountHomeShowReceiveTip();
+    useAccountHomeShowReceiveTip(singleAccount);
   const { shouldShowRateGuideOnHome } = useExposureRateGuide();
   const offlineChainData = useOfflineChain();
   const txCount = rateGuideLastExposureState(state => state.txCount);
@@ -53,10 +57,6 @@ export function HomeCenterArea() {
     onConfirmSetPassword,
     onCloseSetPasswordSheet,
   } = useSetPasswordGuide();
-  const effectiveHome = useHomeEffectiveAddress();
-  const singleAccount = !effectiveHome.isUsingAllMode
-    ? effectiveHome.singleAccount
-    : null;
   const shouldShowBackupReminder = useBackupReminder(singleAccount);
   const homeCenterEntering =
     IS_ANDROID &&
@@ -64,17 +64,9 @@ export function HomeCenterArea() {
       ? undefined
       : FadeInUp.duration(200);
 
-  const prevAccountToShowReceiveTipRef = useRef(accountToShowReceiveTip);
   const previousResolvedVisibilityRef = useRef<HomeCenterAreaVisibility | null>(
     null,
   );
-  if (!isLoadingAccountToShowReceiveTip) {
-    prevAccountToShowReceiveTipRef.current = accountToShowReceiveTip;
-  }
-
-  const displayAccount = isLoadingAccountToShowReceiveTip
-    ? prevAccountToShowReceiveTipRef.current
-    : accountToShowReceiveTip;
 
   const { viewedHomeTip: viewedScreenShotReportTip } = useViewedHomeTip();
 
@@ -84,8 +76,13 @@ export function HomeCenterArea() {
       offlineChainData.offlineChainInfo
     );
     const hasCompletedTransaction = txCount > 0;
+    const previous = previousResolvedVisibilityRef.current;
     const visibility = resolveHomeCenterAreaVisibility({
-      previousResolvedVisibility: previousResolvedVisibilityRef.current,
+      previousResolvedVisibility:
+        previous?.blocksVisibility.soloAccountToShowReceiveTip &&
+        !accountToShowReceiveTip
+          ? null
+          : previous,
       isLoadingAccountToShowReceiveTip,
       hasAccountToShowReceiveTip: !!accountToShowReceiveTip,
       forceShowDepositAssetsCard: !!forceShowDepositAssetsCard,
@@ -146,7 +143,7 @@ export function HomeCenterArea() {
 
       {blocksVisibility.soloAccountToShowReceiveTip && (
         <Animated.View entering={homeCenterEntering}>
-          <DepositAssetsCard account={displayAccount || null} />
+          <DepositAssetsCard account={accountToShowReceiveTip} />
         </Animated.View>
       )}
 

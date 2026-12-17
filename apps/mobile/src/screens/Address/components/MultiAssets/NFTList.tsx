@@ -50,7 +50,6 @@ import { navigateDeprecated } from '@/utils/navigation';
 import { useIsFocusedCurrentTab } from './hooks/share';
 import { isTabsSwiping } from './hooks';
 import { useHomeAssetsScope } from './hooks/useHomeAssetsScope';
-import { SafeAssetsQueueHeader } from './SafeAssetsQueueHeader';
 import addressBalanceStore from '@/store/balance';
 import nftListStore, {
   EMPTY_NFT_ASSETS_INDEX_RESULT,
@@ -191,13 +190,8 @@ const NFTListInner = () => {
   const regressionScenarioReport = regressionScenario.active
     ? regressionScenario.report
     : null;
-  const {
-    isSingleMode,
-    singleAccount,
-    scopedAddresses,
-    scopeKey,
-    getAccountByAddress,
-  } = useHomeAssetsScope();
+  const { isSingleMode, scopedAddresses, scopeKey, getAccountByAddress } =
+    useHomeAssetsScope();
   const [showAllNfts, setShowAllNfts] = useState(false);
 
   const selectedChainItem = useSelectedChainItem();
@@ -496,6 +490,19 @@ const NFTListInner = () => {
     ],
   );
 
+  const handleForeground = useCallback(() => {
+    if (isLoading || !isFocusing || !scopedAddresses.length) {
+      return;
+    }
+    triggerUpdate(false);
+    batchGetNFTList(false, { realTimeAddresses: scopedAddresses });
+  }, [isLoading, isFocusing, scopedAddresses, triggerUpdate, batchGetNFTList]);
+
+  useAppForeground({
+    enabled: isFocusing,
+    onForeground: handleForeground,
+  });
+
   const onRefresh = useCallback(async () => {
     const balanceRefresh = triggerUpdate(true);
     const nftListRefresh = batchGetNFTList(true, {
@@ -513,19 +520,6 @@ const NFTListInner = () => {
     }
   }, [batchGetNFTList, scopedAddresses, triggerUpdate]);
 
-  const handleForeground = useCallback(() => {
-    if (isLoading || !isFocusing || !scopedAddresses.length) {
-      return;
-    }
-    triggerUpdate(false);
-    batchGetNFTList(false, { realTimeAddresses: scopedAddresses });
-  }, [isLoading, isFocusing, scopedAddresses, triggerUpdate, batchGetNFTList]);
-
-  useAppForeground({
-    enabled: isFocusing,
-    onForeground: handleForeground,
-  });
-
   const isEmptyPlaceholderOnly = nftProjectionViewState === 'empty';
 
   const scrollY = useCurrentTabScrollY();
@@ -535,7 +529,6 @@ const NFTListInner = () => {
     svs: { pullDistance, svIsRefreshing, svIsManualRefreshing },
   } = usePulldownRefreshGesture({
     scrollViewYValue: scrollY,
-    enabled: !isEmptyPlaceholderOnly,
     onJsPulldownRefresh: ctx => {
       ctx.svIsManualRefreshing.value = true;
       return onRefresh();
@@ -568,66 +561,59 @@ const NFTListInner = () => {
   });
 
   return (
-    <View
-      style={[
-        styles.container,
-        pulldownRefreshReturns.scrollableStyle.container,
-      ]}>
-      <SafeAssetsQueueHeader
-        label={t('page.singleHome.sectionHeader.Nft')}
-        isSingleMode={isSingleMode}
-        singleAccount={singleAccount}
-      />
-      <GestureDetector gesture={panGestureRef.current}>
-        <TabsFlatList
-          keyExtractor={getNftListItemId}
-          data={dataList}
-          renderItem={renderItem}
-          initialNumToRender={NFT_LIST_INITIAL_RENDER_COUNT}
-          windowSize={NFT_LIST_WINDOW_SIZE}
-          maxToRenderPerBatch={NFT_LIST_RENDER_BATCH_SIZE}
-          updateCellsBatchingPeriod={NFT_LIST_BATCHING_PERIOD_MS}
-          removeClippedSubviews={IS_ANDROID}
-          maintainVisibleContentPosition={
-            suspendVisibleAnchor || isPullRefreshVisible || isNftDisplayLoading
-              ? undefined
-              : { minIndexForVisible: 0 }
-          }
-          ItemSeparatorComponent={ListRenderSeparator}
-          ListHeaderComponent={
-            <RefreshPlaceholderIOS
-              hooksReturn={pulldownRefreshReturns}
-              animatedStyle={pulldownRefreshReturns.refreshPlaceholderStyle}
-              __PICK_MANUAL__
+    <GestureDetector gesture={panGestureRef.current}>
+      <TabsFlatList
+        keyExtractor={getNftListItemId}
+        data={dataList}
+        renderItem={renderItem}
+        initialNumToRender={NFT_LIST_INITIAL_RENDER_COUNT}
+        windowSize={NFT_LIST_WINDOW_SIZE}
+        maxToRenderPerBatch={NFT_LIST_RENDER_BATCH_SIZE}
+        updateCellsBatchingPeriod={NFT_LIST_BATCHING_PERIOD_MS}
+        removeClippedSubviews={IS_ANDROID}
+        maintainVisibleContentPosition={
+          suspendVisibleAnchor ||
+          isPullRefreshVisible ||
+          isNftDisplayLoading ||
+          isEmptyPlaceholderOnly
+            ? undefined
+            : { minIndexForVisible: 0 }
+        }
+        ItemSeparatorComponent={ListRenderSeparator}
+        ListHeaderComponent={
+          <RefreshPlaceholderIOS
+            hooksReturn={pulldownRefreshReturns}
+            animatedStyle={pulldownRefreshReturns.refreshPlaceholderStyle}
+            __PICK_MANUAL__
+          />
+        }
+        // ListFooterComponent={ListRenderFooter}
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
+        style={[
+          styles.container,
+          pulldownRefreshReturns.scrollableStyle.container,
+        ]}
+        contentContainerStyle={[
+          styles.list,
+          pulldownRefreshReturns.scrollableStyle.list,
+          isEmptyPlaceholderOnly && styles.emptyList,
+        ]}
+        bounces={false}
+        overScrollMode={'never'}
+        scrollEventThrottle={16}
+        simultaneousHandlers={[panGestureRef]}
+        {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
+          refreshControl: (
+            <RNGHRefreshControl
+              style={styles.refreshControl}
+              refreshing={isRefreshing}
+              onRefresh={onRefresh}
             />
-          }
-          // ListFooterComponent={ListRenderFooter}
-          scrollEnabled={!isEmptyPlaceholderOnly}
-          showsVerticalScrollIndicator={false}
-          showsHorizontalScrollIndicator={false}
-          style={styles.container}
-          contentContainerStyle={[
-            styles.list,
-            pulldownRefreshReturns.scrollableStyle.list,
-            isEmptyPlaceholderOnly && styles.emptyList,
-          ]}
-          bounces={false}
-          overScrollMode={'never'}
-          scrollEventThrottle={16}
-          simultaneousHandlers={[panGestureRef]}
-          {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
-            refreshControl: (
-              <RNGHRefreshControl
-                style={styles.refreshControl}
-                enabled={!isEmptyPlaceholderOnly}
-                refreshing={isRefreshing}
-                onRefresh={onRefresh}
-              />
-            ),
-          })}
-        />
-      </GestureDetector>
-    </View>
+          ),
+        })}
+      />
+    </GestureDetector>
   );
 };
 

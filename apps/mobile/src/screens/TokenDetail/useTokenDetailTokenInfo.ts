@@ -26,11 +26,13 @@ export function useTokenDetailTokenInfo({
   token,
   isCustomTestnetToken = false,
   needUseCacheToken = false,
+  active = true,
 }: {
   address?: string;
   token: ITokenItem;
   isCustomTestnetToken?: boolean;
   needUseCacheToken?: boolean;
+  active?: boolean;
 }) {
   const requestKey = getTokenDetailRequestKey({
     address,
@@ -54,7 +56,7 @@ export function useTokenDetailTokenInfo({
   });
 
   useEffect(() => {
-    if (!address) {
+    if (!active || !address) {
       return;
     }
     void ensureTokenDetailInfo(
@@ -69,7 +71,7 @@ export function useTokenDetailTokenInfo({
     );
     // The scope key covers address/chain/token; token is only a merge base.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [address, token.chain, token.id, isCustomTestnetToken]);
+  }, [active, address, token.chain, token.id, isCustomTestnetToken]);
 
   const refreshAsync = useCallback(async () => {
     if (!address) {

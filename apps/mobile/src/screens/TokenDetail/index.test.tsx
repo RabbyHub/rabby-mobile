@@ -9,6 +9,7 @@ import {
 
 import { RootNames } from '@/constant/layout';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
+import { resetTokenDetailInfoStoreForTests } from '@/store/tokenDetail';
 import type { ITokenItem } from '@/store/tokens';
 import { TokenDetailScreen } from './index';
 
@@ -66,6 +67,7 @@ const mockAccountSwitcherModal = jest.fn((_props: any) => {
 
 let mockRouteParams: Record<string, any> = {};
 let mockIsRemoved = false;
+let mockIsFocused = true;
 let mockSceneInfo: {
   isSceneUsingAllAccounts: boolean;
   sceneCurrentAccount: KeyringAccountWithAlias | null;
@@ -82,6 +84,7 @@ jest.mock('@react-navigation/native', () => {
   const ReactModule = require('react');
   return {
     useRoute: () => ({ params: mockRouteParams }),
+    useIsFocused: () => mockIsFocused,
     useFocusEffect: (effect: () => void | (() => void)) => {
       ReactModule.useEffect(effect, [effect]);
     },
@@ -109,6 +112,7 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock('jotai', () => ({
+  ...jest.requireActual('jotai'),
   useSetAtom: () => mockSetIsFromBack,
 }));
 jest.mock('../Swap/hooks/atom', () => ({
@@ -134,6 +138,12 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
 jest.mock('@/core/apis', () => ({
+  apiCustomTestnet: {
+    getCustomTestnetToken: (...args: unknown[]) =>
+      mockGetCustomTestnetToken(...args),
+  },
+}));
+jest.mock('@/core/apis/customTestnet', () => ({
   apiCustomTestnet: {
     getCustomTestnetToken: (...args: unknown[]) =>
       mockGetCustomTestnetToken(...args),
@@ -202,11 +212,6 @@ jest.mock('./components/IconRightCC', () => ({
   IconRightCC: () => null,
 }));
 jest.mock('@/assets2024/icons/copyTrading/IconRightCC.svg', () => () => null);
-jest.mock('../Home/hooks/useBgSize', () => ({
-  BG_FULL_HEIGHT: 300,
-}));
-jest.mock('@/assets2024/singleHome/up.png', () => 1);
-jest.mock('@/assets2024/singleHome/loss.png', () => 2);
 
 const accountA = {
   address: '0x00000000000000000000000000000000000000aa',
@@ -242,7 +247,9 @@ const baseToken = {
 describe('TokenDetailScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    resetTokenDetailInfoStoreForTests();
     mockIsRemoved = false;
+    mockIsFocused = true;
     mockSceneInfo = {
       isSceneUsingAllAccounts: false,
       sceneCurrentAccount: accountA,
@@ -463,5 +470,71 @@ describe('TokenDetailScreen', () => {
 
     expect(screen.getByTestId('removed-token-notice')).toBeTruthy();
     expect(screen.getByTestId('bottom-removed').props.children).toBe('true');
+  });
+
+  it('does not render the price trend background image or pass onReachTopStatusChange', async () => {
+    const { ImageBackground } = require('react-native');
+    const view = render(<TokenDetailScreen />);
+
+    expect(view.UNSAFE_queryByType(ImageBackground)).toBeNull();
+    expect(mockHistoryList).toHaveBeenCalledWith(
+      expect.not.objectContaining({
+        onReachTopStatusChange: expect.anything(),
+      }),
+    );
+
+    await waitFor(() => {
+      expect(mockGetToken).toHaveBeenCalled();
+      expect(screen.getByTestId('balance-status').props.children).toBe('ready');
+    });
+  });
+
+  it('unmounts AccountSwitcherModal and skips background token fetch while blurred', async () => {
+    mockSceneInfo = {
+      isSceneUsingAllAccounts: false,
+      sceneCurrentAccount: accountB,
+      finalSceneCurrentAccount: accountB,
+      sceneCurrentAccountDepKey: 'b',
+    };
+
+    const view = render(<TokenDetailScreen />);
+    await waitFor(() => {
+      expect(mockGetToken).toHaveBeenCalledWith(
+        accountB.address,
+        baseToken.chain,
+        baseToken.id,
+      );
+    });
+    expect(screen.getByTestId('account-switcher-modal')).toBeTruthy();
+
+    mockIsFocused = false;
+    view.rerender(<TokenDetailScreen />);
+    expect(screen.queryByTestId('account-switcher-modal')).toBeNull();
+
+    mockSceneInfo = {
+      isSceneUsingAllAccounts: false,
+      sceneCurrentAccount: accountC,
+      finalSceneCurrentAccount: accountC,
+      sceneCurrentAccountDepKey: 'c',
+    };
+    view.rerender(<TokenDetailScreen />);
+
+    expect(mockGetToken).not.toHaveBeenCalledWith(
+      accountC.address,
+      baseToken.chain,
+      baseToken.id,
+    );
+
+    mockIsFocused = true;
+    view.rerender(<TokenDetailScreen />);
+    expect(screen.getByTestId('account-switcher-modal')).toBeTruthy();
+
+    await waitFor(() => {
+      expect(mockGetToken).toHaveBeenCalledWith(
+        accountC.address,
+        baseToken.chain,
+        baseToken.id,
+      );
+    });
   });
 });

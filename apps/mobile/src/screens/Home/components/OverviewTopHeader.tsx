@@ -296,7 +296,7 @@ export function TabsTopHeader(): JSX.Element {
     return formatSmallCurrencyValueParts(totalBalance, {
       currency,
       formatMillion: false,
-      decimalOverMillion: 2,
+      decimalOverMillion: 0,
     }).text;
   }, [currency, totalBalance]);
   const netWorthValue = useSharedValue(netWorth);

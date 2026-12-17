@@ -79,11 +79,12 @@ function buildScopedAccountsSnapshot(
   const matteredAccounts = settings.includeWatchAddresses
     ? accounts
     : filterMyAccounts(accounts);
-  const effectiveHome = resolveEffectiveHomeAddress(
-    homeActiveAddressStore.getState(),
-    accounts,
-    { hasFetchedAccounts: true },
-  );
+  const homeActiveState = homeActiveAddressStore.getState();
+  const effectiveHome = resolveEffectiveHomeAddress(homeActiveState, accounts, {
+    hasFetchedAccounts: true,
+  });
+  // 首页手动切进的单地址仅内存态生效、重启恢复 All Wallets，不得写脏冷启动 Top10 缓存
+  const persistSelection = homeActiveState.mode === 'all';
 
   // 首页单地址模式（含 Watch / Safe）直接以当前选中单地址作为资产聚合范围
   if (effectiveHome.mode === 'single' && effectiveHome.singleAccount) {
@@ -91,6 +92,7 @@ function buildScopedAccountsSnapshot(
       selectedAccounts: [effectiveHome.singleAccount],
       selectedAddresses: [effectiveHome.singleAccount.address.toLowerCase()],
       matteredAccountLength: matteredAccounts.length,
+      persistSelection,
     };
   }
 
@@ -106,6 +108,7 @@ function buildScopedAccountsSnapshot(
     selectedAccounts,
     selectedAddresses,
     matteredAccountLength: sortedAccounts.length,
+    persistSelection,
   };
 }
 
@@ -129,10 +132,12 @@ async function initAccountBalanceSelectionLifecycle() {
       accountState = accountStore.getState(),
       allowFetchFallback = false,
       fetchRemoteIfNeeded = false,
+      hydrateBeforeCommit = false,
     }: {
       accountState?: ReturnType<typeof accountStore.getState>;
       allowFetchFallback?: boolean;
       fetchRemoteIfNeeded?: boolean;
+      hydrateBeforeCommit?: boolean;
     } = {}) => {
       const syncGeneration =
         ++accountBalanceSelectionLifecycleStateRef.syncGeneration;
@@ -157,14 +162,17 @@ async function initAccountBalanceSelectionLifecycle() {
         return;
       }
 
-      commitAccountBalanceSelectionSnapshot(snapshot, {
-        source: 'accounts_changed',
-      });
-
       const memoryBalanceMap = addressBalanceStore.getAddressValueMap?.();
       const hasMissingMemoryBalance =
         !memoryBalanceMap ||
         snapshot.selectedAddresses.some(address => !memoryBalanceMap[address]);
+
+      if (!hydrateBeforeCommit || !hasMissingMemoryBalance) {
+        commitAccountBalanceSelectionSnapshot(snapshot, {
+          source: 'accounts_changed',
+        });
+      }
+
       if (hasMissingMemoryBalance) {
         await addressBalanceStore.hydrateCachedBalancesForAccounts(
           snapshot.selectedAccounts,
@@ -297,6 +305,7 @@ async function initAccountBalanceSelectionLifecycle() {
           accountState: state,
           allowFetchFallback: true,
           fetchRemoteIfNeeded: true,
+          hydrateBeforeCommit: true,
         }).catch(console.error);
       });
 

@@ -1,9 +1,12 @@
 import { PixelRatio, useWindowDimensions, View, Pressable } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
+import { hasGlass } from '@/components2024/GlassSurface';
+import { useSafeSizes } from '@/hooks/useAppLayout';
 import { IS_ANDROID } from '@/core/native/utils';
 
 import React, { useCallback, useEffect, useRef } from 'react';
-import { useIsFocused } from '@react-navigation/native';
+import { StackActions, useIsFocused } from '@react-navigation/native';
+import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import Animated, {
   Easing,
   executeOnUIRuntimeSync,
@@ -21,7 +24,11 @@ import Animated, {
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import { ChainSelector } from '@/screens/Home/components/AssetRenderItems/SectionHeaders';
+import { Text } from '@/components/Typography';
+import { RootNames } from '@/constant/layout';
+import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { balanceAccountsStore } from '@/store/balance';
+import { useHomeEffectiveAddress } from '@/store/homeActiveAddress';
 import tokenStore from '@/store/tokens';
 import { hasConfirmedAssetProjectionSources } from '@/store/assetProjectionAvailability';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
@@ -52,6 +59,7 @@ import {
   HomeTabName,
   TabbarLabels,
   useHomeTabIndex,
+  useRabbyAppNavigation,
 } from '@/hooks/navigation';
 import CustomLabel from './Tabs/CustomLabel';
 import { getHomeTabIndicatorWidth } from '../utils/homeTabIndicator';
@@ -247,6 +255,45 @@ const indicatorStyles = createGetStyles2024(
     };
   },
 );
+const SAFE_QUEUE_HIT_SLOP = { top: 8, bottom: 8, left: 6, right: 6 } as const;
+
+const SafeQueueEntry = React.memo(function SafeQueueEntry({
+  safeAccount,
+}: {
+  safeAccount: KeyringAccountWithAlias;
+}) {
+  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { t } = useTranslation();
+  const navigation = useRabbyAppNavigation();
+
+  const handlePress = useCallback(() => {
+    navigation.dispatch(
+      StackActions.push(RootNames.StackTransaction, {
+        screen: RootNames.GnosisTransactionQueue,
+        params: {
+          account: safeAccount,
+        },
+      }),
+    );
+  }, [navigation, safeAccount]);
+
+  return (
+    <Pressable
+      testID="home-safe-queue-entry"
+      accessibilityRole="button"
+      hitSlop={SAFE_QUEUE_HIT_SLOP}
+      style={({ pressed }) => [
+        styles.safeQueueButton,
+        pressed && styles.safeQueueButtonPressed,
+      ]}
+      onPress={handlePress}>
+      <Text numberOfLines={1} style={styles.safeQueueText}>
+        {t('page.home.services.queue')}
+      </Text>
+    </Pressable>
+  );
+});
+
 function SideChainTokensBackfiller({
   selectedAddresses,
   tokensLoading,
@@ -465,6 +512,21 @@ function unbindNativePagerOffset() {
   }
 }
 
+function AssetsTabBarRightControl() {
+  const effectiveHome = useHomeEffectiveAddress();
+  const safeAccount =
+    !effectiveHome.isUsingAllMode &&
+    effectiveHome.singleAccount?.type === KEYRING_TYPE.GnosisKeyring
+      ? effectiveHome.singleAccount
+      : null;
+
+  if (safeAccount) {
+    return <SafeQueueEntry safeAccount={safeAccount} />;
+  }
+
+  return <SideChainSelector />;
+}
+
 function AssetsTabBar({
   indexDecimal,
 }: {
@@ -526,7 +588,7 @@ function AssetsTabBar({
         })}
       </View>
       <View style={styles.rightControlsGroup}>
-        <SideChainSelector />
+        <AssetsTabBarRightControl />
       </View>
     </Animated.View>
   );
@@ -535,7 +597,14 @@ function AssetsTabBar({
 export const HomeCustomMaterialTabBar = () => {
   const rawIndexDecimal = apisHomeTabIndex.svTabIndexDecimal;
   const { styles } = useTheme2024({ getStyle: getStyles });
-  const { tabsOpacity } = useHomeDrawerOpacityStyle();
+  const { tabsOpacity, pullPercent } = useHomeDrawerOpacityStyle();
+  const { safeHeaderTop } = useSafeSizes();
+  // 与顶栏上滑位移一致，避免过程中追上标题文字。
+  const chromeOffscreenY = -(
+    HOME_TOP_HEADER_SIZES.topHeaderHeight +
+    safeHeaderTop +
+    16
+  );
 
   // `onPageScroll` delivers the pager position as discrete samples (~60 per
   // second, while the pager itself moves natively at the display rate). Driving
@@ -718,14 +787,32 @@ export const HomeCustomMaterialTabBar = () => {
   // Its children take none either while the feature cards are edited: a tap
   // on a rail would leave the overview.
   const containerStyle = useAnimatedStyle(() => {
+    const pointerEvents =
+      tabsOpacity.value < 0.1 || editingFloorTravel.value > 0
+        ? 'none'
+        : 'box-none';
+    if (hasGlass) {
+      return {
+        // 跟随顶栏上滑；末尾淡出，避免回到屏幕上传留一小截指示条。
+        opacity: clamp((pullPercent.value + 16) / 4, 0, 1),
+        pointerEvents,
+        transform: [
+          {
+            translateY: interpolate(
+              pullPercent.value,
+              [0, -16],
+              [0, chromeOffscreenY],
+              Extrapolation.CLAMP,
+            ),
+          },
+        ],
+      };
+    }
     return {
       opacity: tabsOpacity.value,
-      pointerEvents:
-        tabsOpacity.value < 0.1 || editingFloorTravel.value > 0
-          ? 'none'
-          : 'box-none',
+      pointerEvents,
     };
-  });
+  }, [chromeOffscreenY]);
 
   return (
     <Animated.View style={[styles.container, containerStyle]}>
@@ -746,7 +833,7 @@ export const HomeCustomMaterialTabBar = () => {
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStyles2024(({ colors2024 }) => ({
   container: {
     position: 'absolute',
     top: HOME_TOP_HEADER_SIZES.headerHeight,
@@ -772,6 +859,28 @@ const getStyles = createGetStyles2024(() => ({
   chainSelector: {
     height: 30,
   },
+  safeQueueButton: {
+    height: 30,
+    paddingHorizontal: 6,
+    borderRadius: 6,
+    borderCurve: 'continuous',
+    backgroundColor: colors2024['brand-light-1'],
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  safeQueueButtonPressed: {
+    opacity: 0.7,
+  },
+  safeQueueText: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '700',
+    color: colors2024['brand-default'],
+    textAlign: 'center',
+    includeFontPadding: false,
+  },
   portfolioContainer: {
     position: 'relative',
     paddingHorizontal: HOME_TOP_HEADER_SIZES.portfolioContainerPx,
@@ -793,7 +902,6 @@ const getStyles = createGetStyles2024(() => ({
   rightControlsGroup: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
     flexShrink: 0,
     paddingBottom: HOME_TOP_HEADER_SIZES.headerTabItemPaddingBottom,
   },

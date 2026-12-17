@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
@@ -16,7 +16,6 @@ import {
 import { toast } from '@/components2024/Toast';
 import { Empty } from '@/screens/Transaction/components/Empty';
 import type { ITokenItem } from '@/store/tokens';
-import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import {
   useTransactionHistoryServiceReady,
@@ -29,7 +28,6 @@ const TokenDetailHistoryListContent = ({
   finalAccount,
   token,
   onRefresh,
-  onReachTopStatusChange,
   ListHeaderComponent,
   baseTokenRefreshing,
   disableHistoryRequest,
@@ -38,7 +36,6 @@ const TokenDetailHistoryListContent = ({
   finalAccount: KeyringAccountWithAlias | null;
   token: ITokenItem;
   onRefresh?: () => void;
-  onReachTopStatusChange?: (status: boolean) => void;
   ListHeaderComponent?: HistoryListHeaderComponent;
   baseTokenRefreshing?: boolean;
   disableHistoryRequest?: boolean;
@@ -65,13 +62,6 @@ const TokenDetailHistoryListContent = ({
   );
   const transactionHistoryReady = useTransactionHistoryServiceReady();
   const hasConsumedLocalStatusRef = useRef(false);
-
-  const handleScroll = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      onReachTopStatusChange?.(event.nativeEvent.contentOffset.y <= 0);
-    },
-    [onReachTopStatusChange],
-  );
 
   useEffect(() => {
     if (!transactionHistoryReady || hasConsumedLocalStatusRef.current) {
@@ -115,8 +105,6 @@ const TokenDetailHistoryListContent = ({
           />
         ) : null
       }
-      onScroll={handleScroll}
-      scrollEventThrottle={16}
       loadMore={loadMore}
       onRefresh={() => {
         refresh();

@@ -165,7 +165,7 @@ jest.mock('react-native-wagmi-charts', () => {
   );
   return { LineChart };
 });
-jest.mock('d3-shape', () => ({ curveCatmullRom: jest.fn() }));
+jest.mock('d3-shape', () => ({ curveMonotoneX: jest.fn() }));
 jest.mock('react-native-svg', () => ({
   __esModule: true,
   default: require('react-native').View,
@@ -216,13 +216,19 @@ jest.mock('@/utils/styles', () => ({
 jest.mock('@/hooks/useCurrency', () => ({
   useCurrency: () => require('zustand').useStore(mockCurrencyStore),
 }));
-jest.mock('@/utils/currency', () => ({
-  formatSmallCurrencyValueParts: (
+const mockFormatSmallCurrencyValueParts = jest.fn(
+  (
     value: number,
-    { currency }: { currency: string },
+    { currency }: { currency: string; decimalOverMillion?: number },
   ) => ({
     text: `${currency === 'EUR' ? '€' : '$'}${value}`,
   }),
+);
+jest.mock('@/utils/currency', () => ({
+  formatSmallCurrencyValueParts: (
+    value: number,
+    options: { currency: string; decimalOverMillion?: number },
+  ) => mockFormatSmallCurrencyValueParts(value, options),
   formatCurrencyValueParts: (
     value: number,
     { currency }: { currency: string },
@@ -705,6 +711,25 @@ describe('MultiChart balance presentation', () => {
     expect(StyleSheet.flatten(balance.props.style)).toEqual(balanceStyle);
     expect(StyleSheet.flatten(ticker.props.style)).toEqual(tickerStyle);
     expect(ticker.props.value.value).toBe('$9876');
+    expect(mockTickerMount).toHaveBeenCalledTimes(1);
+    expect(mockTickerUnmount).not.toHaveBeenCalled();
+  });
+
+  it('pauses the balance ticker while net worth loading skeleton is shown', () => {
+    act(() => mockBalanceStore.setState({ availability: 'loading' }));
+    const view = render(tree());
+    const ticker = view.getByTestId('balance-ticker', includingHidden);
+
+    expect(ticker.props.active).toBe(false);
+    expect(mockTickerMount).toHaveBeenCalledTimes(1);
+    expect(mockTickerUnmount).not.toHaveBeenCalled();
+
+    act(() => mockBalanceStore.setState({ availability: 'ready' }));
+    view.rerender(tree());
+
+    expect(
+      view.getByTestId('balance-ticker', includingHidden).props.active,
+    ).toBe(true);
     expect(mockTickerMount).toHaveBeenCalledTimes(1);
     expect(mockTickerUnmount).not.toHaveBeenCalled();
   });
@@ -1368,7 +1393,7 @@ describe('MultiChart balance presentation', () => {
     }
   });
 
-  it('insets expanded LineChart plot width by half the crosshair outerSize so edge dots are not clipped', () => {
+  it('uses monotone curve and insets expanded LineChart plot width so edge and peak dots are not clipped', () => {
     mockCurveList = [
       {
         timestamp: 1,
@@ -1415,7 +1440,7 @@ describe('MultiChart balance presentation', () => {
 
     const clipWidth = StyleSheet.flatten(clipContainer.props.style).width;
     const outerSize = crosshair.props.outerSize as number;
-    const inset = outerSize / 2;
+    const expectedInset = 8;
 
     const plotContainer = view.getByTestId(
       'home-expanded-line-chart-plot',
@@ -1423,10 +1448,47 @@ describe('MultiChart balance presentation', () => {
     );
 
     expect(outerSize).toBe(12);
-    expect(lineChart.props.width).toBe(clipWidth - outerSize);
+    expect(lineChart.props.shape).toBe(require('d3-shape').curveMonotoneX);
+    expect(lineChart.props.width).toBe(clipWidth - expectedInset * 2);
     expect(StyleSheet.flatten(plotContainer.props.style)).toMatchObject({
       width: clipWidth,
-      paddingHorizontal: inset,
+      paddingHorizontal: expectedInset,
     });
+  });
+
+  it('hides decimals for balances over 1 million in both summary and expanded curve points', () => {
+    mockFormatSmallCurrencyValueParts.mockClear();
+    mockCurveList = [
+      {
+        timestamp: 1,
+        value: 1_234_567.89,
+        rawChange: 100,
+        changePercent: '1%',
+        isLoss: false,
+        clockTimeString: '00:00',
+      },
+    ];
+    mockBalanceStore.setState({
+      availability: 'ready',
+      value: { totalBalance: 1_234_567.89 },
+    });
+
+    render(tree());
+    act(() => {
+      setIsFoldMultiChart(false);
+    });
+
+    expect(mockFormatSmallCurrencyValueParts).toHaveBeenCalledWith(
+      1_234_567.89,
+      expect.objectContaining({
+        formatMillion: false,
+        decimalOverMillion: 0,
+      }),
+    );
+    expect(
+      mockFormatSmallCurrencyValueParts.mock.calls.every(
+        ([, options]) => options.decimalOverMillion === 0,
+      ),
+    ).toBe(true);
   });
 });

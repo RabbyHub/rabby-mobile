@@ -70,7 +70,7 @@ const SectionCollapsableNav = function ({
       {tilteNode}
       <RcCaretDownCC
         style={[
-          { marginLeft: 4 },
+          { marginLeft: 4, flexShrink: 0 },
           !isCollapsed && { transform: [{ rotate: '180deg' }] },
         ]}
         width={18}
@@ -676,6 +676,8 @@ const getPanelStyle = createGetStyles2024(ctx => {
       justifyContent: 'center',
     },
     sectionTitle: {
+      flexShrink: 1,
+      textAlign: 'center',
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: '500',

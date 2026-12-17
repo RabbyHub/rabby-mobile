@@ -67,6 +67,7 @@ const MAX_VIDEO_FILE_SIZE = 50 * ONE_MB;
 const FEEDBACK_HISTORY_PAGE_SIZE = 50;
 const FEEDBACK_UNREAD_POLLING_INTERVAL = 10 * 1000;
 const LOAD_MORE_TOP_THRESHOLD = 40;
+const INITIAL_SCROLL_REVEAL_FALLBACK_MS = 120;
 
 type PickedFeedbackMedia = Asset;
 type UploadedFeedbackMediaUrls = {
@@ -327,23 +328,33 @@ const FeedbackHistoryChat: React.FC<{
   const { includeAddress, setIncludeAddress } =
     useScreenshotFeedbackIncludeAddress();
   const [replyInputResetKey, setReplyInputResetKey] = useState(0);
+  const deviceId = useCreation(() => {
+    return makeDeviceUUID().deviceUUID;
+  }, []);
+  const cachedInitialPage = useMemo(
+    () =>
+      cachedFeedbackMessagesPage?.deviceId === deviceId
+        ? cachedFeedbackMessagesPage
+        : null,
+    [deviceId],
+  );
+  const hasCachedHistory = !!cachedInitialPage?.list.length;
+  const [isInitialScrollReady, setIsInitialScrollReady] = useState(
+    !hasCachedHistory,
+  );
+  const [hasSettledInitialScroll, setHasSettledInitialScroll] = useState(false);
+  const hasLoadedRemoteMessagesRef = useRef(false);
   const scrollViewRef = useRef<ScrollView>(null);
   const pendingScrollToBottomRef = useRef(false);
   const shouldScrollAfterReloadRef = useRef(false);
   const loadingMoreGuardRef = useRef(false);
   const isReloadingFeedbackMessagesRef = useRef(false);
   const queuedReloadFeedbackMessagesRef = useRef(false);
-  const scrollToBottomTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
   const scrollToBottomRafRef = useRef<number | null>(null);
   const mediaUploadRequestIdRef = useRef(0);
   const videoCompressionCancellationIdRef = useRef<string | null>(null);
   const clearPendingScrollToBottom = useCallback(() => {
-    if (scrollToBottomTimerRef.current) {
-      clearTimeout(scrollToBottomTimerRef.current);
-      scrollToBottomTimerRef.current = null;
-    }
+    pendingScrollToBottomRef.current = false;
     if (scrollToBottomRafRef.current !== null) {
       cancelAnimationFrame(scrollToBottomRafRef.current);
       scrollToBottomRafRef.current = null;
@@ -358,34 +369,47 @@ const FeedbackHistoryChat: React.FC<{
     setHasReplyText(false);
     setReplyInputResetKey(key => key + 1);
   }, []);
-  const scrollToBottom = useCallback(
-    (animated = false) => {
-      clearPendingScrollToBottom();
-      scrollToBottomTimerRef.current = setTimeout(() => {
-        scrollToBottomTimerRef.current = null;
-        scrollToBottomRafRef.current = requestAnimationFrame(() => {
-          scrollToBottomRafRef.current = null;
-          scrollViewRef.current?.scrollToEnd({ animated });
-        });
-      }, 200);
-    },
-    [clearPendingScrollToBottom],
-  );
-  const requestScrollToBottomAfterLayout = useCallback(
-    (animated = false) => {
-      pendingScrollToBottomRef.current = true;
-      scrollToBottom(animated);
-    },
-    [scrollToBottom],
-  );
+  const scrollToBottom = useCallback(() => {
+    if (scrollToBottomRafRef.current !== null) {
+      cancelAnimationFrame(scrollToBottomRafRef.current);
+    }
+    scrollToBottomRafRef.current = requestAnimationFrame(() => {
+      scrollToBottomRafRef.current = null;
+      scrollViewRef.current?.scrollToEnd({ animated: false });
+      setIsInitialScrollReady(true);
+      if (hasLoadedRemoteMessagesRef.current) {
+        setHasSettledInitialScroll(true);
+      }
+    });
+  }, []);
+  const requestScrollToBottomAfterLayout = useCallback(() => {
+    pendingScrollToBottomRef.current = true;
+    scrollToBottom();
+  }, [scrollToBottom]);
   const handleScrollViewContentSizeChange = useCallback(() => {
     if (!active || !pendingScrollToBottomRef.current) {
       return;
     }
 
-    scrollToBottom();
+    scrollViewRef.current?.scrollToEnd({ animated: false });
     pendingScrollToBottomRef.current = false;
+    scrollToBottom();
   }, [active, scrollToBottom]);
+
+  useEffect(() => {
+    if (!active || isInitialScrollReady) {
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      scrollViewRef.current?.scrollToEnd({ animated: false });
+      setIsInitialScrollReady(true);
+    }, INITIAL_SCROLL_REVEAL_FALLBACK_MS);
+
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [active, isInitialScrollReady]);
 
   const resetSelectedMedia = useCallback(() => {
     mediaUploadRequestIdRef.current += 1;
@@ -502,17 +526,6 @@ const FeedbackHistoryChat: React.FC<{
     setPreviewMedia(null);
   }, []);
 
-  const deviceId = useCreation(() => {
-    return makeDeviceUUID().deviceUUID;
-  }, []);
-  const cachedInitialPage = useMemo(
-    () =>
-      cachedFeedbackMessagesPage?.deviceId === deviceId
-        ? cachedFeedbackMessagesPage
-        : null,
-    [deviceId],
-  );
-
   const {
     data: feedbackMessagesData,
     loadingMore,
@@ -546,9 +559,13 @@ const FeedbackHistoryChat: React.FC<{
       isNoMore: data =>
         !!data && data.list.length >= Math.max(data.totalCount, 0),
       onSuccess: () => {
+        hasLoadedRemoteMessagesRef.current = true;
         if (shouldScrollAfterReloadRef.current) {
           shouldScrollAfterReloadRef.current = false;
           requestScrollToBottomAfterLayout();
+        } else {
+          setIsInitialScrollReady(true);
+          setHasSettledInitialScroll(true);
         }
       },
       onError: error => {
@@ -684,6 +701,15 @@ const FeedbackHistoryChat: React.FC<{
     }
   }, [loadingMore]);
 
+  const cancelPendingScrollForUserInteraction = useCallback(() => {
+    shouldScrollAfterReloadRef.current = false;
+    clearPendingScrollToBottom();
+    setIsInitialScrollReady(true);
+    if (hasLoadedRemoteMessagesRef.current) {
+      setHasSettledInitialScroll(true);
+    }
+  }, [clearPendingScrollToBottom]);
+
   const handleListReachTop = useCallback(
     (event: NativeSyntheticEvent<NativeScrollEvent>) => {
       const { contentOffset } = event.nativeEvent;
@@ -698,10 +724,17 @@ const FeedbackHistoryChat: React.FC<{
         return;
       }
 
+      cancelPendingScrollForUserInteraction();
       loadingMoreGuardRef.current = true;
       loadMore();
     },
-    [feedbackMessagesData, loadMore, loadingMore, noMore],
+    [
+      cancelPendingScrollForUserInteraction,
+      feedbackMessagesData,
+      loadMore,
+      loadingMore,
+      noMore,
+    ],
   );
 
   const effectiveFeedbackMessagesData =
@@ -807,15 +840,22 @@ const FeedbackHistoryChat: React.FC<{
       <AutoLockView style={styles.container}>
         <KeyboardProvider>
           <KeyboardAwareScrollView
+            testID="feedback-history-scroll-view"
             ref={scrollViewRef}
-            style={styles.messageList}
+            style={[
+              styles.messageList,
+              !isInitialScrollReady && styles.messageListHidden,
+            ]}
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             bottomOffset={146}
             onContentSizeChange={handleScrollViewContentSizeChange}
+            onScrollBeginDrag={cancelPendingScrollForUserInteraction}
             onScrollEndDrag={handleListReachTop}
             onMomentumScrollEnd={handleListReachTop}
-            maintainVisibleContentPosition={{ minIndexForVisible: 0 }}
+            maintainVisibleContentPosition={
+              hasSettledInitialScroll ? { minIndexForVisible: 0 } : undefined
+            }
             contentContainerStyle={styles.messageListContent}>
             {loadingMore ? (
               <ActivityIndicator
@@ -1148,6 +1188,9 @@ const getStyle = createGetStyles2024(
     messageList: {
       flex: 1,
       width: '100%',
+    },
+    messageListHidden: {
+      opacity: 0,
     },
     messageListContent: {
       paddingHorizontal: 12,

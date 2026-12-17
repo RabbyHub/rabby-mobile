@@ -721,4 +721,140 @@ describe('account balance selection lifecycle', () => {
     await flushPromises();
     expect(mockBatchGetTotalBalance).toHaveBeenCalledTimes(1);
   });
+
+  it('marks manual single-address selections non-persistent and hydrates missing balances before committing on Home switch', async () => {
+    const accountA = {
+      address: '0xAAA',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    const accountB = {
+      address: '0xBBB',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    accountState = {
+      accounts: [accountA, accountB],
+      hasFetchedAccounts: true,
+      isFetchingAccounts: false,
+      pinnedAddresses: [],
+    };
+
+    const { ensureAccountBalanceSelectionLifecycle } =
+      require('./balanceAccountSelection') as typeof import('./balanceAccountSelection');
+
+    await ensureAccountBalanceSelectionLifecycle();
+    expect(
+      mockApplyAccountBalanceSelectionSnapshot.mock.calls[0]?.[0],
+    ).toMatchObject({
+      selectedAddresses: ['0xaaa', '0xbbb'],
+      persistSelection: true,
+    });
+
+    mockApplyAccountBalanceSelectionSnapshot.mockClear();
+    const singleHydrate = createDeferred();
+    const events: string[] = [];
+    mockHydrateCachedBalancesForAccounts.mockImplementationOnce(async () => {
+      events.push('hydrate:start');
+      await singleHydrate.promise;
+      events.push('hydrate:end');
+    });
+    mockApplyAccountBalanceSelectionSnapshot.mockImplementationOnce(() => {
+      events.push('commit');
+    });
+
+    homeActiveAddressState = {
+      mode: 'single',
+      singleAccount: accountB,
+    };
+    homeActiveAddressSubscriber?.();
+    await flushPromises();
+
+    // Must wait for local cache hydration before committing the switched selection
+    expect(events).toEqual(['hydrate:start']);
+    expect(mockApplyAccountBalanceSelectionSnapshot).not.toHaveBeenCalled();
+
+    singleHydrate.resolve();
+    await flushPromises();
+    await flushPromises();
+
+    expect(events).toEqual(['hydrate:start', 'hydrate:end', 'commit']);
+    expect(
+      mockApplyAccountBalanceSelectionSnapshot.mock.calls[0]?.[0],
+    ).toMatchObject({
+      selectedAddresses: ['0xbbb'],
+      persistSelection: false,
+    });
+
+    // Switching back to All Wallets restores persistSelection: true
+    mockApplyAccountBalanceSelectionSnapshot.mockClear();
+    homeActiveAddressState = {
+      mode: 'all',
+      singleAccount: null,
+    };
+    homeActiveAddressSubscriber?.();
+    await flushPromises();
+    await flushPromises();
+
+    expect(
+      mockApplyAccountBalanceSelectionSnapshot.mock.calls[0]?.[0],
+    ).toMatchObject({
+      selectedAddresses: ['0xaaa', '0xbbb'],
+      persistSelection: true,
+    });
+  });
+
+  it('drops stale switch hydration if another Home address switch supersedes it', async () => {
+    const accountA = {
+      address: '0xAAA',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    const accountB = {
+      address: '0xBBB',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    accountState = {
+      accounts: [accountA, accountB],
+      hasFetchedAccounts: true,
+      isFetchingAccounts: false,
+      pinnedAddresses: [],
+    };
+
+    const { ensureAccountBalanceSelectionLifecycle } =
+      require('./balanceAccountSelection') as typeof import('./balanceAccountSelection');
+
+    await ensureAccountBalanceSelectionLifecycle();
+    mockApplyAccountBalanceSelectionSnapshot.mockClear();
+
+    const firstHydrate = createDeferred();
+    const secondHydrate = createDeferred();
+    mockHydrateCachedBalancesForAccounts
+      .mockReturnValueOnce(firstHydrate.promise)
+      .mockReturnValueOnce(secondHydrate.promise);
+
+    homeActiveAddressState = {
+      mode: 'single',
+      singleAccount: accountB,
+    };
+    homeActiveAddressSubscriber?.();
+
+    homeActiveAddressState = {
+      mode: 'all',
+      singleAccount: null,
+    };
+    homeActiveAddressSubscriber?.();
+
+    secondHydrate.resolve();
+    await flushPromises();
+    await flushPromises();
+    expect(committedAddresses).toEqual(['0xaaa', '0xbbb']);
+
+    firstHydrate.resolve();
+    await flushPromises();
+    await flushPromises();
+    expect(committedAddresses).toEqual(['0xaaa', '0xbbb']);
+    expect(mockApplyAccountBalanceSelectionSnapshot).toHaveBeenCalledTimes(1);
+  });
 });

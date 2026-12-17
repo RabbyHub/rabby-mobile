@@ -200,11 +200,17 @@ jest.mock('@/store/homeActiveAddress', () => ({
 jest.mock('@/utils/account', () => ({
   filterMyAccounts: (accounts: typeof mockStoreAccounts) => accounts,
 }));
+const mockFormatSmallCurrencyValueParts = jest.fn(
+  (
+    value: number,
+    { currency }: { currency: string; decimalOverMillion?: number },
+  ) => ({ text: `${currency} ${value}` }),
+);
 jest.mock('@/utils/currency', () => ({
   formatSmallCurrencyValueParts: (
     value: number,
-    { currency }: { currency: string },
-  ) => ({ text: `${currency} ${value}` }),
+    options: { currency: string; decimalOverMillion?: number },
+  ) => mockFormatSmallCurrencyValueParts(value, options),
 }));
 jest.mock('@/hooks/useCurrency', () => ({
   useCurrency: () => ({ currency: mockCurrency }),
@@ -780,5 +786,20 @@ describe('Home header pending entry (tabs 2-4)', () => {
     expect(mockLastPreserveOpacity).toBe(false);
     expect(nonGlassRootStyle.height).toBe(0);
     expect(nonGlassRootStyle.transform).toBeUndefined();
+  });
+
+  it('hides decimals for balances over 1 million in the second tab header', () => {
+    mockFormatSmallCurrencyValueParts.mockClear();
+    mockTotalBalance = 1_234_567.89;
+
+    render(<TabsTopHeader />);
+
+    expect(mockFormatSmallCurrencyValueParts).toHaveBeenCalledWith(
+      1_234_567.89,
+      expect.objectContaining({
+        formatMillion: false,
+        decimalOverMillion: 0,
+      }),
+    );
   });
 });

@@ -18,9 +18,10 @@ import {
 } from '@/store/homePortfolio/accountSelection';
 import { useSortAddressList } from '@/screens/Address/useSortAddressList';
 import { filterMyAccounts } from '@/utils/account';
-import { eventBus, EventBusListeners, EVENTS } from '@/utils/events';
+import { eventBus, EVENTS } from '@/utils/events';
+import { getAccountIdentityKey } from '@/utils/isSameAccount';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import useAsyncFn from 'react-use/lib/useAsyncFn';
 import useAppChainStore from '@/store/appchain';
 
@@ -186,150 +187,112 @@ function isAccountToShowReceiveTip(account: KeyringAccountWithAlias) {
   return isDirectlySignableAccount(account) || isHardwareAccount(account);
 }
 
-export async function getShowReceiveAddressTip(options?: {
-  caredAccount?: KeyringAccountWithAlias | null;
-  isForSingle?: boolean;
-}) {
-  const { caredAccount, isForSingle = false } = options || {};
-
-  if (!caredAccount && isForSingle) {
-    throw new Error('caredAccount is required when isForSingle is true');
-  }
-
+async function getShowReceiveAddressTip(
+  caredAccount?: KeyringAccountWithAlias | null,
+) {
   let targetAccount = caredAccount;
-  if (!isForSingle) {
-    const myAccounts = await storeApiAccounts
-      .fetchAccounts()
-      .then(accounts => filterMyAccounts(accounts));
-    const accountsToCheck = myAccounts.filter(account =>
-      isAccountToShowReceiveTip(account),
-    );
-    if (accountsToCheck.length !== 1) {
+  if (targetAccount) {
+    if (!isAccountToShowReceiveTip(targetAccount)) {
       return null;
     }
-
-    targetAccount = accountsToCheck[0];
+  } else {
+    const accounts = filterMyAccounts(
+      await storeApiAccounts.fetchAccounts(),
+    ).filter(isAccountToShowReceiveTip);
+    if (accounts.length !== 1 || !accounts[0]) {
+      return null;
+    }
+    targetAccount = accounts[0];
   }
 
-  if (!targetAccount) {
-    return null;
-  }
-  if (!isAccountToShowReceiveTip(targetAccount)) {
-    return null;
-  }
-
+  const { address } = targetAccount;
   const evmBalance =
-    addressBalanceStore.getAddressValue(targetAccount.address)?.evmBalance ??
+    addressBalanceStore.getAddressValue(address)?.evmBalance ??
     targetAccount.evmBalance ??
     0;
+  if (evmBalance !== 0) {
+    return null;
+  }
 
-  const appChains = await useAppChainStore
-    .getState()
-    .getAppChains(targetAccount.address);
-  const appChainHasBalance =
-    !!appChains &&
-    appChains.some(chain =>
+  const appChains = await useAppChainStore.getState().getAppChains(address);
+  if (
+    appChains?.some(chain =>
       typeof chain.netWorth === 'number'
         ? chain.netWorth > 0
         : !!chain.netWorth,
-    );
-
-  let borned = true;
-  try {
-    const addressDesc = await openapi.addrDesc(targetAccount.address);
-    borned = addressDesc.desc.born_at != null;
-  } catch (error) {
-    console.warn('Failed to fetch address desc', error);
+    )
+  ) {
+    return null;
   }
 
-  return {
-    targetAccount,
-    evmBalance,
-    appChainHasBalance,
-    borned,
-  };
+  try {
+    const { desc } = await openapi.addrDesc(address);
+    return desc.born_at == null ? targetAccount : null;
+  } catch (error) {
+    console.warn('Failed to fetch address desc', error);
+    return null;
+  }
 }
 
 export function useAccountHomeShowReceiveTip(
   caredAccount?: KeyringAccountWithAlias | null,
 ) {
-  const isForSingle = !!caredAccount;
+  const scopeKey = getAccountIdentityKey(caredAccount) || 'all';
+  const caredAccountRef = useRef(caredAccount);
+  caredAccountRef.current = caredAccount;
   const [asyncResult, detect] = useAsyncFn(
-    () => getShowReceiveAddressTip({ caredAccount, isForSingle }),
-    [caredAccount, isForSingle],
+    async () => ({
+      scopeKey,
+      account: await getShowReceiveAddressTip(caredAccountRef.current),
+    }),
+    [scopeKey],
   );
 
   if (asyncResult.error) {
     console.error('Failed to get show receive address tip', asyncResult.error);
   }
 
-  const targetAccount = asyncResult.loading
-    ? null
-    : asyncResult.value?.targetAccount || null;
-  const accountToShowReceiveTip =
-    !!targetAccount &&
-    asyncResult.value?.evmBalance === 0 &&
-    !asyncResult.value?.borned &&
-    !asyncResult.value?.appChainHasBalance
-      ? targetAccount
-      : null;
+  // useAsyncFn retains the previous value during refresh, including the first render after a switch.
+  const result =
+    asyncResult.value?.scopeKey === scopeKey ? asyncResult.value : null;
+  const targetAccount = result?.account ? caredAccount ?? result.account : null;
+  const targetLowerAddress = targetAccount?.address.toLowerCase();
+  const hasLiveEvmBalance = useActivityStore(
+    addressBalanceStore.useStore,
+    state =>
+      targetLowerAddress
+        ? (state.valueMap[targetLowerAddress]?.evmBalance ?? 0) > 0
+        : false,
+    Object.is,
+    { storeLabel: 'home-receive-tip-has-balance' },
+  );
 
   useEffect(() => {
-    detect();
-  }, [detect]);
-
-  useEffect(() => {
-    if (isForSingle) {
-      return;
+    const onRefresh = () => {
+      detect();
+    };
+    onRefresh();
+    eventBus.addListener(EVENTS.TX_COMPLETED, onRefresh);
+    const subscriptions = [
+      perfEvents.subscribe('HOME_WILL_BE_REFRESHED_MANUALLY', onRefresh),
+    ];
+    if (scopeKey === 'all') {
+      subscriptions.push(
+        accountEvents.subscribe('ACCOUNT_ADDED', onRefresh),
+        accountEvents.subscribe('ACCOUNT_REMOVED', onRefresh),
+      );
     }
-
-    const onTxCompleted: EventBusListeners[typeof EVENTS.TX_COMPLETED] = () => {
-      detect();
-    };
-    eventBus.addListener(EVENTS.TX_COMPLETED, onTxCompleted);
-
-    const sub = perfEvents.subscribe('HOME_WILL_BE_REFRESHED_MANUALLY', () => {
-      detect();
-    });
-
-    // const timer = setInterval(() => {
-    //   detect();
-    // }, 5 * 60 * 1000); // every 5 minutes
-
     return () => {
-      eventBus.removeListener(EVENTS.TX_COMPLETED, onTxCompleted);
-      sub.remove();
-      // clearInterval(timer);
+      eventBus.removeListener(EVENTS.TX_COMPLETED, onRefresh);
+      subscriptions.forEach(sub => sub.remove());
     };
-  }, [isForSingle, detect]);
-
-  useEffect(() => {
-    if (isForSingle) {
-      return;
-    }
-
-    const onAccountsChanged = () => {
-      detect();
-    };
-    const subAdd = accountEvents.subscribe('ACCOUNT_ADDED', onAccountsChanged);
-    const subRemove = accountEvents.subscribe(
-      'ACCOUNT_REMOVED',
-      onAccountsChanged,
-    );
-
-    return () => {
-      subAdd.remove();
-      subRemove.remove();
-    };
-  }, [isForSingle, detect]);
+  }, [detect, scopeKey]);
 
   return {
-    targetAccount,
-    isLoadingAccountToShowReceiveTip: asyncResult.loading,
-    accountToShowReceiveTip:
-      accountToShowReceiveTip &&
-      isAccountToShowReceiveTip(accountToShowReceiveTip)
-        ? accountToShowReceiveTip
-        : null,
+    accountToShowReceiveTip: hasLiveEvmBalance ? null : targetAccount,
+    // 切换钱包后的首次渲染早于 detect()，此时不能提前展示其他引导卡。
+    isLoadingAccountToShowReceiveTip:
+      !hasLiveEvmBalance &&
+      (asyncResult.loading || (!asyncResult.error && !result)),
   };
 }

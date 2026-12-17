@@ -19,7 +19,13 @@ let mockEffectiveHome: {
 let mockNeedsBackup = false;
 let mockShouldShowSetPasswordGuide = false;
 let mockAccountToShowReceiveTip: any = null;
+let mockIsLoadingAccountToShowReceiveTip = false;
 const mockBackupReminderProps = jest.fn();
+const mockDepositAssetsCardProps = jest.fn();
+const mockUseAccountHomeShowReceiveTip = jest.fn((_caredAccount?: unknown) => ({
+  accountToShowReceiveTip: mockAccountToShowReceiveTip,
+  isLoadingAccountToShowReceiveTip: mockIsLoadingAccountToShowReceiveTip,
+}));
 
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
@@ -57,10 +63,12 @@ jest.mock('@/components2024/BackupReminderCard', () => ({
   },
 }));
 jest.mock('./DepositAssetsCard', () => ({
-  DepositAssetsCard: () =>
-    require('react').createElement(require('react-native').View, {
+  DepositAssetsCard: (props: Record<string, unknown>) => {
+    mockDepositAssetsCardProps(props);
+    return require('react').createElement(require('react-native').View, {
       testID: 'home-deposit-assets-card',
-    }),
+    });
+  },
 }));
 jest.mock('./SetPasswordHomeTip', () => ({
   SetPasswordHomeTip: () =>
@@ -84,10 +92,8 @@ jest.mock('@/screens/ManagePassword/components/SetPasswordBottomSheet', () => ({
   default: () => null,
 }));
 jest.mock('@/screens/Address/components/MultiAssets/hooks', () => ({
-  useAccountHomeShowReceiveTip: () => ({
-    accountToShowReceiveTip: mockAccountToShowReceiveTip,
-    isLoadingAccountToShowReceiveTip: false,
-  }),
+  useAccountHomeShowReceiveTip: (caredAccount?: unknown) =>
+    mockUseAccountHomeShowReceiveTip(caredAccount),
 }));
 jest.mock('../hooks/homeCenterArea', () => ({
   useMockDataForHomeCenterArea: () => ({ mockData: null }),
@@ -134,7 +140,10 @@ describe('HomeCenterArea BackupReminderCard integration', () => {
     mockNeedsBackup = false;
     mockShouldShowSetPasswordGuide = false;
     mockAccountToShowReceiveTip = null;
+    mockIsLoadingAccountToShowReceiveTip = false;
     mockBackupReminderProps.mockClear();
+    mockDepositAssetsCardProps.mockClear();
+    mockUseAccountHomeShowReceiveTip.mockClear();
   });
 
   it('hides BackupReminderCard in All Wallets mode even when backup flag is true', () => {
@@ -181,5 +190,61 @@ describe('HomeCenterArea BackupReminderCard integration', () => {
 
     expect(getByTestId('home-set-password-tip')).toBeTruthy();
     expect(queryByTestId('home-backup-reminder-card')).toBeNull();
+  });
+
+  it('passes singleAccount to useAccountHomeShowReceiveTip and renders DepositAssetsCard for backed-up 0-balance single wallet, and null in All Wallets mode', () => {
+    const { queryByTestId, rerender } = render(<HomeCenterArea />);
+    expect(mockUseAccountHomeShowReceiveTip).toHaveBeenLastCalledWith(null);
+    expect(queryByTestId('home-deposit-assets-card')).toBeNull();
+
+    mockEffectiveHome = {
+      mode: 'single',
+      singleAccount: hdAccount,
+      canUseAllMode: true,
+      isUsingAllMode: false,
+    };
+    mockNeedsBackup = false;
+    mockAccountToShowReceiveTip = hdAccount;
+    rerender(<HomeCenterArea />);
+
+    expect(mockUseAccountHomeShowReceiveTip).toHaveBeenLastCalledWith(
+      hdAccount,
+    );
+    expect(queryByTestId('home-deposit-assets-card')).toBeTruthy();
+    expect(mockDepositAssetsCardProps).toHaveBeenLastCalledWith({
+      account: hdAccount,
+    });
+  });
+
+  it('resets cached receive tip visibility when switching single addresses while next address is loading', () => {
+    const secondAccount = {
+      address: '0xBbBb000000000000000000000000000000000002',
+      type: KEYRING_CLASS.MNEMONIC,
+      brandName: KEYRING_CLASS.MNEMONIC,
+      aliasName: 'Wallet B',
+    };
+    mockEffectiveHome = {
+      mode: 'single',
+      singleAccount: hdAccount,
+      canUseAllMode: true,
+      isUsingAllMode: false,
+    };
+    mockAccountToShowReceiveTip = hdAccount;
+    mockIsLoadingAccountToShowReceiveTip = false;
+
+    const { queryByTestId, rerender } = render(<HomeCenterArea />);
+    expect(queryByTestId('home-deposit-assets-card')).toBeTruthy();
+
+    mockEffectiveHome = {
+      mode: 'single',
+      singleAccount: secondAccount,
+      canUseAllMode: true,
+      isUsingAllMode: false,
+    };
+    mockAccountToShowReceiveTip = null;
+    mockIsLoadingAccountToShowReceiveTip = true;
+    rerender(<HomeCenterArea />);
+
+    expect(queryByTestId('home-deposit-assets-card')).toBeNull();
   });
 });

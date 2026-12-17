@@ -56,8 +56,8 @@ import { HomeMiniCurveSlot } from './HomeMiniCurve';
 const AnimatedSVG = Animated.createAnimatedComponent(Svg);
 const CHART_HORIZONTAL_INSET = 66;
 const CROSSHAIR_OUTER_SIZE = 12;
-// 左右各留半个手势外圈宽度，避免滑到首/尾数据点时圆点被外层 overflow:hidden 裁剪
-const CHART_CURSOR_INSET = CROSSHAIR_OUTER_SIZE / 2;
+// 左右留出半个手势外圈 + withSpring 弹出回弹余量（~1.16x），避免滑到首/尾数据点时圆点被外层 overflow:hidden 裁剪
+const CHART_CURSOR_INSET = 8;
 const CHART_EXPAND_DURATION_MS = 300;
 const CHART_COLLAPSE_UNMOUNT_DELAY_MS = CHART_EXPAND_DURATION_MS + 20;
 
@@ -241,7 +241,7 @@ const ChartContent = memo(function ChartContent({
               <LineChart
                 height={CHART_HEIGHT}
                 width={plotWidth}
-                shape={d3Shape.curveCatmullRom}
+                shape={d3Shape.curveMonotoneX}
                 style={[
                   styles.relative,
                   hideType === 'HIDE' && styles.balanceOpacity,
@@ -502,7 +502,7 @@ const ChartHeader = React.memo(
       return formatSmallCurrencyValueParts(rawNetWorth, {
         currency,
         formatMillion: false,
-        decimalOverMillion: 2,
+        decimalOverMillion: 0,
       }).text;
     }, [currency, rawNetWorth]);
     const change = useMemo(() => {
@@ -523,7 +523,7 @@ const ChartHeader = React.memo(
           netWorth: formatSmallCurrencyValueParts(item.value, {
             currency,
             formatMillion: false,
-            decimalOverMillion: 2,
+            decimalOverMillion: 0,
           }).text,
           change: formatCurrencyValueParts(Math.abs(item.rawChange), {
             currency,
@@ -642,6 +642,7 @@ const ChartHeader = React.memo(
             <TabFocusedTickerText
               tabName={tabName}
               value={formatNetWorth}
+              active={!showNetWorthLoading}
               animateWidth={false}
               fitWidth
               maxLength={24}
