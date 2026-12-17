@@ -6,7 +6,9 @@ import {
   getFirstFloorRevealOffset,
   getHomeFloorTravel,
   getScrollContainerPb,
+  homeDrawerAnimateMutable,
   isSecondFloorFullyOpen,
+  resetHomeDrawerAnimateState,
   shouldHoldFirstFloorAtEnd,
 } from './useHomeDrawerAnimate';
 
@@ -345,5 +347,66 @@ describe('getDrawerTranslateYForHeight', () => {
     expect(getDrawerTranslateYForHeight({ height: -1, isExpanded: true })).toBe(
       0,
     );
+  });
+});
+
+describe('resetHomeDrawerAnimateState', () => {
+  afterEach(() => {
+    resetHomeDrawerAnimateState({ includeLayout: true });
+  });
+
+  it('resets drawer open/gesture state without clobbering mounted layout measurements by default', () => {
+    homeDrawerAnimateMutable.tabsOpacity.value = 0;
+    homeDrawerAnimateMutable.pullPercent.value = -100;
+    homeDrawerAnimateMutable.isExpanded.value = true;
+    homeDrawerAnimateMutable.translateY.value = -852;
+    homeDrawerAnimateMutable.editingFloorTravel.value = 548;
+    homeDrawerAnimateMutable.firstFloorRevealY.value = 120;
+    homeDrawerAnimateMutable.firstFloorClearY.value = 240;
+    homeDrawerAnimateMutable.secondFloorAutoOpen.value = true;
+    homeDrawerAnimateMutable.drawerTabPosition.value = 2;
+    homeDrawerAnimateMutable.scrollViewContentHeight.value = 1200;
+    homeDrawerAnimateMutable.scrollViewLayoutHeight.value = 800;
+    homeDrawerAnimateMutable.swipeUpHintHeight.value = 64;
+    homeDrawerAnimateMutable.firstFloorContentEnd.value = 900;
+    homeDrawerAnimateMutable.secondFloorSwipeEnabled.value = false;
+
+    resetHomeDrawerAnimateState();
+
+    expect(homeDrawerAnimateMutable.tabsOpacity.value).toBe(1);
+    expect(homeDrawerAnimateMutable.pullPercent.value).toBe(0);
+    expect(homeDrawerAnimateMutable.isExpanded.value).toBe(false);
+    expect(homeDrawerAnimateMutable.translateY.value).toBe(0);
+    expect(homeDrawerAnimateMutable.editingFloorTravel.value).toBe(0);
+    expect(homeDrawerAnimateMutable.firstFloorRevealY.value).toBe(-1);
+    expect(homeDrawerAnimateMutable.firstFloorClearY.value).toBe(-1);
+    expect(homeDrawerAnimateMutable.secondFloorAutoOpen.value).toBe(false);
+    expect(homeDrawerAnimateMutable.drawerTabPosition.value).toBe(0);
+    // Layout measurements written by newly mounted children are preserved
+    expect(homeDrawerAnimateMutable.scrollViewContentHeight.value).toBe(1200);
+    expect(homeDrawerAnimateMutable.scrollViewLayoutHeight.value).toBe(800);
+    expect(homeDrawerAnimateMutable.swipeUpHintHeight.value).toBe(64);
+    expect(homeDrawerAnimateMutable.firstFloorContentEnd.value).toBe(900);
+    expect(homeDrawerAnimateMutable.secondFloorSwipeEnabled.value).toBe(false);
+  });
+
+  it('also resets layout measurements when includeLayout is true', () => {
+    homeDrawerAnimateMutable.isExpanded.value = true;
+    homeDrawerAnimateMutable.translateY.value = -852;
+    homeDrawerAnimateMutable.scrollViewContentHeight.value = 1200;
+    homeDrawerAnimateMutable.scrollViewLayoutHeight.value = 800;
+    homeDrawerAnimateMutable.swipeUpHintHeight.value = 64;
+    homeDrawerAnimateMutable.firstFloorContentEnd.value = 900;
+    homeDrawerAnimateMutable.secondFloorSwipeEnabled.value = false;
+
+    resetHomeDrawerAnimateState({ includeLayout: true });
+
+    expect(homeDrawerAnimateMutable.isExpanded.value).toBe(false);
+    expect(homeDrawerAnimateMutable.translateY.value).toBe(0);
+    expect(homeDrawerAnimateMutable.scrollViewContentHeight.value).toBe(0);
+    expect(homeDrawerAnimateMutable.scrollViewLayoutHeight.value).toBe(0);
+    expect(homeDrawerAnimateMutable.swipeUpHintHeight.value).toBe(0);
+    expect(homeDrawerAnimateMutable.firstFloorContentEnd.value).toBe(0);
+    expect(homeDrawerAnimateMutable.secondFloorSwipeEnabled.value).toBe(true);
   });
 });

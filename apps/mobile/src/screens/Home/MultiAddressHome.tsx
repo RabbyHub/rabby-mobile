@@ -25,6 +25,7 @@ import type { GetNestedScreenRouteProp } from '@/navigation-type';
 import addressBalanceStore from '@/store/balance';
 import { scene24hBalanceStore } from '@/store/balance24h';
 import { resetFetchHistoryTxCount } from './hooks/history';
+import { resetHomeDrawerAnimateState } from './hooks/useHomeDrawerAnimate';
 import { getReadyNavigationInstance } from '@/utils/navigation';
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
 import { deleteLongTimeCurveCache } from '@/utils/24balanceCurveCache';
@@ -42,6 +43,7 @@ import { useHomeContentReadinessProjection } from '@/store/homePortfolio';
 
 let hasStartedInitReadableAccountStoresIdleWarmup = false;
 let hasStartedHomeSceneDerivedDataActivation = false;
+let mountedMultiAddressHomeCount = 0;
 const HOME_DB_STARTUP_CRITICAL_REASON = 'home_startup';
 
 function cancelStartupTaskHandle(
@@ -361,6 +363,23 @@ function MultiAddressHome(): JSX.Element {
   const initialTabIndex = TabbarLabels[initialTabName].index;
   const pageBackground = colors2024[isLight ? 'neutral-bg-2' : 'neutral-bg-1'];
   useRendererDetect({ name: 'MultiAddressHome' });
+
+  useEffect(() => {
+    mountedMultiAddressHomeCount += 1;
+    // 首页重挂载（如二楼进入设置后锁屏解锁、添加钱包 reset 回首页）时，
+    // 必须重置二楼抽屉的全局动画共享值，避免新首页停在二楼展开态导致卡死。
+    resetHomeDrawerAnimateState();
+
+    return () => {
+      mountedMultiAddressHomeCount = Math.max(
+        0,
+        mountedMultiAddressHomeCount - 1,
+      );
+      if (mountedMultiAddressHomeCount === 0) {
+        resetHomeDrawerAnimateState({ includeLayout: true });
+      }
+    };
+  }, []);
 
   useEffect(() => {
     // The pager mounts already at initialTabIndex, so it never reports a settle
