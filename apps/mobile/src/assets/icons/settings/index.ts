@@ -68,13 +68,7 @@ export const RcTermsOfUse = makeThemeIcon2024FromCC(RcTermsOfUseCC, ctx => ({
   onDark: ctx.colors2024['brand-default'],
 }));
 
-import { default as RcLockCC } from './lock-cc.svg';
 import { default as RcNewLockCC } from './new-lock-wallet-cc.svg';
-
-export const RcLock = makeThemeIcon2024FromCC(RcLockCC, ctx => ({
-  onLight: ctx.colors2024['brand-default'],
-  onDark: ctx.colors2024['brand-default'],
-}));
 
 export const RcNewLock = makeThemeIcon2024FromCC(RcNewLockCC, ctx => ({
   onLight: ctx.colors2024['brand-default'],
@@ -90,26 +84,11 @@ export const RcAutolock = makeThemeIcon2024FromCC(RcAutolockCC, ctx => ({
 import { default as RcCountdownCC } from './countdown-cc.svg';
 export const RcCountdown = makeThemeIconFromCC(RcCountdownCC, 'neutral-body');
 
-import { default as RcManageAddressCC } from './manage-address-cc.svg';
-export const RcManageAddress = makeThemeIconFromCC(
-  RcManageAddressCC,
-  'neutral-body',
-);
-
-import { default as RcSupportChainsCC } from './support-chains-cc.svg';
-export const RcSupportChains = makeThemeIconFromCC(
-  RcSupportChainsCC,
-  'neutral-body',
-);
-
 import { default as RcThemeModeCC } from './theme-mode-cc.svg';
 export const RcThemeMode = makeThemeIcon2024FromCC(RcThemeModeCC, ctx => ({
   onLight: ctx.colors2024['brand-default'],
   onDark: ctx.colors2024['brand-default'],
 }));
-
-import { default as RcWhitelistCC } from './whitelist-cc.svg';
-export const RcWhitelist = makeThemeIconFromCC(RcWhitelistCC, 'neutral-body');
 
 import { default as RcRPCCC } from './rpc-cc.svg';
 export const RcRPC = makeThemeIcon2024FromCC(RcRPCCC, ctx => ({
@@ -119,18 +98,6 @@ export const RcRPC = makeThemeIcon2024FromCC(RcRPCCC, ctx => ({
 
 import { default as RcEarthCC } from './earth-cc.svg';
 export const RcEarth = makeThemeIconFromCC(RcEarthCC, 'neutral-body');
-
-import { default as RcConnectedDappCC } from './connected-dapp-cc.svg';
-export const RcConnectedDapp = makeThemeIconFromCC(
-  RcConnectedDappCC,
-  'neutral-body',
-);
-
-import { default as RcSignatureRecordCC } from './connected-dapp-cc.svg';
-export const RcSignatureRecord = makeThemeIconFromCC(
-  RcSignatureRecordCC,
-  'neutral-body',
-);
 
 import { default as RcLockWalletCC } from './lock-wallet-cc.svg';
 export const RcLockWallet = makeThemeIconFromCC(RcLockWalletCC, 'neutral-body');
