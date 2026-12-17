@@ -36,11 +36,39 @@ following:
 - synchronous parsing, normalization, crypto, serialization, or list shaping;
 - broad Store/Context subscriptions or unstable selector results;
 - parent subscriptions for data consumed only by an independent child/row;
+- state passed unchanged through multiple intermediate components (prop
+  drilling) when those layers do not consume it;
 - hidden Screens that continue publishing React updates;
 - repeated network requests, DB work, file I/O, or JS/native round trips;
 - route-entry work that delays navigation or the first interactive shell;
 - animation state on the JS thread, repeated layout, or unstable list keys;
 - timers, listeners, polling, websockets, or tasks without cleanup/deduping.
+
+## Prop Drilling Review
+
+Treat deep prop drilling as a review signal, not an automatic defect. Read the
+flow and decide what owns the update:
+
+- **Independent leaf/row state** (per-item status, flags, errors): a prop that
+  travels through two or more intermediate components that never consume it
+  should usually be replaced by a narrow leaf selector keyed by stable ID, or
+  a scene-scoped Context/Provider. Check that the replacement is lightweight
+  and does not mount a request, effect, or broad store read per row.
+- **Shared scene-derived summary** (one balance map, filtered list, shared
+  styles): computing once at the scene and passing the final small/stable
+  result down is acceptable; do not demand a leaf subscription that would
+  rebuild the same summary in every row.
+- **Reusable component-library composition**: generic library components may
+  legitimately thread props through wrapper layers. When the value is
+  cross-cutting rather than API configuration, suggest a boundary
+  Context/Provider instead of adding another pass-through prop.
+
+For business screens/components, default to direct consumption at the leaf or
+one scene-owner step. Report the concrete layers, whether the intermediate
+components consume the prop, and whether the fix belongs at the leaf, the
+scene owner, or a library-boundary Provider. Do not recommend moving the
+subscription to a broad parent just to remove the prop; that can increase
+render fan-out.
 
 ## Mandatory Specialist Routing
 
