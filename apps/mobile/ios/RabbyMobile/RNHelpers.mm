@@ -65,9 +65,14 @@ static BOOL RNGRIsRNGHRecognizer(UIGestureRecognizer *recognizer) {
         return YES;
     }
     NSString *className = NSStringFromClass([recognizer class]) ?: @"";
-    return [className hasPrefix:@"RN"] &&
-           ([className containsString:@"GestureRecognizer"] ||
-            [className containsString:@"Dummy"]);
+    // react-native-screens has its own RNS* recognizers; never count those.
+    if ([className hasPrefix:@"RNS"]) {
+        return NO;
+    }
+    return [className hasPrefix:@"RNDummy"] ||
+           [className hasPrefix:@"RNBetter"] ||
+           [className hasPrefix:@"RNManual"] ||
+           [className isEqualToString:@"RNRootViewGestureRecognizer"];
 }
 
 static NSNumber *RNGRReactTag(UIView *view) {
@@ -165,17 +170,11 @@ static void RNGRRecordResidue(NSString *event,
         [records removeObjectAtIndex:0];
     }
     os_log_t log = os_log_create("com.debank.rabby-mobile", "gesture-residue");
-    os_log(log,
-           "[RNGestureResidue] id=%{public}ld event=%{public}@ view=%{public}@ tag=%{public}@ stale=%{public}@ leaked=%{public}@ new=%{public}@ details=%{public}@",
-           (long)record[@"id"],
-           record[@"event"],
-           record[@"viewClass"],
-           record[@"reactTag"],
-           staleTags,
-           leakedTags,
-           record[@"newHandlerTag"],
-           record[@"message"]);
-    NSLog(@"[RNGestureResidue] %@", record);
+    NSString *line = [NSString stringWithFormat:
+        @"[RNGestureResidue] id=%@ event=%@ view=%@ tag=%@ stale=%@ leaked=%@ new=%@ details=%@",
+        record[@"id"], record[@"event"], record[@"viewClass"], record[@"reactTag"],
+        staleTags, leakedTags, record[@"newHandlerTag"], record[@"message"]];
+    os_log(log, "[RNGestureResidue] %{public}@", line);
 }
 
 static void RNGRSwizzle(Class cls, SEL originalSelector, SEL swizzledSelector) {
@@ -224,33 +223,6 @@ static void RNGRSwizzle(Class cls, SEL originalSelector, SEL swizzledSelector) {
 }
 
 - (void)rngr_attachGestureHandler:(NSNumber *)handlerTag toViewWithTag:(NSNumber *)viewTag withActionType:(NSInteger)actionType {
-    if (RNGRProbeActive()) {
-        UIView *view = nil;
-        @try {
-            id viewRegistry = [self valueForKey:@"_viewRegistry"];
-            if (viewRegistry != nil) {
-                view = [viewRegistry performSelector:@selector(viewForReactTag:) withObject:viewTag];
-            }
-        } @catch (__unused NSException *exception) {
-        }
-        if (view != nil) {
-            NSArray<NSDictionary *> *found = RNHelpersCollectRNGHRecognizers(view, YES);
-            NSMutableArray<NSDictionary *> *stale = [NSMutableArray array];
-            for (NSDictionary *rec in found) {
-                NSNumber *tag = rec[@"handlerTag"];
-                if (tag == nil || tag.integerValue != handlerTag.integerValue) {
-                    [stale addObject:rec];
-                }
-            }
-            if (stale.count > 0) {
-                RNGRRecordResidue(@"attach-with-existing-recognizer",
-                                  NSStringFromClass([view class]) ?: @"",
-                                  viewTag,
-                                  stale,
-                                  handlerTag);
-            }
-        }
-    }
     [self rngr_attachGestureHandler:handlerTag toViewWithTag:viewTag withActionType:actionType];
 }
 
