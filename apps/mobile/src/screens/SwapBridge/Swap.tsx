@@ -1,4 +1,5 @@
 import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
+import { SWAP_BRIDGE_TAG } from '@/constant/swapBridgeTag';
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import {
   KeyboardAccessoryOverlay,
@@ -622,6 +623,7 @@ const Swap = ({
               },
               dex_id: activeProvider?.name || 'WrapToken',
               fee_rate: Number(feeRate),
+              tag: SWAP_BRIDGE_TAG.Swap,
             },
             account: currentAccount!,
           },
@@ -755,6 +757,7 @@ const Swap = ({
               },
               dex_id: activeProvider?.name || 'WrapToken',
               fee_rate: Number(feeRate),
+              tag: SWAP_BRIDGE_TAG.Swap,
             },
             account: currentAccount!,
           },
