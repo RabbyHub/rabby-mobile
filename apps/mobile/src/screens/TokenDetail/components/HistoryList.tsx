@@ -1,10 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTheme2024 } from '@/hooks/theme';
 import type { HistoryDisplayItem } from '@/screens/Transaction/MultiAddressHistory';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -41,7 +35,6 @@ import {
   type HistoryPageCursor,
 } from '@/databases/entities/historyItem';
 import type { ITokenItem } from '@/store/tokens';
-import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useAppOrmSyncEvents } from '@/databases/sync/_event';
 import {
@@ -62,7 +55,6 @@ const TokenDetailHistoryListContent = ({
   finalAccount,
   token,
   onRefresh,
-  onReachTopStatusChange,
   ListHeaderComponent,
   baseTokenRefreshing,
   disableHistoryRequest,
@@ -71,7 +63,6 @@ const TokenDetailHistoryListContent = ({
   finalAccount: KeyringAccountWithAlias | null;
   token: ITokenItem;
   onRefresh?: () => void;
-  onReachTopStatusChange?: (status: boolean) => void;
   ListHeaderComponent?: HistoryListHeaderComponent;
   baseTokenRefreshing?: boolean;
   disableHistoryRequest?: boolean;
@@ -104,12 +95,6 @@ const TokenDetailHistoryListContent = ({
   const hasConsumedLocalStatusRef = useRef(false);
 
   const historyListRef = useRef<{ scrollToTop: () => void }>(null);
-  const handleScroll = useCallback(
-    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
-      onReachTopStatusChange?.(event.nativeEvent.contentOffset.y <= 0);
-    },
-    [onReachTopStatusChange],
-  );
 
   const fetchData = async (
     address: string,
@@ -433,8 +418,6 @@ const TokenDetailHistoryListContent = ({
           />
         ) : null
       }
-      onScroll={handleScroll}
-      scrollEventThrottle={16}
       loadMore={() => {
         if (
           requestPendingRef.current ||

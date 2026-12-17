@@ -1,4 +1,3 @@
-/* eslint-disable react-native/no-inline-styles */
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { apiCustomTestnet } from '@/core/apis';
 import { openapi } from '@/core/request';
@@ -8,13 +7,7 @@ import { useRoute, useFocusEffect } from '@react-navigation/native';
 import { useDebounceFn } from 'ahooks';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  Animated,
-  ImageBackground,
-  Platform,
-  Pressable,
-  View,
-} from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { formatPrice } from '@/utils/number';
 import { GetRootScreenNavigationProps } from '@/navigation-type';
@@ -35,7 +28,6 @@ import {
 } from '@/hooks/accountsSwitcher';
 import RcIconRightArrowCC from '@/assets2024/icons/copyTrading/IconRightCC.svg';
 import { patchSingleToken } from '@/databases/sync/token';
-import { BG_FULL_HEIGHT } from '../Home/hooks/useBgSize';
 import { ITokenItem } from '@/store/tokens';
 import { Text } from '@/components/Typography';
 import { IconRightCC } from './components/IconRightCC';
@@ -60,7 +52,6 @@ const TokenDetailContent = () => {
     isCustomTestnetToken = false,
     needUseCacheToken = false,
   } = route.params || {};
-  const fadeAnim = React.useRef(new Animated.Value(1)).current;
 
   const { styles, colors2024 } = useTheme2024({
     getStyle,
@@ -384,17 +375,6 @@ const TokenDetailContent = () => {
     usdValue,
   ]);
 
-  const handleReachTopStatusChange = React.useCallback(
-    (status: boolean) => {
-      Animated.timing(fadeAnim, {
-        toValue: status ? 1 : 0,
-        duration: 10,
-        useNativeDriver: true,
-      }).start();
-    },
-    [fadeAnim],
-  );
-
   if (!effectiveAccount?.address) {
     return null;
   }
@@ -403,33 +383,8 @@ const TokenDetailContent = () => {
     <NormalScreenContainer2024
       type="bg1"
       overwriteStyle={styles.rootScreenContainer}>
-      <Animated.View
-        style={[
-          styles.topWrapper,
-          {
-            height: BG_FULL_HEIGHT,
-            opacity: fadeAnim,
-          },
-        ]}>
-        <ImageBackground
-          source={
-            !isLoss
-              ? require('@/assets2024/singleHome/up.png')
-              : require('@/assets2024/singleHome/loss.png')
-          }
-          resizeMode="cover"
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: BG_FULL_HEIGHT,
-          }}
-        />
-      </Animated.View>
       <TokenDetailHistoryList
         onRefresh={onRefresh}
-        onReachTopStatusChange={handleReachTopStatusChange}
         finalAccount={effectiveAccount}
         token={token}
         overWritePlaceholder={
@@ -478,13 +433,6 @@ const getStyle = createGetStyles2024(ctx => {
         ? colors2024['neutral-bg-0']
         : colors2024['neutral-bg-1'],
       paddingBottom: 20,
-    },
-    topWrapper: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      overflow: 'hidden',
     },
     balanceOverviewContainer: {
       paddingTop: 12,

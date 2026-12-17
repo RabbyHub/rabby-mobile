@@ -202,11 +202,6 @@ jest.mock('./components/IconRightCC', () => ({
   IconRightCC: () => null,
 }));
 jest.mock('@/assets2024/icons/copyTrading/IconRightCC.svg', () => () => null);
-jest.mock('../Home/hooks/useBgSize', () => ({
-  BG_FULL_HEIGHT: 300,
-}));
-jest.mock('@/assets2024/singleHome/up.png', () => 1);
-jest.mock('@/assets2024/singleHome/loss.png', () => 2);
 
 const accountA = {
   address: '0x00000000000000000000000000000000000000aa',
@@ -463,5 +458,22 @@ describe('TokenDetailScreen', () => {
 
     expect(screen.getByTestId('removed-token-notice')).toBeTruthy();
     expect(screen.getByTestId('bottom-removed').props.children).toBe('true');
+  });
+
+  it('does not render the price trend background image or pass onReachTopStatusChange', async () => {
+    const { ImageBackground } = require('react-native');
+    const view = render(<TokenDetailScreen />);
+
+    expect(view.UNSAFE_queryByType(ImageBackground)).toBeNull();
+    expect(mockHistoryList).toHaveBeenCalledWith(
+      expect.not.objectContaining({
+        onReachTopStatusChange: expect.anything(),
+      }),
+    );
+
+    await waitFor(() => {
+      expect(mockGetToken).toHaveBeenCalled();
+      expect(screen.getByTestId('balance-status').props.children).toBe('ready');
+    });
   });
 });
