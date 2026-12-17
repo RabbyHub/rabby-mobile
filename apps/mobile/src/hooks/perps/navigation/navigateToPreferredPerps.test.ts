@@ -11,7 +11,7 @@ jest.mock('@/hooks/perps/usePerpsStore', () => ({
   switchPerpsAccountBeforeNavigate: jest.fn(),
 }));
 
-jest.mock('@/perfs/preloads', () => ({
+jest.mock('@/perfs/preloadComponents', () => ({
   prepareTransactionNavigatorForPerpsNavigation: jest.fn(async () => undefined),
 }));
 

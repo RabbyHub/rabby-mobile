@@ -183,4 +183,3 @@ export const InMemoryLogViewer = registerAppScreen<
   loader: () => import('@/screens/Testkits/InMemoryLogViewer'),
   name: TESTKITS_PRELOAD_SCREENS.InMemoryLogViewer,
 });
-
