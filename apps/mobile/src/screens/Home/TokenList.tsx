@@ -45,6 +45,7 @@ import useTokenList, {
   tokenEntityResourceStore,
   useTokenAssetsIndexStore,
 } from '@/store/tokens';
+import { prefetchTokenDetailInfo } from '@/store/tokenDetail';
 import { useAppForeground } from '@/hooks/useAppForeground';
 import { withAnimatedTickerRefreshNudge } from '@/components/Animated/RefreshNudgedTickerText';
 import { CustomTestnetAssetSection } from '@/screens/Address/components/MultiAssets/CustomTestnetAssets/CustomTestnetAssetSection';
@@ -540,6 +541,15 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
 
   const handleOpenTokenDetail = useCallback(
     (token: ITokenItem) => {
+      if (currentAccount?.address) {
+        void prefetchTokenDetailInfo({
+          address: currentAccount.address,
+          chain: token.chain,
+          tokenId: token.id,
+          isCustomTestnetToken: false,
+          baseToken: token,
+        });
+      }
       navigateDeprecated(RootNames.TokenDetail, {
         token,
         isSingleAddress: true,
@@ -551,6 +561,15 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
 
   const handleOpenCustomTestnetTokenDetail = useCallback(
     (token: ITokenItem) => {
+      if (currentAccount?.address) {
+        void prefetchTokenDetailInfo({
+          address: currentAccount.address,
+          chain: token.chain,
+          tokenId: token.id,
+          isCustomTestnetToken: true,
+          baseToken: token,
+        });
+      }
       navigateDeprecated(RootNames.TokenDetail, {
         token,
         isSingleAddress: true,
