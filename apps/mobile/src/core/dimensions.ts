@@ -1,4 +1,5 @@
 import {
+  Dimensions as RNDimensions,
   Platform,
   useWindowDimensions as useRNWindowDimensions,
 } from 'react-native';
