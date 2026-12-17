@@ -1,5 +1,7 @@
 import { PixelRatio, useWindowDimensions, View, Pressable } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
+import { hasGlass } from '@/components2024/GlassSurface';
+import { useSafeSizes } from '@/hooks/useAppLayout';
 import { IS_ANDROID } from '@/core/native/utils';
 
 import React, { useCallback, useEffect, useRef } from 'react';
@@ -595,7 +597,14 @@ function AssetsTabBar({
 export const HomeCustomMaterialTabBar = () => {
   const rawIndexDecimal = apisHomeTabIndex.svTabIndexDecimal;
   const { styles } = useTheme2024({ getStyle: getStyles });
-  const { tabsOpacity } = useHomeDrawerOpacityStyle();
+  const { tabsOpacity, pullPercent } = useHomeDrawerOpacityStyle();
+  const { safeHeaderTop } = useSafeSizes();
+  // 与顶栏上滑位移一致，避免过程中追上标题文字。
+  const chromeOffscreenY = -(
+    HOME_TOP_HEADER_SIZES.topHeaderHeight +
+    safeHeaderTop +
+    16
+  );
 
   // `onPageScroll` delivers the pager position as discrete samples (~60 per
   // second, while the pager itself moves natively at the display rate). Driving
@@ -778,14 +787,32 @@ export const HomeCustomMaterialTabBar = () => {
   // Its children take none either while the feature cards are edited: a tap
   // on a rail would leave the overview.
   const containerStyle = useAnimatedStyle(() => {
+    const pointerEvents =
+      tabsOpacity.value < 0.1 || editingFloorTravel.value > 0
+        ? 'none'
+        : 'box-none';
+    if (hasGlass) {
+      return {
+        // 跟随顶栏上滑；末尾淡出，避免回到屏幕上传留一小截指示条。
+        opacity: clamp((pullPercent.value + 16) / 4, 0, 1),
+        pointerEvents,
+        transform: [
+          {
+            translateY: interpolate(
+              pullPercent.value,
+              [0, -16],
+              [0, chromeOffscreenY],
+              Extrapolation.CLAMP,
+            ),
+          },
+        ],
+      };
+    }
     return {
       opacity: tabsOpacity.value,
-      pointerEvents:
-        tabsOpacity.value < 0.1 || editingFloorTravel.value > 0
-          ? 'none'
-          : 'box-none',
+      pointerEvents,
     };
-  });
+  }, [chromeOffscreenY]);
 
   return (
     <Animated.View style={[styles.container, containerStyle]}>

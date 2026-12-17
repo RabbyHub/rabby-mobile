@@ -49,6 +49,7 @@ jest.mock('react-native-reanimated', () => {
   };
 });
 
+let mockHasGlass = false;
 let mockIsFocused = true;
 let mockTabIndex = 0;
 let mockSelectedAddresses: string[] = [];
@@ -68,6 +69,15 @@ const mockEffectiveHomeStore = createStore<MockEffectiveHome>(() => ({
   singleAccount: null,
 }));
 
+jest.mock('@/components2024/GlassSurface', () => ({
+  get hasGlass() {
+    return mockHasGlass;
+  },
+}));
+jest.mock('@/hooks/useAppLayout', () => ({
+  ...jest.requireActual('@/hooks/useAppLayout'),
+  useSafeSizes: () => ({ safeHeaderTop: 0 }),
+}));
 jest.mock('@react-navigation/native', () => ({
   StackActions: {
     push: (name: string, params?: object) => ({
@@ -238,6 +248,7 @@ function getAssetsRowStyle() {
 describe('HomeCustomMaterialTabBar presentation contract', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockHasGlass = false;
     mockIsFocused = true;
     mockTabIndex = 0;
     mockSelectedAddresses = [];
@@ -248,6 +259,7 @@ describe('HomeCustomMaterialTabBar presentation contract', () => {
     });
     apisHomeTabIndex.svTabIndexDecimal.value = 0;
     homeDrawerAnimateMutable.tabsOpacity.value = 1;
+    homeDrawerAnimateMutable.pullPercent.value = 0;
   });
 
   it('keeps the overlay at one zIndex across Overview and asset pages', () => {
@@ -296,6 +308,17 @@ describe('HomeCustomMaterialTabBar presentation contract', () => {
       }
     },
   );
+
+  it('keeps the overlay opaque on Liquid Glass so it rides up with the header', () => {
+    mockHasGlass = true;
+    homeDrawerAnimateMutable.tabsOpacity.value = 0;
+    render(<HomeCustomMaterialTabBar />);
+
+    expect(getOverlayStyle()).toMatchObject({
+      opacity: 1,
+      pointerEvents: 'none',
+    });
+  });
 
   it('keeps asset-row hit testing disabled until the asset page is reached', () => {
     const view = render(<HomeCustomMaterialTabBar />);
