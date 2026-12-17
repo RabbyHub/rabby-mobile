@@ -43,6 +43,7 @@ import { E2E_ID } from '@/constant/e2e';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
 import { promptLocalStorageArchiveShare } from '@/utils/promptLocalStorageArchive';
+import { openapi } from '@/core/request';
 
 import StartScreenAnimation from '@/assets2024/animations/start-screen-animation.min.json';
 import StartScreenAnimationDark from '@/assets2024/animations/start-screen-animation-dark.min.json';
@@ -195,6 +196,11 @@ function NewUserGetStartedScreen() {
   const { bottom, top } = useSafeAreaInsets();
 
   const logoOpacity = useSharedValue(0);
+
+  // 临时方案：新装首次进入欢迎页即触发 /v1/chain/offline_list，提前完成 L2 -> L4 Key 换签，避免首次创建/导入直达 Tab 2 时 used_chain_list 429
+  useEffect(() => {
+    openapi.getOfflineChainList().catch(() => {});
+  }, []);
 
   useEffect(() => {
     logoOpacity.value = withTiming(1, {
