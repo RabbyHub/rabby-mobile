@@ -46,6 +46,31 @@ const validCases = [
     const RegressionFoo = withRegressionScenario(FooScreen, { screen: 'Foo' });
     const Screen = () => <Stack.Screen component={withScreenPropsInjection(RegressionFoo)} />;
   `,
+  `
+    import { FooScreen } from '@/perfs/loadables/navigatorScreens';
+    const Stack = createNativeStackNavigator({ screens: { Foo: FooScreen } });
+  `,
+  `
+    import { FooScreen } from '@/perfs/loadables/navigatorScreens';
+    const Stack = createNativeStackNavigator({
+      screens: { Foo: { screen: FooScreen } },
+    });
+  `,
+  `
+    import { FooScreen } from '@/perfs/loadables/navigatorScreens';
+    const screens = { Foo: FooScreen };
+    const Stack = createNativeStackNavigator({ screens });
+  `,
+  `
+    import { FooScreen } from '@/perfs/loadables/navigatorScreens';
+    const Stack = createNativeStackNavigator({
+      groups: { Main: { screens: { Foo: FooScreen } } },
+    });
+  `,
+  `
+    import { FooScreen } from '@/perfs/loadables/navigatorScreens';
+    const Screen = () => <Stack.Navigator screens={{ Foo: FooScreen }} />;
+  `,
 ];
 
 const invalidCases = [
@@ -62,6 +87,34 @@ const invalidCases = [
     import FooScreen from '@/screens/Foo';
     function LocalScreen() { return null; }
     const Screen = () => <Stack.Screen component={LocalScreen} />;
+  `,
+  `
+    import FooScreen from '@/screens/Foo';
+    const Stack = createNativeStackNavigator({ screens: { Foo: FooScreen } });
+  `,
+  `
+    import FooScreen from '@/screens/Foo';
+    const Stack = createNativeStackNavigator({
+      screens: { Foo: { screen: FooScreen } },
+    });
+  `,
+  `
+    import FooScreen from '@/screens/Foo';
+    const screens = { Foo: FooScreen };
+    const Stack = createNativeStackNavigator({ screens });
+  `,
+  `
+    import FooScreen from '@/screens/Foo';
+    const Stack = createNativeStackNavigator({
+      groups: { Main: { screens: { Foo: FooScreen } } },
+    });
+  `,
+  `
+    import FooScreen from '@/screens/Foo';
+    const Screen = () => <Stack.Navigator screens={{ Foo: FooScreen }} />;
+  `,
+  `
+    const Stack = createNativeStackNavigator({ screens: componentMap });
   `,
 ];
 

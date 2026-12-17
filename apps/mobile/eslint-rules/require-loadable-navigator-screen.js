@@ -13,6 +13,7 @@
 
 const LOADABLE_IMPORT_MARKER = '/perfs/loadables/';
 const REGISTER_HELPER_SOURCE = '@/perfs/apis';
+const PROPERTY_TYPES = ['Property', 'ObjectProperty'];
 
 function unwrap(node) {
   let current = node;
@@ -47,6 +48,30 @@ function getPropertyName(node) {
   return null;
 }
 
+function getPropertyNameText(property) {
+  if (!property || !PROPERTY_TYPES.includes(property.type)) {
+    return null;
+  }
+
+  return getPropertyName(property.key);
+}
+
+function getObjectProperty(node, name) {
+  if (!node || node.type !== 'ObjectExpression') {
+    return null;
+  }
+
+  return (
+    node.properties.find(property => {
+      if (!property || property.type === 'SpreadElement') {
+        return false;
+      }
+
+      return getPropertyNameText(property) === name;
+    }) || null
+  );
+}
+
 function isNavigatorScreenElement(node) {
   if (node.type !== 'JSXOpeningElement') {
     return false;
@@ -59,6 +84,23 @@ function isNavigatorScreenElement(node) {
 
   if (name.type === 'JSXMemberExpression') {
     return name.property?.name === 'Screen';
+  }
+
+  return false;
+}
+
+function isNavigatorElement(node) {
+  if (node.type !== 'JSXOpeningElement') {
+    return false;
+  }
+
+  const { name } = node;
+  if (name.type === 'JSXIdentifier') {
+    return name.name === 'Navigator';
+  }
+
+  if (name.type === 'JSXMemberExpression') {
+    return name.property?.name === 'Navigator';
   }
 
   return false;
@@ -89,6 +131,7 @@ module.exports = {
   create(context) {
     const imports = new Map();
     const variables = new Map();
+    const reportedNodes = new WeakSet();
 
     for (const statement of context.getSourceCode().ast.body) {
       if (statement.type === 'ImportDeclaration' && statement.source?.value) {
@@ -143,6 +186,22 @@ module.exports = {
         typeof importInfo.source === 'string' &&
         importInfo.source.includes(LOADABLE_IMPORT_MARKER)
       );
+    }
+
+    function reportNotLoadable(node, name, detail) {
+      if (!node || reportedNodes.has(node)) {
+        return;
+      }
+
+      reportedNodes.add(node);
+      context.report({
+        node,
+        messageId: 'notLoadable',
+        data: {
+          name,
+          detail: detail || '',
+        },
+      });
     }
 
     function isRegisterAppScreenCall(node) {
@@ -221,34 +280,274 @@ module.exports = {
       return { ok: false, detail: '' };
     }
 
-    return {
-      JSXOpeningElement(node) {
-        if (!isNavigatorScreenElement(node)) {
+    function isNavigatorFactoryCall(node) {
+      if (!node || node.type !== 'CallExpression') {
+        return false;
+      }
+
+      const callee = unwrap(node.callee);
+      if (!callee || callee.type !== 'Identifier') {
+        return false;
+      }
+
+      if (/^create[A-Za-z0-9_]*Navigator$/.test(callee.name)) {
+        return true;
+      }
+
+      const importInfo = imports.get(callee.name);
+      return (
+        importInfo &&
+        typeof importInfo.source === 'string' &&
+        importInfo.source.startsWith('@react-navigation/') &&
+        /Navigator$/.test(importInfo.imported || callee.name)
+      );
+    }
+
+    function inspectScreenEntry(node, seen) {
+      const expr = unwrap(node);
+      if (!expr) {
+        return;
+      }
+
+      if (expr.type === 'ObjectExpression') {
+        const screenProperty = getObjectProperty(expr, 'screen');
+        if (screenProperty) {
+          inspectScreenEntry(screenProperty.value, seen);
           return;
         }
 
-        const componentAttribute = getJsxAttribute(node, 'component');
         if (
-          !componentAttribute ||
-          componentAttribute.value?.type !== 'JSXExpressionContainer'
+          getObjectProperty(expr, 'screens') ||
+          getObjectProperty(expr, 'groups') ||
+          getObjectProperty(expr, 'config')
+        ) {
+          inspectStaticConfigObject(expr, seen);
+          return;
+        }
+
+        reportNotLoadable(
+          expr,
+          context.getSourceCode().getText(expr),
+          ' (screen config has no screen component)',
+        );
+        return;
+      }
+
+      if (expr.type === 'Identifier' && variables.has(expr.name)) {
+        const variableKey = `screen:${expr.name}`;
+        if (seen.has(variableKey)) {
+          return;
+        }
+        seen.add(variableKey);
+
+        const init = unwrap(variables.get(expr.name));
+        if (init?.type === 'ObjectExpression') {
+          inspectScreenEntry(init, seen);
+          return;
+        }
+      }
+
+      const result = resolveExpression(expr, new Set());
+      if (!result.ok) {
+        reportNotLoadable(
+          expr,
+          context.getSourceCode().getText(expr),
+          result.detail || '',
+        );
+      }
+    }
+
+    function inspectScreensMap(node, seen) {
+      const expr = unwrap(node);
+      if (!expr) {
+        return;
+      }
+
+      if (expr.type === 'ObjectExpression') {
+        for (const property of expr.properties) {
+          if (!property) {
+            continue;
+          }
+
+          if (property.type === 'SpreadElement') {
+            inspectScreensMap(property.argument, seen);
+            continue;
+          }
+
+          if (PROPERTY_TYPES.includes(property.type)) {
+            inspectScreenEntry(property.value, seen);
+          }
+        }
+        return;
+      }
+
+      if (expr.type === 'Identifier') {
+        if (variables.has(expr.name)) {
+          const variableKey = `map:${expr.name}`;
+          if (seen.has(variableKey)) {
+            return;
+          }
+          seen.add(variableKey);
+
+          inspectScreensMap(variables.get(expr.name), seen);
+          return;
+        }
+
+        const importInfo = imports.get(expr.name);
+        if (importInfo && isLoadableImport(importInfo)) {
+          return;
+        }
+
+        reportNotLoadable(
+          expr,
+          context.getSourceCode().getText(expr),
+          importInfo
+            ? ` (static screens map from "${importInfo.source}")`
+            : ` (dynamic screens map "${expr.name}")`,
+        );
+        return;
+      }
+
+      reportNotLoadable(
+        expr,
+        context.getSourceCode().getText(expr),
+        ' (dynamic screens map)',
+      );
+    }
+
+    function inspectGroups(node, seen) {
+      const expr = unwrap(node);
+      if (!expr) {
+        return;
+      }
+
+      if (expr.type === 'ObjectExpression') {
+        for (const property of expr.properties) {
+          if (!property) {
+            continue;
+          }
+
+          if (property.type === 'SpreadElement') {
+            inspectGroups(property.argument, seen);
+            continue;
+          }
+
+          if (PROPERTY_TYPES.includes(property.type)) {
+            inspectScreenEntry(property.value, seen);
+          }
+        }
+        return;
+      }
+
+      if (expr.type === 'Identifier' && variables.has(expr.name)) {
+        const variableKey = `groups:${expr.name}`;
+        if (seen.has(variableKey)) {
+          return;
+        }
+        seen.add(variableKey);
+
+        inspectGroups(variables.get(expr.name), seen);
+        return;
+      }
+
+      reportNotLoadable(
+        expr,
+        context.getSourceCode().getText(expr),
+        ' (dynamic screen groups)',
+      );
+    }
+
+    function inspectConfigValue(node, seen) {
+      const expr = unwrap(node);
+      if (!expr) {
+        return;
+      }
+
+      if (expr.type === 'ObjectExpression') {
+        inspectStaticConfigObject(expr, seen);
+        return;
+      }
+
+      if (expr.type === 'Identifier' && variables.has(expr.name)) {
+        const variableKey = `config:${expr.name}`;
+        if (seen.has(variableKey)) {
+          return;
+        }
+        seen.add(variableKey);
+
+        inspectConfigValue(variables.get(expr.name), seen);
+        return;
+      }
+
+      reportNotLoadable(
+        expr,
+        context.getSourceCode().getText(expr),
+        ' (dynamic navigator config)',
+      );
+    }
+
+    function inspectStaticConfigObject(node, seen) {
+      const screensProperty = getObjectProperty(node, 'screens');
+      if (screensProperty) {
+        inspectScreensMap(screensProperty.value, seen);
+      }
+
+      const groupsProperty = getObjectProperty(node, 'groups');
+      if (groupsProperty) {
+        inspectGroups(groupsProperty.value, seen);
+      }
+
+      const configProperty = getObjectProperty(node, 'config');
+      if (configProperty) {
+        inspectConfigValue(configProperty.value, seen);
+      }
+    }
+
+    return {
+      JSXOpeningElement(node) {
+        if (isNavigatorScreenElement(node)) {
+          const componentAttribute = getJsxAttribute(node, 'component');
+          if (
+            !componentAttribute ||
+            componentAttribute.value?.type !== 'JSXExpressionContainer'
+          ) {
+            return;
+          }
+
+          const expression = componentAttribute.value.expression;
+          const result = resolveExpression(expression);
+          if (result.ok) {
+            return;
+          }
+
+          reportNotLoadable(
+            componentAttribute.value,
+            context.getSourceCode().getText(expression),
+            result.detail || '',
+          );
+          return;
+        }
+
+        if (!isNavigatorElement(node)) {
+          return;
+        }
+
+        const screensAttribute = getJsxAttribute(node, 'screens');
+        if (
+          !screensAttribute ||
+          screensAttribute.value?.type !== 'JSXExpressionContainer'
         ) {
           return;
         }
 
-        const expression = componentAttribute.value.expression;
-        const result = resolveExpression(expression);
-        if (result.ok) {
+        inspectScreensMap(screensAttribute.value.expression, new Set());
+      },
+      CallExpression(node) {
+        if (!isNavigatorFactoryCall(node) || node.arguments.length === 0) {
           return;
         }
 
-        context.report({
-          node: componentAttribute.value,
-          messageId: 'notLoadable',
-          data: {
-            name: context.getSourceCode().getText(expression),
-            detail: result.detail || '',
-          },
-        });
+        inspectConfigValue(node.arguments[0], new Set());
       },
     };
   },
