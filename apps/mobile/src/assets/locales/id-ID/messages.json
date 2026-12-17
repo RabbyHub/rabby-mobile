@@ -33,7 +33,7 @@
     "ongoing": {
       "title": "Berlangsung",
       "emptyPositions": "Posisi Perps yang terbuka akan ditampilkan di sini",
-      "emptyDapps": "DApp yang terhubung akan ditampilkan di sini"
+      "emptyDapps": "Tab DApp yang terbuka akan ditampilkan di sini"
     },
     "stocks": {
       "cachedAt": "Data pasar per {{time}}",

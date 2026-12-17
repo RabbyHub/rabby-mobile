@@ -33,7 +33,7 @@
     "ongoing": {
       "title": "Devam edenler",
       "emptyPositions": "Açık sürekli vadeli işlem pozisyonlarınız burada görünecek",
-      "emptyDapps": "Bağlı DApp’ler burada görünecek"
+      "emptyDapps": "Açık DApp sekmeleri burada görünecek"
     },
     "stocks": {
       "cachedAt": "{{time}} itibarıyla piyasa verileri",

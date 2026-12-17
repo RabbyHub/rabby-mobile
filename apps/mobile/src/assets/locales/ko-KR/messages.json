@@ -33,7 +33,7 @@
     "ongoing": {
       "title": "진행 중",
       "emptyPositions": "보유 중인 무기한 선물 포지션이 여기에 표시됩니다",
-      "emptyDapps": "연결된 DApp이 여기에 표시됩니다"
+      "emptyDapps": "열려 있는 DApp 탭이 여기에 표시됩니다"
     },
     "stocks": {
       "cachedAt": "{{time}} 기준 시장 데이터",

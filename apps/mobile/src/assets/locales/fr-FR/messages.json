@@ -42,7 +42,7 @@
     "ongoing": {
       "title": "En cours",
       "emptyPositions": "Vos positions ouvertes sur les contrats perpétuels s’afficheront ici",
-      "emptyDapps": "Les DApps connectées s’afficheront ici"
+      "emptyDapps": "Les onglets de DApps ouverts s’afficheront ici"
     },
     "stocks": {
       "cachedAt": "Données de marché du {{time}}",

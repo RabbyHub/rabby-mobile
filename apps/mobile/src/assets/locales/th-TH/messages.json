@@ -208,7 +208,7 @@
     "ongoing": {
       "title": "กำลังดำเนินการ",
       "emptyPositions": "โพซิชัน Perps ที่เปิดอยู่จะแสดงที่นี่",
-      "emptyDapps": "DApp ที่เชื่อมต่อจะแสดงที่นี่"
+      "emptyDapps": "แท็บ DApp ที่เปิดอยู่จะแสดงที่นี่"
     },
     "stocks": {
       "cachedAt": "ข้อมูลตลาด ณ {{time}}",

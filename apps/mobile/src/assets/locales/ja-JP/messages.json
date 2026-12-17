@@ -83,7 +83,7 @@
     "ongoing": {
       "title": "進行中",
       "emptyPositions": "保有中の無期限先物ポジションがここに表示されます",
-      "emptyDapps": "接続中のDAppがここに表示されます"
+      "emptyDapps": "開いているDAppのタブがここに表示されます"
     },
     "stocks": {
       "cachedAt": "{{time}} 時点の市場データ",
