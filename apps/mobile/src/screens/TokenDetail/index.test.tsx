@@ -66,6 +66,7 @@ const mockAccountSwitcherModal = jest.fn((_props: any) => {
 
 let mockRouteParams: Record<string, any> = {};
 let mockIsRemoved = false;
+let mockIsFocused = true;
 let mockSceneInfo: {
   isSceneUsingAllAccounts: boolean;
   sceneCurrentAccount: KeyringAccountWithAlias | null;
@@ -82,6 +83,7 @@ jest.mock('@react-navigation/native', () => {
   const ReactModule = require('react');
   return {
     useRoute: () => ({ params: mockRouteParams }),
+    useIsFocused: () => mockIsFocused,
     useFocusEffect: (effect: () => void | (() => void)) => {
       ReactModule.useEffect(effect, [effect]);
     },
@@ -238,6 +240,7 @@ describe('TokenDetailScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockIsRemoved = false;
+    mockIsFocused = true;
     mockSceneInfo = {
       isSceneUsingAllAccounts: false,
       sceneCurrentAccount: accountA,
@@ -474,6 +477,55 @@ describe('TokenDetailScreen', () => {
     await waitFor(() => {
       expect(mockGetToken).toHaveBeenCalled();
       expect(screen.getByTestId('balance-status').props.children).toBe('ready');
+    });
+  });
+
+  it('unmounts AccountSwitcherModal and skips background token fetch while blurred', async () => {
+    mockSceneInfo = {
+      isSceneUsingAllAccounts: false,
+      sceneCurrentAccount: accountB,
+      finalSceneCurrentAccount: accountB,
+      sceneCurrentAccountDepKey: 'b',
+    };
+
+    const view = render(<TokenDetailScreen />);
+    await waitFor(() => {
+      expect(mockGetToken).toHaveBeenCalledWith(
+        accountB.address,
+        baseToken.chain,
+        baseToken.id,
+      );
+    });
+    expect(screen.getByTestId('account-switcher-modal')).toBeTruthy();
+
+    mockIsFocused = false;
+    view.rerender(<TokenDetailScreen />);
+    expect(screen.queryByTestId('account-switcher-modal')).toBeNull();
+
+    mockSceneInfo = {
+      isSceneUsingAllAccounts: false,
+      sceneCurrentAccount: accountC,
+      finalSceneCurrentAccount: accountC,
+      sceneCurrentAccountDepKey: 'c',
+    };
+    view.rerender(<TokenDetailScreen />);
+
+    expect(mockGetToken).not.toHaveBeenCalledWith(
+      accountC.address,
+      baseToken.chain,
+      baseToken.id,
+    );
+
+    mockIsFocused = true;
+    view.rerender(<TokenDetailScreen />);
+    expect(screen.getByTestId('account-switcher-modal')).toBeTruthy();
+
+    await waitFor(() => {
+      expect(mockGetToken).toHaveBeenCalledWith(
+        accountC.address,
+        baseToken.chain,
+        baseToken.id,
+      );
     });
   });
 });

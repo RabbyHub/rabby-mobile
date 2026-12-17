@@ -3,7 +3,11 @@ import { apiCustomTestnet } from '@/core/apis';
 import { openapi } from '@/core/request';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import { useRoute, useFocusEffect } from '@react-navigation/native';
+import {
+  useFocusEffect,
+  useIsFocused,
+  useRoute,
+} from '@react-navigation/native';
 import { useDebounceFn } from 'ahooks';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -64,6 +68,8 @@ const TokenDetailContent = () => {
   );
 
   const setIsFromBack = useSetAtom(isFromBackAtom);
+
+  const isScreenFocused = useIsFocused();
 
   const { effectiveAccount } = useTokenDetailSceneAccount(
     account,
@@ -178,7 +184,7 @@ const TokenDetailContent = () => {
   );
 
   useEffect(() => {
-    if (effectiveAccount?.address) {
+    if (isScreenFocused && effectiveAccount?.address) {
       runDebouncedRefreshBaseTokenInfo();
     }
 
@@ -188,6 +194,7 @@ const TokenDetailContent = () => {
   }, [
     cancelDebouncedRefreshBaseTokenInfo,
     effectiveAccount?.address,
+    isScreenFocused,
     runDebouncedRefreshBaseTokenInfo,
     token.chain,
     token.id,
@@ -404,7 +411,9 @@ const TokenDetailContent = () => {
         disableSwapBridge={isCustomTestnetToken}
         isRemoved={isRemoved}
       />
-      <AccountSwitcherModal token={token} forScene="TokenDetail" inScreen />
+      {isScreenFocused ? (
+        <AccountSwitcherModal token={token} forScene="TokenDetail" inScreen />
+      ) : null}
     </NormalScreenContainer2024>
   );
 };
