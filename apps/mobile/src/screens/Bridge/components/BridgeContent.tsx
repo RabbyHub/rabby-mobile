@@ -79,6 +79,7 @@ import {
 import { QuoteEntry } from '../../SwapBridge/QuoteEntry';
 import {
   QuoteDetailSheet,
+  useQuoteActionRef,
   useQuoteDetailSheet,
 } from '../../SwapBridge/QuoteDetailSheet';
 import {
@@ -767,6 +768,7 @@ export const BridgeContent = ({
     useMiniSignerEffectPause(miniSignLoading);
 
   const directSignBtnRef = useRef<DirectSignBtnMethods>(null);
+  const bindDirectSignBtn = useQuoteActionRef(directSignBtnRef);
 
   const buildFormSnapshot = useCallback(
     (): BridgeFormSnapshot => ({
@@ -1569,7 +1571,7 @@ export const BridgeContent = ({
                     />
                   ) : canShowDirectSubmit ? (
                     <DirectSignBtn
-                      ref={active ? directSignBtnRef : undefined}
+                      ref={active ? bindDirectSignBtn : undefined}
                       key={`${selectedBridgeQuote?.aggregator.id}-${selectedBridgeQuote?.bridge?.id}-${refreshId}`}
                       height={BOTTOM_BUTTON_SINGLE_HEIGHT}
                       authTitle={t('page.whitelist.confirmPassword')}

@@ -71,7 +71,11 @@ import {
   selectQuoteSignBlock,
 } from './quoteConfirmation';
 import { QuoteEntry } from './QuoteEntry';
-import { QuoteDetailSheet, useQuoteDetailSheet } from './QuoteDetailSheet';
+import {
+  QuoteDetailSheet,
+  useQuoteActionRef,
+  useQuoteDetailSheet,
+} from './QuoteDetailSheet';
 import { getQuoteStatus, getQuoteRisk, tokenPriceImpact } from './quoteDisplay';
 import BridgeShowMore from '../Bridge/components/BridgeShowMore';
 import { useSwapRecentToTokens } from '../Swap/hooks/recent';
@@ -187,6 +191,7 @@ const Swap = ({
   const pendingTransactionsRef =
     useRef<SwapPendingTransactionsControllerRef>(null);
   const directSignBtnRef = useRef<DirectSignBtnMethods>(null);
+  const bindDirectSignBtn = useQuoteActionRef(directSignBtnRef);
   const userAddress = currentAccount?.address;
   const [hasSwapProgress, setHasSwapProgress] = useState(false);
   const [twoStepApproveModalVisible, setTwoStepApproveModalVisible] =
@@ -1977,7 +1982,7 @@ const Swap = ({
                     />
                   ) : canShowDirectSubmit ? (
                     <DirectSignBtn
-                      ref={active ? directSignBtnRef : undefined}
+                      ref={active ? bindDirectSignBtn : undefined}
                       // refresh  risk check
                       key={`${refreshId}-${chain}-${payToken?.id}-${receiveToken?.id}-${payAmount}-${activeProvider?.quote?.tx?.data}-${isApprove}`}
                       height={BOTTOM_BUTTON_SINGLE_HEIGHT}
