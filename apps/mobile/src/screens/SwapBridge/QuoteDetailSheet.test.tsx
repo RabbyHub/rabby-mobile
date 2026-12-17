@@ -1,7 +1,17 @@
 import React from 'react';
+import { PortalProvider } from '@gorhom/portal';
+import {
+  SignatureInstanceProvider,
+  useSignatureInstance,
+} from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
+import type { SignatureManager } from '@/components2024/MiniSignV2/state/SignatureManager';
 import { Keyboard, Pressable, Text } from 'react-native';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
-import { QuoteDetailSheet, useQuoteDetailSheet } from './QuoteDetailSheet';
+import {
+  QuoteDetailSheet,
+  useQuoteActionRef,
+  useQuoteDetailSheet,
+} from './QuoteDetailSheet';
 import type { QuoteConfirmReason } from './quoteConfirmation';
 import { BridgeSlippage } from '../Bridge/components/BridgeSlippage';
 import { QuoteEntry } from './QuoteEntry';
@@ -34,7 +44,13 @@ jest.mock('@/assets2024/icons/common/warning-circle-cc.svg', () => () => null);
 
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
-  default: { View: require('react-native').View },
+  runOnJS: (func: () => void) => func,
+  useAnimatedReaction: (
+    _read: unknown,
+    react: typeof mockOnAnimationChange,
+  ) => {
+    mockOnAnimationChange = react;
+  },
   useSharedValue: (initial: number) =>
     require('react').useRef({
       value: initial,
@@ -48,8 +64,12 @@ jest.mock('react-native-reanimated', () => ({
     },
   }),
 }));
-jest.mock('@react-navigation/native', () => ({
-  useRoute: () => ({ key: 'quotes' }),
+jest.mock('@/components2024/MiniSignV2/state/SignatureManager', () => ({
+  signatureManager: { instanceId: 'global' },
+}));
+const pageSigner = { instanceId: 'page' } as SignatureManager;
+jest.mock('@/components/customized/BottomSheet', () => ({
+  AppBottomSheetModal: require('@gorhom/bottom-sheet').BottomSheetModal,
 }));
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: () => ({ styles: {}, colors2024: {} }),
@@ -71,71 +91,106 @@ jest.mock('@/components2024/CheckBox', () => ({
 // Only the native sheet animation is synchronous here. Keep children mounted
 // when closed so we can detect a remount of the gas selector on open/close.
 const mockSnapToIndex = jest.fn();
+let mockOnAnimationChange: (
+  state: { status: number },
+  previous: { nextIndex: number },
+) => void;
+const mockSheetState = { value: 'open' };
 const mockSheetIndex = { value: 0 };
 const mockSheetHeight = { value: 320 };
 const mockFooterPosition = { value: 200 };
 jest.mock('@gorhom/bottom-sheet', () => {
   const ReactModule = require('react');
   const { View, Text: NativeText } = require('react-native');
+  const { Portal } = require('@gorhom/portal');
   const SheetContext = ReactModule.createContext(null);
   return {
     __esModule: true,
+    ANIMATION_STATUS: { STOPPED: 2 },
+    SHEET_STATE: { CLOSED: 'closed' },
     BottomSheetHandle: () => null,
     useBottomSheet: () => ReactModule.useContext(SheetContext),
     useBottomSheetInternal: () => ({
+      animatedSheetState: mockSheetState,
       animatedIndex: mockSheetIndex,
       animatedSheetHeight: mockSheetHeight,
     }),
-    default: ReactModule.forwardRef(
+    BottomSheetFooterContainer: ({
+      footerComponent: Footer,
+    }: {
+      footerComponent: React.ComponentType<{
+        animatedFooterPosition: { value: number };
+      }>;
+    }) => <Footer animatedFooterPosition={mockFooterPosition} />,
+    BottomSheetModal: ReactModule.forwardRef(
       (
         {
           children,
-          onClose,
+          onChange,
+          onDismiss,
           animatedIndex,
           index,
           handleComponent: Handle,
-          footerComponent: Footer,
+          enableDismissOnClose,
         }: React.PropsWithChildren<{
-          onClose: () => void;
+          onChange: (index: number) => void;
+          onDismiss: () => void;
           animatedIndex: { value: number };
           index: number;
           handleComponent: React.ComponentType;
-          footerComponent: React.ComponentType<{
-            animatedFooterPosition: { value: number };
-          }>;
+          enableDismissOnClose: boolean;
         }>,
         ref: React.Ref<{
           close: () => void;
           snapToIndex: (index: number) => void;
         }>,
       ) => {
+        const [mounted, setMounted] = ReactModule.useState(false);
         const [position, setPosition] = ReactModule.useState(index);
         const close = () => {
           animatedIndex.value = -1;
           setPosition(-1);
-          onClose();
+          onChange(-1);
+          if (enableDismissOnClose !== false) {
+            setMounted(false);
+          }
         };
         ReactModule.useImperativeHandle(ref, () => ({
           close,
+          present: () => setMounted(true),
+          destroy: () => setMounted(false),
           snapToIndex: (next: number) => {
             mockSnapToIndex(next);
             animatedIndex.value = next;
             setPosition(next);
           },
         }));
+        if (!mounted) {
+          return null;
+        }
         return (
-          <View
-            testID="sheet"
-            index={index}
-            animatedIndex={animatedIndex}
-            onClose={onClose}>
-            <SheetContext.Provider value={{ close }}>
-              <Handle />
-            </SheetContext.Provider>
-            {position === 0 && <NativeText onPress={close}>Dismiss</NativeText>}
-            {children}
-            <Footer animatedFooterPosition={mockFooterPosition} />
-          </View>
+          <Portal>
+            <View
+              testID="sheet"
+              index={index}
+              animatedIndex={animatedIndex}
+              accessibilityElementsHidden={position < 0}
+              onChange={onChange}
+              onDismiss={() => {
+                animatedIndex.value = -1;
+                setPosition(-1);
+                setMounted(false);
+                onDismiss();
+              }}>
+              <SheetContext.Provider value={{ close }}>
+                <Handle />
+              </SheetContext.Provider>
+              {position === 0 && (
+                <NativeText onPress={close}>Dismiss</NativeText>
+              )}
+              {children}
+            </View>
+          </Portal>
         );
       },
     ),
@@ -161,6 +216,7 @@ const ConfirmAction = React.forwardRef<
   string,
   { inSheet: boolean; disabled: boolean; onPress?: () => void }
 >(function ConfirmAction({ inSheet, ...props }, ref) {
+  expect(useSignatureInstance()).toBe(pageSigner);
   const id = inSheet ? 'sheet-action' : 'page-action';
   React.useImperativeHandle(ref, () => id, [id]);
   return (
@@ -184,44 +240,50 @@ function Form({
   reason?: QuoteConfirmReason;
   status?: QuoteStatus;
   onConfirm?: () => void;
-  actionRef?: React.Ref<string>;
+  actionRef?: React.RefObject<string | null>;
 }>) {
   const [checked, setChecked] = React.useState(false);
   const sheet = useQuoteDetailSheet(active, setChecked);
+  const fallbackRef = React.useRef<string>(null);
+  const bindAction = useQuoteActionRef(actionRef ?? fallbackRef);
   return (
-    <>
-      <Pressable onPress={sheet.open}>
-        <Text>Open</Text>
-      </Pressable>
-      <QuoteEntry
-        status={status}
-        confirmReason={reason}
-        title="Price detail"
-        slippage="3"
-        onOpen={sheet.open}
-        onRetry={jest.fn()}
-      />
-      <QuoteDetailSheet
-        sheet={sheet}
-        title="Price detail"
-        footerHeight={100}
-        confirmReason={reason}
-        renderFooter={({ inSheet, active: actionActive }) => (
-          <ConfirmAction
-            inSheet={inSheet}
-            ref={actionActive ? actionRef : undefined}
-            disabled={
-              status === 'loading' || !!reason || (inSheet && risk && !checked)
-            }
-            onPress={risk && !inSheet ? sheet.open : onConfirm}
-          />
-        )}
-        checked={checked}
-        showRisk={risk}
-        onToggle={() => setChecked(!checked)}>
-        {children}
-      </QuoteDetailSheet>
-    </>
+    <PortalProvider>
+      <SignatureInstanceProvider instance={pageSigner}>
+        <Pressable onPress={sheet.open}>
+          <Text>Open</Text>
+        </Pressable>
+        <QuoteEntry
+          status={status}
+          confirmReason={reason}
+          title="Price detail"
+          slippage="3"
+          onOpen={sheet.open}
+          onRetry={jest.fn()}
+        />
+        <QuoteDetailSheet
+          sheet={sheet}
+          title="Price detail"
+          footerHeight={100}
+          confirmReason={reason}
+          renderFooter={({ inSheet, active: actionActive }) => (
+            <ConfirmAction
+              inSheet={inSheet}
+              ref={actionActive ? bindAction : undefined}
+              disabled={
+                status === 'loading' ||
+                !!reason ||
+                (inSheet && risk && !checked)
+              }
+              onPress={risk && !inSheet ? sheet.open : onConfirm}
+            />
+          )}
+          checked={checked}
+          showRisk={risk}
+          onToggle={() => setChecked(!checked)}>
+          {children}
+        </QuoteDetailSheet>
+      </SignatureInstanceProvider>
+    </PortalProvider>
   );
 }
 
@@ -334,6 +396,45 @@ it('shows no loading hint in the sheet or on the page during a refresh', () => {
   expect(view.getByTestId('page-action')).toBeDisabled();
 });
 
+it('restores the page action when closing before the first snap skips onChange', () => {
+  const actionRef = React.createRef<string>();
+  const view = render(<Form actionRef={actionRef} risk={false} />);
+  fireEvent.press(view.getByText('Open'));
+  const { animatedIndex } = view.getByTestId('sheet').props;
+  act(() => mockOnAnimationChange({ status: 2 }, { nextIndex: -1 }));
+  expect(actionRef.current).toBe('sheet-action');
+  act(() => {
+    animatedIndex.value = -1;
+    mockSheetState.value = 'closed';
+    mockOnAnimationChange({ status: 1 }, { nextIndex: -1 });
+  });
+  expect(actionRef.current).toBe('sheet-action');
+  act(() => mockOnAnimationChange({ status: 2 }, { nextIndex: -1 }));
+  mockSheetState.value = 'open';
+  expect(view.queryByTestId('sheet-action')).toBeNull();
+  expect(actionRef.current).toBe('page-action');
+  fireEvent.press(view.getByText('Open'));
+  expect(actionRef.current).toBe('sheet-action');
+});
+
+it('restores gas selection and the page action after global dismissal', () => {
+  const actionRef = React.createRef<string>();
+  const view = render(
+    <Form actionRef={actionRef}>
+      <Text>Gas</Text>
+    </Form>,
+  );
+  fireEvent.press(view.getByText('Open'));
+  fireEvent.press(view.getByText('unchecked'));
+  fireEvent(view.getByTestId('sheet'), 'dismiss');
+  expect(actionRef.current).toBe('page-action');
+  expect(view.queryByText('Gas')).toBeNull();
+  expect(view.getByText('Gas', { includeHiddenElements: true })).toBeTruthy();
+  fireEvent.press(view.getByText('Open'));
+  expect(view.getByText('unchecked')).toBeTruthy();
+  expect(actionRef.current).toBe('sheet-action');
+});
+
 it.each([-0.01, 0])(
   'keeps the sheet action active on a stale close at index %s after a resize',
   index => {
@@ -345,10 +446,10 @@ it.each([-0.01, 0])(
     );
     fireEvent.press(view.getByText('Open'));
     const action = view.getByTestId('sheet-action');
-    const { animatedIndex, onClose } = view.getByTestId('sheet').props;
+    const { animatedIndex, onChange } = view.getByTestId('sheet').props;
     act(() => {
       animatedIndex.value = index;
-      onClose();
+      onChange(-1);
     });
 
     expect(mockSnapToIndex).toHaveBeenNthCalledWith(2, 0);
@@ -368,7 +469,9 @@ it('opens only on request, even if a quote refresh resizes the sheet', () => {
   const view = render(<Form status="ready" />);
   fireEvent.press(view.getByText('Open'));
   expect(mockSnapToIndex).toHaveBeenCalledWith(0);
-  expect(view.getByTestId('sheet').props.index).toBe(-1);
+  expect(
+    view.getByTestId('sheet', { includeHiddenElements: true }).props.index,
+  ).toBe(-1);
   view.rerender(<Form status="loading" />);
   fireEvent.press(view.getByText('Dismiss'));
   view.rerender(<Form status="ready" />);
@@ -384,6 +487,7 @@ it('resets the acknowledgment on header close and keeps gas controls mounted', (
   const mounted = jest.fn();
   const unmounted = jest.fn();
   function GasRow() {
+    expect(useSignatureInstance()).toBe(pageSigner);
     React.useEffect(() => {
       mounted();
       return () => unmounted();

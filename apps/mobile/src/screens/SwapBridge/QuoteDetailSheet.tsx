@@ -1,22 +1,22 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Keyboard,
-  Pressable,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Keyboard, Pressable, useWindowDimensions, View } from 'react-native';
 import { useMemoizedFn } from 'ahooks';
 import { useTranslation } from 'react-i18next';
-import { useRoute } from '@react-navigation/native';
-import { Portal } from '@gorhom/portal';
-import Animated, {
-  useAnimatedStyle,
+import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
+import {
+  SignatureInstanceProvider,
+  useSignatureInstance,
+} from '@/components2024/MiniSignV2/state/SignatureInstanceContext';
+import {
+  runOnJS,
+  useAnimatedReaction,
   useDerivedValue,
   useSharedValue,
 } from 'react-native-reanimated';
-import BottomSheet, {
-  BottomSheetBackdrop,
+import {
+  ANIMATION_STATUS,
+  SHEET_STATE,
+  BottomSheetFooterContainer,
   BottomSheetFooter,
   type BottomSheetFooterProps,
   BottomSheetHandle,
@@ -24,7 +24,6 @@ import BottomSheet, {
   BottomSheetScrollView,
   useBottomSheet,
   useBottomSheetInternal,
-  type BottomSheetBackdropProps,
 } from '@gorhom/bottom-sheet';
 import IconCloseCC from '@/assets2024/icons/common/close-cc.svg';
 import { Button } from '@/components2024/Button';
@@ -42,22 +41,68 @@ import { SlippageEditingContext } from './SlippageEditingContext';
 import { QuoteConfirmHint } from './QuoteConfirmHint';
 import { hasGasTip, type QuoteConfirmReason } from './quoteConfirmation';
 
+// The modal portal can detach its action after the page has already reclaimed
+// the ref. React 19 runs this cleanup for the handle that actually detached.
+export function useQuoteActionRef<T>(ref: React.RefObject<T | null>) {
+  return useCallback(
+    (handle: T | null) => {
+      if (!handle) {
+        return;
+      }
+      ref.current = handle;
+      return () => {
+        if (ref.current === handle) {
+          ref.current = null;
+        }
+      };
+    },
+    [ref],
+  );
+}
+
 export function useQuoteDetailSheet(
   active: boolean,
   setRiskChecked: (checked: boolean) => void,
 ) {
-  const ref = useRef<BottomSheet>(null);
+  const ref = useRef<AppBottomSheetModal>(null);
   const animatedIndex = useSharedValue(-1);
   const [visible, setVisible] = useState(false);
+  const presented = useRef(false);
+  const present = useCallback(() => {
+    if (!presented.current && ref.current) {
+      presented.current = true;
+      ref.current.present();
+    }
+  }, []);
+
+  // Gas selection must run before the user opens the sheet, even if they
+  // confirm directly from the page. Retain it at index -1 between visits.
+  useEffect(() => {
+    if (active) {
+      present();
+    }
+  }, [active, present]);
+
+  useEffect(() => {
+    const modal = ref.current;
+    return () => {
+      if (presented.current) {
+        modal?.destroy();
+      }
+    };
+  }, []);
+
   const open = useCallback(() => {
     Keyboard.dismiss();
     setRiskChecked(false);
     setVisible(true);
-    // Keep index fixed so quote renders can't write the open position back
-    // while the native sheet is closing and remeasuring its content.
+    present();
     ref.current?.snapToIndex(0);
-  }, [setRiskChecked]);
-  const onClose = useMemoizedFn(() => {
+  }, [present, setRiskChecked]);
+  const onChange = useMemoizedFn((index: number) => {
+    if (index !== -1) {
+      return;
+    }
     // A resize between snapToIndex and the animation can make Gorhom report
     // -1 for an outdated snap point even though the sheet is still on screen.
     if (animatedIndex.get() > -1) {
@@ -84,7 +129,43 @@ export function useQuoteDetailSheet(
     }, []),
     { autoEffectEnabled: active && visible },
   );
-  return { ref, animatedIndex, visible, open, onClose };
+  const onDismiss = useMemoizedFn(() => {
+    presented.current = false;
+    if (ref.current) {
+      setVisible(false);
+      setRiskChecked(false);
+      if (active) {
+        present();
+      }
+    }
+  });
+  return { ref, animatedIndex, visible, open, onChange, onDismiss };
+}
+
+// A close that interrupts the opening animation ends at the original index
+// (-1). Gorhom skips onChange in that case. Wait for the actual stop, never
+// hand the action back to the page while a drag or resize is in progress.
+function QuoteCloseObserver({
+  onChange,
+}: {
+  onChange: (index: number) => void;
+}) {
+  const { animatedAnimationState, animatedSheetState } =
+    useBottomSheetInternal();
+  useAnimatedReaction(
+    () => animatedAnimationState.value,
+    (state, previous) => {
+      if (
+        previous?.nextIndex === -1 &&
+        state.status === ANIMATION_STATUS.STOPPED &&
+        animatedSheetState.value === SHEET_STATE.CLOSED
+      ) {
+        runOnJS(onChange)(-1);
+      }
+    },
+    [onChange],
+  );
+  return null;
 }
 
 const HEADER_HEIGHT = 48;
@@ -115,48 +196,6 @@ function QuoteHandle(props: BottomSheetHandleProps) {
     </View>
   );
 }
-
-function Backdrop({ animatedIndex, ...props }: BottomSheetBackdropProps) {
-  const { isLight } = useTheme2024();
-  const { close } = useBottomSheet();
-  const { key } = useRoute();
-  const opacity = isLight ? 0.4 : 0.55;
-  // Native-stack renders the header outside the scene. Follow the sheet's
-  // own animated index and only intercept the header for this route.
-  const headerStyle = useAnimatedStyle(() => ({
-    opacity: Math.min(1, Math.max(0, animatedIndex.value + 1)) * opacity,
-  }));
-  return (
-    <>
-      <BottomSheetBackdrop
-        {...props}
-        animatedIndex={animatedIndex}
-        opacity={opacity}
-        appearsOnIndex={0}
-        disappearsOnIndex={-1}
-        pressBehavior="close"
-      />
-      <Portal hostName={key}>
-        <Pressable
-          accessible={false}
-          style={StyleSheet.absoluteFill}
-          onPress={() => close()}>
-          <Animated.View
-            style={[
-              StyleSheet.absoluteFill,
-              stylesHeader.backdrop,
-              headerStyle,
-            ]}
-          />
-        </Pressable>
-      </Portal>
-    </>
-  );
-}
-
-const stylesHeader = StyleSheet.create({
-  backdrop: { backgroundColor: 'black' },
-});
 
 // Gorhom mounts footerComponent as a component type. Pass current content via
 // context so changing the checkbox or quote does not remount DirectSignBtn.
@@ -209,6 +248,16 @@ export function QuoteDetailSheet({
   const [editingSlippage, setEditingSlippage] = useState(false);
   const { height } = useWindowDimensions();
   const inset = useSystemColumnInset();
+  const instance = useSignatureInstance();
+  // A global dismiss can destroy a retained modal. An open that also has to
+  // mount it cannot snap until its content has been measured.
+  const laidOut = useRef(false);
+  const onLayout = useMemoizedFn(() => {
+    if (!laidOut.current && sheet.visible) {
+      sheet.ref.current?.snapToIndex(0);
+    }
+    laidOut.current = true;
+  });
   // The gas row already explains these blocks.
   const sheetHint = !hasGasTip(confirmReason) && confirmReason;
   const sheetFooter = (
@@ -250,44 +299,44 @@ export function QuoteDetailSheet({
         style={[styles.pageFooter, { left: inset.left, right: inset.right }]}>
         {renderFooter({ inSheet: false, active: !sheet.visible })}
       </View>
-      <View
-        pointerEvents={sheet.visible ? 'box-none' : 'none'}
-        accessibilityElementsHidden={!sheet.visible}
-        importantForAccessibility={
-          sheet.visible ? 'yes' : 'no-hide-descendants'
-        }
-        style={styles.overlay}>
-        <FooterContent.Provider value={sheetFooter}>
-          <BottomSheet
-            ref={sheet.ref}
-            animatedIndex={sheet.animatedIndex}
-            accessible={false}
-            footerComponent={QuoteFooter}
-            index={-1}
-            animateOnMount={false}
-            enableDynamicSizing
-            maxDynamicContentSize={Math.max(1, height - 120)}
-            enablePanDownToClose
-            onClose={sheet.onClose}
-            backdropComponent={sheet.visible ? Backdrop : undefined}
-            style={{ marginLeft: inset.left, marginRight: inset.right }}
-            backgroundStyle={styles.background}
-            handleComponent={QuoteHandle}
-            keyboardBlurBehavior="restore">
-            <BottomSheetScrollView
-              enableFooterMarginAdjustment
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.content}>
-              <Text accessibilityRole="header" style={styles.title}>
-                {title}
-              </Text>
-              <SlippageEditingContext.Provider value={setEditingSlippage}>
-                {children}
-              </SlippageEditingContext.Provider>
-            </BottomSheetScrollView>
-          </BottomSheet>
-        </FooterContent.Provider>
-      </View>
+      <AppBottomSheetModal
+        ref={sheet.ref}
+        animatedIndex={sheet.animatedIndex}
+        accessible={false}
+        index={-1}
+        animateOnMount={false}
+        enableDismissOnClose={false}
+        enableDynamicSizing
+        maxDynamicContentSize={Math.max(1, height - 120)}
+        enablePanDownToClose
+        onChange={sheet.onChange}
+        onDismiss={() => {
+          laidOut.current = false;
+          sheet.onDismiss();
+        }}
+        backgroundStyle={styles.background}
+        handleComponent={QuoteHandle}
+        keyboardBlurBehavior="restore">
+        {/* The global modal host is outside the page's signing provider. */}
+        <SignatureInstanceProvider instance={instance}>
+          {sheet.visible && <QuoteCloseObserver onChange={sheet.onChange} />}
+          <BottomSheetScrollView
+            onLayout={onLayout}
+            enableFooterMarginAdjustment
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.content}>
+            <Text accessibilityRole="header" style={styles.title}>
+              {title}
+            </Text>
+            <SlippageEditingContext.Provider value={setEditingSlippage}>
+              {children}
+            </SlippageEditingContext.Provider>
+          </BottomSheetScrollView>
+          <FooterContent.Provider value={sheetFooter}>
+            <BottomSheetFooterContainer footerComponent={QuoteFooter} />
+          </FooterContent.Provider>
+        </SignatureInstanceProvider>
+      </AppBottomSheetModal>
     </>
   );
 }
@@ -308,7 +357,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontSize: 14,
     lineHeight: 18,
   },
-  overlay: { ...StyleSheet.absoluteFillObject, overflow: 'hidden' },
   background: {
     backgroundColor: colors2024['neutral-bg-1'],
     borderTopLeftRadius: 32,
