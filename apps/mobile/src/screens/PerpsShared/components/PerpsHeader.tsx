@@ -1,4 +1,4 @@
-import RcHeaderBack from '@/assets2024/icons/perps/PerpsHeaderBackCapsule.svg';
+import RcHeaderBack from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import { Text } from '@/components/Typography';
 import type { PerpsViewMode } from '@/core/services/perpsService';
@@ -9,14 +9,7 @@ import React from 'react';
 import { View } from 'react-native';
 
 import { PERPS_HEADER_HEIGHT } from '../constants';
-import {
-  PerpsAccountTrigger,
-  type PerpsAccountTriggerVariant,
-} from './PerpsAccountTrigger';
-import {
-  PERPS_HEADER_CAPSULE_HEIGHT,
-  PerpsHeaderCapsule,
-} from './PerpsHeaderCapsule';
+import { PerpsAccountTrigger } from './PerpsAccountTrigger';
 import { PerpsModeSwitch } from './PerpsModeSwitch';
 
 export type PerpsHeaderProps = {
@@ -24,7 +17,7 @@ export type PerpsHeaderProps = {
   accountBrandName?: string;
   accountExpanded?: boolean;
   accountLabel?: string | null;
-  accountTriggerVariant?: PerpsAccountTriggerVariant;
+  accountTriggerVariant?: 'compact' | 'wallet' | 'wallet-icon';
   activeMode: PerpsViewMode;
   isModeSwitching: boolean;
   onPressAccount?: () => void;
@@ -32,7 +25,6 @@ export type PerpsHeaderProps = {
   onPressOutMode?: (viewMode: PerpsViewMode) => void;
   onSelectMode: (viewMode: PerpsViewMode) => void;
   showBottomDivider: boolean;
-  showProNewBadge?: boolean;
 };
 
 /**
@@ -54,7 +46,6 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
     onPressOutMode,
     onSelectMode,
     showBottomDivider,
-    showProNewBadge = false,
   }) => {
     const { colors2024, styles } = useTheme2024({ getStyle });
 
@@ -69,14 +60,14 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
           <CustomTouchableOpacity
             accessibilityRole="button"
             onPress={navBack}
+            style={styles.backButton}
             testID="perps-header-back">
-            <PerpsHeaderCapsule style={styles.backCapsule}>
-              <RcHeaderBack
-                color={colors2024['neutral-title-1']}
-                height={28}
-                width={28}
-              />
-            </PerpsHeaderCapsule>
+            <RcHeaderBack
+              color={colors2024['neutral-title-1']}
+              height={24}
+              width={24}
+              style={styles.backIcon}
+            />
           </CustomTouchableOpacity>
           <Text numberOfLines={1} style={styles.title}>
             Perps
@@ -89,7 +80,6 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
             onPressInMode={onPressInMode}
             onPressOutMode={onPressOutMode}
             onSelectMode={onSelectMode}
-            showProNewBadge={showProNewBadge}
           />
           {accountLabel && onPressAccount ? (
             <PerpsAccountTrigger
@@ -123,7 +113,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexDirection: 'row',
     gap: 8,
     height: PERPS_HEADER_HEIGHT,
-    paddingLeft: 20,
+    paddingLeft: 16,
     paddingRight: 16,
     position: 'relative',
   },
@@ -142,12 +132,16 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     flex: 1,
     flexDirection: 'row',
-    gap: 8,
+    gap: 4,
     minWidth: 0,
   },
-  backCapsule: {
-    width: PERPS_HEADER_CAPSULE_HEIGHT,
+  // Plain arrow: the look without Liquid Glass (iOS < 26, Android).
+  backButton: {
+    height: 44,
+    justifyContent: 'center',
+    width: 24,
   },
+  backIcon: { transform: [{ rotate: '180deg' }] },
   title: {
     color: colors2024['neutral-title-1'],
     flexShrink: 1,

@@ -2178,9 +2178,6 @@
         "title": "공지"
       },
       "pro": {
-        "mode": {
-          "new": "신규"
-        },
         "common": {
           "loading": "불러오는 중…",
           "reconnecting": "재연결 중…",

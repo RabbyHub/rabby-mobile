@@ -201,10 +201,9 @@ export const PerpsMarketDetailScreen = () => {
   // As in Simple and Pro, the region warning sits above the announcement and
   // a market's own warning below it.
   const regionWarningFirst = marketWarning === 'region';
+  // The banner area is already padded to the width of the cards below.
   const warningAlert = marketWarning ? (
-    <View style={styles.warningAlertInScroll}>
-      <PerpsWarningAlert warning={marketWarning} />
-    </View>
+    <PerpsWarningAlert horizontalMargin={0} warning={marketWarning} />
   ) : null;
   usePerpsPermissionRefresh();
 
@@ -512,17 +511,19 @@ export const PerpsMarketDetailScreen = () => {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}>
           {/* Scrolls with the page instead of staying pinned under the header. */}
-          {regionWarningFirst ? warningAlert : null}
-          <PerpsAnnouncement
-            currentCoin={coin}
-            onOpenMarket={replacePerpsMarketDetail}
-            style={
-              regionWarningFirst
-                ? styles.announcementAfterAlert
-                : styles.announcement
-            }
-          />
-          {regionWarningFirst ? null : warningAlert}
+          <View style={styles.banners}>
+            {regionWarningFirst ? warningAlert : null}
+            <PerpsAnnouncement
+              currentCoin={coin}
+              onOpenMarket={replacePerpsMarketDetail}
+              style={
+                regionWarningFirst
+                  ? styles.announcementAfterAlert
+                  : styles.announcement
+              }
+            />
+            {regionWarningFirst ? null : warningAlert}
+          </View>
           <View
             ref={chartContainerRef}
             collapsable={false}
@@ -853,11 +854,16 @@ const getStyles = createGetStyles2024(ctx => {
       paddingHorizontal: 12,
       position: 'relative',
     },
+    // Full-width bg-1, as the header above and the chart below, so the page's
+    // bg-0 does not show around the banners. Empty, it takes no height.
+    banners: {
+      backgroundColor: colors2024['neutral-bg-1'],
+      marginHorizontal: -12,
+      paddingHorizontal: 12,
+    },
     announcement: { marginBottom: 8, marginTop: 8 },
     // The region warning above already leaves its own bottom spacing.
     announcementAfterAlert: { marginBottom: 8 },
-    // Cancels the list's side padding so the alert keeps its full width.
-    warningAlertInScroll: { marginHorizontal: -12 },
     scrollContent: {
       // paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
     },

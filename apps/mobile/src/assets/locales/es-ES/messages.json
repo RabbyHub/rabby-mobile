@@ -2368,9 +2368,6 @@
         "title": "Anuncio"
       },
       "pro": {
-        "mode": {
-          "new": "Nuevo"
-        },
         "common": {
           "loading": "Cargando…",
           "reconnecting": "Reconectando…",

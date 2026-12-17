@@ -2178,9 +2178,6 @@
         "title": "Pengumuman"
       },
       "pro": {
-        "mode": {
-          "new": "Baru"
-        },
         "common": {
           "loading": "Memuat…",
           "reconnecting": "Menghubungkan kembali…",

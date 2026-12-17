@@ -12,11 +12,9 @@ import {
   View,
   type LayoutChangeEvent,
 } from 'react-native';
-import { useTranslation } from 'react-i18next';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { usePerpsModeProgress } from '../perpsModeTransition';
-import { PERPS_HEADER_CAPSULE_HEIGHT } from './PerpsHeaderCapsule';
 
 export type PerpsModeSwitchProps = {
   activeMode: PerpsViewMode;
@@ -24,7 +22,6 @@ export type PerpsModeSwitchProps = {
   onPressInMode?: (viewMode: PerpsViewMode) => void;
   onPressOutMode?: (viewMode: PerpsViewMode) => void;
   onSelectMode: (viewMode: PerpsViewMode) => void;
-  showProNewBadge?: boolean;
 };
 
 const MODE_OPTIONS: ReadonlyArray<{
@@ -35,8 +32,9 @@ const MODE_OPTIONS: ReadonlyArray<{
   { label: 'Pro', value: 'pro' },
 ];
 
+const TRACK_HEIGHT = 44;
 const PADDING = 4;
-const PILL_HEIGHT = PERPS_HEADER_CAPSULE_HEIGHT - PADDING * 2;
+const PILL_HEIGHT = TRACK_HEIGHT - PADDING * 2;
 const PILL_PADDING = 8;
 const ICON_SIZE = 24;
 const ICON_LABEL_GAP = 4;
@@ -126,10 +124,8 @@ export const PerpsModeSwitch: React.FC<PerpsModeSwitchProps> = ({
   onPressInMode,
   onPressOutMode,
   onSelectMode,
-  showProNewBadge = false,
 }) => {
   const { colors2024, styles } = useTheme2024({ getStyle });
-  const { t } = useTranslation();
   const progress = usePerpsModeProgress();
   const [labelWidths, setLabelWidths] = useState(measuredLabelWidths);
   const geometry = useMemo(() => getGeometry(labelWidths), [labelWidths]);
@@ -215,10 +211,6 @@ export const PerpsModeSwitch: React.FC<PerpsModeSwitchProps> = ({
   );
   const proLabelStyle = useAnimatedStyle(
     () => ({ opacity: Math.max(0, progress.value * 2 - 1) }),
-    [progress],
-  );
-  const badgeStyle = useAnimatedStyle(
-    () => ({ opacity: Math.max(0, 1 - progress.value * 4) }),
     [progress],
   );
 
@@ -315,23 +307,13 @@ export const PerpsModeSwitch: React.FC<PerpsModeSwitchProps> = ({
           />
         );
       })}
-      {showProNewBadge && activeMode !== 'pro' ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.newBadge, badgeStyle]}
-          testID="perps-pro-new-badge">
-          <Text style={styles.newBadgeText}>
-            {t('page.perps.pro.mode.new')}
-          </Text>
-        </Animated.View>
-      ) : null}
     </View>
   );
 };
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   container: {
-    height: PERPS_HEADER_CAPSULE_HEIGHT,
+    height: TRACK_HEIGHT,
     position: 'relative',
   },
   layer: {
@@ -351,9 +333,9 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   trackCapsule: {
     backgroundColor: colord(colors2024['neutral-bg-5']).alpha(1).toRgbString(),
-    borderRadius: PERPS_HEADER_CAPSULE_HEIGHT / 2,
+    borderRadius: TRACK_HEIGHT / 2,
     borderCurve: 'continuous',
-    height: PERPS_HEADER_CAPSULE_HEIGHT,
+    height: TRACK_HEIGHT,
     left: 0,
     position: 'absolute',
     top: 0,
@@ -398,23 +380,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     color: colors2024['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 13,
-    fontWeight: '700',
-    includeFontPadding: false,
-    lineHeight: 16,
-  },
-  newBadge: {
-    backgroundColor: colors2024['red-light-1'],
-    borderRadius: 4,
-    borderCurve: 'continuous',
-    paddingHorizontal: 4,
-    position: 'absolute',
-    right: -4,
-    top: -6,
-  },
-  newBadgeText: {
-    color: colors2024['red-default'],
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 10,
     fontWeight: '700',
     includeFontPadding: false,
     lineHeight: 16,

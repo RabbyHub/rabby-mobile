@@ -2187,9 +2187,6 @@
         "title": "Annonce"
       },
       "pro": {
-        "mode": {
-          "new": "Nouveau"
-        },
         "common": {
           "loading": "Chargement…",
           "reconnecting": "Reconnexion…",

@@ -90,7 +90,7 @@ describe('PerpsProHeader', () => {
     expect(mockSharedHeaderProps.mock.lastCall?.[0]).toMatchObject({
       accountAddress: mockAccount.address,
       accountBrandName: 'metamask',
-      accountTriggerVariant: 'capsule',
+      accountTriggerVariant: 'wallet-icon',
     });
 
     fireEvent.press(screen.getByTestId('switch-to-simple'));
