@@ -216,13 +216,19 @@ jest.mock('@/utils/styles', () => ({
 jest.mock('@/hooks/useCurrency', () => ({
   useCurrency: () => require('zustand').useStore(mockCurrencyStore),
 }));
-jest.mock('@/utils/currency', () => ({
-  formatSmallCurrencyValueParts: (
+const mockFormatSmallCurrencyValueParts = jest.fn(
+  (
     value: number,
-    { currency }: { currency: string },
+    { currency }: { currency: string; decimalOverMillion?: number },
   ) => ({
     text: `${currency === 'EUR' ? '€' : '$'}${value}`,
   }),
+);
+jest.mock('@/utils/currency', () => ({
+  formatSmallCurrencyValueParts: (
+    value: number,
+    options: { currency: string; decimalOverMillion?: number },
+  ) => mockFormatSmallCurrencyValueParts(value, options),
   formatCurrencyValueParts: (
     value: number,
     { currency }: { currency: string },
@@ -1448,5 +1454,41 @@ describe('MultiChart balance presentation', () => {
       width: clipWidth,
       paddingHorizontal: expectedInset,
     });
+  });
+
+  it('hides decimals for balances over 1 million in both summary and expanded curve points', () => {
+    mockFormatSmallCurrencyValueParts.mockClear();
+    mockCurveList = [
+      {
+        timestamp: 1,
+        value: 1_234_567.89,
+        rawChange: 100,
+        changePercent: '1%',
+        isLoss: false,
+        clockTimeString: '00:00',
+      },
+    ];
+    mockBalanceStore.setState({
+      availability: 'ready',
+      value: { totalBalance: 1_234_567.89 },
+    });
+
+    render(tree());
+    act(() => {
+      setIsFoldMultiChart(false);
+    });
+
+    expect(mockFormatSmallCurrencyValueParts).toHaveBeenCalledWith(
+      1_234_567.89,
+      expect.objectContaining({
+        formatMillion: false,
+        decimalOverMillion: 0,
+      }),
+    );
+    expect(
+      mockFormatSmallCurrencyValueParts.mock.calls.every(
+        ([, options]) => options.decimalOverMillion === 0,
+      ),
+    ).toBe(true);
   });
 });
