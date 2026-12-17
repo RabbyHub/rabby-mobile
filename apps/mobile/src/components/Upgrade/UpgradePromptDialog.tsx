@@ -25,6 +25,7 @@ import { useTranslation } from 'react-i18next';
 
 import { Text } from '@/components/Typography';
 import { TrackedModal } from '@/components/Modal/TrackedModal';
+import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { MarkdownNative } from '@/components/Markdown/MarkdownNative';
 import { parseMarkdown } from '@/components/Markdown/parseMarkdown';
 import RcUpgradeClose from '@/assets/icons/upgrade/close.svg';
@@ -170,6 +171,7 @@ export function UpgradePromptDialog({
 }) {
   const { t } = useTranslation();
   const isDark = useGetBinaryMode() === 'dark';
+  const columnInset = useSystemColumnInset();
   const parsedMarkdown = useMemo(
     () => parseMarkdown(remoteVersion.changelog),
     [remoteVersion.changelog],
@@ -189,7 +191,16 @@ export function UpgradePromptDialog({
       animationType="fade"
       statusBarTranslucent
       onRequestClose={onClose}>
-      <GestureHandlerRootView style={styles.overlay}>
+      <GestureHandlerRootView
+        style={[
+          styles.overlay,
+          // Centre on the content column, not the full window: the foldable
+          // system column is not part of the app's layout.
+          (columnInset.left > 0 || columnInset.right > 0) && {
+            paddingLeft: CARD_HORIZONTAL_MARGIN + columnInset.left,
+            paddingRight: CARD_HORIZONTAL_MARGIN + columnInset.right,
+          },
+        ]}>
         <Pressable
           accessible={false}
           onPress={onClose}

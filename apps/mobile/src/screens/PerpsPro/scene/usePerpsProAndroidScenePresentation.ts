@@ -15,6 +15,7 @@ import {
 import { getPerpsProAndroidScenePresentationGeometry } from './perpsProAndroidScenePresentation';
 
 export const usePerpsProAndroidScenePresentation = ({
+  announcementNaturalTop,
   enabled,
   infoTabsAnchorY,
   marketBarHeight,
@@ -23,6 +24,7 @@ export const usePerpsProAndroidScenePresentation = ({
   scrollOffset,
   warningAlertNaturalTop,
 }: {
+  announcementNaturalTop: number;
   enabled: boolean;
   infoTabsAnchorY: number;
   marketBarHeight: number;
@@ -69,6 +71,7 @@ export const usePerpsProAndroidScenePresentation = ({
   const geometry = useDerivedValue(
     () =>
       getPerpsProAndroidScenePresentationGeometry({
+        announcementNaturalTop,
         infoTabsAnchorY,
         marketBarHeight,
         marketNaturalAnchorY,
@@ -78,6 +81,7 @@ export const usePerpsProAndroidScenePresentation = ({
         warningAlertNaturalTop,
       }),
     [
+      announcementNaturalTop,
       infoTabsAnchorY,
       marketBarHeight,
       marketNaturalAnchorY,
@@ -86,6 +90,9 @@ export const usePerpsProAndroidScenePresentation = ({
     ],
   );
 
+  const announcementAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: geometry.value.announcementTranslateY }],
+  }));
   const headerAnimatedStyle = useAnimatedStyle(() => {
     const current = geometry.value;
     return {
@@ -111,6 +118,7 @@ export const usePerpsProAndroidScenePresentation = ({
   }));
 
   return {
+    announcementAnimatedStyle,
     headerAnimatedStyle,
     infoTabsAnimatedStyle,
     infoTabsTranslateY,

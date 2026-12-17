@@ -6,6 +6,11 @@ import { navBack } from '@/hooks/navigation';
 import { PERPS_HEADER_HEIGHT } from '../constants';
 import { PerpsHeader } from './PerpsHeader';
 
+jest.mock('@/components/Typography', () => {
+  const { Text } = require('react-native');
+  return { Text };
+});
+
 jest.mock('@/assets2024/icons/perps/PerpsHeaderBack.svg', () => {
   const ReactModule = require('react');
   const { View } = require('react-native');
@@ -69,7 +74,6 @@ describe('PerpsHeader', () => {
         accountExpanded={false}
         accountLabel="Hongbo"
         activeMode="simple"
-        extendProHitAreaRight
         isModeSwitching={false}
         onPressAccount={onPressAccount}
         onPressInMode={onPressInMode}
@@ -93,22 +97,17 @@ describe('PerpsHeader', () => {
     expect(
       StyleSheet.flatten(screen.getByTestId('perps-header-left').props.style),
     ).toMatchObject({ flex: 1, gap: 4, minWidth: 0 });
-    expect(
-      StyleSheet.flatten(
-        screen.getByTestId('perps-header-identity').props.style,
-      ),
-    ).toMatchObject({ flex: 1, minWidth: 0 });
-    expect(
-      StyleSheet.flatten(screen.getByTestId('perps-header-back').props.style),
-    ).toMatchObject({
-      height: 44,
-      width: 24,
-    });
+    // A plain arrow, without a capsule behind it.
+    const back = StyleSheet.flatten(
+      screen.getByTestId('perps-header-back').props.style,
+    );
+    expect(back).toMatchObject({ height: 44, width: 24 });
+    expect(back.backgroundColor).toBeUndefined();
+    expect(screen.getByText('Perps')).toBeTruthy();
     expect(screen.queryByTestId('perps-header-background-mark')).toBeNull();
     expect(screen.getByTestId('mode-switch').props).toMatchObject({
       activeMode: 'simple',
       disabled: false,
-      extendProHitAreaRight: true,
       onPressInMode,
       onPressOutMode,
       onSelectMode,
@@ -141,7 +140,6 @@ describe('PerpsHeader', () => {
     expect(screen.getByTestId('mode-switch').props).toMatchObject({
       activeMode: 'pro',
       disabled: true,
-      extendProHitAreaRight: false,
     });
     expect(screen.queryByTestId('account-trigger')).toBeNull();
     expect(

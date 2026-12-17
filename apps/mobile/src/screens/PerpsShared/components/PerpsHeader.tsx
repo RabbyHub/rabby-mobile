@@ -1,5 +1,6 @@
 import RcHeaderBack from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
+import { Text } from '@/components/Typography';
 import type { PerpsViewMode } from '@/core/services/perpsService';
 import { navBack } from '@/hooks/navigation';
 import { useTheme2024 } from '@/hooks/theme';
@@ -18,19 +19,18 @@ export type PerpsHeaderProps = {
   accountLabel?: string | null;
   accountTriggerVariant?: 'compact' | 'wallet' | 'wallet-icon';
   activeMode: PerpsViewMode;
-  extendProHitAreaRight?: boolean;
   isModeSwitching: boolean;
   onPressAccount?: () => void;
   onPressInMode?: (viewMode: PerpsViewMode) => void;
   onPressOutMode?: (viewMode: PerpsViewMode) => void;
   onSelectMode: (viewMode: PerpsViewMode) => void;
   showBottomDivider: boolean;
-  showProNewBadge?: boolean;
 };
 
 /**
- * Shared Perps header geometry. Account, popup, runtime, and scroll ownership
- * stay in the Simple/Pro wrappers that provide these presentation props.
+ * Shared Perps header geometry (Figma 90701:430150). Account, popup, runtime,
+ * and scroll ownership stay in the Simple/Pro wrappers that provide these
+ * presentation props.
  */
 export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
   ({
@@ -40,14 +40,12 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
     accountLabel,
     accountTriggerVariant = 'compact',
     activeMode,
-    extendProHitAreaRight = false,
     isModeSwitching,
     onPressAccount,
     onPressInMode,
     onPressOutMode,
     onSelectMode,
     showBottomDivider,
-    showProNewBadge = false,
   }) => {
     const { colors2024, styles } = useTheme2024({ getStyle });
 
@@ -71,28 +69,29 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
               style={styles.backIcon}
             />
           </CustomTouchableOpacity>
-          <View style={styles.identity} testID="perps-header-identity">
-            <PerpsModeSwitch
-              activeMode={activeMode}
-              disabled={isModeSwitching}
-              extendProHitAreaRight={extendProHitAreaRight}
-              onPressInMode={onPressInMode}
-              onPressOutMode={onPressOutMode}
-              onSelectMode={onSelectMode}
-              showProNewBadge={showProNewBadge}
-            />
-          </View>
+          <Text numberOfLines={1} style={styles.title}>
+            Perps
+          </Text>
         </View>
-        {accountLabel && onPressAccount ? (
-          <PerpsAccountTrigger
-            address={accountAddress}
-            brandName={accountBrandName}
-            expanded={accountExpanded}
-            label={accountLabel}
-            onPress={onPressAccount}
-            variant={accountTriggerVariant}
+        <View style={styles.right} testID="perps-header-right">
+          <PerpsModeSwitch
+            activeMode={activeMode}
+            disabled={isModeSwitching}
+            onPressInMode={onPressInMode}
+            onPressOutMode={onPressOutMode}
+            onSelectMode={onSelectMode}
           />
-        ) : null}
+          {accountLabel && onPressAccount ? (
+            <PerpsAccountTrigger
+              address={accountAddress}
+              brandName={accountBrandName}
+              expanded={accountExpanded}
+              label={accountLabel}
+              onPress={onPressAccount}
+              variant={accountTriggerVariant}
+            />
+          ) : null}
+        </View>
         {showBottomDivider ? (
           <View
             pointerEvents="none"
@@ -136,16 +135,26 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: 4,
     minWidth: 0,
   },
+  // Plain arrow: the look without Liquid Glass (iOS < 26, Android).
   backButton: {
     height: 44,
     justifyContent: 'center',
     width: 24,
   },
   backIcon: { transform: [{ rotate: '180deg' }] },
-  identity: {
+  title: {
+    color: colors2024['neutral-title-1'],
+    flexShrink: 1,
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 20,
+    fontWeight: '700',
+    includeFontPadding: false,
+    lineHeight: 24,
+  },
+  right: {
     alignItems: 'center',
-    flex: 1,
     flexDirection: 'row',
-    minWidth: 0,
+    flexShrink: 0,
+    gap: 8,
   },
 }));

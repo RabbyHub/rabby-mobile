@@ -1,4 +1,5 @@
 import { createSentTxNonceFloor } from '@/utils/txNonceSequencer';
+import { SWAP_BRIDGE_TAG } from '@/constant/swapBridgeTag';
 import type { Account } from '@/core/startupServices/preference';
 import { DEX } from '@/constant/swap';
 import { waitForTxCompleted } from '@/utils/waitForTxCompleted';
@@ -207,6 +208,7 @@ export const buildSwapTxs = async ({
           },
           dex_id: activeProvider.name || 'WrapToken',
           fee_rate: Number(feeRate),
+          tag: SWAP_BRIDGE_TAG.ConvertDust,
         },
         account,
       },

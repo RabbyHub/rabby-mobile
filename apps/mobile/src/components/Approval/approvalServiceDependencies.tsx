@@ -54,19 +54,6 @@ export type ApprovalResolvedServices<
   Dependencies extends ApprovalServiceDependencies,
 > = ResolvedCoreServices<Dependencies>;
 
-export function useApprovalService<Name extends keyof CoreServiceRegistry>(
-  name: Name,
-): CoreServiceRegistry[Name] {
-  const services = React.useContext(ApprovalServiceContext);
-  const service = services?.[name];
-  if (!service) {
-    throw new Error(
-      `Approval service "${name}" was used outside its typed boundary`,
-    );
-  }
-  return service;
-}
-
 export function withApprovalServices<
   const Dependencies extends ApprovalServiceDependencies,
   Props extends object,

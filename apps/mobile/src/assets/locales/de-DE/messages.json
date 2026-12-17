@@ -1346,9 +1346,6 @@
         "description": "Machen Sie jederzeit einen Screenshot, um schnell einen Fehler zu melden.",
         "title": "Tipps"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Wischen Sie nach rechts, um alle Vermögenswerte anzuzeigen."
-      },
       "copySeedPhraseSecureTip": {
         "title": "Seed-Phrase geheim halten",
         "tip3": "Geben Sie Ihre Seed-Phrase niemals weiter. Wir werden Sie niemals danach fragen.",
@@ -2164,6 +2161,7 @@
       "clearBrowserData": "Browser-Daten löschen",
       "currency": "Währung",
       "searchCurrency": "Währung suchen",
+      "transactionNotification": "Benachrichtigungen",
       "screenshotReportSwitch": "Screenshot, um einen Fehler zu melden",
       "dataAnalysis": "Rabby verbessern helfen",
       "dataAnalysisDesc": "Teilen Sie anonyme Nutzungsdaten, um Rabby zu verbessern. Die erfassten Daten werden weder mit Ihnen noch mit Ihrem Konto verknüpft.",
@@ -2451,10 +2449,10 @@
       "title": "Verlauf"
     },
     "perps": {
+      "announcement": {
+        "title": "Ankündigung"
+      },
       "pro": {
-        "mode": {
-          "new": "Neu"
-        },
         "common": {
           "loading": "Wird geladen…",
           "reconnecting": "Verbindung wird wiederhergestellt…",
@@ -3775,10 +3773,6 @@
         "failedTitle": "Konvertierung beendet",
         "viewMoreDetail": "Mehr Details anzeigen",
         "fold": "Einklappen"
-      },
-      "entryGuide": {
-        "title": "Sie finden „Kleinstbeträge umwandeln“ \n👇 hier auf der Startseite",
-        "button": "Verstanden"
       },
       "stopSheet": {
         "title": "Aktuelle Swaps stoppen?",

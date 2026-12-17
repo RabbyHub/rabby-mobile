@@ -12,7 +12,7 @@ This skill authors outbound review findings. For making a PR ready, watching rev
 ## Review Workflow
 
 1. Re-fetch PR metadata with an available authenticated GitHub API or tool. Continue only when the PR is open and not a draft. Record the current head SHA.
-2. Fetch every changed file and diff page, existing review comments and reviews, and full file contents at the recorded head. Read `AGENTS.md`, `CLAUDE.md`, `skills/rabby-mobile-performance-review/SKILL.md`, relevant specialist playbooks, and touched package, native, build, and workflow configuration.
+2. Fetch every changed file and diff page, existing review comments and reviews, and full file contents at the recorded head. Read `AGENTS.md`, `CLAUDE.md`, `skills/rabby-mobile-performance-review/SKILL.md`, `skills/rabby-mobile-security/SKILL.md`, relevant specialist playbooks, and touched package, native, build, and workflow configuration.
 3. Build a changed-line map from the diff. Inspect surrounding implementation and call sites; do not judge security-sensitive behavior from a diff alone.
 4. Report only issues introduced or made newly reachable by the PR. Skip style preferences and concerns already enforced by lint or formatting. De-duplicate existing comments and multiple symptoms of the same root cause.
 5. Anchor every public finding inline to a valid changed diff line. Use the right side for additions and the left side for deletions. Prefer an apply-able suggestion only when the exact replacement is small and safe.
@@ -82,6 +82,8 @@ inspecting code and available evidence, use the same escalation steps.
 - Do not post duplicate findings for the same root cause.
 
 ## Wallet-Safety Priorities
+
+The policy behind these priorities is `skills/rabby-mobile-security/SKILL.md`; cite its rule number (for example "3.4") in the finding.
 
 Prioritize defects that can expose assets, secrets, identity, or signing intent:
 

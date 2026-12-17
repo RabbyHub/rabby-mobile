@@ -61,6 +61,12 @@ import {
   isAccountSupportMiniApproval,
   makeAccountObject,
 } from '@/utils/account';
+import {
+  createSendRiskStore,
+  getApprovedSend,
+  sendRiskKey,
+  type SendRiskDecision,
+} from './useSendTokenRisks';
 import { usePollSendPendingCount } from './useSendPendingCount';
 import { useMemoizedFn } from 'ahooks';
 import { isEqual, last } from 'lodash';
@@ -106,6 +112,10 @@ import {
   needsNativeTransferGasEstimate,
   resolveNativeTransferGasLimit,
 } from '../nativeTransferGas';
+import {
+  isPositiveSendAmount,
+  isSendAmountSettledForPrefetch,
+} from '../directSubmitPrefetch';
 
 function makeDefaultToken(): TokenItemWithEntity & {
   tokenId?: string;
@@ -290,11 +300,7 @@ export type SendScreenState = {
 
   buildTxsCount?: number;
 
-  agreeRequiredChecks: {
-    forToAddress: boolean;
-    forToken: boolean;
-  };
-  // toAddrAccountInfo: FoundAccountResult | null;
+  toAddrDescFor: string;
   toAddrDesc: null | AddrDescResponse['desc'];
 };
 const DFLT_SEND_STATE: SendScreenState = {
@@ -342,11 +348,7 @@ const DFLT_SEND_STATE: SendScreenState = {
   addressToAddAsContacts: null,
   addressToEditAlias: null,
 
-  agreeRequiredChecks: {
-    forToAddress: false,
-    forToken: false,
-  },
-  // toAddrAccountInfo: null,
+  toAddrDescFor: '',
   toAddrDesc: null,
 };
 
@@ -372,9 +374,6 @@ const DFLT_SEND_SUCCESS_RESET_STATE: Partial<SendScreenState> = {
   addressToAddAsContacts: DFLT_SEND_STATE.addressToAddAsContacts,
   addressToEditAlias: DFLT_SEND_STATE.addressToEditAlias,
   buildTxsCount: DFLT_SEND_STATE.buildTxsCount,
-  agreeRequiredChecks: {
-    ...DFLT_SEND_STATE.agreeRequiredChecks,
-  },
 };
 const createSendTokenScreenStateStore = (initialState: SendScreenState) =>
   createStore<SendScreenState>()(
@@ -1076,8 +1075,31 @@ export function useSendTokenForm({
     ],
   );
 
+  const [riskStore] = useState(createSendRiskStore);
+  const forceSignTx = useStore(
+    riskStore,
+    state => !!state.decision?.forceSignTx,
+  );
+  const riskAtAuth = useRef<SendRiskDecision | null>(null);
+  const getTransfer = useMemoizedFn(() => ({
+    account: currentAccount,
+    to: getLatestFormValues().to,
+    token: getSendTokenScreenState().currentToken,
+  }));
+  const isCurrentTransfer = useMemoizedFn(
+    (decision: SendRiskDecision) =>
+      riskStore.getState().decision === decision &&
+      decision.key === sendRiskKey(getTransfer()) &&
+      getSendTokenScreenState().initialTokenReady,
+  );
+
   const submitFormWithOptions = useMemoizedFn(
     async (options?: { forceConfirmation?: boolean }) => {
+      const decision = getApprovedSend(riskStore, getTransfer());
+      if (!decision || decision !== riskAtAuth.current) {
+        return;
+      }
+      riskAtAuth.current = null;
       const values = {
         ...getLatestFormValues(),
         amount: formatSpeicalAmount(getLatestFormValues().amount),
@@ -1092,9 +1114,15 @@ export function useSendTokenForm({
         return;
       }
 
+      if (decision !== getApprovedSend(riskStore, getTransfer())) {
+        return;
+      }
+      riskStore.setState({ acknowledged: null });
       handleSubmit({
         ...values,
-        isForceSignTx: options?.forceConfirmation === true,
+        decision,
+        isForceSignTx:
+          decision.forceSignTx || options?.forceConfirmation === true,
       });
     },
   );
@@ -1139,6 +1167,7 @@ export function useSendTokenForm({
     }),
   );
   const saveCurrentFormValuesSnapshot = useMemoizedFn(() => {
+    riskAtAuth.current = getApprovedSend(riskStore, getTransfer());
     formValuesRef.current.save({ amount: getLatestFormValues().amount || '' });
   });
 
@@ -1167,6 +1196,17 @@ export function useSendTokenForm({
     },
   );
 
+  const prepareRef = useRef<Promise<Tx | void>>(undefined);
+  const prepareCountRef = useRef(0);
+
+  const invalidatePreparedTx = useCallback(() => {
+    // Bump rather than reset: a reset lets the counter return to a value an
+    // in-flight prepare still holds, so its stale tx would pass the
+    // `ref === prepareCountRef.current` checks and get prefetched.
+    prepareCountRef.current += 1;
+    prepareRef.current = undefined;
+  }, []);
+
   const prepareDirectSubmitMiniTx = useMemoizedFn(async (ref: number) => {
     const chain = findChain({
       serverId: currentToken.chain,
@@ -1174,6 +1214,9 @@ export function useSendTokenForm({
 
     const { to, amount, messageDataForSendToEoa, messageDataForContractCall } =
       getLatestFormValues();
+    if (!isPositiveSendAmount(amount)) {
+      return;
+    }
     const latestScreenState = getSendTokenScreenState();
 
     const params = getParams({
@@ -1290,17 +1333,36 @@ export function useSendTokenForm({
     setIgnoreMiniSignGasFee(b);
   }, []);
 
+  /**
+   * Run right after a send is signed, before any await. Until the amount is
+   * cleared, the auto-prepare effect may build the sent amount again; once it
+   * is cleared, the debounced amount still holds the old value for 300ms. Both
+   * prefetch a tx the user never asked for, on the next nonce with the
+   * just-sent tx replayed as pending, and its pre-exec fails as soon as that tx
+   * is mined.
+   */
+  const stopPrefetchAfterSent = useMemoizedFn(() => {
+    invalidatePreparedTx();
+    setStableAmountValue('');
+    handleFieldChange('amount', '');
+  });
+
   const handleSubmit = useCallback(
     async ({
       to,
       amount,
       messageDataForSendToEoa,
       messageDataForContractCall,
+      decision,
       isForceSignTx,
     }: FormSendToken & {
-      isForceSignTx?: boolean;
+      decision: SendRiskDecision;
+      isForceSignTx: boolean;
     }) => {
-      if (getSendTokenScreenState().isEstimatingGas) {
+      if (
+        !isCurrentTransfer(decision) ||
+        getSendTokenScreenState().isEstimatingGas
+      ) {
         return;
       }
       if (storeApiExpSettingData.getShouldBlockSubmitIfFormChangedOnAuth()) {
@@ -1407,7 +1469,9 @@ export function useSendTokenForm({
       }
       try {
         await setLastTimeSendToken(currentAccount!.address, currentToken);
-        // await persistPageStateCache();
+        if (!isCurrentTransfer(decision)) {
+          return;
+        }
         if (
           !isForceSignTx &&
           isAccountSupportMiniApproval(currentAccount?.type || '') &&
@@ -1421,7 +1485,7 @@ export function useSendTokenForm({
             );
           }
           const tx = await prepareRef.current;
-          if (tx) {
+          if (tx && isCurrentTransfer(decision)) {
             try {
               const res = await openDirect({
                 txs: [tx],
@@ -1434,6 +1498,7 @@ export function useSendTokenForm({
                   trigger: 'sendToken',
                 },
               });
+              stopPrefetchAfterSent();
 
               await persistSendTxHistory({
                 token: currentToken,
@@ -1449,7 +1514,6 @@ export function useSendTokenForm({
 
               runFetchPendingCount();
               runFetchLocalPendingTx();
-              handleFieldChange('amount', '');
               sendTokenEventsRef.current.emit(
                 SendTokenEvents.ON_SIGNED_SUCCESS,
                 { hash: last(res) || '' },
@@ -1479,6 +1543,7 @@ export function useSendTokenForm({
                   amount,
                   messageDataForSendToEoa,
                   messageDataForContractCall,
+                  decision,
                   isForceSignTx: true,
                 });
                 return;
@@ -1515,6 +1580,7 @@ export function useSendTokenForm({
             .then(async resp => {
               const hash = resp as string;
               console.debug('hash', hash);
+              stopPrefetchAfterSent();
               if (currentAccount?.type !== KEYRING_CLASS.GNOSIS) {
                 await persistSendTxHistory({
                   token: currentToken,
@@ -1531,7 +1597,6 @@ export function useSendTokenForm({
 
               runFetchPendingCount();
               runFetchLocalPendingTx();
-              handleFieldChange('amount', '');
               sendTokenEventsRef.current.emit(
                 SendTokenEvents.ON_SIGNED_SUCCESS,
                 { hash },
@@ -1551,6 +1616,7 @@ export function useSendTokenForm({
     },
     [
       ignoreMiniSignGasFee,
+      isCurrentTransfer,
       prefetchMiniSigner,
 
       currentToken,
@@ -1565,7 +1631,7 @@ export function useSendTokenForm({
       persistSendTxHistory,
       runFetchPendingCount,
       runFetchLocalPendingTx,
-      handleFieldChange,
+      stopPrefetchAfterSent,
       toAddress,
     ],
   );
@@ -1680,12 +1746,6 @@ export function useSendTokenForm({
           });
         }
         putChainToken({ currentToken: { ...result, tokenId: id } });
-        putScreenState(prev => ({
-          agreeRequiredChecks: {
-            ...prev.agreeRequiredChecks,
-            forToken: false,
-          },
-        }));
       }
       putScreenState({
         isLoading: false,
@@ -2120,10 +2180,11 @@ export function useSendTokenForm({
   const computed = useMemo(() => {
     return {
       canDirectSign:
+        !forceSignTx &&
         isAccountSupportMiniApproval(currentAccount?.type || '') &&
         !chainItem?.isTestnet,
     };
-  }, [currentAccount?.type, chainItem?.isTestnet]);
+  }, [currentAccount?.type, chainItem?.isTestnet, forceSignTx]);
 
   const resetFormValues = useCallback(() => {
     cacheAmountRef.current = DFLT_SEND_STATE.cacheAmount;
@@ -2163,13 +2224,19 @@ export function useSendTokenForm({
     },
   );
 
-  const prepareRef = useRef<Promise<Tx | void>>(undefined);
-  const prepareCountRef = useRef(0);
-
-  const invalidatePreparedTx = useCallback(() => {
-    prepareCountRef.current = 0;
-    prepareRef.current = undefined;
-  }, []);
+  // A prepared MiniSign transaction cannot cross a change of transfer.
+  React.useLayoutEffect(() => {
+    invalidatePreparedTx();
+  }, [
+    currentAccount?.address,
+    currentAccount?.type,
+    currentAccount?.brandName,
+    currentToken.chain,
+    currentToken.id,
+    formValues.to,
+    forceSignTx,
+    invalidatePreparedTx,
+  ]);
 
   const resetAfterSignedSuccess = useCallback(() => {
     invalidatePreparedTx();
@@ -2300,6 +2367,7 @@ export function useSendTokenForm({
   ]);
 
   const canPrepareDirectSubmit =
+    !forceSignTx &&
     isValidAddress(formValues.to) &&
     !screenState.balanceError &&
     new BigNumber(stableAmountValue || 0).gt(0) &&
@@ -2312,7 +2380,10 @@ export function useSendTokenForm({
       !chainItem?.isTestnet &&
       canPrepareDirectSubmit &&
       formValues.to &&
-      stableAmountValue
+      isSendAmountSettledForPrefetch({
+        latestAmount: getLatestFormValues().amount,
+        stableAmount: stableAmountValue,
+      })
     ) {
       prepareCountRef.current += 1;
       putScreenState({ buildTxsCount: prepareCountRef.current });
@@ -2323,6 +2394,9 @@ export function useSendTokenForm({
     chainItem?.id,
     chainItem?.isTestnet,
     canPrepareDirectSubmit,
+    currentToken.chain,
+    currentToken.id,
+    currentAccount?.brandName,
     formValues.to,
     stableAmountValue,
     formValues.messageDataForSendToEoa,
@@ -2331,6 +2405,7 @@ export function useSendTokenForm({
     currentAccount?.address,
     screenState.estimatedGas,
     prepareDirectSubmitMiniTx,
+    getLatestFormValues,
   ]);
 
   const svBottomAreaHeight = useSharedValue(220);
@@ -2372,6 +2447,7 @@ export function useSendTokenForm({
     directSignBtnRef,
     formValuesRef,
     formValuesStore: formValuesStoreRef.current,
+    riskStore,
     saveCurrentFormValuesSnapshot,
 
     handleGasLevelChanged,
@@ -2432,6 +2508,7 @@ type InternalContext = {
   directSignBtnRef: React.RefObject<DirectSignBtnMethods | null>;
   formValuesRef: React.MutableRefObject<FormValuesOnSubmit<BridgeFormSnapshot>>;
   formValuesStore: SendTokenFormValuesStore;
+  riskStore: ReturnType<typeof createSendRiskStore>;
   callbacks: {
     handleCurrentTokenChange: (token: TokenItem) => void;
     checkCexSupport: (token: TokenItem) => void;
@@ -2491,6 +2568,7 @@ const DEFAULT_SEND_TOKEN_INTERNAL_CONTEXT: InternalContext = {
   directSignBtnRef: React.createRef<DirectSignBtnMethods>(),
   formValuesRef: { current: null } as any,
   formValuesStore: defaultSendTokenFormValuesStore,
+  riskStore: createSendRiskStore(),
   callbacks: {
     handleCurrentTokenChange: () => {},
     checkCexSupport: () => {},

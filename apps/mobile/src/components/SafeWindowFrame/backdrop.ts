@@ -30,21 +30,3 @@ export const SystemColumnInsetContext = React.createContext({
 export function useSystemColumnInset() {
   return React.useContext(SystemColumnInsetContext);
 }
-
-/**
- * Declare the backdrop colour for the reserved system-column strip.
- *
- * No-op on every device that does not mount the frame (non-foldables export
- * `React.Fragment`), so ordinary phones never pay for this.
- */
-export function useSafeWindowBackdrop(color?: string | null) {
-  const setBackdropColor = React.useContext(SafeWindowBackdropContext);
-
-  React.useEffect(() => {
-    if (!setBackdropColor) {
-      return;
-    }
-    setBackdropColor(color ?? null);
-    return () => setBackdropColor(null);
-  }, [color, setBackdropColor]);
-}

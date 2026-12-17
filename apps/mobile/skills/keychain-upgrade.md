@@ -118,9 +118,9 @@ Implication:
 
 ### 7. Verify Android auth-bound StrongBox keys before switching credentials
 
-The production v9 fork and the v10 comparison backend both prefer StrongBox for
-authenticated AES-GCM writes and implement the same verified-write, TEE
-fallback and alternate-slot policy.
+The production v9 fork prefers StrongBox for authenticated AES-GCM writes. The
+v10 comparison backend mirrors the same verified-write, TEE fallback and
+alternate-slot policy.
 On some devices key generation succeeds, the prompt succeeds, and then the
 StrongBox rejects the operation:
 
@@ -151,7 +151,7 @@ StrongBox rejects the operation:
   until the replacement commits. Explicit reset clears both aliases.
 - Keep reads non-destructive. Offer recovery through user-verified password
   re-enrollment only when the password origin is known to be user-set.
-- Preserve the slot format when upgrading either line or enabling the v10
+- Preserve the slot format when upgrading the fork or enabling the v10
   comparison backend in production. Older builds that predate the slot
   metadata cannot resolve an alternate alias.
 - Test a fresh enrollment, a second interactive unlock after the five-second
