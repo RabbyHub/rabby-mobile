@@ -83,7 +83,7 @@ const getStyles = (
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
       borderCurve: 'continuous',
-      backgroundColor: colors['neutral-bg-1'],
+      backgroundColor: colors2024['neutral-bg-1'],
       position: 'relative',
       // shadow
       shadowColor: colors['neutral-line'],
