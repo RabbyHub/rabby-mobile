@@ -16,6 +16,7 @@ import {
   normalizeHomeFeatureChoices,
   startHomeFeatureEditing,
   upgradeHomeFeatureChoices,
+  type HomeFeaturePlace,
 } from './homeFeatureLayout';
 
 const {
@@ -323,6 +324,27 @@ describe('normalizeHomeFeatureChoices', () => {
 describe('upgradeHomeFeatureChoices', () => {
   // As 0.7.3 and 0.7.4 stored them, when Memecoin started on Home and Gas
   // Deposit on More Features.
+  const cardsOf074 = new Set([
+    Swap,
+    Bridge,
+    Send,
+    Receive,
+    Perps,
+    History,
+    Stocks,
+    Approvals,
+    ConvertDust,
+    MemeCoin,
+    Lending,
+    Watchlist,
+    GasAccount,
+    Points,
+  ]);
+  // Cards added since start where the defaults put them, also for someone
+  // who had put every card on one floor.
+  const startingPlaces = getHomeFeatureLayout(getEmptyHomeFeatureChoices());
+  const addedSince = (place: HomeFeaturePlace) =>
+    startingPlaces[place].filter(key => !cardsOf074.has(key));
   const everyCardOnHome = {
     home: [GasAccount, Lending, Watchlist, Points],
     more: [],
@@ -347,8 +369,8 @@ describe('upgradeHomeFeatureChoices', () => {
     const upgraded = upgradeHomeFeatureChoices(everyCardOnHome, 0);
     expect(upgraded.home).toContain(MemeCoin);
     expect(getHomeFeatureLayout(upgraded)).toEqual({
-      home: [...HOME_FEATURES],
-      more: [],
+      home: HOME_FEATURES.filter(key => !addedSince('more').includes(key)),
+      more: addedSince('more'),
     });
   });
 
@@ -356,8 +378,8 @@ describe('upgradeHomeFeatureChoices', () => {
     const upgraded = upgradeHomeFeatureChoices(noCardOnHome, 0);
     expect(upgraded.more).toContain(GasAccount);
     expect(getHomeFeatureLayout(upgraded)).toEqual({
-      home: [],
-      more: [...HOME_FEATURES],
+      home: addedSince('home'),
+      more: HOME_FEATURES.filter(key => !addedSince('home').includes(key)),
     });
   });
 

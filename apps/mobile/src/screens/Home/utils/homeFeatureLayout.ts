@@ -43,6 +43,10 @@ export const HOME_FEATURES: readonly MultiHomeFeatTitle[] = [
 /**
  * On Home until the user sends them to More Features. The other cards start
  * on More Features.
+ *
+ * A card added later starts where this puts it for everybody, also for
+ * someone who had moved every other card to one floor: decide its place here
+ * when adding it.
  */
 const DEFAULT_HOME_FEATURES = new Set<MultiHomeFeatTitle>([
   MultiHomeFeatTitle.Swap,
@@ -159,9 +163,11 @@ function getLayoutFromDefaults(
  *
  * The cards the user never moved follow the new defaults, except onto a
  * floor the user had emptied: someone who put every card on one floor still
- * finds them all there. The cards the new defaults would put on that floor,
- * cards added since included, are recorded as moved to the other one, as if
- * the user had moved them too. Any other choices are kept as they are.
+ * finds them all there. The cards of that release the new defaults would
+ * put on that floor are recorded as moved to the other one, as if the user
+ * had moved them too. A card added since was not there to be placed, so it
+ * starts where `DEFAULT_HOME_FEATURES` puts it, as it does for everybody.
+ * Any other choices are kept as they are.
  */
 export function upgradeHomeFeatureChoices(
   choices: HomeFeatureChoices,
@@ -189,10 +195,10 @@ export function upgradeHomeFeatureChoices(
   }
 
   const kept: HomeFeaturePlace = emptied === 'home' ? 'more' : 'home';
-  return getHomeFeatureLayout(choices)[emptied].reduce(
-    (next, key) => moveHomeFeature(next, key, kept),
-    choices,
-  );
+  const hadThem = new Set(earlier.features);
+  return getHomeFeatureLayout(choices)
+    [emptied].filter(key => hadThem.has(key))
+    .reduce((next, key) => moveHomeFeature(next, key, kept), choices);
 }
 
 /** The known keys of a stored list, once each, in display order. */

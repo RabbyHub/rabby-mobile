@@ -77,7 +77,7 @@ describe('stored home feature choices', () => {
 
     expect(after.version).toBe(HOME_FEATURE_CHOICES_VERSION);
     expect(after.state.home).toContain(MemeCoin);
-    expect(getHomeFeatureLayout(after.state).more).toEqual([]);
+    expect(getHomeFeatureLayout(after.state).more).not.toContain(MemeCoin);
   });
 
   it('upgrades only once: choices stored with this version are kept', () => {
