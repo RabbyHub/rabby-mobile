@@ -34,7 +34,13 @@ import {
   refreshMemeHoldings,
   refreshMemeHoldingsIfStale,
 } from '@/screens/MemeCoin/data/memeHoldingsStore';
-import { apisHomeTabIndex } from '@/hooks/navigation';
+import {
+  apisHomeTabIndex,
+  HomeTabName,
+  TabbarLabels,
+  useHomeTabIndex,
+} from '@/hooks/navigation';
+import accountStore from '@/store/account';
 import addressBalanceStore, {
   balanceAccountsStore,
   getSelectedBalanceAddressesSnapshot,
@@ -1240,8 +1246,32 @@ function HomeOverviewPostStartupEffects({
   triggerUpdate: HomeOverviewTriggerUpdate;
 }) {
   const isFirstTriggerRef = useRef(true);
+  const { tabIndex } = useHomeTabIndex();
+  const isAtFirstTab = tabIndex === TabbarLabels[HomeTabName.overview].index;
+  const prevIsAtFirstTabRef = useRef(isAtFirstTab);
 
   useFetchCexInfo();
+
+  useEffect(() => {
+    const wasAtFirstTab = prevIsAtFirstTabRef.current;
+    prevIsAtFirstTabRef.current = isAtFirstTab;
+    if (!isAtFirstTab) {
+      return;
+    }
+
+    // 在非首页 Tab（如资产 Tab）删改钱包后切回首页第一 Tab 时，useFocusEffect 不会重触发，
+    // 需补一次带 TTL + 地址集合变化检测的授权告警同步（未变化且未过期时内部直接命中缓存早退）。
+    if (!wasAtFirstTab) {
+      triggerApprovalAlertCounts(HOME_REFRESH_INTERVAL);
+    }
+
+    // 停留在首页第一 Tab 期间通过弹窗删除/新增钱包时，也同步刷新告警红点。
+    return accountStore.subscribe((state, prevState) => {
+      if (state.accounts !== prevState.accounts) {
+        triggerApprovalAlertCounts(HOME_REFRESH_INTERVAL);
+      }
+    });
+  }, [isAtFirstTab]);
 
   useEffect(() => {
     const historyWarmupHandle = scheduleStartupTask(
