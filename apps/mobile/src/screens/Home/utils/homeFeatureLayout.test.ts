@@ -1,5 +1,6 @@
 import { MultiHomeFeatTitle } from '@/constant/newStyle';
 import {
+  HOME_FEATURE_CHOICES_VERSION,
   HOME_FEATURES,
   canSwipeToSecondFloor,
   cancelHomeFeatureEditing,
@@ -14,6 +15,7 @@ import {
   moveHomeFeatureInSession,
   normalizeHomeFeatureChoices,
   startHomeFeatureEditing,
+  upgradeHomeFeatureChoices,
 } from './homeFeatureLayout';
 
 const {
@@ -315,6 +317,76 @@ describe('normalizeHomeFeatureChoices', () => {
       Support,
       Settings,
     ]);
+  });
+});
+
+describe('upgradeHomeFeatureChoices', () => {
+  // As 0.7.3 and 0.7.4 stored them, when Memecoin started on Home and Gas
+  // Deposit on More Features.
+  const everyCardOnHome = {
+    home: [GasAccount, Lending, Watchlist, Points],
+    more: [],
+  };
+  const noCardOnHome = {
+    home: [],
+    more: [
+      Swap,
+      Bridge,
+      Send,
+      Receive,
+      Perps,
+      History,
+      Approvals,
+      Stocks,
+      ConvertDust,
+      MemeCoin,
+    ],
+  };
+
+  it('keeps every card on Home for someone who had put them all there', () => {
+    const upgraded = upgradeHomeFeatureChoices(everyCardOnHome, 0);
+    expect(upgraded.home).toContain(MemeCoin);
+    expect(getHomeFeatureLayout(upgraded)).toEqual({
+      home: [...HOME_FEATURES],
+      more: [],
+    });
+  });
+
+  it('keeps the Home empty for someone who had sent every card away', () => {
+    const upgraded = upgradeHomeFeatureChoices(noCardOnHome, 0);
+    expect(upgraded.more).toContain(GasAccount);
+    expect(getHomeFeatureLayout(upgraded)).toEqual({
+      home: [],
+      more: [...HOME_FEATURES],
+    });
+  });
+
+  it('lets the cards nobody moved follow the new defaults otherwise', () => {
+    const choices = { home: [Lending], more: [Swap] };
+    expect(upgradeHomeFeatureChoices(choices, 0)).toBe(choices);
+    const layout = getHomeFeatureLayout(choices);
+    expect(layout.home).toEqual(expect.arrayContaining([GasAccount, Lending]));
+    expect(layout.more).toEqual(expect.arrayContaining([Swap, MemeCoin]));
+  });
+
+  it('changes nothing for someone who never moved a card', () => {
+    const choices = getEmptyHomeFeatureChoices();
+    expect(upgradeHomeFeatureChoices(choices, 0)).toBe(choices);
+  });
+
+  it('leaves choices stored with this version, or one it does not know, as they are', () => {
+    const choices = { home: [Lending, Watchlist, Points], more: [] };
+    expect(
+      upgradeHomeFeatureChoices(choices, HOME_FEATURE_CHOICES_VERSION),
+    ).toBe(choices);
+    expect(upgradeHomeFeatureChoices(choices, 99)).toBe(choices);
+  });
+
+  it('changes nothing more when it runs again', () => {
+    for (const choices of [everyCardOnHome, noCardOnHome]) {
+      const once = upgradeHomeFeatureChoices(choices, 0);
+      expect(upgradeHomeFeatureChoices(once, 0)).toBe(once);
+    }
   });
 });
 
