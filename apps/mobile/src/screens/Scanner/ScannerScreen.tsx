@@ -3,7 +3,10 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useWindowDimensions } from '@/core/dimensions';
 import { useTheme2024 } from '@/hooks/theme';
-import { QRCodeScanner } from '@/components/QRCodeScanner/QRCodeScanner';
+import {
+  QRCodeScanner,
+  resolveScannerSquareSize,
+} from '@/components/QRCodeScanner/QRCodeScanner';
 import { colord } from 'colord';
 import {
   StackActions,
@@ -23,8 +26,6 @@ import EventEmitter from 'events';
 import { throttle } from 'lodash';
 import { Text } from '@/components/Typography';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
-
-const CAMERA_SIDE_ALLOWANCE = 70;
 
 const textAtom = atom<string | undefined>(undefined);
 
@@ -57,7 +58,7 @@ export const ScannerScreen = () => {
   const { t } = useTranslation();
   // Render-time read so the camera square follows a fold/rotation.
   const { width: windowWidth } = useWindowDimensions();
-  const cameraWidth = Math.max(0, windowWidth - CAMERA_SIDE_ALLOWANCE);
+  const cameraWidth = resolveScannerSquareSize(windowWidth);
   const columnInset = useSystemColumnInset();
   const [_, setText] = useAtom(textAtom);
   const { styles } = useTheme2024({ getStyle: getStyles });
