@@ -81,7 +81,7 @@ const Row = ({
   style?: ViewStyle;
   itemsCenter?: boolean;
 }) => {
-  const { classicalColors: colors } = useTheme2024();
+  const { classicalColors: colors, colors2024 } = useTheme2024();
 
   const styles = getStyles(colors);
   return (
@@ -102,7 +102,7 @@ const Row = ({
             style={StyleSheet.flatten({
               marginLeft: 6,
             })}
-            color={colors['neutral-info']}
+            color={colors2024['neutral-info']}
           />
         </Tip>
       )}

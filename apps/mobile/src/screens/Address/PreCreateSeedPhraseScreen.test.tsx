@@ -3,12 +3,12 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { PreCreateSeedPhraseScreen } from './PreCreateSeedPhraseScreen';
 
 const mockGeneratePreMnemonic = jest.fn();
-const mockGetKeyringClassForType = jest.fn();
-const mockStoreSeedPharse = jest.fn();
-const mockStoreAddressList = jest.fn();
 const mockCreateModal = jest.fn(() => 'seed-backup-modal');
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
+const mockUseCreateAddressProc = jest.fn(() => {
+  throw new Error('PreCreateSeedPhraseScreen must not use createAddressProc');
+});
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -19,17 +19,8 @@ jest.mock('@/core/apis', () => ({
       mockGeneratePreMnemonic(...args),
   },
 }));
-jest.mock('@/core/serviceApi/keyring', () => ({
-  keyringServiceApi: {
-    getKeyringClassForType: (...args: unknown[]) =>
-      mockGetKeyringClassForType(...args),
-  },
-}));
 jest.mock('@/hooks/address/useNewUser', () => ({
-  useCreateAddressProc: () => ({
-    storeSeedPharse: mockStoreSeedPharse,
-    storeAddressList: mockStoreAddressList,
-  }),
+  useCreateAddressProc: () => mockUseCreateAddressProc(),
 }));
 jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
   createGlobalBottomSheetModal2024: (...args: unknown[]) =>
@@ -98,35 +89,40 @@ describe('PreCreateSeedPhraseScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockGeneratePreMnemonic.mockResolvedValue('fixture seed phrase');
-    mockGetKeyringClassForType.mockResolvedValue(
-      class {
-        getAddresses() {
-          return [{ address: '0xfixture', index: 0 }];
-        }
-      },
-    );
   });
 
-  it('initializes the create-address process before opening the 2024 cloud backup', async () => {
+  it('uses the native pre-mnemonic handoff and never copies the seed into global create state', async () => {
+    let resolveGeneration!: (seed: string) => void;
+    mockGeneratePreMnemonic.mockReturnValueOnce(
+      new Promise<string>(resolve => {
+        resolveGeneration = resolve;
+      }),
+    );
+
     const view = render(<PreCreateSeedPhraseScreen />);
-    await act(async () => {});
-
-    expect(mockGeneratePreMnemonic).toHaveBeenCalledTimes(1);
-    expect(mockStoreSeedPharse).toHaveBeenCalledWith('fixture seed phrase');
-    expect(mockStoreAddressList).toHaveBeenCalledWith([
-      { address: '0xfixture', aliasName: '', index: 0 },
-    ]);
-
     const cloudItem = view.getByTestId(
       'wallet-item-page.newAddress.seedPhrase.icloudBackup',
     );
     fireEvent.press(cloudItem);
+    expect(mockCreateModal).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveGeneration('fixture seed phrase');
+    });
+
+    expect(mockGeneratePreMnemonic).toHaveBeenCalledTimes(1);
+    expect(mockUseCreateAddressProc).not.toHaveBeenCalled();
+    fireEvent.press(cloudItem);
     expect(mockCreateModal).toHaveBeenCalledWith(
       expect.objectContaining({
         name: 'SEED_PHRASE_BACKUP_TO_CLOUD',
+        fromPreMnemonic: true,
         onDone: expect.any(Function),
         onUnavailable: expect.any(Function),
       }),
+    );
+    expect(mockCreateModal.mock.calls[0][0]).not.toHaveProperty(
+      'seedPhraseData',
     );
 
     const manualItem = view.getByTestId(
