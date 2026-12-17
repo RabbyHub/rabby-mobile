@@ -97,9 +97,9 @@ describe('PerpsHeader', () => {
     expect(
       StyleSheet.flatten(screen.getByTestId('perps-header-left').props.style),
     ).toMatchObject({ flex: 1, gap: 4, minWidth: 0 });
-    // A plain arrow, without a capsule behind it.
+    // Without Liquid Glass the surface is a plain arrow, with no capsule.
     const back = StyleSheet.flatten(
-      screen.getByTestId('perps-header-back').props.style,
+      screen.getByTestId('perps-header-back-surface').props.style,
     );
     expect(back).toMatchObject({ height: 44, width: 24 });
     expect(back.backgroundColor).toBeUndefined();
