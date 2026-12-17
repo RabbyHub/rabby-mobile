@@ -86,9 +86,7 @@ const NativeHomeBottomBar =
 function selectBottomTab(slot: number) {
   const target = SLOTS[slot];
   if (target) {
-    apisHomeTabIndex.homeTabScrollerRef.current?.setIndexWithoutAnimation(
-      target.page,
-    );
+    apisHomeTabIndex.selectBottomTab(target.page);
   }
 }
 
@@ -124,7 +122,6 @@ function FallbackTabs({
   const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle });
   const bar = apisHomeTabIndex.svBottomBar;
-  const jumpOffset = apisHomeTabIndex.svJumpOffset;
   const slotWidth =
     (width - (HOME_BOTTOM_BAR_INNER_INSET + StyleSheet.hairlineWidth) * 2) /
     SLOTS.length;
@@ -132,9 +129,7 @@ function FallbackTabs({
     transform: [
       {
         translateX:
-          Math.round(
-            (bar.value.slot + jumpOffset.value) * slotWidth * PIXEL_RATIO,
-          ) / PIXEL_RATIO,
+          Math.round(bar.value.slot * slotWidth * PIXEL_RATIO) / PIXEL_RATIO,
       },
     ],
   }));

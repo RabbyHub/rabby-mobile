@@ -1,11 +1,15 @@
 import React from 'react';
-import { View, type ViewProps } from 'react-native';
+import { type FlatList, View, type ViewProps } from 'react-native';
+import Animated, {
+  type SharedValue,
+  useAnimatedScrollHandler,
+} from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 
 import EmptyDapp from '@/assets2024/icons/home/ongoing/empty-dapp.svg';
 import EmptyDappDark from '@/assets2024/icons/home/ongoing/empty-dapp-dark.svg';
 import EmptyPerps from '@/assets2024/icons/home/ongoing/empty-perps.svg';
-import { TabsFlatList } from '@/components/customized/react-native-collapsible-tab-view/FlatList';
+import { apisHomeTabIndex } from '@/hooks/navigation';
 import { Text } from '@/components/Typography';
 import { getHomeBottomBarSpace } from '@/constant/layout';
 import type { Tab } from '@/core/services/browserService';
@@ -84,7 +88,23 @@ const OngoingHeader = React.memo(function OngoingHeader({
   );
 });
 
-export const OngoingPage = React.memo(function OngoingPage() {
+export const OngoingPage = React.memo(function OngoingPage({
+  scrollY,
+}: {
+  scrollY: SharedValue<number>;
+}) {
+  const listRef = React.useRef<FlatList<Tab>>(null);
+  React.useImperativeHandle(
+    apisHomeTabIndex.ongoingRef,
+    () => ({
+      scrollToTop: () =>
+        listRef.current?.scrollToOffset({ offset: 0, animated: true }),
+    }),
+    [],
+  );
+  const onScroll = useAnimatedScrollHandler(event => {
+    scrollY.value = event.contentOffset.y;
+  });
   const { styles } = useTheme2024({ getStyle });
   const { displayedTabs } = useOngoingBrowserTabs();
   const hasPositions = useHasHomePerpsPositions();
@@ -92,7 +112,11 @@ export const OngoingPage = React.memo(function OngoingPage() {
   const showEmptyStates = !hasPositions && !displayedTabs.length;
 
   return (
-    <TabsFlatList<Tab>
+    <Animated.FlatList<Tab>
+      ref={listRef}
+      onScroll={onScroll}
+      scrollEventThrottle={16}
+      contentInsetAdjustmentBehavior="never"
       data={displayedTabs}
       keyExtractor={tabKey}
       numColumns={2}
@@ -126,7 +150,7 @@ export const OngoingPage = React.memo(function OngoingPage() {
 const getStyle = createGetStyles2024(
   ({ colors2024, isLight, safeAreaInsets }) => ({
     scroll: {
-      backgroundColor: colors2024[isLight ? 'neutral-bg-2' : 'neutral-bg-1'],
+      flex: 1,
     },
     content: {
       paddingHorizontal: 16,
