@@ -116,6 +116,46 @@ Implication:
 - when evaluating future upstream releases, test both policies on the same entry
 - treat “strict always re-prompt” and “allow time-based authenticated session reuse” as two separate behaviors, not one vague auth setting
 
+### 7. Verify Android auth-bound StrongBox keys before switching credentials
+
+The production v9 fork prefers StrongBox for authenticated AES-GCM writes.
+On some devices key generation succeeds, the prompt succeeds, and then the
+StrongBox rejects the operation:
+
+- Xiaomi and Redmi, Motorola edge 50/60, Honor and OPPO report
+  `VERIFICATION_FAILED` (-30), on the write or on every later read.
+- Galaxy Z Flip7, Galaxy S26, Pixel and Solana Seeker report
+  `KEY_USER_NOT_AUTHENTICATED` (-26) on the write's data step, although
+  Keystore accepted the token when the operation began. An expired token
+  fails earlier, as `UserNotAuthenticatedException`, and is not this signal.
+
+- Verify both encrypted fields with the reloaded candidate key. A -30 or a
+  post-begin -26 on an independent second StrongBox candidate allows a TEE
+  attempt with the same authentication requirements. The candidate's
+  round-trip decrypt keeps a post-begin rejection as thrown; the read path
+  still reports it as `UserNotAuthenticatedException` so it can prompt
+  again. Nothing is remembered between writes: every write tries StrongBox
+  first.
+- Any failure while generating or checking a StrongBox candidate (generation
+  error, wrong properties, unexpected key location) allows a one-off TEE
+  attempt without a second StrongBox candidate, the same as the original
+  library's fallback. The TEE key must pass the same checks.
+- A cancelled prompt, transient error, failed persistence or unreadable
+  existing ciphertext never moves the write to the TEE.
+- API 31+ distinguishes TEE from StrongBox. On older releases check hardware
+  backing. Keep the existing no-auth key policy separate.
+- A missing slot uses the original service alias. Read and write the alternate
+  slot marker with the ciphertext and cipher marker. Keep the active key
+  until the replacement commits. Explicit reset clears both aliases.
+- Keep reads non-destructive. Offer recovery through user-verified password
+  re-enrollment only when the password origin is known to be user-set.
+- Preserve the slot format when upgrading the fork or enabling the v10
+  comparison backend in production. Older builds cannot resolve an alternate
+  alias without this metadata support.
+- Test a fresh enrollment, a second interactive unlock after the five-second
+  window, a process restart, and a cancelled replacement. Verify the actual
+  key location on affected and unaffected hardware.
+
 ## Current Repo Integration Notes
 
 Today this repo uses two keychain lines:
