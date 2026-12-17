@@ -14,12 +14,12 @@ import {
   stripHexPrefix,
   hexToBytes,
 } from '@ethereumjs/util';
-import transformTypedData from '@trezor/connect-plugin-ethereum';
 import * as ethUtil from 'ethereumjs-util';
 // import { EventEmitter } from 'events';
 import HDKey from 'hdkey';
 
 import type { TrezorBridgeInterface } from './trezor-bridge-interface';
+import { getTrezorResponseError } from './trezor-response';
 
 const SLIP0044TestnetPath = `m/44'/1'/0'/0`;
 
@@ -228,11 +228,7 @@ class TrezorKeyring {
             });
             resolve('just unlocked');
           } else {
-            reject(
-              new Error(
-                (response.payload && response.payload.error) || 'Unknown error',
-              ),
-            );
+            reject(new Error(getTrezorResponseError(response)));
           }
         })
         // @ts-expect-error fix any type
@@ -480,9 +476,7 @@ class TrezorKeyring {
 
         return newOrMutatedTx;
       }
-      throw new Error(
-        (response.payload && response.payload.error) || 'Unknown error',
-      );
+      throw new Error(getTrezorResponseError(response));
     } catch (e: any) {
       console.log('_signTransaction error', e?.toString());
 
@@ -510,9 +504,7 @@ class TrezorKeyring {
         const signature = `0x${response.payload.signature}`;
         return signature;
       }
-      throw new Error(
-        (response.payload && response.payload.error) || 'Unknown error',
-      );
+      throw new Error(getTrezorResponseError(response));
     } catch (e: any) {
       throw new Error((e && e.toString()) || 'Unknown error');
     }
@@ -522,12 +514,10 @@ class TrezorKeyring {
    * EIP-712 Sign Typed Data
    * @param address
    * @param data
-   * @param options0
-   * @param options0.version
+   * @param _options - Kept for the keyring API; Connect 10 signs every
+   * version with `metamask_v4_compat`.
    */
-  async signTypedData(address: string, data: any, { version }: any) {
-    const dataWithHashes = transformTypedData(data, version === 'V4');
-
+  async signTypedData(address: string, data: any, _options?: any) {
     // set default values for signTypedData
     // Trezor is stricter than @metamask/eth-sig-util in what it accepts
     const {
@@ -535,13 +525,10 @@ class TrezorKeyring {
       message = {},
       domain = {},
       primaryType,
-      // snake_case since Trezor uses Protobuf naming conventions here
-      domain_separator_hash, // eslint-disable-line camelcase
-      message_hash, // eslint-disable-line camelcase
-    } = dataWithHashes;
+    } = data;
 
-    // This is necessary to avoid popup collision
-    // between the unlock & sign trezor popups
+    // Connect 10 computes `domain_separator_hash` and `message_hash` itself
+    // when the device needs them (Trezor Model One), so pass `data` only.
     const response = await this.bridge.ethereumSignTypedData({
       path: await this.getHdPath(address),
       data: {
@@ -551,9 +538,6 @@ class TrezorKeyring {
         primaryType,
       },
       metamask_v4_compat: true,
-      // Trezor 1 only supports blindly signing hashes
-      domain_separator_hash,
-      message_hash,
     } as any);
 
     if (response.success) {
@@ -563,9 +547,7 @@ class TrezorKeyring {
       return response.payload.signature;
     }
 
-    throw new Error(
-      (response.payload && response.payload.error) || 'Unknown error',
-    );
+    throw new Error(getTrezorResponseError(response));
   }
 
   exportAccount() {

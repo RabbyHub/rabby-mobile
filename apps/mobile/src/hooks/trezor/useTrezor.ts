@@ -1,33 +1,29 @@
 import { Linking } from 'react-native';
-import TrezorConnect, {
-  BLOCKCHAIN_EVENT,
-  DEVICE_EVENT,
-  TRANSPORT_EVENT,
-} from '@trezor/connect-mobile';
-import { toast } from '@/components2024/Toast';
+import TrezorConnect from '@trezor/connect-mobile';
+import {
+  isTrezorConnectCallbackUrl,
+  withTrezorErrorInPayload,
+} from '@/core/keyring-bridge/trezor/callbackUrl';
 
-const trezorOnEvent = () => {
-  TrezorConnect.on(DEVICE_EVENT, event => {
-    toast.info(`TrezorConnect event: ${JSON.stringify(event)}`);
-    console.debug('TrezorConnect event', event);
-  });
+export const handleTrezorConnectUrl = (url: string) => {
+  if (!isTrezorConnectCallbackUrl(url)) {
+    return false;
+  }
 
-  TrezorConnect.on(BLOCKCHAIN_EVENT, event => {
-    toast.info(`TrezorConnect BLOCKCHAIN_EVENT: ${JSON.stringify(event)}`);
-    console.debug('TrezorConnect BLOCKCHAIN_EVENT', event);
-  });
-
-  TrezorConnect.on(TRANSPORT_EVENT, event => {
-    toast.info(`TrezorConnect TRANSPORT_EVENT: ${JSON.stringify(event)}`);
-    console.debug('TrezorConnect TRANSPORT_EVENT', event);
-  });
+  try {
+    TrezorConnect.handleDeeplink(withTrezorErrorInPayload(url));
+  } catch (error) {
+    // connect-mobile 10.0.1 settles the call with an error before it throws
+    // on a malformed `response`, so the pending request is already answered.
+    console.error('TrezorConnect handleDeeplink error', error);
+  }
+  return true;
 };
 
 export const startSubscribeTrezorConnectOnUrl = () => {
-  trezorOnEvent();
-
+  // Connect 10 removed `TrezorConnect.on`: Trezor Suite owns device events.
   const subscription = Linking.addEventListener('url', event => {
-    TrezorConnect.handleDeeplink(event.url);
+    handleTrezorConnectUrl(event.url);
   });
 
   return subscription;
