@@ -17,12 +17,16 @@ export const ORM_TABLE_NAMES = {
   cache_historyitem: 'cache_historyitem',
   cache_local_historyitem: 'cache_local_historyitem',
 
-  cache_portocolitem: 'cache_portocolitem',
+  cache_portocolitem_legacy: 'cache_portocolitem',
+  cache_portocolitem: 'cache_portocolitem_20260817',
   cache_appchain: 'cache_appchain',
 
-  projection_snapshot: 'projection_snapshot',
-  projection_item: 'projection_item',
-  projection_group_item: 'projection_group_item',
+  projection_snapshot_legacy: 'projection_snapshot',
+  projection_item_legacy: 'projection_item',
+  projection_group_item_legacy: 'projection_group_item',
+  projection_snapshot: 'projection_snapshot_20260818',
+  projection_item: 'projection_item_20260818',
+  projection_group_item: 'projection_group_item_20260818',
 } as const;
 
 export function getRabbyAppDbName(purpose?: 'share') {
