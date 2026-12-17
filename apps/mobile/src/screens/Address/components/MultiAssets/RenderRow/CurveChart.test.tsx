@@ -170,8 +170,11 @@ jest.mock('react-native-svg', () => ({
   __esModule: true,
   default: require('react-native').View,
   Defs: require('react-native').View,
+  G: require('react-native').View,
   LinearGradient: require('react-native').View,
+  Mask: require('react-native').View,
   Path: require('react-native').View,
+  Rect: require('react-native').View,
   Stop: require('react-native').View,
 }));
 jest.mock('@/store/homeActiveAddress', () => ({
@@ -877,10 +880,23 @@ describe('MultiChart balance presentation', () => {
     expect(view.getByTestId('home-mini-curve-sparkline')).toBeTruthy();
     expect(view.queryByTestId('home-mini-curve-placeholder')).toBeNull();
 
-    // 点击 24h change 展开完整曲线时，上方小曲线消失但保留等宽占位
-    const singleCollapsedWidth = StyleSheet.flatten(
+    // 单地址迷你曲线在流内占位（复用 charHeader 的 gap: 8 保持 8px 间距），视觉上贴顶贴底铺满卡片高度
+    const triggerStyle = StyleSheet.flatten(
       view.getByTestId('home-mini-curve-trigger').props.style,
-    ).width;
+    );
+    const sparklineCanvasStyle = StyleSheet.flatten(
+      view.getByTestId('home-mini-curve-sparkline').props.style,
+    );
+    expect(triggerStyle.marginLeft).toBeUndefined();
+    expect(sparklineCanvasStyle).toMatchObject({
+      position: 'absolute',
+      left: 0,
+      top: -16,
+      height: 100,
+    });
+    expect(sparklineCanvasStyle.width).toBeGreaterThan(triggerStyle.width);
+
+    // 点击 24h change 展开完整曲线时，上方小曲线消失但保留等宽占位防止左侧余额跳动
     fireEvent.press(view.getByTestId(E2E_ID.home.portfolioCurveToggle), {
       stopPropagation: jest.fn(),
     });
@@ -889,7 +905,7 @@ describe('MultiChart balance presentation', () => {
     expect(
       StyleSheet.flatten(view.getByTestId('home-mini-curve-spacer').props.style)
         .width,
-    ).toBe(singleCollapsedWidth);
+    ).toBe(triggerStyle.width);
 
     // 收起后上方小曲线直接完整展示，不重播 900ms 从左到右绘线动画
     mockWithTiming.mockClear();
@@ -983,6 +999,7 @@ describe('MultiChart balance presentation', () => {
       });
     });
 
+    // 单地址收起态：点击右侧迷你曲线槽位直接进入资产页，不展开大曲线
     fireEvent.press(view.getByTestId('home-mini-curve-trigger'), {
       stopPropagation: jest.fn(),
     });
@@ -1036,7 +1053,7 @@ describe('MultiChart balance presentation', () => {
     const view = render(tree());
     expect(view.getByTestId('home-mini-curve-sparkline')).toBeTruthy();
 
-    // 切到单地址 B，但曲线投影仍归属 A：不得把 A 的曲线画给 B，必须展示骨架屏
+    // 切到单地址 B，但曲线投影仍归属 A：不得把 A 的曲线画给 B，且铺底背景静默隐藏不铺大灰块
     act(() => {
       mockEffectiveHomeStore.setState({
         mode: 'single',
@@ -1050,7 +1067,7 @@ describe('MultiChart balance presentation', () => {
       });
     });
     expect(view.queryByTestId('home-mini-curve-sparkline')).toBeNull();
-    expect(view.getByTestId('home-mini-curve-loading')).toBeTruthy();
+    expect(view.queryByTestId('home-mini-curve-loading')).toBeNull();
 
     // 曲线投影同步归属 B 后才绘制 B 的真实曲线
     act(() => {
@@ -1061,7 +1078,6 @@ describe('MultiChart balance presentation', () => {
       });
     });
     expect(view.getByTestId('home-mini-curve-sparkline')).toBeTruthy();
-    expect(view.queryByTestId('home-mini-curve-loading')).toBeNull();
   });
 
   it('pauses Single Address mini curve updates while Overview RenderActivityBoundary is inactive', () => {
@@ -1096,7 +1112,7 @@ describe('MultiChart balance presentation', () => {
     );
 
     const view = render(renderTree(true));
-    expect(view.getByTestId('home-mini-curve-loading')).toBeTruthy();
+    expect(view.queryByTestId('home-mini-curve-sparkline')).toBeNull();
 
     // 切走 Overview Tab 后，后台曲线返回不得唤醒离屏迷你曲线重绘
     view.rerender(renderTree(false));

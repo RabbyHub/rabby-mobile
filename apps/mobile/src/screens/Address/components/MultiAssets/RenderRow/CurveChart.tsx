@@ -794,7 +794,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     marginLeft: 2,
   },
   container: {
+    position: 'relative',
     maxWidth: '100%',
+    borderRadius: 20,
     // height: HEADER_CHART_HEIGHT,
     paddingHorizontal: 0,
     // backgroundColor: isLight
@@ -837,6 +839,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     display: 'none',
   },
   portfolioArrowButton: {
+    zIndex: 1,
     width: 26,
     height: 26,
     alignItems: 'center',

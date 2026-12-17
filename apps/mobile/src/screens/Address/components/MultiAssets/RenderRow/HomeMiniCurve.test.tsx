@@ -4,8 +4,11 @@ jest.mock('react-native-svg', () => ({
   __esModule: true,
   default: require('react-native').View,
   Defs: require('react-native').View,
+  G: require('react-native').View,
   LinearGradient: require('react-native').View,
+  Mask: require('react-native').View,
   Path: require('react-native').View,
+  Rect: require('react-native').View,
   Stop: require('react-native').View,
 }));
 jest.mock('@rneui/base', () => ({ Skeleton: require('react-native').View }));

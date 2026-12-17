@@ -85,6 +85,7 @@ let mockAccountInfo = {
 
 let mockHasFetchedAccounts = true;
 let mockIsFocused = true;
+let mockIsLight = true;
 
 jest.mock('@react-navigation/native', () => ({
   useIsFocused: () => mockIsFocused,
@@ -108,7 +109,7 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: ({ getStyle }: { getStyle: (ctx: any) => any }) => {
     const colors2024 = new Proxy({}, { get: (_target, prop) => String(prop) });
-    const ctx = { colors2024, isLight: true };
+    const ctx = { colors2024, isLight: mockIsLight };
     return {
       ...ctx,
       styles: getStyle(ctx),
@@ -346,6 +347,7 @@ describe('AddressListScreen & AddressListHeader', () => {
     mockCanGoBack.mockReturnValue(true);
     mockHasFetchedAccounts = true;
     mockIsFocused = true;
+    mockIsLight = true;
     mockEffectiveHome = {
       mode: 'all',
       singleAccount: null,
@@ -632,6 +634,20 @@ describe('AddressListScreen & AddressListHeader', () => {
     view.rerender(<AddressListScreen />);
     expect(mockRedirectToAddAddressEntry).toHaveBeenCalledWith({
       action: 'resetTo',
+    });
+  });
+
+  it('uses neutral-bg-5 border on All Wallets card in dark mode', () => {
+    mockIsLight = false;
+    render(<AddressListScreen />);
+
+    const allRowStyle = StyleSheet.flatten(
+      screen.getByTestId('wallets-all-wallets-row').props.style,
+    );
+    expect(allRowStyle).toMatchObject({
+      backgroundColor: 'neutral-bg-2',
+      borderWidth: 1,
+      borderColor: 'neutral-bg-5',
     });
   });
 });
