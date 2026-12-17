@@ -80,7 +80,7 @@ export async function checkIfEnabledNotificationWithPermission(
   const appEnabled =
     inputAppEnabled ??
     getPreferenceSnapshot('enabledTransactionNofification') ??
-    true;
+    false;
 
   const hasPermission = await checkNotificationPermission();
   // console.debug('[debug] checkIfEnabledNotificationWithPermission:: appEnabled, hasPermission', appEnabled, hasPermission);
