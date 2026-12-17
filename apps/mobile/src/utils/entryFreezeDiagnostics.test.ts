@@ -72,6 +72,25 @@ describe('entryFreezeDiagnostics', () => {
     unsubscribe();
   });
 
+  it('uses an explicit load clock when supplied', () => {
+    const report = reportEntryFreezeTiming({
+      ...baseTiming,
+      totalMs: 800,
+      entryMs: 500,
+      loadMs: 650,
+      postEntryMs: 370,
+    });
+
+    expect(report).toMatchObject({
+      totalMs: 800,
+      entryMs: 500,
+      loadMs: 650,
+      postEntryMs: 370,
+      loadExceeded: true,
+      postEntryExceeded: true,
+    });
+  });
+
   it('reports and marks only post-entry when that clock exceeds', () => {
     const report = reportEntryFreezeTiming({
       ...baseTiming,

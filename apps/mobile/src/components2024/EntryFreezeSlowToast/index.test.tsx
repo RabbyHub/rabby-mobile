@@ -11,6 +11,11 @@ import { toggleEntryFreezeSlowToast } from '@/store/entryFreezeSlowToast';
 
 import { EntryFreezeSlowToastContent, EntryFreezeSlowToastHost } from './index';
 
+let mockColumnInset = { left: 0, right: 0 };
+jest.mock('@/components/SafeWindowFrame/backdrop', () => ({
+  useSystemColumnInset: () => mockColumnInset,
+}));
+
 jest.mock('react-native-reanimated', () => {
   const { View } = require('react-native');
 
@@ -122,7 +127,7 @@ describe('EntryFreezeSlowToastContent', () => {
     ).toBe(NORMAL_COLOR);
   });
 
-  it('labels bottom-sheet clocks with their post-open precision', () => {
+  it('labels bottom-sheet clocks with the reveal load and completed-open reference', () => {
     render(
       <EntryFreezeSlowToastContent
         report={makeReport({
@@ -132,7 +137,7 @@ describe('EntryFreezeSlowToastContent', () => {
       />,
     );
 
-    expect(screen.getByText('Load (post-open)')).toBeTruthy();
+    expect(screen.getByText('Load (from open)')).toBeTruthy();
     expect(screen.getByText('Sheet open')).toBeTruthy();
     expect(screen.queryByText('Load (excl. transition)')).toBeNull();
     expect(screen.queryByText('Transition')).toBeNull();
@@ -209,6 +214,7 @@ describe('EntryFreezeSlowToastHost', () => {
   beforeEach(() => {
     resetEntryFreezeSlowReportForTests();
     toggleEntryFreezeSlowToast(true);
+    mockColumnInset = { left: 0, right: 0 };
   });
 
   it('renders a slow report as a toast', async () => {
@@ -255,6 +261,27 @@ describe('EntryFreezeSlowToastHost', () => {
     });
 
     expect(screen.queryByTestId('entry-freeze-slow-toast')).toBeNull();
+  });
+
+  it('insets the overlay for the foldable system column and keeps 12pt content padding', async () => {
+    mockColumnInset = { left: 10, right: 84 };
+    render(<EntryFreezeSlowToastHost />);
+
+    act(() => {
+      reportEntryFreezeTiming({
+        surface: 'screen',
+        name: 'TokenDetail',
+        key: 'token-1',
+        totalMs: 900,
+        entryMs: 200,
+        postEntryMs: 40,
+      });
+    });
+
+    const root = await screen.findByTestId('entry-freeze-slow-toast-root');
+    const style = StyleSheet.flatten(root.props.style);
+    expect(style.paddingLeft).toBe(12 + 10);
+    expect(style.paddingRight).toBe(12 + 84);
   });
 
   it('dismisses when the close button is pressed', () => {

@@ -3,9 +3,12 @@ import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 /**
  * Entry-freeze diagnostics use three base clocks plus one derived clock:
  *
- * - total: surface mounted/presented -> first painted content
+ * - total: surface starts opening -> first painted content, or the surface's
+ *   completed-open signal, whichever is later
  * - entry: destination surface starts appearing -> surface reports entered
- * - load: total - entry (app-side setup plus post-entry reveal)
+ * - load: app-side setup plus reveal (defaults to total - entry; presentations
+ *   pass an explicit load clock because their body is released at opening
+ *   start and can finish mounting before the opening animation completes)
  * - post-entry: surface reports entered -> first painted content
  *
  * `entry` covers the native transition (or the 700ms fallback when
@@ -26,6 +29,8 @@ export type EntryFreezeTiming = {
   totalMs: number;
   entryMs: number;
   postEntryMs: number;
+  /** Explicit app load clock; when omitted, derived as total - entry. */
+  loadMs?: number;
 };
 
 export type EntryFreezeSlowReport = EntryFreezeTiming & {
@@ -61,7 +66,10 @@ export function reportEntryFreezeTiming(timing: EntryFreezeTiming) {
   const rawTotalMs = Math.max(0, timing.totalMs);
   const rawEntryMs = Math.max(0, timing.entryMs);
   const rawPostEntryMs = Math.max(0, timing.postEntryMs);
-  const rawLoadMs = Math.max(0, rawTotalMs - rawEntryMs);
+  const rawLoadMs =
+    timing.loadMs == null
+      ? Math.max(0, rawTotalMs - rawEntryMs)
+      : Math.max(0, timing.loadMs);
   const loadExceeded = rawLoadMs >= ENTRY_FREEZE_LOAD_WARN_MS;
   const postEntryExceeded = rawPostEntryMs >= ENTRY_FREEZE_POST_ENTRY_WARN_MS;
 

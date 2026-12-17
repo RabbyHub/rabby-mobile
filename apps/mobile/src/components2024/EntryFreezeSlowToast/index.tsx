@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CloseBoldSVG from '@/assets2024/icons/common/close-bold-cc.svg';
 
 import { Text } from '@/components/Typography';
+import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 import { useTheme2024 } from '@/hooks/theme';
 import { useEntryFreezeSlowToastEnabled } from '@/store/entryFreezeSlowToast';
@@ -34,9 +35,11 @@ const SURFACE_LABELS: Record<EntryFreezeSurface, string> = {
 /**
  * Screens measure the transition from the navigator's explicit transitionStart,
  * so `load` is total minus that precise native transition. Presentation
- * surfaces start their entry clock at mount (no separate native transitionStart
- * event), so their derived load is effectively post-open and is labelled as
- * such.
+ * surfaces reveal their body when the opening action starts, so `load` is the
+ * content mount clock from that point. `entry` remains the separate
+ * completed-open reference recorded by `BottomSheetModal` onChange(0), and
+ * `post-entry` is only the part of the load that lands after the opening
+ * animation has completed.
  */
 const METRIC_LABELS: Record<
   EntryFreezeSurface,
@@ -47,11 +50,11 @@ const METRIC_LABELS: Record<
     entry: 'Transition',
   },
   'bottom-sheet': {
-    load: 'Load (post-open)',
+    load: 'Load (from open)',
     entry: 'Sheet open',
   },
   modal: {
-    load: 'Load (post-open)',
+    load: 'Load (from open)',
     entry: 'Modal open',
   },
 };
@@ -168,6 +171,7 @@ export function EntryFreezeSlowToastContent({
  */
 export function EntryFreezeSlowToastHost() {
   const insets = useSafeAreaInsets();
+  const columnInset = useSystemColumnInset();
   const { styles } = useTheme2024({ getStyle });
   const showSlowToast = useEntryFreezeSlowToastEnabled();
   const [report, setReport] = useState<EntryFreezeSlowReport | null>(() =>
@@ -258,7 +262,17 @@ export function EntryFreezeSlowToastHost() {
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.root, { paddingBottom: insets.bottom + 12 }]}>
+      testID="entry-freeze-slow-toast-root"
+      style={[
+        styles.root,
+        {
+          paddingBottom: insets.bottom + 12,
+          // Keep the toast inside the content column on the Duo outer screen,
+          // preserving the 12pt content padding inside the system column.
+          paddingLeft: 12 + columnInset.left,
+          paddingRight: 12 + columnInset.right,
+        },
+      ]}>
       <Animated.View
         pointerEvents="box-none"
         testID="entry-freeze-slow-toast"

@@ -110,6 +110,7 @@ export function useAutoLockBottomSheetModalOnChange(
 export const AppBottomSheetModal = ({
   onChange,
   onDismiss,
+  onAnimate,
   ref,
   bizMockId,
   bizMockName,
@@ -180,6 +181,7 @@ export const AppBottomSheetModal = ({
     freezeOnClose: props.enableDismissOnClose !== false,
   });
   const {
+    markStarted: markPresentationStarted,
     markOpened: markPresentationOpened,
     markClosed: markPresentationClosed,
   } = presentationGate;
@@ -212,6 +214,19 @@ export const AppBottomSheetModal = ({
       markPresentationOpened,
       setBizMockModalActive,
     ],
+  );
+  const handleAnimateWithGate = useCallback<
+    NonNullable<BottomSheetModalProps['onAnimate']>
+  >(
+    (fromIndex, toIndex, fromPosition, toPosition) => {
+      // Release the body when the sheet starts opening, not after the opening
+      // animation completes. The gate must not create its own blank window.
+      if (fromIndex < 0 && toIndex >= 0) {
+        markPresentationStarted();
+      }
+      onAnimate?.(fromIndex, toIndex, fromPosition, toPosition);
+    },
+    [markPresentationStarted, onAnimate],
   );
   const handleDismissWithBizMock = useCallback(() => {
     markBizMockModalDismissed();
@@ -250,6 +265,7 @@ export const AppBottomSheetModal = ({
         },
       ]}
       onChange={handleChangeWithBizMock}
+      onAnimate={handleAnimateWithGate}
       onDismiss={handleDismissWithBizMock}
       backgroundStyle={backgroundStyle}
       ref={mergedRef}
