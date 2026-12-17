@@ -463,12 +463,14 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
   useAnimatedReaction(
     () => ({
       windowHeight: svsLayout.winLayout.value.height,
+      screenHeight: svsLayout.screenLayout.value.height,
       insets: svsLayout.insets.value,
     }),
     (next, previous) => {
       const changed =
         !previous ||
         previous.windowHeight !== next.windowHeight ||
+        previous.screenHeight !== next.screenHeight ||
         previous.insets.top !== next.insets.top ||
         previous.insets.bottom !== next.insets.bottom;
       if (!next.windowHeight || !changed) {
