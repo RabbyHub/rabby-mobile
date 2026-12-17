@@ -11,7 +11,7 @@ import { useWindowDimensions, View } from 'react-native';
 import {
   Gesture,
   GestureDetector,
-  NativeGesture,
+  type GestureType,
 } from 'react-native-gesture-handler';
 import type { TabBarProps } from 'react-native-collapsible-tab-view';
 import Animated, {
@@ -43,7 +43,7 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   tabs,
   initialTabName,
   swipeEnabled = true,
-  drawerScrollableGesture,
+  onPagerGesture,
   renderTabBar,
   onTabChange,
   renderTabContent,
@@ -52,7 +52,8 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   initialTabName?: T;
   /** Whether a sideways drag turns the page. A tab press always does. */
   swipeEnabled?: boolean;
-  drawerScrollableGesture: NativeGesture;
+  /** Lets the page ScrollViews run alongside the pager swipe. */
+  onPagerGesture?: (gesture: GestureType | null) => void;
   /** Tab bars are name-agnostic, as the iOS container hands them out. */
   renderTabBar?: (props: TabBarProps<string>) => React.ReactElement | null;
   onTabChange?: (tab: T) => void;
@@ -180,7 +181,6 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
         .manualActivation(true)
         .maxPointers(1)
         .shouldCancelWhenOutside(false)
-        .simultaneousWithExternalGesture(drawerScrollableGesture)
         .onTouchesDown(event => {
           'worklet';
 
@@ -278,7 +278,6 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
         }),
     [
       currentIndex,
-      drawerScrollableGesture,
       focusedTab,
       indexDecimal,
       notifyTabChange,
@@ -290,6 +289,11 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
       touchStartY,
     ],
   );
+
+  useEffect(() => {
+    onPagerGesture?.(androidSwipeGesture);
+    return () => onPagerGesture?.(null);
+  }, [androidSwipeGesture, onPagerGesture]);
 
   const pagerTrackStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: -pageWidth * indexDecimal.value }],

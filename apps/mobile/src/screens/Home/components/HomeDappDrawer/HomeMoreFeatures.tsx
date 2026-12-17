@@ -1,8 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { NativeGesture } from 'react-native-gesture-handler';
-import { GestureDetector } from 'react-native-gesture-handler';
+import { ScrollView as RNGHScrollView } from 'react-native-gesture-handler';
 import Animated, {
   runOnUI,
   scrollTo,
@@ -38,13 +37,19 @@ import { HomeFeatureEmptyState } from '../HomeFeatures/HomeFeatureEmptyState';
 import { HomeFeatureGrid } from '../HomeFeatures/HomeFeatureGrid';
 import { HomeFeatureLongPressArea } from '../HomeFeatures/HomeFeatureLongPressArea';
 import {
+  DrawerPagerGestureContext,
+  type DrawerGestureRef,
+} from './gestureContext';
+import {
   DRAWER_CONTENT_GAP,
   DRAWER_TOP_BAR_HEIGHT,
   getDrawerFooterHeight,
 } from './constants';
 
+const AnimatedRNGHScrollView = Animated.createAnimatedComponent(RNGHScrollView);
+
 type HomeMoreFeaturesProps = {
-  drawerScrollableGesture: NativeGesture;
+  drawerGestureRef: DrawerGestureRef;
   drawerScrollOffsetY: SharedValue<number>;
   scrollableStatus: SharedValue<SCROLLABLE_STATUS>;
   isActive: boolean;
@@ -64,12 +69,20 @@ type HomeMoreFeaturesProps = {
  * of showing through the tabs.
  */
 export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
-  drawerScrollableGesture,
+  drawerGestureRef,
   drawerScrollOffsetY,
   scrollableStatus,
   isActive,
 }: HomeMoreFeaturesProps) {
   const { styles } = useTheme2024({ getStyle });
+  const pagerGesture = React.useContext(DrawerPagerGestureContext);
+  const simultaneousHandlers = useMemo(
+    () => [
+      drawerGestureRef,
+      ...(pagerGesture ? [{ current: pagerGesture }] : []),
+    ],
+    [drawerGestureRef, pagerGesture],
+  );
   const { t } = useTranslation();
   const hasFeatures = useHasMoreHomeFeatures();
   const isEditing = useIsHomeFeatureEditing();
@@ -147,33 +160,30 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
 
   return (
     <View style={styles.page}>
-      <GestureDetector gesture={drawerScrollableGesture}>
-        <Animated.ScrollView
-          ref={scrollableRef}
-          style={styles.scroll}
-          contentContainerStyle={styles.content}
-          showsVerticalScrollIndicator={false}
-          onScroll={scrollHandler}
-          scrollEventThrottle={16}
-          animatedProps={animatedProps}>
-          {/* The whole page takes a long press that starts editing the
+      <AnimatedRNGHScrollView
+        simultaneousHandlers={simultaneousHandlers}
+        ref={scrollableRef}
+        style={styles.scroll}
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        animatedProps={animatedProps}>
+        {/* The whole page takes a long press that starts editing the
               cards, the empty state too. */}
-          <HomeFeatureLongPressArea
-            place="more"
-            style={[styles.area, isEditing && styles.editingArea]}>
-            {hasFeatures ? (
-              <HomeFeatureGrid place="more" />
-            ) : (
-              <Animated.View
-                style={[styles.empty, emptyPositionStyle, emptyStyle]}>
-                <HomeFeatureEmptyState
-                  text={t('page.home.moreFeatures.empty')}
-                />
-              </Animated.View>
-            )}
-          </HomeFeatureLongPressArea>
-        </Animated.ScrollView>
-      </GestureDetector>
+        <HomeFeatureLongPressArea
+          place="more"
+          style={[styles.area, isEditing && styles.editingArea]}>
+          {hasFeatures ? (
+            <HomeFeatureGrid place="more" />
+          ) : (
+            <Animated.View
+              style={[styles.empty, emptyPositionStyle, emptyStyle]}>
+              <HomeFeatureEmptyState text={t('page.home.moreFeatures.empty')} />
+            </Animated.View>
+          )}
+        </HomeFeatureLongPressArea>
+      </AnimatedRNGHScrollView>
     </View>
   );
 });

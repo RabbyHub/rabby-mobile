@@ -6,9 +6,8 @@ import { createGetStyles2024 } from '@/utils/styles';
 import React, { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FlatListProps } from 'react-native';
-import { FlatList as RNFlatList, View } from 'react-native';
-import type { NativeGesture } from 'react-native-gesture-handler';
-import { GestureDetector } from 'react-native-gesture-handler';
+import { View } from 'react-native';
+import { FlatList as RNGHFlatList } from 'react-native-gesture-handler';
 import Animated, {
   runOnUI,
   scrollTo,
@@ -23,11 +22,14 @@ import {
 } from '../../hooks/useHomeDrawerAnimate';
 import { DRAWER_CONTENT_GAP, DRAWER_DAPP_CARD_GAP } from './constants';
 import { HomeDrawerDappCard } from './HomeDrawerDappCard';
+import {
+  DrawerPagerGestureContext,
+  type DrawerGestureRef,
+} from './gestureContext';
 
 type HotDappListItem = (typeof dappList)[number];
 
-const AnimatedFlatList =
-  Animated.createAnimatedComponent<FlatListProps<DappInfo>>(RNFlatList);
+const AnimatedFlatList: any = Animated.createAnimatedComponent(RNGHFlatList);
 
 const mapHotDappListToDappInfo = ({
   dapps,
@@ -64,14 +66,14 @@ const mapHotDappListToDappInfo = ({
 };
 
 export const DappList: React.FC<{
-  drawerScrollableGesture: NativeGesture;
+  drawerGestureRef: DrawerGestureRef;
   drawerScrollOffsetY: Animated.SharedValue<number>;
   scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
   category: string;
   isActive?: boolean;
   onDappPress?: (item: DappInfo) => void;
 }> = ({
-  drawerScrollableGesture,
+  drawerGestureRef,
   drawerScrollOffsetY,
   scrollableStatus,
   category,
@@ -79,6 +81,14 @@ export const DappList: React.FC<{
   onDappPress,
 }) => {
   const { styles } = useTheme2024({ getStyle });
+  const pagerGesture = React.useContext(DrawerPagerGestureContext);
+  const simultaneousHandlers = useMemo(
+    () => [
+      drawerGestureRef,
+      ...(pagerGesture ? [{ current: pagerGesture }] : []),
+    ],
+    [drawerGestureRef, pagerGesture],
+  );
   const lang = useTranslation().i18n.language;
   const { dapps } = useDapps();
   const hotDappInfoList = useMemo(
@@ -135,39 +145,38 @@ export const DappList: React.FC<{
   });
 
   return (
-    <GestureDetector gesture={drawerScrollableGesture}>
-      <AnimatedFlatList
-        data={list}
-        style={styles.list}
-        keyExtractor={item => item.url || item.origin}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={[
-          styles.listContentContainer,
-          list.length ? null : styles.emptyListContentContainer,
-        ]}
-        ref={scrollableRef}
-        onScroll={scrollHandler}
-        scrollEventThrottle={16}
-        animatedProps={animatedProps}
-        renderItem={({ item }) => {
-          return (
-            <View style={styles.listItem}>
-              <HomeDrawerDappCard
-                dapp={item}
-                title={
-                  item?.info?.name ||
-                  item.name ||
-                  item.origin.split('://')[1] ||
-                  item.origin
-                }
-                description={item.info?.description || ''}
-                onPress={onDappPress}
-              />
-            </View>
-          );
-        }}
-      />
-    </GestureDetector>
+    <AnimatedFlatList
+      simultaneousHandlers={simultaneousHandlers}
+      data={list}
+      style={styles.list}
+      keyExtractor={item => item.url || item.origin}
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={[
+        styles.listContentContainer,
+        list.length ? null : styles.emptyListContentContainer,
+      ]}
+      ref={scrollableRef}
+      onScroll={scrollHandler}
+      scrollEventThrottle={16}
+      animatedProps={animatedProps}
+      renderItem={({ item }) => {
+        return (
+          <View style={styles.listItem}>
+            <HomeDrawerDappCard
+              dapp={item}
+              title={
+                item?.info?.name ||
+                item.name ||
+                item.origin.split('://')[1] ||
+                item.origin
+              }
+              description={item.info?.description || ''}
+              onPress={onDappPress}
+            />
+          </View>
+        );
+      }}
+    />
   );
 };
 
