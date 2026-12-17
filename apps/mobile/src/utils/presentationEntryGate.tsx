@@ -48,9 +48,11 @@ let presentationGateSeq = 0;
  * "opened" signal from the modal itself, so the state stays local instead of
  * going through a route-keyed store.
  *
- * Non-production only: the caller marks it opened when the surface reports
- * that it has actually finished opening, and marks it closed when it closes
- * or dismisses.
+ * Non-production only: the caller marks it started when the opening action
+ * begins (the body is released immediately so the gate does not create an
+ * artificial blank window), marks it opened when the surface reports that the
+ * opening animation completed (kept as a diagnostic reference clock), and
+ * marks it closed when it closes or dismisses.
  */
 export function usePresentationEntryGate(
   options: {
@@ -81,59 +83,80 @@ export function usePresentationEntryGate(
     ? `${options.name}:${instanceKeyRef.current}`
     : instanceKeyRef.current;
 
+  const [revealed, setRevealed] = useState(false);
+  const [presentationStartedAt, setPresentationStartedAt] = useState<
+    number | null
+  >(null);
   const [openedAt, setOpenedAt] = useState<number | null>(null);
   const [presentationGeneration, setPresentationGeneration] = useState(0);
-  const opened = openedAt != null;
-  const hasOpenedRef = useRef(false);
-  const closedSinceLastOpenRef = useRef(false);
+  const activePresentationRef = useRef(false);
+
+  const markStarted = useCallback(() => {
+    if (!supported || activePresentationRef.current) {
+      return;
+    }
+    activePresentationRef.current = true;
+    setRevealed(true);
+    setPresentationStartedAt(performance.now());
+    setOpenedAt(null);
+    setPresentationGeneration(prev => prev + 1);
+  }, [supported]);
 
   const markOpened = useCallback(() => {
     if (!supported) {
       return;
     }
-    const isNewPresentation =
-      openedAt == null ? hasOpenedRef.current : closedSinceLastOpenRef.current;
-    if (!isNewPresentation) {
-      if (openedAt == null) {
-        hasOpenedRef.current = true;
-        setOpenedAt(performance.now());
-      }
+    if (!activePresentationRef.current) {
+      // Defensive fallback for a surface that reports opened without an
+      // opening-start signal. Never leave the body frozen in that case.
+      activePresentationRef.current = true;
+      const now = performance.now();
+      setRevealed(true);
+      setPresentationStartedAt(now);
+      setOpenedAt(now);
+      setPresentationGeneration(prev => prev + 1);
       return;
     }
-    hasOpenedRef.current = true;
-    closedSinceLastOpenRef.current = false;
-    setPresentationGeneration(prev => prev + 1);
-    setOpenedAt(performance.now());
-  }, [openedAt, supported]);
+    setOpenedAt(prev => prev ?? performance.now());
+  }, [supported]);
 
   const markClosed = useCallback(
     (markOptions?: { force?: boolean }) => {
-      if (!freezeOnClose && !markOptions?.force) {
-        // Retained surfaces stay mounted and warm; remember that the next
-        // markOpened starts a fresh presentation for timing/reporting.
-        closedSinceLastOpenRef.current = true;
+      if (!supported) {
         return;
       }
-      closedSinceLastOpenRef.current = false;
+      activePresentationRef.current = false;
+      if (!freezeOnClose && !markOptions?.force) {
+        // Retained surfaces stay mounted and warm; do not suspend the body.
+        // The next markStarted starts a fresh diagnostic generation.
+        return;
+      }
+      setRevealed(false);
+      setPresentationStartedAt(null);
       setOpenedAt(null);
     },
-    [freezeOnClose],
+    [freezeOnClose, supported],
   );
 
   useEffect(() => {
     if (!supported) {
-      closedSinceLastOpenRef.current = false;
+      activePresentationRef.current = false;
+      setRevealed(false);
+      setPresentationStartedAt(null);
       setOpenedAt(null);
     }
   }, [supported]);
 
   return {
     supported,
-    opened,
+    opened: revealed,
+    revealed,
     openedAt,
+    presentationStartedAt,
     presentationGeneration,
-    frozen: supported && !opened,
+    frozen: supported && !revealed,
     freezeKey,
+    markStarted,
     markOpened,
     markClosed,
   };
@@ -154,16 +177,67 @@ function PresentationMountedProbe({
   name?: string;
   freezeKey: string;
   presentationGeneration: number;
-  startedAt: number;
+  startedAt: number | null;
   openedAt: number | null;
   children: ReactNode;
 }) {
   const reportedRef = useRef(false);
+  const firstPaintAtRef = useRef<number | null>(null);
   const generationRef = useRef(presentationGeneration);
+  const startedAtRef = useRef(startedAt);
+  const openedAtRef = useRef(openedAt);
+  startedAtRef.current = startedAt;
+  openedAtRef.current = openedAt;
   if (generationRef.current !== presentationGeneration) {
     generationRef.current = presentationGeneration;
     reportedRef.current = false;
+    firstPaintAtRef.current = null;
   }
+
+  const tryReport = useCallback(() => {
+    if (!isNonProductionDiagnosticsEnabled || reportedRef.current) {
+      return;
+    }
+
+    const firstPaintAt = firstPaintAtRef.current;
+    const presentationStartedAt = startedAtRef.current;
+    const presentationOpenedAt = openedAtRef.current;
+    if (
+      firstPaintAt == null ||
+      presentationStartedAt == null ||
+      presentationOpenedAt == null
+    ) {
+      return;
+    }
+
+    reportedRef.current = true;
+    const contentMountMs = Math.max(0, firstPaintAt - presentationStartedAt);
+    const entryMs = Math.max(0, presentationOpenedAt - presentationStartedAt);
+    const postEntryMs = Math.max(0, firstPaintAt - presentationOpenedAt);
+    const report = reportEntryFreezeTiming({
+      surface,
+      name: name || 'presentation',
+      key: freezeKey,
+      totalMs: Math.max(contentMountMs, entryMs),
+      entryMs,
+      loadMs: contentMountMs,
+      postEntryMs,
+    });
+
+    if (report) {
+      logPresentationFreeze('[PresentationFreeze] slow', {
+        surface,
+        name,
+        freezeKey,
+        totalMs: report.totalMs,
+        entryMs: report.entryMs,
+        loadMs: report.loadMs,
+        postEntryMs: report.postEntryMs,
+        loadExceeded: report.loadExceeded,
+        postEntryExceeded: report.postEntryExceeded,
+      });
+    }
+  }, [freezeKey, name, surface]);
 
   useLayoutEffect(() => {
     logPresentationFreeze('[PresentationFreeze] mounted', {
@@ -171,52 +245,39 @@ function PresentationMountedProbe({
       name,
       freezeKey,
     });
+  }, [freezeKey, name, presentationGeneration, surface]);
 
+  useLayoutEffect(() => {
     if (!isNonProductionDiagnosticsEnabled || reportedRef.current) {
       return;
     }
 
+    if (firstPaintAtRef.current != null) {
+      tryReport();
+      return;
+    }
+
     const frame = requestAnimationFrame(() => {
-      if (reportedRef.current) {
-        return;
-      }
-      reportedRef.current = true;
-
-      const firstPaintAt = performance.now();
-      const report = reportEntryFreezeTiming({
-        surface,
-        name: name || 'presentation',
-        key: freezeKey,
-        totalMs: firstPaintAt - startedAt,
-        entryMs: openedAt == null ? 0 : Math.max(0, openedAt - startedAt),
-        postEntryMs: openedAt == null ? 0 : firstPaintAt - openedAt,
-      });
-
-      if (report) {
-        logPresentationFreeze('[PresentationFreeze] slow', {
-          surface,
-          name,
-          freezeKey,
-          totalMs: report.totalMs,
-          entryMs: report.entryMs,
-          loadMs: report.loadMs,
-          postEntryMs: report.postEntryMs,
-          loadExceeded: report.loadExceeded,
-          postEntryExceeded: report.postEntryExceeded,
-        });
-      }
+      firstPaintAtRef.current = performance.now();
+      tryReport();
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [freezeKey, name, openedAt, presentationGeneration, startedAt, surface]);
+  }, [freezeKey, presentationGeneration, startedAt, tryReport]);
+
+  useLayoutEffect(() => {
+    tryReport();
+  }, [openedAt, presentationGeneration, tryReport]);
 
   return <>{children}</>;
 }
 
 /**
- * Holds the presentation body until the owning surface reports that it has
- * actually opened (BottomSheetModal `onChange(index >= 0)` / RN Modal
- * `onShow`). Production renders children unchanged.
+ * Holds the presentation body until the opening action starts, then releases
+ * it so content mounting can overlap the opening animation. The surface's
+ * completed-open signal (`BottomSheetModal` `onChange(index >= 0)` / RN Modal
+ * `onShow`) is recorded separately as a diagnostic reference clock.
+ * Production renders children unchanged.
  */
 export function PresentationEntryFreeze({
   gate,
@@ -229,17 +290,6 @@ export function PresentationEntryFreeze({
   name?: string;
   children: ReactNode;
 }) {
-  const mountStartedAtRef = useRef<number | null>(null);
-  if (mountStartedAtRef.current == null) {
-    mountStartedAtRef.current = performance.now();
-  }
-  const lastGenerationRef = useRef(gate.presentationGeneration);
-  const startedAtRef = useRef(mountStartedAtRef.current);
-  if (lastGenerationRef.current !== gate.presentationGeneration) {
-    lastGenerationRef.current = gate.presentationGeneration;
-    startedAtRef.current = performance.now();
-  }
-  const startedAt = startedAtRef.current;
   const wasFrozenRef = useRef(gate.frozen);
 
   useEffect(() => {
@@ -267,7 +317,7 @@ export function PresentationEntryFreeze({
         name={name}
         freezeKey={gate.freezeKey}
         presentationGeneration={gate.presentationGeneration}
-        startedAt={startedAt}
+        startedAt={gate.presentationStartedAt}
         openedAt={gate.openedAt}>
         {children}
       </PresentationMountedProbe>

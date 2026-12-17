@@ -127,7 +127,7 @@ describe('EntryFreezeSlowToastContent', () => {
     ).toBe(NORMAL_COLOR);
   });
 
-  it('labels bottom-sheet clocks with their post-open precision', () => {
+  it('labels bottom-sheet clocks with the reveal load and completed-open reference', () => {
     render(
       <EntryFreezeSlowToastContent
         report={makeReport({
@@ -137,7 +137,7 @@ describe('EntryFreezeSlowToastContent', () => {
       />,
     );
 
-    expect(screen.getByText('Load (post-open)')).toBeTruthy();
+    expect(screen.getByText('Load (from open)')).toBeTruthy();
     expect(screen.getByText('Sheet open')).toBeTruthy();
     expect(screen.queryByText('Load (excl. transition)')).toBeNull();
     expect(screen.queryByText('Transition')).toBeNull();
