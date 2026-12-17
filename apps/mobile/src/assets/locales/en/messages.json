@@ -2250,10 +2250,10 @@
       }
     },
     "perps": {
+      "announcement": {
+        "title": "Announcement"
+      },
       "pro": {
-        "mode": {
-          "new": "New"
-        },
         "common": {
           "loading": "Loading…",
           "reconnecting": "Reconnecting…",
@@ -3488,10 +3488,6 @@
         "failedTitle": "Conversion Ended",
         "viewMoreDetail": "View more details",
         "fold": "Fold"
-      },
-      "entryGuide": {
-        "title": "You can find Convert Dust \n👇 here on the Homepage",
-        "button": "Got it"
       },
       "stopSheet": {
         "title": "Stop the current swaps?",

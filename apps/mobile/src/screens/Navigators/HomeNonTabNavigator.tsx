@@ -6,6 +6,10 @@ import RcNextSearchCC from '@/assets/icons/common/next-search-cc.svg';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
 import { makeHeadersPresets, RootNames } from '@/constant/layout';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
+import {
+  entryFreezeScreenLayout,
+  entryFreezeScreenListeners,
+} from '@/utils/entryFreezeGate';
 import { HomeNonTabNavigatorParamsList } from '@/navigation-type';
 import {
   useRabbyAppNavigation,
@@ -56,6 +60,8 @@ export default function HomeNonTabNavigator() {
   const { mergeScreenOptions } = useStackScreenConfig();
   return (
     <HomeNonTabStack.Navigator
+      screenListeners={entryFreezeScreenListeners}
+      screenLayout={entryFreezeScreenLayout}
       screenOptions={mergeScreenOptions({
         gestureEnabled: false,
         headerTitleAlign: 'center',

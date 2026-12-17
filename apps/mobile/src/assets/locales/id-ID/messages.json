@@ -2171,10 +2171,10 @@
       "title": "Riwayat"
     },
     "perps": {
+      "announcement": {
+        "title": "Pengumuman"
+      },
       "pro": {
-        "mode": {
-          "new": "Baru"
-        },
         "common": {
           "loading": "Memuat…",
           "reconnecting": "Menghubungkan kembali…",
@@ -3495,10 +3495,6 @@
         "failedTitle": "Konversi Berakhir",
         "viewMoreDetail": "Lihat detail lainnya",
         "fold": "Lipat"
-      },
-      "entryGuide": {
-        "title": "Anda dapat menemukan Convert Dust \n👇 di sini di Beranda",
-        "button": "Mengerti"
       },
       "stopSheet": {
         "title": "Hentikan swap saat ini?",

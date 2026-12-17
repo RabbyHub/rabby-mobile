@@ -2322,10 +2322,10 @@
       "builtInPageTitle": "内建页面"
     },
     "perps": {
+      "announcement": {
+        "title": "公告"
+      },
       "pro": {
-        "mode": {
-          "new": "新"
-        },
         "common": {
           "loading": "加载中…",
           "reconnecting": "正在重新连接…",
@@ -3643,10 +3643,6 @@
         "failedTitle": "兑换已结束",
         "viewMoreDetail": "查看更多详情",
         "fold": "折叠"
-      },
-      "entryGuide": {
-        "title": "您可以在首页找到转换零散资产\n👇",
-        "button": "知道了"
       },
       "stopSheet": {
         "title": "停止当前兑换？",

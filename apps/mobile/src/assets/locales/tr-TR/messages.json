@@ -2171,10 +2171,10 @@
       "title": "Geçmiş"
     },
     "perps": {
+      "announcement": {
+        "title": "Duyuru"
+      },
       "pro": {
-        "mode": {
-          "new": "Yeni"
-        },
         "common": {
           "loading": "Yükleniyor…",
           "reconnecting": "Yeniden bağlanılıyor…",
@@ -3495,10 +3495,6 @@
         "failedTitle": "Dönüşüm Sona Erdi",
         "viewMoreDetail": "Daha fazla detay görüntüle",
         "fold": "Katla"
-      },
-      "entryGuide": {
-        "title": "Küçük Bakiyeleri Dönüştür özelliğini\n👇 Ana Sayfa'da bulabilirsiniz",
-        "button": "Tamam"
       },
       "stopSheet": {
         "title": "Mevcut takasları durdur?",

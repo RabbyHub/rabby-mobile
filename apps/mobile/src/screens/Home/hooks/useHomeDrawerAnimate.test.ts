@@ -364,7 +364,6 @@ describe('resetHomeDrawerAnimateState', () => {
     homeDrawerAnimateMutable.firstFloorRevealY.value = 120;
     homeDrawerAnimateMutable.firstFloorClearY.value = 240;
     homeDrawerAnimateMutable.secondFloorAutoOpen.value = true;
-    homeDrawerAnimateMutable.drawerTabPosition.value = 2;
     homeDrawerAnimateMutable.scrollViewContentHeight.value = 1200;
     homeDrawerAnimateMutable.scrollViewLayoutHeight.value = 800;
     homeDrawerAnimateMutable.swipeUpHintHeight.value = 64;
@@ -381,7 +380,6 @@ describe('resetHomeDrawerAnimateState', () => {
     expect(homeDrawerAnimateMutable.firstFloorRevealY.value).toBe(-1);
     expect(homeDrawerAnimateMutable.firstFloorClearY.value).toBe(-1);
     expect(homeDrawerAnimateMutable.secondFloorAutoOpen.value).toBe(false);
-    expect(homeDrawerAnimateMutable.drawerTabPosition.value).toBe(0);
     // Layout measurements written by newly mounted children are preserved
     expect(homeDrawerAnimateMutable.scrollViewContentHeight.value).toBe(1200);
     expect(homeDrawerAnimateMutable.scrollViewLayoutHeight.value).toBe(800);

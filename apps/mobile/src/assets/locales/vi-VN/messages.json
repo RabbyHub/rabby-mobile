@@ -2289,10 +2289,10 @@
       "title": "Lịch sử"
     },
     "perps": {
+      "announcement": {
+        "title": "Thông báo"
+      },
       "pro": {
-        "mode": {
-          "new": "Mới"
-        },
         "common": {
           "loading": "Đang tải…",
           "reconnecting": "Đang kết nối lại…",
@@ -3613,10 +3613,6 @@
         "failedTitle": "Chuyển đổi kết thúc",
         "viewMoreDetail": "Xem thêm chi tiết",
         "fold": "Thu gọn"
-      },
-      "entryGuide": {
-        "title": "Bạn có thể tìm thấy tính năng chuyển đổi số dư nhỏ \n👇 tại Trang chủ",
-        "button": "Được rồi"
       },
       "stopSheet": {
         "title": "Dừng các giao dịch hoán đổi hiện tại?",

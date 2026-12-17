@@ -36,7 +36,7 @@ jest.mock('../../PerpsShared/components/PerpsHeader', () => {
       accountAddress?: string;
       accountBrandName?: string;
       accountLabel?: string;
-      accountTriggerVariant?: 'compact' | 'wallet';
+      accountTriggerVariant?: string;
       activeMode: 'simple' | 'pro';
       onPressAccount?: () => void;
       onPressInMode?: (mode: 'simple' | 'pro') => void;

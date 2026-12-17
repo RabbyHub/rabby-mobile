@@ -6,6 +6,11 @@ import { navBack } from '@/hooks/navigation';
 import { PERPS_HEADER_HEIGHT } from '../constants';
 import { PerpsHeader } from './PerpsHeader';
 
+jest.mock('@/components/Typography', () => {
+  const { Text } = require('react-native');
+  return { Text };
+});
+
 jest.mock('@/assets2024/icons/perps/PerpsHeaderBack.svg', () => {
   const ReactModule = require('react');
   const { View } = require('react-native');
@@ -99,17 +104,13 @@ describe('PerpsHeader', () => {
     ).toMatchObject({ flex: 1, gap: 4, minWidth: 0 });
     expect(
       StyleSheet.flatten(
-        screen.getByTestId('perps-header-identity').props.style,
-      ),
-    ).toMatchObject({ flex: 1, minWidth: 0 });
-    expect(
-      StyleSheet.flatten(
         screen.getByTestId('perps-header-back-surface').props.style,
       ),
     ).toMatchObject({
       height: 44,
       width: 24,
     });
+    expect(screen.getByText('Perps')).toBeTruthy();
     expect(screen.queryByTestId('perps-header-background-mark')).toBeNull();
     expect(screen.getByTestId('mode-switch').props).toMatchObject({
       activeMode: 'simple',

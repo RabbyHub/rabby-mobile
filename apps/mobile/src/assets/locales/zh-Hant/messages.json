@@ -2344,10 +2344,10 @@
       "title": "歷史記錄"
     },
     "perps": {
+      "announcement": {
+        "title": "公告"
+      },
       "pro": {
-        "mode": {
-          "new": "新"
-        },
         "common": {
           "loading": "載入中…",
           "reconnecting": "正在重新連線…",
@@ -3668,10 +3668,6 @@
         "failedTitle": "兌換已結束",
         "viewMoreDetail": "查看更多詳細資料",
         "fold": "摺疊"
-      },
-      "entryGuide": {
-        "title": "你可以在首頁找到「兌換零散資產」\n👇",
-        "button": "知道了"
       },
       "stopSheet": {
         "title": "停止目前兌換？",

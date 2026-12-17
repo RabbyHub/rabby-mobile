@@ -26,12 +26,12 @@ export type PerpsHeaderProps = {
   onPressOutMode?: (viewMode: PerpsViewMode) => void;
   onSelectMode: (viewMode: PerpsViewMode) => void;
   showBottomDivider: boolean;
-  showProNewBadge?: boolean;
 };
 
 /**
- * Shared Perps header geometry. Account, popup, runtime, and scroll ownership
- * stay in the Simple/Pro wrappers that provide these presentation props.
+ * Shared Perps header geometry (Figma 90701:430150). Account, popup, runtime,
+ * and scroll ownership stay in the Simple/Pro wrappers that provide these
+ * presentation props.
  */
 export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
   ({
@@ -47,7 +47,6 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
     onPressOutMode,
     onSelectMode,
     showBottomDivider,
-    showProNewBadge = false,
   }) => {
     const { colors2024, styles } = useTheme2024({ getStyle });
 
@@ -76,30 +75,29 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
               />
             </CustomTouchableOpacity>
           </GlassSurface>
-          <View style={styles.identity} testID="perps-header-identity">
-            <Text numberOfLines={1} adjustsFontSizeToFit style={styles.title}>
-              Perps
-            </Text>
-          </View>
+          <Text numberOfLines={1} style={styles.title}>
+            Perps
+          </Text>
         </View>
-        <PerpsModeSwitch
-          activeMode={activeMode}
-          disabled={isModeSwitching}
-          onPressInMode={onPressInMode}
-          onPressOutMode={onPressOutMode}
-          onSelectMode={onSelectMode}
-          showProNewBadge={showProNewBadge}
-        />
-        {accountLabel && onPressAccount ? (
-          <PerpsAccountTrigger
-            address={accountAddress}
-            brandName={accountBrandName}
-            expanded={accountExpanded}
-            label={accountLabel}
-            onPress={onPressAccount}
-            variant={accountTriggerVariant}
+        <View style={styles.right} testID="perps-header-right">
+          <PerpsModeSwitch
+            activeMode={activeMode}
+            disabled={isModeSwitching}
+            onPressInMode={onPressInMode}
+            onPressOutMode={onPressOutMode}
+            onSelectMode={onSelectMode}
           />
-        ) : null}
+          {accountLabel && onPressAccount ? (
+            <PerpsAccountTrigger
+              address={accountAddress}
+              brandName={accountBrandName}
+              expanded={accountExpanded}
+              label={accountLabel}
+              onPress={onPressAccount}
+              variant={accountTriggerVariant}
+            />
+          ) : null}
+        </View>
         {showBottomDivider ? (
           <View
             pointerEvents="none"
@@ -143,13 +141,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     gap: hasGlass ? 8 : 4,
     minWidth: 0,
   },
-  title: {
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 20,
-    fontWeight: '700',
-    lineHeight: 24,
-    color: colors2024['neutral-title-1'],
-  },
   backGlass: {
     alignItems: 'center',
     borderRadius: 22,
@@ -169,10 +160,19 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'center',
   },
   backIcon: { transform: [{ rotate: '180deg' }] },
-  identity: {
+  title: {
+    color: colors2024['neutral-title-1'],
+    flexShrink: 1,
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 20,
+    fontWeight: '700',
+    includeFontPadding: false,
+    lineHeight: 24,
+  },
+  right: {
     alignItems: 'center',
-    flex: 1,
     flexDirection: 'row',
-    minWidth: 0,
+    flexShrink: 0,
+    gap: 8,
   },
 }));

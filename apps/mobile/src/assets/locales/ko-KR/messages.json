@@ -2171,10 +2171,10 @@
       "title": "거래 내역"
     },
     "perps": {
+      "announcement": {
+        "title": "공지"
+      },
       "pro": {
-        "mode": {
-          "new": "신규"
-        },
         "common": {
           "loading": "불러오는 중…",
           "reconnecting": "재연결 중…",
@@ -3495,10 +3495,6 @@
         "failedTitle": "전환 종료",
         "viewMoreDetail": "더 많은 상세 정보 보기",
         "fold": "접기"
-      },
-      "entryGuide": {
-        "title": "홈 화면의 여기에서\n👇 소액 자산 전환을 찾을 수 있습니다",
-        "button": "알겠습니다"
       },
       "stopSheet": {
         "title": "현재 스왑을 중단하시겠습니까?",

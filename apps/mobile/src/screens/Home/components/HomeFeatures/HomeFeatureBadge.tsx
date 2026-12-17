@@ -12,7 +12,6 @@ import { useHomePendingTxCount } from '../../hooks/history';
 import { BadgeText } from '../BadgeText';
 import { HomePendingBadge } from '../HomePending';
 import { LendingHF } from '../LendingHF';
-import { MemeCoinBalance } from '../MemeCoinBalance';
 import { PerpsPnl } from '../PerpsPnl';
 
 function HistoryBadge() {
@@ -84,6 +83,7 @@ export const SettingsTitleUpgradeDot = React.memo(
 /**
  * The top-right figure of a feature card. Every badge subscribes on its own,
  * so a balance or a pending count changing repaints one card, not the grid.
+ * Gas Deposit and Memecoin show none, by product decision.
  */
 export const HomeFeatureBadge = React.memo(function HomeFeatureBadge({
   featureKey,
@@ -105,8 +105,6 @@ export const HomeFeatureBadge = React.memo(function HomeFeatureBadge({
       return <ApprovalBadge />;
     case MultiHomeFeatTitle.Lending:
       return <LendingHF />;
-    case MultiHomeFeatTitle.MemeCoin:
-      return <MemeCoinBalance />;
     default:
       return null;
   }

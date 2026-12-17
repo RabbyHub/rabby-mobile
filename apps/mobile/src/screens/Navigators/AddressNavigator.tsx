@@ -5,6 +5,10 @@ import { RoundedFontStyles } from '@/core/utils/fonts';
 
 import { useStackScreenConfig } from '@/hooks/navigation';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
+import {
+  entryFreezeScreenLayout,
+  entryFreezeScreenListeners,
+} from '@/utils/entryFreezeGate';
 import { useTheme2024 } from '@/hooks/theme';
 import { DEFAULT_NAVBAR_FONT_SIZE, RootNames } from '@/constant/layout';
 import ImportNewAddressScreen from '@/screens/Address/ImportNewAddress';
@@ -96,6 +100,8 @@ export function AddressNavigator() {
 
   return (
     <AddressStack.Navigator
+      screenListeners={entryFreezeScreenListeners}
+      screenLayout={entryFreezeScreenLayout}
       screenOptions={mergeScreenOptions({
         gestureEnabled: false,
         headerTitleAlign: 'center',

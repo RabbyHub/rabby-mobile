@@ -2180,10 +2180,10 @@
       "title": "Historique"
     },
     "perps": {
+      "announcement": {
+        "title": "Annonce"
+      },
       "pro": {
-        "mode": {
-          "new": "Nouveau"
-        },
         "common": {
           "loading": "Chargement…",
           "reconnecting": "Reconnexion…",
@@ -3500,10 +3500,6 @@
         "failedTitle": "Conversion terminée",
         "viewMoreDetail": "Voir plus de détails",
         "fold": "Réduire"
-      },
-      "entryGuide": {
-        "title": "Vous trouverez « Convertir les petits soldes » \n👇 ici sur la page d’accueil",
-        "button": "Compris"
       },
       "stopSheet": {
         "title": "Arrêter les swaps en cours ?",

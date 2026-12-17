@@ -2221,10 +2221,10 @@
       "title": "履歴"
     },
     "perps": {
+      "announcement": {
+        "title": "お知らせ"
+      },
       "pro": {
-        "mode": {
-          "new": "新規"
-        },
         "common": {
           "loading": "読み込み中…",
           "reconnecting": "再接続中…",
@@ -3545,10 +3545,6 @@
         "failedTitle": "変換終了",
         "viewMoreDetail": "詳細を見る",
         "fold": "折りたたむ"
-      },
-      "entryGuide": {
-        "title": "ダスト変換は\n👇 ホーム画面にあります",
-        "button": "わかりました"
       },
       "stopSheet": {
         "title": "現在のスワップを停止しますか？",

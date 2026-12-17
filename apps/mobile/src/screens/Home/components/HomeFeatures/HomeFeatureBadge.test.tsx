@@ -76,7 +76,6 @@ jest.mock('../HomePending', () => {
   };
 });
 jest.mock('../LendingHF', () => ({ LendingHF: () => null }));
-jest.mock('../MemeCoinBalance', () => ({ MemeCoinBalance: () => null }));
 jest.mock('../PerpsPnl', () => ({ PerpsPnl: () => null }));
 
 describe('HomeFeatureBadge & SupportTitleUnreadDot', () => {
@@ -150,4 +149,13 @@ describe('HomeFeatureBadge & SupportTitleUnreadDot', () => {
       screen.queryByTestId('home-feature-settings-upgrade-dot'),
     ).toBeNull();
   });
+
+  it.each([MultiHomeFeatTitle.GasAccount, MultiHomeFeatTitle.MemeCoin])(
+    'never shows a figure on the %s card',
+    featureKey => {
+      const { toJSON } = render(<HomeFeatureBadge featureKey={featureKey} />);
+
+      expect(toJSON()).toBeNull();
+    },
+  );
 });

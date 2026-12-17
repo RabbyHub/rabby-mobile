@@ -2464,10 +2464,10 @@
       "title": "Histórico"
     },
     "perps": {
+      "announcement": {
+        "title": "Anúncio"
+      },
       "pro": {
-        "mode": {
-          "new": "Novo"
-        },
         "common": {
           "loading": "A carregar…",
           "reconnecting": "A restabelecer a ligação…",
@@ -3789,10 +3789,6 @@
         "failedTitle": "Conversão terminada",
         "viewMoreDetail": "Ver mais detalhes",
         "fold": "Recolher"
-      },
-      "entryGuide": {
-        "title": "Pode encontrar «Converter saldos residuais» \n👇 aqui na página inicial",
-        "button": "Entendido"
       },
       "stopSheet": {
         "title": "Parar as trocas atuais?",

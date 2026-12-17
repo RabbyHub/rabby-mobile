@@ -2361,10 +2361,10 @@
       "title": "Historial"
     },
     "perps": {
+      "announcement": {
+        "title": "Anuncio"
+      },
       "pro": {
-        "mode": {
-          "new": "Nuevo"
-        },
         "common": {
           "loading": "Cargando…",
           "reconnecting": "Reconectando…",
@@ -3686,10 +3686,6 @@
         "failedTitle": "Conversión finalizada",
         "viewMoreDetail": "Ver más detalles",
         "fold": "Contraer"
-      },
-      "entryGuide": {
-        "title": "Puedes encontrar «Convertir saldos residuales» \n👇 aquí en la página de inicio",
-        "button": "Entendido"
       },
       "stopSheet": {
         "title": "¿Detener los swaps actuales?",
