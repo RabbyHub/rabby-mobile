@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import CloseBoldSVG from '@/assets2024/icons/common/close-bold-cc.svg';
 
 import { Text } from '@/components/Typography';
+import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 import { useTheme2024 } from '@/hooks/theme';
 import { useEntryFreezeSlowToastEnabled } from '@/store/entryFreezeSlowToast';
@@ -168,6 +169,7 @@ export function EntryFreezeSlowToastContent({
  */
 export function EntryFreezeSlowToastHost() {
   const insets = useSafeAreaInsets();
+  const columnInset = useSystemColumnInset();
   const { styles } = useTheme2024({ getStyle });
   const showSlowToast = useEntryFreezeSlowToastEnabled();
   const [report, setReport] = useState<EntryFreezeSlowReport | null>(() =>
@@ -258,7 +260,17 @@ export function EntryFreezeSlowToastHost() {
   return (
     <View
       pointerEvents="box-none"
-      style={[styles.root, { paddingBottom: insets.bottom + 12 }]}>
+      testID="entry-freeze-slow-toast-root"
+      style={[
+        styles.root,
+        {
+          paddingBottom: insets.bottom + 12,
+          // Keep the toast inside the content column on the Duo outer screen,
+          // preserving the 12pt content padding inside the system column.
+          paddingLeft: 12 + columnInset.left,
+          paddingRight: 12 + columnInset.right,
+        },
+      ]}>
       <Animated.View
         pointerEvents="box-none"
         testID="entry-freeze-slow-toast"

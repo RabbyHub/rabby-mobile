@@ -8,6 +8,12 @@ import {
   type PresentationEntryGate,
 } from './presentationEntryGate';
 
+const mockReportEntryFreezeTiming = jest.fn(() => null);
+jest.mock('@/utils/entryFreezeDiagnostics', () => ({
+  reportEntryFreezeTiming: (...args: unknown[]) =>
+    mockReportEntryFreezeTiming(...args),
+}));
+
 function Harness({
   show = true,
   onGate,
@@ -25,6 +31,25 @@ function Harness({
       <Text testID="surface-body">surface body</Text>
     </PresentationEntryFreeze>
   ) : null;
+}
+
+function RetainedHarness({
+  onGate,
+}: {
+  onGate?: (gate: PresentationEntryGate) => void;
+}) {
+  const gate = usePresentationEntryGate({
+    name: 'retained-surface',
+    freezeOnClose: false,
+  });
+  onGate?.(gate);
+
+  // Mirrors a retained sheet: close/reopen keeps the body mounted.
+  return (
+    <PresentationEntryFreeze gate={gate} surface="bottom-sheet" name="retained">
+      <Text testID="retained-body">retained body</Text>
+    </PresentationEntryFreeze>
+  );
 }
 
 describe('usePresentationEntryGate', () => {
@@ -99,5 +124,41 @@ describe('usePresentationEntryGate', () => {
     });
     expect(result.current.opened).toBe(false);
     expect(result.current.frozen).toBe(true);
+  });
+
+  it('resets the timing and report guard for each retained presentation', () => {
+    const requestFrame = jest
+      .spyOn(global, 'requestAnimationFrame')
+      .mockImplementation(callback => {
+        callback(performance.now());
+        return 1;
+      });
+    const cancelFrame = jest
+      .spyOn(global, 'cancelAnimationFrame')
+      .mockImplementation(() => {});
+    mockReportEntryFreezeTiming.mockClear();
+
+    let gate: PresentationEntryGate | undefined;
+    try {
+      render(<RetainedHarness onGate={current => (gate = current)} />);
+      expect(screen.queryByTestId('retained-body')).toBeNull();
+      expect(gate?.presentationGeneration).toBe(0);
+
+      act(() => gate?.markOpened());
+      expect(screen.getByTestId('retained-body')).toBeTruthy();
+      expect(mockReportEntryFreezeTiming).toHaveBeenCalledTimes(1);
+
+      act(() => gate?.markClosed());
+      expect(screen.getByTestId('retained-body')).toBeTruthy();
+      expect(mockReportEntryFreezeTiming).toHaveBeenCalledTimes(1);
+
+      act(() => gate?.markOpened());
+      expect(gate?.presentationGeneration).toBe(1);
+      expect(screen.getByTestId('retained-body')).toBeTruthy();
+      expect(mockReportEntryFreezeTiming).toHaveBeenCalledTimes(2);
+    } finally {
+      requestFrame.mockRestore();
+      cancelFrame.mockRestore();
+    }
   });
 });

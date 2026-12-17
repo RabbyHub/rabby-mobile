@@ -82,20 +82,39 @@ export function usePresentationEntryGate(
     : instanceKeyRef.current;
 
   const [openedAt, setOpenedAt] = useState<number | null>(null);
+  const [presentationGeneration, setPresentationGeneration] = useState(0);
   const opened = openedAt != null;
+  const hasOpenedRef = useRef(false);
+  const closedSinceLastOpenRef = useRef(false);
 
   const markOpened = useCallback(() => {
     if (!supported) {
       return;
     }
-    setOpenedAt(prev => prev ?? performance.now());
-  }, [supported]);
+    const isNewPresentation =
+      openedAt == null ? hasOpenedRef.current : closedSinceLastOpenRef.current;
+    if (!isNewPresentation) {
+      if (openedAt == null) {
+        hasOpenedRef.current = true;
+        setOpenedAt(performance.now());
+      }
+      return;
+    }
+    hasOpenedRef.current = true;
+    closedSinceLastOpenRef.current = false;
+    setPresentationGeneration(prev => prev + 1);
+    setOpenedAt(performance.now());
+  }, [openedAt, supported]);
 
   const markClosed = useCallback(
     (markOptions?: { force?: boolean }) => {
       if (!freezeOnClose && !markOptions?.force) {
+        // Retained surfaces stay mounted and warm; remember that the next
+        // markOpened starts a fresh presentation for timing/reporting.
+        closedSinceLastOpenRef.current = true;
         return;
       }
+      closedSinceLastOpenRef.current = false;
       setOpenedAt(null);
     },
     [freezeOnClose],
@@ -103,6 +122,7 @@ export function usePresentationEntryGate(
 
   useEffect(() => {
     if (!supported) {
+      closedSinceLastOpenRef.current = false;
       setOpenedAt(null);
     }
   }, [supported]);
@@ -111,6 +131,7 @@ export function usePresentationEntryGate(
     supported,
     opened,
     openedAt,
+    presentationGeneration,
     frozen: supported && !opened,
     freezeKey,
     markOpened,
@@ -124,6 +145,7 @@ function PresentationMountedProbe({
   surface,
   name,
   freezeKey,
+  presentationGeneration,
   startedAt,
   openedAt,
   children,
@@ -131,11 +153,17 @@ function PresentationMountedProbe({
   surface: PresentationSurface;
   name?: string;
   freezeKey: string;
+  presentationGeneration: number;
   startedAt: number;
   openedAt: number | null;
   children: ReactNode;
 }) {
   const reportedRef = useRef(false);
+  const generationRef = useRef(presentationGeneration);
+  if (generationRef.current !== presentationGeneration) {
+    generationRef.current = presentationGeneration;
+    reportedRef.current = false;
+  }
 
   useLayoutEffect(() => {
     logPresentationFreeze('[PresentationFreeze] mounted', {
@@ -180,7 +208,7 @@ function PresentationMountedProbe({
     });
 
     return () => cancelAnimationFrame(frame);
-  }, [freezeKey, name, openedAt, startedAt, surface]);
+  }, [freezeKey, name, openedAt, presentationGeneration, startedAt, surface]);
 
   return <>{children}</>;
 }
@@ -201,7 +229,17 @@ export function PresentationEntryFreeze({
   name?: string;
   children: ReactNode;
 }) {
-  const [startedAt] = useState(() => performance.now());
+  const mountStartedAtRef = useRef<number | null>(null);
+  if (mountStartedAtRef.current == null) {
+    mountStartedAtRef.current = performance.now();
+  }
+  const lastGenerationRef = useRef(gate.presentationGeneration);
+  const startedAtRef = useRef(mountStartedAtRef.current);
+  if (lastGenerationRef.current !== gate.presentationGeneration) {
+    lastGenerationRef.current = gate.presentationGeneration;
+    startedAtRef.current = performance.now();
+  }
+  const startedAt = startedAtRef.current;
   const wasFrozenRef = useRef(gate.frozen);
 
   useEffect(() => {
@@ -228,6 +266,7 @@ export function PresentationEntryFreeze({
         surface={surface}
         name={name}
         freezeKey={gate.freezeKey}
+        presentationGeneration={gate.presentationGeneration}
         startedAt={startedAt}
         openedAt={gate.openedAt}>
         {children}
