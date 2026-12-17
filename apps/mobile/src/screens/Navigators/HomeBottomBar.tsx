@@ -213,7 +213,9 @@ export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
           selectedSlot={selectedSlot}
           tabLabels={SLOTS.map(({ name }) => t(`page.home.bottomBar.${name}`))}
           activeColor={colors2024['neutral-title-1']}
-          inactiveColor={colors2024['neutral-info']}
+          inactiveColor={
+            isLight ? colors2024['neutral-info'] : colors2024['neutral-foot']
+          }
           darkMode={!isLight}
           onTabSelect={handleTabSelect}
         />
