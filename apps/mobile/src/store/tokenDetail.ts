@@ -43,6 +43,27 @@ export const tokenDetailInfoStore = zCreate<TokenDetailInfoState>(() => ({
 }));
 
 const inFlightInfoRequests = new Map<string, Promise<ITokenItem | undefined>>();
+const activeInfoRefs = new Map<string, number>();
+let infoLru: string[] = [];
+
+/** Upper bound on cached token-detail records kept between screens. */
+export const TOKEN_DETAIL_INFO_MAX_ENTRIES = 50;
+
+/**
+ * Pin the current token-detail scope so cache eviction cannot drop the record
+ * while its screen is still subscribed.
+ */
+export function retainTokenDetailInfo(requestKey: string): () => void {
+  activeInfoRefs.set(requestKey, (activeInfoRefs.get(requestKey) ?? 0) + 1);
+  return () => {
+    const next = (activeInfoRefs.get(requestKey) ?? 0) - 1;
+    if (next <= 0) {
+      activeInfoRefs.delete(requestKey);
+    } else {
+      activeInfoRefs.set(requestKey, next);
+    }
+  };
+}
 
 export function getTokenDetailRequestKey({
   address,
@@ -87,16 +108,55 @@ function updateRecord(
 ) {
   tokenDetailInfoStore.setState(state => {
     const previous = state.infoByKey[requestKey] ?? EMPTY_RECORD;
-    return {
-      infoByKey: {
-        ...state.infoByKey,
-        [requestKey]: {
-          ...previous,
-          ...next,
-        },
+    const infoByKey = {
+      ...state.infoByKey,
+      [requestKey]: {
+        ...previous,
+        ...next,
       },
     };
+    infoLru = [...infoLru.filter(key => key !== requestKey), requestKey];
+    evictInfoEntries(infoByKey, requestKey);
+    return {
+      infoByKey,
+    };
   });
+}
+
+function evictInfoEntries(
+  infoByKey: Record<string, TokenDetailInfoRecord>,
+  keepKey?: string,
+) {
+  if (infoLru.length <= TOKEN_DETAIL_INFO_MAX_ENTRIES) {
+    return;
+  }
+
+  // Records with an active screen or an in-flight request stay resident;
+  // evict the least-recently-used unprotected entry instead.
+  const protectedKeys = new Set(inFlightInfoRequests.keys());
+  activeInfoRefs.forEach((count, key) => {
+    if (count > 0) {
+      protectedKeys.add(key);
+    }
+  });
+  if (keepKey) {
+    protectedKeys.add(keepKey);
+  }
+
+  infoLru = infoLru.filter(key => key in infoByKey);
+  let index = 0;
+  while (
+    infoLru.length > TOKEN_DETAIL_INFO_MAX_ENTRIES &&
+    index < infoLru.length
+  ) {
+    const key = infoLru[index];
+    if (protectedKeys.has(key)) {
+      index += 1;
+      continue;
+    }
+    delete infoByKey[key];
+    infoLru.splice(index, 1);
+  }
 }
 
 async function requestTokenDetailInfo(
@@ -224,5 +284,7 @@ export function getTokenDetailInfoRecord(
 
 export function resetTokenDetailInfoStoreForTests() {
   inFlightInfoRequests.clear();
+  activeInfoRefs.clear();
+  infoLru = [];
   tokenDetailInfoStore.setState({ infoByKey: {} });
 }

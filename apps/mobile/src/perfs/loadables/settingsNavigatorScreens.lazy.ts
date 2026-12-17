@@ -1,12 +1,11 @@
 import { RootNames } from '@/constant/layout';
 import { registerAppScreen } from '@/perfs/apis';
-import { PRELOAD_SCREENS } from '@/perfs/preloads';
 
 export const SettingsScreen = registerAppScreen<
   typeof import('@/screens/Settings/Settings').default
 >({
   loader: () => import('@/screens/Settings/Settings'),
-  name: PRELOAD_SCREENS[RootNames.Settings],
+  name: RootNames.Settings,
 });
 
 export const FeedbackChatScreen = registerAppScreen<

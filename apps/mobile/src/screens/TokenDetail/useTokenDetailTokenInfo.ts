@@ -7,6 +7,7 @@ import {
   getTokenDetailBalanceStatus,
   getTokenDetailRequestKey,
   refreshTokenDetailInfo,
+  retainTokenDetailInfo,
   tokenDetailInfoStore,
 } from '@/store/tokenDetail';
 
@@ -52,6 +53,8 @@ export function useTokenDetailTokenInfo({
     initialLoading,
     routeTokenAmount: token.amount,
   });
+
+  useEffect(() => retainTokenDetailInfo(requestKey), [requestKey]);
 
   useEffect(() => {
     if (!address) {

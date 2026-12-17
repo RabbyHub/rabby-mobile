@@ -48,6 +48,11 @@ async function preloadNamedComponent(
 }
 
 export async function preloadSettingsScreen() {
+  // The lazy SettingsNavigator no longer evaluates the registration module at
+  // startup; load that lightweight module before preloading its screen name.
+  if (!loadablesAreEager) {
+    await import('@/perfs/loadables/settingsNavigatorScreens');
+  }
   await preloadNamedComponent(PRELOAD_SCREENS[RootNames.Settings]);
 }
 

@@ -8,6 +8,8 @@ import {
   getTokenDetailRequestKey,
   prefetchTokenDetailInfo,
   resetTokenDetailInfoStoreForTests,
+  retainTokenDetailInfo,
+  TOKEN_DETAIL_INFO_MAX_ENTRIES,
 } from './tokenDetail';
 
 jest.mock('@/core/request', () => ({
@@ -240,4 +242,80 @@ it('does not fetch without an address', async () => {
     ensureTokenDetailInfo({ ...scope, address: undefined, baseToken }),
   ).resolves.toBeUndefined();
   expect(openapi.getToken).not.toHaveBeenCalled();
+});
+
+it('evicts the least-recently-used scope past the bound and refetches it', async () => {
+  jest.mocked(openapi.getToken).mockResolvedValue(remoteToken as any);
+  const scopes = Array.from(
+    { length: TOKEN_DETAIL_INFO_MAX_ENTRIES + 1 },
+    (_, index) => ({ ...scope, address: `0x${index}` }),
+  );
+
+  for (const item of scopes) {
+    await prefetchTokenDetailInfo({ ...item, baseToken });
+  }
+
+  const firstKey = getTokenDetailRequestKey(scopes[0]);
+  const secondKey = getTokenDetailRequestKey(scopes[1]);
+  const lastKey = getTokenDetailRequestKey(scopes[scopes.length - 1]);
+  expect(getTokenDetailInfoRecord(firstKey)).toBeUndefined();
+  expect(getTokenDetailInfoRecord(secondKey)).toBeDefined();
+  expect(getTokenDetailInfoRecord(lastKey)).toBeDefined();
+
+  const callsBefore = jest.mocked(openapi.getToken).mock.calls.length;
+  await ensureTokenDetailInfo({ ...scopes[0], baseToken });
+  expect(openapi.getToken).toHaveBeenCalledTimes(callsBefore + 1);
+  expect(getTokenDetailInfoRecord(firstKey)?.tokenInfo).toMatchObject(
+    remoteToken,
+  );
+});
+
+it('keeps an active scope pinned while older inactive records are evicted', async () => {
+  jest.mocked(openapi.getToken).mockResolvedValue(remoteToken as any);
+  await prefetchTokenDetailInfo({ ...scope, baseToken });
+  const firstKey = getTokenDetailRequestKey(scope);
+  const release = retainTokenDetailInfo(firstKey);
+
+  try {
+    for (let index = 0; index <= TOKEN_DETAIL_INFO_MAX_ENTRIES; index++) {
+      await prefetchTokenDetailInfo({
+        ...scope,
+        address: `0xactive-${index}`,
+        baseToken,
+      });
+    }
+    expect(getTokenDetailInfoRecord(firstKey)?.tokenInfo).toMatchObject(
+      remoteToken,
+    );
+  } finally {
+    release();
+  }
+});
+
+it('keeps an in-flight scope resident while newer records fill the cache', async () => {
+  let resolveFirst!: (value: typeof remoteToken) => void;
+  jest
+    .mocked(openapi.getToken)
+    .mockReturnValueOnce(
+      new Promise(resolvePromise => {
+        resolveFirst = resolvePromise;
+      }) as any,
+    )
+    .mockResolvedValue(remoteToken as any);
+
+  const inFlight = ensureTokenDetailInfo({ ...scope, baseToken });
+  const firstKey = getTokenDetailRequestKey(scope);
+
+  for (let index = 0; index <= TOKEN_DETAIL_INFO_MAX_ENTRIES; index++) {
+    await prefetchTokenDetailInfo({
+      ...scope,
+      address: `0xin-flight-${index}`,
+      baseToken,
+    });
+  }
+  expect(getTokenDetailInfoRecord(firstKey)?.status).toBe('loading');
+
+  resolveFirst(remoteToken);
+  await expect(inFlight).resolves.toMatchObject(remoteToken);
+  expect(getTokenDetailInfoRecord(firstKey)?.status).toBe('ready');
 });
