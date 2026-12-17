@@ -1,13 +1,17 @@
 function loadRegisterModule({
   unlocked = false,
   apnsToken = null,
+  notificationEnabled = true,
 }: {
   unlocked?: boolean;
   apnsToken?: string | null;
+  notificationEnabled?: boolean;
 } = {}) {
   jest.resetModules();
 
   const mockBindDevice = jest.fn(async (_params: unknown) => ({}));
+  const mockSetDeviceActiveStatus = jest.fn(async (_params: unknown) => ({}));
+  const notificationSwitch = { enabled: notificationEnabled };
   const iosListeners: Record<string, (payload: string) => void> = {};
 
   jest.doMock('react-native', () => ({
@@ -47,10 +51,14 @@ function loadRegisterModule({
   jest.doMock('./openapi', () => ({
     notificationOpenapi: {
       bindDevice: (params: unknown) => mockBindDevice(params),
+      setDeviceActiveStatus: (params: unknown) =>
+        mockSetDeviceActiveStatus(params),
     },
   }));
   jest.doMock('./switch', () => ({
-    checkIfEnabledNotificationWithPermission: jest.fn(),
+    checkIfEnabledNotificationWithPermission: async () => ({
+      enabled: notificationSwitch.enabled,
+    }),
     iosCheckPermission: async () => ({ alert: true }),
   }));
   jest.doMock('./data', () => ({
@@ -67,7 +75,14 @@ function loadRegisterModule({
   const { perfEvents } =
     require('../utils/perf') as typeof import('../utils/perf');
 
-  return { ...registerModule, perfEvents, iosListeners, mockBindDevice };
+  return {
+    ...registerModule,
+    perfEvents,
+    iosListeners,
+    mockBindDevice,
+    mockSetDeviceActiveStatus,
+    notificationSwitch,
+  };
 }
 
 const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -104,6 +119,41 @@ describe('core/notifications/register', () => {
     perfEvents.emit('POST_UNLOCK_UI_READY', { isFirstTimeAfterLaunch: true });
     await flushPromises();
     expect(mockBindDevice).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not bind while notifications are disabled', async () => {
+    const { startBindPushServerOnDemand, perfEvents, mockBindDevice } =
+      loadRegisterModule({ unlocked: true, notificationEnabled: false });
+
+    await startBindPushServerOnDemand('token');
+    perfEvents.emit('POST_UNLOCK_UI_READY', { isFirstTimeAfterLaunch: true });
+    await flushPromises();
+
+    expect(mockBindDevice).not.toHaveBeenCalled();
+  });
+
+  it('binds and reports the device active once the user enables notifications', async () => {
+    const {
+      startBindPushServerOnDemand,
+      perfEvents,
+      mockBindDevice,
+      mockSetDeviceActiveStatus,
+      notificationSwitch,
+    } = loadRegisterModule({ unlocked: true, notificationEnabled: false });
+
+    await startBindPushServerOnDemand('token');
+    await flushPromises();
+    expect(mockBindDevice).not.toHaveBeenCalled();
+
+    notificationSwitch.enabled = true;
+    perfEvents.emit('PREFERENCE_UPDATED', {
+      key: 'enabledTransactionNofification',
+      value: true,
+    });
+    await flushPromises();
+
+    expect(mockBindDevice).toHaveBeenCalledTimes(1);
+    expect(mockSetDeviceActiveStatus).toHaveBeenCalledWith({ isActive: true });
   });
 
   it('reads the APNs token Firebase already holds', async () => {
