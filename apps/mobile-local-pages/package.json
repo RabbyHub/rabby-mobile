@@ -10,7 +10,8 @@
     "bundle:all:link": "yarn build --mode android && yarn build --mode ios && yarn ../mobile link-assets",
     "bundle:android": "yarn build --mode android && yarn ../mobile link-assets",
     "bundle:ios": "yarn build --mode ios && yarn ../mobile link-assets",
-    "dev": "vite --host",
+    "dev": "vite --host 127.0.0.1",
+    "dev:lan": "vite --host",
     "lint": "eslint .",
     "lint-staged": "lint-staged --config ./lint-staged.config.js",
     "lint:commit:fix": "eslint --fix --quiet --ext .js,.ts,.tsx ./src",
@@ -44,6 +45,6 @@
     "tinycolor2": "1.6.0",
     "typescript": "5.8.3",
     "typescript-eslint": "8.44.1",
-    "vite": "7.1.7"
+    "vite": "7.3.8"
   }
 }
