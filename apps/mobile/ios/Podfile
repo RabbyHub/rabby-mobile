@@ -13,6 +13,7 @@ end
 
 node_require('react-native/scripts/react_native_pods.rb')
 node_require('react-native-permissions/scripts/setup.rb')
+require_relative 'patches/hermes_build_configuration'
 
 $RNFirebaseAsStaticFramework = true
 $FirebaseSDKVersion = '11.4.0'
@@ -227,13 +228,12 @@ def patch_build_settings(installer)
     project.save()
   end
 
-  # The hermes-engine pod unpacks the debug prebuilt framework during
-  # `pod install`, and RN's Xcode phase only swaps in the release framework
-  # when Pods/.last_build_configuration differs from the current configuration.
-  # CocoaPods does not clear that stamp, so a warm Pods tree reused across an
-  # RN version switch can keep the debug framework while the stamp still says
-  # Release; the archive then embeds debug Hermes and crashes at startup in
-  # HermesRuntimeImpl::debugJavaScript. Drop the stamp on every install so the
-  # next build re-selects the framework matching its configuration.
-  FileUtils.rm_f(File.join(installer.sandbox.root.to_s, '.last_build_configuration'))
+  # Keep the Hermes configuration stamp consistent with the framework actually
+  # installed. A no-op `pod install` can leave a Release framework in place;
+  # deleting its marker would make RN assume Debug and skip the swap on the
+  # next Debug build. On an RN version switch the pod can unpack Debug Hermes
+  # while a stale Release marker remains, so sync the marker to the installed
+  # framework (detected by the debug-only symbol, as the unsigned preflight
+  # does) and let RN's build phase replace it when the configuration differs.
+  HermesBuildConfiguration.sync_marker!(installer.sandbox.root.to_s)
 end

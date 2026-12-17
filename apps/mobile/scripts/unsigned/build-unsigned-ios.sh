@@ -120,6 +120,7 @@ XCODE_ENV
 unsigned_prepare_ios_artifacts || exit $?
 unsigned_prepare_ios_native_deps || exit $?
 bash "$script_dir/patch-swift-file-literals.sh" || exit $?
+bash "$project_dir/scripts/ci/check-ios-plists.sh" || exit $?
 sh ./ios/patches/override-xcconfig-release.sh
 
 # A warm Pods tree reused across RN versions can hold the debug Hermes prebuilt
@@ -274,6 +275,12 @@ fi
 if [ ! -d "$built_app" ]; then
   echo "[unsigned] unsigned app not found at $built_app" >&2
   exit 1
+fi
+
+if [ "$requested_channel" = "regression" ]; then
+  bash "$project_dir/scripts/ci/check-ios-plists.sh" --built-app "$built_app" --expect-mock-scheme || exit $?
+else
+  bash "$project_dir/scripts/ci/check-ios-plists.sh" --built-app "$built_app" --forbid-mock-scheme || exit $?
 fi
 
 if [ "$ios_lane" = "build" ]; then

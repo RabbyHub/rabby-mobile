@@ -30,7 +30,7 @@ import type {
 } from '@rabby-wallet/rabby-api/dist/types';
 import { openapi } from '@/core/request';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
-// import {AbstractPortfolioToken} from '@/screens/home/types';
+// import { AbstractPortfolioToken } from '@/screens/home/types';
 import { useMemoizedFn } from 'ahooks';
 import { HistoryItem } from '@/components/TokenDetailPopup/HistoryItem';
 

@@ -10,7 +10,6 @@ jest.mock(
   '@/assets2024/icons/perps/PerpsModeSimple-cc.svg',
   () => 'SimpleIcon',
 );
-
 jest.mock('@/assets2024/icons/perps/PerpsModeProCC.svg', () => 'ProIcon');
 
 jest.mock('react-native-reanimated', () => {

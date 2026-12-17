@@ -158,4 +158,13 @@ describe('HomeFeatureBadge & SupportTitleUnreadDot', () => {
       screen.queryByTestId('home-feature-settings-upgrade-dot'),
     ).toBeNull();
   });
+
+  it.each([MultiHomeFeatTitle.GasAccount, MultiHomeFeatTitle.MemeCoin])(
+    'never shows a figure on the %s card',
+    featureKey => {
+      const { toJSON } = render(<HomeFeatureBadge featureKey={featureKey} />);
+
+      expect(toJSON()).toBeNull();
+    },
+  );
 });
