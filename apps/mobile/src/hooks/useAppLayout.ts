@@ -132,11 +132,12 @@ export function useSafeSizes() {
     safeOffHeader,
     // App height less the top inset: a full-height sheet still reaches the top.
     safeOffScreenTop:
-      resolveAppHeight(
-        Dimensions.get('window').height,
-        { top, bottom },
+      resolveAppHeight({
+        windowHeight: Dimensions.get('window').height,
+        screenHeight: Dimensions.get('screen').height,
+        insets: { top, bottom },
         isAndroid,
-      ) - top,
+      }) - top,
     safeOffBottom: bottom,
     /**
      * @description on android, systembar's height is 0 when it's on gesture mode, but it's not 0 when it's on classic mode.

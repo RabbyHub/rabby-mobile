@@ -36,6 +36,11 @@ festats/Matomo: #2278 removed them on purpose.
   the client to each event. Don't move them to SDK super properties: the
   opt-out `reset()` clears those. The SDK adds `$os`, `$os_version`, and device
   make and model.
+- Every event also carries `app_language`, the language Rabby shows: a code
+  from `src/assets/locales/index.json`, such as `en-US` or `zh-CN`. It is read
+  from i18next (`i18n.language`) when the event fires, and set after the
+  caller's properties so a caller can't override it. The extension sends the
+  same property with its own codes (`en`, `ja`; RabbyHub/Rabby#4442).
 - Use a dev Mixpanel project for local and regression builds: put its token in
   `.env.local` (git-ignored) or the CI environment.
 
