@@ -305,6 +305,28 @@ intermediate business layers without being consumed and ask:
 Do not "fix" prop drilling by moving the subscription to a broad parent that
 rerenders the whole list. That trades drilling for a larger fan-out.
 
+### 11. Treat Theme/Style Hooks As Subscriptions, And Keep Factories Separate
+
+`useTheme2024` / `useThemeTurbo` memoizes the generated style object per hook
+instance, so style recomputation is usually not the main cost. Each hook
+instance still sets up subscriptions/reads for theme, color scheme, safe-area
+insets, window dimensions and language.
+
+- In a long list, mounting that hook once per row is a subscription/mount
+  cost even though every row's style object is individually memoized.
+- If measurement shows this cost matters, call the row component's **own**
+  style factory once at the list/container level with one theme hook and pass
+  the memoized style result to rows.
+- Keep style factories separated by layer: list chrome/layout styles and
+  row/item styles must remain distinct factories. Do not merge them into one
+  giant factory just to share the `useTheme*` call.
+- Do not lift theme/style hooks by default for small lists or unmeasured
+  cases; colocalizing the hook with the component is fine when the mount and
+  subscription cost is not material.
+
+Style factory/API conventions live in the UI platform/style guidance and
+cross-reference this performance rule.
+
 ## Page-Level Data-Cycle Render Audit
 
 A page can look fast in a static screenshot and still re-render its whole tree on

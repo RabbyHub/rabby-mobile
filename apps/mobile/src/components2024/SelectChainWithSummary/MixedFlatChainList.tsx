@@ -150,6 +150,9 @@ function MixedFlatChainListView({
   getChainTokens?: (chainServerId: string) => ITokenItem[];
 }) {
   const { styles } = useTheme2024({ getStyle });
+  // Keep ChainItem's style factory separate from the list factory; only lift
+  // the hook invocation so a long list does not mount one theme/layout
+  // subscription set per row.
   const { styles: itemStyles } = useTheme2024({
     getStyle: getChainItemStyle,
   });
