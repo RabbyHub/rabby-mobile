@@ -59,6 +59,10 @@ jest.mock('@/hooks/accountChainBalance', () => ({
   useMatteredChainBalancesAll: (...args: any[]) =>
     mockUseMatteredChainBalancesAll(...args),
 }));
+jest.mock('@/hooks/useCustomRPC', () => ({
+  useCustomRPCStatusMap: () => ({}),
+  useCustomRPCStatus: () => undefined,
+}));
 jest.mock('@/hooks/useChainList', () => ({
   useChainList: () => ({ mainnetList: MOCK_CHAINS, testnetList: [] }),
 }));
@@ -223,6 +227,9 @@ describe('SelectChainWithSummary hideBalance path', () => {
     expect(mockUseLoadMatteredChainBalances).toHaveBeenCalled();
     expect(mockUseChainBalances).toHaveBeenCalled();
     expect(mockUseMatteredChainBalancesAll).toHaveBeenCalled();
+    // Balance hooks stay at the list level; rows only read props.
+    expect(mockUseChainBalances).toHaveBeenCalledTimes(1);
+    expect(mockUseMatteredChainBalancesAll).toHaveBeenCalledTimes(2);
     expect(mockUseAccountInfo).toHaveBeenCalled();
     expect(mockSyncFromTokenListMap).toHaveBeenCalled();
     expect(mockUseTokenIndexStore).toHaveBeenCalled();

@@ -1,15 +1,11 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Image, View } from 'react-native';
 
 import { CHAINS_ENUM, Chain } from '@/constant/chains';
 import RcIconChecked from '@/assets/icons/select-chain/icon-checked.svg';
 import { createGetStyles2024 } from '@/utils/styles';
-import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import TouchableView from '@/components/Touchable/TouchableView';
-import {
-  useChainBalances,
-  useMatteredChainBalancesAll,
-} from '@/hooks/accountChainBalance';
 import { RcWalletCC } from '@/assets/icons/common';
 import { formatAssetUsdValue } from '@/utils/number';
 import { TestnetChainLogo } from '@/components/Chain/TestnetChainLogo';
@@ -21,13 +17,14 @@ import { Text } from '@/components/Typography';
 
 type ChainItemProps = RNViewProps & {
   data: Chain;
-  needAllAddresses?: boolean;
   hideBalance?: boolean;
   value?: CHAINS_ENUM;
   onPress?(value: CHAINS_ENUM): void;
   disabled?: boolean;
   disabledTips?: string | ((ctx: { chain: Chain }) => string);
   tokens?: TokenItem[];
+  chainBalanceItem?: { usd_value?: number };
+  rpcStatus?: 'success' | 'error' | null;
 };
 
 function ChainItemView({
@@ -40,11 +37,10 @@ function ChainItemView({
   tokens = [],
   hideBalance,
   chainBalanceItem,
-}: ChainItemProps & {
-  chainBalanceItem?: { usd_value?: number };
-}) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
-  const isDark = useGetBinaryMode() === 'dark';
+  rpcStatus,
+}: ChainItemProps) {
+  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
+  const isDark = !isLight;
 
   const finalDisabledTips = useMemo(() => {
     if (typeof disabledTips === 'function') {
@@ -91,6 +87,7 @@ function ChainItemView({
             <RPCStatusBadge
               size={styles.logo.width}
               chainEnum={data?.enum}
+              rpcStatus={rpcStatus}
               badgeStyle={styles.badgeStyle}
               badgeSize={9}>
               <Image
@@ -145,36 +142,7 @@ function ChainItemView({
   );
 }
 
-function ChainItemWithBalance(props: ChainItemProps) {
-  const { data, needAllAddresses } = props;
-  const {
-    matteredChainBalances: _matteredChainBalances,
-    testnetMatteredChainBalances,
-  } = useChainBalances();
-  const { matteredChainBalancesAll } = useMatteredChainBalancesAll();
-
-  const matteredChainBalances = useMemo(
-    () =>
-      needAllAddresses ? matteredChainBalancesAll : _matteredChainBalances,
-    [matteredChainBalancesAll, _matteredChainBalances, needAllAddresses],
-  );
-
-  const chainBalanceItem = useMemo(() => {
-    return (
-      matteredChainBalances?.[data.serverId] ||
-      testnetMatteredChainBalances?.[data.serverId]
-    );
-  }, [data.serverId, matteredChainBalances, testnetMatteredChainBalances]);
-
-  return <ChainItemView {...props} chainBalanceItem={chainBalanceItem} />;
-}
-
-export default function ChainItem(props: ChainItemProps) {
-  if (props.hideBalance) {
-    return <ChainItemView {...props} />;
-  }
-  return <ChainItemWithBalance {...props} />;
-}
+export default memo(ChainItemView);
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   container: {

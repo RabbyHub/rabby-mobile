@@ -1,9 +1,7 @@
-import { apiCustomRPC } from '@/core/apis';
 import { useThemeColors } from '@/hooks/theme';
-import { useCustomRPC, useCustomRPCStatus } from '@/hooks/useCustomRPC';
+import { useCustomRPCStatus } from '@/hooks/useCustomRPC';
 import { createGetStyles } from '@/utils/styles';
 import { CHAINS_ENUM } from '@/types/chain';
-import { useRequest } from 'ahooks';
 import React, { useMemo } from 'react';
 import { View, ViewStyle } from 'react-native';
 
@@ -14,18 +12,24 @@ export interface RPCStatusBadgeProps {
   chainEnum?: CHAINS_ENUM;
   badgeStyle?: ViewStyle;
   badgeSize?: number;
+  /**
+   * Pre-resolved status for list-level callers, so rows do not each subscribe
+   * to the custom RPC store or mount an independent request hook.
+   * Use `null` for "no badge"; omit to let the component resolve it.
+   */
+  rpcStatus?: 'success' | 'error' | null;
 }
-export const RPCStatusBadge = ({
+
+const RPCStatusBadgeView = ({
   size,
   children,
   style,
-  chainEnum,
   badgeStyle,
   badgeSize,
+  rpcStatus,
 }: RPCStatusBadgeProps) => {
   const colors = useThemeColors();
   const styles = useMemo(() => getStyles(colors), [colors]);
-  const rpcStatus = useCustomRPCStatus(chainEnum);
 
   return (
     <View
@@ -52,6 +56,18 @@ export const RPCStatusBadge = ({
       ) : null}
     </View>
   );
+};
+
+const RPCStatusBadgeWithStatus = (props: RPCStatusBadgeProps) => {
+  const rpcStatus = useCustomRPCStatus(props.chainEnum);
+  return <RPCStatusBadgeView {...props} rpcStatus={rpcStatus} />;
+};
+
+export const RPCStatusBadge = (props: RPCStatusBadgeProps) => {
+  if (props.rpcStatus !== undefined) {
+    return <RPCStatusBadgeView {...props} />;
+  }
+  return <RPCStatusBadgeWithStatus {...props} />;
 };
 
 const getStyles = createGetStyles(colors => {

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useCallback, useEffect, useMemo } from 'react';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import { View } from 'react-native';
 import { useShallow } from 'zustand/shallow';
@@ -12,6 +12,7 @@ import {
   useChainBalances,
   useMatteredChainBalancesAll,
 } from '@/hooks/accountChainBalance';
+import { useCustomRPCStatusMap } from '@/hooks/useCustomRPC';
 import { useAccountInfo } from '@/screens/Address/components/MultiAssets/hooks';
 import { BottomSheetSectionList } from '@gorhom/bottom-sheet';
 import type { Account } from '@/core/startupServices/preference';
@@ -24,6 +25,7 @@ import {
 import useTokenList from '@/store/tokens';
 
 const EMPTY_CHAIN_TOKEN_IDS_BY_CHAIN: Record<string, TokenEntityId[]> = {};
+const EMPTY_TOKEN_LIST: ITokenItem[] = [];
 
 type ChainBalanceMap = Record<string, { usd_value?: number } | undefined>;
 
@@ -161,7 +163,6 @@ function MixedFlatChainListView({
   style,
   value,
   onChange,
-  needAllAddresses,
   onScrollBeginDrag,
   matteredList = [],
   unmatteredList = [],
@@ -170,10 +171,15 @@ function MixedFlatChainListView({
   disabledTips = 'Not supported',
   hideBalance,
   getChainTokens,
+  chainBalanceMap,
+  testnetChainBalanceMap,
 }: MixedFlatChainListProps & {
   getChainTokens?: (chainServerId: string) => ITokenItem[];
+  chainBalanceMap?: ChainBalanceMap;
+  testnetChainBalanceMap?: ChainBalanceMap;
 }) {
   const { styles } = useTheme2024({ getStyle });
+  const rpcStatusMap = useCustomRPCStatusMap();
 
   const sections = React.useMemo(() => {
     return [
@@ -188,44 +194,73 @@ function MixedFlatChainListView({
     ];
   }, [matteredList, unmatteredList]);
 
+  const renderItem = useCallback(
+    ({
+      item,
+      index,
+      section,
+    }: {
+      item: Chain;
+      index: number;
+      section: { data: readonly Chain[] };
+    }) => {
+      const unsupported = supportChains
+        ? !supportChains.includes(item.enum)
+        : false;
+      if (unsupportedChainMode === 'hidden' && unsupported) {
+        return null;
+      }
+
+      const isSectionFirst = index === 0;
+      const isSectionLast = index === section.data.length - 1;
+      const chainBalanceItem = hideBalance
+        ? undefined
+        : chainBalanceMap?.[item.serverId] ||
+          testnetChainBalanceMap?.[item.serverId];
+      return (
+        <View
+          style={[
+            isSectionFirst && styles.sectionFirst,
+            isSectionLast && styles.sectionLast,
+          ]}>
+          <ChainItem
+            data={item}
+            value={value}
+            onPress={onChange}
+            disabled={unsupported}
+            disabledTips={disabledTips}
+            tokens={getChainTokens ? getChainTokens(item.serverId) : undefined}
+            hideBalance={hideBalance}
+            chainBalanceItem={chainBalanceItem}
+            rpcStatus={rpcStatusMap[item.enum] ?? null}
+          />
+        </View>
+      );
+    },
+    [
+      chainBalanceMap,
+      disabledTips,
+      getChainTokens,
+      hideBalance,
+      onChange,
+      rpcStatusMap,
+      styles.sectionFirst,
+      styles.sectionLast,
+      supportChains,
+      testnetChainBalanceMap,
+      unsupportedChainMode,
+      value,
+    ],
+  );
+
   return (
     <BottomSheetSectionList<Chain>
       sections={sections}
       onScrollBeginDrag={onScrollBeginDrag}
       style={style}
       ListFooterComponent={<View style={{ height: 32 }} />}
-      keyExtractor={(item, idx) => `${item.enum}-${idx}`}
-      renderItem={({ item, index, section }) => {
-        const unsupported = supportChains
-          ? !supportChains.includes(item.enum)
-          : false;
-        if (unsupportedChainMode === 'hidden' && unsupported) {
-          return null;
-        }
-
-        const isSectionFirst = index === 0;
-        const isSectionLast = index === section.data.length - 1;
-        return (
-          <View
-            style={[
-              isSectionFirst && styles.sectionFirst,
-              isSectionLast && styles.sectionLast,
-            ]}>
-            <ChainItem
-              needAllAddresses={needAllAddresses}
-              data={item}
-              value={value}
-              onPress={onChange}
-              disabled={unsupported}
-              disabledTips={disabledTips}
-              tokens={
-                getChainTokens ? getChainTokens(item.serverId) : undefined
-              }
-              hideBalance={hideBalance}
-            />
-          </View>
-        );
-      }}
+      keyExtractor={item => item.enum}
+      renderItem={renderItem}
     />
   );
 }
@@ -284,7 +319,8 @@ function MixedFlatChainListWithBalances(props: MixedFlatChainListProps) {
     ),
   );
 
-  const { matteredChainBalances } = useChainBalances();
+  const { matteredChainBalances, testnetMatteredChainBalances } =
+    useChainBalances();
   const { matteredChainBalancesAll } = useMatteredChainBalancesAll();
   const chainBalanceMap = needAllAddresses
     ? matteredChainBalancesAll
@@ -305,15 +341,35 @@ function MixedFlatChainListWithBalances(props: MixedFlatChainListProps) {
         EMPTY_CHAIN_TOKEN_IDS_BY_CHAIN,
     ),
   );
-  const getChainTokens = useMemo(
-    () => (chainServerId: string) =>
-      (chainTokenIdsByChain[chainServerId] || EMPTY_TOKEN_ENTITY_IDS)
+  const tokensByChain = useMemo(() => {
+    const map: Record<string, ITokenItem[]> = {};
+    Object.keys(chainTokenIdsByChain).forEach(chainServerId => {
+      const chainTokenIds = chainTokenIdsByChain[chainServerId];
+      if (!chainTokenIds?.length) {
+        return;
+      }
+      const tokens = chainTokenIds
         .map(tokenId => tokenEntityResourceStore.getValue(tokenId))
-        .filter((token): token is ITokenItem => !!token),
-    [chainTokenIdsByChain],
+        .filter((token): token is ITokenItem => !!token);
+      if (tokens.length) {
+        map[chainServerId] = tokens;
+      }
+    });
+    return map;
+  }, [chainTokenIdsByChain]);
+  const getChainTokens = useCallback(
+    (chainServerId: string) => tokensByChain[chainServerId] || EMPTY_TOKEN_LIST,
+    [tokensByChain],
   );
 
-  return <MixedFlatChainListView {...props} getChainTokens={getChainTokens} />;
+  return (
+    <MixedFlatChainListView
+      {...props}
+      getChainTokens={getChainTokens}
+      chainBalanceMap={chainBalanceMap}
+      testnetChainBalanceMap={testnetMatteredChainBalances}
+    />
+  );
 }
 
 export default function MixedFlatChainList(props: MixedFlatChainListProps) {

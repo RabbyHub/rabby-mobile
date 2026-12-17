@@ -121,29 +121,14 @@ const useChainSelectorList = ({
 
   useHydrateCustomTestnets();
 
-  const {
-    testnetMatteredChainBalances,
-    matteredChainBalances,
-    fetchMatteredChainBalance,
-
-    fetchAllAddressesChainBalance,
-  } = useLoadMatteredChainBalances({
-    account,
-  });
+  const { testnetMatteredChainBalances, matteredChainBalances } =
+    useLoadMatteredChainBalances({
+      account,
+    });
 
   useRendererDetect({ name: 'SelectChainWithSummary' });
 
   const { matteredChainBalancesAll } = useMatteredChainBalancesAll();
-
-  useEffect(() => {
-    needAllAddresses
-      ? fetchAllAddressesChainBalance()
-      : fetchMatteredChainBalance();
-  }, [
-    needAllAddresses,
-    fetchAllAddressesChainBalance,
-    fetchMatteredChainBalance,
-  ]);
 
   const { mainnetList, testnetList } = useChainList();
 

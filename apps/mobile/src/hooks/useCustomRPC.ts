@@ -77,9 +77,14 @@ export const useCustomRPC = () => {
   };
 };
 
+export const useCustomRPCStatusMap = () =>
+  customRPCStore(s => s.customRPCStatus);
+
 export const useCustomRPCStatus = (chainEnum?: CHAINS_ENUM) => {
   const { customRPCStore } = useCustomRPC();
-  const customRPCStatus = customRPCStore(s => s.customRPCStatus);
+  const customRPCStatus = customRPCStore(s =>
+    chainEnum ? s.customRPCStatus[chainEnum] : undefined,
+  );
   const hasCustomRPC = useMemo(() => {
     return chainEnum && customRPCStore[chainEnum]?.enable;
   }, [chainEnum, customRPCStore]);
@@ -107,5 +112,5 @@ export const useCustomRPCStatus = (chainEnum?: CHAINS_ENUM) => {
     },
   );
 
-  return chainEnum ? customRPCStatus[chainEnum] : undefined;
+  return customRPCStatus;
 };
