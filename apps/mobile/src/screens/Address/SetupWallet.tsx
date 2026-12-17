@@ -1,5 +1,5 @@
 import { useFocusEffect } from '@react-navigation/native';
-import React, { useCallback, useEffect } from 'react';
+import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -28,7 +28,6 @@ import {
   DEFAULT_ANIMATION_CONFIG,
 } from '@/components2024/WalletSuccessCard';
 import { useTheme2024 } from '@/hooks/theme';
-import { openapi } from '@/core/request';
 
 type ScreenProps = NativeStackScreenProps<RootStackParamsList, 'SetupWallet'>;
 
@@ -60,11 +59,6 @@ export default function SetupWallet({ route }: ScreenProps) {
 
   const isImportMode = mode !== 'create';
   const formProgress = useSharedValue(1);
-
-  // 延迟到设置密码页再触发 /v1/chain/offline_list，提前完成 L2 -> L4 Key 换签，避免首次创建/导入直达 Tab 2 时 used_chain_list 429
-  useEffect(() => {
-    openapi.getOfflineChainList().catch(() => {});
-  }, []);
 
   useFocusEffect(
     useCallback(() => {
