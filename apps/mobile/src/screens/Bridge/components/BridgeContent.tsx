@@ -1471,10 +1471,6 @@ export const BridgeContent = ({
                 }
                 fromTokenId={fromToken?.id}
                 valueLoading={quoteLoading}
-                impact={
-                  quoteStatus === 'ready' ? impact?.displayDiff : undefined
-                }
-                priceWarning={risk === 'price'}
                 value={
                   quoteLoading
                     ? undefined

@@ -52,8 +52,6 @@ const BridgeTokenInner = ({
   fromChainId,
   fromTokenId,
   noQuote,
-  impact,
-  priceWarning,
   inSufficient: committedInsufficient,
   disabled,
   sceneActive = true,
@@ -64,8 +62,6 @@ const BridgeTokenInner = ({
   onChangeToken: (token: TokenItem | TokenItemMaybeWithOwner) => void;
   onChangeChain: (chain: CHAINS_ENUM) => void;
   value?: string | number;
-  impact?: string;
-  priceWarning?: boolean;
   onInputChange?: (v: string) => void;
   valueLoading?: boolean;
   fromChainId?: string;
@@ -248,12 +244,6 @@ const BridgeTokenInner = ({
             {!showNoQuote && (
               <Text style={styles.value} numberOfLines={1} adjustsFontSizeToFit>
                 {useValue}
-                {!!impact && (
-                  <Text style={priceWarning ? styles.impact : styles.value}>
-                    {' '}
-                    ({impact})
-                  </Text>
-                )}
               </Text>
             )}
           </View>
@@ -376,12 +366,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  impact: {
-    color: colors2024['orange-default'],
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 13,
-    fontWeight: '700',
   },
   value: {
     flexShrink: 1,
