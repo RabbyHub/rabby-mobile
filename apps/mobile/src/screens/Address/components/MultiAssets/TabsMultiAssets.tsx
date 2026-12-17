@@ -1,9 +1,9 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
-import { InteractionManager, PixelRatio, View } from 'react-native';
-import { useWindowDimensions } from '@/core/dimensions';
+import { InteractionManager, StyleSheet, View } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 
 import { useTheme2024 } from '@/hooks/theme';
+import { useSafeSizes } from '@/hooks/useAppLayout';
 import { createGetStyles2024 } from '@/utils/styles';
 
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
@@ -16,11 +16,9 @@ import {
   TabbarLabels,
   useHomeEagerTabs,
   useIsHomeAssetTab,
+  useIsHomeOngoing,
 } from '@/hooks/navigation';
-import {
-  HomeCustomMaterialTabBar,
-  StaticHomeChromeStrip,
-} from '@/screens/Home/components/CustomTabBar';
+import { HomeCustomMaterialTabBar } from '@/screens/Home/components/CustomTabBar';
 import { TabsTopHeader } from '@/screens/Home/components/OverviewTopHeader';
 import { Tabs, useFocusedTab } from 'react-native-collapsible-tab-view';
 import { isTabsSwiping } from './hooks';
@@ -32,15 +30,12 @@ import { HomeOverview } from '@/screens/Home/components/HomeOverview';
 import { OngoingPage } from '@/screens/Home/components/OngoingPage';
 import { useIsHomeFeatureEditing } from '@/screens/Home/hooks/homeFeatureLayout';
 import { homeDrawerAnimateMutable } from '@/screens/Home/hooks/useHomeDrawerAnimate';
-import Animated, {
+import {
   runOnJS,
   useAnimatedReaction,
-  useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
-import { hasGlass } from '@/components2024/GlassSurface';
 import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
-import { useSafeSizes } from '@/hooks/useAppLayout';
 import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
 import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
 import {
@@ -57,23 +52,13 @@ interface TabMultiAssetsProps {
 import { MultiAssetsContainer } from '@/components/customized/react-native-collapsible-tab-view/MultiAssetsContainer';
 export { HomeTabName as TabName };
 
-const HEADER_HANDOVER_EPSILON = 0.01;
-const PIXEL_RATIO = PixelRatio.get();
 const homeTabScrollerRef = apisHomeTabIndex.homeTabScrollerRef;
 type ReadableAccountStoreWarmupTarget = 'token' | 'nft' | 'protocol';
 const scheduledReadableAccountStoreWarmupTargets =
   new Set<ReadableAccountStoreWarmupTarget>();
 
 runStartupTask(() => {
-  perfEvents.subscribe('NAV_BACK_ON_HOME', () => {
-    if (!homeTabScrollerRef.current) {
-      return;
-    }
-    const currentIndex = homeTabScrollerRef.current?.getCurrentIndex() || 0;
-    if (currentIndex > 0) {
-      homeTabScrollerRef.current?.setIndex(Math.max(0, currentIndex - 1));
-    }
-  });
+  perfEvents.subscribe('NAV_BACK_ON_HOME', apisHomeTabIndex.goBack);
 }, STARTUP_TASKS.homeTabBackListener);
 
 function getReadableAccountStoreWarmupTargetByIndex(
@@ -133,8 +118,7 @@ const HomeTabActivityBoundary = ({
   const isScreenFocused = useIsFocused();
   const regressionScenario = useRegressionScenario<'Home'>();
   const active = isScreenFocused && focusedTab === name;
-  const isAssetTab =
-    name !== HomeTabName.overview && name !== HomeTabName.ongoing;
+  const isAssetTab = name !== HomeTabName.overview;
   // 监听实时选址键：资产 Tab 冻结期间若地址已切换，隐藏旧地址残留画面，防止滑入瞬间闪现上一地址列表
   const liveAddressKey = homeActiveAddressStore(state =>
     isAssetTab
@@ -201,20 +185,20 @@ const HomeTabActivityBoundary = ({
   );
 };
 
-// Keep the NFT header ready for swipes in both directions.
-const NftChromeCopyBoundary = ({ children }: { children: ReactNode }) => {
-  const focusedTab = useFocusedTab();
-  const isScreenFocused = useIsFocused();
-  const active =
-    isScreenFocused &&
-    (focusedTab === HomeTabName.nft || focusedTab === HomeTabName.ongoing);
-
+function HomeAssetTabContent({
+  name,
+  children,
+}: {
+  name: HomeTabName.token | HomeTabName.defi | HomeTabName.nft;
+  children: ReactNode;
+}) {
+  const { styles } = useTheme2024({ getStyle: getStyles });
   return (
-    <RenderActivityBoundary active={active} label="home-nft-chrome-copy">
-      {children}
-    </RenderActivityBoundary>
+    <HomeTabActivityBoundary name={name}>
+      <View style={styles.pageUnderChrome}>{children}</View>
+    </HomeTabActivityBoundary>
   );
-};
+}
 
 /**
  * 停留在资产 Tab（Token/DeFi/NFT）切换单地址时，按缓存 TTL 后台静默预拉该单地址的 DeFi 与 NFT 快照：
@@ -294,8 +278,20 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
   const { styles } = useTheme2024({ getStyle: getStyles });
   const isScreenFocused = useIsFocused();
   const eagerTabNames = useHomeEagerTabs();
+  const { safeHeaderTop } = useSafeSizes();
 
-  const initialIndex = TabbarLabels[initialTabName]?.index ?? 0;
+  const isOngoing = useIsHomeOngoing();
+  const ongoingScrollY = useSharedValue(0);
+  const openedOngoing = React.useRef(false);
+  useEffect(() => {
+    if (isOngoing) {
+      openedOngoing.current = true;
+    }
+  }, [isOngoing]);
+
+  const pagerTab =
+    initialTabName === HomeTabName.ongoing ? HomeTabName.token : initialTabName;
+  const initialIndex = TabbarLabels[pagerTab].index;
 
   // 直接挂载在非 Overview Tab（如创建/导入后直达 Token Tab）时不会触发 onIndexChange，主动预热对应可读 Store
   useEffect(() => {
@@ -305,174 +301,109 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
   }, [initialIndex]);
   useRendererDetect({ name: 'TabsMultiAssets' });
 
-  const { width } = useWindowDimensions();
-  const { safeHeaderTop } = useSafeSizes();
-  const chromeCopyOffscreenY = -(
-    HOME_TOP_HEADER_SIZES.topHeaderHeight +
-    HOME_TOP_HEADER_SIZES.tabItemLineHeight +
-    safeHeaderTop +
-    16
-  );
-  const jumpOffset = apisHomeTabIndex.svJumpOffset;
-  // Android direct jumps move the destination and its header as a single layer.
-  const entranceStyle = useAnimatedStyle(() => ({
-    transform: [
-      {
-        translateX:
-          Math.round(-jumpOffset.value * 24 * PIXEL_RATIO) / PIXEL_RATIO,
-      },
-    ],
-  }));
-  const headerIndex = useSharedValue(initialIndex);
-  const headerTravel = useSharedValue(0);
-
-  useEffect(() => {
-    headerIndex.value = initialIndex;
-    headerTravel.value = 0;
-  }, [headerIndex, headerTravel, initialIndex]);
-  const handoverAt =
-    TabbarLabels[HomeTabName.nft].index + HEADER_HANDOVER_EPSILON;
-
-  // NFT ↔ Ongoing uses the copy carried by the native page. On a direct iOS
-  // jump NFT isn't on screen, so slide the original header with its endpoint.
-  // iOS 26 液态玻璃下保持 opacity 为 1 并移出屏幕，避免在 Ongoing 跳转返回后毛玻璃丢失。
-  const chromeStyle = useAnimatedStyle(() => {
-    const handedOver = headerIndex.value > handoverAt;
-    const travel = headerTravel.value;
-    const effectiveTravel =
-      hasGlass && handedOver ? Math.max(travel, 1) : travel;
-    return {
-      transform: [
-        {
-          translateX:
-            Math.round(-effectiveTravel * width * PIXEL_RATIO) / PIXEL_RATIO,
-        },
-      ],
-      opacity: hasGlass ? 1 : handedOver ? 0 : 1,
-      pointerEvents: handedOver || travel > 0 ? 'none' : 'box-none',
-    };
-  }, [handoverAt, width]);
-
-  const chromeCopyStyle = useAnimatedStyle(() => {
-    const visible = headerIndex.value > handoverAt;
-    if (hasGlass) {
-      return {
-        opacity: 1,
-        transform: [{ translateY: visible ? 0 : chromeCopyOffscreenY }],
-      };
-    }
-    return {
-      opacity: visible ? 1 : 0,
-    };
-  }, [chromeCopyOffscreenY, handoverAt]);
-
   return (
-    <Animated.View style={[styles.container, entranceStyle]}>
-      <Animated.View style={[styles.headerOverlay, chromeStyle]}>
-        <RenderActivityBoundary
-          active={isScreenFocused}
-          label="home-multi-assets-header">
-          <TabsTopHeader indexDecimal={headerIndex} />
-          <HomeCustomMaterialTabBar indexDecimal={headerIndex} />
-        </RenderActivityBoundary>
-      </Animated.View>
-      <HomeTabsSwipeLock />
-      <HomeSingleAssetPrefetcher />
-      <MultiAssetsContainer
-        ref={homeTabScrollerRef}
-        initialTabName={initialTabName}
-        onIndexChange={onIndexChange}
-        workletOnIndexDecimalChange={ctx => {
-          'worklet';
-          headerIndex.value = ctx.frame.headerIndex;
-          headerTravel.value = ctx.frame.headerTravel;
-          apisHomeTabIndex.onTabSvsChange(ctx);
-        }}
-        renderHeader={() => null}
-        renderTabBar={() => null}
-        headerHeight={0}
-        minHeaderHeight={0}
-        tabBarHeight={0}
-        allowHeaderOverscroll={IS_IOS}
-        lazy
-        cancelLazyFadeIn
-        pagerProps={{
-          onPageScrollStateChanged: event => {
-            isTabsSwiping.value =
-              event?.nativeEvent?.pageScrollState !== 'idle';
-          },
-          onPageSelected: event => {
-            apisHomeTabIndex.publishSettledIndex(event.nativeEvent.position);
-          },
-        }}
-        eagerTabNames={eagerTabNames}
-        containerStyle={styles.tabsContainer}
-        headerContainerStyle={styles.headerContainer}>
-        <Tabs.Tab
-          key={HomeTabName.overview}
-          name={HomeTabName.overview}
-          label={() => null}>
-          <HomeTabActivityBoundary name={HomeTabName.overview}>
-            <HomeOverview />
-          </HomeTabActivityBoundary>
-        </Tabs.Tab>
-
-        <Tabs.Tab
-          key={HomeTabName.token}
-          name={HomeTabName.token}
-          label={() => null}>
-          <HomeTabActivityBoundary name={HomeTabName.token}>
-            <View style={styles.pageUnderChrome}>
-              <TokenList />
-            </View>
-          </HomeTabActivityBoundary>
-        </Tabs.Tab>
-        <Tabs.Tab
-          key={HomeTabName.defi}
-          name={HomeTabName.defi}
-          label={() => null}>
-          <HomeTabActivityBoundary name={HomeTabName.defi}>
-            <View style={styles.pageUnderChrome}>
-              <ProtocolList />
-            </View>
-          </HomeTabActivityBoundary>
-        </Tabs.Tab>
-        <Tabs.Tab
-          key={HomeTabName.nft}
-          name={HomeTabName.nft}
-          label={() => null}>
-          <View style={styles.page}>
-            <HomeTabActivityBoundary name={HomeTabName.nft}>
-              <View style={styles.pageUnderChrome}>
-                <NFTList />
-              </View>
+    <View style={styles.container}>
+      <View
+        style={[styles.container, { marginTop: safeHeaderTop }]}
+        pointerEvents={isOngoing ? 'none' : 'auto'}
+        accessibilityElementsHidden={isOngoing}
+        importantForAccessibility={isOngoing ? 'no-hide-descendants' : 'auto'}>
+        <View style={styles.headerOverlay} pointerEvents="box-none">
+          <RenderActivityBoundary
+            active={isScreenFocused && !isOngoing}
+            label="home-multi-assets-header">
+            <TabsTopHeader />
+            <HomeCustomMaterialTabBar />
+          </RenderActivityBoundary>
+        </View>
+        <HomeTabsSwipeLock />
+        <HomeSingleAssetPrefetcher />
+        <MultiAssetsContainer
+          ref={homeTabScrollerRef}
+          ongoingScrollY={isOngoing ? ongoingScrollY : undefined}
+          initialTabName={pagerTab}
+          onIndexChange={onIndexChange}
+          workletOnIndexDecimalChange={apisHomeTabIndex.onTabSvsChange}
+          renderHeader={() => null}
+          renderTabBar={() => null}
+          headerHeight={0}
+          minHeaderHeight={0}
+          tabBarHeight={0}
+          allowHeaderOverscroll={IS_IOS}
+          lazy
+          cancelLazyFadeIn
+          pagerProps={{
+            onPageScrollStateChanged: event => {
+              isTabsSwiping.value =
+                event.nativeEvent.pageScrollState !== 'idle';
+            },
+            onPageSelected: event => {
+              apisHomeTabIndex.publishSettledIndex(event.nativeEvent.position);
+            },
+          }}
+          eagerTabNames={eagerTabNames}
+          containerStyle={styles.tabsContainer}
+          headerContainerStyle={styles.headerContainer}>
+          <Tabs.Tab
+            key={HomeTabName.overview}
+            name={HomeTabName.overview}
+            label={() => null}>
+            <HomeTabActivityBoundary name={HomeTabName.overview}>
+              <HomeOverview />
             </HomeTabActivityBoundary>
-            <NftChromeCopyBoundary>
-              <Animated.View
-                pointerEvents="none"
-                accessibilityElementsHidden
-                importantForAccessibility="no-hide-descendants"
-                style={[styles.chromeCopy, chromeCopyStyle]}>
-                <TabsTopHeader isCopy />
-                <StaticHomeChromeStrip />
-              </Animated.View>
-            </NftChromeCopyBoundary>
-          </View>
-        </Tabs.Tab>
-        <Tabs.Tab
-          key={HomeTabName.ongoing}
-          name={HomeTabName.ongoing}
-          label={() => null}>
-          <HomeTabActivityBoundary name={HomeTabName.ongoing}>
-            <OngoingPage />
-          </HomeTabActivityBoundary>
-        </Tabs.Tab>
-      </MultiAssetsContainer>
-    </Animated.View>
+          </Tabs.Tab>
+
+          <Tabs.Tab
+            key={HomeTabName.token}
+            name={HomeTabName.token}
+            label={() => null}>
+            <HomeAssetTabContent name={HomeTabName.token}>
+              <TokenList />
+            </HomeAssetTabContent>
+          </Tabs.Tab>
+          <Tabs.Tab
+            key={HomeTabName.defi}
+            name={HomeTabName.defi}
+            label={() => null}>
+            <HomeAssetTabContent name={HomeTabName.defi}>
+              <ProtocolList />
+            </HomeAssetTabContent>
+          </Tabs.Tab>
+          <Tabs.Tab
+            key={HomeTabName.nft}
+            name={HomeTabName.nft}
+            label={() => null}>
+            <HomeAssetTabContent name={HomeTabName.nft}>
+              <NFTList />
+            </HomeAssetTabContent>
+          </Tabs.Tab>
+        </MultiAssetsContainer>
+      </View>
+      {/* Cover the pager without changing the opacity of its iOS glass header. */}
+      {(isOngoing || openedOngoing.current) && (
+        <View
+          style={[
+            styles.ongoing,
+            { paddingTop: safeHeaderTop },
+            !isOngoing && styles.hidden,
+          ]}
+          pointerEvents={isOngoing ? 'auto' : 'none'}
+          accessibilityElementsHidden={!isOngoing}
+          importantForAccessibility={
+            isOngoing ? 'auto' : 'no-hide-descendants'
+          }>
+          <RenderActivityBoundary
+            active={isScreenFocused && isOngoing}
+            label="home-multi-assets-ongoing">
+            <OngoingPage scrollY={ongoingScrollY} />
+          </RenderActivityBoundary>
+        </View>
+      )}
+    </View>
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   container: {
     position: 'relative',
     flex: 1,
@@ -499,14 +430,12 @@ const getStyles = createGetStyles2024(() => ({
     flex: 1,
     paddingTop: HOME_TOP_HEADER_SIZES.topHeaderHeight,
   },
-  page: {
-    flex: 1,
+  ongoing: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: colors2024[isLight ? 'neutral-bg-2' : 'neutral-bg-1'],
   },
-  chromeCopy: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
+  hidden: {
+    opacity: 0,
   },
   tabBoundary: {
     flex: 1,

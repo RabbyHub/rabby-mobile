@@ -19,6 +19,7 @@ import Animated, {
   dispatchCommand,
   runOnJS,
   runOnUI,
+  type SharedValue,
   useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
@@ -60,12 +61,7 @@ import type {
   HomeTabName,
   HomeTabScrollerRef,
 } from '@/hooks/navigation';
-import {
-  getHomePagerFrame,
-  getHomePagerJump,
-  type HomePagerJump,
-} from '@/screens/Home/utils/homePager';
-import { useHomeBottomBarScrollPublisher } from '@/screens/Home/hooks/useHomeBottomBarScroll';
+import { HomeBottomBarScrollPublisher } from '@/screens/Home/hooks/useHomeBottomBarScroll';
 
 /**
  * `react-native-pager-view` ships `setScrollEnabledImperatively` in JS, but the
@@ -78,14 +74,9 @@ const PAGER_VIEW_IMPERATIVE_SCROLL_SUPPORTED = true;
 
 const AnimatedPagerView = Animated.createAnimatedComponent(PagerView);
 
-const HomeBottomBarScrollPublisher = React.memo(
-  function HomeBottomBarScrollPublisher() {
-    useHomeBottomBarScrollPublisher();
-    return null;
-  },
-);
-
 type MultiAssetsContainerProps = CollapsibleProps & {
+  /** While Ongoing covers the pager its list owns the bottom bar. */
+  ongoingScrollY?: SharedValue<number>;
   workletOnIndexDecimalChange: (ctx: HomePagerChange) => void;
   ref?: Ref<HomeTabScrollerRef>;
   /** Mount these pages before their first focus. */
@@ -95,6 +86,7 @@ type MultiAssetsContainerProps = CollapsibleProps & {
 export const MultiAssetsContainer = React.memo(
   ({
     ref,
+    ongoingScrollY,
     initialTabName,
     workletOnIndexDecimalChange,
     headerHeight: initialHeaderHeight,
@@ -172,10 +164,11 @@ export const MultiAssetsContainer = React.memo(
       setData(tabNamesArray);
     }, [tabNamesArray]);
 
+    const active = !ongoingScrollY;
     const focusedTab: ContextType['focusedTab'] =
       useDerivedValue<TabName>(() => {
-        return tabNames.value[index.value];
-      }, [tabNames]);
+        return active ? tabNames.value[index.value] : '';
+      }, [active, index, tabNames]);
     const calculateNextOffset = useSharedValue(index.value);
     const headerScrollDistance: ContextType['headerScrollDistance'] =
       useDerivedValue(() => {
@@ -321,29 +314,17 @@ export const MultiAssetsContainer = React.memo(
       [containerHeight],
     );
 
-    const jump = useSharedValue<HomePagerJump | null>(null);
-    const lastIndex = tabNamesArray.length - 1;
     const publishPage = React.useCallback(
       (position: number) => {
         'worklet';
-        const transition = jump.value;
-        const frame = getHomePagerFrame(
-          position,
-          lastIndex,
-          transition,
-          IS_IOS,
-        );
-        const directJump = !IS_IOS && transition !== null;
-        const visible = directJump ? frame.focusedIndex : position;
-        indexDecimal.value = transition ? frame.focusedIndex : position;
+        const page = Math.max(0, Math.min(position, tabNames.value.length - 1));
+        indexDecimal.value = page;
         workletOnIndexDecimalChange({
-          indexDecimal: visible,
-          tabName: tabNames.value[frame.focusedIndex] as HomeTabName,
-          frame,
-          directJump,
+          indexDecimal: page,
+          tabName: tabNames.value[Math.round(page)] as HomeTabName,
         });
       },
-      [indexDecimal, jump, lastIndex, tabNames, workletOnIndexDecimalChange],
+      [indexDecimal, tabNames, workletOnIndexDecimalChange],
     );
 
     const scrollTabToTop = React.useCallback(
@@ -367,35 +348,11 @@ export const MultiAssetsContainer = React.memo(
 
         if (name === focusedTab.value) {
           scrollTabToTop(name);
-        } else {
-          const transition = getHomePagerJump(index.value, i, lastIndex);
-          if (!IS_IOS && transition) {
-            // Install the endpoint on UI before ViewPager2 synchronously emits
-            // selection. Animating setPage here would scroll through every list.
-            runOnUI((request: HomePagerJump) => {
-              'worklet';
-              jump.value = request;
-              publishPage(request.to);
-              dispatchCommand(containerRef, 'setPageWithoutAnimation', [
-                request.to,
-              ]);
-            })(transition);
-          } else {
-            jump.value = transition;
-            containerRef.current?.setPage(i);
-          }
+        } else if (i >= 0) {
+          containerRef.current?.setPage(i);
         }
       },
-      [
-        containerRef,
-        scrollTabToTop,
-        tabNames,
-        focusedTab,
-        index,
-        jump,
-        lastIndex,
-        publishPage,
-      ],
+      [containerRef, scrollTabToTop, tabNames, focusedTab],
     );
 
     React.useEffect(() => {
@@ -407,12 +364,7 @@ export const MultiAssetsContainer = React.memo(
     const pageScrollHandler = usePageScrollHandler({
       onPageScroll: e => {
         'worklet';
-        let position = e.position + e.offset;
-        if (jump.value && Math.abs(position - jump.value.to) < 0.001) {
-          position = jump.value.to;
-          jump.value = null;
-        }
-        publishPage(position);
+        publishPage(e.position + e.offset);
       },
     });
 
@@ -544,18 +496,20 @@ export const MultiAssetsContainer = React.memo(
           onTabPress(name);
           return true;
         },
-        setIndexWithoutAnimation: (page: number) => {
+        setIndexWithoutAnimation: (page: number, scrollOnReselect = true) => {
+          if (!tabNamesArray[page]) {
+            return;
+          }
           const previous = nativeTabTarget.current ?? index.value;
           nativeTabTarget.current = page;
           // UIKit animates the pill. A non-animated PagerView command need not
           // emit a final scroll sample, so publish the exact header frame here.
           runOnUI((target: number) => {
             'worklet';
-            jump.value = null;
             publishPage(target);
             dispatchCommand(containerRef, 'setPageWithoutAnimation', [target]);
           })(page);
-          if (previous === page) {
+          if (scrollOnReselect && previous === page) {
             scrollTabToTop(tabNamesArray[page]);
           }
         },
@@ -606,7 +560,7 @@ export const MultiAssetsContainer = React.memo(
           width,
           allowHeaderOverscroll,
         }}>
-        <HomeBottomBarScrollPublisher />
+        <HomeBottomBarScrollPublisher ongoingScrollY={ongoingScrollY} />
         <Animated.View
           style={[styles.container, { width }, containerStyle]}
           onLayout={onLayout}
@@ -664,24 +618,19 @@ export const MultiAssetsContainer = React.memo(
                   return;
                 }
                 // iOS setViewControllers completion can omit the final scroll sample.
-                if (IS_IOS) {
-                  runOnUI((selected: number, nativeTap: boolean) => {
+                if (IS_IOS && target !== null) {
+                  runOnUI((selected: number) => {
                     'worklet';
-                    if (
-                      jump.value?.to === selected ||
-                      (nativeTap && indexDecimal.value !== selected)
-                    ) {
-                      jump.value = null;
+                    if (indexDecimal.value !== selected) {
                       publishPage(selected);
                     }
-                  })(position, target !== null);
+                  })(position);
                 }
                 pagerProps?.onPageSelected?.(event);
               }}
               onPageScrollStateChanged={event => {
                 if (event.nativeEvent.pageScrollState === 'dragging') {
                   nativeTabTarget.current = null;
-                  jump.value = null;
                 }
                 pagerProps?.onPageScrollStateChanged?.(event);
               }}

@@ -116,11 +116,7 @@ function areStackedAvatarAccountsEqual(
 }
 
 /** 首页顶部右侧常驻地址胶囊（独立叶子订阅，隔离余额/24h 刷新与账户切换重绘）。 */
-const HomeHeaderAccountPill = React.memo(function HomeHeaderAccountPill({
-  isCopy = false,
-}: {
-  isCopy?: boolean;
-}) {
+const HomeHeaderAccountPill = React.memo(function HomeHeaderAccountPill() {
   const navigation = useRabbyAppNavigation();
   const { width: windowWidth } = useWindowDimensions();
   const effectiveHome = useHomeEffectiveAddress();
@@ -161,19 +157,14 @@ const HomeHeaderAccountPill = React.memo(function HomeHeaderAccountPill({
       align="flex-end"
       maxWidth={pillMaxWidth}
       onPress={handlePress}
-      testID={isCopy ? undefined : 'home-header-account-pill'}
+      testID="home-header-account-pill"
     />
   );
 });
 
 /** 首页 Tab 2–4 顶部右侧 Pending 旋转入口（仅存在 Pending 交易时展示，位于地址胶囊左侧）。 */
-const HomeHeaderPendingEntry = React.memo(function HomeHeaderPendingEntry({
-  isCopy = false,
-  indexDecimal = apisHomeTabIndex.svTabIndexDecimal,
-}: {
-  isCopy?: boolean;
-  indexDecimal?: Animated.SharedValue<number>;
-}) {
+const HomeHeaderPendingEntry = React.memo(function HomeHeaderPendingEntry() {
+  const indexDecimal = apisHomeTabIndex.svTabIndexDecimal;
   const isAssetTab = useIsHomeAssetTab();
   const pendingTxCount = useHomePendingTxCount();
   const navigation = useRabbyAppNavigation();
@@ -216,7 +207,7 @@ const HomeHeaderPendingEntry = React.memo(function HomeHeaderPendingEntry({
   return (
     <Animated.View style={animatedStyle}>
       <TouchableOpacity
-        testID={isCopy ? undefined : 'home-header-pending-entry'}
+        testID="home-header-pending-entry"
         hitSlop={PENDING_HIT_SLOP}
         activeOpacity={0.7}
         onPress={handlePress}>
@@ -266,13 +257,8 @@ function overviewOpacity(p: number) {
   return 1 - fall;
 }
 
-export function TabsTopHeader({
-  isCopy = false,
-  indexDecimal = apisHomeTabIndex.svTabIndexDecimal,
-}: {
-  isCopy?: boolean;
-  indexDecimal?: Animated.SharedValue<number>;
-}): JSX.Element {
+export function TabsTopHeader(): JSX.Element {
+  const indexDecimal = apisHomeTabIndex.svTabIndexDecimal;
   const { balanceAvailability, totalBalance } = useHomeBalanceProjection(
     useShallow(state => ({
       balanceAvailability: state.availability,
@@ -478,11 +464,11 @@ export function TabsTopHeader({
       </View>
 
       <Pressable
-        testID={isCopy ? undefined : 'home-header-right-area'}
+        testID="home-header-right-area"
         style={styles.rightArea}
         onPress={handlePressEmptyHeader}>
-        <HomeHeaderPendingEntry isCopy={isCopy} indexDecimal={indexDecimal} />
-        <HomeHeaderAccountPill isCopy={isCopy} />
+        <HomeHeaderPendingEntry />
+        <HomeHeaderAccountPill />
       </Pressable>
     </Animated.View>
   );
