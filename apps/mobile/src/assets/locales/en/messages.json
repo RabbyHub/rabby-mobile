@@ -1185,9 +1185,6 @@
       "homeCenterTipScreenshot": {
         "title": "Tips",
         "description": "Take a screenshot anytime to quickly report a bug"
-      },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Swipe right to view all assets"
       }
     },
     "newAddress": {
@@ -2023,7 +2020,6 @@
       }
     },
     "setting": {
-      "__skip_translation": ["transactionNotification"],
       "screenTitle": "Settings",
       "faceId": "Face ID",
       "touchId": "Touch ID",
@@ -2058,7 +2054,7 @@
       "screenshotReportSwitch": "Screenshot to report bug",
       "currency": "Currency",
       "searchCurrency": "Search Currency",
-      "transactionNotification": "Txn notifications (Beta)",
+      "transactionNotification": "Notifications",
       "dataAnalysis": "Help improve Rabby",
       "dataAnalysisDesc": "Share anonymous usage data to help improve Rabby. Collected data is not associated with you or your account.",
       "bugReportChat": "Share Feedback via Chat",
@@ -2245,10 +2241,10 @@
       }
     },
     "perps": {
+      "announcement": {
+        "title": "Announcement"
+      },
       "pro": {
-        "mode": {
-          "new": "New"
-        },
         "common": {
           "loading": "Loading…",
           "reconnecting": "Reconnecting…",
@@ -3483,10 +3479,6 @@
         "failedTitle": "Conversion Ended",
         "viewMoreDetail": "View more details",
         "fold": "Fold"
-      },
-      "entryGuide": {
-        "title": "You can find Convert Dust \n👇 here on the Homepage",
-        "button": "Got it"
       },
       "stopSheet": {
         "title": "Stop the current swaps?",

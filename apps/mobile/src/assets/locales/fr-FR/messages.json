@@ -1101,9 +1101,6 @@
         "description": "Prenez une capture d'écran à tout moment pour signaler rapidement un bug.",
         "title": "Conseils"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Glissez à droite pour voir tous les actifs"
-      },
       "copySeedPhraseSecureTip": {
         "title": "Gardez votre phrase de récupération secrète",
         "subTitle": "Toute personne qui obtient votre phrase de récupération peut contrôler l’intégralité de vos fonds.",
@@ -1948,6 +1945,7 @@
       "clearPendingResetDesc": "Réinitialiser également mes données de nonce locales et mon enregistrement de signature.",
       "clearBrowserData": "Effacer les données du navigateur",
       "searchCurrency": "Rechercher une devise",
+      "transactionNotification": "Notifications",
       "screenshotReportSwitch": "Capture d'écran pour signaler un bug",
       "currency": "Monnaie",
       "dataAnalysis": "Aider à améliorer Rabby",
@@ -2175,10 +2173,10 @@
       "title": "Historique"
     },
     "perps": {
+      "announcement": {
+        "title": "Annonce"
+      },
       "pro": {
-        "mode": {
-          "new": "Nouveau"
-        },
         "common": {
           "loading": "Chargement…",
           "reconnecting": "Reconnexion…",
@@ -3495,10 +3493,6 @@
         "failedTitle": "Conversion terminée",
         "viewMoreDetail": "Voir plus de détails",
         "fold": "Réduire"
-      },
-      "entryGuide": {
-        "title": "Vous trouverez « Convertir les petits soldes » \n👇 ici sur la page d’accueil",
-        "button": "Compris"
       },
       "stopSheet": {
         "title": "Arrêter les swaps en cours ?",

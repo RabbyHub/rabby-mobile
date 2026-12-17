@@ -20,8 +20,6 @@ import { RootNames } from '@/constant/layout';
 import SeedPhraseIcon from '@/assets2024/icons/common/seed-phrase.svg';
 import PrivateKeyIcon from '@/assets2024/icons/common/private-key.svg';
 import HardWareIcon from '@/assets2024/icons/common/IconHardWare.png';
-// TODO: replace to svg
-// import HardWareIcon from '@/assets2024/icons/common/IconHardWare.svg';
 import HelpIcon from '@/assets2024/icons/common/help.svg';
 import IconSyncRabby from '@/assets2024/icons/common/iconSyncExtension.svg';
 import {

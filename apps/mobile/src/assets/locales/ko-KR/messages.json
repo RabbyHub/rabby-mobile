@@ -1092,9 +1092,6 @@
         "description": "언제든지 스크린샷을 찍어 버그를 빠르게 신고하세요.",
         "title": "팁"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "모든 자산을 보려면 오른쪽으로 스와이프하십시오."
-      },
       "copySeedPhraseSecureTip": {
         "copyAnyway": "그래도 복사",
         "tip1": "다른 앱에서 클립보드를 읽을 수 있으므로 복사한 후 앱을 전환하지 마세요.",
@@ -1941,6 +1938,7 @@
       "currency": "통화",
       "screenshotReportSwitch": "버그 보고를 위한 스크린샷",
       "searchCurrency": "통화 검색",
+      "transactionNotification": "알림",
       "dataAnalysis": "Rabby 개선에 참여하기",
       "dataAnalysisDesc": "익명 사용 데이터를 공유하여 Rabby 개선에 도움을 주세요. 수집된 데이터는 사용자 또는 사용자의 계정과 연결되지 않습니다.",
       "bugReportChat": "채팅으로 피드백 보내기",
@@ -2166,10 +2164,10 @@
       "title": "거래 내역"
     },
     "perps": {
+      "announcement": {
+        "title": "공지"
+      },
       "pro": {
-        "mode": {
-          "new": "신규"
-        },
         "common": {
           "loading": "불러오는 중…",
           "reconnecting": "재연결 중…",
@@ -3490,10 +3488,6 @@
         "failedTitle": "전환 종료",
         "viewMoreDetail": "더 많은 상세 정보 보기",
         "fold": "접기"
-      },
-      "entryGuide": {
-        "title": "홈 화면의 여기에서\n👇 소액 자산 전환을 찾을 수 있습니다",
-        "button": "알겠습니다"
       },
       "stopSheet": {
         "title": "현재 스왑을 중단하시겠습니까?",

@@ -1142,9 +1142,6 @@
         "description": "Ambil tangkapan layar kapan saja untuk cepat melaporkan bug",
         "title": "Saran"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Geser ke kanan untuk melihat semua aset"
-      },
       "copySeedPhraseSecureTip": {
         "copyAnyway": "Tetap salin",
         "title": "Jaga SeedPhrase Anda Rahasia",
@@ -1989,6 +1986,7 @@
       "clearPendingDesc1": "Ini akan menghapus semua transaksi yang tertunda. Ini bisa membantu Anda menyelesaikan masalah bahwa dalam beberapa kasus status transaksi di Rabby tidak sesuai dengan status on-chain.",
       "clearBrowserData": "Hapus Data Peramban",
       "searchCurrency": "Cari Mata Uang",
+      "transactionNotification": "Notifikasi",
       "screenshotReportSwitch": "Ambil tangkapan layar untuk melaporkan bug",
       "currency": "Mata Uang",
       "dataAnalysis": "Bantu tingkatkan Rabby",
@@ -2166,10 +2164,10 @@
       "title": "Riwayat"
     },
     "perps": {
+      "announcement": {
+        "title": "Pengumuman"
+      },
       "pro": {
-        "mode": {
-          "new": "Baru"
-        },
         "common": {
           "loading": "Memuat…",
           "reconnecting": "Menghubungkan kembali…",
@@ -3490,10 +3488,6 @@
         "failedTitle": "Konversi Berakhir",
         "viewMoreDetail": "Lihat detail lainnya",
         "fold": "Lipat"
-      },
-      "entryGuide": {
-        "title": "Anda dapat menemukan Convert Dust \n👇 di sini di Beranda",
-        "button": "Mengerti"
       },
       "stopSheet": {
         "title": "Hentikan swap saat ini?",

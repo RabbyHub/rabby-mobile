@@ -1219,9 +1219,6 @@
         "description": "随时截屏，快速报告问题",
         "title": "小提示"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "向右滑动以查看所有资产"
-      },
       "copySeedPhraseSecureTip": {
         "tip2": "请勿在云服务或笔记应用中粘贴或保存您的助记词。",
         "copyAnyway": "仍要复制",
@@ -2088,6 +2085,7 @@
       "clearBrowserData": "清除浏览器数据",
       "currency": "货币",
       "searchCurrency": "搜索货币",
+      "transactionNotification": "通知",
       "screenshotReportSwitch": "截图报告问题",
       "dataAnalysis": "帮助改进 Rabby",
       "dataAnalysisDesc": "分享匿名使用数据以帮助改进 Rabby。收集的数据不会与您或您的账户关联。",
@@ -2317,10 +2315,10 @@
       "builtInPageTitle": "内建页面"
     },
     "perps": {
+      "announcement": {
+        "title": "公告"
+      },
       "pro": {
-        "mode": {
-          "new": "新"
-        },
         "common": {
           "loading": "加载中…",
           "reconnecting": "正在重新连接…",
@@ -3638,10 +3636,6 @@
         "failedTitle": "兑换已结束",
         "viewMoreDetail": "查看更多详情",
         "fold": "折叠"
-      },
-      "entryGuide": {
-        "title": "您可以在首页找到转换零散资产\n👇",
-        "button": "知道了"
       },
       "stopSheet": {
         "title": "停止当前兑换？",

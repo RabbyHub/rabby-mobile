@@ -13,7 +13,6 @@ export const PerpsSimpleHeader: React.FC<{
   onPressInPro?: () => void;
   onPressOutPro?: () => void;
   onSwitchToPro: () => void;
-  showProNewBadge?: boolean;
 }> = React.memo(
   ({
     account,
@@ -21,7 +20,6 @@ export const PerpsSimpleHeader: React.FC<{
     onPressInPro,
     onPressOutPro,
     onSwitchToPro,
-    showProNewBadge = false,
   }) => {
     const [popupState, setPopupState] = usePerpsPopupState();
 
@@ -79,14 +77,12 @@ export const PerpsSimpleHeader: React.FC<{
         accountLabel={accountLabel}
         accountTriggerVariant="wallet-icon"
         activeMode="simple"
-        extendProHitAreaRight
         isModeSwitching={isModeSwitching}
         onPressAccount={account ? handlePressAccount : undefined}
         onPressInMode={handlePressInMode}
         onPressOutMode={handlePressOutMode}
         onSelectMode={handleSelectMode}
         showBottomDivider={false}
-        showProNewBadge={showProNewBadge}
       />
     );
   },

@@ -12,11 +12,6 @@ import { InputAccessoryView, Platform, StyleSheet } from 'react-native';
 
 const ReactNative = jest.requireActual('react-native');
 
-jest.mock('@/assets2024/icons/perps/PerpsProTransferDirectionArrow.svg', () => {
-  const ReactModule = require('react');
-  const { View } = require('react-native');
-  return (props: object) => ReactModule.createElement(View, props);
-});
 jest.mock('@/components/AutoLockView', () => require('react-native').View);
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,

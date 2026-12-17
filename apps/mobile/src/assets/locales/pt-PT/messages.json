@@ -1379,9 +1379,6 @@
         "description": "Faça uma captura de ecrã a qualquer momento para comunicar rapidamente um erro",
         "title": "Dicas"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Deslize para a direita para ver todos os ativos"
-      },
       "copySeedPhraseSecureTip": {
         "copyAnyway": "Copiar na mesma",
         "subTitle": "Qualquer pessoa que obtenha a sua frase-semente pode controlar todos os seus fundos.",
@@ -2139,6 +2136,7 @@
       "clearBrowserData": "Limpar dados do navegador",
       "currency": "Moeda",
       "searchCurrency": "Pesquisar moeda",
+      "transactionNotification": "Notificações",
       "screenshotReportSwitch": "Captura de ecrã para comunicar um erro",
       "dataAnalysis": "Ajudar a melhorar a Rabby",
       "dataAnalysisDesc": "Partilhe dados de utilização anónimos para ajudar a melhorar a Rabby. Os dados recolhidos não são associados a si nem à sua conta.",
@@ -2453,10 +2451,10 @@
       "title": "Histórico"
     },
     "perps": {
+      "announcement": {
+        "title": "Anúncio"
+      },
       "pro": {
-        "mode": {
-          "new": "Novo"
-        },
         "common": {
           "loading": "A carregar…",
           "reconnecting": "A restabelecer a ligação…",
@@ -3778,10 +3776,6 @@
         "failedTitle": "Conversão terminada",
         "viewMoreDetail": "Ver mais detalhes",
         "fold": "Recolher"
-      },
-      "entryGuide": {
-        "title": "Pode encontrar «Converter saldos residuais» \n👇 aqui na página inicial",
-        "button": "Entendido"
       },
       "stopSheet": {
         "title": "Parar as trocas atuais?",
