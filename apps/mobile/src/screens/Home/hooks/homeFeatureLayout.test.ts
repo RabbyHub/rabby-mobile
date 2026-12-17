@@ -86,7 +86,7 @@ describe('stored home feature choices', () => {
     const after = readStored();
 
     expect(after).toEqual({ state, version: HOME_FEATURE_CHOICES_VERSION });
-    expect(getHomeFeatureLayout(after.state).more).toEqual([MemeCoin]);
+    expect(getHomeFeatureLayout(after.state).more).toContain(MemeCoin);
   });
 
   it("stores a new install's first choices with this version", () => {

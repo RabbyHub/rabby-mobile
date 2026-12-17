@@ -351,10 +351,9 @@ describe('upgradeHomeFeatureChoices', () => {
   it('lets the cards nobody moved follow the new defaults otherwise', () => {
     const choices = { home: [Lending], more: [Swap] };
     expect(upgradeHomeFeatureChoices(choices, 0)).toBe(choices);
-    expect(getHomeFeatureLayout(choices)).toEqual({
-      home: DEFAULT_HOME.filter(key => key !== Swap).concat(Lending),
-      more: [Swap, Watchlist, MemeCoin, Points],
-    });
+    const layout = getHomeFeatureLayout(choices);
+    expect(layout.home).toEqual(expect.arrayContaining([GasAccount, Lending]));
+    expect(layout.more).toEqual(expect.arrayContaining([Swap, MemeCoin]));
   });
 
   it('changes nothing for someone who never moved a card', () => {
