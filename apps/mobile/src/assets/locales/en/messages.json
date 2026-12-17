@@ -830,12 +830,20 @@
       "Balance": "Balance"
     },
     "swap": {
+      "priceDetail": "Price detail",
+      "confirmDisabled": {
+        "notEnoughGas": "Not enough gas",
+        "gasAccountUnavailable": "GasAccount unavailable. Check gas settings."
+      },
+      "retryQuote": "Retry",
+      "highGasFee": "High gas fee",
+      "lowSlippage": "Low slippage",
+      "highSlippage": "High slippage",
       "title": "Swap",
       "approve": "Approve",
       "Completed": "Completed",
       "no-transaction-records": "No transaction records",
       "approve-swap": "Approve and Swap",
-      "chain": "Chain",
       "from": "From",
       "to": "To",
       "search-by-name-address": "Search by Name / Address",
@@ -865,7 +873,6 @@
       "no-quote-found": "No quote found",
       "market-closed": "Market not open: Order placement is not supported.",
       "source": "Source",
-      "token": "Token",
       "results": "Results",
       "insufficient": "Insufficient Balance:",
       "rabbyFee": {
@@ -900,9 +907,6 @@
         "source": "Bridge Source",
         "signWarning": "I understand the alert and want to continue"
       },
-      "est-payment": "Est. Payment:",
-      "est-receiving": "Est. Receiving:",
-      "est-difference": "Est. Difference:",
       "loss-tips": "You're losing {{usd}}. Try a different amount.",
       "gasFeeTooHight": "Gas fee is higher than normal. Confirm only if you wish to proceed.",
       "price-impact": "Price Impact",
@@ -910,8 +914,6 @@
       "bridgeFrom": "Bridge From",
       "To": "To",
       "Select": "Select",
-      "no-quote-found": "No quote found.",
-      "no-quote": "No Quote",
       "title": "Bridge",
       "history": "Bridge history",
       "the-following-bridge-route-are-found": "Found following rates",

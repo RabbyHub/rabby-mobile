@@ -126,10 +126,9 @@ const computeSwapScreenRenderState = ({
   return {
     hasPayTokenBalance,
     hasUserInputAmount,
-    shouldPrioritizeSwapProgress,
+    isSameTokenPair,
     showClosedMarketTip,
     noQuoteOrigin,
-    showRiskTips,
     isPreviewVisible,
     showTwoStepApproveProgress,
     showMEVGuardedSwitch,
