@@ -58,7 +58,6 @@ export type PerpsSimpleScreenProps = {
   onPressOutPro?: () => void;
   onRegionAlertLayout?: (event: LayoutChangeEvent) => void;
   onSwitchToPro: () => void;
-  showProNewBadge?: boolean;
 };
 
 export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
@@ -67,7 +66,6 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
   onPressOutPro,
   onRegionAlertLayout,
   onSwitchToPro,
-  showProNewBadge = false,
 }) => {
   const tracedReadyRef = useRef(false);
   const { t } = useTranslation();
@@ -280,7 +278,6 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
           onPressInPro={onPressInPro}
           onPressOutPro={onPressOutPro}
           onSwitchToPro={onSwitchToPro}
-          showProNewBadge={showProNewBadge}
         />
         {!isInitialized ? (
           <>

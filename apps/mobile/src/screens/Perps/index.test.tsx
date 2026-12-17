@@ -134,21 +134,16 @@ jest.mock('./PerpsSimpleScreen', () => {
       onPressOutPro,
       onRegionAlertLayout,
       onSwitchToPro,
-      showProNewBadge,
     }: {
       isModeSwitching: boolean;
       onPressInPro?: () => void;
       onPressOutPro?: () => void;
       onRegionAlertLayout?: (event: object) => void;
       onSwitchToPro: () => void;
-      showProNewBadge?: boolean;
     }) =>
       ReactModule.createElement(
         View,
-        {
-          accessibilityLabel: `new:${String(showProNewBadge)}`,
-          testID: 'simple-scene',
-        },
+        { testID: 'simple-scene' },
         ReactModule.createElement(Text, null, 'Simple scene'),
         ReactModule.createElement(View, {
           onLayout: onRegionAlertLayout,
@@ -246,27 +241,6 @@ describe('PerpsOriginScreen', () => {
     render(<PerpsOriginScreen />);
 
     expect(mockPrefetchBaseline).toHaveBeenCalledWith('SUI');
-  });
-
-  it('shows the New badge only before the persisted Pro visit', () => {
-    mockViewModeState = {
-      ...mockViewModeState,
-      hydrated: true,
-      hasVisitedPro: false,
-    };
-    const screen = render(<PerpsOriginScreen />);
-    expect(screen.getByTestId('simple-scene').props.accessibilityLabel).toBe(
-      'new:true',
-    );
-
-    mockViewModeState = {
-      ...mockViewModeState,
-      hasVisitedPro: true,
-    };
-    screen.rerender(<PerpsOriginScreen />);
-    expect(screen.getByTestId('simple-scene').props.accessibilityLabel).toBe(
-      'new:false',
-    );
   });
 
   it('switches mutually exclusive scenes without remounting the route Runtime', async () => {

@@ -13,7 +13,6 @@ import {
   type StyleProp,
   type TextStyle,
 } from 'react-native';
-import { useTranslation } from 'react-i18next';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 
 import { usePerpsModeProgress } from '../perpsModeTransition';
@@ -24,7 +23,6 @@ export type PerpsModeSwitchProps = {
   onPressInMode?: (viewMode: PerpsViewMode) => void;
   onPressOutMode?: (viewMode: PerpsViewMode) => void;
   onSelectMode: (viewMode: PerpsViewMode) => void;
-  showProNewBadge?: boolean;
 };
 
 const MODE_OPTIONS: ReadonlyArray<{
@@ -128,10 +126,8 @@ export const PerpsModeSwitch: React.FC<PerpsModeSwitchProps> = ({
   onPressInMode,
   onPressOutMode,
   onSelectMode,
-  showProNewBadge = false,
 }) => {
   const { colors2024, styles } = useTheme2024({ getStyle });
-  const { t } = useTranslation();
   const progress = usePerpsModeProgress();
   const [labelWidths, setLabelWidths] = useState(measuredLabelWidths);
   const geometry = useMemo(() => getGeometry(labelWidths), [labelWidths]);
@@ -217,10 +213,6 @@ export const PerpsModeSwitch: React.FC<PerpsModeSwitchProps> = ({
   );
   const proLabelStyle = useAnimatedStyle(
     () => ({ opacity: Math.max(0, progress.value * 2 - 1) }),
-    [progress],
-  );
-  const badgeStyle = useAnimatedStyle(
-    () => ({ opacity: Math.max(0, 1 - progress.value * 4) }),
     [progress],
   );
 
@@ -322,16 +314,6 @@ export const PerpsModeSwitch: React.FC<PerpsModeSwitchProps> = ({
           />
         );
       })}
-      {showProNewBadge && activeMode !== 'pro' ? (
-        <Animated.View
-          pointerEvents="none"
-          style={[styles.newBadge, badgeStyle]}
-          testID="perps-pro-new-badge">
-          <Text style={styles.newBadgeText}>
-            {t('page.perps.pro.mode.new')}
-          </Text>
-        </Animated.View>
-      ) : null}
     </View>
   );
 };
@@ -413,23 +395,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     color: colors2024['neutral-title-1'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 13,
-    fontWeight: '700',
-    includeFontPadding: false,
-    lineHeight: 16,
-  },
-  newBadge: {
-    backgroundColor: colors2024['red-light-1'],
-    borderRadius: 4,
-    borderCurve: 'continuous',
-    paddingHorizontal: 4,
-    position: 'absolute',
-    right: -4,
-    top: -6,
-  },
-  newBadgeText: {
-    color: colors2024['red-default'],
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 10,
     fontWeight: '700',
     includeFontPadding: false,
     lineHeight: 16,

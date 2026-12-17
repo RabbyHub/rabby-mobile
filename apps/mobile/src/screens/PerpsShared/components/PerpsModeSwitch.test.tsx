@@ -33,10 +33,6 @@ jest.mock('@/utils/styles', () => ({
   createGetStyles2024: (getStyle: unknown) => getStyle,
 }));
 
-jest.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: () => 'New' }),
-}));
-
 const render = (element: React.ReactElement, progress = 0) =>
   baseRender(element, {
     wrapper: ({ children }: { children: React.ReactNode }) => (
@@ -111,26 +107,5 @@ describe('PerpsModeSwitch', () => {
     fireEvent(screen.getByTestId('perps-mode-pro'), 'pressOut');
     expect(onPressInMode).toHaveBeenCalledWith('pro');
     expect(onPressOutMode).toHaveBeenCalledWith('pro');
-  });
-
-  it('shows the New badge only while Pro is inactive', () => {
-    const screen = render(
-      <PerpsModeSwitch
-        activeMode="simple"
-        onSelectMode={jest.fn()}
-        showProNewBadge
-      />,
-    );
-    expect(screen.getByTestId('perps-pro-new-badge').props.pointerEvents).toBe(
-      'none',
-    );
-    screen.rerender(
-      <PerpsModeSwitch
-        activeMode="pro"
-        onSelectMode={jest.fn()}
-        showProNewBadge
-      />,
-    );
-    expect(screen.queryByTestId('perps-pro-new-badge')).toBeNull();
   });
 });

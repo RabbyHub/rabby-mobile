@@ -2168,9 +2168,6 @@
         "title": "Duyuru"
       },
       "pro": {
-        "mode": {
-          "new": "Yeni"
-        },
         "common": {
           "loading": "Yükleniyor…",
           "reconnecting": "Yeniden bağlanılıyor…",

@@ -2247,9 +2247,6 @@
         "title": "Announcement"
       },
       "pro": {
-        "mode": {
-          "new": "New"
-        },
         "common": {
           "loading": "Loading…",
           "reconnecting": "Reconnecting…",

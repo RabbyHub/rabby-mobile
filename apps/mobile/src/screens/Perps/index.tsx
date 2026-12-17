@@ -35,8 +35,7 @@ export const PerpsOriginScreen = () => {
       RouteProp<TransactionNavigatorParamList, typeof RootNames.Perps>
     >();
   const navigation = useRabbyAppNavigation();
-  const { hasVisitedPro, hydrated, savingMode, setViewMode, viewMode } =
-    usePerpsViewMode();
+  const { hydrated, savingMode, setViewMode, viewMode } = usePerpsViewMode();
   const [initialMode, setInitialMode] = useState(route.params?.initialViewMode);
   const effectiveMode = initialMode ?? viewMode;
   const { progress: modeProgress, switchMode } = usePerpsModeTransition(
@@ -217,7 +216,6 @@ export const PerpsOriginScreen = () => {
           onPressOutPro={handlePressOutPro}
           onRegionAlertLayout={captureRegionAlertLayout}
           onSwitchToPro={switchToPro}
-          showProNewBadge={!hasVisitedPro}
         />
       )}
       <PerpsAnnouncementScenarioPicker />

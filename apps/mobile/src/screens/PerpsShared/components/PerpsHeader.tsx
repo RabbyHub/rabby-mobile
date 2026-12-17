@@ -25,7 +25,6 @@ export type PerpsHeaderProps = {
   onPressOutMode?: (viewMode: PerpsViewMode) => void;
   onSelectMode: (viewMode: PerpsViewMode) => void;
   showBottomDivider: boolean;
-  showProNewBadge?: boolean;
 };
 
 /**
@@ -47,7 +46,6 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
     onPressOutMode,
     onSelectMode,
     showBottomDivider,
-    showProNewBadge = false,
   }) => {
     const { colors2024, styles } = useTheme2024({ getStyle });
 
@@ -82,7 +80,6 @@ export const PerpsHeader: React.FC<PerpsHeaderProps> = React.memo(
             onPressInMode={onPressInMode}
             onPressOutMode={onPressOutMode}
             onSelectMode={onSelectMode}
-            showProNewBadge={showProNewBadge}
           />
           {accountLabel && onPressAccount ? (
             <PerpsAccountTrigger
