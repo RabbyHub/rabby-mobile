@@ -38,6 +38,7 @@ import {
   useSendTokenScreenChainToken,
   useSendTokenScreenStateShallowSelector,
 } from './hooks/useSendToken';
+import { resolveSendAddressDesc } from './hooks/useSendTokenRisks';
 import BottomArea from './components/BottomArea';
 import {
   findChainByEnum,
@@ -854,7 +855,9 @@ function SendScreen({
       return;
     }
     markSendScreenPerf('to_addr_desc_start');
-    getAddrDescWithCexLocalCacheSync(formValues.to).then(res => {
+    resolveSendAddressDesc(
+      getAddrDescWithCexLocalCacheSync(formValues.to),
+    ).then(res => {
       if (disposed || !isSendScreenSessionActive(session)) {
         return;
       }
@@ -863,7 +866,7 @@ function SendScreen({
         contractChainCount: Object.keys(res?.contract || {}).length,
       });
       apiSendToken.putScreenState({
-        toAddrDesc: res ?? null,
+        toAddrDesc: res,
         toAddrDescFor: formValues.to.toLowerCase(),
       });
     });

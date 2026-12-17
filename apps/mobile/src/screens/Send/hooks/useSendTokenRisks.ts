@@ -13,11 +13,30 @@ import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import { openapi } from '@/core/request';
 import type { Account } from '@/types/account';
+import { withTimeoutFallback } from '@/utils/async';
 import {
   getAddressRisks,
   RiskType,
   sortRisksDesc,
 } from '@/components/SendLike/addressRisks';
+
+const ADDRESS_CHECK_TIMEOUT_MS = 3000;
+
+// A late response must not restore direct signing after the deadline.
+export async function resolveSendAddressDesc(
+  lookup: Promise<AddrDescResponse['desc'] | undefined>,
+) {
+  try {
+    const desc = await withTimeoutFallback(
+      lookup,
+      ADDRESS_CHECK_TIMEOUT_MS,
+      null,
+    );
+    return desc ?? null;
+  } catch {
+    return null;
+  }
+}
 
 type Transfer = {
   account: Account | null;
@@ -68,7 +87,7 @@ function useAddressCheck<T>(
   request: (() => Promise<T>) | null,
   fallback: T,
   revision: number,
-  timeout = 3000,
+  timeout = ADDRESS_CHECK_TIMEOUT_MS,
 ) {
   const [store] = useState(() =>
     createStore<{
@@ -210,7 +229,7 @@ export function useSendTokenRisks({
     hasSent === undefined;
   // An unavailable verdict can only tighten local signing requirements.
   // A valid result never authorizes signing or overrides account/network rules.
-  const forceSignTx = !!pair && spoofing === null;
+  const forceSignTx = addressDesc === null || (!!pair && spoofing === null);
   const decision = useMemo(
     () => (loading ? null : { key, warning, forceSignTx }),
     [loading, key, warning, forceSignTx],

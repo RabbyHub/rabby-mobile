@@ -4,6 +4,7 @@ import type { Account } from '@/types/account';
 import {
   createSendRiskStore,
   getApprovedSend,
+  resolveSendAddressDesc,
   useSendTokenRisks,
 } from './useSendTokenRisks';
 
@@ -38,7 +39,7 @@ function setup(overrides: Partial<Props> = {}) {
     to,
     active: true,
     hasPositiveTips: false,
-    addressDesc: null,
+    addressDesc: { is_scam: false } as Props['addressDesc'],
     store: createSendRiskStore(),
     ...overrides,
   };
@@ -190,6 +191,48 @@ it('keeps the token warning and waits for the current address description', asyn
   });
   expect(result.current.warning?.value).toBe(scam);
   expect(approved()).toBeNull();
+});
+
+it.each(['completed', 'pending'])(
+  'requires full signing when the description stalls with a %s spoofing check',
+  async status => {
+    jest.useFakeTimers();
+    try {
+      if (status === 'pending') {
+        defer(checkSpoofing);
+      }
+      const { props, approved, result, rerender } = setup({
+        addressDesc: undefined,
+      });
+      const lookup = jest.fn();
+      const finish = defer(lookup);
+      const publish = jest.fn(addressDesc =>
+        rerender({ ...props, addressDesc }),
+      );
+      const request = resolveSendAddressDesc(lookup()).then(publish);
+      await settle();
+      act(() => jest.advanceTimersByTime(2999));
+      expect(approved()).toBeNull();
+      await act(async () => {
+        jest.advanceTimersByTime(1);
+        await request;
+      });
+      expect(result.current.canSubmit).toBe(true);
+      expect(approved()).toMatchObject({ forceSignTx: true, warning: null });
+      await finish({ is_scam: false });
+      expect(publish).toHaveBeenCalledTimes(1);
+      expect(approved()?.forceSignTx).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  },
+);
+
+it('requires full signing when the description lookup fails', async () => {
+  const addressDesc = await resolveSendAddressDesc(Promise.resolve(undefined));
+  const { approved } = setup({ addressDesc });
+  await settle();
+  expect(approved()?.forceSignTx).toBe(true);
 });
 
 it.each([
