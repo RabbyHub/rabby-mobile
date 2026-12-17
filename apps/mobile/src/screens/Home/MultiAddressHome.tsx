@@ -356,14 +356,13 @@ function HomePostStartupEffects({
 
 function MultiAddressHome(): JSX.Element {
   useBootSplashEntryReadyOnMount();
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, isLight } = useTheme2024({
     getStyle,
   });
   const route =
     useRoute<GetNestedScreenRouteProp<'HomeNavigatorParamsList', 'Home'>>();
   const initialTabName = resolveHomeTabName(route.params?.initialTabName);
   const initialTabIndex = TabbarLabels[initialTabName].index;
-  const pageBackground = colors2024[isLight ? 'neutral-bg-2' : 'neutral-bg-1'];
   useRendererDetect({ name: 'MultiAddressHome' });
 
   useEffect(() => {
@@ -393,14 +392,10 @@ function MultiAddressHome(): JSX.Element {
 
   return (
     <NormalScreenContainer2024
-      type="linear"
+      // One flat color behind both floors: the second floor has no
+      // background of its own and shows this one.
+      type={isLight ? 'bg2' : 'bg1'}
       noHeader
-      linearProp={{
-        colors: [colors2024['neutral-bg-1'], pageBackground],
-        locations: [0, 1],
-        start: { x: 0.5, y: 0 },
-        end: { x: 0.5, y: 0.26 },
-      }}
       // TabsMultiAssets insets the content, not the full-height page background.
       overwriteStyle={styles.fullHeight}>
       <View
