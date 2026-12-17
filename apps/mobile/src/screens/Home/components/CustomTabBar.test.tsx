@@ -445,6 +445,13 @@ describe('HomeCustomMaterialTabBar presentation contract', () => {
     ).toBeNull();
     const queueEntry = screen.getByTestId('home-safe-queue-entry');
     expect(queueEntry).toBeTruthy();
+    const queueEntryStyle =
+      typeof queueEntry.props.style === 'function'
+        ? queueEntry.props.style({ pressed: false })
+        : queueEntry.props.style;
+    expect(StyleSheet.flatten(queueEntryStyle)).toMatchObject({
+      minWidth: 50,
+    });
     expect(screen.getByText('page.home.services.queue')).toBeTruthy();
     expect(mockBatchGetTokenList).not.toHaveBeenCalled();
 

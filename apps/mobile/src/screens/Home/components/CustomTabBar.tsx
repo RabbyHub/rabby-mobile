@@ -861,6 +861,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
   safeQueueButton: {
     height: 30,
+    minWidth: 50,
     paddingHorizontal: 6,
     borderRadius: 6,
     borderCurve: 'continuous',
