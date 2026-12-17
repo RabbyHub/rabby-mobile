@@ -45,11 +45,16 @@ jest.mock('@/assets2024/icons/common/warning-circle-cc.svg', () => () => null);
 jest.mock('react-native-reanimated', () => ({
   __esModule: true,
   runOnJS: (func: () => void) => func,
-  useAnimatedReaction: (
-    _read: unknown,
-    react: typeof mockOnAnimationChange,
+  useAnimatedReaction: <T,>(
+    read: () => T,
+    react: (current: T, previous: T | null) => void,
   ) => {
-    mockOnAnimationChange = react;
+    const previous = require('react').useRef(null);
+    mockRunReaction = () => {
+      const current = read();
+      react(current, previous.current);
+      previous.current = current;
+    };
   },
   useSharedValue: (initial: number) =>
     require('react').useRef({
@@ -91,10 +96,10 @@ jest.mock('@/components2024/CheckBox', () => ({
 // Only the native sheet animation is synchronous here. Keep children mounted
 // when closed so we can detect a remount of the gas selector on open/close.
 const mockSnapToIndex = jest.fn();
-let mockOnAnimationChange: (
-  state: { status: number },
-  previous: { nextIndex: number },
-) => void;
+let mockRunReaction: () => void = jest.fn();
+const mockAnimationState = { value: { status: 2, nextIndex: -1 } };
+const mockDetents = { value: {} as { closedDetentPosition?: number } };
+const mockPosition = { value: 0 };
 const mockSheetState = { value: 'open' };
 const mockSheetIndex = { value: 0 };
 const mockSheetHeight = { value: 320 };
@@ -106,12 +111,15 @@ jest.mock('@gorhom/bottom-sheet', () => {
   const SheetContext = ReactModule.createContext(null);
   return {
     __esModule: true,
-    ANIMATION_STATUS: { STOPPED: 2 },
+    ANIMATION_STATUS: { RUNNING: 1, STOPPED: 2 },
     SHEET_STATE: { CLOSED: 'closed' },
     BottomSheetHandle: () => null,
     useBottomSheet: () => ReactModule.useContext(SheetContext),
     useBottomSheetInternal: () => ({
       animatedSheetState: mockSheetState,
+      animatedAnimationState: mockAnimationState,
+      animatedDetentsState: mockDetents,
+      animatedPosition: mockPosition,
       animatedIndex: mockSheetIndex,
       animatedSheetHeight: mockSheetHeight,
     }),
@@ -287,6 +295,43 @@ function Form({
   );
 }
 
+it('keeps the retained sheet off screen when the Duo window changes height', () => {
+  const actionRef = React.createRef<string>();
+  const view = render(<Form risk={false} actionRef={actionRef} />);
+  // Gorhom starts at the cover display height, even on the unfolded screen.
+  mockPosition.value = 678;
+  mockDetents.value = {};
+  act(mockRunReaction);
+  expect(mockPosition.value).toBe(678);
+  mockDetents.value = { closedDetentPosition: 951 };
+  act(mockRunReaction);
+  expect(mockPosition.value).toBe(951);
+  expect(actionRef.current).toBe('page-action');
+
+  // An opening animation may start before React unmounts the closed observer.
+  mockAnimationState.value = { status: 1, nextIndex: 0 };
+  mockPosition.value = 800;
+  mockDetents.value = { closedDetentPosition: 900 };
+  act(mockRunReaction);
+  expect(mockPosition.value).toBe(800);
+
+  mockAnimationState.value = { status: 2, nextIndex: -1 };
+  mockDetents.value = { closedDetentPosition: 678 };
+  act(mockRunReaction);
+  expect(mockPosition.value).toBe(678);
+  fireEvent.press(view.getByText('Open'));
+  mockPosition.value = 350;
+  mockDetents.value = { closedDetentPosition: 951 };
+  act(mockRunReaction);
+  expect(mockPosition.value).toBe(350);
+  expect(actionRef.current).toBe('sheet-action');
+
+  fireEvent.press(view.getByText('Dismiss'));
+  act(mockRunReaction);
+  expect(mockPosition.value).toBe(951);
+  expect(actionRef.current).toBe('page-action');
+});
+
 it('moves the footer with the sheet while opening and dragging it closed', () => {
   const view = render(<Form status="ready" />);
   fireEvent.press(view.getByText('Open'));
@@ -401,15 +446,17 @@ it('restores the page action when closing before the first snap skips onChange',
   const view = render(<Form actionRef={actionRef} risk={false} />);
   fireEvent.press(view.getByText('Open'));
   const { animatedIndex } = view.getByTestId('sheet').props;
-  act(() => mockOnAnimationChange({ status: 2 }, { nextIndex: -1 }));
+  act(mockRunReaction);
   expect(actionRef.current).toBe('sheet-action');
   act(() => {
     animatedIndex.value = -1;
     mockSheetState.value = 'closed';
-    mockOnAnimationChange({ status: 1 }, { nextIndex: -1 });
+    mockAnimationState.value = { status: 1, nextIndex: -1 };
+    mockRunReaction();
   });
   expect(actionRef.current).toBe('sheet-action');
-  act(() => mockOnAnimationChange({ status: 2 }, { nextIndex: -1 }));
+  mockAnimationState.value = { status: 2, nextIndex: -1 };
+  act(mockRunReaction);
   mockSheetState.value = 'open';
   expect(view.queryByTestId('sheet-action')).toBeNull();
   expect(actionRef.current).toBe('page-action');

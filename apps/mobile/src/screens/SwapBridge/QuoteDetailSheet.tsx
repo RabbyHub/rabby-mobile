@@ -142,6 +142,29 @@ export function useQuoteDetailSheet(
   return { ref, animatedIndex, visible, open, onChange, onDismiss };
 }
 
+// Gorhom initializes a retained sheet at SCREEN_HEIGHT. On an unfolded Duo
+// that's the cover display height, so index -1 can still leave the sheet
+// visible. Follow the measured closed position only while the sheet is hidden.
+function QuoteClosedPosition() {
+  const { animatedDetentsState, animatedPosition, animatedAnimationState } =
+    useBottomSheetInternal();
+  useAnimatedReaction(
+    () => animatedDetentsState.value.closedDetentPosition,
+    (closed, previous) => {
+      if (
+        closed !== undefined &&
+        closed > 0 &&
+        closed !== previous &&
+        animatedAnimationState.value.status !== ANIMATION_STATUS.RUNNING &&
+        animatedPosition.value !== closed
+      ) {
+        animatedPosition.value = closed;
+      }
+    },
+  );
+  return null;
+}
+
 // A close that interrupts the opening animation ends at the original index
 // (-1). Gorhom skips onChange in that case. Wait for the actual stop, never
 // hand the action back to the page while a drag or resize is in progress.
@@ -319,7 +342,11 @@ export function QuoteDetailSheet({
         keyboardBlurBehavior="restore">
         {/* The global modal host is outside the page's signing provider. */}
         <SignatureInstanceProvider instance={instance}>
-          {sheet.visible && <QuoteCloseObserver onChange={sheet.onChange} />}
+          {sheet.visible ? (
+            <QuoteCloseObserver onChange={sheet.onChange} />
+          ) : (
+            <QuoteClosedPosition />
+          )}
           <BottomSheetScrollView
             onLayout={onLayout}
             enableFooterMarginAdjustment
