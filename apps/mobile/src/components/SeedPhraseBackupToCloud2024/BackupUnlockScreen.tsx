@@ -117,7 +117,7 @@ export const BackupUnlockScreen: React.FC<Props> = ({
             // initialPasswordVisible
             as={'BottomSheetTextInput'}
             containerStyle={styles.inputStyle}
-            fieldName="Enter the Password to Confirm"
+            fieldName={t('page.newAddress.seedPhrase.backupUnlockPlaceholder')}
             inputProps={{
               value: password,
               secureTextEntry: true,
