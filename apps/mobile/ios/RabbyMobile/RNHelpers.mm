@@ -110,6 +110,9 @@ static void RNHelpersCollectInto(UIView *view, NSMutableArray<NSDictionary *> *o
         } @catch (__unused NSException *exception) {
         }
         [out addObject:@{
+            // Keep the recognizer alive until the post-recycle confirmation
+            // check so we can tell whether RNGH unbound it just afterwards.
+            @"recognizer": recognizer,
             @"recognizerClass": NSStringFromClass([recognizer class]) ?: @"",
             @"handlerClass": handler != nil ? NSStringFromClass([handler class]) : @"",
             @"handlerTag": tag ?: @0,
@@ -134,7 +137,8 @@ static void RNGRRecordResidue(NSString *event,
                               NSString *viewClass,
                               NSNumber *reactTag,
                               NSArray<NSDictionary *> *recognizers,
-                              NSNumber *newHandlerTag) {
+                              NSNumber *newHandlerTag,
+                              NSNumber *capturedAtMs) {
     if (recognizers.count == 0 || !RNGRProbeActive()) {
         return;
     }
@@ -162,7 +166,7 @@ static void RNGRRecordResidue(NSString *event,
         @"leakedHandlerTags": leakedTags,
         @"newHandlerTag": newHandlerTag ?: @0,
         @"message": [descriptions componentsJoinedByString:@", "],
-        @"at": @((long long)([[NSDate date] timeIntervalSince1970] * 1000)),
+        @"at": capturedAtMs ?: @((long long)([[NSDate date] timeIntervalSince1970] * 1000)),
     };
     NSMutableArray<NSDictionary *> *records = RNGRResidueRecords();
     [records addObject:record];
@@ -175,6 +179,34 @@ static void RNGRRecordResidue(NSString *event,
         record[@"id"], record[@"event"], record[@"viewClass"], record[@"reactTag"],
         staleTags, leakedTags, record[@"newHandlerTag"], record[@"message"]];
     os_log(log, "[RNGestureResidue] %{public}@", line);
+}
+
+static void RNGRConfirmRecycleResidue(NSString *viewClass,
+                                      NSNumber *reactTag,
+                                      NSArray<NSDictionary *> *recognizers,
+                                      NSNumber *capturedAtMs) {
+    if (!RNGRProbeActive()) {
+        return;
+    }
+    NSMutableArray<NSDictionary *> *stillAttached = [NSMutableArray array];
+    for (NSDictionary *rec in recognizers) {
+        UIGestureRecognizer *recognizer = rec[@"recognizer"];
+        if (![recognizer isKindOfClass:[UIGestureRecognizer class]]) {
+            continue;
+        }
+        UIView *view = recognizer.view;
+        if (view != nil && [view.gestureRecognizers containsObject:recognizer]) {
+            [stillAttached addObject:rec];
+        }
+    }
+    os_log_t log = os_log_create("com.debank.rabby-mobile", "gesture-residue");
+    if (stillAttached.count == 0) {
+        os_log(log, "[RNGestureResidue] candidate cleared view=%{public}@ tag=%@ (unbound before confirm)",
+               viewClass ?: @"", reactTag ?: @0);
+        return;
+    }
+    RNGRRecordResidue(@"view-recycled-with-recognizer", viewClass, reactTag, stillAttached,
+                      nil, capturedAtMs);
 }
 
 static void RNGRSwizzle(Class cls, SEL originalSelector, SEL swizzledSelector) {
@@ -203,7 +235,17 @@ static void RNGRSwizzle(Class cls, SEL originalSelector, SEL swizzledSelector) {
     NSArray<NSDictionary *> *found = RNGRProbeActive() ? RNHelpersCollectRNGHRecognizers(self, YES) : @[];
     [self rngr_prepareForRecycle];
     if (found.count > 0) {
-        RNGRRecordResidue(@"view-recycled-with-recognizer", viewClass, reactTag, found, nil);
+        // RNGH batches its native operations and flushes them in a UI block on
+        // the next mounting pass, which runs after Fabric recycles the view.
+        // Confirm on a later main-queue turn so a recognizer that RNGH drops
+        // right after this recycle is not reported as a leak.
+        NSNumber *capturedAtMs = @((long long)([[NSDate date] timeIntervalSince1970] * 1000));
+        NSString *viewClassCopy = [viewClass copy];
+        NSNumber *reactTagCopy = [reactTag copy];
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{
+            RNGRConfirmRecycleResidue(viewClassCopy, reactTagCopy, found, capturedAtMs);
+        });
     }
 }
 @end
@@ -255,6 +297,7 @@ static void RNGRSwizzle(Class cls, SEL originalSelector, SEL swizzledSelector) {
                               NSStringFromClass([view class]) ?: @"",
                               RNGRReactTag(view),
                               @[rec],
+                              nil,
                               nil);
         }
     }
