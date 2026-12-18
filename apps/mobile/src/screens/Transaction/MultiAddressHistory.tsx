@@ -861,4 +861,6 @@ const ForSingleAddress = () => {
 };
 HistoryScreen.ForSingleAddress = ForSingleAddress;
 
+export const HistoryScreenForSingleAddress = ForSingleAddress;
+
 export default HistoryScreen;

@@ -224,6 +224,8 @@ function ForMultipleAddress() {
   return <SwapBridgeScreenRouteEntry isForMultipleAddress />;
 }
 
+export const SwapBridgeScreenForMultipleAddress = ForMultipleAddress;
+
 const SwapBridgeScreen = Object.assign(SwapBridgeScreenRouteEntry, {
   ForMultipleAddress,
 });

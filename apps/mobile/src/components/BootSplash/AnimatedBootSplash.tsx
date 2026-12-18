@@ -1,6 +1,9 @@
 import { perfEvents } from '@/core/utils/perf';
-import { markBootSplashExited } from '@/core/utils/bootSplashExit';
-import { navigationRef } from '@/utils/navigation';
+import {
+  isBootSplashExitRequested,
+  markBootSplashExited,
+  requestBootSplashExit,
+} from '@/core/utils/bootSplashExit';
 import React from 'react';
 import {
   Animated,
@@ -41,7 +44,7 @@ function AnimatedBootSplashImpl() {
   const opacity = React.useRef(new Animated.Value(1)).current;
   const [visible, setVisible] = React.useState(true);
   const nativeHandoffAtRef = React.useRef<number | null>(null);
-  const exitRequestedRef = React.useRef(navigationRef.isReady());
+  const exitRequestedRef = React.useRef(isBootSplashExitRequested());
   const exitTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const exitScheduledRef = React.useRef(false);
   const fadeStartedRef = React.useRef(false);
@@ -106,11 +109,14 @@ function AnimatedBootSplashImpl() {
       exitRequestedRef.current = true;
       startExitIfReady();
     };
-    const navigationReadySub = perfEvents.subscribe(
-      'APP_NAVIGATION_READY',
+    const exitReadySub = perfEvents.subscribe(
+      'BOOT_SPLASH_EXIT_READY',
       requestExit,
     );
-    const exitFallback = setTimeout(requestExit, SPLASH_EXIT_FALLBACK_MS);
+    const exitFallback = setTimeout(
+      requestBootSplashExit,
+      SPLASH_EXIT_FALLBACK_MS,
+    );
     const handoffFallback = setTimeout(() => {
       BootSplash.hide({ fade: false })
         .catch(error => {
@@ -119,12 +125,12 @@ function AnimatedBootSplashImpl() {
         .finally(markNativeHandoffComplete);
     }, NATIVE_HANDOFF_FALLBACK_MS);
 
-    if (navigationRef.isReady()) {
+    if (isBootSplashExitRequested()) {
       requestExit();
     }
 
     return () => {
-      navigationReadySub.remove();
+      exitReadySub.remove();
       clearTimeout(exitFallback);
       clearTimeout(handoffFallback);
       if (exitTimerRef.current) {

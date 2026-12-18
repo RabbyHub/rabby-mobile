@@ -44,6 +44,7 @@ import { makeTestIDProps } from '@/utils/makeTestIDProps';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
 import { promptLocalStorageArchiveShare } from '@/utils/promptLocalStorageArchive';
 import { openapi } from '@/core/request';
+import { useBootSplashEntryReadyOnMount } from '@/components/BootSplash/useBootSplashEntryReadyOnMount';
 
 import StartScreenAnimation from '@/assets2024/animations/start-screen-animation.min.json';
 import StartScreenAnimationDark from '@/assets2024/animations/start-screen-animation-dark.min.json';
@@ -112,6 +113,7 @@ const HeroIllustration = ({ isLight }: { isLight: boolean }) => {
 };
 
 function NewUserGetStartedScreen() {
+  useBootSplashEntryReadyOnMount();
   const { styles, colors2024, isLight } = useTheme2024({ getStyle });
   const columnInset = useSystemColumnInset();
   const headerTop = useCustomHeaderTop();
