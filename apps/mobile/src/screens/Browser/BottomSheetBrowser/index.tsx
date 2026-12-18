@@ -16,6 +16,7 @@ import { useBrowserHistoryCount } from '@/hooks/browser/useBrowserHistory';
 import { useTheme2024 } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import {
+  EVENT_BROWSER_ACTION,
   EVENT_SHOW_BROWSER,
   EVENT_SHOW_BROWSER_MANAGE,
   eventBus,
@@ -139,8 +140,19 @@ export const BottomSheetBrowser = () => {
     }
   }, [browserState.isShowBrowser]);
 
+  // Tab cards show each tab's last capture. The one taken when a page loads
+  // can come before a single-page app draws anything, so capture the page
+  // again as the user leaves it. Closes that hide the browser first, like the
+  // footer's Home button, take their own capture.
+  const captureActiveTab = useCallback(() => {
+    if (browserState.isShowBrowser && !browserState.isShowSearch) {
+      eventBus.emit(EVENT_BROWSER_ACTION, { type: 'viewShot' });
+    }
+  }, [browserState.isShowBrowser, browserState.isShowSearch]);
+
   const handleBackPress = useCallback(() => {
     if (browserState.isShowBrowser) {
+      captureActiveTab();
       setPartialBrowserState({
         isShowBrowser: false,
         isShowSearch: false,
@@ -149,7 +161,7 @@ export const BottomSheetBrowser = () => {
       return true;
     }
     return false;
-  }, [browserState.isShowBrowser, setPartialBrowserState]);
+  }, [browserState.isShowBrowser, captureActiveTab, setPartialBrowserState]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener(
@@ -158,6 +170,17 @@ export const BottomSheetBrowser = () => {
     );
     return () => subscription.remove();
   }, [handleBackPress]);
+
+  // A swipe-down close starts here while the page is still on screen: the
+  // browser state turns hidden only once the sheet has closed.
+  const handleAnimate = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      if (fromIndex >= 0 && toIndex === -1) {
+        captureActiveTab();
+      }
+    },
+    [captureActiveTab],
+  );
 
   useEffect(() => {
     const handler = () => {
@@ -206,6 +229,7 @@ export const BottomSheetBrowser = () => {
       handleComponent={BrowserHandler}
       containerStyle={styles.customContentStyle}
       backgroundComponent={null}
+      onAnimate={handleAnimate}
       onChange={index => {
         if (index === -1) {
           // 手动下拉关闭？
