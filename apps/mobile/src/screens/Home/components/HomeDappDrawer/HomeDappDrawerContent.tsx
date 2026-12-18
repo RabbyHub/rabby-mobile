@@ -223,11 +223,14 @@ const MoreFeaturesActivityBoundary = React.memo(
 
 export const HomeDappDrawerContent: React.FC<{
   ref?: React.Ref<HomeDappDrawerContentHandle>;
-  drawerGesture: GestureType;
+  drawerGestureRef: DrawerGestureRef;
   drawerScrollOffsetY: Animated.SharedValue<number>;
   scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
-}> = ({ ref, drawerGesture, drawerScrollOffsetY, scrollableStatus }) => {
+}> = ({ ref, drawerGestureRef, drawerScrollOffsetY, scrollableStatus }) => {
   const { styles } = useTheme2024({ getStyle });
+  const [pagerGesture, setPagerGesture] = React.useState<GestureType | null>(
+    null,
+  );
 
   const { isExpanded } = homeDrawerAnimateMutable;
   const { t } = useTranslation();
@@ -541,7 +544,7 @@ export const HomeDappDrawerContent: React.FC<{
       return (
         <MoreFeaturesActivityBoundary isTabActive={currentTab === tabKey}>
           <HomeMoreFeatures
-            drawerGesture={drawerGesture}
+            drawerGestureRef={drawerGestureRef}
             drawerScrollOffsetY={drawerScrollOffsetY}
             scrollableStatus={scrollableStatus}
             isActive={currentTab === tabKey}
@@ -554,7 +557,7 @@ export const HomeDappDrawerContent: React.FC<{
       return (
         <View style={styles.content}>
           <DappFavoriteList
-            drawerGesture={drawerGesture}
+            drawerGestureRef={drawerGestureRef}
             drawerScrollOffsetY={drawerScrollOffsetY}
             scrollableStatus={scrollableStatus}
             isEditing={isEditing}
@@ -570,7 +573,7 @@ export const HomeDappDrawerContent: React.FC<{
     return (
       <View style={styles.content}>
         <DappList
-          drawerGesture={drawerGesture}
+          drawerGestureRef={drawerGestureRef}
           drawerScrollOffsetY={drawerScrollOffsetY}
           scrollableStatus={scrollableStatus}
           category={tabKey}
@@ -582,38 +585,41 @@ export const HomeDappDrawerContent: React.FC<{
   });
 
   return (
-    <View style={styles.container}>
-      {IS_ANDROID ? (
-        <HomeDappDrawerAndroidTabs
-          tabs={androidTabs}
-          initialTabName={initialTab}
-          swipeEnabled={!isFeatureEditing}
-          renderTabBar={renderTabBar}
-          onTabChange={handleTabChange}
-          renderTabContent={renderTabContent}
-        />
-      ) : (
-        <Tabs.Container
-          renderTabBar={renderTabBar}
-          tabBarHeight={DRAWER_TOP_BAR_HEIGHT}
-          lazy
-          containerStyle={styles.tabContainer}
-          headerContainerStyle={styles.tabBarWrap}
-          initialTabName={initialTab}
-          pagerProps={pagerProps}
-          onTabChange={({ tabName }) => {
-            handleTabChange(tabName as DrawerTabKey);
-          }}>
-          {
-            drawerTabKeys.map(tabKey => (
-              <Tabs.Tab key={tabKey} name={tabKey}>
-                {renderTabContent(tabKey)}
-              </Tabs.Tab>
-            )) as unknown as React.ReactElement<any>
-          }
-        </Tabs.Container>
-      )}
-    </View>
+    <DrawerPagerGestureContext.Provider value={pagerGesture}>
+      <View style={styles.container}>
+        {IS_ANDROID ? (
+          <HomeDappDrawerAndroidTabs
+            tabs={androidTabs}
+            initialTabName={initialTab}
+            swipeEnabled={!isFeatureEditing}
+            onPagerGesture={setPagerGesture}
+            renderTabBar={renderTabBar}
+            onTabChange={handleTabChange}
+            renderTabContent={renderTabContent}
+          />
+        ) : (
+          <Tabs.Container
+            renderTabBar={renderTabBar}
+            tabBarHeight={DRAWER_TOP_BAR_HEIGHT}
+            lazy
+            containerStyle={styles.tabContainer}
+            headerContainerStyle={styles.tabBarWrap}
+            initialTabName={initialTab}
+            pagerProps={pagerProps}
+            onTabChange={({ tabName }) => {
+              handleTabChange(tabName as DrawerTabKey);
+            }}>
+            {
+              drawerTabKeys.map(tabKey => (
+                <Tabs.Tab key={tabKey} name={tabKey}>
+                  {renderTabContent(tabKey)}
+                </Tabs.Tab>
+              )) as unknown as React.ReactElement<any>
+            }
+          </Tabs.Container>
+        )}
+      </View>
+    </DrawerPagerGestureContext.Provider>
   );
 };
 
@@ -746,3 +752,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     },
   };
 });
+import {
+  DrawerPagerGestureContext,
+  type DrawerGestureRef,
+} from './gestureContext';

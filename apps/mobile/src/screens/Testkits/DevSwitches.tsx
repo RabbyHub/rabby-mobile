@@ -67,6 +67,7 @@ import { LabelScreenshotToReport } from '../Settings/components/SwitchScreenshot
 import { useAutoLockCountDown } from '../Settings/components/LockAbout';
 import { SwitchShowFloatingAutoLockCountdown } from '../Settings/components/SwitchFloatingView';
 import { useToggleShowOpenApiSummaryPanel } from '../Settings/components/FloatingOpenApiSummaryPanel';
+import { useToggleShowGestureResiduePanel } from '../Settings/components/FloatingGestureResiduePanel';
 import { useToggleShowKeyringRuntimePanel } from '../Settings/components/FloatingKeyringRuntimePanel';
 import { useToggleShowStartupTaskSummaryPanel } from '../Settings/components/FloatingStartupTaskSummaryPanel';
 import { useToggleShowStartupRuntimePanel } from '../Settings/components/startupRuntimePanelSetting';
@@ -635,6 +636,8 @@ function DevSwitchAboutAutoLock() {
     useToggleShowStartupRuntimePanel();
   const { showEntryFreezeSlowToast, toggleEntryFreezeSlowToast } =
     useToggleEntryFreezeSlowToast();
+  const { showGestureResiduePanel, toggleShowGestureResiduePanel } =
+    useToggleShowGestureResiduePanel();
 
   return (
     <View style={styles.showCaseRowsContainer}>
@@ -727,6 +730,22 @@ function DevSwitchAboutAutoLock() {
             {showEntryFreezeSlowToast
               ? 'Hide Entry Freeze slow toast'
               : 'Show Entry Freeze slow toast'}
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.switchRowWrapper}
+          onPress={() => {
+            toggleShowGestureResiduePanel();
+          }}>
+          <AppSwitch2024
+            value={showGestureResiduePanel}
+            onPress={evt => evt.stopPropagation()}
+            onValueChange={toggleShowGestureResiduePanel}
+          />
+          <Text style={styles.switchLabel}>
+            {showGestureResiduePanel
+              ? 'Hide Floating Gesture Residue Panel'
+              : 'Show Floating Gesture Residue Panel'}
           </Text>
         </TouchableOpacity>
         <Text style={[styles.metaLabel, { marginTop: 4 }]}>
