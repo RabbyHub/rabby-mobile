@@ -68,3 +68,9 @@
   @org.greenrobot.eventbus.Subscribe <methods>;
 }
 -keep enum org.greenrobot.eventbus.ThreadMode { *; }
+
+# Gesture residue diagnostics: reflection reads the RNGH handler registry.
+-keep class com.swmansion.gesturehandler.react.RNGestureHandlerModule { *; }
+-keep class com.swmansion.gesturehandler.react.RNGestureHandlerRegistry { *; }
+-keep class com.swmansion.gesturehandler.core.GestureHandler { *; }
+-keepclassmembers class com.swmansion.gesturehandler.core.GestureHandler { *; }

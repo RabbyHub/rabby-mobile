@@ -32,4 +32,5 @@ Before changing stores, hooks, lists, Home-path logic or inactive Screens:
 | Debug pages                              | [`debug-pages.md`](./debug-pages.md)                   |
 | Google Play release                      | [`google-play-release.md`](./google-play-release.md)   |
 | Keychain upgrade                         | [`keychain-upgrade.md`](./keychain-upgrade.md)         |
+| RNGH gestures                            | [`rngh-gestures.md`](./rngh-gestures.md)               |
 | File sharing                             | [`file-share.md`](./file-share.md)                     |
