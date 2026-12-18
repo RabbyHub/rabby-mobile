@@ -11,10 +11,14 @@ import { coerceFloat } from '@/utils/number';
 import { zCreate } from '@/core/utils/reexports';
 import addressBalanceStore from '@/store/balance';
 import { useAccountStore } from '@/store/account';
+import type { AccountStoreState } from '@/store/account';
 
 type MatteredChainBalances = {
   [P in Chain['serverId']]?: DisplayChainWithWhiteLogo;
 };
+const EMPTY_MATTERED_CHAIN_BALANCES: MatteredChainBalances = {};
+const EMPTY_ACCOUNTS: AccountStoreState['accounts'] = [];
+const EMPTY_ADDRESSES: string[] = [];
 const addrMatteredBalancesStore = zCreate<{
   currentAddress: string;
 }>(() => ({
@@ -93,12 +97,18 @@ function getChainListByAddress(address?: string) {
   return addressBalanceStore.getAddressChainList(addr);
 }
 
-export function useChainBalances() {
-  const currentAddress = addrMatteredBalancesStore(s => s.currentAddress);
+export function useChainBalances(options?: { enabled?: boolean }) {
+  const enabled = options?.enabled ?? true;
+  const currentAddress = addrMatteredBalancesStore(s =>
+    enabled ? s.currentAddress : '',
+  );
   const chainList = addressBalanceStore.useAddressChainList(currentAddress);
   const matteredChainBalances = useMemo(
-    () => buildMatteredChainBalances(chainList || []),
-    [chainList],
+    () =>
+      enabled
+        ? buildMatteredChainBalances(chainList || [])
+        : EMPTY_MATTERED_CHAIN_BALANCES,
+    [chainList, enabled],
   );
   const testnetMatteredChainBalances = DEFAULT_TESTNET_MATTERED_BALANCES;
 
@@ -175,8 +185,10 @@ const fetchOrderedChainList = async (
 
 export function useLoadMatteredChainBalances({
   account: currentAccount,
+  enabled = true,
 }: {
   account?: Account | null;
+  enabled?: boolean;
 }) {
   const currentAccountAddr = currentAccount?.address;
 
@@ -185,7 +197,7 @@ export function useLoadMatteredChainBalances({
   }, [currentAccountAddr]);
 
   const { matteredChainBalances, testnetMatteredChainBalances } =
-    useChainBalances();
+    useChainBalances({ enabled });
 
   return {
     matteredChainBalances,
@@ -203,9 +215,15 @@ export function useLoadMatteredChainBalances({
   };
 }
 
-export function useMatteredChainBalancesAll() {
-  const accounts = useAccountStore(s => s.accounts);
+export function useMatteredChainBalancesAll(options?: { enabled?: boolean }) {
+  const enabled = options?.enabled ?? true;
+  const accounts = useAccountStore(s =>
+    enabled ? s.accounts : EMPTY_ACCOUNTS,
+  );
   const coreAccountAddresses = useMemo(() => {
+    if (!enabled) {
+      return EMPTY_ADDRESSES;
+    }
     return Array.from(
       new Set(
         accounts
@@ -213,21 +231,22 @@ export function useMatteredChainBalancesAll() {
           .map(account => account.address.toLowerCase()),
       ),
     );
-  }, [accounts]);
+  }, [accounts, enabled]);
   const balanceSnapshots =
     addressBalanceStore.useAddressesSnapshot(coreAccountAddresses);
-  const matteredChainBalancesAll = useMemo(
-    () =>
-      buildMatteredChainBalances(
-        mergeChainListsById(
-          balanceSnapshots.reduce((acc, snapshot) => {
-            acc[snapshot.address] = snapshot.value?.chainList || [];
-            return acc;
-          }, {} as Record<string, ChainWithBalance[]>),
-        ),
+  const matteredChainBalancesAll = useMemo(() => {
+    if (!enabled) {
+      return EMPTY_MATTERED_CHAIN_BALANCES;
+    }
+    return buildMatteredChainBalances(
+      mergeChainListsById(
+        balanceSnapshots.reduce((acc, snapshot) => {
+          acc[snapshot.address] = snapshot.value?.chainList || [];
+          return acc;
+        }, {} as Record<string, ChainWithBalance[]>),
       ),
-    [balanceSnapshots],
-  );
+    );
+  }, [balanceSnapshots, enabled]);
 
   return { matteredChainBalancesAll };
 }

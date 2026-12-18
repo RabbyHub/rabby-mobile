@@ -1,9 +1,7 @@
-import { apiCustomRPC } from '@/core/apis';
 import { useThemeColors } from '@/hooks/theme';
-import { useCustomRPC, useCustomRPCStatus } from '@/hooks/useCustomRPC';
+import { useCustomRPCStatus } from '@/hooks/useCustomRPC';
 import { createGetStyles } from '@/utils/styles';
 import { CHAINS_ENUM } from '@/types/chain';
-import { useRequest } from 'ahooks';
 import React, { useMemo } from 'react';
 import { View, ViewStyle } from 'react-native';
 
@@ -15,17 +13,41 @@ export interface RPCStatusBadgeProps {
   badgeStyle?: ViewStyle;
   badgeSize?: number;
 }
-export const RPCStatusBadge = ({
+
+const RPCStatusBadgeFrame = ({
   size,
   children,
   style,
-  chainEnum,
+}: Pick<RPCStatusBadgeProps, 'size' | 'children' | 'style'>) => {
+  return (
+    <View
+      style={[
+        STATIC_CONTAINER_STYLE,
+        size
+          ? {
+              width: size,
+              height: size,
+            }
+          : {},
+        style,
+      ]}>
+      {children}
+    </View>
+  );
+};
+
+const RPCStatusBadgeView = ({
+  size,
+  children,
+  style,
   badgeStyle,
   badgeSize,
-}: RPCStatusBadgeProps) => {
+  rpcStatus,
+}: RPCStatusBadgeProps & {
+  rpcStatus: 'success' | 'error';
+}) => {
   const colors = useThemeColors();
   const styles = useMemo(() => getStyles(colors), [colors]);
-  const rpcStatus = useCustomRPCStatus(chainEnum);
 
   return (
     <View
@@ -52,6 +74,24 @@ export const RPCStatusBadge = ({
       ) : null}
     </View>
   );
+};
+
+export const RPCStatusBadge = (props: RPCStatusBadgeProps) => {
+  const rpcStatus = useCustomRPCStatus(props.chainEnum);
+
+  if (!rpcStatus) {
+    return (
+      <RPCStatusBadgeFrame size={props.size} style={props.style}>
+        {props.children}
+      </RPCStatusBadgeFrame>
+    );
+  }
+
+  return <RPCStatusBadgeView {...props} rpcStatus={rpcStatus} />;
+};
+
+const STATIC_CONTAINER_STYLE: ViewStyle = {
+  position: 'relative',
 };
 
 const getStyles = createGetStyles(colors => {

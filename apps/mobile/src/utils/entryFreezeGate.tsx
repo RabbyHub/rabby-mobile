@@ -131,11 +131,13 @@ function GatedRouteBody({
   routeKey,
   screenName,
   fallbackMs,
+  fallback,
   children,
 }: {
   routeKey: string;
   screenName: string;
   fallbackMs: number;
+  fallback?: ReactNode;
   children: ReactNode;
 }) {
   const isFocused = useIsFocused();
@@ -178,7 +180,11 @@ function GatedRouteBody({
   }, [isFocused, entered, revealed, routeKey, fallbackMs]);
 
   return (
-    <Freeze frozen={!revealed} freezeKey={routeKey} reason="route-entry">
+    <Freeze
+      frozen={!revealed}
+      freezeKey={routeKey}
+      reason="route-entry"
+      fallback={fallback}>
       <EntryMountedProbe
         screenName={screenName}
         routeKey={routeKey}
@@ -195,11 +201,13 @@ function EntryFreezeGate({
   routeKey,
   screenName,
   fallbackMs,
+  fallback,
   children,
 }: {
   routeKey: string;
   screenName: string;
   fallbackMs: number;
+  fallback?: ReactNode;
   children: ReactNode;
 }) {
   const enabled = useEntryFreezeEnabled();
@@ -212,10 +220,30 @@ function EntryFreezeGate({
     <GatedRouteBody
       routeKey={routeKey}
       screenName={screenName}
-      fallbackMs={fallbackMs}>
+      fallbackMs={fallbackMs}
+      fallback={fallback}>
       {children}
     </GatedRouteBody>
   );
+}
+
+const ENTRY_FREEZE_LOADING_FALLBACK_ROUTES = new Set<string>([
+  RootNames.SwapBridge,
+  RootNames.MultiSwapBridge,
+]);
+
+/**
+ * Default loading fallback for the Swap/Bridge entry: replaces the blank
+ * `null` fallback with a skeleton while the native transition settles.
+ * Loaded lazily because Entry Freeze runs only in non-production builds and
+ * must not add to the root navigator's startup module graph.
+ */
+function getEntryFreezeFallback(routeName: string): ReactNode {
+  if (!ENTRY_FREEZE_LOADING_FALLBACK_ROUTES.has(routeName)) {
+    return undefined;
+  }
+  const { DefaultLoading } = require('@/components2024/DefaultLoading');
+  return <DefaultLoading />;
 }
 
 type EntryFreezeScreenLayoutArgs = {
@@ -301,7 +329,8 @@ export const entryFreezeScreenLayout = isNonProductionDiagnosticsEnabled
         <EntryFreezeGate
           routeKey={route.key}
           screenName={route.name}
-          fallbackMs={DEFAULT_FALLBACK_MS}>
+          fallbackMs={DEFAULT_FALLBACK_MS}
+          fallback={getEntryFreezeFallback(route.name)}>
           {children}
         </EntryFreezeGate>
       );

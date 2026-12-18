@@ -1,4 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import type { ViewStyle } from 'react-native';
 import { Keyboard, Pressable, View } from 'react-native';
 import RcIconEmpty from '@/assets/icons/dapp/dapp-history-empty.svg';
@@ -6,7 +12,7 @@ import RcIconEmptyDark from '@/assets/icons/dapp/dapp-history-empty-dark.svg';
 // import RcIconSearchCC from '@/assets/icons/select-chain/icon-search-cc.svg';
 import { RcNextSearchCC } from '@/assets/icons/common';
 import type { CHAINS_ENUM, Chain } from '@/constant/chains';
-import { useTheme2024, useGetBinaryMode } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useTranslation } from 'react-i18next';
 
 import type { NetSwitchTabsKey } from '@/constant/netType';
@@ -22,7 +28,7 @@ import {
 import NetSwitchTabs, {
   useSwitchNetTab,
 } from '@/components2024/PillsSwitch/NetSwitchTabs';
-import MixedFlatChainList from './MixedFlatChainList';
+import MixedFlatChainList, { type ChainBalanceMap } from './MixedFlatChainList';
 import AutoLockView from '@/components/AutoLockView';
 import { useChainList } from '@/hooks/useChainList';
 import { FooterButton } from '../FooterButton/FooterButton';
@@ -121,31 +127,22 @@ const useChainSelectorList = ({
 
   useHydrateCustomTestnets();
 
-  const {
-    testnetMatteredChainBalances,
-    matteredChainBalances,
-    fetchMatteredChainBalance,
-
-    fetchAllAddressesChainBalance,
-  } = useLoadMatteredChainBalances({
-    account,
-  });
+  const { testnetMatteredChainBalances, matteredChainBalances } =
+    useLoadMatteredChainBalances({
+      account,
+      enabled: !needAllAddresses,
+    });
 
   useRendererDetect({ name: 'SelectChainWithSummary' });
 
-  const { matteredChainBalancesAll } = useMatteredChainBalancesAll();
-
-  useEffect(() => {
-    needAllAddresses
-      ? fetchAllAddressesChainBalance()
-      : fetchMatteredChainBalance();
-  }, [
-    needAllAddresses,
-    fetchAllAddressesChainBalance,
-    fetchMatteredChainBalance,
-  ]);
+  const { matteredChainBalancesAll } = useMatteredChainBalancesAll({
+    enabled: !!needAllAddresses,
+  });
 
   const { mainnetList, testnetList } = useChainList();
+  const mainnetChainBalanceMap = needAllAddresses
+    ? matteredChainBalancesAll
+    : matteredChainBalances;
 
   const { pinned, allSearched, matteredList, unmatteredList } = useMemo(() => {
     const searchKw = search?.trim().toLowerCase();
@@ -153,9 +150,7 @@ const useChainSelectorList = ({
     const chainBalances =
       netTabKey === 'testnet'
         ? testnetMatteredChainBalances
-        : needAllAddresses
-        ? matteredChainBalancesAll
-        : matteredChainBalances;
+        : mainnetChainBalanceMap;
 
     const result = varyAndSortChainItems({
       supportChains,
@@ -182,9 +177,7 @@ const useChainSelectorList = ({
     mainnetList,
     testnetList,
     testnetMatteredChainBalances,
-    matteredChainBalances,
-    matteredChainBalancesAll,
-    needAllAddresses,
+    mainnetChainBalanceMap,
   ]);
 
   return {
@@ -197,6 +190,8 @@ const useChainSelectorList = ({
     search,
     setSearch,
     pinned,
+    chainBalanceMap: mainnetChainBalanceMap,
+    testnetChainBalanceMap: testnetMatteredChainBalances,
   };
 };
 
@@ -227,6 +222,8 @@ type SelectChainWithSummaryViewProps = RNViewProps &
     matteredList: Chain[];
     unmatteredList: Chain[];
     testnetList: Chain[];
+    chainBalanceMap?: ChainBalanceMap;
+    testnetChainBalanceMap?: ChainBalanceMap;
   };
 
 function SelectChainWithSummaryView({
@@ -250,26 +247,36 @@ function SelectChainWithSummaryView({
   matteredList: _matteredList,
   unmatteredList: _unmatteredList,
   testnetList,
+  chainBalanceMap,
+  testnetChainBalanceMap,
 }: SelectChainWithSummaryViewProps) {
   const { t } = useTranslation();
   const [canSearch, setCanSearch] = useState(false);
   const { styles, colors2024, isLight } = useTheme2024({ getStyle });
 
-  const isDark = useGetBinaryMode() === 'dark';
+  const isDark = !isLight;
   const inputRef = useRef<TextInput | null>(null);
   // Do not offer a Custom Network tab when the runtime has no custom networks.
   const showTestnetTab = isShowTestnet && testnetList.length > 0;
 
+  const excludeChainSet = useMemo(
+    () => (excludeChains?.length ? new Set(excludeChains) : undefined),
+    [excludeChains],
+  );
+  const supportChainSet = useMemo(
+    () => (supportChains?.length ? new Set(supportChains) : undefined),
+    [supportChains],
+  );
   const [matteredList, unmatteredList] = useMemo(() => {
     const filterChain = (chain: Chain) => {
-      if (excludeChains?.includes(chain.enum)) {
+      if (excludeChainSet?.has(chain.enum)) {
         return false;
       }
 
       if (
         unsupportedChainMode === 'hidden' &&
-        supportChains &&
-        !supportChains.includes(chain.enum)
+        supportChainSet &&
+        !supportChainSet.has(chain.enum)
       ) {
         return false;
       }
@@ -281,10 +288,10 @@ function SelectChainWithSummaryView({
       chains.filter(filterChain),
     ) as [Chain[], Chain[]];
   }, [
-    excludeChains,
+    excludeChainSet,
     _matteredList,
     _unmatteredList,
-    supportChains,
+    supportChainSet,
     unsupportedChainMode,
   ]);
 
@@ -305,6 +312,9 @@ function SelectChainWithSummaryView({
     }
     setCanSearch(!canSearch);
   };
+  const handleScrollBeginDrag = useCallback(() => {
+    Keyboard.dismiss();
+  }, []);
 
   return (
     <AutoLockView
@@ -375,9 +385,7 @@ function SelectChainWithSummaryView({
         <View style={[styles.chainListWrapper]}>
           <MixedFlatChainList
             needAllAddresses={needAllAddresses}
-            onScrollBeginDrag={() => {
-              Keyboard.dismiss();
-            }}
+            onScrollBeginDrag={handleScrollBeginDrag}
             style={styles.innerBlock}
             matteredList={matteredList}
             unmatteredList={unmatteredList}
@@ -388,6 +396,8 @@ function SelectChainWithSummaryView({
             disabledTips={disabledTips}
             account={account}
             hideBalance={hideBalance}
+            chainBalanceMap={chainBalanceMap}
+            testnetChainBalanceMap={testnetChainBalanceMap}
           />
         </View>
       )}
@@ -467,6 +477,8 @@ function SelectChainWithSummaryWithBalance(
       matteredList={list.matteredList}
       unmatteredList={list.unmatteredList}
       testnetList={list.testnetList}
+      chainBalanceMap={list.chainBalanceMap}
+      testnetChainBalanceMap={list.testnetChainBalanceMap}
     />
   );
 }
