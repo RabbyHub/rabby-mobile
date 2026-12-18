@@ -142,17 +142,17 @@ export const BottomSheetBrowser = () => {
 
   // Tab cards show each tab's last capture. The one taken when a page loads
   // can come before a single-page app draws anything, so capture the page
-  // again as the user leaves it. Closes that hide the browser first, like the
-  // footer's Home button, take their own capture.
-  const captureActiveTab = useCallback(() => {
-    if (browserState.isShowBrowser && !browserState.isShowSearch) {
-      eventBus.emit(EVENT_BROWSER_ACTION, { type: 'viewShot' });
-    }
-  }, [browserState.isShowBrowser, browserState.isShowSearch]);
+  // again once the user has left it. The capture draws on the UI thread, so
+  // it waits until the close animation has finished; the hidden page captures
+  // as it was shown. A swipe-down close leaves the browser state shown until
+  // then. The back button hides it first, so it marks its close here; other
+  // closes that hide it first, like the footer's Home button, take their own
+  // capture.
+  const captureOnCloseRef = useRef(false);
 
   const handleBackPress = useCallback(() => {
     if (browserState.isShowBrowser) {
-      captureActiveTab();
+      captureOnCloseRef.current = !browserState.isShowSearch;
       setPartialBrowserState({
         isShowBrowser: false,
         isShowSearch: false,
@@ -161,7 +161,11 @@ export const BottomSheetBrowser = () => {
       return true;
     }
     return false;
-  }, [browserState.isShowBrowser, captureActiveTab, setPartialBrowserState]);
+  }, [
+    browserState.isShowBrowser,
+    browserState.isShowSearch,
+    setPartialBrowserState,
+  ]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener(
@@ -170,17 +174,6 @@ export const BottomSheetBrowser = () => {
     );
     return () => subscription.remove();
   }, [handleBackPress]);
-
-  // A swipe-down close starts here while the page is still on screen: the
-  // browser state turns hidden only once the sheet has closed.
-  const handleAnimate = useCallback(
-    (fromIndex: number, toIndex: number) => {
-      if (fromIndex >= 0 && toIndex === -1) {
-        captureActiveTab();
-      }
-    },
-    [captureActiveTab],
-  );
 
   useEffect(() => {
     const handler = () => {
@@ -229,9 +222,15 @@ export const BottomSheetBrowser = () => {
       handleComponent={BrowserHandler}
       containerStyle={styles.customContentStyle}
       backgroundComponent={null}
-      onAnimate={handleAnimate}
       onChange={index => {
         if (index === -1) {
+          const shouldCapture =
+            captureOnCloseRef.current ||
+            (browserState.isShowBrowser && !browserState.isShowSearch);
+          captureOnCloseRef.current = false;
+          if (shouldCapture) {
+            eventBus.emit(EVENT_BROWSER_ACTION, { type: 'viewShot' });
+          }
           // 手动下拉关闭？
           setPartialBrowserState({
             isShowBrowser: false,
