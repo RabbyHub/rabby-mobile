@@ -353,14 +353,6 @@ export const HomeDappDrawer: React.FC<{
     ],
   );
 
-  const drawerScrollableGesture = useMemo(
-    () =>
-      Gesture.Native()
-        .simultaneousWithExternalGesture(drawerGesture)
-        .shouldCancelWhenOutside(false),
-    [drawerGesture],
-  );
-
   const drawerTranslateYStyle = useAnimatedStyle(() => {
     const percent = pullPercent.value;
     const editingTravel = editingFloorTravel.value;
@@ -502,7 +494,7 @@ export const HomeDappDrawer: React.FC<{
                 {shouldMountContent ? (
                   <HomeDappDrawerContent
                     ref={contentRef}
-                    drawerScrollableGesture={drawerScrollableGesture}
+                    drawerGesture={drawerGesture}
                     drawerScrollOffsetY={drawerScrollOffsetY}
                     scrollableStatus={scrollableStatus}
                   />

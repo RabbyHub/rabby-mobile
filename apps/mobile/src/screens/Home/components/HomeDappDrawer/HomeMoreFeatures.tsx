@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { NativeGesture } from 'react-native-gesture-handler';
+import type { GestureType } from 'react-native-gesture-handler';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   runOnUI,
@@ -42,9 +42,10 @@ import {
   DRAWER_TOP_BAR_HEIGHT,
   getDrawerFooterHeight,
 } from './constants';
+import { useDrawerPageScrollGesture } from './drawerPageGesture';
 
 type HomeMoreFeaturesProps = {
-  drawerScrollableGesture: NativeGesture;
+  drawerGesture: GestureType;
   drawerScrollOffsetY: SharedValue<number>;
   scrollableStatus: SharedValue<SCROLLABLE_STATUS>;
   isActive: boolean;
@@ -64,12 +65,13 @@ type HomeMoreFeaturesProps = {
  * of showing through the tabs.
  */
 export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
-  drawerScrollableGesture,
+  drawerGesture,
   drawerScrollOffsetY,
   scrollableStatus,
   isActive,
 }: HomeMoreFeaturesProps) {
   const { styles } = useTheme2024({ getStyle });
+  const scrollableGesture = useDrawerPageScrollGesture(drawerGesture);
   const { t } = useTranslation();
   const hasFeatures = useHasMoreHomeFeatures();
   const isEditing = useIsHomeFeatureEditing();
@@ -147,7 +149,7 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
 
   return (
     <View style={styles.page}>
-      <GestureDetector gesture={drawerScrollableGesture}>
+      <GestureDetector gesture={scrollableGesture}>
         <Animated.ScrollView
           ref={scrollableRef}
           style={styles.scroll}
