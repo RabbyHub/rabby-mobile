@@ -1,7 +1,7 @@
 import { apiCustomRPC } from '@/core/apis';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useCustomRPC, useCustomRPCStatus } from '@/hooks/useCustomRPC';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { CHAINS_ENUM } from '@/types/chain';
 import { useRequest } from 'ahooks';
 import React, { useMemo } from 'react';
@@ -23,8 +23,11 @@ export const RPCStatusBadge = ({
   badgeStyle,
   badgeSize,
 }: RPCStatusBadgeProps) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
   const rpcStatus = useCustomRPCStatus(chainEnum);
 
   return (
@@ -54,25 +57,27 @@ export const RPCStatusBadge = ({
   );
 };
 
-const getStyles = createGetStyles(colors => {
-  return {
-    container: {
-      position: 'relative',
-    },
-    badge: {
-      position: 'absolute',
-      top: -4,
-      right: -4,
-      borderRadius: 1000,
-      borderCurve: 'continuous',
-      width: 12,
-      height: 12,
-      backgroundColor: colors['green-default'],
-      borderWidth: 1,
-      borderColor: colors['neutral-title-2'],
-    },
-    badgeError: {
-      backgroundColor: colors['red-default'],
-    },
-  };
-});
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      container: {
+        position: 'relative',
+      },
+      badge: {
+        position: 'absolute',
+        top: -4,
+        right: -4,
+        borderRadius: 1000,
+        borderCurve: 'continuous',
+        width: 12,
+        height: 12,
+        backgroundColor: colors['green-default'],
+        borderWidth: 1,
+        borderColor: colors2024['neutral-title-2'],
+      },
+      badgeError: {
+        backgroundColor: colors['red-default'],
+      },
+    };
+  },
+);

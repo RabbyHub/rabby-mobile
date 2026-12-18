@@ -24,12 +24,12 @@ import { dappServiceApi } from '@/core/serviceApi/dapp';
 import { getCustomizedToken } from '@/core/serviceApi/preference';
 import type { CustomTestnetToken } from '@/core/services/customTestnetService';
 import type { Account, Token } from '@/core/startupServices/preference';
-import { useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useApproval } from '@/hooks/useApproval';
 import { ellipsisAddress } from '@/utils/address';
 import { findChain } from '@/utils/chain';
 import { formatTokenAmount, formatUsdValue } from '@/utils/number';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { ellipsisOverflowedText } from '@/utils/text';
 import { getTokenSymbol } from '@/utils/token';
 import type { BottomSheetFlatListMethods } from '@gorhom/bottom-sheet';
@@ -89,7 +89,11 @@ export const AddAsset = ({
   // const wallet = useWallet();
   const [, resolveApproval, rejectApproval] = useApproval();
   const { t } = useTranslation();
-  const { styles, colors } = useThemeStyles(getStyles);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
   const [tokens, setTokens] = useState<TokenItem[]>([]);
   const [token, setToken] = useState<TokenItem | null>(null);
   const [chainSelectorVisible, setChainSelectorVisible] = useState(false);
@@ -570,193 +574,195 @@ export const AddAsset = ({
   );
 };
 
-const getStyles = createGetStyles(colors => {
-  return {
-    container: {
-      height: '100%',
-      position: 'relative',
-      flexDirection: 'column',
-    },
-    tokenDetailHeaderWrap: {
-      // height: SIZES.headerHeight,
-      width: '100%',
-      paddingVertical: 4,
-      alignItems: 'flex-start',
-    },
-    tokenDetailHeaderF1: {
-      flexDirection: 'row',
-      justifyContent: 'flex-start',
-      alignItems: 'center',
-      paddingVertical: 0,
-      // ...makeDebugBorder(),
-    },
-    tokenDetailHeaderLogo: {
-      width: 24,
-      height: 24,
-      marginRight: 8,
-    },
-    tokenSymbol: {
-      color: colors['neutral-title-1'],
-      fontSize: 20,
-      lineHeight: 24,
-      fontWeight: '500',
-    },
-    tokenAddrInfo: {
-      marginLeft: 8,
-      paddingVertical: 5,
-      paddingHorizontal: 8,
-      backgroundColor: colors['neutral-card2'],
-      borderRadius: 4,
-      borderCurve: 'continuous',
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      container: {
+        height: '100%',
+        position: 'relative',
+        flexDirection: 'column',
+      },
+      tokenDetailHeaderWrap: {
+        // height: SIZES.headerHeight,
+        width: '100%',
+        paddingVertical: 4,
+        alignItems: 'flex-start',
+      },
+      tokenDetailHeaderF1: {
+        flexDirection: 'row',
+        justifyContent: 'flex-start',
+        alignItems: 'center',
+        paddingVertical: 0,
+        // ...makeDebugBorder(),
+      },
+      tokenDetailHeaderLogo: {
+        width: 24,
+        height: 24,
+        marginRight: 8,
+      },
+      tokenSymbol: {
+        color: colors2024['neutral-title-1'],
+        fontSize: 20,
+        lineHeight: 24,
+        fontWeight: '500',
+      },
+      tokenAddrInfo: {
+        marginLeft: 8,
+        paddingVertical: 5,
+        paddingHorizontal: 8,
+        backgroundColor: colors['neutral-card2'],
+        borderRadius: 4,
+        borderCurve: 'continuous',
 
-      flexDirection: 'row',
-      alignItems: 'center',
+        flexDirection: 'row',
+        alignItems: 'center',
 
-      color: colors['neutral-foot'],
-    },
-    tokenChainIcon: {
-      width: 14,
-      height: 14,
-    },
-    tokenChainNameText: {
-      color: colors['neutral-foot'],
-      fontSize: 12,
-      fontWeight: '400',
+        color: colors2024['neutral-foot'],
+      },
+      tokenChainIcon: {
+        width: 14,
+        height: 14,
+      },
+      tokenChainNameText: {
+        color: colors2024['neutral-foot'],
+        fontSize: 12,
+        fontWeight: '400',
 
-      marginLeft: 6,
-    },
-    tokenAddressWrapper: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    tokenAddressText: {
-      color: colors['neutral-foot'],
-      fontSize: 12,
-      fontWeight: '400',
+        marginLeft: 6,
+      },
+      tokenAddressWrapper: {
+        flexDirection: 'row',
+        alignItems: 'center',
+      },
+      tokenAddressText: {
+        color: colors2024['neutral-foot'],
+        fontSize: 12,
+        fontWeight: '400',
 
-      marginHorizontal: 6,
-    },
-    copyIcon: {
-      height: '100%',
-      // ...makeDebugBorder(),
-    },
-    tokenDetailHeaderF2: {
-      width: '100%',
-      position: 'relative',
-      flexDirection: 'column',
-      // alignItems: 'center',
-      marginTop: 16,
-      marginBottom: 0,
-    },
-    balanceTitle: {
-      color: colors['neutral-foot'],
-      fontSize: 14,
-      lineHeight: 17,
-      fontWeight: '400',
-      marginBottom: 5,
-    },
-    tokenDetailHeaderF2Inner: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    tokenDetailHeaderUsdValueWrap: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    tokenDetailHeaderAmount: {
-      textAlign: 'left',
-      color: colors['neutral-title-1'],
-      fontSize: 24,
-      lineHeight: 29,
-      fontWeight: '700',
-    },
-    aboutEqual: {
-      marginLeft: 6,
-    },
-    tokenDetailHeaderUsdValue: {
-      textAlign: 'right',
-      color: colors['neutral-foot'],
-      fontSize: 14,
-      lineHeight: 17,
-      fontWeight: '400',
-      position: 'relative',
-      top: 2,
-    },
-    tokenDetailHeaderPrice: {
-      marginTop: 2,
-      color: colors['neutral-foot'],
-      fontSize: 13,
-      fontWeight: '400',
-    },
-    tokenDetailHeaderChange: {
-      fontSize: 10,
-      fontWeight: '500',
-    },
-    main: {
-      flex: 1,
-      paddingHorizontal: 20,
-      flexDirection: 'column',
-    },
+        marginHorizontal: 6,
+      },
+      copyIcon: {
+        height: '100%',
+        // ...makeDebugBorder(),
+      },
+      tokenDetailHeaderF2: {
+        width: '100%',
+        position: 'relative',
+        flexDirection: 'column',
+        // alignItems: 'center',
+        marginTop: 16,
+        marginBottom: 0,
+      },
+      balanceTitle: {
+        color: colors2024['neutral-foot'],
+        fontSize: 14,
+        lineHeight: 17,
+        fontWeight: '400',
+        marginBottom: 5,
+      },
+      tokenDetailHeaderF2Inner: {
+        flexDirection: 'row',
+        alignItems: 'center',
+      },
+      tokenDetailHeaderUsdValueWrap: {
+        flexDirection: 'row',
+        alignItems: 'center',
+      },
+      tokenDetailHeaderAmount: {
+        textAlign: 'left',
+        color: colors2024['neutral-title-1'],
+        fontSize: 24,
+        lineHeight: 29,
+        fontWeight: '700',
+      },
+      aboutEqual: {
+        marginLeft: 6,
+      },
+      tokenDetailHeaderUsdValue: {
+        textAlign: 'right',
+        color: colors2024['neutral-foot'],
+        fontSize: 14,
+        lineHeight: 17,
+        fontWeight: '400',
+        position: 'relative',
+        top: 2,
+      },
+      tokenDetailHeaderPrice: {
+        marginTop: 2,
+        color: colors2024['neutral-foot'],
+        fontSize: 13,
+        fontWeight: '400',
+      },
+      tokenDetailHeaderChange: {
+        fontSize: 10,
+        fontWeight: '500',
+      },
+      main: {
+        flex: 1,
+        paddingHorizontal: 20,
+        flexDirection: 'column',
+      },
 
-    footer: {
-      width: '100%',
-      maxWidth: getDimensionsSnapshot('window').width,
-      display: 'flex',
-      flexDirection: 'row',
-      gap: 16,
-      justifyContent: 'space-between',
-      borderTopColor: colors['neutral-line'],
-      borderTopWidth: StyleSheet.hairlineWidth,
-      paddingTop: 20,
-      paddingHorizontal: 20,
-      paddingBottom: 35,
-    },
-    scrollView: {
-      flex: 1,
-      height: '100%',
-    },
-    emptyHolderContainer: {
-      // ...makeDebugBorder('yellow'),
-      paddingTop: 150,
-      height: '100%',
-      maxHeight: '100%',
-      flexShrink: 1,
-    },
-    tokenNotFound: {
-      height: '100%',
-      flexDirection: 'column',
-      alignItems: 'center',
-    },
-    tokenNotFoundMain: {
-      paddingTop: 140,
-      flex: 1,
-      flexDirection: 'column',
-      alignItems: 'center',
-    },
-    tokenNotFoundText: {
-      fontSize: 14,
-      lineHeight: 17,
-      color: colors['neutral-body'],
-      marginTop: 40,
-    },
-    tokenNotFoundFooter: {
-      width: '100%',
-      maxWidth: getDimensionsSnapshot('window').width,
-      display: 'flex',
-      flexDirection: 'row',
-      gap: 16,
-      justifyContent: 'space-between',
-      borderTopColor: colors['neutral-line'],
-      borderTopWidth: StyleSheet.hairlineWidth,
-      paddingTop: 20,
-      paddingHorizontal: 20,
-      paddingBottom: 35,
-    },
-    loadingContainer: {
-      flexDirection: 'row',
-      height: '100%',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-  };
-});
+      footer: {
+        width: '100%',
+        maxWidth: getDimensionsSnapshot('window').width,
+        display: 'flex',
+        flexDirection: 'row',
+        gap: 16,
+        justifyContent: 'space-between',
+        borderTopColor: colors['neutral-line'],
+        borderTopWidth: StyleSheet.hairlineWidth,
+        paddingTop: 20,
+        paddingHorizontal: 20,
+        paddingBottom: 35,
+      },
+      scrollView: {
+        flex: 1,
+        height: '100%',
+      },
+      emptyHolderContainer: {
+        // ...makeDebugBorder('yellow'),
+        paddingTop: 150,
+        height: '100%',
+        maxHeight: '100%',
+        flexShrink: 1,
+      },
+      tokenNotFound: {
+        height: '100%',
+        flexDirection: 'column',
+        alignItems: 'center',
+      },
+      tokenNotFoundMain: {
+        paddingTop: 140,
+        flex: 1,
+        flexDirection: 'column',
+        alignItems: 'center',
+      },
+      tokenNotFoundText: {
+        fontSize: 14,
+        lineHeight: 17,
+        color: colors2024['neutral-body'],
+        marginTop: 40,
+      },
+      tokenNotFoundFooter: {
+        width: '100%',
+        maxWidth: getDimensionsSnapshot('window').width,
+        display: 'flex',
+        flexDirection: 'row',
+        gap: 16,
+        justifyContent: 'space-between',
+        borderTopColor: colors['neutral-line'],
+        borderTopWidth: StyleSheet.hairlineWidth,
+        paddingTop: 20,
+        paddingHorizontal: 20,
+        paddingBottom: 35,
+      },
+      loadingContainer: {
+        flexDirection: 'row',
+        height: '100%',
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+    };
+  },
+);

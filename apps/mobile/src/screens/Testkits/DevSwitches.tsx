@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useNavigation } from '@react-navigation/native';
 import { createGetStyles2024 } from '@/utils/styles';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
@@ -1672,7 +1672,11 @@ function DevMock() {
 }
 
 function DevSwitches(): JSX.Element {
-  const { styles, colors } = useTheme2024({
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({
     getStyle: getStyles,
     isLight: true,
   });
@@ -1683,7 +1687,7 @@ function DevSwitches(): JSX.Element {
     <NormalScreenContainer
       style={styles.screen}
       noHeader
-      overwriteStyle={{ backgroundColor: colors['neutral-card-1'] }}>
+      overwriteStyle={{ backgroundColor: colors2024['neutral-card-1'] }}>
       <ScrollView
         nestedScrollEnabled={false}
         contentContainerStyle={styles.screenScrollableView}

@@ -25,14 +25,15 @@ import {
   AppBottomSheetModal,
   AppBottomSheetModalTitle,
 } from '@/components/customized/BottomSheet';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
 import { BottomSheetInput } from '@/components/Input';
 import { TokenAmountItem } from './components/TokenAmountItem';
 import { SubTable, SubCol, SubRow } from './components/SubTable';
 import { FooterButtonGroup } from '@/components/FooterButton/FooterButtonGroup';
 import { RcIconUnknownToken } from '@/screens/Approvals/icons';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface ApproveAmountModalProps {
   amount: number | string;
@@ -120,8 +121,8 @@ const ApproveAmountModal = ({
     new BigNumber(amount).times(token.price).toNumber(),
   );
   const [canSubmit, setCanSubmit] = useState(false);
-  const colors = useThemeColors();
-  const styles = getStyle(colors);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyle(colors), [colors]);
 
   const handleSubmit = () => {
     onChange(customAmount);
@@ -232,8 +233,8 @@ const TokenApprove = ({
   const [editApproveModalVisible, setEditApproveModalVisible] = useState(false);
   const { t } = useTranslation();
   const commonStyle = useCommonStyle();
-  const colors = useThemeColors();
-  const styles = getStyle(colors);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyle(colors), [colors]);
   const { init } = useApprovalSecurityEngine();
 
   const engineResultMap = useMemo(() => {

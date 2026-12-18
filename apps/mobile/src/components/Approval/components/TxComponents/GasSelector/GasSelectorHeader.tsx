@@ -34,7 +34,7 @@ import {
   MINIMUM_GAS_LIMIT,
 } from '@/constant/gas';
 import { getStyle } from './styles';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import SecurityLevelTagNoText from '../../SecurityEngine/SecurityLevelTagNoText';
 import {
   AppBottomSheetModal,
@@ -1110,7 +1110,7 @@ export const GasSelectorHeader = ({
             </View>
           ) : (
             <GasLogoSVG
-              color={colors['neutral-foot']}
+              color={colors2024['neutral-foot']}
               style={StyleSheet.flatten({
                 flexShrink: 0,
               })}
@@ -1223,7 +1223,7 @@ export const GasSelectorHeader = ({
                         style={{ marginLeft: 4 }}
                         width={16}
                         height={16}
-                        color={colors['neutral-body']}
+                        color={colors2024['neutral-body']}
                       />
                     </View>
                   </Tip>
@@ -1493,7 +1493,7 @@ export const GasSelectorHeader = ({
                       </View>
                     }>
                     <IconInfoSVG
-                      color={colors['neutral-foot']}
+                      color={colors2024['neutral-foot']}
                       width={14}
                       height={14}
                     />
@@ -1584,7 +1584,7 @@ const GasMethod = (props: {
   tips?: React.ReactNode;
 }) => {
   const { active, onChange, ActiveComponent, BlurComponent } = props;
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   return (
     <TouchableOpacity
       style={{
@@ -1603,7 +1603,7 @@ const GasMethod = (props: {
         }}
       />
       <BlurComponent
-        color={colors['neutral-foot']}
+        color={colors2024['neutral-foot']}
         style={{
           display: active ? 'none' : 'flex',
         }}

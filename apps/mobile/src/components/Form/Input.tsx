@@ -13,8 +13,8 @@ import {
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { BottomSheetTextInputProps } from '@gorhom/bottom-sheet/lib/typescript/components/bottomSheetTextInput';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
 import TouchableView from '../Touchable/TouchableView';
 import { RcIconCloseCircleCC } from '@/assets/icons/common';
 import { makeThemeIconFromCC } from '@/hooks/makeThemeIcon';
@@ -26,64 +26,66 @@ const isAndroid = Platform.OS === 'android';
 const RcIconClose = makeThemeIconFromCC(RcIconCloseCircleCC, 'neutral-foot');
 
 const CLOSE_ICON_WRAPPER_WIDTH = 40;
-const getFormInputStyles = createGetStyles(colors => {
-  return {
-    inputContainer: {
-      position: 'relative',
-      borderRadius: 4,
-      borderCurve: 'continuous',
-      borderWidth: 1,
-      borderStyle: 'solid',
-      borderColor: colors['neutral-line'],
-      overflow: 'hidden',
-      width: '100%',
-    },
-    inputContainerFocusing: {
-      borderColor: colors['blue-default'],
-    },
-    inputContainerWithIcon: {
-      position: 'relative',
+const getFormInputStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      inputContainer: {
+        position: 'relative',
+        borderRadius: 4,
+        borderCurve: 'continuous',
+        borderWidth: 1,
+        borderStyle: 'solid',
+        borderColor: colors['neutral-line'],
+        overflow: 'hidden',
+        width: '100%',
+      },
+      inputContainerFocusing: {
+        borderColor: colors['blue-default'],
+      },
+      inputContainerWithIcon: {
+        position: 'relative',
 
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingRight: 0,
-    },
-    errorInputContainer: {
-      borderColor: colors['red-default'],
-    },
-    input: {
-      flexShrink: 1,
-      fontSize: 15,
-      paddingHorizontal: 12,
-      width: '100%',
-      height: '100%',
-      color: colors['neutral-title1'],
-    },
-    closeIconWrapper: {
-      flexShrink: 0,
-      height: '100%',
-      justifyContent: 'center',
-      alignItems: 'center',
-      width: CLOSE_ICON_WRAPPER_WIDTH,
-      backgroundColor: 'transparent',
-      // ...makeDebugBorder('red'),
-    },
-    closeIcon: {
-      width: 18,
-      height: 18,
-    },
-    formFieldError: {
-      marginTop: 12,
-    },
-    formFieldErrorText: {
-      color: colors['red-default'],
-      fontSize: 14,
-      fontWeight: '400',
-      textAlign: 'center',
-    },
-  };
-});
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        paddingRight: 0,
+      },
+      errorInputContainer: {
+        borderColor: colors['red-default'],
+      },
+      input: {
+        flexShrink: 1,
+        fontSize: 15,
+        paddingHorizontal: 12,
+        width: '100%',
+        height: '100%',
+        color: colors2024['neutral-title-1'],
+      },
+      closeIconWrapper: {
+        flexShrink: 0,
+        height: '100%',
+        justifyContent: 'center',
+        alignItems: 'center',
+        width: CLOSE_ICON_WRAPPER_WIDTH,
+        backgroundColor: 'transparent',
+        // ...makeDebugBorder('red'),
+      },
+      closeIcon: {
+        width: 18,
+        height: 18,
+      },
+      formFieldError: {
+        marginTop: 12,
+      },
+      formFieldErrorText: {
+        color: colors['red-default'],
+        fontSize: 14,
+        fontWeight: '400',
+        textAlign: 'center',
+      },
+    };
+  },
+);
 
 type InputType = 'TextInput' | 'BottomSheetTextInput';
 type RenderCtx = {
@@ -126,7 +128,7 @@ export const FormInput = ({
   ref,
   ...viewProps
 }: FormInputProps & { ref?: Ref<TextInput> }) => {
-  const { styles } = useThemeStyles(getFormInputStyles);
+  const { styles } = useTheme2024({ getStyle: getFormInputStyles });
 
   const JSXComponent = useMemo(() => {
     switch (asProp) {

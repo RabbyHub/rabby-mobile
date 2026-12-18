@@ -13,8 +13,8 @@ import { ApprovalPopupContainer } from '../Popup/ApprovalPopupContainer';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import { StyleSheet, View } from 'react-native';
 import OneKeySVG from '@/assets/icons/wallet/onekey.svg';
-import type { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
 import { adjustV } from '@/utils/gnosis';
 import { apisSafe } from '@/core/apis/safe';
 import {
@@ -36,6 +36,7 @@ import { Text } from '@/components/Typography';
 import { useRetryMinPending } from '@/components/Approval/hooks/useRetryMinPending';
 import { apiOneKey } from '@/core/apis';
 import { getOneKeyErrorMessage } from '@/utils/onekeyError';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface ApprovalParams {
   address: string;
@@ -92,7 +93,7 @@ export const OneKeyHardwareWaiting = ({
   params: ApprovalParams;
   account: Account;
 }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { setVisible, visible, closePopup } = useCommonPopupView();
   const [statusProp, setStatusProp] =

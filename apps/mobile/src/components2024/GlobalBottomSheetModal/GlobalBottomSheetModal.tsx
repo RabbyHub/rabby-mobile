@@ -51,6 +51,14 @@ export const GlobalBottomSheetModal2024 = () => {
     pendingCreateTokensRef.current.clear();
     pendingPresentIdsRef.current.clear();
     presentedIdsRef.current.clear();
+    // Notify forced-removal listeners (e.g. AuthenticationModal2024) before
+    // closing, so queued results are invalidated synchronously on clear-all.
+    Object.keys(modalRefs.current).forEach(id => {
+      globalSheetModalEvents.emit(EVENT_NAMES.REMOVE, id as MODAL_ID, {
+        ...params,
+        waitForDismiss: false,
+      });
+    });
     // Close all current modals
     Object.values(modalRefs.current).forEach(modalRef => {
       modalRef.current?.close(
@@ -145,6 +153,7 @@ export const GlobalBottomSheetModal2024 = () => {
           APPROVAL_MODAL_NAMES.LedgerHardwareWaiting,
           APPROVAL_MODAL_NAMES.KeystoneHardwareWaiting,
           APPROVAL_MODAL_NAMES.OneKeyHardwareWaiting,
+          APPROVAL_MODAL_NAMES.TrezorHardwareWaiting,
           APPROVAL_MODAL_NAMES.PrivatekeyWaiting,
         ].includes(approvalComponent);
 
@@ -184,7 +193,9 @@ export const GlobalBottomSheetModal2024 = () => {
           : approvalComponent && params.name === MODAL_NAMES.APPROVAL
           ? APPROVAL_SNAP_POINTS[approvalComponent] ??
             APPROVAL_SNAP_POINTS.Unknown
-          : MODAL_CONFIGS[params.name].snapPoints,
+          : MODAL_CONFIGS[params.name].snapPoints?.length
+          ? MODAL_CONFIGS[params.name].snapPoints
+          : undefined,
         ref: React.createRef<AppBottomSheetModal>(),
       };
       modalRefs.current[id] = newModal.ref;
@@ -291,6 +302,19 @@ export const GlobalBottomSheetModal2024 = () => {
       globalSheetModalEvents.off(EVENT_NAMES.SNAP_TO_INDEX, handleSnapToIndex);
     };
   }, [handleCreate, handlePresent, handleRemove, handleSnapToIndex]);
+
+  React.useEffect(() => {
+    const waitForDismissIds = waitForDismissIdsRef.current;
+    return () => {
+      // A destroyed host cannot promise a later native onDismiss. Cancel
+      // queued results synchronously and settle waiters it still owns.
+      for (const id of waitForDismissIds) {
+        globalSheetModalEvents.emit(EVENT_NAMES.REMOVE, id);
+        globalSheetModalEvents.emit(EVENT_NAMES.CLOSED, id);
+      }
+      waitForDismissIds.clear();
+    };
+  }, []);
 
   const height = useSafeAreaInsets();
 
