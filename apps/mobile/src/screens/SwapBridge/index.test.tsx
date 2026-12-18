@@ -126,6 +126,12 @@ jest.mock('@/components/AccountSwitcher/Modal', () => ({
 jest.mock('@/components/AccountSwitcher/HeaderAccountSwitcher', () => ({
   HeaderAccountSwitcher: () => null,
 }));
+jest.mock('@/components2024/DefaultLoading', () => ({
+  DefaultLoading: () =>
+    require('react').createElement(require('react-native').View, {
+      testID: 'default-loading',
+    }),
+}));
 jest.mock('../Swap/components/Header', () => ({
   SwapHeader: () =>
     require('react').createElement(require('react-native').View, {
@@ -163,7 +169,12 @@ jest.mock('@/devtools/regressionScenarios/react', () => ({
 jest.mock('../Swap/swapServiceDependencies', () => ({
   withSwapService: (Component: React.ComponentType, options: any) =>
     function MockServiceBoundary(props: any) {
-      return mockServiceReady ? <Component {...props} /> : options.fallback;
+      if (mockServiceReady) {
+        return <Component {...props} />;
+      }
+      return typeof options.fallback === 'function'
+        ? options.fallback(props)
+        : options.fallback;
     },
 }));
 
@@ -381,6 +392,7 @@ describe('SwapBridge configured header', () => {
     const view = render(<RouteWithHeader context={context} />);
     expect(view.getByText('Swap')).toBeTruthy();
     expect(view.getByTestId('swap-header-actions')).toBeTruthy();
+    expect(view.getByTestId('default-loading')).toBeTruthy();
     expect(view.queryByTestId('swap-scene')).toBeNull();
     expect(view.queryByTestId('bridge-scene')).toBeNull();
     fireEvent.press(view.getByText('Bridge'));

@@ -1,10 +1,8 @@
-import { apiCustomRPC } from '@/core/apis';
 import { useTheme2024 } from '@/hooks/theme';
-import { useCustomRPC, useCustomRPCStatus } from '@/hooks/useCustomRPC';
+import { useCustomRPCStatus } from '@/hooks/useCustomRPC';
 import { createGetStyles2024 } from '@/utils/styles';
 import { CHAINS_ENUM } from '@/types/chain';
-import { useRequest } from 'ahooks';
-import React, { useMemo } from 'react';
+import React from 'react';
 import { View, ViewStyle } from 'react-native';
 
 export interface RPCStatusBadgeProps {
@@ -15,20 +13,40 @@ export interface RPCStatusBadgeProps {
   badgeStyle?: ViewStyle;
   badgeSize?: number;
 }
-export const RPCStatusBadge = ({
+
+const RPCStatusBadgeFrame = ({
   size,
   children,
   style,
-  chainEnum,
+}: Pick<RPCStatusBadgeProps, 'size' | 'children' | 'style'>) => {
+  return (
+    <View
+      style={[
+        STATIC_CONTAINER_STYLE,
+        size
+          ? {
+              width: size,
+              height: size,
+            }
+          : {},
+        style,
+      ]}>
+      {children}
+    </View>
+  );
+};
+
+const RPCStatusBadgeView = ({
+  size,
+  children,
+  style,
   badgeStyle,
   badgeSize,
-}: RPCStatusBadgeProps) => {
-  const {
-    styles,
-    colors2024,
-    classicalColors: colors,
-  } = useTheme2024({ getStyle: getStyles });
-  const rpcStatus = useCustomRPCStatus(chainEnum);
+  rpcStatus,
+}: RPCStatusBadgeProps & {
+  rpcStatus: 'success' | 'error';
+}) => {
+  const { styles } = useTheme2024({ getStyle: getStyles });
 
   return (
     <View
@@ -55,6 +73,24 @@ export const RPCStatusBadge = ({
       ) : null}
     </View>
   );
+};
+
+export const RPCStatusBadge = (props: RPCStatusBadgeProps) => {
+  const rpcStatus = useCustomRPCStatus(props.chainEnum);
+
+  if (!rpcStatus) {
+    return (
+      <RPCStatusBadgeFrame size={props.size} style={props.style}>
+        {props.children}
+      </RPCStatusBadgeFrame>
+    );
+  }
+
+  return <RPCStatusBadgeView {...props} rpcStatus={rpcStatus} />;
+};
+
+const STATIC_CONTAINER_STYLE: ViewStyle = {
+  position: 'relative',
 };
 
 const getStyles = createGetStyles2024(

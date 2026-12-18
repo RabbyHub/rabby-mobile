@@ -1,6 +1,7 @@
 import React from 'react';
 import { render } from '@testing-library/react-native';
 import type { CHAINS_ENUM, Chain } from '@/constant/chains';
+import type { Account } from '@/core/startupServices/preference';
 
 const mockUseLoadMatteredChainBalances = jest.fn(() => ({
   testnetMatteredChainBalances: {},
@@ -59,6 +60,9 @@ jest.mock('@/hooks/accountChainBalance', () => ({
   useMatteredChainBalancesAll: (...args: any[]) =>
     mockUseMatteredChainBalancesAll(...args),
 }));
+jest.mock('@/hooks/useCustomRPC', () => ({
+  useCustomRPCStatus: () => undefined,
+}));
 jest.mock('@/hooks/useChainList', () => ({
   useChainList: () => ({ mainnetList: MOCK_CHAINS, testnetList: [] }),
 }));
@@ -68,6 +72,7 @@ jest.mock('@/screens/Address/components/MultiAssets/hooks', () => ({
 jest.mock('@/store/tokens', () => {
   const storeFn: any = (selector: any) => mockUseTokenIndexStore(selector);
   storeFn.getState = () => ({
+    addressTokenIds: {},
     syncFromTokenListMap: mockSyncFromTokenListMap,
   });
   const defaultStore: any = () => ({});
@@ -212,20 +217,59 @@ describe('SelectChainWithSummary hideBalance path', () => {
     expect(mockUseTokenEntityStore).not.toHaveBeenCalled();
   });
 
-  it('mounts balance and token hooks when hideBalance is false', () => {
+  it('mounts balance and token hooks for the current account when hideBalance is false', () => {
+    const account = {
+      address: '0x00000000000000000000000000000000000000aa',
+    } as Account;
     render(
       <SelectChainWithSummary
         hideTestnetTab
         supportChains={['BSC' as CHAINS_ENUM, 'ETH' as CHAINS_ENUM]}
+        account={account}
       />,
     );
 
-    expect(mockUseLoadMatteredChainBalances).toHaveBeenCalled();
-    expect(mockUseChainBalances).toHaveBeenCalled();
-    expect(mockUseMatteredChainBalancesAll).toHaveBeenCalled();
-    expect(mockUseAccountInfo).toHaveBeenCalled();
+    expect(mockUseLoadMatteredChainBalances).toHaveBeenCalledWith({
+      account,
+      enabled: true,
+    });
+    expect(mockUseMatteredChainBalancesAll).toHaveBeenCalledWith({
+      enabled: false,
+    });
+    // The list consumes the balance maps from the scene; it must not re-subscribe.
+    expect(mockUseChainBalances).not.toHaveBeenCalled();
+    // All-address account shaping is not mounted for a single-address selector.
+    expect(mockUseAccountInfo).not.toHaveBeenCalled();
     expect(mockSyncFromTokenListMap).toHaveBeenCalled();
     expect(mockUseTokenIndexStore).toHaveBeenCalled();
     expect(mockUseTokenEntityStore).toHaveBeenCalled();
+  });
+
+  it('mounts account and all-address balance hooks only in the all-address path', () => {
+    const account = {
+      address: '0x00000000000000000000000000000000000000aa',
+    } as Account;
+    mockUseAccountInfo.mockReturnValue({
+      myTop10Addresses: [account.address],
+    });
+
+    render(
+      <SelectChainWithSummary
+        hideTestnetTab
+        needAllAddresses
+        supportChains={['BSC' as CHAINS_ENUM, 'ETH' as CHAINS_ENUM]}
+        account={account}
+      />,
+    );
+
+    expect(mockUseAccountInfo).toHaveBeenCalledTimes(1);
+    expect(mockUseLoadMatteredChainBalances).toHaveBeenCalledWith({
+      account,
+      enabled: false,
+    });
+    expect(mockUseMatteredChainBalancesAll).toHaveBeenCalledWith({
+      enabled: true,
+    });
+    expect(mockUseChainBalances).not.toHaveBeenCalled();
   });
 });
