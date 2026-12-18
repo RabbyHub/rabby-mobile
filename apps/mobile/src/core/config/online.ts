@@ -152,10 +152,22 @@ async function fetchFirstOnlineConfig() {
   }
 }
 
-const firstFetchPromise = fetchFirstOnlineConfig();
+let firstFetchPromise: ReturnType<typeof fetchFirstOnlineConfig> | undefined;
+
+/**
+ * Starts the initial remote-config fetch once. Kept out of module evaluation so
+ * importing this module never fires a network request as an import side effect.
+ */
+export function bootstrapOnlineConfig() {
+  if (!firstFetchPromise) {
+    firstFetchPromise = fetchFirstOnlineConfig();
+  }
+
+  return firstFetchPromise;
+}
 
 export function startSyncOnlineConfig() {
-  firstFetchPromise;
+  void bootstrapOnlineConfig();
 
   setInterval(() => {
     fetchConfigOnBootstrap().catch(() => {
@@ -181,7 +193,7 @@ export function subscribeOnlineConfig(listener: () => void) {
 }
 
 export async function getLatestOnlineConfig() {
-  await firstFetchPromise;
+  await bootstrapOnlineConfig();
 
   return configRef.current;
 }
