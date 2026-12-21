@@ -2,16 +2,26 @@
 set -euo pipefail
 
 # Registers the devtools mock deeplink scheme (RABBYMOCK_SCHEMA) in the built
-# app's Info.plist. Only the Debug and Regression configurations set
-# RABBYMOCK_SCHEMA, so Release builds leave the plist untouched.
+# app's Info.plist for Debug and Regression only.
 #
-# This is done here instead of with `#if` in RabbyMobile/Info.plist: sentry-cli
-# (`react-native xcode`, in the bundle phase) parses that source file directly
-# to name the release, and preprocessor lines make it an invalid plist, which
-# fails Release archives.
+# The shared source Info.plist must stay a valid plist. sentry-cli
+# (`react-native xcode`, in the bundle phase) and other tooling parse it
+# directly; an `#if` block makes it invalid and aborts packaging. Release must
+# also never register a scheme that the mock harness listens on.
+#
+# Xcode runs this phase after ProcessInfoPlistFile and before code signing, so
+# the built app carries the scheme while the checked-in plist stays untouched.
+
+case "${CONFIGURATION:-}" in
+  Debug | Regression) ;;
+  *)
+    echo "info: ${CONFIGURATION:-unknown} configuration does not use the mock scheme; skipping"
+    exit 0
+    ;;
+esac
 
 if [ -z "${RABBYMOCK_SCHEMA:-}" ]; then
-  echo "info: RABBYMOCK_SCHEMA is not set for ${CONFIGURATION:-this configuration}; skipping mock URL scheme"
+  echo "info: RABBYMOCK_SCHEMA is not set for ${CONFIGURATION}; skipping mock URL scheme"
   exit 0
 fi
 
@@ -49,4 +59,12 @@ done
   -c "Add :CFBundleURLTypes:$i:CFBundleURLSchemes array" \
   -c "Add :CFBundleURLTypes:$i:CFBundleURLSchemes:0 string $RABBYMOCK_SCHEMA" \
   "$PLIST"
+
+# Fail loudly if the write did not land: a silent miss only shows up later as a
+# dead deeplink on a device.
+if ! "$PLIST_BUDDY" -c "Print :CFBundleURLTypes:$i:CFBundleURLSchemes:0" "$PLIST" | grep -Fxq "$RABBYMOCK_SCHEMA"; then
+  echo "error: failed to register mock URL scheme $RABBYMOCK_SCHEMA in $PLIST" >&2
+  exit 1
+fi
+
 echo "info: registered URL scheme $RABBYMOCK_SCHEMA"

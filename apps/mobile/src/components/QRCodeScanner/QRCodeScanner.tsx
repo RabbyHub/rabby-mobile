@@ -9,7 +9,7 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { getDimensionsSnapshot } from '@/core/dimensions';
+import { useWindowDimensions } from '@/core/dimensions';
 import {
   CameraRuntimeError,
   Code,
@@ -29,6 +29,22 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+
+/** Side margin the scanner keeps on a plain phone window. */
+const SCANNER_SIDE_ALLOWANCE = 70;
+/**
+ * Cap for the square, so a wide window (the Duo inner screen) does not balloon
+ * the scanner past a phone-sized view.
+ */
+const SCANNER_SQUARE_MAX_SIZE = 330;
+
+/** Square scanner size for a window width: phone-like, capped on wide windows. */
+export function resolveScannerSquareSize(windowWidth: number) {
+  return Math.min(
+    Math.max(0, windowWidth - SCANNER_SIDE_ALLOWANCE),
+    SCANNER_SQUARE_MAX_SIZE,
+  );
+}
 
 interface CameraViewProps {
   onCodeScanned?: (code: Code[]) => void;
@@ -72,11 +88,13 @@ export const CameraView = ({
   onCodeScanned,
   containerStyle,
   cameraWrapStyle,
-  size = getDimensionsSnapshot('window').width - 70,
+  size: sizeProp,
   showScanLine,
   active = true,
 }: CameraViewProps) => {
   const colors = useThemeColors();
+  const { width: windowWidth } = useWindowDimensions();
+  const size = sizeProp ?? resolveScannerSquareSize(windowWidth);
   const [initialized, setInitialized] = useState(false);
   const cameraRef = React.useRef(null);
   const styles = React.useMemo(() => getStyles(colors), [colors]);

@@ -1,13 +1,11 @@
 import BigNumber from 'bignumber.js';
 
 import {
-  applyAddressChainDomainUpdates,
   computeChainDistribution,
   computeNftChainAssets,
+  computePortfolioChainAssets,
   computeTokenChainAssets,
-  getChangedAddressKeys,
-  makeSingleAddressChainInfo,
-  updateSingleAddressChainDomain,
+  recomputeSingleAddressChainInfo,
 } from './singleAddressChainDistribution';
 
 describe('singleAddressChainDistribution', () => {
@@ -49,74 +47,19 @@ describe('singleAddressChainDistribution', () => {
     expect(result).toEqual({});
   });
 
-  it('updates one domain without mutating the previous store snapshot', () => {
-    const previous = makeSingleAddressChainInfo();
-    const next = updateSingleAddressChainDomain(previous, 'token', {
-      eth: new BigNumber(10),
-    });
-
-    expect(next).not.toBe(previous);
-    expect(previous.token).toEqual({});
-    expect(previous.computedResult.chainLength).toBe(0);
-    expect(next.computedResult.chainLength).toBe(1);
-  });
-
-  it('preserves references when a domain projection is unchanged', () => {
-    const initial = updateSingleAddressChainDomain(
-      makeSingleAddressChainInfo(),
-      'token',
-      { eth: new BigNumber(10) },
-    );
-    const next = updateSingleAddressChainDomain(initial, 'token', {
-      eth: new BigNumber(10),
-    });
-
-    expect(next).toBe(initial);
-  });
-
-  it('reports only changed and removed address rows', () => {
-    const stable = [];
-    const changed = [];
-    expect(
-      getChangedAddressKeys(
-        { first: stable, second: stable },
-        { first: stable, second: changed, third: changed },
-      ),
-    ).toEqual(['second', 'third']);
-    expect(getChangedAddressKeys({ first: stable }, {})).toEqual(['first']);
-  });
-
-  it('applies every address and domain in one immutable batch', () => {
-    const previous = {};
-    const next = applyAddressChainDomainUpdates(previous, [
-      {
-        address: '0xAAAA',
-        domain: 'token',
-        chainUnit: { eth: new BigNumber(10) },
-      },
-      {
-        address: '0xBBBB',
-        domain: 'nft',
-        chainUnit: { matic: new BigNumber(0) },
-      },
-      {
-        address: '0xAAAA',
-        domain: 'portfolio',
-        chainUnit: { arb: new BigNumber(5) },
-      },
-    ]);
-
-    expect(previous).toEqual({});
-    expect(next['0xaaaa'].computedResult.top3Chains).toEqual(['eth', 'arb']);
-    expect(next['0xbbbb'].computedResult.top3Chains).toEqual(['matic']);
-    expect(
-      applyAddressChainDomainUpdates(next, [
+  it('recomputes combined chain distribution across token, portfolio, and nft domains', () => {
+    const result = recomputeSingleAddressChainInfo({
+      token: { eth: new BigNumber(10) },
+      portfolio: computePortfolioChainAssets([
         {
-          address: '0xAAAA',
-          domain: 'token',
-          chainUnit: { eth: new BigNumber(10) },
-        },
+          chain: 'arb',
+          netWorth: 5,
+        } as Parameters<typeof computePortfolioChainAssets>[0][number],
       ]),
-    ).toBe(next);
+      nft: computeNftChainAssets([{ id: 'nft-1', chain: 'matic' }]),
+    });
+
+    expect(result.chainLength).toBe(3);
+    expect(result.top3Chains).toEqual(['eth', 'arb', 'matic']);
   });
 });

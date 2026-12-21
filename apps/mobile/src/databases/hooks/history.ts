@@ -549,7 +549,3 @@ export const syncSingleAddress = async (_address: string) => {
     useRealTimeApi: isRecentlySynced(address),
   });
 };
-
-export const useHistoryTime = () => {
-  return historyTimeStore(s => s);
-};

@@ -560,33 +560,49 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
       await ensureAppChainStoreInitialized();
     }
 
-    for (const address of lowerAddresses) {
-      const localTargets = buildBalanceLocalTargets(address);
-
+    const missingAddresses = lowerAddresses.filter(address => {
       if (currentBalanceMap[address]) {
         this.markHydrateSkipped(address, {
-          localTargets,
+          localTargets: buildBalanceLocalTargets(address),
           detail: {
             source: 'hydrateCachedBalancesForAccounts',
             hasMemoryValue: true,
           },
         });
-        continue;
+        return false;
       }
-
       this.markHydrateStarted(address, {
-        localTargets,
+        localTargets: buildBalanceLocalTargets(address),
         detail: {
           source: 'hydrateCachedBalancesForAccounts',
         },
       });
+      return true;
+    });
 
+    const queriedCacheMap = startupBalanceCacheMap
+      ? null
+      : Object.fromEntries(
+          await Promise.all(
+            missingAddresses.map(async address => {
+              const isCore = coreAddressSet.has(address);
+              const cacheBalance = await BalanceEntity.queryBalanceCache(
+                address,
+                isCore,
+              );
+              return [address, cacheBalance] as const;
+            }),
+          ),
+        );
+
+    // Apply all hydrated cache entries synchronously in one JS turn so partial
+    // sums do not flash intermediate $0 or partial balances.
+    for (const address of missingAddresses) {
+      const localTargets = buildBalanceLocalTargets(address);
       const isCore = coreAddressSet.has(address);
-      const cacheBalance =
-        startupBalanceCacheMap?.[`${address}-${isCore ? 'core' : 'nocore'}`] ||
-        (!startupBalanceCacheMap
-          ? await BalanceEntity.queryBalanceCache(address, isCore)
-          : null);
+      const cacheBalance = startupBalanceCacheMap
+        ? startupBalanceCacheMap[`${address}-${isCore ? 'core' : 'nocore'}`]
+        : queriedCacheMap?.[address] || null;
 
       if (!cacheBalance) {
         this.markHydrateSkipped(address, {
@@ -666,11 +682,18 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
 
     const balanceEntityModule = !force ? await loadBalanceEntityModule() : null;
 
-    for (const address of lowerAddresses) {
-      const isCore = coreAddressSet.has(address);
-      const localTargets = buildBalanceLocalTargets(address);
+    if (force) {
+      lowerAddresses.forEach(address => {
+        fetchList.push({ address, isCore: coreAddressSet.has(address) });
+      });
+    } else {
+      const cacheEntries = lowerAddresses.map(address => ({
+        address,
+        isCore: coreAddressSet.has(address),
+        localTargets: buildBalanceLocalTargets(address),
+      }));
 
-      if (!force) {
+      cacheEntries.forEach(({ address, localTargets }) => {
         this.markHydrateStarted(address, {
           localTargets,
           detail: buildBalanceTraceDetail(
@@ -681,55 +704,67 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
             trace,
           ),
         });
+      });
 
-        const isExpired = await balanceEntityModule!.BalanceEntity.isExpired(
-          address,
-          isCore,
-        );
-        if (!isExpired) {
+      const cacheResults = await Promise.all(
+        cacheEntries.map(async entry => {
+          const isExpired = await balanceEntityModule!.BalanceEntity.isExpired(
+            entry.address,
+            entry.isCore,
+          );
+          if (isExpired) {
+            return { ...entry, isExpired: true as const };
+          }
           const cachedBalance =
             await balanceEntityModule!.BalanceEntity.queryBalance(
-              address,
-              isCore,
+              entry.address,
+              entry.isCore,
             );
-          const appChainUsdValue = getAppChainUsdValue(address);
+          return { ...entry, isExpired: false as const, cachedBalance };
+        }),
+      );
+
+      // Apply all non-expired cache reads synchronously in one JS turn so
+      // Home does not project incremental partial sums across await points.
+      cacheResults.forEach(entry => {
+        if (!entry.isExpired) {
+          const appChainUsdValue = getAppChainUsdValue(entry.address);
           const value = buildPersistedBalanceValue(
-            cachedBalance,
+            entry.cachedBalance,
             appChainUsdValue,
-            isCore,
+            entry.isCore,
           );
 
-          this.applyHydratedValue(address, value, {
-            localTargets,
+          this.applyHydratedValue(entry.address, value, {
+            localTargets: entry.localTargets,
             detail: buildBalanceTraceDetail(
               {
                 source: 'batchGetTotalBalance',
                 force,
-                isCore,
+                isCore: entry.isCore,
                 appChainUsdValue,
                 totalBalance: value.totalBalance,
               },
               trace,
             ),
           });
-          continue;
+          return;
         }
 
-        this.markHydrateSkipped(address, {
-          localTargets,
+        this.markHydrateSkipped(entry.address, {
+          localTargets: entry.localTargets,
           detail: buildBalanceTraceDetail(
             {
               source: 'batchGetTotalBalance',
               force,
-              isCore,
+              isCore: entry.isCore,
               reason: 'expired_or_missing',
             },
             trace,
           ),
         });
-      }
-
-      fetchList.push({ address, isCore });
+        fetchList.push({ address: entry.address, isCore: entry.isCore });
+      });
     }
 
     diagnostic?.mark('fetch-targets-resolved', {
@@ -1219,19 +1254,21 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
           return nextBalance;
         }
 
-        const selectionPolicyKey = getHomeAssetSelectionSettingsKey();
         const selection = getAccountBalanceSelectionSnapshot();
         this.readRefreshAddresses[fetchType] = async () => {
-          const snapshot = await selection;
-          return selectionPolicyKey === getHomeAssetSelectionSettingsKey()
-            ? snapshot?.selectedAddresses
+          const resolved = await selection;
+          return resolved &&
+            resolved.scopeKey === getAccountBalanceSelectionScopeKey()
+            ? resolved.snapshot.selectedAddresses
             : undefined;
         };
-        const selectionSnapshot = await selection;
-        if (!selectionSnapshot) {
+        const resolvedSelection = await selection;
+        if (!resolvedSelection) {
           return retBalances;
         }
-        if (selectionPolicyKey !== getHomeAssetSelectionSettingsKey()) {
+        const { snapshot: selectionSnapshot, scopeKey: selectionScopeKey } =
+          resolvedSelection;
+        if (selectionScopeKey !== getAccountBalanceSelectionScopeKey()) {
           return retBalances;
         }
         const { selectedAccounts, selectedAddresses } = selectionSnapshot;
@@ -1248,7 +1285,7 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
           );
         }
 
-        if (selectionPolicyKey !== getHomeAssetSelectionSettingsKey()) {
+        if (selectionScopeKey !== getAccountBalanceSelectionScopeKey()) {
           return retBalances;
         }
 
@@ -1268,7 +1305,9 @@ class AddressBalanceStore extends ResourceBaseStore<AddressBalanceResourceValue>
       return retBalances;
     },
     ctx => {
-      return `fetchTotalBalance-${ctx.args[0]}`;
+      return `fetchTotalBalance-${
+        ctx.args[0]
+      }-${getAccountBalanceSelectionScopeKey()}`;
     },
   );
 
@@ -1337,6 +1376,7 @@ export interface BalanceAccountType {
 export type AccountsBalanceState = {
   balance: Record<string, BalanceAccountType>;
   selectedAddresses: string[];
+  selectionScopeKey: string;
   hasResolvedSelection: boolean;
   hasResolvedMatteredAccountLength: boolean;
   matteredAccountLength: number;
@@ -1352,10 +1392,12 @@ export type AccountBalanceSelectionSnapshot = {
   selectedAccounts: Account[];
   selectedAddresses: string[];
   matteredAccountLength: number;
+  persistSelection?: boolean;
 };
 
 type AccountBalanceSelectionSnapshotGetter =
   () => Promise<AccountBalanceSelectionSnapshot>;
+type AccountBalanceSelectionScopeKeyGetter = () => string;
 
 export type LoadBalanceStage = 'idle' | 'loading' | 'finished';
 
@@ -1395,6 +1437,7 @@ export const balanceAccountsStore = zCreate(
   zMutative<AccountsBalanceState>(() => ({
     balance: {},
     selectedAddresses: getCachedHomeSelectedAddresses(),
+    selectionScopeKey: '',
     hasResolvedSelection: false,
     hasResolvedMatteredAccountLength: false,
     matteredAccountLength: 0,
@@ -1413,6 +1456,8 @@ const CACHE_TIME = HOME_REFRESH_INTERVAL;
 const ACCOUNT_BALANCE_SELECTION_GETTER_WAIT_TIMEOUT_MS = 3000;
 let hasStartedAddressBalanceLifecycle = false;
 let accountBalanceSelectionSnapshotGetter: AccountBalanceSelectionSnapshotGetter | null =
+  null;
+let accountBalanceSelectionScopeKeyGetter: AccountBalanceSelectionScopeKeyGetter | null =
   null;
 // Wait briefly for deferred selection registration, then fail open.
 let resolveAccountBalanceSelectionSnapshotGetterReady: (() => void) | null =
@@ -1434,6 +1479,19 @@ export function setAccountBalanceSelectionSnapshotGetter(
   resolveAccountBalanceSelectionSnapshotGetterReady = null;
 }
 
+export function setAccountBalanceSelectionScopeKeyGetter(
+  getter: AccountBalanceSelectionScopeKeyGetter,
+) {
+  accountBalanceSelectionScopeKeyGetter = getter;
+}
+
+function getAccountBalanceSelectionScopeKey() {
+  return (
+    accountBalanceSelectionScopeKeyGetter?.() ??
+    getHomeAssetSelectionSettingsKey()
+  );
+}
+
 async function getAccountBalanceSelectionSnapshot() {
   if (!accountBalanceSelectionSnapshotGetter) {
     if (__DEV__) {
@@ -1449,7 +1507,10 @@ async function getAccountBalanceSelectionSnapshot() {
     resolveAccountBalanceSelectionSnapshotGetterReady = null;
   }
 
-  return accountBalanceSelectionSnapshotGetter?.() ?? null;
+  // 在 getter 就绪之后再采样 scopeKey，避免延迟注册期间前后 key 格式不一致导致冷启动余额刷新被误中止
+  const scopeKey = getAccountBalanceSelectionScopeKey();
+  const snapshot = (await accountBalanceSelectionSnapshotGetter?.()) ?? null;
+  return snapshot ? { snapshot, scopeKey } : null;
 }
 
 function getCachedHomeAddresses(
@@ -1579,6 +1640,7 @@ function setAccountsBalanceState(
   valOrFunc: UpdaterOrPartials<AccountsBalanceState>,
   meta?: {
     source: AccountsBalanceChangeSource;
+    persistSelection?: boolean;
   },
 ) {
   const prevState = balanceAccountsStore.getState();
@@ -1610,7 +1672,9 @@ function setAccountsBalanceState(
   );
 
   if (selectionChanged) {
-    persistCachedHomeSelectedAddresses(nextState.selectedAddresses);
+    if (meta.persistSelection !== false) {
+      persistCachedHomeSelectedAddresses(nextState.selectedAddresses);
+    }
     accountsBalanceEvents.emit('SELECTION_CHANGED', {
       prevAddresses: prevState.selectedAddresses,
       nextAddresses: nextState.selectedAddresses,
@@ -1695,6 +1759,7 @@ export function commitAccountBalanceSelectionSnapshot(
     selectedAccounts,
     selectedAddresses,
     matteredAccountLength,
+    persistSelection,
   }: AccountBalanceSelectionSnapshot,
   options: {
     source: AccountsBalanceChangeSource;
@@ -1710,6 +1775,7 @@ export function commitAccountBalanceSelectionSnapshot(
       ...prev,
       balance: nextBalance,
       selectedAddresses,
+      selectionScopeKey: getAccountBalanceSelectionScopeKey(),
       hasResolvedSelection: true,
       hasResolvedMatteredAccountLength: true,
       matteredAccountLength,
@@ -1717,6 +1783,7 @@ export function commitAccountBalanceSelectionSnapshot(
     }),
     {
       source: options.source,
+      persistSelection,
     },
   );
 

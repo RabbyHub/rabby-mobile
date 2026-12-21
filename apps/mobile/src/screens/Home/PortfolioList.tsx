@@ -14,14 +14,8 @@ import {
 import { useTranslation } from 'react-i18next';
 import { EmptyAssets } from './components/AssetRenderItems/EmptyAssets';
 import { DefiItemLoader } from './components/Skeleton';
-import {
-  Tabs,
-  useCurrentTabScrollY,
-  useFocusedTab,
-} from 'react-native-collapsible-tab-view';
+import { Tabs, useFocusedTab } from 'react-native-collapsible-tab-view';
 import { useIsFocused } from '@react-navigation/native';
-import { useAnimatedReaction } from 'react-native-reanimated';
-import { runOnJS } from 'react-native-reanimated';
 import { useSingleHomeAccount, useSingleHomeChain } from './hooks/singleHome';
 import useProtocols, {
   EMPTY_PROTOCOL_ASSETS_INDEX_RESULT,
@@ -124,7 +118,6 @@ export const PortfolioList = ({ onForeground, onRefresh }: Props) => {
     isCurrentTab: isFocused,
   });
 
-  const [showScrollIndicator, setShowScrollIndicator] = useState(false);
   const [showAllProtocols, setShowAllProtocols] = useState(false);
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
   const isScreenFocused = useIsFocused();
@@ -311,21 +304,6 @@ export const PortfolioList = ({ onForeground, onRefresh }: Props) => {
     return <View style={{ height: FOOTER_HEIGHT }} />;
   }, []);
 
-  const scrollY = useCurrentTabScrollY();
-  const handleScrollIndicatorChange = useCallback(
-    (showIndicator: boolean) => setShowScrollIndicator(showIndicator),
-    [],
-  );
-
-  useAnimatedReaction(
-    () => scrollY.value >= 89,
-    (showIndicator, previousShowIndicator) => {
-      if (showIndicator === previousShowIndicator) {
-        return;
-      }
-      runOnJS(handleScrollIndicatorChange)(showIndicator);
-    },
-  );
   return (
     <View style={styles.container}>
       <Tabs.FlatList
@@ -335,7 +313,7 @@ export const PortfolioList = ({ onForeground, onRefresh }: Props) => {
         // estimatedItemSize={ASSETS_ITEM_HEIGHT_NEW + ASSETS_SEPARATOR_HEIGHT}
         ItemSeparatorComponent={ListRenderSeparator}
         ListFooterComponent={ListRenderFooter}
-        showsVerticalScrollIndicator={showScrollIndicator}
+        showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         style={[styles.bgContainer, styles.list]}
         windowSize={4}

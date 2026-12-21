@@ -14,13 +14,8 @@ import {
 import { RefreshControl } from 'react-native-gesture-handler';
 import { CollapsibleRefreshControl } from '@/components/customized/ScrollViewLike/CollapsibleRefreshControl';
 import { useTranslation } from 'react-i18next';
-import {
-  Tabs,
-  useCurrentTabScrollY,
-  useFocusedTab,
-} from 'react-native-collapsible-tab-view';
+import { Tabs, useFocusedTab } from 'react-native-collapsible-tab-view';
 import { useIsFocused } from '@react-navigation/native';
-import { runOnJS, useAnimatedReaction } from 'react-native-reanimated';
 import { useShallow } from 'zustand/shallow';
 
 import { navigateDeprecated } from '@/utils/navigation';
@@ -67,10 +62,6 @@ import { isWatchOrSafeAccount } from '@/utils/account';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import { TokenRowContextMenu } from './components/TokenRowContextMenu';
 import { createRemoveTokenConfirmPopup } from '@/components2024/RemoveTokenConfirmPopup';
-import {
-  useRegressionScenario,
-  useRegressionScenarioAssertion,
-} from '@/devtools/regressionScenarios/react';
 import { formatAssetNetworth } from '@/utils/math';
 import { useScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
 import {
@@ -237,9 +228,6 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
   const [customTestnetCollapseKey, setCustomTestnetCollapseKey] = useState(0);
   const [hasRequestedTokenList, setHasRequestedTokenList] = useState(false);
-  const [isTokenListRequestSettled, setIsTokenListRequestSettled] =
-    useState(false);
-  const tokenListRequestIdRef = useRef(0);
   const customTestnetAddTokenModalIdRef = useRef<ReturnType<
     typeof createGlobalBottomSheetModal2024
   > | null>(null);
@@ -283,9 +271,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
   const currentAddress = currentAccount?.address;
   const lowerAddress = currentAddress?.toLowerCase();
   useEffect(() => {
-    tokenListRequestIdRef.current += 1;
     setHasRequestedTokenList(false);
-    setIsTokenListRequestSettled(false);
   }, [lowerAddress]);
 
   const {
@@ -405,38 +391,14 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     !shouldHideCustomTestnetSectionsWhileLoading
       ? customTestnetSections
       : EMPTY_CUSTOM_TESTNET_SECTIONS;
-  const hasVisibleTokenContent =
-    hasDefaultTokenData || visibleCustomTestnetSections.length > 0;
-  const isTokenContentReady =
-    isTokenProjectionReady &&
-    !isCustomTestnetSnapshotPending &&
-    (hasVisibleTokenContent ||
-      (hasRequestedTokenList &&
-        isTokenListRequestSettled &&
-        !isLoading &&
-        !isAllLoading));
   const getTokenList = useTokenList.getState().getTokenList;
 
   const refreshTokenList = useCallback(() => {
     if (!currentAddress) {
       return;
     }
-    const requestId = tokenListRequestIdRef.current + 1;
-    tokenListRequestIdRef.current = requestId;
     setHasRequestedTokenList(true);
-    setIsTokenListRequestSettled(false);
-    void getTokenList(currentAddress).then(
-      () => {
-        if (tokenListRequestIdRef.current === requestId) {
-          setIsTokenListRequestSettled(true);
-        }
-      },
-      () => {
-        if (tokenListRequestIdRef.current === requestId) {
-          setIsTokenListRequestSettled(true);
-        }
-      },
-    );
+    void getTokenList(currentAddress);
   }, [currentAddress, getTokenList]);
 
   useEffect(() => {
@@ -564,49 +526,6 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     showAllTokens,
     showLowValueTokens,
   ]);
-
-  const regressionScenario = useRegressionScenario<'SingleAddressHome'>();
-  const regressionRunId = regressionScenario.active
-    ? regressionScenario.runId
-    : null;
-  const isSingleAddressRegression =
-    regressionScenario.active &&
-    regressionScenario.scenario === 'single-address';
-  const [readyRegressionRunId, setReadyRegressionRunId] = useState<
-    string | null
-  >(null);
-  useEffect(() => {
-    if (!isSingleAddressRegression || !isFocused || !isTokenContentReady) {
-      setReadyRegressionRunId(null);
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      setReadyRegressionRunId(regressionRunId);
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [
-    isFocused,
-    isSingleAddressRegression,
-    isTokenContentReady,
-    regressionRunId,
-    projectedTokenCount,
-  ]);
-  useRegressionScenarioAssertion(
-    'single-address-tokens-ready',
-    isSingleAddressRegression &&
-      readyRegressionRunId === regressionRunId &&
-      isFocused &&
-      isTokenContentReady
-      ? {
-          backgroundRefreshing: isLoading || isAllLoading,
-          requestSettled: isTokenListRequestSettled,
-          tokenCount: projectedTokenCount,
-        }
-      : null,
-  );
-
-  const [showScrollIndicator, setShowScrollIndicator] = useState(false);
 
   const tokenRowStyle = useMemo(
     () =>
@@ -871,22 +790,6 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
     return <View style={{ height: FOOTER_HEIGHT }} />;
   }, []);
 
-  const scrollY = useCurrentTabScrollY();
-  const handleScrollIndicatorChange = useCallback(
-    (showIndicator: boolean) => setShowScrollIndicator(showIndicator),
-    [],
-  );
-
-  useAnimatedReaction(
-    () => scrollY.value >= 89,
-    (showIndicator, previousShowIndicator) => {
-      if (showIndicator === previousShowIndicator) {
-        return;
-      }
-      runOnJS(handleScrollIndicatorChange)(showIndicator);
-    },
-  );
-
   return (
     <View style={styles.container}>
       <TokenProjectionSectionList
@@ -910,7 +813,7 @@ export const TokenList = ({ onForeground, onRefresh }: Props) => {
         renderSectionFooter={ListSeparator}
         stickySectionHeadersEnabled={false}
         ListFooterComponent={ListRenderFooter}
-        showsVerticalScrollIndicator={showScrollIndicator}
+        showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         style={[styles.bgContainer, styles.list]}
         refreshControl={

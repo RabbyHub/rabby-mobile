@@ -1,4 +1,3 @@
-import type React from 'react';
 import {
   useCallback,
   useEffect,
@@ -15,12 +14,10 @@ import type {
   IPinAddress,
   KeyringAccountWithAlias,
 } from '@/types/account';
-import { getWalletIcon } from '@/utils/walletInfo';
 import { filterMyAccounts } from '@/utils/account';
 import { useCreationWithShallowCompare } from './common/useMemozied';
 import { accountEvents } from '@/core/apis/account';
 import * as apiMnemonic from '@/core/apis/mnemonic';
-import type { UpdaterOrPartials } from '@/core/utils/store';
 import { resolveValFromUpdater } from '@/core/utils/store';
 import addressBalanceStore from '@/store/balance';
 import accountStore, {
@@ -243,12 +240,6 @@ export function startManageAccountStoreLifecycle() {
   accountStore.startLifecycle();
 }
 
-export function setCurrentAccount(
-  valOrFunc: UpdaterOrPartials<KeyringAccountWithAlias | null>,
-) {
-  accountStore.setCurrentAccount(valOrFunc);
-}
-
 export function useAccounts(opts?: { disableAutoFetch?: boolean }) {
   const accounts = useActivityStore(
     accountStore.useStore,
@@ -340,6 +331,26 @@ export const usePinAddresses = (opts?: { disableAutoFetch?: boolean }) => {
   };
 };
 
+/** 按 brandName + 小写地址构建置顶查表函数，供各选址面板复用。 */
+export function useIsPinnedAccount(pinAddresses: readonly IPinAddress[]) {
+  const pinAddressesDict = useMemo(() => {
+    const dict: Record<string, boolean> = {};
+    pinAddresses.forEach(pinAddress => {
+      dict[`${pinAddress.brandName}-${pinAddress.address.toLowerCase()}`] =
+        true;
+    });
+    return dict;
+  }, [pinAddresses]);
+
+  return useCallback(
+    (account: Pick<Account, 'address' | 'brandName'>) =>
+      !!pinAddressesDict[
+        `${account.brandName}-${account.address.toLowerCase()}`
+      ],
+    [pinAddressesDict],
+  );
+}
+
 export const usePinnedAccountList = () => {
   const { pinAddresses, accounts } = useActivityStore(
     accountStore.useStore,
@@ -425,27 +436,6 @@ export const usePinnedAccountList = () => {
 
   return pinnedAccountList;
 };
-
-/**
- * @deprecated use `storeApiAccounts.removeAccount` directly
- */
-export function useRemoveAccount() {
-  return useCallback(async (account: KeyringAccount) => {
-    await accountStore.removeAccount(account as KeyringAccountWithAlias);
-  }, []);
-}
-
-export function useWalletBrandLogo<T extends string>(brandName?: T) {
-  const RcWalletIcon = useMemo(() => {
-    return getWalletIcon(brandName);
-  }, [brandName]) as T extends void
-    ? null
-    : React.FC<import('react-native-svg').SvgProps>;
-
-  return {
-    RcWalletIcon,
-  };
-}
 
 export { NEWLY_ADDED_ACCOUNT_DURATION };
 export type { Account, IPinAddress };

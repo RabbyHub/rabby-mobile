@@ -825,6 +825,14 @@ export const hasCurrentPerpPermission = (
   state.hasPermission &&
   state.permissionAddress === state.currentPerpsAccount.address.toLowerCase();
 
+/**
+ * Re-checks the region permission for the current target in both directions.
+ * The result depends on the network (e.g. VPN), so neither a granted nor a
+ * restricted result may be kept for the whole runtime.
+ */
+export const refreshPerpPermission = () =>
+  fetchPerpPermission(getPermissionTarget(perpsStore.getState()));
+
 /** Resolves the current account's permission, re-checking when unknown. */
 export const ensureCurrentPerpPermission = async (
   account: Pick<Account, 'address'>,

@@ -8,15 +8,8 @@ import React, {
   useState,
 } from 'react';
 import { useWindowDimensions, View } from 'react-native';
-import {
-  Gesture,
-  GestureDetector,
-  NativeGesture,
-} from 'react-native-gesture-handler';
-import type {
-  TabBarProps,
-  TabItemProps,
-} from 'react-native-collapsible-tab-view';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import type { TabBarProps } from 'react-native-collapsible-tab-view';
 import Animated, {
   runOnJS,
   useAnimatedStyle,
@@ -28,6 +21,7 @@ import {
   beginHomeGesture,
   resolveHomeGestureAxis,
 } from '@/screens/Home/gesture/homeGestureAuthority';
+import { DrawerPagerGestureContext } from './drawerPageGesture';
 
 const clamp = (value: number, min: number, max: number) => {
   'worklet';
@@ -40,15 +34,12 @@ const ANDROID_SWIPE_ACTIVE_RATIO_Y = 0.25;
 
 export type HomeDappDrawerAndroidTab<T extends string> = {
   id: T;
-  label?: TabItemProps<T>['label'];
 };
 
 export function HomeDappDrawerAndroidTabs<T extends string>({
   tabs,
   initialTabName,
   swipeEnabled = true,
-  firstPageSwipeTarget,
-  drawerScrollableGesture,
   renderTabBar,
   onTabChange,
   renderTabContent,
@@ -57,12 +48,6 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   initialTabName?: T;
   /** Whether a sideways drag turns the page. A tab press always does. */
   swipeEnabled?: boolean;
-  /**
-   * Where a swipe off the first page lands, in place of the page next to it.
-   * The slide goes on past the pages in between, as a tab press does.
-   */
-  firstPageSwipeTarget?: T;
-  drawerScrollableGesture: NativeGesture;
   /** Tab bars are name-agnostic, as the iOS container hands them out. */
   renderTabBar?: (props: TabBarProps<string>) => React.ReactElement | null;
   onTabChange?: (tab: T) => void;
@@ -80,13 +65,6 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
     return index >= 0 ? index : 0;
   }, [initialTabName, tabs]);
   const initialIndex = useRef(resolvedInitialIndex).current;
-  const firstPageSwipeTargetIndex = useMemo(
-    () =>
-      firstPageSwipeTarget
-        ? tabs.findIndex(tab => tab.id === firstPageSwipeTarget)
-        : -1,
-    [firstPageSwipeTarget, tabs],
-  );
   const currentIndex = useSharedValue(initialIndex);
   const indexDecimal = useSharedValue(initialIndex);
   const focusedTab = useSharedValue(
@@ -116,7 +94,6 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
           tab.id,
           {
             index,
-            label: tab.label,
             name: tab.id,
           },
         ]),
@@ -198,7 +175,6 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
         .manualActivation(true)
         .maxPointers(1)
         .shouldCancelWhenOutside(false)
-        .simultaneousWithExternalGesture(drawerScrollableGesture)
         .onTouchesDown(event => {
           'worklet';
 
@@ -276,13 +252,6 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
           } else {
             targetIndex = Math.round(indexDecimal.value);
           }
-          if (
-            currentIndex.value === 0 &&
-            targetIndex === 1 &&
-            firstPageSwipeTargetIndex > 0
-          ) {
-            targetIndex = firstPageSwipeTargetIndex;
-          }
 
           currentIndex.value = targetIndex;
           focusedTab.value = tabs[targetIndex].id;
@@ -303,8 +272,6 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
         }),
     [
       currentIndex,
-      drawerScrollableGesture,
-      firstPageSwipeTargetIndex,
       focusedTab,
       indexDecimal,
       notifyTabChange,
@@ -323,26 +290,29 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
 
   return (
     <View style={styles.androidContent}>
-      <GestureDetector gesture={androidSwipeGesture}>
-        <Animated.View
-          style={[
-            styles.androidPagerTrack,
-            { width: pageWidth * tabs.length },
-            pagerTrackStyle,
-          ]}>
-          {tabs.map((tab, index) => (
-            <View
-              key={tab.id}
-              collapsable={false}
-              pointerEvents={isSwipingPager ? 'none' : 'box-none'}
-              style={[styles.androidPagerPage, { width: pageWidth }]}>
-              {mountsEveryPage || index === initialIndex
-                ? renderTabContent(tab.id)
-                : null}
-            </View>
-          ))}
-        </Animated.View>
-      </GestureDetector>
+      {/* Each page's scroll gesture names this swipe to run alongside it. */}
+      <DrawerPagerGestureContext.Provider value={androidSwipeGesture}>
+        <GestureDetector gesture={androidSwipeGesture}>
+          <Animated.View
+            style={[
+              styles.androidPagerTrack,
+              { width: pageWidth * tabs.length },
+              pagerTrackStyle,
+            ]}>
+            {tabs.map((tab, index) => (
+              <View
+                key={tab.id}
+                collapsable={false}
+                pointerEvents={isSwipingPager ? 'none' : 'box-none'}
+                style={[styles.androidPagerPage, { width: pageWidth }]}>
+                {mountsEveryPage || index === initialIndex
+                  ? renderTabContent(tab.id)
+                  : null}
+              </View>
+            ))}
+          </Animated.View>
+        </GestureDetector>
+      </DrawerPagerGestureContext.Provider>
       {/* The tab bar floats over the pager, as the iOS container lays it out,
           so each page decides how far below it its own content starts. */}
       <View pointerEvents="box-none" style={styles.androidTabBar}>

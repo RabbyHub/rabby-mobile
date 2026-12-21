@@ -1,5 +1,5 @@
 import { CHAINS_ENUM } from '@/types/chain';
-import { formatTokenAmountInput, formatUsdValue } from '@/utils/number';
+import { formatTokenAmountInput } from '@/utils/number';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { findChain, findChainByEnum, findChainByServerID } from '@/utils/chain';
 import { BridgeQuote, TokenItem } from '@rabby-wallet/rabby-api/dist/types';
@@ -28,7 +28,6 @@ import {
 } from '../utils/bridgeQuote';
 import BigNumber from 'bignumber.js';
 import { useBridgeSlippage } from './slippage';
-import { isNaN } from 'lodash';
 import { useLoadMatteredChainBalances } from '@/hooks/accountChainBalance';
 import { useAggregatorsList, useBridgeSupportedChains } from './atom';
 import { apiProvider } from '@/core/apis';
@@ -63,34 +62,6 @@ import { getRabbyFeeInfo } from '@/screens/Swap/hooks/fee';
 
 const BRIDGE_QUOTE_REFRESH_INTERVAL = 1000 * 30;
 const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
-
-export const tokenPriceImpact = (
-  fromToken?: TokenItem,
-  toToken?: TokenItem,
-  fromAmount?: string | number,
-  toAmount?: string | number,
-) => {
-  const notReady = [fromToken, toToken, fromAmount, toAmount].some(e =>
-    isNaN(e),
-  );
-
-  if (notReady) {
-    return;
-  }
-
-  const fromUsdBn = new BigNumber(fromAmount || 0).times(fromToken?.price || 0);
-  const toUsdBn = new BigNumber(toAmount || 0).times(toToken?.price || 0);
-
-  const cut = toUsdBn.minus(fromUsdBn).div(fromUsdBn).times(100);
-
-  return {
-    showLoss: cut.lte(-5),
-    lossUsd: formatUsdValue(toUsdBn.minus(fromUsdBn).abs().toString()),
-    diff: cut.abs().toFixed(2),
-    fromUsd: formatUsdValue(fromUsdBn.toString(10)),
-    toUsd: formatUsdValue(toUsdBn.toString(10)),
-  };
-};
 
 const getTokenUsdValue = ({
   token,
@@ -161,13 +132,10 @@ const useBridgeToken = (
   return { ...selection, chain, switchChain };
 };
 
-export const useBridge = (
-  isForMultipleAddress?: boolean,
-  {
-    active = true,
-    tabSelected = true,
-  }: { active?: boolean; tabSelected?: boolean } = {},
-) => {
+export const useBridge = ({
+  active = true,
+  tabSelected = true,
+}: { active?: boolean; tabSelected?: boolean } = {}) => {
   const setTokenRefreshId = useSetTokenRefreshId();
 
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
@@ -518,18 +486,6 @@ export const useBridge = (
   const openQuotesList = useCallback(() => {
     openQuote(true);
   }, [openQuote]);
-
-  const showLoss = useMemo(() => {
-    if (selectedBridgeQuote) {
-      return !!tokenPriceImpact(
-        fromToken,
-        toToken,
-        amount,
-        selectedBridgeQuote?.to_token_amount,
-      )?.showLoss;
-    }
-    return false;
-  }, [fromToken, toToken, amount, selectedBridgeQuote]);
 
   const chainInfo = useMemo(
     () => findChainByEnum(fromChain, { fallback: true })!,
@@ -923,7 +879,6 @@ export const useBridge = (
     setQuoteRequestId(fetchIdRef.current);
     setQuotesList([]);
     setSelectedBridgeQuote(undefined);
-    setPending(false);
   }, [
     active,
     userAddress,
@@ -939,20 +894,11 @@ export const useBridge = (
     setSelectedBridgeQuote,
   ]);
 
-  useEffect(() => {
+  // A changed quote (including slippage) is pending during the debounce,
+  // before useAsyncFn starts loading. Follow the same inputs as useDebounce.
+  useLayoutEffect(() => {
     setPending(canQuoteAmount);
-  }, [
-    canQuoteAmount,
-    userAddress,
-    fromToken?.id,
-    toToken?.id,
-    fromChain,
-    toChain,
-    amount,
-    feeRate,
-    aggregatorsList.length,
-    refreshId,
-  ]);
+  }, [canQuoteAmount, getQuoteList, sliderPending]);
 
   const [, cancelDebounce] = useDebounce(
     () => {
@@ -1324,7 +1270,6 @@ export const useBridge = (
     handleAmountChange,
     feeRate,
     feeTier,
-    showLoss,
 
     openQuotesList,
     quoteLoading: quoteDisplayLoading,

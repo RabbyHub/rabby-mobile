@@ -30,6 +30,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "Berlangsung",
+      "emptyPositions": "Posisi Perps yang terbuka akan ditampilkan di sini",
+      "emptyDapps": "Tab DApp yang terbuka akan ditampilkan di sini"
+    },
     "stocks": {
       "cachedAt": "Data pasar per {{time}}",
       "connectionIssue": "Data pasar tidak tersedia",
@@ -812,6 +817,15 @@
       "Balance": "Saldo"
     },
     "swap": {
+      "priceDetail": "Detail harga",
+      "confirmDisabled": {
+        "notEnoughGas": "Gas tidak cukup",
+        "gasAccountUnavailable": "GasAccount tidak tersedia. Periksa pengaturan gas."
+      },
+      "retryQuote": "Coba lagi",
+      "highGasFee": "Biaya gas tinggi",
+      "lowSlippage": "Slippage rendah",
+      "highSlippage": "Slippage tinggi",
       "rabbyFee": {
         "discountTitle": "Diskon Biaya Rabby",
         "case": "Kondisi",
@@ -837,7 +851,6 @@
       "title": "Tukar",
       "no-transaction-records": "Tidak ada catatan transaksi",
       "to": "Untuk",
-      "chain": "Rantai",
       "search-by-name-address": "Cari Berdasarkan Nama / Alamat",
       "Completed": "Selesai",
       "hidden-no-quote-rates_one": "{{count}} tarif tidak tersedia",
@@ -847,7 +860,6 @@
       "hidden-no-quote-rates_other": "{{count}} tarif tidak tersedia",
       "preferMEV": "Perlindungan MEV",
       "gas-fee-too-high": "Biaya gas terlalu tinggi",
-      "token": "Token",
       "slippage-tolerance": "Toleransi slippage",
       "best": "Terbaik",
       "need-to-approve-token-before-swap": "Perlu menyetujui token sebelum swap",
@@ -882,18 +894,13 @@
         "title": "Tampilkan Lebih Banyak",
         "signWarning": "Saya mengerti peringatan tersebut dan ingin melanjutkan."
       },
-      "est-receiving": "Perk. Diterima:",
-      "est-difference": "Perk. Selisih:",
       "title": "Bridge",
       "loss-tips": "Anda kehilangan {{usd}}. Coba jumlah yang berbeda.",
-      "no-quote-found": "Penawaran tidak ditemukan.",
       "price-impact": "Dampak Harga",
       "bridgeFrom": "Bridge Dari",
       "From": "Dari",
       "history": "Riwayat Jembatan",
-      "no-quote": "Tidak ada penawaran",
       "To": "Untuk",
-      "est-payment": "Perk. Pembayaran:",
       "the-following-bridge-route-are-found": "Ditemukan tarif berikut",
       "Select": "Pilih",
       "bridged": "Bridge dimulai",
@@ -983,6 +990,12 @@
       "moreWallets": "Lebih Banyak Dompet"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Ringkasan",
+        "assets": "Aset",
+        "ongoing": "Berlangsung",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Atur Kata Sandi",
         "desc": "Tambahkan kata sandi untuk perlindungan ekstra."
@@ -1001,7 +1014,9 @@
         "meme": "Memecoin",
         "market": "Pasar",
         "gasDeposit": "Setoran Gas",
-        "convertDust": "Konversi Dust"
+        "convertDust": "Konversi Dust",
+        "settings": "Pengaturan",
+        "support": "Dukungan"
       },
       "swipeUp": {
         "editMore": "Geser ke atas untuk mengedit fitur lainnya",
@@ -1139,9 +1154,6 @@
       "homeCenterTipScreenshot": {
         "description": "Ambil tangkapan layar kapan saja untuk cepat melaporkan bug",
         "title": "Saran"
-      },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Geser ke kanan untuk melihat semua aset"
       },
       "copySeedPhraseSecureTip": {
         "copyAnyway": "Tetap salin",
@@ -1525,9 +1537,6 @@
         "safeWallet": "Dompet Safe",
         "watchOnlyWallet": "Dompet Pantauan",
         "title": "Dompet berikut tidak termasuk dalam Total Saldo",
-        "helpDescription2": "Anda dapat menekan lama untuk menyematkan dompet dan menyesuaikan dompet mana yang disertakan.",
-        "helpDescription1": "Agar data diperbarui dengan cepat dan akurat, hanya 10 dompet teratas yang disertakan dalam Saldo Total dan Portofolio.",
-        "helpTitle": "Dompet yang berada di peringkat di bawah 10 besar",
         "notTop10Address": "Dompet yang terdaftar di bawah 10 besar"
       },
       "backup": "Cadangan",
@@ -1987,6 +1996,7 @@
       "clearPendingDesc1": "Ini akan menghapus semua transaksi yang tertunda. Ini bisa membantu Anda menyelesaikan masalah bahwa dalam beberapa kasus status transaksi di Rabby tidak sesuai dengan status on-chain.",
       "clearBrowserData": "Hapus Data Peramban",
       "searchCurrency": "Cari Mata Uang",
+      "transactionNotification": "Notifikasi",
       "screenshotReportSwitch": "Ambil tangkapan layar untuk melaporkan bug",
       "currency": "Mata Uang",
       "dataAnalysis": "Bantu tingkatkan Rabby",
@@ -2164,10 +2174,10 @@
       "title": "Riwayat"
     },
     "perps": {
+      "announcement": {
+        "title": "Pengumuman"
+      },
       "pro": {
-        "mode": {
-          "new": "Baru"
-        },
         "common": {
           "loading": "Memuat…",
           "reconnecting": "Menghubungkan kembali…",
@@ -3489,10 +3499,6 @@
         "viewMoreDetail": "Lihat detail lainnya",
         "fold": "Lipat"
       },
-      "entryGuide": {
-        "title": "Anda dapat menemukan Convert Dust \n👇 di sini di Beranda",
-        "button": "Mengerti"
-      },
       "stopSheet": {
         "title": "Hentikan swap saat ini?",
         "desc": "Jika Anda berhenti sekarang, swap yang tersisa tidak akan diselesaikan. Perlu diketahui bahwa swap yang telah selesai tidak dapat dibatalkan.",
@@ -3637,7 +3643,13 @@
       "title": "Pilih Sumber Pertukaran"
     },
     "AccountSelector": {
-      "title": "Pilih Dompet"
+      "title": "Pilih Dompet",
+      "selectWalletToSwap": "Pilih Dompet untuk Swap",
+      "selectWalletToBridge": "Pilih Dompet untuk Bridge",
+      "selectWalletToSend": "Pilih Dompet untuk Mengirim",
+      "selectWalletToConvert": "Pilih Dompet untuk Konversi",
+      "selectWalletToViewApprovals": "Pilih Dompet untuk melihat Persetujuan",
+      "allWallets": "Semua Dompet"
     },
     "globalWarning": {
       "networkError": {

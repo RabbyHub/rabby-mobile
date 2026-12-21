@@ -126,13 +126,6 @@ ON CONFLICT (${conflictColumns}) DO UPDATE SET ${updateSet}
   return parseResult;
 }
 
-export function generateUpsertSql<T extends EntityConstructor>(
-  entityCls: T,
-  opts?: ParseEntityOpts,
-) {
-  return parseEntityColumns(entityCls, opts).upsertSql;
-}
-
 export function ParseEntity() {
   return function <T extends EntityConstructor>(constructor: T) {
     const parseResult = parseEntityColumns(constructor);

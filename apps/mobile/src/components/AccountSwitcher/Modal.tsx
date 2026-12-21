@@ -26,12 +26,14 @@ import {
 } from './dappAccountSwitcherServices';
 import type { Account } from '@/types/account';
 import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
+import { useEnsurePinnedAddressesHydrated } from '@/hooks/useEnsurePinnedAddressesHydrated';
 
 export function AccountSwitcherModal({
   forScene,
   token,
   panelLinearGradientProps,
   getAccountDisabledTips,
+  title,
 }: AccountSwitcherAopProps<{
   inScreen?: boolean;
   token?: ITokenItem;
@@ -41,6 +43,7 @@ export function AccountSwitcherModal({
   getAccountDisabledTips?: React.ComponentProps<
     typeof AccountsPanelInModal
   >['getAccountDisabledTips'];
+  title?: string;
 }>) {
   const { isVisible, toggleSceneVisible } = useAccountSceneVisible(forScene);
   const modalRef = useRef<AppBottomSheetModal>(null);
@@ -49,7 +52,9 @@ export function AccountSwitcherModal({
   const sheetModalRefs = useMemo(() => ({ selectAddress: modalRef }), []);
   const { toggleShowSheetModal } = useSheetModals(sheetModalRefs);
 
-  const { styles, colors2024 } = useTheme2024({ getStyle: getModalStyle });
+  const { styles, colors2024, isLight } = useTheme2024({
+    getStyle: getModalStyle,
+  });
 
   useLayoutEffect(() => {
     return () => {
@@ -61,6 +66,7 @@ export function AccountSwitcherModal({
     toggleSceneVisible(forScene, false);
   }, [forScene, toggleSceneVisible]);
 
+  useEnsurePinnedAddressesHydrated(!!isVisible);
   useEffect(() => {
     if (isVisible) {
       Keyboard.dismiss();
@@ -73,7 +79,6 @@ export function AccountSwitcherModal({
     return height - 200;
   }, [height]);
 
-  const snapPoints = useMemo(() => [Math.max(maxHeight, 400)], [maxHeight]);
   const scrollViewRef = React.useRef<ScrollView>(null);
   const scrollToBottom = useCallback(() => {
     scrollViewRef.current?.scrollToEnd({ animated: true });
@@ -84,7 +89,7 @@ export function AccountSwitcherModal({
       ref={modalRef}
       // snapPoints={snapPoints}
       {...makeBottomSheetProps({
-        linearGradientType: 'linear',
+        linearGradientType: isLight ? 'bg0' : 'bg1',
         colors: colors2024,
       })}
       handleStyle={styles.handleStyle}
@@ -103,6 +108,7 @@ export function AccountSwitcherModal({
                 scrollToBottom={scrollToBottom}
                 token={token}
                 getAccountDisabledTips={getAccountDisabledTips}
+                title={title}
               />
             </RenderActivityBoundary>
           </View>
@@ -183,6 +189,7 @@ function AccountSwitcherModalInDappWebViewImpl({
     toggleSceneVisible('@ActiveDappWebViewModal', false);
   }, [toggleSceneVisible]);
 
+  useEnsurePinnedAddressesHydrated(!!isVisible);
   useEffect(() => {
     if (isVisible) {
       Keyboard.dismiss();
@@ -195,7 +202,6 @@ function AccountSwitcherModalInDappWebViewImpl({
     return height - 200;
   }, [height]);
 
-  const snapPoints = useMemo(() => [Math.max(maxHeight, 400)], [maxHeight]);
   const scrollViewRef = React.useRef<ScrollView>(null);
   const scrollToBottom = useCallback(() => {
     scrollViewRef.current?.scrollToEnd({ animated: true });
