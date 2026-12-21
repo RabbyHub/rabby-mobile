@@ -42,3 +42,12 @@ export const getSwapGasReserveGasLimit = (
   }
   return chain === CHAINS_ENUM.ETH ? 1000000 : 2000000;
 };
+
+/**
+ * Smaller gas limit to fall back on when the balance cannot cover
+ * `getSwapGasReserveGasLimit`, so Max never reserves less than before.
+ */
+export const getSwapGasReserveFallbackGasLimit = (
+  chain: CHAINS_ENUM | string | undefined,
+  options?: { isTempoFeeToken?: boolean },
+) => (options?.isTempoFeeToken ? getSwapGasReserveGasLimit(chain) : undefined);

@@ -35,4 +35,26 @@ describe('calculateSliderAmount gas reserve', () => {
     });
     expect(result).toEqual({ amount: '0.942559', useGasPrice: true });
   });
+
+  it('falls back to the 2M reserve when the balance cannot cover 5M', () => {
+    // 5M reserve = 0.1436, 2M reserve = 0.05744: 0.1 pathUSD keeps the old
+    // 2M reserve instead of spending the whole balance.
+    const result = calculateSliderAmount(100, pathUSD(100_000), {
+      decimals: 6,
+      limit: 5_000_000,
+      fallbackLimit: 2_000_000,
+      normalPrice: TEMPO_PRICE,
+    });
+    expect(result).toEqual({ amount: '0.04256', useGasPrice: true });
+  });
+
+  it('uses the full balance only when no reserve fits, as before', () => {
+    const result = calculateSliderAmount(100, pathUSD(50_000), {
+      decimals: 6,
+      limit: 5_000_000,
+      fallbackLimit: 2_000_000,
+      normalPrice: TEMPO_PRICE,
+    });
+    expect(result).toEqual({ amount: '0.05', useGasPrice: false });
+  });
 });

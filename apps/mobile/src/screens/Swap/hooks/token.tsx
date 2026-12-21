@@ -31,7 +31,11 @@ import { getSwapAutoSlippageValue, useSlippageStore } from './slippage';
 import { useLowCreditState } from '../components/LowCreditModal';
 import { apiProvider } from '@/core/apis';
 import { getGasTokenBalance } from '@/core/apis/transactions';
-import { getSwapGasReserveGasLimit, isSwapWrapToken } from '../utils';
+import {
+  getSwapGasReserveFallbackGasLimit,
+  getSwapGasReserveGasLimit,
+  isSwapWrapToken,
+} from '../utils';
 import { RequestRateLimiter } from './rateLimit';
 import { useFocusEffect } from '@react-navigation/native';
 import { eventBus, EVENTS } from '@/utils/events';
@@ -801,6 +805,13 @@ export const useTokenPair = ({
       }),
     [chain, payTokenIsTempoFeeToken],
   );
+  const fallbackGasLimit = useMemo(
+    () =>
+      getSwapGasReserveFallbackGasLimit(chain, {
+        isTempoFeeToken: payTokenIsTempoFeeToken,
+      }),
+    [chain, payTokenIsTempoFeeToken],
+  );
 
   const { value: gasMarketState, loading: isGasMarketLoading } =
     useSceneActiveAsync(
@@ -888,6 +899,7 @@ export const useTokenPair = ({
     gasReserve: {
       decimals: gasTokenDecimals,
       limit: gasLimit,
+      fallbackLimit: fallbackGasLimit,
       normalPrice: normalGasPrice,
       ready:
         !isGasMarketLoading &&

@@ -14,6 +14,8 @@ import { convert18RawToTokenRaw } from '@/utils/tempo';
 export type SliderGasReserve = {
   decimals?: number;
   limit: number;
+  /** Smaller gas limit to reserve when the balance cannot cover `limit`. */
+  fallbackLimit?: number;
   normalPrice?: number;
   ready: boolean;
 };
@@ -31,7 +33,10 @@ export type AmountSliderControl = {
 export function calculateSliderAmount(
   percent: number,
   balanceToken?: TokenItem,
-  gasReserve?: Pick<SliderGasReserve, 'decimals' | 'limit' | 'normalPrice'>,
+  gasReserve?: Pick<
+    SliderGasReserve,
+    'decimals' | 'limit' | 'fallbackLimit' | 'normalPrice'
+  >,
 ): { amount: string; useGasPrice: boolean } | null {
   if (!balanceToken) {
     return null;
@@ -50,15 +55,21 @@ export function calculateSliderAmount(
     };
   }
   if (gasReserve?.decimals !== undefined && gasReserve.normalPrice) {
-    // Round up to the token's smallest unit so the reserve never falls short.
-    const gas = convert18RawToTokenRaw(
-      new BigNumber(gasReserve.limit).times(gasReserve.normalPrice),
-      gasReserve.decimals,
-    )
-      .integerValue(BigNumber.ROUND_CEIL)
-      .div(new BigNumber(10).pow(gasReserve.decimals));
-    if (balance.gte(gas)) {
-      return { amount: balance.minus(gas).toString(10), useGasPrice: true };
+    const { decimals, normalPrice } = gasReserve;
+    const limits = [gasReserve.limit, gasReserve.fallbackLimit].filter(
+      (limit): limit is number => !!limit,
+    );
+    for (const limit of limits) {
+      // Round up to the token's smallest unit so the reserve never falls short.
+      const gas = convert18RawToTokenRaw(
+        new BigNumber(limit).times(normalPrice),
+        decimals,
+      )
+        .integerValue(BigNumber.ROUND_CEIL)
+        .div(new BigNumber(10).pow(decimals));
+      if (balance.gte(gas)) {
+        return { amount: balance.minus(gas).toString(10), useGasPrice: true };
+      }
     }
   }
   return { amount: balance.toString(10), useGasPrice: false };
@@ -103,6 +114,7 @@ export function useAmountSlider({
   const {
     decimals: gasTokenDecimals,
     limit: gasLimit,
+    fallbackLimit: fallbackGasLimit,
     normalPrice: normalGasPrice,
     ready: gasReady,
   } = gasReserve;
@@ -147,9 +159,16 @@ export function useAmountSlider({
       calculateSliderAmount(percent, balanceToken, {
         decimals: gasTokenDecimals,
         limit: gasLimit,
+        fallbackLimit: fallbackGasLimit,
         normalPrice: normalGasPrice,
       }),
-    [balanceToken, gasTokenDecimals, normalGasPrice, gasLimit],
+    [
+      balanceToken,
+      gasTokenDecimals,
+      normalGasPrice,
+      gasLimit,
+      fallbackGasLimit,
+    ],
   );
 
   const startSlider = useCallback(() => {

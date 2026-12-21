@@ -20,7 +20,11 @@ import { openapi } from '@/core/request';
 import { recordRenderActivityAuditCycle } from '@/core/state/renderActivityAudit';
 import { useRefreshId, useSetQuoteVisible, useSetRefreshId } from './context';
 import { getChainDefaultToken } from '@/constant/swap';
-import { getSwapGasReserveGasLimit, tokenAmountBn } from '@/screens/Swap/utils';
+import {
+  getSwapGasReserveFallbackGasLimit,
+  getSwapGasReserveGasLimit,
+  tokenAmountBn,
+} from '@/screens/Swap/utils';
 import {
   bridgeQuoteScore,
   getBestBridgeQuote,
@@ -582,6 +586,13 @@ export const useBridge = ({
       }),
     [fromChain, fromTokenIsTempoFeeToken],
   );
+  const fallbackGasLimit = useMemo(
+    () =>
+      getSwapGasReserveFallbackGasLimit(fromChain, {
+        isTempoFeeToken: fromTokenIsTempoFeeToken,
+      }),
+    [fromChain, fromTokenIsTempoFeeToken],
+  );
 
   const gasTokenDecimals = useMemo(() => {
     if (payTokenIsNativeToken) {
@@ -631,6 +642,7 @@ export const useBridge = ({
     gasReserve: {
       decimals: gasTokenDecimals,
       limit: gasLimit,
+      fallbackLimit: fallbackGasLimit,
       normalPrice: normalGasPrice,
       ready:
         !isGasMarketLoading &&
