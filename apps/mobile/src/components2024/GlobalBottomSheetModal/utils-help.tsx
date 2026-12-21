@@ -10,6 +10,13 @@ import LinearGradient from 'react-native-linear-gradient';
 import { BackgroundComponent } from './BackgroundComponent';
 import { APPROVAL_MODAL_NAMES, CreateParams, MODAL_NAMES } from './types';
 
+const SIGN_APPROVAL_COMPONENTS: APPROVAL_MODAL_NAMES[] = [
+  APPROVAL_MODAL_NAMES.SignTx,
+  APPROVAL_MODAL_NAMES.SignText,
+  APPROVAL_MODAL_NAMES.SignTypedData,
+  APPROVAL_MODAL_NAMES.ETHSign,
+];
+
 export function makeBottomSheetProps({
   colors,
   createParams,
@@ -24,6 +31,10 @@ export function makeBottomSheetProps({
   const linearGradientType =
     _linearGradientType ??
     createParams?.bottomSheetModalProps?.linearGradientType;
+  const isSignApproval =
+    createParams?.name === MODAL_NAMES.APPROVAL &&
+    !!createParams?.approvalComponent &&
+    SIGN_APPROVAL_COMPONENTS.includes(createParams.approvalComponent);
 
   const { handleBgColor } = (() => {
     if (createParams?.approvalComponent === APPROVAL_MODAL_NAMES.Connect) {
@@ -69,16 +80,18 @@ export function makeBottomSheetProps({
     handleStyle: StyleSheet.flatten([
       {
         backgroundColor: handleBgColor,
+        // Signing approval sheets used the legacy modal handle metrics (20pt).
+        // Keep that geometry after the 2024 modal migration (QA 1714).
         paddingTop: 10,
-        height: 36,
+        height: isSignApproval ? 20 : 36,
       },
       inputProps?.handleStyle,
     ]),
     handleIndicatorStyle: StyleSheet.flatten([
       {
         backgroundColor: colors['neutral-line'],
-        height: 6,
-        width: 50,
+        height: isSignApproval ? 5 : 6,
+        width: isSignApproval ? 44 : 50,
       },
       inputProps?.handleIndicatorStyle,
     ]),
