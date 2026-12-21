@@ -4,18 +4,7 @@ import { Text } from '@/components/Typography';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 
-const ADDRESS_HALF_LENGTH = 21;
-
-/**
- * Splits a 42-char EVM address into two 21-char halves, so wide glyphs
- * (digits) can't push the second half onto a third line.
- */
-export const splitAddressInTwoLines = (address: string) =>
-  address.length === ADDRESS_HALF_LENGTH * 2
-    ? `${address.slice(0, ADDRESS_HALF_LENGTH)}\n${address.slice(
-        ADDRESS_HALF_LENGTH,
-      )}`
-    : address;
+const EVM_ADDRESS_LENGTH = 42;
 
 export function DetailAddressText({
   address,
@@ -25,15 +14,17 @@ export function DetailAddressText({
   style?: StyleProp<TextStyle>;
 }) {
   const { styles } = useTheme2024({ getStyle });
-  const text = splitAddressInTwoLines(address || '');
-  const isSplit = text !== (address || '');
+  const text = address || '';
 
   return (
     <Text
       style={[styles.address, style]}
-      // the width fits regular glyphs; heavier ones (iOS Bold Text, Android
-      // font weight adjustment) shrink slightly instead of adding a line
-      {...(isSplit
+      // An EVM address fits two lines of the box; heavier glyphs (iOS Bold
+      // Text, checksum capitals) or a narrower row shrink it instead of adding
+      // a third line. Don't force the break with '\n': iOS only shrinks when
+      // the line holding the last laid-out glyph is cut, so text pushed past a
+      // hard line break is dropped instead. Other text wraps freely.
+      {...(text.length === EVM_ADDRESS_LENGTH
         ? {
             numberOfLines: 2,
             adjustsFontSizeToFit: true,
@@ -50,8 +41,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     color: colors2024['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     textAlign: 'right',
-    // the widest possible half ("0" x 21) is ~178pt at 14pt SF Pro Rounded
-    width: 182,
+    // any lowercase address fits two lines at full size: the first line takes
+    // at least 21 chars, and 21 "0"s are ~188.6pt in iOS's 14pt rounded font
+    // (~178pt with Android's bundled SF Pro Rounded file)
+    width: 190,
     maxWidth: '100%',
     fontSize: 14,
     lineHeight: 18,

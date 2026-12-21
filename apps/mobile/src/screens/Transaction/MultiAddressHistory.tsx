@@ -57,6 +57,7 @@ import { useAccountInfo } from '../Address/components/MultiAssets/hooks';
 import type { HistoryDisplayItem } from '@/types/history';
 import { isSupportDBAccount } from '@/utils/account';
 import { useSyncSafeHistoryOnFocus } from './hooks/useSyncSafeHistoryOnFocus';
+import { getHistoryTrustedSigners } from '@/utils/historyTrustedSigners';
 
 export type { HistoryDisplayItem } from '@/types/history';
 
@@ -76,7 +77,11 @@ function HistoryContent({
   isTestnet?: boolean;
   isForMultipleAddress: boolean;
 }): JSX.Element {
-  const { myTop10Addresses, list: accountList } = useAccountInfo();
+  const {
+    myTop10Addresses,
+    list: accountList,
+    rawAllAccounts,
+  } = useAccountInfo();
   const route =
     useRoute<
       GetNestedScreenRouteProp<
@@ -112,7 +117,7 @@ function HistoryContent({
   );
   const isSupportAccount =
     isSceneUsingAllAccounts || isSupportDBAccount(finalSceneCurrentAccount);
-  const isNeedFetchFromApi = isInTokenDetail || !isSupportAccount;
+  const isNeedFetchFromApi = !isInTokenDetail && !isSupportAccount;
   const safeHistorySyncAddress = useSyncSafeHistoryOnFocus({
     account: finalSceneCurrentAccount,
     isInTokenDetail,
@@ -151,11 +156,14 @@ function HistoryContent({
         };
       }
       const isFilter =
-        filterScamAndSmallTx === undefined ? !isShowAll : filterScamAndSmallTx;
+        !!isInTokenDetail || (filterScamAndSmallTx ?? !isShowAll);
       dbFetchLoadingRef.current = true;
       const addresses = isSceneUsingAllAccounts
         ? myTop10Addresses.map(i => i.toLowerCase())
         : [finalSceneCurrentAccount?.address.toLowerCase() || ''];
+      const trustedSigners = isFilter
+        ? await getHistoryTrustedSigners(rawAllAccounts)
+        : undefined;
       const {
         items: historyList,
         hasMore,
@@ -163,7 +171,11 @@ function HistoryContent({
       } = await HistoryItemEntity.getHistoryItemsPaginated(addresses, {
         pageSize: 20,
         cursor: dbLastCursorRef.current,
+        token: isInTokenDetail
+          ? { chain: tokenItem?.chain ?? '', id: tokenItem?._tokenId ?? '' }
+          : undefined,
         filterScamAndSmallTx: isFilter,
+        trustedSigners,
       });
 
       const list = historyList.map(item => {
@@ -216,15 +228,7 @@ function HistoryContent({
           if (addr in hasMoreMap.current && !hasMoreMap.current[addr]) {
             return;
           }
-          const needFilter = isInTokenDetail && tokenItem;
-          const result = needFilter
-            ? await fetchData(
-                addr,
-                lastMap.current[addr] || 0,
-                tokenItem.chain,
-                tokenItem._tokenId,
-              )
-            : await fetchData(addr, lastMap.current[addr] || 0);
+          const result = await fetchData(addr, lastMap.current[addr] || 0);
           if (result.list.length < HISTORY_API_PAGE_COUNT) {
             hasMoreMap.current[addr] = false;
           } else {
@@ -258,8 +262,6 @@ function HistoryContent({
   const fetchData = async (
     address: string,
     startTime = 0,
-    chain_id?: string,
-    token_id?: string,
   ): Promise<IFetchHistory> => {
     if (isTestnet) {
       return {
@@ -277,8 +279,6 @@ function HistoryContent({
           id: address,
           start_time: startTime,
           page_count: HISTORY_API_PAGE_COUNT,
-          chain_id,
-          token_id,
         }),
         getTransactionHistoryTransactions(),
       ]);
@@ -418,7 +418,10 @@ function HistoryContent({
     lastMap.current = {};
     hasMoreMap.current = {};
     runFetchLocalTx();
-    if (isNeedFetchFromApi) {
+    if (isInTokenDetail) {
+      dbLastCursorRef.current = null;
+      reloadAsync();
+    } else if (isNeedFetchFromApi) {
       reloadAsync();
     } else {
       dbLastCursorRef.current = null;
@@ -430,6 +433,7 @@ function HistoryContent({
 
   useEffect(() => {
     if (
+      !isInTokenDetail &&
       dbData.length === 0 &&
       !isSceneUsingAllAccounts &&
       firstFetchDone &&
@@ -439,6 +443,7 @@ function HistoryContent({
     }
   }, [
     dbData.length,
+    isInTokenDetail,
     isSceneUsingAllAccounts,
     firstFetchDone,
     finalSceneCurrentAccount?.address,
@@ -592,8 +597,10 @@ function HistoryContent({
   const { navigation } = useSafeSetNavigationOptions();
 
   useEffect(() => {
-    navigation.setParams({ headerIsSupportAccount: isSupportAccount });
-  }, [navigation, isSupportAccount]);
+    navigation.setParams({
+      headerIsSupportAccount: !isInTokenDetail && isSupportAccount,
+    });
+  }, [navigation, isInTokenDetail, isSupportAccount]);
 
   useEffect(() => {
     const prevIsShowAll = prevIsShowAllRef.current;
@@ -853,5 +860,7 @@ const ForSingleAddress = () => {
   return <HistoryScreen isForMultipleAddress={false} />;
 };
 HistoryScreen.ForSingleAddress = ForSingleAddress;
+
+export const HistoryScreenForSingleAddress = ForSingleAddress;
 
 export default HistoryScreen;

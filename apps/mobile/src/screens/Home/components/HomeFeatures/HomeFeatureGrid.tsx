@@ -238,7 +238,7 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
   const featureKeys = useHomeFeatures(place);
   const editing = useIsHomeFeatureEditing();
   const featureItems = useHomeFeatureItems();
-  const handlePress = useHomeFeaturePress();
+  const handlePress = useHomeFeaturePress(place);
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   // The area around the grid finds the row a press off the cards was held
   // on from it.

@@ -1,7 +1,7 @@
 /* eslint-disable react-native/no-inline-styles */
 import { useTheme2024 } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
-import { formatTokenAmount, formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue, formatTokenAmount } from '@/utils/number';
 import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
 import { makeHistoryDetailColors } from '../detailColors';
 import { HistoryDetailArrow } from '../HistoryDetailArrow';
@@ -81,7 +81,7 @@ const SendContent: React.FC<Props> = ({
     );
     const sendAmount = formatTokenAmount(amount);
 
-    const sendUsdValue = formatUsdValue(
+    const sendUsdValue = formatAssetUsdValue(
       amount.times(actionData.token.price).toString(),
     );
 

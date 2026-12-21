@@ -182,15 +182,6 @@ export const STARTUP_TASKS = {
     idleTimeoutMs: 5000,
     budgetMs: 600,
   }),
-  homeMemeHoldingsWarmup: defineStartupTask({
-    label: 'home.memeHoldingsWarmup',
-    owner: 'memecoin',
-    reason:
-      'load the Memecoin entry balance as soon as Home is entered, like the Perps entry',
-    stage: 'homeEntryReady',
-    priority: 'normal',
-    budgetMs: 120,
-  }),
   cexSupportListFetch: defineStartupTask({
     label: 'cex.supportListFetch',
     owner: 'cex',
@@ -418,39 +409,6 @@ export const STARTUP_TASKS = {
     fallbackMs: 20000,
     idleTimeoutMs: 10000,
     budgetMs: 450,
-  }),
-  singleAddressTransactionNavigatorWarmup: defineStartupTask({
-    label: 'singleAddress.transactionNavigatorWarmup',
-    owner: 'single-address',
-    reason:
-      'preload transaction routes after single-address entry interactions settle while preserving on-demand navigation',
-    stage: 'homePostStartupIdle',
-    priority: 'low',
-    fallbackMs: 5000,
-    idleTimeoutMs: 3000,
-    budgetMs: 16,
-  }),
-  singleAddressAssetDataWarmup: defineStartupTask({
-    label: 'singleAddress.assetDataWarmup',
-    owner: 'single-address',
-    reason:
-      'warm DeFi and NFT data after single-address navigation settles without mounting their tab views',
-    stage: 'homePostStartupIdle',
-    priority: 'low',
-    fallbackMs: 5000,
-    idleTimeoutMs: 2500,
-    budgetMs: 16,
-  }),
-  singleAddressHistoryBadgeWarmup: defineStartupTask({
-    label: 'singleAddress.historyBadgeWarmup',
-    owner: 'single-address',
-    reason:
-      'load the non-blocking history badge after single-address entry interactions settle',
-    stage: 'homePostStartupIdle',
-    priority: 'low',
-    fallbackMs: 5000,
-    idleTimeoutMs: 2500,
-    budgetMs: 12,
   }),
   homeSceneDerivedDataActivation: defineStartupTask({
     label: 'home.sceneDerivedDataActivation',

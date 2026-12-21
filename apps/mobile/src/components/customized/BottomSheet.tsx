@@ -21,6 +21,12 @@ import { perfEvents } from '@/core/utils/perf';
 import { cleanSpecialSoloWeightFont } from '@/core/utils/fonts';
 import { Text } from '@/components/Typography';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
+import { useBizMockModalRegistration } from '@/devtools/bizMock/useBizMockModalRegistration';
+import {
+  PresentationEntryFreeze,
+  usePresentationEntryGate,
+} from '@/utils/presentationEntryGate';
+import type { BizMockModalKind } from '@/devtools/bizMock/modalRegistry';
 
 export const getBottomSheetHandleStyles = (colors: AppColorsVariants) => {
   return StyleSheet.create({
@@ -96,11 +102,23 @@ export function useAutoLockBottomSheetModalOnChange(
 
 export const AppBottomSheetModal = ({
   onChange,
+  onDismiss,
+  onAnimate,
   ref,
+  bizMockId,
+  bizMockName,
+  bizMockKind = 'standalone',
+  testID,
+  children,
   ...props
 }: React.ComponentProps<typeof BottomSheetModal> & {
   backdropProps?: Partial<BottomSheetDefaultBackdropProps>;
-} & { ref?: Ref<BottomSheetModal> }) => {
+} & { ref?: Ref<BottomSheetModal> } & {
+  bizMockId?: string;
+  bizMockName?: string;
+  bizMockKind?: BizMockModalKind;
+  testID?: string;
+}) => {
   const colors = useThemeColors();
   const columnInset = useSystemColumnInset();
   const styles = useMemo(() => getBottomSheetHandleStyles(colors), [colors]);
@@ -129,6 +147,87 @@ export const AppBottomSheetModal = ({
   );
 
   const { handleChange } = useAutoLockBottomSheetModalOnChange(onChange);
+  const bizMockModal = useBizMockModalRegistration({
+    kind: bizMockKind,
+    id: bizMockId,
+    name: bizMockName,
+    testID,
+  });
+  const {
+    setInstance: setBizMockModalInstance,
+    setActive: setBizMockModalActive,
+    markDismissed: markBizMockModalDismissed,
+  } = bizMockModal;
+
+  const childrenIsContentComponent = typeof children === 'function';
+  const presentationGate = usePresentationEntryGate({
+    // Dynamic sizing measures the sheet from its children, so an empty frozen
+    // body would collapse the sheet; leave those sheets untouched. A sheet
+    // mounted without the opening animation never reports an index change.
+    enabled:
+      props.enableDynamicSizing !== true &&
+      props.animateOnMount !== false &&
+      !childrenIsContentComponent,
+    name: bizMockName || bizMockId,
+    // Retained sheets keep their children mounted after close; do not suspend
+    // that tree again. See `usePresentationEntryGate`.
+    freezeOnClose: props.enableDismissOnClose !== false,
+  });
+  const {
+    markStarted: markPresentationStarted,
+    markOpened: markPresentationOpened,
+    markClosed: markPresentationClosed,
+  } = presentationGate;
+  const mergedRef = useCallback(
+    (instance: BottomSheetModal | null) => {
+      setBizMockModalInstance(instance);
+      if (typeof ref === 'function') {
+        ref(instance);
+      } else if (ref) {
+        ref.current = instance;
+      }
+    },
+    [ref, setBizMockModalInstance],
+  );
+  const handleChangeWithBizMock = useCallback<
+    NonNullable<BottomSheetModalProps['onChange']>
+  >(
+    (index, position, type) => {
+      setBizMockModalActive(index >= 0);
+      handleChange(index, position, type);
+      if (index >= 0) {
+        markPresentationOpened();
+      } else {
+        markPresentationClosed();
+      }
+    },
+    [
+      handleChange,
+      markPresentationClosed,
+      markPresentationOpened,
+      setBizMockModalActive,
+    ],
+  );
+  const handleAnimateWithGate = useCallback<
+    NonNullable<BottomSheetModalProps['onAnimate']>
+  >(
+    (fromIndex, toIndex, fromPosition, toPosition) => {
+      // Release the body when the sheet starts opening, not after the opening
+      // animation completes. The gate must not create its own blank window.
+      if (fromIndex < 0 && toIndex >= 0) {
+        markPresentationStarted();
+      }
+      onAnimate?.(fromIndex, toIndex, fromPosition, toPosition);
+    },
+    [markPresentationStarted, onAnimate],
+  );
+  const handleDismissWithBizMock = useCallback(() => {
+    markBizMockModalDismissed();
+    // `onDismiss` fires when the modal actually unmounts; re-arm the gate even
+    // for retained sheets so the next fresh mount is gated again.
+    markPresentationClosed({ force: true });
+    onDismiss?.();
+  }, [markBizMockModalDismissed, markPresentationClosed, onDismiss]);
 
   useEffect(() => {
     const sub = perfEvents.subscribe(
@@ -158,17 +257,29 @@ export const AppBottomSheetModal = ({
           marginRight: columnInset.right,
         },
       ]}
-      onChange={handleChange}
+      onChange={handleChangeWithBizMock}
+      onAnimate={handleAnimateWithGate}
+      onDismiss={handleDismissWithBizMock}
       backgroundStyle={backgroundStyle}
-      ref={ref}
+      ref={mergedRef}
       handleStyle={StyleSheet.flatten([styles.handleStyles, props.handleStyle])}
       handleIndicatorStyle={[
         StyleSheet.flatten([
           styles.handleIndicatorStyle,
           props.handleIndicatorStyle,
         ]),
-      ]}
-    />
+      ]}>
+      {childrenIsContentComponent ? (
+        children
+      ) : (
+        <PresentationEntryFreeze
+          gate={presentationGate}
+          surface="bottom-sheet"
+          name={bizMockName || bizMockId}>
+          {children}
+        </PresentationEntryFreeze>
+      )}
+    </BottomSheetModal>
   );
 };
 
@@ -176,10 +287,43 @@ export type AppBottomSheetModal = BottomSheetModal;
 
 export const OpenedDappBottomSheetModal = ({
   ref,
+  onChange,
+  onDismiss,
+  bizMockId,
+  bizMockName,
+  bizMockKind = 'standalone',
+  testID,
   ...props
 }: Omit<BottomSheetModalProps, 'handleComponent'> & {
   ref?: Ref<BottomSheetModal>;
+  bizMockId?: string;
+  bizMockName?: string;
+  bizMockKind?: BizMockModalKind;
+  testID?: string;
 }) => {
+  const bizMockModal = useBizMockModalRegistration({
+    kind: bizMockKind,
+    id: bizMockId,
+    name: bizMockName,
+    testID,
+  });
+  const {
+    setInstance: setBizMockModalInstance,
+    setActive: setBizMockModalActive,
+    markDismissed: markBizMockModalDismissed,
+  } = bizMockModal;
+  const mergedRef = useCallback(
+    (instance: BottomSheetModal | null) => {
+      setBizMockModalInstance(instance);
+      if (typeof ref === 'function') {
+        ref(instance);
+      } else if (ref) {
+        ref.current = instance;
+      }
+    },
+    [ref, setBizMockModalInstance],
+  );
+
   return (
     <BottomSheetModal
       {...props}
@@ -187,7 +331,15 @@ export const OpenedDappBottomSheetModal = ({
       enableHandlePanningGesture={false}
       // special, allow inner BottomSheetModal's backdrop can override this
       handleComponent={null}
-      ref={ref}
+      onChange={(index, position, type) => {
+        setBizMockModalActive(index >= 0);
+        onChange?.(index, position, type);
+      }}
+      onDismiss={() => {
+        markBizMockModalDismissed();
+        onDismiss?.();
+      }}
+      ref={mergedRef}
     />
   );
 };

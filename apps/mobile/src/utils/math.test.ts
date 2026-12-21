@@ -2,6 +2,7 @@ import {
   abbreviateNumber,
   calcPercent,
   formatAmount,
+  formatAssetNetworth,
   formatNetworth,
   formatNum,
   formatPriceMainsite,
@@ -47,9 +48,17 @@ describe('math utils', () => {
     );
   });
 
-  it('formatNetworth, formatPriceMainsite, and formatAmount preserve the current display thresholds', () => {
+  it('formatNetworth, formatAssetNetworth, formatPriceMainsite, and formatAmount preserve the current display thresholds', () => {
     expect(formatNetworth(2_000_000_000)).toBe('$2.00B');
     expect(formatNetworth(1_500_000)).toBe('$1,500,000');
+    expect(formatNetworth(0.001)).toBe('<$0.01');
+    expect(formatAssetNetworth(0.001)).toBe('$0.00');
+    expect(formatAssetNetworth(0.0099)).toBe('$0.00');
+    expect(formatAssetNetworth(-0.004)).toBe('$0.00');
+    expect(formatAssetNetworth(0)).toBe('$0.00');
+    expect(formatAssetNetworth(0.01)).toBe('$0.01');
+    expect(formatAssetNetworth(1_500_000)).toBe('$1,500,000');
+    expect(formatAssetNetworth(2_000_000_000)).toBe('$2.00B');
     expect(formatPriceMainsite(1.234)).toBe('$1.23');
     expect(formatPriceMainsite(0.1234)).toBe('$0.1234');
     expect(formatAmount(0)).toBe('0.0000');

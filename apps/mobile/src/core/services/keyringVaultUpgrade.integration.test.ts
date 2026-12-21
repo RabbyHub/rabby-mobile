@@ -6,7 +6,7 @@ import {
   KeyringService,
   type KeyringServiceOptions,
 } from '../../../../../packages/service-keyring/src/keyringService';
-import RNEncryptor, { DERIVATION_OPTIONS_OWASP2023 } from './encryptor';
+import RNEncryptor, { LEGACY_DERIVATION_OPTIONS } from './encryptor';
 import { createKeyringStatePersistence } from '../storage/keyringStatePersistence';
 import type { KeyringStateStorage } from '../storage/keyringStateMigration';
 
@@ -67,10 +67,18 @@ const nativeEncrypt = jest.mocked(Aes.encrypt).getMockImplementation()!;
 const nativeDecrypt = jest.mocked(Aes.decrypt).getMockImplementation()!;
 const password = 'integration-only password 🔐';
 const privateKey = '11'.repeat(32);
-const strongerMetadata = DERIVATION_OPTIONS_OWASP2023;
-const legacyEncryptor = new RNEncryptor();
-const upgradedEncryptor = new RNEncryptor({
-  keyDerivationOptions: strongerMetadata,
+// Writes 5k fixtures, standing in for ciphertext created before 600k.
+const legacyEncryptor = new RNEncryptor({
+  keyDerivationOptions: LEGACY_DERIVATION_OPTIONS,
+});
+// The production keyring encryptor: default (600k) writes, no automatic upgrade.
+const productionEncryptor = new RNEncryptor();
+// Opts into the verified post-unlock upgrade to the default version.
+const upgradedEncryptor = new RNEncryptor({ upgradeExistingVaults: true });
+// Opts into upgrades with a 5k target, which must never downgrade 600k.
+const legacyTargetEncryptor = new RNEncryptor({
+  keyDerivationOptions: LEGACY_DERIVATION_OPTIONS,
+  upgradeExistingVaults: true,
 });
 type PersistedState = ReturnType<KeyringService['store']['getState']>;
 const subscriptions: (() => void)[] = [];
@@ -240,7 +248,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
   it('keeps default-disabled unlocks at 5k without rewriting either credential', async () => {
     const { state } = await createFixture();
     const { service, commits, readDurable } = openService(state, {
-      encryptor: legacyEncryptor,
+      encryptor: productionEncryptor,
     });
     const before = copy(service.store.getState());
 
@@ -254,7 +262,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
   });
 
   it('uses 600k for a new wallet and preserves it when adding accounts and changing password', async () => {
-    const { service } = openService({}, { encryptor: legacyEncryptor });
+    const { service } = openService({}, { encryptor: productionEncryptor });
     const nextPassword = 'new-wallet-password';
 
     await service.boot(password);
@@ -278,7 +286,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
       bootedEncryptor: upgradedEncryptor,
     });
     const { service, commits } = openService(state, {
-      encryptor: legacyEncryptor,
+      encryptor: productionEncryptor,
     });
 
     await service.submitPassword(password);
@@ -291,7 +299,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
 
   it('keeps a legacy wallet at 5k when adding accounts and changing password', async () => {
     const { state } = await createFixture();
-    const { service } = openService(state, { encryptor: legacyEncryptor });
+    const { service } = openService(state, { encryptor: productionEncryptor });
     const nextPassword = 'legacy-wallet-password';
 
     await service.submitPassword(password);
@@ -310,7 +318,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
     const { state } = await createFixture({
       bootedEncryptor: upgradedEncryptor,
     });
-    const { service } = openService(state, { encryptor: legacyEncryptor });
+    const { service } = openService(state, { encryptor: productionEncryptor });
     const nextPassword = 'mixed-wallet-password';
 
     await service.updatePassword(password, nextPassword);
@@ -322,7 +330,10 @@ describe('keyring KDF policy and vault upgrade integration', () => {
 
   it('does not treat an existing legacy booted-only wallet as new', async () => {
     const booted = await legacyEncryptor.encrypt(password, 'true');
-    const { service } = openService({ booted }, { encryptor: legacyEncryptor });
+    const { service } = openService(
+      { booted },
+      { encryptor: productionEncryptor },
+    );
 
     await service.resetPassword('legacy-empty-wallet-password');
 
@@ -337,7 +348,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
     before.booted = state.booted ? stripKdfMetadata(state.booted) : undefined;
     const { service, commits, readDurable, readCheckpoint } = openService(
       before,
-      { encryptor: legacyEncryptor },
+      { encryptor: productionEncryptor },
     );
 
     await service.submitPassword(password);
@@ -364,7 +375,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
     const { state } = await createFixture();
     state.booted = stripKdfMetadata(state.booted!);
     const { service, commits, readDurable } = openService(state, {
-      encryptor: legacyEncryptor,
+      encryptor: productionEncryptor,
     });
     jest.mocked(Aes.pbkdf2).mockClear();
 
@@ -393,7 +404,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
     before.booted = state.booted ? stripKdfMetadata(state.booted) : undefined;
     const { service, commits, readDurable, readCheckpoint } = openService(
       before,
-      { encryptor: legacyEncryptor },
+      { encryptor: productionEncryptor },
     );
 
     jest.mocked(Aes.pbkdf2).mockClear();
@@ -421,7 +432,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
       : undefined;
     const { service, commits, readDurable, readCheckpoint } = openService(
       before,
-      { encryptor: legacyEncryptor },
+      { encryptor: productionEncryptor },
     );
 
     await service.submitPassword(password);
@@ -580,7 +591,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
       bootedEncryptor: upgradedEncryptor,
     });
     const { service, commits, readDurable } = openService(state, {
-      encryptor: legacyEncryptor,
+      encryptor: legacyTargetEncryptor,
     });
 
     await service.submitPassword(password);

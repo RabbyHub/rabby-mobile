@@ -1,4 +1,5 @@
 import BigNumber from 'bignumber.js';
+import { SWAP_BRIDGE_TAG } from '@/constant/swapBridgeTag';
 import type { BridgeAggregator } from '@rabby-wallet/rabby-api/dist/types';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import {
@@ -180,6 +181,7 @@ export const createBridgeRoute = ({ account }: { account: Account }) => {
                 fee_rate: Number(feeRate),
                 slippage: new BigNumber(slippagePct).div(100).toNumber(),
                 duration: best.duration,
+                tag: SWAP_BRIDGE_TAG.MemeCoin,
               },
               account,
             },

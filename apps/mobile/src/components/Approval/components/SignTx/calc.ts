@@ -195,24 +195,6 @@ export const getGasTokenBalance = async ({
   };
 };
 
-export const getNativeTokenBalance = async ({
-  address,
-  chainId,
-  account,
-}: {
-  address: string;
-  chainId: number;
-  account: Account;
-}): Promise<string> => {
-  const gasToken = await getGasTokenBalance({
-    address,
-    chainId,
-    account,
-  });
-
-  return gasToken.rawBalance;
-};
-
 export const explainGas = async ({
   gasUsed,
   gasPrice,
@@ -323,10 +305,14 @@ export const useExplainGas = ({
         gasLimit,
         account,
         gasTokenDecimals,
-      }).then(data => {
-        setResult(data);
-        setIsLoading(false);
-      });
+      })
+        .then(data => {
+          setResult(data);
+          setIsLoading(false);
+        })
+        // Stay loading on failure instead of exposing a zero gas cost to the
+        // balance check; l1 fee failures are reported in fetchEstimatedL1Fee.
+        .catch(e => console.warn('[useExplainGas] explainGas', e));
     }
   }, [
     gasUsed,

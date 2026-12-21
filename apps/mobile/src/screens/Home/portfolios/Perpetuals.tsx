@@ -9,7 +9,7 @@ import {
   Supplements,
 } from '../components/PortfolioDetail';
 import { IProtocolPortfolio } from '@/store/protocols';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { getTokenSymbol } from '@/utils/token';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
@@ -53,8 +53,8 @@ export default React.memo(
         label: 'P&L',
         content: (
           <Text style={{ color: pnl < 0 ? 'red' : 'green' }}>{`${
-            pnl > 0 ? '+' : ''
-          }${formatNetworth(pnl)}`}</Text>
+            pnl > 0 ? '+' : pnl < 0 ? '-' : ''
+          }${formatAssetNetworth(Math.abs(pnl))}`}</Text>
         ),
       },
     ];

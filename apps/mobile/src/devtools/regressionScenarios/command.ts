@@ -266,6 +266,7 @@ export function sanitizeLinkForLogging(appLink: string) {
     'dapp',
     'url',
     'fixturepath',
+    'cap',
   ]);
   const redactedParams = new URLSearchParams();
   urlInfo.searchParams.forEach((value, key) => {

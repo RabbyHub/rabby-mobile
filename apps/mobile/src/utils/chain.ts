@@ -227,6 +227,15 @@ export function searchChains(options: {
     .concat(res.filter(item => !pinned.includes(item.enum)));
 }
 
+/** chains in the order of `order`; chains missing from it go last */
+export function sortChainsByOrder(list: Chain[], order: CHAINS_ENUM[]) {
+  const rank = (chain: Chain) => {
+    const index = order.indexOf(chain.enum);
+    return index < 0 ? order.length : index;
+  };
+  return [...list].sort((a, b) => rank(a) - rank(b));
+}
+
 export function varyAndSortChainItems(deps: {
   supportChains?: CHAINS_ENUM[];
   searchKeyword?: string;

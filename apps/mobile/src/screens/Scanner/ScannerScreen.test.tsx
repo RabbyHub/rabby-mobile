@@ -28,6 +28,7 @@ jest.mock('react-i18next', () => ({
 }));
 jest.mock('@/components/QRCodeScanner/QRCodeScanner', () => ({
   QRCodeScanner: () => null,
+  resolveScannerSquareSize: (width: number) => Math.min(width - 70, 330),
 }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,

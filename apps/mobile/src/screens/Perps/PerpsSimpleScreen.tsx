@@ -8,7 +8,6 @@ import {
   type AppStateStatus,
   RefreshControl,
   ScrollView,
-  TouchableOpacity,
   View,
   type LayoutChangeEvent,
 } from 'react-native';
@@ -18,7 +17,6 @@ import { Button } from '@/components2024/Button';
 import { PerpsAccountCard } from './components/PerpsAccountCard';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { usePerpsState } from '@/hooks/perps/usePerpsState';
-import RcIconBackTopCC from '@/assets2024/icons/perps/IconBackTopCC.svg';
 import { usePerpsPopupState } from './hooks/usePerpsPopupState';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import type { Account } from '@/core/startupServices/preference';
@@ -50,6 +48,10 @@ import { usePerpsFundingHistoryJournal } from '@/hooks/perps/funding/usePerpsFun
 import { usePerpsRuntimeStatus } from '@/hooks/perps/runtime/usePerpsRuntimeStatus';
 import { PerpsProKeyboardAccessory } from '@/screens/PerpsPro/components/common/PerpsProKeyboardAccessory';
 import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
+import { PerpsAnnouncement } from '../PerpsShared/components/PerpsAnnouncementBanner';
+
+/** Side inset of the page content: the cards, and the banners above them. */
+const CONTENT_HORIZONTAL_PADDING = 12;
 
 export type PerpsSimpleScreenProps = {
   isModeSwitching: boolean;
@@ -57,7 +59,6 @@ export type PerpsSimpleScreenProps = {
   onPressOutPro?: () => void;
   onRegionAlertLayout?: (event: LayoutChangeEvent) => void;
   onSwitchToPro: () => void;
-  showProNewBadge?: boolean;
 };
 
 export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
@@ -66,12 +67,10 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
   onPressOutPro,
   onRegionAlertLayout,
   onSwitchToPro,
-  showProNewBadge = false,
 }) => {
   const tracedReadyRef = useRef(false);
-  const { t } = useTranslation();
 
-  const { styles, isLight, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles, isLight } = useTheme2024({ getStyle: getStyles });
   const { bottom } = useSafeAreaInsets();
 
   const navigation = useRabbyAppNavigation();
@@ -136,7 +135,8 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
   const [, setPopupState] = usePerpsPopupState();
 
   const scrollViewRef = useRef<ScrollView>(null);
-  const [showBackToTop, setShowBackToTop] = useState(false);
+  // Keep the scroll listener disabled until the back-to-top button returns.
+  // const [showBackToTop, setShowBackToTop] = useState(false);
   const [selectedCoin, setSelectedCoin] = useState<string | null>(null);
 
   const handleLogin = useMemoizedFn(async (v: Account) => {
@@ -166,16 +166,16 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
     refreshData();
   });
 
-  const handleScroll = useMemoizedFn((event: any) => {
-    const scrollY = event.nativeEvent.contentOffset.y;
-    const shouldShow = scrollY > 200;
-    if (shouldShow !== showBackToTop) {
-      setShowBackToTop(shouldShow);
-    }
-  });
+  // const handleScroll = useMemoizedFn((event: any) => {
+  //   const scrollY = event.nativeEvent.contentOffset.y;
+  //   const shouldShow = scrollY > 200;
+  //   if (shouldShow !== showBackToTop) {
+  //     setShowBackToTop(shouldShow);
+  //   }
+  // });
 
   const scrollToTop = useMemoizedFn(() => {
-    setShowBackToTop(false);
+    // setShowBackToTop(false);
     scrollViewRef.current?.scrollTo({ y: 0, animated: true });
   });
 
@@ -261,6 +261,14 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
     };
   }, [selectedCoin, positionAndOpenOrders, selectedCoinMarketData]);
 
+  const regionAlert = !hasPermission ? (
+    <PerpsRegionAlert
+      horizontalMargin={CONTENT_HORIZONTAL_PADDING}
+      onLayout={onRegionAlertLayout}
+      topSpacing={PERPS_REGION_ALERT_HEADER_SPACING}
+    />
+  ) : null;
+
   return (
     <>
       <NormalScreenContainer2024 noHeader type={isLight ? 'bg0' : 'bg1'}>
@@ -272,16 +280,12 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
           onPressInPro={onPressInPro}
           onPressOutPro={onPressOutPro}
           onSwitchToPro={onSwitchToPro}
-          showProNewBadge={showProNewBadge}
         />
-        {!hasPermission ? (
-          <PerpsRegionAlert
-            onLayout={onRegionAlertLayout}
-            topSpacing={PERPS_REGION_ALERT_HEADER_SPACING}
-          />
-        ) : null}
         {!isInitialized ? (
-          <PerpsSkeletonLoader />
+          <>
+            {regionAlert}
+            <PerpsSkeletonLoader />
+          </>
         ) : (
           <View style={styles.screenContainer}>
             <ScrollView
@@ -290,11 +294,23 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
               contentContainerStyle={styles.scrollContent}
               showsVerticalScrollIndicator={false}
               scrollsToTop={SCROLL_TO_TOP_POLICY['perps.simple'].statusBar}
-              onScroll={handleScroll}
-              scrollEventThrottle={16}
+              // onScroll={handleScroll}
+              // scrollEventThrottle={16}
               refreshControl={
                 <RefreshControl refreshing={false} onRefresh={onRefresh} />
               }>
+              {/* Scrolls with the page instead of staying pinned under the header. */}
+              {regionAlert ? (
+                <View style={styles.regionAlertInScroll}>{regionAlert}</View>
+              ) : null}
+              <PerpsAnnouncement
+                onOpenMarket={handleHomeItemPress}
+                style={
+                  regionAlert
+                    ? styles.announcementAfterAlert
+                    : styles.announcement
+                }
+              />
               <PerpsAccountCard />
               <PerpsPositionSection
                 handleShowRiskPopup={handleShowRiskPopup}
@@ -327,42 +343,8 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
                   { paddingBottom: getBottomButtonBottomOffset(bottom) },
                 ]}>
                 <View style={styles.footerBtns}>
-                  <View style={styles.footerBtnItem}>
-                    <Button
-                      type="primary"
-                      titleStyle={styles.openPositionBtn}
-                      buttonStyle={styles.longBtn}
-                      title={t('page.perpsDetail.action.long')}
-                      onPress={() => {
-                        naviPush(RootNames.StackTransaction, {
-                          screen: RootNames.PerpsSearch,
-                          params: {
-                            openFromSource: 'openPosition',
-                            direction: 'Long',
-                            autoFocus: false,
-                          },
-                        });
-                      }}
-                    />
-                  </View>
-                  <View style={styles.footerBtnItem}>
-                    <Button
-                      type="primary"
-                      titleStyle={styles.openPositionBtn}
-                      buttonStyle={styles.shortBtn}
-                      title={t('page.perpsDetail.action.short')}
-                      onPress={() => {
-                        naviPush(RootNames.StackTransaction, {
-                          screen: RootNames.PerpsSearch,
-                          params: {
-                            openFromSource: 'openPosition',
-                            direction: 'Short',
-                            autoFocus: false,
-                          },
-                        });
-                      }}
-                    />
-                  </View>
+                  <PerpsActionButton direction="Long" />
+                  <PerpsActionButton direction="Short" />
                 </View>
               </View>
             )}
@@ -387,11 +369,46 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
   );
 };
 
-const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
+const PerpsActionButton = React.memo(function PerpsActionButton({
+  direction,
+}: {
+  direction: 'Long' | 'Short';
+}) {
+  const { t } = useTranslation();
+  const { styles } = useTheme2024({ getStyle: getButtonStyles });
+  const long = direction === 'Long';
+
+  return (
+    <View style={styles.footerBtnItem}>
+      <Button
+        type="primary"
+        titleStyle={styles.openPositionBtn}
+        buttonStyle={long ? styles.longBtn : styles.shortBtn}
+        title={
+          long
+            ? t('page.perpsDetail.action.long')
+            : t('page.perpsDetail.action.short')
+        }
+        onPress={() => {
+          naviPush(RootNames.StackTransaction, {
+            screen: RootNames.PerpsSearch,
+            params: {
+              openFromSource: 'openPosition',
+              direction,
+              autoFocus: false,
+            },
+          });
+        }}
+      />
+    </View>
+  );
+});
+
+const getStyles = createGetStyles2024(({ colors2024 }) => ({
   container: {
     flex: 1,
     height: '100%',
-    paddingHorizontal: 12,
+    paddingHorizontal: CONTENT_HORIZONTAL_PADDING,
   },
   screenContainer: {
     position: 'relative',
@@ -401,46 +418,40 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   webviewWrapper: {
     flex: 1,
   },
+  announcement: {
+    marginBottom: 12,
+    marginTop: 6,
+  },
+  announcementAfterAlert: {
+    marginBottom: 12,
+  },
+  // Cancels the list's side padding and top inset so the alert keeps the
+  // position it had above the list; its own inset aligns it with the cards.
+  regionAlertInScroll: {
+    marginHorizontal: -CONTENT_HORIZONTAL_PADDING,
+    marginTop: -2,
+  },
   scrollContent: {
     // The account card sits flush at the top of the scroll content, so its
     // top border/shadow halo gets clipped by the ScrollView bounds. Keep a
     // small inset so the card's top edge renders in full.
     paddingTop: 2,
-    // paddingBottom: 10,
   },
   footer: {
     backgroundColor: colors2024['neutral-bg-1'],
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
     paddingHorizontal: 12,
-    paddingBottom: 36,
   },
   emptyPadding: {
     height: 40,
-  },
-  backToTopButton: {
-    position: 'absolute',
-    right: 12,
-    bottom: 140,
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-1'],
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 100,
-  },
-  itemSeparator: {
-    height: 8,
-  },
-  listFooter: {
-    height: 56,
   },
   footerBtns: {
     flexDirection: 'row',
     gap: BOTTOM_BUTTON_GAP,
   },
+}));
+
+const getButtonStyles = createGetStyles2024(({ colors2024 }) => ({
   footerBtnItem: {
     flex: 1,
   },

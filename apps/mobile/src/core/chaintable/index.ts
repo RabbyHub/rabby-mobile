@@ -4,6 +4,7 @@ import type {
   MemeTokenListResult,
   MemeUserPnlResult,
   MemeUserTokenListResult,
+  RawMemeChain,
 } from './types';
 
 const CHAINTABLE_HOST = 'https://api.chaintable.com';
@@ -58,12 +59,22 @@ class ChaintableService {
     }
   };
 
-  getMemeTokenList = ({ symbol, page, pageSize }: MemeTokenListParams) =>
-    this.invoke<MemeTokenListResult>('meme_coin.token_list', [
-      symbol ?? null,
-      page ?? null,
-      pageSize ?? null,
-    ]);
+  getMemeTokenList = ({
+    symbol,
+    page,
+    pageSize,
+    chainId,
+  }: MemeTokenListParams) => {
+    const args = [symbol ?? null, page ?? null, pageSize ?? null];
+    // only sent when filtering: a deployment without the chain argument rejects a 4th one
+    return this.invoke<MemeTokenListResult>(
+      'meme_coin.token_list',
+      chainId ? [...args, chainId] : args,
+    );
+  };
+
+  /** chains the meme market can be filtered by */
+  getMemeChainList = () => this.invoke<RawMemeChain[]>('meme_coin.chain_list');
 
   getMemeUserTokenList = (address: string) =>
     this.invoke<MemeUserTokenListResult>('meme_coin.user.token_list', [

@@ -6,14 +6,14 @@ import groupBy from 'lodash/groupBy';
 import { RcIconInfoCC } from '@/assets/icons/common';
 import { AssetAvatar, Tip } from '@/components';
 import { useTheme2024 } from '@/hooks/theme';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { getTokenSymbol } from '@/utils/token';
 import {
   PortfolioItemToken,
   PortfolioItemNft,
   NftCollection,
 } from '@rabby-wallet/rabby-api/dist/types';
-import { formatAmount, formatUsdValue } from '@/utils/number';
+import { formatAmount, formatAssetUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { IProtocolPortfolio } from '@/store/protocols';
 import { Text } from '@/components/Typography';
@@ -37,7 +37,7 @@ export const PortfolioHeader = ({
       </View>
       <View>
         <Text style={styles.portfolioNetWorth}>
-          {formatUsdValue(data.netWorth)}
+          {formatAssetUsdValue(data.netWorth)}
         </Text>
       </View>
     </View>
@@ -95,7 +95,7 @@ export const TokenList = ({
           _symbol: getTokenSymbol(x),
           _amount: formatAmount(x.amount),
           _netWorth: _netWorth,
-          _netWorthStr: formatNetworth(_netWorth),
+          _netWorthStr: formatAssetNetworth(_netWorth),
           isToken: true,
         };
       })
@@ -118,7 +118,7 @@ export const TokenList = ({
         amount: n.amount,
         _amount: `${_symbol} x${n.amount}`,
         _netWorth,
-        _netWorthStr: _netWorth ? formatNetworth(_netWorth) : '-',
+        _netWorthStr: _netWorth ? formatAssetNetworth(_netWorth) : '-',
         tip: _netWorth
           ? 'Calculated based on the floor price recognized by this protocol.'
           : '',
@@ -141,7 +141,7 @@ export const TokenList = ({
           )} ${getTokenSymbol(fraction.shareToken)}`,
           _netWorth: fraction.value,
           _netWorthStr: fraction.value
-            ? formatNetworth(fraction.value ?? 0)
+            ? formatAssetNetworth(fraction.value ?? 0)
             : '-',
           tip: fraction.value
             ? 'Calculate based on the price of the linked ERC20 token.'

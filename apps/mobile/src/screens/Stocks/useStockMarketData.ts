@@ -30,10 +30,16 @@ export function useStockResource<T extends Stamped>(
   enabled: boolean,
   read: () => Promise<T>,
   interval: number | ((v: T) => number) = 0,
+  restore?: () => T | undefined,
 ) {
-  const cache = useRef(
-    new Map<string, { data: T; received: number }>(),
-  ).current;
+  // A restored value seeds the cache without counting as a response, so it
+  // never satisfies a post-reconnect check and is replaced by the first fetch.
+  const [cache] = useState(() => {
+    const restored = restore?.();
+    return new Map<string, { data: T; received: number }>(
+      restored ? [[key, { data: restored, received: -Infinity }]] : [],
+    );
+  });
   const pending = useRef(new Map<string, Promise<T>>()).current;
   const retryAt = useRef(new Map<string, number>()).current;
   const options = useRef({ read, interval });

@@ -28,7 +28,7 @@ import { formatUsdValueKMB } from '../../utils/price';
 import { ellipsisAddress } from '@/utils/address';
 import { ExchangeLogos } from './ExchangeLogos';
 import { useCexSupportList } from '@/hooks/useCexSupportList';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { StyleProp } from 'react-native';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { AccountOverview } from '../AccountOverview';
@@ -154,7 +154,7 @@ export const TokenRowV2 = memo(
               styles.tokenRowAmount,
               scene === 'portfolio' && !data.is_core ? styles.exclude : null,
             ]}>
-            {formatNetworth(data.usd_value || 0)}
+            {formatAssetNetworth(data.usd_value || 0)}
           </Text>
           {showAccount ? (
             <View style={styles.priceInfo}>
@@ -361,7 +361,7 @@ export const ExternalTokenRow = memo(
     );
     const topRightText = useMemo(() => {
       if (rightInfoMode === 'balance') {
-        return formatNetworth(data.usd_value);
+        return formatAssetNetworth(data.usd_value);
       }
       return `${decimalPrecision ? '$' : ''}${(decimalPrecision
         ? formatPrice

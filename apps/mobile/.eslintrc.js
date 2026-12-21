@@ -25,6 +25,7 @@ module.exports = {
     'no-persist-store-direct-mutation': 'error',
     'no-module-scope-registration-bindings': 'error',
     'no-module-scope-dimensions': 'error',
+    'no-jotai-atom': 'warn',
     'no-dynamic-header-options': [
       'error',
       {
@@ -132,6 +133,12 @@ module.exports = {
       rules: {
         'no-restricted-imports': 'off',
         'no-module-scope-dimensions': 'off',
+      },
+    },
+    {
+      files: ['src/AppNavigation.tsx', 'src/screens/Navigators/**/*.tsx'],
+      rules: {
+        'require-loadable-navigator-screen': 'error',
       },
     },
   ],

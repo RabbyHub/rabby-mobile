@@ -1,5 +1,5 @@
 import React from 'react';
-import { TextInput, View } from 'react-native';
+import { Keyboard, Platform, TextInput, View } from 'react-native';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
 import { RootNames } from '@/constant/layout';
@@ -460,5 +460,71 @@ describe('SwapBridge configured header', () => {
     expect(view.getAllByTestId('account-modal-host')).toHaveLength(1);
     fireEvent.press(firstView.getByText('Swap'));
     expect(first.navigation.setParams).not.toHaveBeenCalled();
+  });
+
+  it('dismisses the keyboard on Android only when pressing an inactive tab', () => {
+    const initialPlatform = Platform.OS;
+    const dismissSpy = jest
+      .spyOn(Keyboard, 'dismiss')
+      .mockImplementation(() => undefined);
+
+    try {
+      Platform.OS = 'android';
+      const context = routeProps('swap');
+      const view = render(<RouteWithHeader context={context} />);
+
+      fireEvent.press(view.getByText('Swap'));
+      expect(dismissSpy).not.toHaveBeenCalled();
+      expect(context.navigation.setParams).not.toHaveBeenCalled();
+
+      fireEvent.press(view.getByText('Bridge'));
+      expect(dismissSpy).toHaveBeenCalledTimes(1);
+      expect(context.navigation.setParams).toHaveBeenCalledWith({
+        activeTab: 'bridge',
+      });
+
+      dismissSpy.mockClear();
+      (context.navigation.setParams as jest.Mock).mockClear();
+
+      view.rerender(
+        <RouteWithHeader
+          context={{
+            ...context,
+            route: { ...context.route, params: { activeTab: 'bridge' } },
+          }}
+        />,
+      );
+
+      fireEvent.press(view.getByText('Swap'));
+      expect(dismissSpy).toHaveBeenCalledTimes(1);
+      expect(context.navigation.setParams).toHaveBeenCalledWith({
+        activeTab: 'swap',
+      });
+    } finally {
+      Platform.OS = initialPlatform;
+      dismissSpy.mockRestore();
+    }
+  });
+
+  it('does not dismiss the keyboard on iOS when switching tabs', () => {
+    const initialPlatform = Platform.OS;
+    const dismissSpy = jest
+      .spyOn(Keyboard, 'dismiss')
+      .mockImplementation(() => undefined);
+
+    try {
+      Platform.OS = 'ios';
+      const context = routeProps('swap');
+      const view = render(<RouteWithHeader context={context} />);
+
+      fireEvent.press(view.getByText('Bridge'));
+      expect(dismissSpy).not.toHaveBeenCalled();
+      expect(context.navigation.setParams).toHaveBeenCalledWith({
+        activeTab: 'bridge',
+      });
+    } finally {
+      Platform.OS = initialPlatform;
+      dismissSpy.mockRestore();
+    }
   });
 });

@@ -1,6 +1,6 @@
 // 刷新后如果数字没变，就临时把最后一位可见数字减 1”的效果。
 
-import React from 'react';
+import React, { useLayoutEffect } from 'react';
 import {
   makeMutable,
   useAnimatedReaction,
@@ -13,6 +13,7 @@ import {
   nudgeLastVisibleDigitText,
   shouldNudgeRefreshText,
 } from './RefreshNudgedTickerText.utils';
+import { useOptionalScreenFocused } from './useOptionalScreenFocused';
 
 const FLASH_DURATION = 320;
 const svRefreshCaptureToken = makeMutable(0);
@@ -54,27 +55,46 @@ type Props = React.ComponentProps<typeof AnimatedTickerText>;
 const RefreshNudgedTickerText = ({
   value,
   maxLength = 16,
+  active = true,
+  animate = true,
+  trackScreenFocus = true,
   ...props
 }: Props) => {
+  const isScreenFocused = useOptionalScreenFocused(trackScreenFocus);
+  const effectiveActive = active && isScreenFocused;
+  const isNudgeActive = effectiveActive && animate;
+
+  const isNudgeEnabled = useSharedValue(isNudgeActive);
   const capturedText = useSharedValue('');
   const capturedToken = useSharedValue(0);
+
+  useLayoutEffect(() => {
+    if (isNudgeEnabled.value !== isNudgeActive) {
+      isNudgeEnabled.value = isNudgeActive;
+    }
+    if (!isNudgeActive) {
+      capturedToken.value = 0;
+      capturedText.value = '';
+    }
+  }, [capturedText, capturedToken, isNudgeActive, isNudgeEnabled]);
 
   useAnimatedReaction(
     () => svRefreshCaptureToken.value,
     token => {
-      if (!token) {
+      if (!token || !isNudgeEnabled.value) {
         return;
       }
       capturedToken.value = token;
       capturedText.value = value.value || '';
     },
-    [value],
+    [isNudgeEnabled, value],
   );
 
   const displayValue = useDerivedValue(() => {
     const text = value.value || '';
 
     if (
+      !isNudgeEnabled.value ||
       !svRefreshFlashActive.value ||
       capturedToken.value !== svRefreshFlashToken.value ||
       !shouldNudgeRefreshText(capturedText.value, text, maxLength)
@@ -83,10 +103,17 @@ const RefreshNudgedTickerText = ({
     }
 
     return nudgeLastVisibleDigitText(text, maxLength);
-  }, [maxLength]);
+  }, [isNudgeEnabled, maxLength, value]);
 
   return (
-    <AnimatedTickerText {...props} value={displayValue} maxLength={maxLength} />
+    <AnimatedTickerText
+      {...props}
+      value={isNudgeActive ? displayValue : value}
+      maxLength={maxLength}
+      active={effectiveActive}
+      animate={animate}
+      trackScreenFocus={false}
+    />
   );
 };
 

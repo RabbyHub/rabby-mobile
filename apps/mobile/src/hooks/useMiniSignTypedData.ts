@@ -323,10 +323,6 @@ const ensureHardwareConnected = async (account: Account) => {
   }
 };
 
-export const resetMiniSignTypedDataState = () => {
-  store.reset();
-};
-
 export const useMiniSignTypedDataState = () =>
   useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
 
@@ -420,8 +416,15 @@ const executeSignTypedData = async ({
     }
     const message =
       error instanceof Error ? error.message : String(error ?? 'Unknown error');
-    store.rejectPending(message);
-    store.reset();
+    // Only an explicit cancel of the connect modal ends the request. A failed
+    // connection check (e.g. BLE still busy right after a device error) stays
+    // retryable like a failed signature, instead of failing the caller's flow.
+    if (message === HARDWARE_USER_CANCELLED) {
+      store.rejectPending(message);
+      store.reset();
+      return null;
+    }
+    store.fail(message);
     return null;
   }
 

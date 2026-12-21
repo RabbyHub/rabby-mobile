@@ -253,6 +253,15 @@ describe('chain utils', () => {
     expect(varied.unmatteredList).toEqual([]);
   });
 
+  it('orders chains by a given list and puts the unlisted ones last', () => {
+    const { sortChainsByOrder } = loadChainModule();
+    const list = [...mainnetChains, ...testnetChains] as any;
+
+    expect(
+      sortChainsByOrder(list, ['BSC', 'ETH'] as any).map(item => item.enum),
+    ).toEqual(['BSC', 'ETH', 'GOERLI', 'CUSTOM_TEST']);
+  });
+
   it('derives the top three core-token chains by aggregated usd value', () => {
     const { getTop3Chains } = loadChainModule();
 

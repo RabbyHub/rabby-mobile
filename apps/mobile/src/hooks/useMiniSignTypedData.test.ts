@@ -34,6 +34,7 @@ import {
   cancelMiniSignTypedData,
   getMiniSignTypedDataState,
   miniSignTypedData,
+  retryMiniSignTypedData,
 } from './useMiniSignTypedData';
 
 const account = {
@@ -138,5 +139,20 @@ describe('miniSignTypedData cancellation', () => {
 
     expect(mockSend).toHaveBeenCalledTimes(1);
     expect(getMiniSignTypedDataState().status).toBe('pending');
+  });
+
+  it('keeps a failed connection check retryable instead of rejecting the request', async () => {
+    mockIsConnected
+      .mockRejectedValueOnce(new Error('BLE busy'))
+      .mockResolvedValue([true, 'connect-id']);
+    mockSend.mockResolvedValue({ txHash: '0xabc' });
+
+    const pending = miniSignTypedData({ txs: [typedData(1)], account });
+    await waitFor(() => getMiniSignTypedDataState().status === 'failed');
+    expect(getMiniSignTypedDataState().error?.description).toBe('BLE busy');
+    expect(mockSend).not.toHaveBeenCalled();
+
+    retryMiniSignTypedData();
+    await expect(pending).resolves.toEqual([{ txHash: '0xabc' }]);
   });
 });

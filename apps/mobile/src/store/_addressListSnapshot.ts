@@ -53,7 +53,13 @@ export const createAddressListSnapshotHydrator = <TItem>({
   const invalidate = (addresses: string[]) => {
     normalizeSnapshotAddresses(addresses).forEach(address => {
       revisionByAddress.set(address, (revisionByAddress.get(address) || 0) + 1);
+      // 移除已作废的在途句柄，避免后续 hydrate 复用一个注定跳过 apply 的旧 Promise
+      inFlightByAddress.delete(address);
     });
+  };
+
+  const invalidateAll = () => {
+    invalidate(Array.from(inFlightByAddress.keys()));
   };
 
   const hydrate = async (addresses: string[]) => {
@@ -117,5 +123,6 @@ export const createAddressListSnapshotHydrator = <TItem>({
   return {
     hydrate,
     invalidate,
+    invalidateAll,
   };
 };

@@ -15,7 +15,7 @@ import { AddressItem } from '@/components2024/AddressItem/AddressItem';
 import IcRightArrow from '@/assets2024/icons/common/IcRightArrow.svg';
 import { useCallback, useMemo, useState } from 'react';
 import BigNumber from 'bignumber.js';
-import { splitNumberByStep } from '@/utils/number';
+import { formatCompactAddressUsd } from '@/utils/number';
 import { Text } from '@/components/Typography';
 interface Props {
   index: number;
@@ -38,11 +38,7 @@ export const SeedPhraseGroup: React.FC<Props> = ({
   }, new BigNumber(0));
 
   const totalValue = useMemo(() => {
-    return `$${splitNumberByStep(
-      allAddrBalance.isGreaterThan(10)
-        ? allAddrBalance.decimalPlaces(0, BigNumber.ROUND_FLOOR).toString()
-        : allAddrBalance.toFixed(2),
-    )}`;
+    return formatCompactAddressUsd(allAddrBalance);
   }, [allAddrBalance]);
 
   const [isFold, setFold] = useState(false);

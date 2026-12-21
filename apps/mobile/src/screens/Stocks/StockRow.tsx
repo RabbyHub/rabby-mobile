@@ -19,6 +19,7 @@ export const StockRow = memo(function StockRow({
   listSession,
   listFresh = true,
   initialQuotesPending = false,
+  restored = false,
   online = true,
   cachedCap,
   book,
@@ -32,6 +33,8 @@ export const StockRow = memo(function StockRow({
   listSession?: Session;
   listFresh?: boolean;
   initialQuotesPending?: boolean;
+  /** The list came from storage: its extended trading values are stale. */
+  restored?: boolean;
   online?: boolean;
   cachedCap?: number;
   book: QuoteStore;
@@ -72,7 +75,8 @@ export const StockRow = memo(function StockRow({
         : [],
     [sparkline, price, updatedAt, visible, hasSpark],
   );
-  const ext = quote?.ext;
+  const extQuote = restored && currentQuote === undefined ? undefined : quote;
+  const ext = extQuote?.ext;
   const extendedChange =
     session &&
     session !== 'closed' &&
@@ -207,7 +211,7 @@ export const StockRow = memo(function StockRow({
               <View style={layout.extended}>
                 {session && <SessionIcon session={session} size={14} />}
                 {initialQuotesPending &&
-                quote === undefined &&
+                extQuote === undefined &&
                 session !== 'closed' ? (
                   <StockPlaceholder
                     width={40}

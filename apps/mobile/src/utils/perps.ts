@@ -6,6 +6,7 @@ import type { PerpsMarketMarginMode, PerpsQuoteAsset } from '@/constant/perps';
 import {
   PERPS_MAX_NTL_VALUE,
   COLLATERAL_TOKEN_TO_QUOTE,
+  DEFAULT_TOP_ASSET,
 } from '@/constant/perps';
 import type {
   Meta,
@@ -15,7 +16,6 @@ import type {
   OpenOrder,
   WsFastAssetCtxs,
 } from '@rabby-wallet/hyperliquid-sdk';
-import { isSameAddress } from '@rabby-wallet/base-utils/src/isomorphic/address';
 import type { Account } from '@/types/account';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import { apisPerps } from '@/core/apis/perps';
@@ -63,6 +63,23 @@ export const getHyperliquidCoinLogoUrl = (coin: string) => {
   return `https://app.hyperliquid.xyz/coins/${iconKey}.svg`;
 };
 
+// Logo fallback when marketDataMap hasn't loaded: bundled DeBank PNG first
+// (reachable in degraded networks where HL's domain isn't), HL svg last.
+let defaultTopAssetLogoMap: Record<string, string> | null = null;
+
+export const getFallbackCoinLogoUrl = (coin: string) => {
+  if (!defaultTopAssetLogoMap) {
+    const map: Record<string, string> = {};
+    DEFAULT_TOP_ASSET.forEach(asset => {
+      if (asset.full_logo_url) {
+        map[asset.name] = asset.full_logo_url;
+      }
+    });
+    defaultTopAssetLogoMap = map;
+  }
+  return defaultTopAssetLogoMap[coin] || getHyperliquidCoinLogoUrl(coin);
+};
+
 /**
  * Determine quote asset from Meta.collateralToken.
  */
@@ -86,12 +103,6 @@ export const normalizePerpsMarketMarginMode = (
   // that margin removal is supported.
   return onlyIsolated ? 'strictIsolated' : 'normal';
 };
-
-export const isPerpsMarketIsolatedOnly = ({
-  marginMode,
-  onlyIsolated,
-}: Pick<MarketData, 'marginMode' | 'onlyIsolated'>) =>
-  normalizePerpsMarketMarginMode(marginMode, onlyIsolated) !== 'normal';
 
 export const formatMarkData = (
   allMetas: Meta[],
@@ -348,17 +359,6 @@ export const formatTpOrSlPrice = (
   return `${integerPart}`;
 };
 
-export const calcAccountValueByAllDexs = (
-  clearinghouseState?: AllDexsClearinghouseState,
-) => {
-  if (!Array.isArray(clearinghouseState) || !clearinghouseState) {
-    return 0;
-  }
-  return clearinghouseState.reduce((acc, item) => {
-    return acc + Number(item[1]?.marginSummary?.accountValue || 0);
-  }, 0);
-};
-
 export interface PerDexClearinghouseSummary {
   accountValue: string;
   crossAccountValue: string;
@@ -521,20 +521,6 @@ export const formatPerpsDisplayName = (
 ): string => {
   const baseCoin = formatPerpsCoin(coinName);
   return `${baseCoin}/${quoteAsset}`;
-};
-
-export const findDefaultAccount = (
-  accounts: Account[],
-  currentAccount: Account,
-) => {
-  const selectedItem =
-    currentAccount &&
-    accounts.find(
-      item =>
-        isSameAddress(item.address, currentAccount.address) &&
-        item.type === currentAccount.type,
-    );
-  return selectedItem;
 };
 
 export const checkPerpsReference = async ({

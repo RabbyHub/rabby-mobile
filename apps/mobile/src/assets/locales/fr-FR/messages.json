@@ -39,6 +39,11 @@
     "IMPORTED_HD_KEYRING": "Importé avec une phrase de récupération"
   },
   "page": {
+    "ongoing": {
+      "title": "En cours",
+      "emptyPositions": "Vos positions ouvertes sur les contrats perpétuels s’afficheront ici",
+      "emptyDapps": "Les onglets de DApps ouverts s’afficheront ici"
+    },
     "stocks": {
       "cachedAt": "Données de marché du {{time}}",
       "connectionIssue": "Données de marché indisponibles",
@@ -771,10 +776,18 @@
       "Balance": "Solde"
     },
     "swap": {
+      "priceDetail": "Détail du prix",
+      "confirmDisabled": {
+        "notEnoughGas": "Gas insuffisant",
+        "gasAccountUnavailable": "GasAccount indisponible. Vérifiez les paramètres de gas."
+      },
+      "retryQuote": "Réessayer",
+      "highGasFee": "Frais de gas élevés",
+      "lowSlippage": "Glissement faible",
+      "highSlippage": "Glissement élevé",
       "unable-to-fetch-the-price": "Impossible de récupérer le prix",
       "approve-swap": "Approuver et swapper",
       "Completed": "Terminé",
-      "chain": "Réseau",
       "Auto": "Auto",
       "best": "Meilleur",
       "insufficient-balance": "Solde insuffisant",
@@ -790,7 +803,6 @@
       "to": "À",
       "insufficient": "Solde insuffisant :",
       "wrap-contract": "Contrat de wrap",
-      "token": "Token",
       "gas-fee-too-high": "Frais de gas trop élevés",
       "no-fees-for-wrap": "Pas de frais Rabby pour Wrap",
       "security-verification-failed": "Échec de la vérification de sécurité",
@@ -855,6 +867,12 @@
       "moreWallets": "Plus de Portefeuilles"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Vue d’ensemble",
+        "assets": "Actifs",
+        "ongoing": "En cours",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Définir le mot de passe",
         "desc": "Ajoutez un mot de passe pour une protection supplémentaire."
@@ -873,10 +891,11 @@
         "meme": "Memecoin",
         "market": "Marché",
         "gasDeposit": "Dépôt de Gas",
-        "convertDust": "Convertir les petits soldes"
+        "convertDust": "Convertir les petits soldes",
+        "settings": "Paramètres",
+        "support": "Assistance"
       },
       "swipeUp": {
-        "more": "Faites glisser vers le haut pour explorer plus de fonctionnalités",
         "editMore": "Faites glisser vers le haut pour modifier plus de fonctionnalités",
         "viewMore": "Faites glisser vers le haut pour voir plus de fonctionnalités"
       },
@@ -914,21 +933,16 @@
       "Select": "Sélectionner",
       "loss-tips": "Vous perdez {{usd}}. Essayez un montant différent.",
       "From": "De",
-      "est-receiving": "Réception estimée :",
       "showMore": {
         "source": "Source du bridge",
         "title": "Afficher plus",
         "signWarning": "Je comprends l'alerte et je souhaite continuer"
       },
       "price-impact": "Impact sur le prix",
-      "no-quote-found": "Aucun devis trouvé.",
-      "no-quote": "Pas de devis",
       "bridgeTo": "Passerelle vers",
       "approve-and-bridge": "Approuver et effectuer le bridge",
-      "est-payment": "Estimation du paiement :",
       "To": "À",
       "need-to-approve-token-before-bridge": "Besoin d'approuver le token avant le bridge",
-      "est-difference": "Différence estimée :",
       "via-bridge": "via {{bridge}}",
       "duration": "{{duration}} min",
       "best": "Meilleur",
@@ -1100,9 +1114,6 @@
         "description": "Prenez une capture d'écran à tout moment pour signaler rapidement un bug.",
         "title": "Conseils"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Glissez à droite pour voir tous les actifs"
-      },
       "copySeedPhraseSecureTip": {
         "title": "Gardez votre phrase de récupération secrète",
         "subTitle": "Toute personne qui obtient votre phrase de récupération peut contrôler l’intégralité de vos fonds.",
@@ -1180,11 +1191,8 @@
       "notMatterAddressDialog": {
         "safeWallet": "Portefeuille Safe",
         "watchOnlyWallet": "Portefeuille en lecture seule",
-        "helpTitle": "Portefeuilles hors du top 10",
         "title": "Les portefeuilles suivants ne sont pas inclus dans le solde total",
-        "helpDescription1": "Pour garantir des mises à jour rapides et précises, seuls vos 10 principaux portefeuilles sont inclus dans le solde total et le portefeuille.",
-        "notTop10Address": "Portefeuilles hors du top 10",
-        "helpDescription2": "Vous pouvez appuyer longuement pour épingler les portefeuilles et ajuster lesquels sont inclus."
+        "notTop10Address": "Portefeuilles hors du top 10"
       },
       "basicInfo": "Informations de base",
       "backup": "Sauvegarde",
@@ -1947,6 +1955,7 @@
       "clearPendingResetDesc": "Réinitialiser également mes données de nonce locales et mon enregistrement de signature.",
       "clearBrowserData": "Effacer les données du navigateur",
       "searchCurrency": "Rechercher une devise",
+      "transactionNotification": "Notifications",
       "screenshotReportSwitch": "Capture d'écran pour signaler un bug",
       "currency": "Monnaie",
       "dataAnalysis": "Aider à améliorer Rabby",
@@ -2174,10 +2183,10 @@
       "title": "Historique"
     },
     "perps": {
+      "announcement": {
+        "title": "Annonce"
+      },
       "pro": {
-        "mode": {
-          "new": "Nouveau"
-        },
         "common": {
           "loading": "Chargement…",
           "reconnecting": "Reconnexion…",
@@ -2922,6 +2931,9 @@
       "closeAll": "Clôturer toutes les positions",
       "closeAllConfirmTitle": "Confirmer la clôture de toutes les positions",
       "closeAllConfirmMessage": "Toutes vos positions ouvertes seront clôturées au prix du marché.",
+      "assetPage": {
+        "hyperliquidPosition": "Position Hyperliquid"
+      },
       "invitePopup": {
         "activateNow": "Activez maintenant",
         "title": "Économisez sur les frais de Hyperliquid",
@@ -3387,6 +3399,7 @@
         "orYouCanCreateNewWallet": "Ou vous pouvez <clickable>créer un nouveau portefeuille</clickable>"
       },
       "importSecret": {
+        "placeholder": "Entrez votre phrase secrète ou votre clé privée",
         "privateKeyPlaceholder": "Saisissez votre clé privée",
         "seedPhrasePlaceholder": "Entrez votre phrase secrète"
       },
@@ -3490,10 +3503,6 @@
         "failedTitle": "Conversion terminée",
         "viewMoreDetail": "Voir plus de détails",
         "fold": "Réduire"
-      },
-      "entryGuide": {
-        "title": "Vous trouverez « Convertir les petits soldes » \n👇 ici sur la page d’accueil",
-        "button": "Compris"
       },
       "stopSheet": {
         "title": "Arrêter les swaps en cours ?",
@@ -3679,7 +3688,13 @@
       "title": "Sélectionner la source d'échange"
     },
     "AccountSelector": {
-      "title": "Sélectionner le portefeuille"
+      "title": "Sélectionner le portefeuille",
+      "selectWalletToSwap": "Sélectionner un portefeuille pour échanger",
+      "selectWalletToBridge": "Sélectionner un portefeuille pour transférer",
+      "selectWalletToSend": "Sélectionner un portefeuille pour envoyer",
+      "selectWalletToConvert": "Sélectionner un portefeuille pour convertir",
+      "selectWalletToViewApprovals": "Sélectionner un portefeuille pour voir les approbations",
+      "allWallets": "Tous les portefeuilles"
     },
     "globalWarning": {
       "networkError": {

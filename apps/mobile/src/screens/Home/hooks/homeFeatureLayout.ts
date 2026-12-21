@@ -7,10 +7,12 @@ import {
   getEmptyHomeFeatureChoices,
   getHomeFeatureEditSession,
   getHomeFeatureLayout,
+  HOME_FEATURE_CHOICES_VERSION,
   isSameHomeFeatureChoices,
   moveHomeFeatureInSession,
   normalizeHomeFeatureChoices,
   startHomeFeatureEditing,
+  upgradeHomeFeatureChoices,
   type HomeFeatureChoices,
   type HomeFeatureEditSession,
   type HomeFeatureLayout,
@@ -24,7 +26,17 @@ import {
 const savedChoicesStore = zustandByMMKV<HomeFeatureChoices>(
   '@home.featureLayout',
   getEmptyHomeFeatureChoices(),
-  { storage: MMKVStorageStrategy.compatJson },
+  {
+    storage: MMKVStorageStrategy.compatJson,
+    // Choices stored by a release with other defaults are read against
+    // those, once, and stored again with this release's version.
+    version: HOME_FEATURE_CHOICES_VERSION,
+    migrate: (stored, storedVersion) =>
+      upgradeHomeFeatureChoices(
+        normalizeHomeFeatureChoices(stored),
+        storedVersion,
+      ),
+  },
 );
 
 // Clean what was stored once at load, so nothing has to guard against it

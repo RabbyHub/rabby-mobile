@@ -1,5 +1,5 @@
 export type RawMemeToken = {
-  /** currently always 'hood' (= Rabby chain serverId 'hood') */
+  /** Rabby chain serverId, e.g. 'hood' | 'bsc' | 'base' */
   chain_id: string;
   /** token contract address */
   id: string;
@@ -61,4 +61,14 @@ export type MemeTokenListParams = {
   symbol?: string;
   page?: number;
   pageSize?: number;
+  /** chain server id; null / omitted lists every chain */
+  chainId?: string | null;
+};
+
+/** meme_coin.chain_list item, in display order */
+export type RawMemeChain = {
+  /** chain server id, as token_list's chain_id */
+  id: string;
+  name: string;
+  logo_url: string;
 };

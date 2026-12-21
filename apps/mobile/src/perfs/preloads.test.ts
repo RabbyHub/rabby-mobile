@@ -1,5 +1,11 @@
 const mockIsCached = jest.fn();
 const mockPreloadComponent = jest.fn();
+const mockSettingsRegistration = jest.fn();
+
+jest.mock('@/perfs/loadables/settingsNavigatorScreens', () => {
+  mockSettingsRegistration();
+  return {};
+});
 
 jest.mock('@/constant', () => ({
   isNonPublicProductionEnv: false,
@@ -88,5 +94,24 @@ describe('preloads', () => {
     await prepareTransactionNavigatorForPerpsNavigation();
 
     expect(mockPreloadComponent).not.toHaveBeenCalled();
+  });
+
+  it('loads the lightweight screen registration before preloading its name', async () => {
+    const { preloadHomeShortcutNavigators } = require('./preloads');
+
+    await preloadHomeShortcutNavigators();
+
+    for (const [registration, screenName] of [
+      [mockSettingsRegistration, 'SettingsScreen'],
+    ] as const) {
+      const preloadCallIndex = mockPreloadComponent.mock.calls.findIndex(
+        ([name]) => name === screenName,
+      );
+      expect(preloadCallIndex).toBeGreaterThanOrEqual(0);
+      expect(registration).toHaveBeenCalledTimes(1);
+      expect(registration.mock.invocationCallOrder[0]).toBeLessThan(
+        mockPreloadComponent.mock.invocationCallOrder[preloadCallIndex],
+      );
+    }
   });
 });

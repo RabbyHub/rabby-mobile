@@ -4,9 +4,10 @@
 # list). The channel selects the scheme/configuration and the artifact identity:
 #   production -> scheme RabbyMobile          / Release    / com.debank.rabby-mobile
 #   regression -> scheme RabbyMobileRegression / Regression / com.debank.rabby-mobile-regression
-# Regression is the weekly sign-only test package. It is ad-hoc signed with the
-# Release entitlements here so a later `xcodebuild -exportArchive` keeps
-# push/applinks/iCloud/... (an unsigned archive carries no expanded entitlements).
+# The archive and .app tree are hashed unsigned. A separate export-prepared
+# copy is ad-hoc signed with the Release entitlements so a later
+# `xcodebuild -exportArchive` / Xcode Organizer export keeps
+# push/applinks/iCloud/... without contaminating the reproducibility hash.
 set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -119,10 +120,25 @@ XCODE_ENV
 unsigned_prepare_ios_artifacts || exit $?
 unsigned_prepare_ios_native_deps || exit $?
 bash "$script_dir/patch-swift-file-literals.sh" || exit $?
+bash "$project_dir/scripts/ci/check-ios-plists.sh" || exit $?
 sh ./ios/patches/override-xcconfig-release.sh
-# NOTE: do not delete Pods/.last_build_configuration here — it forces a full
-# `pod install` on every build, which invalidates every pod target and defeats
-# the DerivedData/CAS caches. Readiness is decided by turbo_cocoapods_ready.
+
+# A warm Pods tree reused across RN versions can hold the debug Hermes prebuilt
+# while Pods/.last_build_configuration still says Release; RN's Xcode phase then
+# skips the swap and the Release/Regression archive embeds debug Hermes
+# (startup crash in HermesRuntimeImpl::debugJavaScript). Invalidate the stamp
+# only when the installed framework is still the debug one, so the phase
+# re-materializes the release framework for this configuration.
+hermes_pod_framework="$project_dir/ios/Pods/hermes-engine/destroot/Library/Frameworks/universal/hermes.xcframework/ios-arm64/hermes.framework/hermes"
+if [ -f "$hermes_pod_framework" ]; then
+  hermes_symbols="$(nm "$hermes_pod_framework" 2>/dev/null || true)"
+  case "$hermes_symbols" in
+    *debugJavaScript*)
+      echo "[unsigned] debug Hermes framework detected in Pods; clearing .last_build_configuration"
+      rm -f "$project_dir/ios/Pods/.last_build_configuration"
+      ;;
+  esac
+fi
 
 # Optionally produce the JS bundle concurrently with the archive's compile step;
 # the bundle phase then waits for it and copies it in instead of bundling again.
@@ -261,10 +277,31 @@ if [ ! -d "$built_app" ]; then
   exit 1
 fi
 
+if [ "$requested_channel" = "regression" ]; then
+  bash "$project_dir/scripts/ci/check-ios-plists.sh" --built-app "$built_app" --expect-mock-scheme || exit $?
+else
+  bash "$project_dir/scripts/ci/check-ios-plists.sh" --built-app "$built_app" --forbid-mock-scheme || exit $?
+fi
+
 if [ "$ios_lane" = "build" ]; then
   rm -rf "$app"
   cp -R "$built_app" "$app"
 fi
+
+# Refuse to hash/publish an unsigned archive that embedded the debug Hermes
+# prebuilt; production and regression channels must ship the release framework.
+for hermes_framework in \
+  "$built_app/Frameworks/hermes.framework/hermes" \
+  "$built_app/Frameworks/hermesvm.framework/hermesvm"; do
+  [ -f "$hermes_framework" ] || continue
+  hermes_symbols="$(nm "$hermes_framework" 2>/dev/null || true)"
+  case "$hermes_symbols" in
+    *debugJavaScript*)
+      echo "[unsigned] ERROR: debug Hermes framework embedded in $hermes_framework" >&2
+      exit 1
+      ;;
+  esac
+done
 
 got_summary="$(RABBY_CANONICALIZE_DEBUG=1 node "$script_dir/canonicalize-got.mjs" \
   "$app/RabbyMobile" --root "$current_root")" || exit $?
@@ -274,19 +311,9 @@ if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
     >>"$GITHUB_STEP_SUMMARY"
 fi
 
-# Canonicalise first, then (for the regression package) ad-hoc sign with the
-# Release entitlements, then ZIP the finalised tree — so the delivered archive
-# is exactly the bytes that get hashed and later re-signed by exportArchive.
-if [ "$requested_channel" = "regression" ]; then
-  unsigned_entitlements="$project_dir/ios/RabbyMobile/RabbyMobileRelease.entitlements"
-  if [ -d "$app" ] && [ -f "$unsigned_entitlements" ]; then
-    echo "[unsigned] ad-hoc signing the regression archive with Release entitlements"
-    codesign --force --sign - --timestamp=none --entitlements "$unsigned_entitlements" "$app" || exit $?
-  fi
-fi
-
-# Transport ZIP is created from the canonicalised (and, for regression, signed)
-# tree, so unpacking it reproduces exactly the hashed bytes.
+# The unsigned archive and its ZIP are the reproducible artifacts. Keep them
+# untouched by signing so their hashes describe the tree that every builder
+# produces. The export-ready copy is created after hashing below.
 if [ "$ios_lane" = "build" ]; then
   (cd "$out_dir" && ditto -c -k --sequesterRsrc --keepParent RabbyMobile.app RabbyMobile.app.zip)
 else
@@ -311,16 +338,54 @@ if [ "$ios_lane" = "build" ] && [ "${RABBY_MOBILE_IOS_ARCHIVE_CHECK:-false}" = "
   run_xcodebuild "$check_dd" -archivePath "$check_archive" archive || exit $?
   check_app="$check_archive/Products/Applications/RabbyMobile.app"
   node "$script_dir/canonicalize-got.mjs" "$check_app/RabbyMobile" --root "$current_root" || exit $?
-  # Match the primary leg's finalisation so the two hashes are comparable.
-  if [ "$requested_channel" = "regression" ]; then
-    unsigned_entitlements="$project_dir/ios/RabbyMobile/RabbyMobileRelease.entitlements"
-    if [ -d "$check_app" ] && [ -f "$unsigned_entitlements" ]; then
-      codesign --force --sign - --timestamp=none --entitlements "$unsigned_entitlements" "$check_app" || exit $?
-    fi
-  fi
   node "$script_dir/hash.mjs" --platform ios --channel "$requested_channel" --tree "$check_app" --out "$check_out" || exit $?
   node "$script_dir/compare.mjs" "$out_dir/attest.json" "$check_out/attest.json" || {
     echo "[unsigned] archive cross-check MISMATCH" >&2
     exit 1
   }
+fi
+
+# Produce a separate export-ready archive. This is the only artifact that
+# carries a placeholder signature: it lets Xcode/exportArchive preserve push,
+# applinks, iCloud and communication-notification entitlements. The unsigned
+# archive and its attestation above remain the reproducibility contract.
+unsigned_entitlements="$project_dir/ios/RabbyMobile/RabbyMobileRelease.entitlements"
+if [ "$ios_lane" != "build" ] && [ -d "$app" ] && [ -f "$unsigned_entitlements" ]; then
+  prepared_dir="$out_dir/export-prepared"
+  prepared_archive="$prepared_dir/RabbyMobile.xcarchive"
+  prepared_app="$prepared_archive/Products/Applications/RabbyMobile.app"
+  prepared_entitlements="$prepared_dir/RabbyMobileRelease.entitlements"
+  rm -rf "$prepared_dir"
+  mkdir -p "$prepared_dir"
+  ditto "$archive" "$prepared_archive"
+  cp "$unsigned_entitlements" "$prepared_entitlements"
+  if [ "$requested_channel" = "production" ]; then
+    /usr/libexec/PlistBuddy -c 'Set :aps-environment production' "$prepared_entitlements" 2>/dev/null ||
+      /usr/libexec/PlistBuddy -c 'Add :aps-environment string production' "$prepared_entitlements"
+  fi
+  codesign --force --deep --sign - --timestamp=none \
+    --entitlements "$prepared_entitlements" "$prepared_app" || exit $?
+  codesign -d --entitlements :- "$prepared_app" \
+    > "$prepared_dir/prepared-entitlements.plist" 2>/dev/null || true
+  echo "[unsigned] export-ready archive: $prepared_archive"
+
+  # The raw `RabbyMobile.xcarchive.zip` above is the reproducibility artifact:
+  # it intentionally has no signature, so its hash matches another builder's
+  # output. The delivery directory is the only archive a signer should receive;
+  # it contains the pre-signed copy that makes Xcode keep the release
+  # entitlements during Organizer / exportArchive.
+  delivery_dir="$out_dir/delivery"
+  delivery_archive="$delivery_dir/RabbyMobile.xcarchive"
+  rm -rf "$delivery_dir"
+  mkdir -p "$delivery_dir"
+  ditto "$prepared_archive" "$delivery_archive"
+  cp "$prepared_entitlements" "$delivery_dir/RabbyMobileRelease.entitlements"
+  cp "$prepared_dir/prepared-entitlements.plist" \
+    "$delivery_dir/prepared-entitlements.plist" 2>/dev/null || true
+  (
+    cd "$delivery_dir"
+    ditto -c -k --sequesterRsrc --keepParent RabbyMobile.xcarchive \
+      RabbyMobile.xcarchive.zip
+  )
+  echo "[unsigned] delivery archive: $delivery_dir/RabbyMobile.xcarchive.zip"
 fi

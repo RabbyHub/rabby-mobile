@@ -6,8 +6,7 @@ import useDebounce from 'react-use/lib/useDebounce';
 import type { Account } from '@/core/startupServices/preference';
 import { useRequest } from 'ahooks';
 
-export const GAS_ACCOUNT_INSUFFICIENT_TIP =
-  'Gas balance is not enough for transaction';
+export { GAS_ACCOUNT_INSUFFICIENT_TIP } from '../utils/gasAccountErrors';
 
 export const useGasAccountTxsCheck = ({
   isReady,

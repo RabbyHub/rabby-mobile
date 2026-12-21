@@ -46,7 +46,6 @@ export const MODAL_GATE_IDS = {
   receiveWatchMode: 'receive-watch-mode',
   devServerSettings: 'dev-server-settings',
   devUpgradePromptPreview: 'dev-upgrade-prompt-preview',
-  convertDustEntryGuide: 'convert-dust-entry-guide',
   convertDustStopSheet: 'convert-dust-stop-sheet',
   feedbackHistoryMediaPreview: 'feedback-history-media-preview',
   nativeMenu: 'native-menu',

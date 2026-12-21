@@ -27,7 +27,8 @@ const NetWorthBadge: React.FC<{ netWorth: string; isHidden: boolean }> = ({
   isHidden,
 }) => {
   const { styles } = useTheme2024({ getStyle: getStyles });
-  if (Number(netWorth) <= 0) {
+  const netWorthNumber = Number(netWorth);
+  if (!Number.isFinite(netWorthNumber) || netWorthNumber < 0.01) {
     return null;
   }
   return (

@@ -5,14 +5,14 @@ import { RootNames } from '@/constant/layout';
 import { useThemeColors } from '@/hooks/theme';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import { DappsNavigatorParamsList } from '@/navigation-type';
-import { DappsScreen } from '../Dapps/DappsScreen';
 import { IS_IOS } from '@/core/native/utils';
 import { useStackScreenConfig } from '@/hooks/navigation';
-import {
-  FavoriteDappsHeaderTitle,
-  FavoriteDappsScreen,
-} from '../Dapps/FavoriteDappsScreen';
+import { FavoriteDappsHeaderTitle } from '@/screens/Dapps/FavoriteDappsScreen/FavoriteDappsHeaderTitle';
 import { renderAppStackHeader } from '@/components/AppStackHeader';
+import {
+  DappsScreen,
+  FavoriteDappsScreen,
+} from '@/perfs/loadables/navigatorScreens';
 
 const DappsStack = createNativeStackNavigator<DappsNavigatorParamsList>();
 

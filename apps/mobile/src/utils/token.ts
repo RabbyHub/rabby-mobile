@@ -4,8 +4,6 @@ import {
   TokenItem,
   TokenItemWithEntity,
 } from '@rabby-wallet/rabby-api/dist/types';
-import { Contract, providers } from 'ethers';
-import { hexToString } from 'web3-utils';
 
 import type { AbstractPortfolioToken } from '@/screens/Home/types';
 import { findChain } from './chain';
@@ -13,7 +11,11 @@ import type { CustomTestnetToken } from '@/types/customTestnet';
 import BigNumber from 'bignumber.js';
 import { MINIMUM_GAS_LIMIT } from '@/constant/gas';
 import { calcPercent } from '@/utils/math';
-import { formatUsdValue, formatAmount } from '@/utils/number';
+import {
+  formatAssetUsdValue,
+  formatUsdValue,
+  formatAmount,
+} from '@/utils/number';
 import { bizNumberUtils } from '@rabby-wallet/biz-utils';
 import { safeParseJSON } from '@rabby-wallet/base-utils/dist/isomorphic/string';
 import type { Account } from '@/types/account';
@@ -22,134 +24,6 @@ import type { ITokenItem } from '@/types/assets';
 import { unlabeledCustomTokenSecurityFlags } from './tokenSecurityFlags';
 
 export const SMALL_TOKEN_ID = '_SMALL_TOKEN_';
-export const geTokenDecimals = async (
-  id: string,
-  provider: providers.JsonRpcProvider,
-) => {
-  try {
-    const contract = new Contract(
-      id,
-      [
-        {
-          constant: true,
-          inputs: [],
-          name: 'decimals',
-          outputs: [
-            {
-              name: '',
-              type: 'uint8',
-            },
-          ],
-          payable: false,
-          stateMutability: 'view',
-          type: 'function',
-        },
-      ],
-      provider,
-    );
-    const decimals = await contract.decimals();
-    return decimals;
-  } catch (e) {
-    const contract = new Contract(
-      id,
-      [
-        {
-          constant: true,
-          inputs: [],
-          name: 'DECIMALS',
-          outputs: [
-            {
-              name: '',
-              type: 'uint8',
-            },
-          ],
-          payable: false,
-          stateMutability: 'view',
-          type: 'function',
-        },
-      ],
-      provider,
-    );
-    return contract.DECIMALS();
-  }
-};
-
-export const getTokenName = async (
-  id: string,
-  provider: providers.JsonRpcProvider,
-) => {
-  try {
-    const contract = new Contract(
-      id,
-      [
-        {
-          constant: true,
-          inputs: [],
-          name: 'name',
-          outputs: [
-            {
-              name: '',
-              type: 'string',
-            },
-          ],
-          payable: false,
-          stateMutability: 'view',
-          type: 'function',
-        },
-      ],
-      provider,
-    );
-    const name = await contract.name();
-    return name;
-  } catch (e) {
-    try {
-      const contract = new Contract(
-        id,
-        [
-          {
-            constant: true,
-            inputs: [],
-            name: 'name',
-            outputs: [
-              {
-                name: '',
-                type: 'bytes32',
-              },
-            ],
-            payable: false,
-            stateMutability: 'view',
-            type: 'function',
-          },
-        ],
-        provider,
-      );
-      const name = await contract.name();
-      return hexToString(name);
-    } catch (e) {
-      const contract = new Contract(
-        id,
-        [
-          {
-            constant: true,
-            inputs: [],
-            name: 'NAME',
-            outputs: [
-              {
-                name: '',
-                type: 'string',
-              },
-            ],
-            payable: false,
-            stateMutability: 'view',
-            type: 'function',
-          },
-        ],
-        provider,
-      );
-      return contract.NAME();
-    }
-  }
-};
 
 export const ellipsisTokenSymbol = (text: string, length = 6) => {
   if (text?.length <= length) {
@@ -269,7 +143,7 @@ export class DisplayedToken implements AbstractPortfolioToken {
     this._usdValue = Math.abs(this._realUsdValue);
     this.symbol = getTokenSymbol(token);
 
-    this._usdValueStr = formatUsdValue(this._usdValue);
+    this._usdValueStr = formatAssetUsdValue(this._usdValue);
     this._priceStr = bizNumberUtils.formatPrice(this.price);
     this._amountStr = formatAmount(Math.abs(this.amount));
     this.decimals = token.decimals;
@@ -383,12 +257,6 @@ export const customTestnetTokenToTokenItem = (
     //@ts-expect-error
     value_24h_change: 0,
   };
-};
-
-export const isTestnetTokenItem = (token: TokenItem) => {
-  return findChain({
-    serverId: token.chain,
-  })?.isTestnet;
 };
 
 export const isSameTestnetToken = <

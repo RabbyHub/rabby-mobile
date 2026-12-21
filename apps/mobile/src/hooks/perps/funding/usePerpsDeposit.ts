@@ -31,11 +31,13 @@ export const usePerpsDeposit = ({
   currentPerpsAccount,
   txs,
   active,
+  chainServerId,
   onHardwareSignFailure,
 }: {
   currentPerpsAccount?: Account | null;
   txs: Tx[];
   active: boolean;
+  chainServerId?: string;
   onHardwareSignFailure: () => void;
 }) => {
   const { setLocalLoadingHistory } = usePerpsStore();
@@ -49,15 +51,20 @@ export const usePerpsDeposit = ({
   const nextProviderTx =
     partialBatch?.batch === txs ? partialBatch.nextProviderTx : undefined;
   const remaining = useMemo(() => {
-    if (!offset) return txs;
+    if (!offset) {
+      return txs;
+    }
     const pending = txs.slice(offset);
-    if (nextProviderTx) pending[0] = nextProviderTx;
+    if (nextProviderTx) {
+      pending[0] = nextProviderTx;
+    }
     return pending;
   }, [txs, offset, nextProviderTx]);
   const signer = useDepositSigner({
     account: currentPerpsAccount,
     txs: remaining,
     active,
+    chainServerId,
     ga: PERPS_DEPOSIT_GA,
   });
 
@@ -159,7 +166,9 @@ export const usePerpsDeposit = ({
               : undefined;
           for (const [index, tx] of remaining.entries()) {
             pendingProviderTx = sequencer ? await sequencer.assign(tx) : tx;
-            if (!isCurrentBatch(txs, currentPerpsAccount)) return;
+            if (!isCurrentBatch(txs, currentPerpsAccount)) {
+              return;
+            }
             const sent = await sendRequest<string>({
               data: {
                 method: 'eth_sendTransaction',
@@ -178,7 +187,9 @@ export const usePerpsDeposit = ({
       } catch (error) {
         hash = progress.depositHash;
         if (!hash) {
-          if (!isCurrentBatch(txs, currentPerpsAccount)) throw error;
+          if (!isCurrentBatch(txs, currentPerpsAccount)) {
+            throw error;
+          }
           if (
             Object.values(KEYRING_CLASS.HARDWARE).some(
               type => type === currentPerpsAccount.type,

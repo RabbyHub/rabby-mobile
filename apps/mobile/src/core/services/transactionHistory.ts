@@ -14,7 +14,11 @@ import {
 } from '@rabby-wallet/rabby-api/dist/types';
 import { nanoid } from 'nanoid';
 import { Object as ObjectType } from 'ts-toolbelt';
-import { findMaxGasTx, getRpcTxReceipt } from '../utils/tx';
+import {
+  findMaxGasTx,
+  getRpcTxReceipt,
+  type TxReceiptResult,
+} from '../utils/tx';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { sortBy, minBy, maxBy, uniqBy, flatten, cloneDeep } from 'lodash';
 import { openapi, testOpenapi } from '../request';
@@ -1006,6 +1010,68 @@ export class TransactionHistoryService extends StoreServiceBase<
     this.clearBefore({ address, chainId, nonce });
   }
 
+  private applyTxReceipt(target: TransactionGroup, receipt: TxReceiptResult) {
+    const lowerHash = receipt.hash?.toLowerCase();
+    const completedTx = target.txs.find(
+      tx => !!tx.hash && tx.hash.toLowerCase() === lowerHash,
+    );
+    if (!completedTx) {
+      return;
+    }
+    const { address, chainId, nonce, txs } = target;
+    const success = receipt.status === 1;
+
+    this.completeTx({
+      address,
+      chainId,
+      nonce,
+      hash: completedTx.hash,
+      success,
+      reqId: completedTx.reqId,
+      gasUsed: receipt.gas_used,
+    });
+    this.completeRecentTxHistory(
+      txs,
+      chainId,
+      success ? 'success' : 'failed',
+      completedTx,
+    );
+    eventBus.emit(EVENTS.RELOAD_TX, {
+      addressList: [address],
+    });
+    return receipt.gas_used;
+  }
+
+  /**
+   * Completes the local tx this receipt belongs to right away.
+   *
+   * For built-in flows that read the receipt themselves and send their next
+   * tx right after it: the watcher completes the local tx only on its next
+   * poll, and until then the next pre-exec would replay the mined tx as one
+   * of its pending txs.
+   */
+  completeTxByReceipt({
+    address,
+    chainId,
+    receipt,
+  }: {
+    address: string;
+    chainId: number;
+    receipt: TxReceiptResult;
+  }) {
+    if (receipt.code !== 0 || !receipt.hash) {
+      return;
+    }
+    const lowerHash = receipt.hash.toLowerCase();
+    const target = this.getTransactionGroups({ address, chainId }).find(group =>
+      group.txs.some(tx => !!tx.hash && tx.hash.toLowerCase() === lowerHash),
+    );
+    if (!target || target.isCompleted) {
+      return;
+    }
+    return this.applyTxReceipt(target, receipt);
+  }
+
   async reloadTx(
     {
       address,
@@ -1023,8 +1089,13 @@ export class TransactionHistoryService extends StoreServiceBase<
       chainId,
       nonce,
     })?.[0];
-    if (!target || target.isCompleted) {
+    if (!target) {
       return;
+    }
+    if (target.isCompleted) {
+      // A flow may have completed it from its own receipt already
+      // (completeTxByReceipt): the watcher still reports the gas used.
+      return target.txs.find(tx => tx.isCompleted)?.gasUsed;
     }
 
     const chain = findChain({
@@ -1066,27 +1137,7 @@ export class TransactionHistoryService extends StoreServiceBase<
         }
         return;
       }
-      const completedTx = txs.find(tx => tx.hash === completed.hash)!;
-
-      this.completeTx({
-        address,
-        chainId,
-        nonce,
-        hash: completedTx.hash,
-        success: completed.status === 1,
-        reqId: completedTx.reqId,
-        gasUsed: completed.gas_used,
-      });
-      this.completeRecentTxHistory(
-        txs,
-        chainId,
-        completed.status === 1 ? 'success' : 'failed',
-        completedTx,
-      );
-      eventBus.emit(EVENTS.RELOAD_TX, {
-        addressList: [address],
-      });
-      return completed.gas_used;
+      return this.applyTxReceipt(target, completed);
     } catch (e) {
       if (
         duration !== false &&

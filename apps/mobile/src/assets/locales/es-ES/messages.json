@@ -152,7 +152,13 @@
       "title": "Seleccionar fuente de intercambio"
     },
     "AccountSelector": {
-      "title": "Seleccionar cartera"
+      "title": "Seleccionar cartera",
+      "selectWalletToSwap": "Seleccionar cartera para intercambiar",
+      "selectWalletToBridge": "Seleccionar cartera para hacer puente",
+      "selectWalletToSend": "Seleccionar cartera para enviar",
+      "selectWalletToConvert": "Seleccionar cartera para convertir",
+      "selectWalletToViewApprovals": "Seleccionar cartera para ver aprobaciones",
+      "allWallets": "Todas las carteras"
     },
     "globalWarning": {
       "networkError": {
@@ -214,6 +220,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "En curso",
+      "emptyPositions": "Aquí aparecerán tus posiciones abiertas en contratos perpetuos",
+      "emptyDapps": "Aquí aparecerán las pestañas de DApps abiertas"
+    },
     "stocks": {
       "cachedAt": "Datos de mercado del {{time}}",
       "connectionIssue": "Datos de mercado no disponibles",
@@ -946,6 +957,12 @@
       "Balance": "Saldo"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Resumen",
+        "assets": "Activos",
+        "ongoing": "En curso",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Establecer Contraseña",
         "desc": "Añade una contraseña para mayor protección."
@@ -964,10 +981,11 @@
         "meme": "Memecoin",
         "market": "Mercado",
         "gasDeposit": "Depósito de Gas",
-        "convertDust": "Convertir saldos residuales"
+        "convertDust": "Convertir saldos residuales",
+        "settings": "Configuración",
+        "support": "Soporte"
       },
       "swipeUp": {
-        "more": "Desliza hacia arriba para explorar más funciones",
         "editMore": "Desliza hacia arriba para editar más funciones",
         "viewMore": "Desliza hacia arriba para ver más funciones"
       },
@@ -1049,7 +1067,15 @@
       "moreWallets": "Más carteras"
     },
     "swap": {
-      "chain": "Red",
+      "priceDetail": "Detalles del precio",
+      "confirmDisabled": {
+        "notEnoughGas": "Gas insuficiente",
+        "gasAccountUnavailable": "GasAccount no disponible. Revisa los ajustes de gas."
+      },
+      "retryQuote": "Reintentar",
+      "highGasFee": "Comisión de gas alta",
+      "lowSlippage": "Deslizamiento bajo",
+      "highSlippage": "Deslizamiento alto",
       "to": "A",
       "best": "Mejor",
       "gas-fee-too-high": "Tarifa de gas demasiado alta",
@@ -1080,7 +1106,6 @@
       "no-fees-for-wrap": "Sin tarifa de Rabby para Wrap",
       "directlySwap": "Envolviendo tokens {{symbol}} directamente con el contrato inteligente",
       "low-slippage-may-cause-failed-transactions-due-to-high-volatility": "Un deslizamiento bajo puede provocar fallos en las transacciones debido a la alta volatilidad",
-      "token": "Token",
       "by-transaction-simulation-the-quote-is-valid": "Mediante la simulación de transacciones, la cotización es válida",
       "gas-fee": "Comisión de gas: {{gasUsed}}",
       "slippage-tolerance": "Tolerancia de deslizamiento",
@@ -1188,9 +1213,6 @@
         "description": "Toma una captura de pantalla en cualquier momento para informar rápidamente de un error.",
         "title": "Consejos"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Desliza a la derecha para ver todos los activos"
-      },
       "copySeedPhraseSecureTip": {
         "subTitle": "Cualquiera que obtenga tu frase semilla puede controlar completamente tus fondos.",
         "tip1": "Otras aplicaciones pueden leer tu portapapeles, así que evita cambiar de aplicación después de copiar.",
@@ -1227,12 +1249,7 @@
       "approve-and-bridge": "Aprobar y hacer bridge",
       "Select": "Seleccionar",
       "To": "A",
-      "est-receiving": "Recepción estimada:",
-      "est-difference": "Diferencia est.:",
-      "no-quote": "Sin cotización",
-      "est-payment": "Pago estimado:",
       "no-route-found": "No se encontró ruta",
-      "no-quote-found": "No se encontró ninguna cotización.",
       "loss-tips": "Está perdiendo {{usd}}. Intente con una cantidad diferente.",
       "duration": "{{duration}} min",
       "price-impact": "Impacto en el precio",
@@ -1681,12 +1698,9 @@
       "delete-desc": "¿Seguro que quieres eliminar esta cartera?",
       "notMatterAddressDialog": {
         "safeWallet": "Cartera Safe",
-        "helpTitle": "Carteras fuera de las 10 principales",
         "title": "Las siguientes carteras no están incluidas en el saldo total",
         "watchOnlyWallet": "Cartera de solo lectura",
-        "helpDescription2": "Puedes mantener pulsado para fijar carteras y ajustar cuáles están incluidas.",
-        "notTop10Address": "Carteras fuera de las 10 principales",
-        "helpDescription1": "Para garantizar actualizaciones de datos puntuales y precisas, solo se incluyen tus 10 carteras principales en el saldo total y el portfolio."
+        "notTop10Address": "Carteras fuera de las 10 principales"
       },
       "basicInfo": "Información básica",
       "backup": "Copia de seguridad",
@@ -2034,6 +2048,7 @@
       "clearPendingWarning": "La transacción eliminada todavía puede ser confirmada en la cadena a menos que sea reemplazada.",
       "clearBrowserData": "Borrar datos del navegador",
       "searchCurrency": "Buscar moneda",
+      "transactionNotification": "Notificaciones",
       "currency": "Moneda",
       "screenshotReportSwitch": "Captura de pantalla para informar un error",
       "dataAnalysis": "Ayuda a mejorar Rabby",
@@ -2349,10 +2364,10 @@
       "title": "Historial"
     },
     "perps": {
+      "announcement": {
+        "title": "Anuncio"
+      },
       "pro": {
-        "mode": {
-          "new": "Nuevo"
-        },
         "common": {
           "loading": "Cargando…",
           "reconnecting": "Reconectando…",
@@ -3097,6 +3112,9 @@
       "closeAllConfirmTitle": "Confirmar cierre de todas las posiciones",
       "closeAll": "Cerrar todas las posiciones",
       "closeAllConfirmMessage": "Todas tus posiciones abiertas se cerrarán al precio de mercado.",
+      "assetPage": {
+        "hyperliquidPosition": "Hyperliquid Posición"
+      },
       "invitePopup": {
         "title": "Ahorra en las tarifas de Hyperliquid",
         "activateNow": "Activa ahora",
@@ -3562,6 +3580,7 @@
         "orYouCanCreateNewWallet": "O puedes <clickable>crear una cartera nueva</clickable>"
       },
       "importSecret": {
+        "placeholder": "Introduce tu frase semilla o clave privada",
         "privateKeyPlaceholder": "Introduce tu clave privada",
         "seedPhrasePlaceholder": "Introduce tu frase semilla"
       },
@@ -3670,10 +3689,6 @@
         "failedTitle": "Conversión finalizada",
         "viewMoreDetail": "Ver más detalles",
         "fold": "Contraer"
-      },
-      "entryGuide": {
-        "title": "Puedes encontrar «Convertir saldos residuales» \n👇 aquí en la página de inicio",
-        "button": "Entendido"
       },
       "stopSheet": {
         "title": "¿Detener los swaps actuales?",

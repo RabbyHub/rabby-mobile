@@ -3,7 +3,6 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import type { StyleProp, ViewStyle } from 'react-native';
 import { TouchableOpacity, View } from 'react-native';
-import { getDimensionsSnapshot } from '@/core/dimensions';
 
 import { default as RcCaretDownCC } from './icons/caret-down-cc.svg';
 import TouchableView from '../Touchable/TouchableView';
@@ -23,7 +22,6 @@ import {
   AddressItemSizes,
 } from './AddressItemInPanel';
 import { UseAllAccountsItemInPanel } from './AddressItemUseAll';
-import { ScreenWithAccountSwitcherLayouts } from '@/constant/layout';
 import { useTranslation } from 'react-i18next';
 import { IS_ANDROID } from '@/core/native/utils';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
@@ -72,7 +70,7 @@ const SectionCollapsableNav = function ({
       {tilteNode}
       <RcCaretDownCC
         style={[
-          { marginLeft: 4 },
+          { marginLeft: 4, flexShrink: 0 },
           !isCollapsed && { transform: [{ rotate: '180deg' }] },
         ]}
         width={18}
@@ -92,6 +90,7 @@ export function AccountsPanelInModal({
   token,
   scrollToBottom,
   getAccountDisabledTips,
+  title,
 }: // isVisible = false,
 AccountSwitcherAopProps<{
   // isVisible?: boolean;
@@ -104,6 +103,7 @@ AccountSwitcherAopProps<{
   token?: ITokenItem;
   scrollToBottom(): void;
   getAccountDisabledTips?: AccountDisabledTipsResolver;
+  title?: string;
 }>) {
   const { styles, colors2024, isLight } = useTheme2024({
     getStyle: getPanelStyle,
@@ -510,7 +510,7 @@ AccountSwitcherAopProps<{
       {...linearContainerProps}
       style={[styles.panel, containerStyle]}>
       <View style={styles.header}>
-        <Text style={styles.title}>{t('global.Wallets')}</Text>
+        <Text style={styles.title}>{title || t('global.Wallets')}</Text>
       </View>
       <View style={styles.scrollViewContainer}>
         <View
@@ -574,11 +574,6 @@ AccountSwitcherAopProps<{
   );
 }
 
-export function getAccountsPanelInModalMaxHeight() {
-  const winInfo = getDimensionsSnapshot('window');
-
-  return winInfo.height - ScreenWithAccountSwitcherLayouts.modalBottomSpace;
-}
 const getPanelStyle = createGetStyles2024(ctx => {
   return {
     moreWalletsButtonContent: {
@@ -681,6 +676,8 @@ const getPanelStyle = createGetStyles2024(ctx => {
       justifyContent: 'center',
     },
     sectionTitle: {
+      flexShrink: 1,
+      textAlign: 'center',
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: '500',

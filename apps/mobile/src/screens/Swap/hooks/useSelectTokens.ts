@@ -81,6 +81,7 @@ export const useSelectTokens = ({
   );
   const { myTop10Addresses } = useAccountInfo();
 
+  const trimmedKeyword = keyword?.trim() || '';
   const skipRemoteLoad = useSkipRemoteLoad(chain_server_id, skipEmptyChainInit);
 
   // 产品需求：当 x 掉地址选择时搜索视图下仍然展示当前地址的余额，用 ref 缓存最后一个 currentAddress 实现
@@ -95,12 +96,12 @@ export const useSelectTokens = ({
     if (currentAddress) {
       return [currentAddress];
     }
-    if (keyword && prevCurrentAddress.current) {
+    if (trimmedKeyword && prevCurrentAddress.current) {
       // 产品需求：x 掉当前地址后默认视图下展示多地址的余额，搜索视图下只展示当前地址的余额
       return [prevCurrentAddress.current];
     }
     return myTop10Addresses;
-  }, [currentAddress, myTop10Addresses, keyword]);
+  }, [currentAddress, myTop10Addresses, trimmedKeyword]);
 
   const loadingAddress = currentAccount?.address.toLowerCase();
   const isLoadingToken = useTokenList(state => {
@@ -191,16 +192,16 @@ export const useSelectTokens = ({
   const { value: searchTokenResult, loading: searchingToken } =
     useAsync(async () => {
       const address = currentAddress || prevCurrentAddress.current || '';
-      if (keyword) {
+      if (trimmedKeyword && address) {
         const list = await openapi.searchToken(
           address,
-          keyword,
+          trimmedKeyword,
           chain_server_id || '',
         );
         return list.map(item => tokenItemToITokenItem(item, address));
       }
       return [];
-    }, [chain_server_id, currentAddress, keyword]);
+    }, [chain_server_id, currentAddress, trimmedKeyword]);
 
   useEffect(() => {
     useTokenIndexStore
@@ -217,7 +218,7 @@ export const useSelectTokens = ({
         state,
         tokenSelectAddresses,
         chain_server_id,
-        keyword,
+        trimmedKeyword,
         isLpTokenEnabled,
       ),
     ),
@@ -225,7 +226,7 @@ export const useSelectTokens = ({
   const tokenIds = tokenSelectIndexResult.tokenIds;
   const tokenRows = tokenSelectIndexResult.rows;
 
-  const shouldSubscribeTokenObjects = !!keyword || returnTokenObjects;
+  const shouldSubscribeTokenObjects = !!trimmedKeyword || returnTokenObjects;
   const tokenObjects = tokenEntityResourceStore.useStore(
     useShallow(state => {
       if (!shouldSubscribeTokenObjects) {
@@ -238,14 +239,14 @@ export const useSelectTokens = ({
   );
 
   const existingTokenIdSet = useMemo(() => {
-    if (!keyword) {
+    if (!trimmedKeyword) {
       return null;
     }
     return new Set<TokenEntityId>(tokenIds);
-  }, [keyword, tokenIds]);
+  }, [trimmedKeyword, tokenIds]);
 
   const mergedTokens = useMemo(() => {
-    if (!keyword || !searchTokenResult?.length) {
+    if (!trimmedKeyword || !searchTokenResult?.length) {
       return tokenObjects;
     }
     const seen = new Set(tokenObjects.map(buildTokenEntityId));
@@ -258,7 +259,7 @@ export const useSelectTokens = ({
       }
     });
     return mergedList;
-  }, [keyword, searchTokenResult, tokenObjects]);
+  }, [trimmedKeyword, searchTokenResult, tokenObjects]);
 
   const formatToken = useCallback(
     (token: ITokenItem) =>
@@ -274,7 +275,7 @@ export const useSelectTokens = ({
     if (
       !currentAddress ||
       isLpTokenEnabled ||
-      keyword ||
+      trimmedKeyword ||
       (searchTokenResult && searchTokenResult.length > 0)
     ) {
       return false;
@@ -283,7 +284,7 @@ export const useSelectTokens = ({
   }, [
     currentAddress,
     isLpTokenEnabled,
-    keyword,
+    trimmedKeyword,
     searchTokenResult,
     tokenRows.length,
   ]);
@@ -318,7 +319,7 @@ export const useSelectTokens = ({
         ...buildTokenRows(recommendedTokens),
       ];
     }
-    if (keyword && searchTokenResult?.length) {
+    if (trimmedKeyword && searchTokenResult?.length) {
       const externalTokens = tokenWithOwner.filter(token => {
         if (!existingTokenIdSet) {
           return true;
@@ -330,7 +331,7 @@ export const useSelectTokens = ({
     return tokenRows;
   }, [
     existingTokenIdSet,
-    keyword,
+    trimmedKeyword,
     recommendedTokens,
     searchTokenResult?.length,
     tokenRows,

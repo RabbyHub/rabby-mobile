@@ -11,7 +11,6 @@ import type { UpdaterOrPartials } from '@/core/utils/store';
 import { resolveValFromUpdater } from '@/core/utils/store';
 import { zCreate } from '@/core/utils/reexports';
 import type { ITokenItem } from '@/store/tokens';
-import { perfEvents } from '@/core/utils/perf';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 
 type AccountSwitcherState = {
@@ -62,7 +61,7 @@ export function useAccountSceneVisible(forScene?: AccountSwitcherScene) {
   const toggleSceneVisible = useCallback(
     (scene: AccountSwitcherScene, nextVisible?: boolean) => {
       setScenes(prev => {
-        nextVisible = nextVisible ?? !!prev[scene]?.collapsed;
+        nextVisible = nextVisible ?? prev[scene]?.collapsed !== false;
         return {
           ...prev,
           [scene]: {
@@ -83,7 +82,7 @@ export function useAccountSceneVisible(forScene?: AccountSwitcherScene) {
         );
       }
 
-      return !scenes[scene]?.collapsed;
+      return scenes[scene]?.collapsed === false;
     },
     [scenes],
   );
@@ -94,7 +93,7 @@ export function useAccountSceneVisible(forScene?: AccountSwitcherScene) {
     isVisible:
       typeof forScene === 'undefined'
         ? undefined
-        : !scenes[forScene]?.collapsed,
+        : scenes[forScene]?.collapsed === false,
   };
 }
 
@@ -202,14 +201,6 @@ export const fetchTop5TokensForAllAccountsOnce = () => {
       fetchedRef.current = false;
     });
 };
-
-export function startFetchOnceTop5TokensForAllAccounts() {
-  const onUnlock = () => {
-    fetchTop5TokensForAllAccountsOnce();
-    sub.remove();
-  };
-  const sub = perfEvents.subscribe('POST_UNLOCK_UI_READY', onUnlock);
-}
 
 export function useTopTokensForAddress(options?: {
   accountAddress?: string;

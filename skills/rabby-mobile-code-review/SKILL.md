@@ -12,7 +12,7 @@ This skill authors outbound review findings. For making a PR ready, watching rev
 ## Review Workflow
 
 1. Re-fetch PR metadata with an available authenticated GitHub API or tool. Continue only when the PR is open and not a draft. Record the current head SHA.
-2. Fetch every changed file and diff page, existing review comments and reviews, and full file contents at the recorded head. Read `AGENTS.md`, `CLAUDE.md`, `skills/rabby-mobile-performance-review/SKILL.md`, relevant specialist playbooks, and touched package, native, build, and workflow configuration.
+2. Fetch every changed file and diff page, existing review comments and reviews, and full file contents at the recorded head. Read `AGENTS.md`, `CLAUDE.md`, `skills/rabby-mobile-performance-review/SKILL.md`, `skills/rabby-mobile-security/SKILL.md`, relevant specialist playbooks, and touched package, native, build, and workflow configuration.
 3. Build a changed-line map from the diff. Inspect surrounding implementation and call sites; do not judge security-sensitive behavior from a diff alone.
 4. Report only issues introduced or made newly reachable by the PR. Skip style preferences and concerns already enforced by lint or formatting. De-duplicate existing comments and multiple symptoms of the same root cause.
 5. Anchor every public finding inline to a valid changed diff line. Use the right side for additions and the left side for deletions. Prefer an apply-able suggestion only when the exact replacement is small and safe.
@@ -34,22 +34,44 @@ Specialist review is mandatory when the change directly or transitively affects:
   `skills/rabby-mobile-startup-governance/SKILL.md`;
 - Home, stores, hooks, selectors, lists, render fan-out, or inactive mounted
   Screens: read `apps/mobile/skills/perf-hooks.md`;
+- state, stores, atoms, or Jotai/Zustand usage: read
+  `apps/mobile/skills/state-management.md`; new Jotai imports/atoms are
+  deprecated and should become Zustand/`zCreate` or carry an explicit
+  exception;
+- gesture- or shared-value-driven animation, swipe-following chrome, tab
+  highlight, pager settle, or animated text/strip jitter: read
+  `skills/rabby-mobile-gesture-animation-perf/SKILL.md`;
 - database write scheduling or persistence: read
   `skills/db-sync-write-scheduler/SKILL.md`.
+- deterministic lifecycle or performance evidence inside the real app: read
+  `skills/mobile-testable-component-boundaries/SKILL.md`;
+- import graph, barrels, service boundaries, or module reachability: read
+  `apps/mobile/skills/import-cycles.md`.
 
 Do not infer safety from the changed path alone. Shared services, stores,
 storage, package code, and native modules can affect startup or Home without
 living under those Screen directories.
 
-If startup/unlock/account-state or Home performance safety remains uncertain
-after inspecting code and available evidence:
+The routing is mandatory even when the changed path looks like a component,
+test, fixture, or one-line tweak. Cite the guide or the unresolved
+invariant/evidence in the inline finding; if the reviewer runtime cannot read a
+required guide, report that as a reviewer configuration error instead of
+falling back to a generic checklist.
+
+Any change that reaches Home page performance - the Home Screen, its stores,
+hooks, selectors, lists, render fan-out, gesture or shared-value chrome, and any
+shared code that runs while Home is visible - must request `richardo2016x` as a
+reviewer, even when the code and evidence look safe:
 
 1. Request `richardo2016x` as a reviewer.
 2. Leave one concise inline note mentioning `@richardo2016x` on the most
-   relevant changed line and state the unresolved invariant or evidence needed.
+   relevant changed line, and state what makes the change reach Home.
 3. Do not duplicate the escalation across files.
-4. Follow the normal severity rules; uncertainty alone is not
-   `REQUEST_CHANGES` unless a concrete blocking defect is established.
+4. Follow the normal severity rules; the routing alone is not
+   `REQUEST_CHANGES`.
+
+If startup/unlock/account-state performance safety remains uncertain after
+inspecting code and available evidence, use the same escalation steps.
 
 ## Public Review Rules
 
@@ -60,6 +82,8 @@ after inspecting code and available evidence:
 - Do not post duplicate findings for the same root cause.
 
 ## Wallet-Safety Priorities
+
+The policy behind these priorities is `skills/rabby-mobile-security/SKILL.md`; cite its rule number (for example "3.4") in the finding.
 
 Prioritize defects that can expose assets, secrets, identity, or signing intent:
 

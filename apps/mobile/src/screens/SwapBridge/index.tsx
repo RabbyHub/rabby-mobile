@@ -1,5 +1,6 @@
 import React, { memo, useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import {
   RootScenePager,
   type RootScenePagerGestureMode,
@@ -33,6 +34,7 @@ import { useSwapBridgeTabRegression } from './diagnostics/useTabRegression';
 import Swap from './Swap';
 import { TokenInfoPopup } from '../Swap/components/TokenInfoPopup';
 import { withSwapService } from '../Swap/swapServiceDependencies';
+import { RenderActivityAuditBoundary } from '@/hooks/storeActivity/RenderActivityAuditBoundary';
 import { isSwapBridgeSceneActive } from './sceneActivation';
 import { getSwapBridgeActiveTab } from './navigationParams';
 import {
@@ -79,17 +81,22 @@ const SwapBridgeRootPage = memo(function SwapBridgeRootPage({
       ? Bridge.ForMultipleAddress
       : Bridge;
   return (
-    <Component
-      tabSelected={tabSelected}
-      sceneActive={sceneActive}
-      diagnosticActive={isNonProductionDiagnosticsEnabled && sceneActive}
-    />
+    <RenderActivityAuditBoundary
+      active={sceneActive && tabSelected}
+      label={`${tab}.page`}>
+      <Component
+        tabSelected={tabSelected}
+        sceneActive={sceneActive}
+        diagnosticActive={isNonProductionDiagnosticsEnabled && sceneActive}
+      />
+    </RenderActivityAuditBoundary>
   );
 });
 
 function SwapBridgeScreenContent({
   isForMultipleAddress = false,
 }: SwapBridgeScreenProps) {
+  const { t } = useTranslation();
   const route = useRoute<SwapBridgeRoute>();
   const navigation =
     useNavigation<
@@ -176,7 +183,15 @@ function SwapBridgeScreenContent({
         <SwapBridgeActivationProbe activeTab={activeTab} />
       ) : null}
       {isScreenFocused && (
-        <AccountSwitcherModal forScene="MakeTransactionAbout" inScreen />
+        <AccountSwitcherModal
+          forScene="MakeTransactionAbout"
+          inScreen
+          title={t(
+            activeTab === 'bridge'
+              ? 'component.AccountSelector.selectWalletToBridge'
+              : 'component.AccountSelector.selectWalletToSwap',
+          )}
+        />
       )}
       <RootScenePager
         keys={ROOT_SCENES}
@@ -207,6 +222,8 @@ function SwapBridgeScreenRouteEntry(props: SwapBridgeScreenProps) {
 function ForMultipleAddress() {
   return <SwapBridgeScreenRouteEntry isForMultipleAddress />;
 }
+
+export const SwapBridgeScreenForMultipleAddress = ForMultipleAddress;
 
 const SwapBridgeScreen = Object.assign(SwapBridgeScreenRouteEntry, {
   ForMultipleAddress,

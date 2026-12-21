@@ -1,5 +1,6 @@
 import React from 'react';
 import { act, render, waitFor } from '@testing-library/react-native';
+import { syncSingleAddress, syncTop10History } from '@/databases/hooks/history';
 import HistoryScreen from './MultiAddressHistory';
 
 // Component coverage: keep the real ahooks pagination and the screen's own
@@ -8,8 +9,11 @@ import HistoryScreen from './MultiAddressHistory';
 const mockListTxHistory = jest.fn();
 const mockGetHistoryItemsPaginated = jest.fn();
 const mockHistoryList = jest.fn();
+const mockGetWhitelist = jest.fn();
 let mockAccount: { address: string; type: string };
+let mockAllAccounts: { address: string; type: string }[];
 let mockSceneAccountKey: string;
+let mockRouteParams: Record<string, unknown>;
 let mockOnHistorySynced: (ctx: { taskFor: string }) => void;
 
 jest.mock('@react-navigation/native', () => {
@@ -27,7 +31,7 @@ jest.mock('@react-navigation/native', () => {
     getRootState: () => undefined,
   };
   return {
-    useRoute: () => ({ params: {} }),
+    useRoute: () => ({ params: mockRouteParams }),
     createNavigationContainerRef: () => navigationRef,
     CommonActions: {
       reset: jest.fn(() => ({})),
@@ -128,7 +132,14 @@ jest.mock('@/utils/account', () => ({
     account?.type === 'Simple Key Pair',
 }));
 jest.mock('../Address/components/MultiAssets/hooks', () => ({
-  useAccountInfo: () => ({ myTop10Addresses: [], list: [] }),
+  useAccountInfo: () => ({
+    myTop10Addresses: [],
+    list: [],
+    rawAllAccounts: mockAllAccounts,
+  }),
+}));
+jest.mock('@/core/serviceApi/whitelist', () => ({
+  whitelistServiceApi: { getWhitelist: () => mockGetWhitelist() },
 }));
 jest.mock('@/databases/entities/historyItem', () => ({
   HistoryItemEntity: {
@@ -263,6 +274,9 @@ const shownIds = () =>
 beforeEach(() => {
   jest.clearAllMocks();
   mockSceneAccountKey = 'scene-account';
+  mockRouteParams = {};
+  mockAllAccounts = [];
+  mockGetWhitelist.mockResolvedValue([]);
 });
 
 it('requests the first page of an API-backed list once on open', async () => {
@@ -320,4 +334,65 @@ it('reloads a DB-backed list from its first page when a history sync lands', asy
 
   await waitFor(() => expect(shownIds()).toEqual(['synced-0']));
   expect(mockGetHistoryItemsPaginated.mock.calls.at(-1)![1].cursor).toBeNull();
+});
+
+it('lets the hide-scam DB query keep small txs from the whitelist and own signing addresses', async () => {
+  mockAccount = { address: ADDRESS, type: 'Simple Key Pair' };
+  mockAllAccounts = [
+    mockAccount,
+    { address: '0xledger', type: 'Ledger Hardware' },
+    { address: '0xwatched', type: 'Watch Address' },
+    { address: '0xsafe', type: 'Gnosis' },
+  ];
+  mockGetWhitelist.mockResolvedValue(['0xcontact']);
+  mockGetHistoryItemsPaginated.mockResolvedValue(dbPage('initial'));
+  render(<HistoryScreen.ForSingleAddress />);
+  await waitFor(() => expect(shownIds()).toEqual(['initial-0']));
+
+  expect(mockGetHistoryItemsPaginated.mock.calls[0][1]).toMatchObject({
+    filterScamAndSmallTx: true,
+    trustedSigners: ['0xcontact', ADDRESS, '0xledger'],
+  });
+});
+
+it('still loads the DB-backed list when the whitelist cannot be read', async () => {
+  const consoleError = jest
+    .spyOn(console, 'error')
+    .mockImplementation(() => undefined);
+  mockAccount = { address: ADDRESS, type: 'Simple Key Pair' };
+  mockAllAccounts = [mockAccount];
+  mockGetWhitelist.mockRejectedValue(new Error('whitelist not loaded'));
+  mockGetHistoryItemsPaginated.mockResolvedValue(dbPage('initial'));
+  render(<HistoryScreen.ForSingleAddress />);
+  await waitFor(() => expect(shownIds()).toEqual(['initial-0']));
+
+  expect(mockGetHistoryItemsPaginated.mock.calls[0][1].trustedSigners).toEqual([
+    ADDRESS,
+  ]);
+  consoleError.mockRestore();
+});
+
+it('reads only filtered local pages for a token route, even for an empty watch account', async () => {
+  mockAccount = { address: ADDRESS, type: 'Watch Address' };
+  mockRouteParams = {
+    isInTokenDetail: true,
+    isShowAll: true,
+    tokenItem: { chain: 'eth', _tokenId: '0xToken' },
+  };
+  mockGetHistoryItemsPaginated
+    .mockResolvedValueOnce({ items: [], hasMore: false })
+    .mockResolvedValueOnce(dbPage('refreshed'));
+  render(<HistoryScreen.ForSingleAddress />);
+  await waitFor(() =>
+    expect(mockGetHistoryItemsPaginated).toHaveBeenCalledTimes(1),
+  );
+  expect(mockGetHistoryItemsPaginated.mock.calls[0][1]).toMatchObject({
+    filterScamAndSmallTx: true,
+    token: { chain: 'eth', id: '0xToken' },
+  });
+  await act(async () => mockHistoryList.mock.calls.at(-1)![0].onRefresh());
+  await waitFor(() => expect(shownIds()).toEqual(['refreshed-0']));
+  expect(mockListTxHistory).not.toHaveBeenCalled();
+  expect(syncSingleAddress).not.toHaveBeenCalled();
+  expect(syncTop10History).not.toHaveBeenCalled();
 });

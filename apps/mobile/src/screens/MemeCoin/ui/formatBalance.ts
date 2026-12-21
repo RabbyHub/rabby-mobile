@@ -1,11 +1,11 @@
 import BigNumber from 'bignumber.js';
-import { formatUsdValue } from '@/utils/number';
+import { formatAssetUsdValue, formatUsdValue } from '@/utils/number';
 
 const WHOLE_DOLLARS_ABOVE_USD = 50;
 
 /**
  * For the wallet entry and the balance card: above $50 the cents are cut, not
- * rounded, and a balance that would read $0.00 shows $0.
+ * rounded; exact zero shows $0, while non-zero balances under $0.01 show $0.00.
  */
 export const formatMemeBalanceUsd = (usd: number) => {
   if (usd > WHOLE_DOLLARS_ABOVE_USD) {
@@ -13,13 +13,15 @@ export const formatMemeBalanceUsd = (usd: number) => {
       .integerValue(BigNumber.ROUND_DOWN)
       .toFormat(0)}`;
   }
-  const text = formatUsdValue(usd);
-  return text === '$0.00' ? '$0' : text;
+  if (usd === 0) {
+    return '$0';
+  }
+  return formatAssetUsdValue(usd);
 };
 
 /** +$200.32 / -$3.10; zero counts as a gain */
 export const formatMemePnlUsd = (usd: number) =>
-  `${usd < 0 ? '' : '+'}${formatUsdValue(usd)}`;
+  `${usd < 0 ? '-' : '+'}${formatAssetUsdValue(Math.abs(usd))}`;
 
 /** holding rows and the balance card show a gray $0.00 for this, whichever way it went */
 export const isFlatMemePnl = (usd: number) => Math.abs(usd) < 0.01;

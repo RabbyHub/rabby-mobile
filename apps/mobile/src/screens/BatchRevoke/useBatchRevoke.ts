@@ -7,7 +7,7 @@ import type {
   AssetApprovalSpender,
 } from '../Approvals/useApprovalsPage';
 import { useApprovalsPage } from '../Approvals/useApprovalsPage';
-import { useApprovalAlertCounts } from '../Home/hooks/approvals';
+import { invalidateApprovalAlertCache } from '../Home/hooks/approvals';
 import { useRevokeOne } from './useRevokeOne';
 import { findIndexRevokeList } from './utils';
 import type { Account } from '@/core/startupServices/preference';
@@ -19,7 +19,6 @@ export const useBatchRevoke = ({
   account: Account;
 }) => {
   const handleRevokeOne = useRevokeOne();
-  const { forceUpdate } = useApprovalAlertCounts(10 * 60 * 1000);
   const { loadApprovals } = useApprovalsPage();
 
   const handleRevoke = React.useCallback(
@@ -63,20 +62,19 @@ export const useBatchRevoke = ({
         currentAccount &&
         !isAccountSupportMiniApproval(currentAccount?.type)
       ) {
-        forceUpdate();
         await apiApprovals.revoke({
           list: revokeList,
           account: currentAccount,
         });
+        invalidateApprovalAlertCache(currentAccount);
         loadApprovals();
         return;
       }
 
       // only one item
       if (revokeList.length === 1) {
-        forceUpdate();
-
         await handleRevokeOne(revokeList[0], currentAccount);
+        invalidateApprovalAlertCache(currentAccount);
         loadApprovals();
         return;
       }
@@ -84,7 +82,7 @@ export const useBatchRevoke = ({
       // batch revoke
       return handleRevoke(revokeList, dataSource, currentAccount);
     },
-    [currentAccount, handleRevoke, forceUpdate, handleRevokeOne, loadApprovals],
+    [currentAccount, handleRevoke, handleRevokeOne, loadApprovals],
   );
 
   return batchRevoke;

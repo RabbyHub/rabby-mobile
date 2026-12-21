@@ -68,6 +68,9 @@ import { Text } from '@/components/Typography';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils/src/types';
 import { withWalletUnlock } from '@/utils/walletUnlockGuard';
 import { PerpsProKeyboardAccessory } from '@/screens/PerpsPro/components/common/PerpsProKeyboardAccessory';
+import { usePerpsPermissionRefresh } from '@/hooks/perps/usePerpsPermissionRefresh';
+import { PerpsAnnouncement } from '../PerpsShared/components/PerpsAnnouncementBanner';
+import { replacePerpsMarketDetail } from './replacePerpsMarketDetail';
 
 export const PerpsMarketDetailScreen = () => {
   const scrollGesture = useMemo(
@@ -122,14 +125,18 @@ export const PerpsMarketDetailScreen = () => {
     handleEnableUnifiedAccount,
   } = usePerpsState({
     onAgentLimit: () => {
-      if (navigation.isFocused()) setAccountDialog('agentLimit');
+      if (navigation.isFocused()) {
+        setAccountDialog('agentLimit');
+      }
     },
   });
   // The picker can dismiss while unlock or login is still in progress.
   // Keep ownership on this screen so reopening cannot start another login.
   const accountLogin = useRef<ReturnType<typeof login> | null>(null);
   const openAccounts = useCallback(() => {
-    if (!accountLogin.current) setAccountDialog('select');
+    if (!accountLogin.current) {
+      setAccountDialog('select');
+    }
   }, []);
   const selectAccount = useCallback(
     (account: Account) => {
@@ -146,7 +153,9 @@ export const PerpsMarketDetailScreen = () => {
   );
 
   useEffect(() => {
-    if (!focused) setAccountDialog(null);
+    if (!focused) {
+      setAccountDialog(null);
+    }
   }, [focused]);
 
   const currentAssetCtx = perpsStore(s => s.marketDataMap[coin]);
@@ -189,6 +198,14 @@ export const PerpsMarketDetailScreen = () => {
     hasPermission,
     dayNtlVlm: displayAssetCtx?.dayNtlVlm,
   });
+  // As in Simple and Pro, the region warning sits above the announcement and
+  // a market's own warning below it.
+  const regionWarningFirst = marketWarning === 'region';
+  // The banner area is already padded to the width of the cards below.
+  const warningAlert = marketWarning ? (
+    <PerpsWarningAlert horizontalMargin={0} warning={marketWarning} />
+  ) : null;
+  usePerpsPermissionRefresh();
 
   const [positionDirection, setPositionDirection] = React.useState<
     'Long' | 'Short'
@@ -427,19 +444,21 @@ export const PerpsMarketDetailScreen = () => {
       priceNodeRef.current = node;
       const measureId = ++priceMeasureId.current;
       const container = chartContainerRef.current;
-      if (container)
+      if (container) {
         node.measureLayout(
           container,
           (_x, y, _width, height) => {
             if (
               measureId !== priceMeasureId.current ||
               node !== priceNodeRef.current
-            )
+            ) {
               return;
+            }
             headerPresentation.layout(chartContainerY.current + y + height);
           },
           () => {},
         );
+      }
     },
     [headerPresentation],
   );
@@ -479,7 +498,6 @@ export const PerpsMarketDetailScreen = () => {
       <NormalScreenContainer2024 type={isLight ? 'bg0' : 'bg1'}>
         {/* Owns the Done bar of the funding popups' amount inputs. */}
         <PerpsProKeyboardAccessory />
-        {marketWarning ? <PerpsWarningAlert warning={marketWarning} /> : null}
         {/* Overscroll would expose the page's bg-0 between the bg-1 header
             and chart, so the content stops at the top like Perps Pro. */}
         <PerpsSimpleChartScrollView
@@ -492,13 +510,29 @@ export const PerpsMarketDetailScreen = () => {
           style={styles.container}
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.scrollContent}>
+          {/* Scrolls with the page instead of staying pinned under the header. */}
+          <View style={styles.banners}>
+            {regionWarningFirst ? warningAlert : null}
+            <PerpsAnnouncement
+              currentCoin={coin}
+              onOpenMarket={replacePerpsMarketDetail}
+              style={
+                regionWarningFirst
+                  ? styles.announcementAfterAlert
+                  : styles.announcement
+              }
+            />
+            {regionWarningFirst ? null : warningAlert}
+          </View>
           <View
             ref={chartContainerRef}
             collapsable={false}
             style={styles.header}
             onLayout={event => {
               chartContainerY.current = event.nativeEvent.layout.y;
-              if (priceNodeRef.current) onPriceLayout(priceNodeRef.current);
+              if (priceNodeRef.current) {
+                onPriceLayout(priceNodeRef.current);
+              }
             }}>
             <PerpsChart
               onPriceLayout={onPriceLayout}
@@ -820,6 +854,16 @@ const getStyles = createGetStyles2024(ctx => {
       paddingHorizontal: 12,
       position: 'relative',
     },
+    // Full-width bg-1, as the header above and the chart below, so the page's
+    // bg-0 does not show around the banners. Empty, it takes no height.
+    banners: {
+      backgroundColor: colors2024['neutral-bg-1'],
+      marginHorizontal: -12,
+      paddingHorizontal: 12,
+    },
+    announcement: { marginBottom: 8, marginTop: 8 },
+    // The region warning above already leaves its own bottom spacing.
+    announcementAfterAlert: { marginBottom: 8 },
     scrollContent: {
       // paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
     },

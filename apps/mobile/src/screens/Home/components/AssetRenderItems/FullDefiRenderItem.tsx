@@ -7,7 +7,7 @@ import { WrapperDappActionsMemoItem } from '../../components/ProtocolMoreItem';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import type { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import BigNumber from 'bignumber.js';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { ellipsisAddress } from '@/utils/address';
 import { useBrowser } from '@/hooks/browser/useBrowser';
 import { navigateToPreferredPerps } from '@/hooks/perps/navigation/navigateToPreferredPerps';
@@ -19,7 +19,6 @@ import { AccountOverview } from '../AccountOverview';
 import { useProtocolConfig } from '../../utils/protocolConfig';
 import JumpIconCC from '@/assets2024/icons/home/jump-cc.svg';
 import { resetFetchHistoryTxCount } from '../../hooks/history';
-import { setRefreshHistoryId } from '../../SingleHomeRightArea';
 import { ensureDappServiceReady, patchDappsSync } from '@/core/serviceApi/dapp';
 import { CHAINS_ENUM } from '@/types/chain';
 import { findChain } from '@/utils/chain';
@@ -136,7 +135,7 @@ export const FullDefiRenderItem = ({
       return pre.plus(cur.totalUsdValue);
     }, new BigNumber(0));
     return res
-      ? formatNetworth(res.toNumber())
+      ? formatAssetNetworth(res.toNumber())
       : formatUsdValue(data?.netWorth) || 0;
   }, [data?.netWorth, sectionsMultiProject]);
 
@@ -151,16 +150,11 @@ export const FullDefiRenderItem = ({
       if (!account) {
         return;
       }
-      if (!showAccount) {
-        // 单地址 history 入口用独立状态驱动。
-        setRefreshHistoryId(e => e + 1);
-      } else {
-        // 多地址首页 DappAction 原地提交成功后不会触发 focus 刷新，这里补一次 pending 刷新。
-        resetFetchHistoryTxCount();
-      }
+      // 首页 DappAction 原地提交成功后不会触发 focus 刷新，统一补一次 pending 刷新
+      resetFetchHistoryTxCount();
       updateSpecificProtocol(account.address, data?.id, data?.chain || '');
     }, 200);
-  }, [account, data?.chain, data?.id, showAccount, updateSpecificProtocol]);
+  }, [account, data?.chain, data?.id, updateSpecificProtocol]);
 
   const protocolActionList = useMemo(() => {
     // 协议中是否存在可以 Manage 的仓位

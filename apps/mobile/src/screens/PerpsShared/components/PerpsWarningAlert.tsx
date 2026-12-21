@@ -23,11 +23,14 @@ export type PerpsWarningAlertLayout = {
 export const PerpsWarningAlert: React.FC<{
   warning: PerpsMarketWarning;
   bottomSpacing?: number;
+  /** Side inset from the host's edges; a host aligns it with its content. */
+  horizontalMargin?: number;
   onLayout?: (event: LayoutChangeEvent) => void;
   topSpacing?: number;
 }> = ({
   warning,
   bottomSpacing = PERPS_WARNING_ALERT_DEFAULT_BOTTOM_SPACING,
+  horizontalMargin = PERPS_WARNING_ALERT_HORIZONTAL_MARGIN,
   onLayout,
   topSpacing = 0,
 }) => {
@@ -41,7 +44,11 @@ export const PerpsWarningAlert: React.FC<{
       onLayout={onLayout}
       style={[
         styles.container,
-        { marginBottom: bottomSpacing, marginTop: topSpacing },
+        {
+          marginBottom: bottomSpacing,
+          marginHorizontal: horizontalMargin,
+          marginTop: topSpacing,
+        },
       ]}
       testID={testID}>
       <View style={styles.icon} accessible={false} testID={`${testID}-icon`}>
@@ -64,7 +71,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     backgroundColor: colors2024['orange-light-1'],
     borderRadius: 6,
     borderCurve: 'continuous',
-    marginHorizontal: PERPS_WARNING_ALERT_HORIZONTAL_MARGIN,
   },
   icon: {
     alignItems: 'center',

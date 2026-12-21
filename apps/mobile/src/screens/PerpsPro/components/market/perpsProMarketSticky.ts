@@ -23,25 +23,6 @@ export const getPerpsProMarketTop = ({
   return Math.max(naturalAnchorY - scrollY, headerMarketTop);
 };
 
-export const getPerpsProRestrictedMarketTop = ({
-  headerMarketTop,
-  regionAlertExtent,
-}: {
-  headerMarketTop: number;
-  regionAlertExtent: number;
-}) => {
-  'worklet';
-  return headerMarketTop + regionAlertExtent;
-};
-
-export const createPerpsProRestrictedMarketTranslateY = ({
-  headerMarketTranslateY,
-  regionAlertExtent,
-}: {
-  headerMarketTranslateY: Animated.Animated;
-  regionAlertExtent: number;
-}) => Animated.add(headerMarketTranslateY, regionAlertExtent);
-
 export const createPerpsProMarketTranslateY = ({
   headerMarketTranslateY,
   naturalAnchorY,

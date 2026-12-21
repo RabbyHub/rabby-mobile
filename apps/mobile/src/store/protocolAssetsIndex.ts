@@ -1,7 +1,7 @@
 import BigNumber from 'bignumber.js';
 
 import type { ICacheProtocolItem, IProtocolItem } from '@/types/assets';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 
 export type ProtocolEntityId = string & {
   readonly __protocolEntityId: unique symbol;
@@ -79,7 +79,7 @@ const partitionProtocols = (protocols: ICacheProtocolItem) => {
 
 const getFoldedProtocolUsdValue = (protocols: IProtocolItem[]) =>
   protocols.length
-    ? formatNetworth(
+    ? formatAssetNetworth(
         protocols
           .reduce(
             (total, protocol) =>

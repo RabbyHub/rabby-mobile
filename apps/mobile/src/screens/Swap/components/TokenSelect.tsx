@@ -125,9 +125,9 @@ const TokenSelect = ({
   const queryConds = useMemo(
     () => ({
       ..._queryConds,
-      // Clearing/reopening must not keep the previous search alive for another
-      // debounce interval while the sheet input already appears empty.
-      keyword: _queryConds.keyword ? debouncedKeyword : '',
+      // Clearing/reopening (or whitespace-only input) must not keep the
+      // previous search alive for another debounce interval or fire a blank search.
+      keyword: _queryConds.keyword.trim() ? debouncedKeyword.trim() : '',
     }),
     [_queryConds, debouncedKeyword],
   );

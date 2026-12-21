@@ -26,11 +26,27 @@ describe('currency utils', () => {
       '$12.34',
     );
     expect(formatSmallCurrencyValueParts(0.001, { currency: usd }).text).toBe(
-      '<$0.01',
+      '$0.00',
+    );
+    expect(formatSmallCurrencyValueParts(0.009, { currency: usd }).text).toBe(
+      '$0.00',
+    );
+    expect(formatCurrencyValueParts(0.001, { currency: usd }).text).toBe(
+      '$0.00',
+    );
+    expect(formatCurrencyValueParts(0.009, { currency: usd }).text).toBe(
+      '$0.00',
     );
     expect(
       formatSmallCurrencyValueParts(1_260_000, { currency: usd }).text,
     ).toBe('$1.26M');
+    expect(
+      formatSmallCurrencyValueParts(1_260_000.45, {
+        currency: usd,
+        formatMillion: false,
+        decimalOverMillion: 0,
+      }).text,
+    ).toBe('$1,260,000');
     expect(
       formatSmallCurrencyValueParts(1_260_000, {
         currency: usd,

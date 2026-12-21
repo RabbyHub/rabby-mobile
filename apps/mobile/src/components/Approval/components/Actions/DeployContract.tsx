@@ -1,9 +1,8 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import BigNumber from 'bignumber.js';
 import type { Chain } from '@/constant/chains';
-import { formatTokenAmount } from '@/utils/number';
 import { Col, Row, Table } from './components/Table';
+import { PayNativeTokenNotice } from './components/PayNativeTokenNotice';
 import useCommonStyle from '../../hooks/useCommonStyle';
 import { Text } from '@/components/Typography';
 
@@ -16,7 +15,6 @@ const DeployContract = ({
 }) => {
   const { t } = useTranslation();
   const commonStyle = useCommonStyle();
-  const payAmount = new BigNumber(value || 0);
 
   return (
     <Table>
@@ -32,23 +30,7 @@ const DeployContract = ({
           </Text>
         </Row>
       </Col>
-      {payAmount.gt(0) && (
-        <Col>
-          <Row isTitle>
-            <Text style={commonStyle.rowTitleText}>
-              {t('page.signTx.contractCall.payNativeToken', {
-                symbol: chain.nativeTokenSymbol,
-              })}
-            </Text>
-          </Row>
-          <Row>
-            <Text style={commonStyle.primaryText}>
-              {formatTokenAmount(payAmount.div(1e18).toFixed())}{' '}
-              {chain.nativeTokenSymbol}
-            </Text>
-          </Row>
-        </Col>
-      )}
+      <PayNativeTokenNotice value={value} chain={chain} />
     </Table>
   );
 };

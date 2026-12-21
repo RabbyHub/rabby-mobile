@@ -24,6 +24,13 @@ globalSheetModalEvents.on(EVENT_NAMES.DISMISS, id => {
   globalBottomSheetSingletonRegistry.releaseId(id);
 });
 
+globalSheetModalEvents.on(EVENT_NAMES.CLOSING, id => {
+  // Release the singleton as soon as the close animation starts. Keeping the
+  // id bound until the native onDismiss means a quick follow-up tap reuses a
+  // sheet that is already closing, and the PRESENT is dropped by the host.
+  globalBottomSheetSingletonRegistry.releaseId(id);
+});
+
 const createGlobalBottomSheetModal = <T extends MODAL_NAMES = MODAL_NAMES>(
   params: CreateParams<T>,
 ) => {

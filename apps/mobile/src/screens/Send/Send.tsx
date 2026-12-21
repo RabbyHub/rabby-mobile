@@ -33,10 +33,12 @@ import {
   useSendTokenCanSubmit,
   useSendTokenForm,
   useSendTokenFormValuesShallowSelector,
+  useSendTokenInternalSelector,
   useSendTokenInternalShallowSelector,
   useSendTokenScreenChainToken,
   useSendTokenScreenStateShallowSelector,
 } from './hooks/useSendToken';
+import { resolveSendAddressDesc } from './hooks/useSendTokenRisks';
 import BottomArea from './components/BottomArea';
 import {
   findChainByEnum,
@@ -64,6 +66,8 @@ import {
 } from '@/components/KeyboardAccessory';
 import { SEND_AMOUNT_ACCESSORY_ID } from './components/SendAmountInput';
 import { sleep } from '@/utils/async';
+import { useBizMockAction } from '@/devtools/bizMock/useBizMockAction';
+import { setBizMockScreenSnapshot } from '@/devtools/bizMock/screenSnapshots';
 import BigNumber from 'bignumber.js';
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
@@ -88,9 +92,12 @@ import { useRecentSendPendingTx } from './hooks/useRecentSend';
 import { useClearMiniGasStateEffect } from '@/hooks/miniSignGasStore';
 import { globalSupportCexList } from '@/hooks/useCexSupportList';
 import { isValidHexAddress } from '@metamask/utils';
+import { isValidAddress } from '@ethereumjs/util';
+import { useStore } from 'zustand';
 import { type ITokenCheck } from '@/components/Token/TokenSelectorSheetModal';
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
 import { E2E_ID } from '@/constant/e2e';
+import { isNonPublicProductionEnv } from '@/constant';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
 import Animated from 'react-native-reanimated';
 import { markStartupPerf } from '@/core/utils/startupPerfMarks';
@@ -237,7 +244,16 @@ function SendTransferRegressionProbe() {
         'Send' | 'MultiSend'
       >
     >();
-  const canSubmit = useSendTokenCanSubmit();
+  const riskStore = useSendTokenInternalSelector(ctx => ctx.riskStore);
+  const risksConfirmed = useStore(
+    riskStore,
+    state =>
+      regressionScenario.active &&
+      !!state.decision &&
+      (!state.decision.warning ||
+        state.decision.warning === state.acknowledged),
+  );
+  const canSubmit = useSendTokenCanSubmit() && risksConfirmed;
   const { chainItem, currentToken } = useSendTokenScreenChainToken();
   const { balanceError, initialTokenReady, isLoading } =
     useSendTokenScreenStateShallowSelector(state => ({
@@ -383,6 +399,101 @@ function SendTransferRegressionProbe() {
   return null;
 }
 
+const SendBizMockObserverInner = React.memo(
+  function SendBizMockObserverInner() {
+    // Biz-mock: expose the real field/submit callbacks, never a test-only
+    // re-implementation.
+    const sendBizMockCallbacks = useSendTokenInternalShallowSelector(ctx => ({
+      handleFieldChange: ctx.callbacks.handleFieldChange,
+      submitForm: ctx.callbacks.submitForm,
+      submitFormForConfirmation: ctx.callbacks.submitFormForConfirmation,
+      saveCurrentFormValuesSnapshot:
+        ctx.callbacks.saveCurrentFormValuesSnapshot,
+      handleCurrentTokenChange: ctx.callbacks.handleCurrentTokenChange,
+      handleClickMaxButton: ctx.callbacks.handleClickMaxButton,
+    }));
+    const sendTokenInfo = useSendTokenScreenChainToken();
+    const sendFormValues = useSendTokenFormValuesShallowSelector(values => ({
+      amount: values.amount,
+      to: values.to,
+    }));
+    React.useEffect(() => {
+      setBizMockScreenSnapshot('send', {
+        tokenId: sendTokenInfo.currentToken?.id || null,
+        symbol: sendTokenInfo.currentToken?.symbol || null,
+        chain: sendTokenInfo.chainItem?.serverId || null,
+        amount: sendFormValues.amount,
+        to: sendFormValues.to,
+      });
+    }, [
+      sendFormValues.amount,
+      sendFormValues.to,
+      sendTokenInfo.chainItem?.serverId,
+      sendTokenInfo.currentToken?.id,
+      sendTokenInfo.currentToken?.symbol,
+    ]);
+    useBizMockAction({
+      id: 'send.selectToken',
+      handler: (payload?: Record<string, unknown>) => {
+        if (!payload || typeof payload.tokenId !== 'string') {
+          return;
+        }
+        const token = {
+          id: payload.tokenId,
+          chain:
+            (typeof payload.chain === 'string' && payload.chain) ||
+            sendTokenInfo.chainItem?.serverId ||
+            'eth',
+          symbol:
+            (typeof payload.symbol === 'string' && payload.symbol) ||
+            payload.tokenId.slice(0, 8),
+          decimals: Number(payload.decimals ?? 18),
+        } as any;
+        sendBizMockCallbacks.handleCurrentTokenChange(token);
+      },
+    });
+    useBizMockAction({
+      id: 'send.max',
+      handler: () => sendBizMockCallbacks.handleClickMaxButton(),
+    });
+    useBizMockAction({
+      id: 'send.form.set',
+      testID: 'send-form',
+      handler: (payload?: Record<string, unknown>) => {
+        if (!payload) {
+          return;
+        }
+        if (typeof payload.to === 'string' && payload.to) {
+          sendBizMockCallbacks.handleFieldChange('to', payload.to as any);
+        }
+        if (payload.amount !== undefined) {
+          sendBizMockCallbacks.handleFieldChange(
+            'amount',
+            String(payload.amount) as any,
+          );
+        }
+      },
+    });
+    useBizMockAction({
+      id: 'send.submit',
+      testID: 'send-submit-button',
+      handler: () => {
+        sendBizMockCallbacks.saveCurrentFormValuesSnapshot();
+        sendBizMockCallbacks.submitFormForConfirmation();
+      },
+    });
+
+    return null;
+  },
+);
+
+const SendBizMockObserver = React.memo(function SendBizMockObserver() {
+  if (!isNonPublicProductionEnv) {
+    return null;
+  }
+  return <SendBizMockObserverInner />;
+});
+
 const SendScreenBody = React.memo(function SendScreenBody({
   clearLocalPendingTxData,
   isForMultipleAddress,
@@ -394,6 +505,7 @@ const SendScreenBody = React.memo(function SendScreenBody({
   isShowBlockedTransactionDialog: boolean;
   localPendingTxData: SendTxHistoryItem | null;
 }) {
+  const { t } = useTranslation();
   const navigation = useNavigation();
   const { styles } = useTheme2024({ getStyle });
   const { scrollViewRef, scrollViewStyle, sendTokenEvents } =
@@ -444,11 +556,16 @@ const SendScreenBody = React.memo(function SendScreenBody({
 
   return (
     <View style={styles.screenRoot} {...makeTestIDProps(E2E_ID.send.screen)}>
+      <SendBizMockObserver />
       <NormalScreenContainer2024
         type="bg1"
         // overwriteStyle={styles.screenContainer}
       >
-        <AccountSwitcherModal forScene="MakeTransactionAbout" inScreen />
+        <AccountSwitcherModal
+          forScene="MakeTransactionAbout"
+          inScreen
+          title={t('component.AccountSelector.selectWalletToSend')}
+        />
         <TouchableWithoutFeedback onPress={handlePressDismiss}>
           <ScrollView contentContainerStyle={styles.sendScreen}>
             <AnimatedKeyboardAwareScrollView
@@ -685,6 +802,7 @@ function SendScreen({
     sendTokenEvents,
     formValues,
     submitForm,
+    submitFormForConfirmation,
     handleFieldChange,
     handleClickMaxButton,
     onChangeSlider,
@@ -705,6 +823,7 @@ function SendScreen({
     directSignBtnRef,
     formValuesRef,
     formValuesStore,
+    riskStore,
     saveCurrentFormValuesSnapshot,
 
     computed: { canDirectSign },
@@ -724,18 +843,26 @@ function SendScreen({
   });
 
   useEffect(() => {
-    if (!formValues.to) return;
-    if (!isValidHexAddress(formValues.to as `0x${string}`)) return;
-
     const session = sendScreenSessionRef.current;
-    if (!isFocused || !session || !isSendScreenSessionActive(session)) {
+    if (
+      !currentAccountAddress ||
+      !isFocused ||
+      !session ||
+      !isSendScreenSessionActive(session)
+    ) {
       return;
     }
 
     let disposed = false;
 
+    apiSendToken.putScreenState({ toAddrDesc: null, toAddrDescFor: '' });
+    if (!isValidAddress(formValues.to)) {
+      return;
+    }
     markSendScreenPerf('to_addr_desc_start');
-    getAddrDescWithCexLocalCacheSync(formValues.to).then(res => {
+    resolveSendAddressDesc(
+      getAddrDescWithCexLocalCacheSync(formValues.to),
+    ).then(res => {
       if (disposed || !isSendScreenSessionActive(session)) {
         return;
       }
@@ -745,13 +872,14 @@ function SendScreen({
       });
       apiSendToken.putScreenState({
         toAddrDesc: res,
+        toAddrDescFor: formValues.to.toLowerCase(),
       });
     });
 
     return () => {
       disposed = true;
     };
-  }, [formValues.to, isFocused]);
+  }, [currentAccountAddress, formValues.to, isFocused]);
 
   const { fetchOrderedChainList } = useLoadMatteredChainBalances({
     account: currentAccount,
@@ -1209,9 +1337,11 @@ function SendScreen({
       directSignBtnRef,
       formValuesRef,
       formValuesStore,
+      riskStore,
       callbacks: {
         handleCurrentTokenChange,
         submitForm,
+        submitFormForConfirmation,
         handleFieldChange,
         checkCexSupport,
         handleClickMaxButton,
@@ -1236,9 +1366,11 @@ function SendScreen({
       disableItemCheck,
       formValuesRef,
       formValuesStore,
+      riskStore,
       handleClickMaxButton,
       handleCurrentTokenChange,
       submitForm,
+      submitFormForConfirmation,
       handleFieldChange,
       handleGasLevelChanged,
       handleIgnoreGasFeeChange,
@@ -1363,6 +1495,8 @@ function ForMultipleAddressRouteEntry(
   });
   return <ForMultipleAddressWithWhitelist {...props} />;
 }
+
+export const SendScreenForMultipleAddress = ForMultipleAddressRouteEntry;
 
 export default Object.assign(SendScreenRouteEntry, {
   ForMultipleAddress: ForMultipleAddressRouteEntry,
