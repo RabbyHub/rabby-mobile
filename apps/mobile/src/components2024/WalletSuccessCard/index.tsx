@@ -178,21 +178,22 @@ export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
   const textAnimatedStyle = useAnimatedStyle(() => {
     'worklet';
     return {
-      opacity: textProgress.value,
+      opacity: entranceSettled ? 1 : textProgress.value,
     };
-  });
+  }, [entranceSettled]);
 
   const addressAnimatedStyle = useAnimatedStyle(() => {
     'worklet';
+    const progress = entranceSettled ? 1 : addressProgress.value;
     return {
-      opacity: addressProgress.value,
+      opacity: progress,
       transform: [
         {
-          translateY: interpolate(addressProgress.value, [0, 1], [20, 0]),
+          translateY: interpolate(progress, [0, 1], [20, 0]),
         },
       ],
     };
-  });
+  }, [entranceSettled]);
 
   return (
     <View style={[styles.container, style]}>
@@ -215,7 +216,8 @@ export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
       <Animated.View
         style={[
           styles.textContainer,
-          entranceSettled ? styles.settled : textAnimatedStyle,
+          textAnimatedStyle,
+          entranceSettled ? styles.settled : null,
         ]}>
         <Text style={styles.titleText}>{title}</Text>
       </Animated.View>
@@ -224,7 +226,8 @@ export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
         style={[
           styles.addressWrapper,
           styles.shadowContainer,
-          entranceSettled ? styles.settled : addressAnimatedStyle,
+          addressAnimatedStyle,
+          entranceSettled ? styles.settled : null,
         ]}>
         <ScrollView
           style={styles.addressScrollView}
