@@ -190,8 +190,9 @@ export const GasAccountHistory = React.memo<GasAccountHistoryProps>(
     const renderStartedAt = Date.now();
     const { t } = useTranslation();
     const historyState = useGasAccountHistory();
-    const { loading, loadingMore, txList, loadMore, noMore, hasHistory } =
+    const { loading, ready, loadingMore, txList, noMore, hasHistory } =
       historyState;
+    const { loadMore: requestNextPage } = historyState;
     const { styles, isLight } = useTheme2024({ getStyle: getStyles });
     const [isModalVisible, setIsModalVisible] = useState(false);
     const listHeightRef = useRef(0);
@@ -245,9 +246,17 @@ export const GasAccountHistory = React.memo<GasAccountHistoryProps>(
       }
     }, []);
 
+    const loadMore = useCallback(() => {
+      // The same drag can fire both onEndReached and onScrollEndDrag.
+      hasUserScrolledRef.current = false;
+      requestNextPage().catch(() => {
+        traceGasAccountHistory('history_load_more_error');
+      });
+    }, [requestNextPage]);
+
     const canAutoLoadMore = useCallback(() => {
       if (
-        loading ||
+        !ready ||
         loadingMore ||
         noMore ||
         !listHeightRef.current ||
@@ -260,7 +269,7 @@ export const GasAccountHistory = React.memo<GasAccountHistoryProps>(
         contentHeightRef.current - listHeightRef.current <=
         listHeightRef.current * HISTORY_END_REACHED_THRESHOLD
       );
-    }, [loading, loadingMore, noMore]);
+    }, [ready, loadingMore, noMore]);
 
     const scheduleAutoLoadMore = useCallback(() => {
       if (!canAutoLoadMore() || autoLoadMoreTaskRef.current) {
@@ -304,10 +313,6 @@ export const GasAccountHistory = React.memo<GasAccountHistoryProps>(
       txList?.withdrawList.length,
     ]);
 
-    useEffect(() => {
-      return clearScheduledAutoLoadMore;
-    }, [clearScheduledAutoLoadMore]);
-
     const handleEndReached = useCallback(() => {
       if (!hasUserScrolledRef.current) {
         traceGasAccountHistory('history_end_reached_ignored', {
@@ -320,6 +325,7 @@ export const GasAccountHistory = React.memo<GasAccountHistoryProps>(
         return;
       }
 
+      clearScheduledAutoLoadMore();
       traceGasAccountHistory('history_end_reached', {
         confirmedCount: txList?.list.length || 0,
         rechargeCount: txList?.rechargeList.length || 0,
@@ -327,6 +333,7 @@ export const GasAccountHistory = React.memo<GasAccountHistoryProps>(
       });
       loadMore();
     }, [
+      clearScheduledAutoLoadMore,
       loadMore,
       txList?.list.length,
       txList?.rechargeList.length,
@@ -335,12 +342,8 @@ export const GasAccountHistory = React.memo<GasAccountHistoryProps>(
 
     useEffect(() => {
       scheduleAutoLoadMore();
-    }, [
-      scheduleAutoLoadMore,
-      txList?.list.length,
-      txList?.rechargeList.length,
-      txList?.withdrawList.length,
-    ]);
+      return clearScheduledAutoLoadMore;
+    }, [clearScheduledAutoLoadMore, scheduleAutoLoadMore]);
 
     const sourceByTxKey = useMemo(() => {
       const map = new Map<string, string | undefined>();
@@ -520,6 +523,13 @@ export const GasAccountHistory = React.memo<GasAccountHistoryProps>(
           }
           onScrollBeginDrag={() => {
             hasUserScrolledRef.current = true;
+          }}
+          onScrollEndDrag={({ nativeEvent: e }) => {
+            const endY = e.contentOffset.y + e.layoutMeasurement.height;
+            // FlatList deduplicates onEndReached while content height is unchanged.
+            if (endY >= e.contentSize.height - 1) {
+              handleEndReached();
+            }
           }}
           onMomentumScrollBegin={() => {
             hasUserScrolledRef.current = true;
