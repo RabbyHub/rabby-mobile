@@ -8,23 +8,48 @@ require 'shellwords'
 module HermesBuildConfiguration
   MARKER_NAME = '.last_build_configuration'
   DEBUG_SYMBOL = 'debugJavaScript'
-  IOS_FRAMEWORK_PATH = File.join(
-    'hermes-engine',
-    'destroot',
-    'Library',
-    'Frameworks',
-    'universal',
-    'hermes.xcframework',
-    'ios-arm64',
-    'hermes.framework',
-    'hermes'
-  )
+  # RN 0.82 ships hermesvm.xcframework; keep the RN 0.81 layout as fallback.
+  IOS_FRAMEWORK_PATHS = [
+    File.join(
+      'hermes-engine',
+      'destroot',
+      'Library',
+      'Frameworks',
+      'universal',
+      'hermesvm.xcframework',
+      'ios-arm64',
+      'hermesvm.framework',
+      'hermesvm'
+    ),
+    File.join(
+      'hermes-engine',
+      'destroot',
+      'Library',
+      'Frameworks',
+      'ios',
+      'hermesvm.framework',
+      'hermesvm'
+    ),
+    File.join(
+      'hermes-engine',
+      'destroot',
+      'Library',
+      'Frameworks',
+      'universal',
+      'hermes.xcframework',
+      'ios-arm64',
+      'hermes.framework',
+      'hermes'
+    ),
+  ].freeze
 
   module_function
 
   def installed_configuration(pods_root)
-    framework = File.join(pods_root, IOS_FRAMEWORK_PATH)
-    return nil unless File.file?(framework)
+    framework = IOS_FRAMEWORK_PATHS
+      .map { |relative| File.join(pods_root, relative) }
+      .find { |path| File.file?(path) }
+    return nil unless framework
 
     symbols = `nm #{Shellwords.escape(framework)} 2>/dev/null`
     return nil if symbols.strip.empty?
