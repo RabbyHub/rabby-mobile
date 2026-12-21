@@ -11,6 +11,7 @@ import { TokenDetailHistoryList } from './HistoryList';
 const mockGetTokenHistory = jest.fn();
 const mockListTxHistory = jest.fn();
 const mockHistoryList = jest.fn();
+const mockSyncSingleAddress = jest.fn();
 let mockIsFocused = true;
 let mockOnHistorySynced: (ctx: {
   owner_addr: string;
@@ -30,6 +31,9 @@ jest.mock('@/databases/sync/_event', () => ({
       },
     };
   },
+}));
+jest.mock('@/databases/hooks/history', () => ({
+  syncSingleAddress: (address: string) => mockSyncSingleAddress(address),
 }));
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: () => ({ styles: {} }),
@@ -140,6 +144,13 @@ const deferredRows = () => {
   });
   return { promise, resolve, reject };
 };
+const deferredSync = () => {
+  let resolve!: () => void;
+  const promise = new Promise<void>(nextResolve => {
+    resolve = nextResolve;
+  });
+  return { promise, resolve };
+};
 const account = {
   address: '0xa',
   type: 'Simple Key Pair',
@@ -151,6 +162,10 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockGetTokenHistory.mockReset();
   mockListTxHistory.mockReset();
+  // by default a refresh sync writes one batch of newer txs
+  mockSyncSingleAddress.mockReset().mockImplementation(async address => {
+    mockOnHistorySynced({ owner_addr: address, success: true });
+  });
   mockIsFocused = true;
 });
 
@@ -248,13 +263,13 @@ it('keeps the manual token balance refresh visible after history settles', async
   expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBeFalsy();
 });
 
-it('keeps a manual refresh active until its replacing sync request settles', async () => {
-  const manual = deferredRows();
-  const synced = deferredRows();
+it('syncs only newer txs on refresh and reads written batches back once the sync settles', async () => {
+  const sync = deferredSync();
+  const reread = deferredRows();
+  mockSyncSingleAddress.mockReturnValueOnce(sync.promise);
   mockGetTokenHistory
     .mockResolvedValueOnce(rows('initial'))
-    .mockReturnValueOnce(manual.promise)
-    .mockReturnValueOnce(synced.promise);
+    .mockReturnValueOnce(reread.promise);
   const onRefresh = jest.fn();
   render(
     <TokenDetailHistoryList
@@ -266,22 +281,108 @@ it('keeps a manual refresh active until its replacing sync request settles', asy
   await act(async () => undefined);
 
   fireEvent.press(screen.getByTestId('refresh'));
-  expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBe(true);
-  act(() => mockOnHistorySynced({ owner_addr: '0xa', success: true }));
-  await act(async () => undefined);
-  expect(mockGetTokenHistory).toHaveBeenCalledTimes(3);
+  expect(mockSyncSingleAddress).toHaveBeenCalledTimes(1);
+  expect(mockSyncSingleAddress).toHaveBeenCalledWith('0xa');
   expect(onRefresh).toHaveBeenCalledTimes(1);
+  expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBe(true);
 
-  await act(async () => manual.resolve(rows('superseded')));
+  // each written batch of the sync emits an upsert; none is read back alone
+  await act(async () => {
+    mockOnHistorySynced({ owner_addr: '0xa', success: true });
+    mockOnHistorySynced({ owner_addr: '0xa', success: true });
+  });
+  act(() => jest.advanceTimersByTime(1000));
+  await act(async () => undefined);
+  expect(mockGetTokenHistory).toHaveBeenCalledTimes(1);
+
+  await act(async () => sync.resolve());
+  expect(mockGetTokenHistory).toHaveBeenCalledTimes(2);
+  expect(mockGetTokenHistory).toHaveBeenLastCalledWith(['0xa'], {
+    cursor: null,
+    token: { id: 'token-a', chain: 'eth' },
+    pageSize: 20,
+    filterScamAndSmallTx: true,
+    trustedSigners: ['0xtrusted', '0xb'],
+  });
   expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBe(true);
   expect(screen.getByText('initial-0')).toBeVisible();
-  expect(screen.queryByText('superseded-0')).toBeNull();
-  expect(toast.error).not.toHaveBeenCalled();
 
-  await act(async () => synced.reject(new Error('Sync refresh failed')));
+  await act(async () => reread.resolve(rows('synced')));
+  expect(screen.getByText('synced-0')).toBeVisible();
+  expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBeFalsy();
+});
+
+it('does not read local history again when the refresh sync finds no newer txs', async () => {
+  mockSyncSingleAddress.mockResolvedValueOnce(undefined);
+  mockGetTokenHistory.mockResolvedValueOnce(rows('initial'));
+  render(<TokenDetailHistoryList finalAccount={account} token={token} />);
+  await act(async () => undefined);
+  fireEvent.press(screen.getByTestId('refresh'));
+  await act(async () => undefined);
+  expect(mockSyncSingleAddress).toHaveBeenCalledTimes(1);
+  expect(mockGetTokenHistory).toHaveBeenCalledTimes(1);
+  expect(screen.getByText('initial-0')).toBeVisible();
+  expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBeFalsy();
+});
+
+it('stops the pull indicator without a read when the refresh sync rejects', async () => {
+  const consoleError = jest
+    .spyOn(console, 'error')
+    .mockImplementation(() => undefined);
+  mockSyncSingleAddress.mockRejectedValueOnce(new Error('offline'));
+  mockGetTokenHistory.mockResolvedValueOnce(rows('initial'));
+  render(<TokenDetailHistoryList finalAccount={account} token={token} />);
+  await act(async () => undefined);
+  fireEvent.press(screen.getByTestId('refresh'));
+  await act(async () => undefined);
+  expect(mockGetTokenHistory).toHaveBeenCalledTimes(1);
   expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBeFalsy();
   expect(screen.getByText('initial-0')).toBeVisible();
-  expect(toast.error).toHaveBeenCalledTimes(1);
+  expect(toast.error).not.toHaveBeenCalled();
+  consoleError.mockRestore();
+});
+
+it('starts one refresh sync while a pulled sync is still running', async () => {
+  const sync = deferredSync();
+  mockSyncSingleAddress.mockReturnValueOnce(sync.promise);
+  mockGetTokenHistory.mockResolvedValue(rows('initial'));
+  render(<TokenDetailHistoryList finalAccount={account} token={token} />);
+  await act(async () => undefined);
+  fireEvent.press(screen.getByTestId('refresh'));
+  fireEvent.press(screen.getByTestId('refresh'));
+  expect(mockSyncSingleAddress).toHaveBeenCalledTimes(1);
+  await act(async () => sync.resolve());
+  expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBeFalsy();
+});
+
+it('leaves a refresh sync that outlives focus to the focus catch-up', async () => {
+  const sync = deferredSync();
+  mockSyncSingleAddress.mockReturnValueOnce(sync.promise);
+  mockGetTokenHistory
+    .mockResolvedValueOnce(rows('initial'))
+    .mockResolvedValueOnce(rows('caught-up'));
+  const view = render(
+    <TokenDetailHistoryList finalAccount={account} token={token} />,
+  );
+  await act(async () => undefined);
+  fireEvent.press(screen.getByTestId('refresh'));
+  mockIsFocused = false;
+  view.rerender(
+    <TokenDetailHistoryList finalAccount={account} token={token} />,
+  );
+  await act(async () => {
+    mockOnHistorySynced({ owner_addr: '0xa', success: true });
+    sync.resolve();
+  });
+  expect(mockGetTokenHistory).toHaveBeenCalledTimes(1);
+  expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBeFalsy();
+  mockIsFocused = true;
+  view.rerender(
+    <TokenDetailHistoryList finalAccount={account} token={token} />,
+  );
+  await act(async () => undefined);
+  expect(mockGetTokenHistory).toHaveBeenCalledTimes(2);
+  expect(screen.getByText('caught-up-0')).toBeVisible();
 });
 
 it('does not leave a manual history spinner running when history is disabled', async () => {
@@ -494,6 +595,10 @@ it.each([KEYRING_CLASS.WATCH, KEYRING_CLASS.GNOSIS])(
     await act(async () => undefined);
     expect(mockGetTokenHistory).toHaveBeenCalledTimes(3);
     expect(mockListTxHistory).not.toHaveBeenCalled();
+    // Safe history is synced into the DB; watch-only history never is
+    expect(mockSyncSingleAddress.mock.calls).toEqual(
+      type === KEYRING_CLASS.WATCH ? [] : [['0xa']],
+    );
     expect(mockHistoryList.mock.calls.at(-1)![0].isNeedFetchFromApi).toBe(
       false,
     );
