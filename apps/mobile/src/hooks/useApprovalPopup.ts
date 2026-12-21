@@ -18,7 +18,7 @@ let closeApprovalPopupImpl: (() => void) | null = null;
 
 const clearPopup = (idToClear: MODAL_ID | null) => {
   if (!idToClear) return;
-  removeGlobalBottomSheetModal2024(idToClear);
+  removeGlobalBottomSheetModal2024(idToClear, { waitForDismiss: true });
   ids.delete(idToClear);
 };
 
