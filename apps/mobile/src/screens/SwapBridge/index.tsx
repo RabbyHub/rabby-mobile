@@ -14,7 +14,6 @@ import {
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
-import { DefaultLoading } from '@/components2024/DefaultLoading';
 import { RootNames } from '@/constant/layout';
 import { useTheme2024 } from '@/hooks/theme';
 import {
@@ -209,7 +208,7 @@ function SwapBridgeScreenContent({
 }
 
 const SwapBridgeScreenBase = withSwapService(SwapBridgeScreenContent, {
-  fallback: () => <DefaultLoading />,
+  fallback: <View />,
 });
 
 function SwapBridgeScreenRouteEntry(props: SwapBridgeScreenProps) {
