@@ -78,6 +78,7 @@ describe('makeBottomSheetProps', () => {
     });
     expect(StyleSheet.flatten(lightProps.handleStyle)).toMatchObject({
       backgroundColor: light['neutral-bg-0'],
+      height: 36,
     });
 
     const darkProps = makeBottomSheetProps({
@@ -89,6 +90,24 @@ describe('makeBottomSheetProps', () => {
     });
     expect(StyleSheet.flatten(darkProps.handleStyle)).toMatchObject({
       backgroundColor: dark['neutral-bg-0'],
+    });
+  });
+
+  it('keeps the legacy handle geometry for approval sheets', () => {
+    const props = makeBottomSheetProps({
+      colors: light,
+      createParams: {
+        name: MODAL_NAMES.APPROVAL,
+        approvalComponent: APPROVAL_MODAL_NAMES.SignTx,
+      },
+    });
+    expect(StyleSheet.flatten(props.handleStyle)).toMatchObject({
+      height: 20,
+      paddingTop: 10,
+    });
+    expect(StyleSheet.flatten(props.handleIndicatorStyle)).toMatchObject({
+      height: 5,
+      width: 44,
     });
   });
 });
