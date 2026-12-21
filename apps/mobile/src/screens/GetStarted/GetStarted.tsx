@@ -43,6 +43,7 @@ import { E2E_ID } from '@/constant/e2e';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
 import { promptLocalStorageArchiveShare } from '@/utils/promptLocalStorageArchive';
+import { useBootSplashEntryReadyOnMount } from '@/components/BootSplash/useBootSplashEntryReadyOnMount';
 import { openapi } from '@/core/request';
 
 import StartScreenAnimation from '@/assets2024/animations/start-screen-animation.min.json';
@@ -112,6 +113,7 @@ const HeroIllustration = ({ isLight }: { isLight: boolean }) => {
 };
 
 function NewUserGetStartedScreen() {
+  useBootSplashEntryReadyOnMount();
   const { styles, colors2024, isLight } = useTheme2024({ getStyle });
   const columnInset = useSystemColumnInset();
   const headerTop = useCustomHeaderTop();

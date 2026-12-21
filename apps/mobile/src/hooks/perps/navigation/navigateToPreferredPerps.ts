@@ -9,7 +9,7 @@ import type {
   RootStackParamsList,
   TransactionNavigatorParamList,
 } from '@/navigation-type';
-import { prepareTransactionNavigatorForPerpsNavigation } from '@/perfs/preloads';
+import { prepareTransactionNavigatorForPerpsNavigation } from '@/perfs/preloadComponents';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 
 type PerpsNavigation = Pick<
