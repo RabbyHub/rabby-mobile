@@ -50,10 +50,13 @@ export function calculateSliderAmount(
     };
   }
   if (gasReserve?.decimals !== undefined && gasReserve.normalPrice) {
+    // Round up to the token's smallest unit so the reserve never falls short.
     const gas = convert18RawToTokenRaw(
       new BigNumber(gasReserve.limit).times(gasReserve.normalPrice),
       gasReserve.decimals,
-    ).div(new BigNumber(10).pow(gasReserve.decimals));
+    )
+      .integerValue(BigNumber.ROUND_CEIL)
+      .div(new BigNumber(10).pow(gasReserve.decimals));
     if (balance.gte(gas)) {
       return { amount: balance.minus(gas).toString(10), useGasPrice: true };
     }

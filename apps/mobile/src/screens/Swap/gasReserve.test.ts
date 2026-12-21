@@ -9,4 +9,12 @@ describe('getSwapGasReserveGasLimit', () => {
     expect(getSwapGasReserveGasLimit(CHAINS_ENUM.ETH)).toBe(1000000);
     expect(getSwapGasReserveGasLimit(CHAINS_ENUM.BSC)).toBe(2000000);
   });
+
+  it('reserves 5M gas for a Tempo fee token', () => {
+    // a 0x76 approve + bridge/swap batch is signed with up to ~3.5M gas
+    expect(getSwapGasReserveGasLimit('TEMPO', { isTempoFeeToken: true })).toBe(
+      5000000,
+    );
+    expect(getSwapGasReserveGasLimit('TEMPO')).toBe(2000000);
+  });
 });

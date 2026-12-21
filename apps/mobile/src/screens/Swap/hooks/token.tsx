@@ -794,7 +794,13 @@ export const useTokenPair = ({
 
   /* Gas */
 
-  const gasLimit = useMemo(() => getSwapGasReserveGasLimit(chain), [chain]);
+  const gasLimit = useMemo(
+    () =>
+      getSwapGasReserveGasLimit(chain, {
+        isTempoFeeToken: payTokenIsTempoFeeToken,
+      }),
+    [chain, payTokenIsTempoFeeToken],
+  );
 
   const { value: gasMarketState, loading: isGasMarketLoading } =
     useSceneActiveAsync(

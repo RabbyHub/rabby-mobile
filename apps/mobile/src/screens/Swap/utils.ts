@@ -3,6 +3,7 @@ import { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { isSwapWrapToken as matchSwapWrapToken } from '@rabby-wallet/rabby-swap';
 import BigNumber from 'bignumber.js';
 import { findChainByEnum } from '@/utils/chain';
+import { TEMPO_MAX_AMOUNT_RESERVE_GAS_LIMIT } from '@/constant/tempo';
 
 export const tokenAmountBn = (token: TokenItem) => {
   return new BigNumber(token?.raw_amount_hex_str || 0, 16).div(
@@ -31,6 +32,13 @@ export function isSwapWrapToken(
   );
 }
 
-/** gasLimit reserved for paying gas when spending the native token ("Max") */
-export const getSwapGasReserveGasLimit = (chain: CHAINS_ENUM | string) =>
-  chain === CHAINS_ENUM.ETH ? 1000000 : 2000000;
+/** gasLimit reserved for paying gas when spending the gas token ("Max") */
+export const getSwapGasReserveGasLimit = (
+  chain: CHAINS_ENUM | string | undefined,
+  options?: { isTempoFeeToken?: boolean },
+) => {
+  if (options?.isTempoFeeToken) {
+    return TEMPO_MAX_AMOUNT_RESERVE_GAS_LIMIT;
+  }
+  return chain === CHAINS_ENUM.ETH ? 1000000 : 2000000;
+};
