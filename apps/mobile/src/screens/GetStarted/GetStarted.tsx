@@ -44,6 +44,7 @@ import { makeTestIDProps } from '@/utils/makeTestIDProps';
 import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
 import { promptLocalStorageArchiveShare } from '@/utils/promptLocalStorageArchive';
 import { useBootSplashEntryReadyOnMount } from '@/components/BootSplash/useBootSplashEntryReadyOnMount';
+import { openapi } from '@/core/request';
 
 import StartScreenAnimation from '@/assets2024/animations/start-screen-animation.min.json';
 import StartScreenAnimationDark from '@/assets2024/animations/start-screen-animation-dark.min.json';
@@ -146,32 +147,41 @@ function NewUserGetStartedScreen() {
     }, [resetCreateAddressProc, resetImportAddressProc]),
   );
 
+  // 用户点击欢迎页按钮时 iOS 系统联网权限弹窗已处理完毕；
+  // 此时提前触发 /v1/chain/offline_list 完成 L2 -> L4 Key 换签，覆盖全部 0->1 新装入口且避免直达 Tab 2 时 used_chain_list 429
+  const warmupOpenApiKey = useCallback(() => {
+    openapi.getOfflineChainList().catch(() => {});
+  }, []);
+
   const handleGoToCreate = useCallback(async () => {
     if (!getStarted.processedInit) {
       return;
     }
+    warmupOpenApiKey();
     if (!(await ensureWalletUnlockedForAction())) {
       return;
     }
 
     startCreateAddressProc(ProcDataType.Seed, '');
     navigateDeprecated(RootNames.SetupWallet);
-  }, [getStarted.processedInit, startCreateAddressProc]);
+  }, [getStarted.processedInit, startCreateAddressProc, warmupOpenApiKey]);
 
   const handleGoToImport = useCallback(async () => {
     if (!getStarted.processedInit) {
       return;
     }
+    warmupOpenApiKey();
     navigateDeprecated(RootNames.SelectImportMethod);
-  }, [getStarted.processedInit]);
+  }, [getStarted.processedInit, warmupOpenApiKey]);
 
   const handleGoToSyncExtension = useCallback(async () => {
     if (!getStarted.processedInit) {
       return;
     }
+    warmupOpenApiKey();
 
     navigateDeprecated(RootNames.ImportRabbyWallet);
-  }, [getStarted.processedInit]);
+  }, [getStarted.processedInit, warmupOpenApiKey]);
 
   const initAccounts = useMemoizedFn(async () => {
     setGetStarted(prev => ({ ...prev, processedInit: false }));

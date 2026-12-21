@@ -158,7 +158,7 @@ jest.mock('./DappList', () => {
 const renderContent = () =>
   render(
     <HomeDappDrawerContent
-      drawerScrollableGesture={{} as any}
+      drawerGesture={{} as any}
       drawerScrollOffsetY={{ value: 0 } as any}
       scrollableStatus={{ value: 0 } as any}
     />,

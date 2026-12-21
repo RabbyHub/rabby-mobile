@@ -19,7 +19,7 @@ import type { TabBarProps } from 'react-native-collapsible-tab-view';
 
 import type { DappInfo } from '@/core/services/dappService';
 import { useBrowserBookmark } from '@/hooks/browser/useBrowserBookmark';
-import type { NativeGesture } from 'react-native-gesture-handler';
+import type { GestureType } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,
   useAnimatedReaction,
@@ -223,15 +223,10 @@ const MoreFeaturesActivityBoundary = React.memo(
 
 export const HomeDappDrawerContent: React.FC<{
   ref?: React.Ref<HomeDappDrawerContentHandle>;
-  drawerScrollableGesture: NativeGesture;
+  drawerGesture: GestureType;
   drawerScrollOffsetY: Animated.SharedValue<number>;
   scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
-}> = ({
-  ref,
-  drawerScrollableGesture,
-  drawerScrollOffsetY,
-  scrollableStatus,
-}) => {
+}> = ({ ref, drawerGesture, drawerScrollOffsetY, scrollableStatus }) => {
   const { styles } = useTheme2024({ getStyle });
 
   const { isExpanded } = homeDrawerAnimateMutable;
@@ -546,7 +541,7 @@ export const HomeDappDrawerContent: React.FC<{
       return (
         <MoreFeaturesActivityBoundary isTabActive={currentTab === tabKey}>
           <HomeMoreFeatures
-            drawerScrollableGesture={drawerScrollableGesture}
+            drawerGesture={drawerGesture}
             drawerScrollOffsetY={drawerScrollOffsetY}
             scrollableStatus={scrollableStatus}
             isActive={currentTab === tabKey}
@@ -559,7 +554,7 @@ export const HomeDappDrawerContent: React.FC<{
       return (
         <View style={styles.content}>
           <DappFavoriteList
-            drawerScrollableGesture={drawerScrollableGesture}
+            drawerGesture={drawerGesture}
             drawerScrollOffsetY={drawerScrollOffsetY}
             scrollableStatus={scrollableStatus}
             isEditing={isEditing}
@@ -575,7 +570,7 @@ export const HomeDappDrawerContent: React.FC<{
     return (
       <View style={styles.content}>
         <DappList
-          drawerScrollableGesture={drawerScrollableGesture}
+          drawerGesture={drawerGesture}
           drawerScrollOffsetY={drawerScrollOffsetY}
           scrollableStatus={scrollableStatus}
           category={tabKey}
@@ -593,7 +588,6 @@ export const HomeDappDrawerContent: React.FC<{
           tabs={androidTabs}
           initialTabName={initialTab}
           swipeEnabled={!isFeatureEditing}
-          drawerScrollableGesture={drawerScrollableGesture}
           renderTabBar={renderTabBar}
           onTabChange={handleTabChange}
           renderTabContent={renderTabContent}
