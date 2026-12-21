@@ -5,9 +5,22 @@
 # the public repository can produce its unsigned artifact without depending on
 # the release scripts (which live in the private CI repository).
 
+# The resvg third-party trees are git-ignored and are normally fetched by the
+# workspace postinstall. CI cleans ignored files after checkout while keeping
+# Yarn's install state, so a warm checkout can skip that postinstall and leave
+# the CMake build with no sources. Refetch them explicitly before native work;
+# the fetch script is idempotent and pins exact upstream revisions.
+unsigned_prepare_resvg_third_party() {
+  local package_dir="$project_dir/../../packages/react-native-resvg"
+  if [ -f "$package_dir/scripts/fetch-third-party.sh" ]; then
+    bash "$package_dir/scripts/fetch-third-party.sh" || return $?
+  fi
+}
+
 unsigned_prepare_android_artifacts() {
   turbo_prepare_js_dependencies || return $?
   turbo_prepare_ruby_bundle || return $?
+  unsigned_prepare_resvg_third_party || return $?
 
   if turbo_build_enabled; then
     android_build_artifacts_key=$(turbo_compute_android_build_artifacts_key) || return $?
@@ -83,6 +96,7 @@ unsigned_prepare_ios_artifacts() {
 
 unsigned_prepare_ios_native_deps() {
   turbo_prepare_ruby_bundle || return $?
+  unsigned_prepare_resvg_third_party || return $?
   turbo_prepare_cocoapods || return $?
 
   # RN writes codegen output into ios/build/generated/ios during pod install;
