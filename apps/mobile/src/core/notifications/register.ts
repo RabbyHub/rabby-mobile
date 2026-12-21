@@ -19,6 +19,7 @@ import { getTopMyAccountsOnNotifications } from './utils';
 import { makeAvoidParallelAsyncFunc } from '../utils/concurrency';
 import { APP_MMKV_KEYS } from '../storage/mmkvConstants';
 import { APP_FEATURE_SWITCH } from '@/constant';
+import { isKeyringUnlockedSnapshot } from '@/core/serviceApi/keyring';
 
 const iosPush = {
   token: '',
@@ -81,6 +82,25 @@ const getIosTokenReady = () => {
   return iosTokenReady;
 };
 
+/**
+ * APNs registration is started natively at launch, usually before this module
+ * subscribes to the one-shot `register` event. Read the token Firebase already
+ * holds first, and only wait for the event when registration is still pending.
+ */
+const getIosPushToken = async () => {
+  const tokenFromEvent = getIosTokenReady();
+  // the event may still report a failure after the token below was returned
+  tokenFromEvent.catch(() => undefined);
+
+  const apnsToken = await messaging()
+    .getAPNSToken()
+    .catch(() => null);
+  // keep the lowercase hex format of the `register` event payload
+  if (apnsToken) return apnsToken.toLowerCase();
+
+  return tokenFromEvent;
+};
+
 export const registerForPushNotifications = async () => {
   if (!APP_FEATURE_SWITCH.transactionNotification) {
     notificationStore.setState(prev => {
@@ -95,7 +115,7 @@ export const registerForPushNotifications = async () => {
   let pushToken = '';
 
   if (Platform.OS === 'ios') {
-    pushToken = await getIosTokenReady();
+    pushToken = await getIosPushToken();
     const authStatus = await iosCheckPermission();
     const enabled = authStatus?.alert ?? false;
     if (!enabled) {
@@ -271,25 +291,26 @@ function onHeartbeatResponse(resp: HeartbeatResponse) {
 }
 
 const CONNECT_DURATION_MS = __DEV__ ? 5 * 1000 : 30 * 1000;
+
+const syncDeviceActiveStatus = async (appEnabled?: boolean) => {
+  const { enabled } = await checkIfEnabledNotificationWithPermission(
+    appEnabled,
+  );
+  return notificationOpenapi.setDeviceActiveStatus({
+    isActive: enabled,
+  });
+};
+
 export async function startConnectPushServerInterval() {
   if (!APP_FEATURE_SWITCH.transactionNotification) {
     return;
   }
 
-  const requstConnect = async (appEnabled?: boolean) => {
-    const { enabled } = await checkIfEnabledNotificationWithPermission(
-      appEnabled,
-    );
-    return notificationOpenapi.setDeviceActiveStatus({
-      isActive: enabled,
-    });
-  };
-
-  requstConnect();
+  syncDeviceActiveStatus();
   perfEvents.subscribe('PREFERENCE_UPDATED', ctx => {
     switch (ctx.key) {
       case 'enabledTransactionNofification': {
-        requstConnect(ctx.value as boolean);
+        syncDeviceActiveStatus(ctx.value as boolean);
         break;
       }
     }
@@ -314,7 +335,12 @@ export async function startConnectPushServerInterval() {
 }
 
 export const requestBindDevice = async (pushToken: string) => {
-  if (!APP_FEATURE_SWITCH.transactionNotification) {
+  // Binding uploads the wallet addresses together with the push token, so it
+  // waits until the user has turned notifications on and granted permission.
+  if (
+    !APP_FEATURE_SWITCH.transactionNotification ||
+    !(await checkIfEnabledNotificationWithPermission()).enabled
+  ) {
     return {
       success: false,
       device_id: '',
@@ -348,4 +374,20 @@ export async function startBindPushServerOnDemand(pushToken: string) {
   accountEvents.addListener('ACCOUNT_REMOVED', () =>
     requestBindDevice(pushToken),
   );
+
+  // Opting in is the first moment the device may be bound, so bind right away
+  // and report the active status again once the device record exists.
+  perfEvents.subscribe('PREFERENCE_UPDATED', ctx => {
+    if (ctx.key !== 'enabledTransactionNofification' || !ctx.value) return;
+
+    requestBindDevice(pushToken)
+      .then(() => syncDeviceActiveStatus(true))
+      .catch(console.error);
+  });
+
+  // This starts after Home, so the unlock that triggers the first bind has
+  // usually happened already.
+  if (isKeyringUnlockedSnapshot()) {
+    requestBindDevice(pushToken).catch(console.error);
+  }
 }

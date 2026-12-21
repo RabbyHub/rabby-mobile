@@ -20,6 +20,7 @@ import { useAppTheme, useThemeColors } from '@/hooks/theme';
 
 import { navigationRef } from '@/utils/navigation';
 import { RootNames } from './constant/layout';
+import { ThemeColors2024 } from './constant/theme';
 import {
   apisHomeTabIndex,
   UnlockUIManager,
@@ -41,22 +42,22 @@ import { toast } from './components2024/Toast';
 import RNHelpers from './core/native/RNHelpers';
 import { IS_IOS } from './core/native/utils';
 import {
+  Backup,
+  ImportRabbyWallet,
+  ImportSecret,
+  MoreImportMethods,
   NFTDetailScreen,
   ScannerScreen,
+  SelectAddMethod,
+  SelectImportMethod,
+  SetupWallet,
   TokenDetailScreen,
   TokenMarketInfoScreen,
+  UnlockScreen,
 } from '@/perfs/loadables/screens';
 import { NftDetailHeader } from '@/screens/NftDetail/NftDetailHeader';
-import UnlockScreen from '@/screens/Unlock/Unlock';
 import { TokenDetailHeader } from '@/screens/TokenDetail/components/HeaderArea';
-import SetupWallet from '@/screens/Address/SetupWallet';
-import SelectImportMethod from '@/screens/Address/SelectImportMethod';
-import ImportRabbyWallet from '@/screens/Address/ImportRabbyWallet';
-import { ImportSecret } from '@/screens/Address/ImportSecret';
-import MoreImportMethods from '@/screens/Address/MoreImportMethods';
-import SelectAddMethod from '@/screens/Address/SelectAddMethod';
 import { AutoFitCenterHeader } from '@/components/AutoFitCenterHeader';
-import Backup from '@/screens/Address/Backup';
 import BiometricsStubModal from './components/AuthenticationModal/BiometricsStubModal';
 import { ScreenshotFeedbackHost } from './components/Screenshot/SubmitFeedback/GlobalHost';
 import { perfEvents } from './core/utils/perf';
@@ -93,18 +94,16 @@ import {
 import {
   AddressNavigator,
   DappsNavigator,
+  GetStartedNavigator,
   HomeNonTabNavigator,
   SettingNavigator,
   TestkitsNavigator,
   TransactionNavigator,
 } from '@/perfs/loadables/navigators';
-import { SingleAddressNavigator } from '@/screens/Navigators/SingleAddressNavigator';
 import { HomeScreenNavigator } from '@/perfs/loadables/homeRootNavigator';
-import { GetStartedNavigator } from './screens/Navigators/GetStartedNavigator';
 import { APP_TEST_PASSWORD, NEED_DEVSETTINGBLOCKS } from './constant';
 import { startReadableAccountBootstrapWarmups } from './setup-app-before-render';
 import { useHomePostStartupReady } from './core/utils/homeStartupReady';
-import { FeedbackHistoryHost } from './components/Screenshot/FeedbackHistory/GlobalHost';
 import { setServiceRuntimeDiagnosticsContextProvider } from './core/serviceApi/serviceRuntimeDiagnostics';
 import {
   withRegressionScenario,
@@ -396,7 +395,6 @@ function AppNavigationOverlayGlobals({
   return (
     <>
       <ScreenshotFeedbackHost />
-      <FeedbackHistoryHost />
       {postUnlockGlobalsEnabled && <ToggleCollateralModal />}
 
       {/** @warning put all business stub components before this modal */}
@@ -445,6 +443,10 @@ export default function AppNavigation() {
   const { t } = useTranslation();
 
   const colors = useThemeColors();
+  const appNavBackgroundColor =
+    colorScheme === 'dark'
+      ? ThemeColors2024.dark['neutral-bg-1']
+      : colors['neutral-bg-2'];
 
   React.useEffect(
     () =>
@@ -525,7 +527,7 @@ export default function AppNavigation() {
   if (!initialRouteName) {
     return (
       <AutoLockView.ForAppNav
-        style={{ flex: 1, backgroundColor: colors['neutral-bg-2'] }}>
+        style={{ flex: 1, backgroundColor: appNavBackgroundColor }}>
         <AppStatusBar />
       </AutoLockView.ForAppNav>
     );
@@ -533,7 +535,7 @@ export default function AppNavigation() {
 
   return (
     <AutoLockView.ForAppNav
-      style={{ flex: 1, backgroundColor: colors['neutral-bg-2'] }}>
+      style={{ flex: 1, backgroundColor: appNavBackgroundColor }}>
       <AppStatusBar />
       <GlobalBottomSheetModal />
       <GlobalBottomSheetModal2024 />
@@ -597,10 +599,6 @@ export default function AppNavigation() {
                     name={RootNames.StackHomeNonTab}
                     component={withScreenPropsInjection(HomeNonTabNavigator)}
                     options={RootAnimOptions}
-                  />
-                  <RootStack.Screen
-                    name={RootNames.SingleAddressStack}
-                    component={withScreenPropsInjection(SingleAddressNavigator)}
                   />
                   <RootStack.Screen
                     name={RootNames.Unlock}
@@ -826,13 +824,28 @@ export default function AppNavigation() {
                                 (route.params as { token?: any } | undefined)
                                   ?.token
                               }
+                              account={
+                                (
+                                  route.params as
+                                    | {
+                                        account?: React.ComponentProps<
+                                          typeof TokenDetailHeader
+                                        >['account'];
+                                      }
+                                    | undefined
+                                )?.account
+                              }
+                              routeParams={route.params}
                               isCustomTestnetToken={
                                 (
-                                  route.params as {
-                                    isCustomTestnetToken?: boolean;
-                                  }
+                                  route.params as
+                                    | {
+                                        isCustomTestnetToken?: boolean;
+                                      }
+                                    | undefined
                                 )?.isCustomTestnetToken
                               }
+                              showAccountSwitcher
                             />
                           ),
                           headerStyle: {
@@ -906,9 +919,6 @@ export default function AppNavigation() {
                         title: 'Scan',
                         headerShadowVisible: false,
                         headerShown: true,
-                        headerStyle: {
-                          backgroundColor: colors['neutral-black'],
-                        },
                         headerTintColor: colors['neutral-title-2'],
                         headerTitleStyle: {
                           color: colors['neutral-title-2'],

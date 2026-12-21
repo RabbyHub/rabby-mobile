@@ -77,7 +77,16 @@ jest.mock('@/hooks/theme', () => ({
   },
 }));
 
+jest.mock('@react-navigation/native', () => ({
+  useIsFocused: () => true,
+}));
+
+jest.mock('@/hooks/navigation', () => ({
+  useIsHomeAssetTab: () => false,
+}));
+
 jest.mock('react-i18next', () => ({
+  initReactI18next: { type: '3rdParty', init: () => undefined },
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
@@ -149,7 +158,7 @@ jest.mock('./DappList', () => {
 const renderContent = () =>
   render(
     <HomeDappDrawerContent
-      drawerScrollableGesture={{} as any}
+      drawerGesture={{} as any}
       drawerScrollOffsetY={{ value: 0 } as any}
       scrollableStatus={{ value: 0 } as any}
     />,

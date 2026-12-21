@@ -16,8 +16,10 @@ import {
   resolveHomeGestureAxis,
 } from '@/screens/Home/gesture/homeGestureAuthority';
 import Animated, {
+  dispatchCommand,
   runOnJS,
   runOnUI,
+  type SharedValue,
   useAnimatedReaction,
   useAnimatedStyle,
   useDerivedValue,
@@ -54,7 +56,12 @@ import {
   TabName,
 } from 'react-native-collapsible-tab-view/src/types';
 import { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
-import type { HomeTabScrollerRef } from '@/hooks/navigation';
+import type {
+  HomePagerChange,
+  HomeTabName,
+  HomeTabScrollerRef,
+} from '@/hooks/navigation';
+import { HomeBottomBarScrollPublisher } from '@/screens/Home/hooks/useHomeBottomBarScroll';
 
 /**
  * `react-native-pager-view` ships `setScrollEnabledImperatively` in JS, but the
@@ -68,16 +75,18 @@ const PAGER_VIEW_IMPERATIVE_SCROLL_SUPPORTED = true;
 const AnimatedPagerView = Animated.createAnimatedComponent(PagerView);
 
 type MultiAssetsContainerProps = CollapsibleProps & {
-  // workletOnIndexDecimalChange: WorkletFunction<[{ indexDecimal: number }], void>;
-  workletOnIndexDecimalChange: (ctx: {
-    indexDecimal: number;
-    tabName: TabName;
-  }) => void;
-} & { ref?: Ref<HomeTabScrollerRef> };
+  /** While Ongoing covers the pager its list owns the bottom bar. */
+  ongoingScrollY?: SharedValue<number>;
+  workletOnIndexDecimalChange: (ctx: HomePagerChange) => void;
+  ref?: Ref<HomeTabScrollerRef>;
+  /** Mount these pages before their first focus. */
+  eagerTabNames?: string[];
+};
 
 export const MultiAssetsContainer = React.memo(
   ({
     ref,
+    ongoingScrollY,
     initialTabName,
     workletOnIndexDecimalChange,
     headerHeight: initialHeaderHeight,
@@ -98,6 +107,7 @@ export const MultiAssetsContainer = React.memo(
     onTabChange,
     width: customWidth,
     allowHeaderOverscroll,
+    eagerTabNames,
   }: MultiAssetsContainerProps) => {
     const containerRef = useContainerRef();
 
@@ -154,10 +164,11 @@ export const MultiAssetsContainer = React.memo(
       setData(tabNamesArray);
     }, [tabNamesArray]);
 
+    const active = !ongoingScrollY;
     const focusedTab: ContextType['focusedTab'] =
       useDerivedValue<TabName>(() => {
-        return tabNames.value[index.value];
-      }, [tabNames]);
+        return active ? tabNames.value[index.value] : '';
+      }, [active, index, tabNames]);
     const calculateNextOffset = useSharedValue(index.value);
     const headerScrollDistance: ContextType['headerScrollDistance'] =
       useDerivedValue(() => {
@@ -303,24 +314,45 @@ export const MultiAssetsContainer = React.memo(
       [containerHeight],
     );
 
+    const publishPage = React.useCallback(
+      (position: number) => {
+        'worklet';
+        const page = Math.max(0, Math.min(position, tabNames.value.length - 1));
+        indexDecimal.value = page;
+        workletOnIndexDecimalChange({
+          indexDecimal: page,
+          tabName: tabNames.value[Math.round(page)] as HomeTabName,
+        });
+      },
+      [indexDecimal, tabNames, workletOnIndexDecimalChange],
+    );
+
+    const scrollTabToTop = React.useCallback(
+      (name: TabName) => {
+        runOnUI(scrollToImpl)(
+          refMap[name],
+          0,
+          headerScrollDistance.value - contentInset.value,
+          true,
+        );
+      },
+      [contentInset, headerScrollDistance, refMap],
+    );
+
+    // A new native tab tap can arrive before the previous selection callback.
+    const nativeTabTarget = React.useRef<number | null>(null);
     const onTabPress = React.useCallback(
       (name: TabName) => {
+        nativeTabTarget.current = null;
         const i = tabNames.value.findIndex(n => n === name);
 
         if (name === focusedTab.value) {
-          const ref = refMap[name];
-          runOnUI(scrollToImpl)(
-            ref,
-            0,
-            headerScrollDistance.value - contentInset.value,
-            true,
-          );
-        } else {
+          scrollTabToTop(name);
+        } else if (i >= 0) {
           containerRef.current?.setPage(i);
         }
       },
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-      [containerRef, refMap, contentInset],
+      [containerRef, scrollTabToTop, tabNames, focusedTab],
     );
 
     React.useEffect(() => {
@@ -332,13 +364,7 @@ export const MultiAssetsContainer = React.memo(
     const pageScrollHandler = usePageScrollHandler({
       onPageScroll: e => {
         'worklet';
-        indexDecimal.value = e.position + e.offset;
-        const nextIndex = Math.round(indexDecimal.value);
-        const tabName = tabNames.value[nextIndex];
-        workletOnIndexDecimalChange({
-          indexDecimal: indexDecimal.value,
-          tabName,
-        });
+        publishPage(e.position + e.offset);
       },
     });
 
@@ -470,6 +496,23 @@ export const MultiAssetsContainer = React.memo(
           onTabPress(name);
           return true;
         },
+        setIndexWithoutAnimation: (page: number, scrollOnReselect = true) => {
+          if (!tabNamesArray[page]) {
+            return;
+          }
+          const previous = nativeTabTarget.current ?? index.value;
+          nativeTabTarget.current = page;
+          // UIKit animates the pill. A non-animated PagerView command need not
+          // emit a final scroll sample, so publish the exact header frame here.
+          runOnUI((target: number) => {
+            'worklet';
+            publishPage(target);
+            dispatchCommand(containerRef, 'setPageWithoutAnimation', [target]);
+          })(page);
+          if (scrollOnReselect && previous === page) {
+            scrollTabToTop(tabNamesArray[page]);
+          }
+        },
         jumpToTab: name => {
           onTabPress(name);
           return true;
@@ -483,8 +526,10 @@ export const MultiAssetsContainer = React.memo(
         setSwipeEnabled: setPagerSwipeEnabled,
       }),
       // eslint-disable-next-line react-hooks/exhaustive-deps
-      [onTabPress],
+      [onTabPress, publishPage, scrollTabToTop, tabNamesArray],
     );
+
+    const pages = React.Children.toArray(children);
 
     return (
       <Context.Provider
@@ -515,6 +560,7 @@ export const MultiAssetsContainer = React.memo(
           width,
           allowHeaderOverscroll,
         }}>
+        <HomeBottomBarScrollPublisher ongoingScrollY={ongoingScrollY} />
         <Animated.View
           style={[styles.container, { width }, containerStyle]}
           onLayout={onLayout}
@@ -565,20 +611,46 @@ export const MultiAssetsContainer = React.memo(
               onPageScroll={pageScrollHandler}
               initialPage={index.value}
               {...pagerProps}
+              onPageSelected={event => {
+                const { position } = event.nativeEvent;
+                const target = nativeTabTarget.current;
+                if (target !== null && position !== target) {
+                  return;
+                }
+                // iOS setViewControllers completion can omit the final scroll sample.
+                if (IS_IOS && target !== null) {
+                  runOnUI((selected: number) => {
+                    'worklet';
+                    if (indexDecimal.value !== selected) {
+                      publishPage(selected);
+                    }
+                  })(position);
+                }
+                pagerProps?.onPageSelected?.(event);
+              }}
+              onPageScrollStateChanged={event => {
+                if (event.nativeEvent.pageScrollState === 'dragging') {
+                  nativeTabTarget.current = null;
+                }
+                pagerProps?.onPageScrollStateChanged?.(event);
+              }}
               style={[pagerProps?.style, StyleSheet.absoluteFill]}>
               {data.map((tabName, i) => {
+                const pageChild = pages[i] as React.ReactElement<any>;
+                const eager = eagerTabNames?.includes(tabName);
+
                 return (
                   <View key={i}>
                     <TabNameContext.Provider value={tabName}>
-                      <Lazy
-                        startMounted={lazy ? undefined : true}
-                        cancelLazyFadeIn={!lazy ? true : !!cancelLazyFadeIn}>
-                        {
-                          React.Children.toArray(children)[
-                            i
-                          ] as React.ReactElement<any>
-                        }
-                      </Lazy>
+                      {eager ? (
+                        pageChild
+                      ) : (
+                        <Lazy
+                          startMounted={lazy ? undefined : true}
+                          cancelLazyFadeIn={!lazy ? true : !!cancelLazyFadeIn}>
+                          {pageChild}
+                        </Lazy>
+                      )}
                     </TabNameContext.Provider>
                   </View>
                 );

@@ -152,7 +152,13 @@
       "title": "Selecionar fonte de câmbio"
     },
     "AccountSelector": {
-      "title": "Selecionar carteira"
+      "title": "Selecionar carteira",
+      "selectWalletToSwap": "Selecionar carteira para trocar",
+      "selectWalletToBridge": "Selecionar carteira para transferir entre redes",
+      "selectWalletToSend": "Selecionar carteira para enviar",
+      "selectWalletToConvert": "Selecionar carteira para converter",
+      "selectWalletToViewApprovals": "Selecionar carteira para ver aprovações",
+      "allWallets": "Todas as carteiras"
     },
     "globalWarning": {
       "networkError": {
@@ -317,6 +323,11 @@
     "Select": "Selecionar"
   },
   "page": {
+    "ongoing": {
+      "title": "Em curso",
+      "emptyPositions": "As suas posições abertas em contratos perpétuos aparecerão aqui",
+      "emptyDapps": "Os separadores de DApps abertos aparecerão aqui"
+    },
     "stocks": {
       "cachedAt": "Dados de mercado de {{time}}",
       "connectionIssue": "Dados de mercado indisponíveis",
@@ -976,6 +987,12 @@
       "Balance": "Saldo"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Visão geral",
+        "assets": "Ativos",
+        "ongoing": "Em curso",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Definir palavra-passe",
         "desc": "Adicione uma palavra-passe para proteção extra."
@@ -994,7 +1011,9 @@
         "meme": "Memecoin",
         "market": "Mercado",
         "gasDeposit": "Depósito de Gas",
-        "convertDust": "Converter saldos residuais"
+        "convertDust": "Converter saldos residuais",
+        "settings": "Definições",
+        "support": "Suporte"
       },
       "swipeUp": {
         "editMore": "Deslize para cima para editar mais funcionalidades",
@@ -1048,18 +1067,14 @@
     },
     "bridge": {
       "price-impact": "Impacto no preço",
-      "no-quote": "Sem cotação",
-      "est-payment": "Pagamento estimado:",
       "Select": "Selecionar",
       "bridgeFrom": "Bridge de",
-      "est-receiving": "Montante estimado a receber:",
       "via-bridge": "via {{bridge}}",
       "From": "De",
       "history": "Histórico de bridges",
       "loss-tips": "Está a perder {{usd}}. Tente um valor diferente.",
       "To": "Para",
       "approve-and-bridge": "Aprovar e fazer bridge",
-      "no-quote-found": "Nenhuma cotação encontrada.",
       "showMore": {
         "title": "Mostrar mais",
         "source": "Origem do bridge",
@@ -1069,7 +1084,6 @@
       "bridgeTo": "Bridge para",
       "best": "Melhor",
       "need-to-approve-token-before-bridge": "É necessário aprovar o token antes do bridge",
-      "est-difference": "Diferença est.:",
       "the-following-bridge-route-are-found": "Encontradas as seguintes taxas",
       "no-route-found": "Nenhuma rota encontrada",
       "duration": "{{duration}} min",
@@ -1165,6 +1179,15 @@
       }
     },
     "swap": {
+      "priceDetail": "Detalhes do preço",
+      "confirmDisabled": {
+        "notEnoughGas": "Gas insuficiente",
+        "gasAccountUnavailable": "GasAccount indisponível. Verifique as definições de gas."
+      },
+      "retryQuote": "Tentar novamente",
+      "highGasFee": "Taxa de gás elevada",
+      "lowSlippage": "Slippage baixo",
+      "highSlippage": "Slippage elevado",
       "title": "Swap",
       "no-transaction-records": "Sem registos de transações",
       "hidden-no-quote-rates_other": "{{count}} taxas indisponíveis",
@@ -1186,8 +1209,6 @@
       "slippage-tolerance": "Tolerância de slippage",
       "gas-fee": "Taxa de gas: {{gasUsed}}",
       "approve-swap": "Aprovar e trocar",
-      "chain": "Rede",
-      "token": "Token",
       "recommend-slippage": "Para evitar o front-running, recomendamos uma slippage de <2>{{ slippage }}</2>%",
       "insufficient": "Saldo insuficiente:",
       "by-transaction-simulation-the-quote-is-valid": "Através da simulação de transação, a cotação é válida",
@@ -1797,10 +1818,7 @@
         "safeWallet": "Carteira Safe",
         "title": "As seguintes carteiras não estão incluídas no saldo total",
         "watchOnlyWallet": "Carteira só de leitura",
-        "helpTitle": "Carteiras fora das 10 principais",
-        "notTop10Address": "Carteiras fora das 10 principais",
-        "helpDescription2": "Pode manter premida uma carteira para a afixar e escolher quais são incluídas.",
-        "helpDescription1": "Para garantir atualizações de dados rápidas e precisas, apenas as suas 10 principais carteiras são incluídas no saldo total e no portefólio."
+        "notTop10Address": "Carteiras fora das 10 principais"
       },
       "basicInfo": "Informações básicas",
       "backup": "Cópia de segurança",
@@ -2134,6 +2152,7 @@
       "clearBrowserData": "Limpar dados do navegador",
       "currency": "Moeda",
       "searchCurrency": "Pesquisar moeda",
+      "transactionNotification": "Notificações",
       "screenshotReportSwitch": "Captura de ecrã para comunicar um erro",
       "dataAnalysis": "Ajudar a melhorar a Rabby",
       "dataAnalysisDesc": "Partilhe dados de utilização anónimos para ajudar a melhorar a Rabby. Os dados recolhidos não são associados a si nem à sua conta.",

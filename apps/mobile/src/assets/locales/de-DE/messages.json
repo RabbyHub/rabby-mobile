@@ -255,7 +255,13 @@
       "title": "Quelle auswählen"
     },
     "AccountSelector": {
-      "title": "Wallet auswählen"
+      "title": "Wallet auswählen",
+      "selectWalletToSwap": "Wallet zum Tauschen auswählen",
+      "selectWalletToBridge": "Wallet zum Bridgen auswählen",
+      "selectWalletToSend": "Wallet zum Senden auswählen",
+      "selectWalletToConvert": "Wallet zum Konvertieren auswählen",
+      "selectWalletToViewApprovals": "Wallet auswählen, um Genehmigungen anzuzeigen",
+      "allWallets": "Alle Wallets"
     },
     "globalWarning": {
       "networkError": {
@@ -317,6 +323,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "Laufend",
+      "emptyPositions": "Offene Perps-Positionen werden hier angezeigt",
+      "emptyDapps": "Offene DApp-Tabs werden hier angezeigt"
+    },
     "stocks": {
       "cachedAt": "Marktdaten vom {{time}}",
       "connectionIssue": "Marktdaten nicht verfügbar",
@@ -1049,6 +1060,12 @@
       "title": "Genehmigungen"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Übersicht",
+        "assets": "Vermögenswerte",
+        "ongoing": "Laufend",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Passwort festlegen",
         "desc": "Füge ein Passwort für zusätzlichen Schutz hinzu."
@@ -1067,7 +1084,9 @@
         "meme": "Memecoin",
         "market": "Markt",
         "gasDeposit": "Gas Einzahlung",
-        "convertDust": "Kleinstbeträge umwandeln"
+        "convertDust": "Kleinstbeträge umwandeln",
+        "settings": "Einstellungen",
+        "support": "Support"
       },
       "swipeUp": {
         "editMore": "Wischen Sie nach oben, um weitere Funktionen zu bearbeiten",
@@ -1120,6 +1139,15 @@
       "moreWallets": "Mehr Wallets"
     },
     "swap": {
+      "priceDetail": "Preisdetails",
+      "confirmDisabled": {
+        "notEnoughGas": "Nicht genug Gas",
+        "gasAccountUnavailable": "GasAccount nicht verfügbar. Gas-Einstellungen prüfen."
+      },
+      "retryQuote": "Erneut versuchen",
+      "highGasFee": "Hohe Gasgebühr",
+      "lowSlippage": "Niedrige Slippage",
+      "highSlippage": "Hohe Slippage",
       "no-transaction-records": "Keine Transaktionsaufzeichnungen",
       "hidden-no-quote-rates_other": "{{count}} Raten nicht verfügbar",
       "preferMEV": "MEV-Schutz",
@@ -1145,11 +1173,9 @@
       "gas-fee": "Gas-Gebühr: {{gasUsed}}",
       "wrap-contract": "Wrap-Vertrag",
       "no-quote-found": "Kein Angebot gefunden",
-      "token": "Token",
       "recommend-slippage": "Um Front-Running zu verhindern, empfehlen wir einen Slippage von <2>{{ slippage }}</2>%.",
       "transaction-might-be-frontrun-because-of-high-slippage-tolerance": "Die Transaktion könnte aufgrund der hohen Slippage-Toleranz durch Front-Running vorweggenommen werden.",
       "no-slippage-for-wrap": "Keine Slippage für Wrap",
-      "chain": "Netzwerk",
       "security-verification-failed": "Sicherheitsüberprüfung fehlgeschlagen",
       "no-fees-for-wrap": "Keine Rabby-Gebühr für Wrap",
       "directlySwap": "Direktes Wrapping von {{symbol}}-Tokens mit dem Smart Contract",
@@ -1190,7 +1216,6 @@
       "no-route-found": "Keine Route gefunden",
       "loss-tips": "Sie verlieren {{usd}}. Versuchen Sie es mit einem anderen Betrag.",
       "history": "Bridge-Verlauf",
-      "est-payment": "Geschätzte Zahlung:",
       "To": "Zu",
       "showMore": {
         "source": "Bridge-Quelle",
@@ -1200,17 +1225,13 @@
       "the-following-bridge-route-are-found": "Folgende Kurse gefunden",
       "title": "Bridge",
       "price-impact": "Preisauswirkung",
-      "no-quote-found": "Kein Angebot gefunden.",
       "approve-and-bridge": "Genehmigen und bridgen",
       "best": "Beste",
-      "est-receiving": "Geschätzter Empfang:",
       "via-bridge": "über {{bridge}}",
       "need-to-approve-token-before-bridge": "Token muss vor dem Bridge-Vorgang genehmigt werden",
       "bridgeTo": "Bridge nach",
       "bridgeFrom": "Bridge von",
-      "est-difference": "Geschätzter Unterschied:",
       "duration": "{{duration}} Min.",
-      "no-quote": "Kein Angebot",
       "bridged": "Bridge gestartet",
       "gasFeeTooHight": "Die Gasgebühren sind höher als normal. Bestätigen Sie nur, wenn Sie fortfahren möchten.",
       "pendingItem": {
@@ -1720,13 +1741,10 @@
       "delete-desc": "Sind Sie sicher, dass Sie diese Wallet löschen möchten?",
       "manage-addresses-under-this-seed-phrase": "Wallet aus dieser Seed-Phrase hinzufügen",
       "notMatterAddressDialog": {
-        "helpTitle": "Wallets außerhalb der Top 10",
         "title": "Die folgenden Wallets sind nicht im Gesamtguthaben enthalten.",
         "notTop10Address": "Wallets außerhalb der Top 10",
-        "helpDescription2": "Sie können lange drücken, um Wallets anzupinnen und anzupassen, welche enthalten sind.",
         "watchOnlyWallet": "Watch-Only-Wallet",
-        "safeWallet": "Safe-Wallet",
-        "helpDescription1": "Damit die Daten zeitnah und korrekt aktualisiert werden, werden nur Ihre 10 wichtigsten Wallets im Gesamtguthaben und Portfolio berücksichtigt."
+        "safeWallet": "Safe-Wallet"
       },
       "backup": "Sicherung",
       "basicInfo": "Grundinformationen",
@@ -2161,6 +2179,7 @@
       "clearBrowserData": "Browser-Daten löschen",
       "currency": "Währung",
       "searchCurrency": "Währung suchen",
+      "transactionNotification": "Benachrichtigungen",
       "screenshotReportSwitch": "Screenshot, um einen Fehler zu melden",
       "dataAnalysis": "Rabby verbessern helfen",
       "dataAnalysisDesc": "Teilen Sie anonyme Nutzungsdaten, um Rabby zu verbessern. Die erfassten Daten werden weder mit Ihnen noch mit Ihrem Konto verknüpft.",

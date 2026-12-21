@@ -3,6 +3,7 @@ import { atom, useAtom } from 'jotai';
 import useAsyncFn from 'react-use/lib/useAsyncFn';
 
 import type { KeyringAccountWithAlias } from '@/hooks/account';
+import accountStore from '@/store/account';
 import { storeApiAccounts, useAccounts } from '@/hooks/account';
 import { openapi } from '@/core/request';
 import type { ApprovalStatus } from '@rabby-wallet/rabby-api/dist/types';
@@ -14,7 +15,19 @@ import { zCreate } from '@/core/utils/reexports';
 import type { UpdaterOrPartials } from '@/core/utils/store';
 import { resolveValFromUpdater } from '@/core/utils/store';
 import { useCreationWithShallowCompare } from '@/hooks/common/useMemozied';
+import { HOME_REFRESH_INTERVAL } from '@/constant/home';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import {
+  getHomeEffectiveAddressSnapshot,
+  useHomeEffectiveAddress,
+} from '@/store/homeActiveAddress';
+
+const getApprovalDangerCount = (data: ApprovalStatus[]) =>
+  data.reduce(
+    (sum, item) =>
+      sum + item.nft_approval_danger_cnt + item.token_approval_danger_cnt,
+    0,
+  );
 
 type SingleAddressApprovalStatus = {
   address: string | null;
@@ -33,7 +46,9 @@ function setApprovalState(
       strict: true,
     });
 
-    if (!changed) return prev;
+    if (!changed) {
+      return prev;
+    }
 
     return newVal;
   });
@@ -79,11 +94,7 @@ export function useApprovalAlert({
       return 0;
     }
 
-    return approvalState.data.reduce(
-      (pre, now) =>
-        pre + now.nft_approval_danger_cnt + now.token_approval_danger_cnt,
-      0,
-    );
+    return getApprovalDangerCount(approvalState.data);
   }, [approvalState, currentAddress]);
 
   return {
@@ -99,6 +110,9 @@ interface IApprovalsAlert {
   address2count: {
     [address: string]: number;
   };
+  safeAddress2count: {
+    [address: string]: number;
+  };
   loading: boolean;
 }
 
@@ -107,16 +121,6 @@ const queue = new PQueue({
   intervalCap: 10,
   concurrency: 10,
 });
-
-const waitQueueFinished = (q: PQueue) => {
-  return new Promise(resolve => {
-    q.on('empty', () => {
-      if (q.pending <= 0) {
-        resolve(null);
-      }
-    });
-  });
-};
 
 async function fetchApprovalAmount(address: string): Promise<number> {
   try {
@@ -156,7 +160,7 @@ export const useApprovalsCount = () => {
         });
       });
 
-      return waitQueueFinished(queue);
+      return queue.onIdle();
     },
     [setAppprovalInfo],
   );
@@ -174,6 +178,7 @@ export const useApprovalsCount = () => {
 const approvalsAlertStore = zCreate<IApprovalsAlert>(() => ({
   total: 0,
   address2count: {},
+  safeAddress2count: {},
   loading: false,
 }));
 function setAlertInfo(valOrFunc: UpdaterOrPartials<IApprovalsAlert>) {
@@ -187,6 +192,17 @@ function setAlertInfo(valOrFunc: UpdaterOrPartials<IApprovalsAlert>) {
 }
 
 let lastTimeStamps = 0;
+let lastFetchedAddressKey = '';
+let activeRefreshPromise: Promise<void> | null = null;
+let activeRefreshAddressKey = '';
+let pendingRefreshAccounts: KeyringAccountWithAlias[] | null = null;
+let clearVersion = 0;
+
+function getAccountsAddressKey(accounts: readonly KeyringAccountWithAlias[]) {
+  return Array.from(new Set(accounts.map(acc => acc.address.toLowerCase())))
+    .sort()
+    .join(',');
+}
 
 const alertQueue = new PQueue({
   interval: 1000,
@@ -198,60 +214,141 @@ function getDisplayAccounts(accounts: KeyringAccountWithAlias[]) {
   return accounts.filter(acc => !FILTER_ACCOUNT_TYPES.includes(acc.type));
 }
 
+function clearApprovalAlertState() {
+  clearVersion += 1;
+  activeRefreshAddressKey = '';
+  pendingRefreshAccounts = null;
+  alertQueue.clear();
+  lastTimeStamps = 0;
+  lastFetchedAddressKey = '';
+  setAlertInfo({
+    total: 0,
+    address2count: {},
+    loading: false,
+  });
+}
+
 async function refreshApprovalAlertCountsForAccounts(
   displayAccounts: KeyringAccountWithAlias[],
+  options?: { force?: boolean },
 ) {
-  try {
-    if (!displayAccounts.length) {
-      return;
+  if (!displayAccounts.length) {
+    if (accountStore.getState().hasFetchedAccounts) {
+      clearApprovalAlertState();
     }
-    if (approvalsAlertStore.getState().loading) {
-      return;
-    }
-    const address2count: IApprovalsAlert['address2count'] = {};
-    let total = 0;
-    setAlertInfo(pre => ({
-      ...pre,
-      loading: true,
-    }));
-    displayAccounts.forEach(acc => {
-      alertQueue.add(async () => {
-        try {
-          const data = await openapi.approvalStatus(acc.address);
-          if (data) {
-            const alertCount = data.reduce(
-              (pre, now) =>
-                pre +
-                now.nft_approval_danger_cnt +
-                now.token_approval_danger_cnt,
-              0,
-            );
-            address2count[acc.address] = alertCount;
-            total += alertCount;
-          }
-        } catch (error) {
-          console.error(`Error fetching approval amount for ${acc.address}:`, {
-            error,
-          });
-        }
-      });
-    });
-
-    await waitQueueFinished(alertQueue);
-
-    setAlertInfo({
-      total,
-      address2count,
-      loading: false,
-    });
-  } catch (error) {
-    console.error('get all alert info error', error);
-    setAlertInfo({
-      total: 0,
-      address2count: {},
-      loading: false,
-    });
+    return;
   }
+
+  const force = options?.force ?? false;
+  const nextAddressKey = getAccountsAddressKey(displayAccounts);
+
+  if (activeRefreshPromise) {
+    const targetAddressKey = pendingRefreshAccounts
+      ? getAccountsAddressKey(pendingRefreshAccounts)
+      : activeRefreshAddressKey;
+    if (force || nextAddressKey !== targetAddressKey) {
+      pendingRefreshAccounts = displayAccounts;
+      alertQueue.clear();
+    }
+    return activeRefreshPromise;
+  }
+
+  const runLoop = async () => {
+    let currentAccounts: KeyringAccountWithAlias[] | null = displayAccounts;
+    let versionAtStart = clearVersion;
+    try {
+      while (currentAccounts) {
+        const accountsToFetch = currentAccounts;
+        versionAtStart = clearVersion;
+        activeRefreshAddressKey = getAccountsAddressKey(accountsToFetch);
+
+        // 按小写地址去重，避免同地址多 keyring 重复请求和重复累计 total
+        const accountsByLowerAddress = new Map<
+          string,
+          KeyringAccountWithAlias[]
+        >();
+        accountsToFetch.forEach(acc => {
+          const lowerAddr = acc.address.toLowerCase();
+          const bucket = accountsByLowerAddress.get(lowerAddr);
+          if (bucket) {
+            bucket.push(acc);
+          } else {
+            accountsByLowerAddress.set(lowerAddr, [acc]);
+          }
+        });
+
+        const address2count: IApprovalsAlert['address2count'] = {};
+        let total = 0;
+        let hasFailure = false;
+        setAlertInfo(pre => ({
+          ...pre,
+          loading: true,
+        }));
+        accountsByLowerAddress.forEach((accGroup, lowerAddr) => {
+          alertQueue.add(async () => {
+            try {
+              const data = await openapi.approvalStatus(lowerAddr);
+              if (data) {
+                const alertCount = getApprovalDangerCount(data);
+                address2count[lowerAddr] = alertCount;
+                accGroup.forEach(acc => {
+                  address2count[acc.address] = alertCount;
+                });
+                total += alertCount;
+              }
+            } catch (error) {
+              hasFailure = true;
+              console.error(
+                `Error fetching approval amount for ${lowerAddr}:`,
+                {
+                  error,
+                },
+              );
+            }
+          });
+        });
+
+        await alertQueue.onIdle();
+
+        if (pendingRefreshAccounts) {
+          currentAccounts = pendingRefreshAccounts;
+          pendingRefreshAccounts = null;
+          continue;
+        }
+
+        if (clearVersion !== versionAtStart) {
+          return;
+        }
+
+        if (!hasFailure) {
+          lastTimeStamps = Date.now();
+          lastFetchedAddressKey = activeRefreshAddressKey;
+        }
+        setAlertInfo({
+          total,
+          address2count,
+          loading: false,
+        });
+        currentAccounts = null;
+      }
+    } catch (error) {
+      console.error('get all alert info error', error);
+      if (clearVersion === versionAtStart) {
+        setAlertInfo({
+          total: 0,
+          address2count: {},
+          loading: false,
+        });
+      }
+    } finally {
+      activeRefreshPromise = null;
+      activeRefreshAddressKey = '';
+      pendingRefreshAccounts = null;
+    }
+  };
+
+  activeRefreshPromise = runLoop();
+  return activeRefreshPromise;
 }
 
 export function useApprovalAlertTotal() {
@@ -263,24 +360,177 @@ export function useApprovalAlertTotal() {
   );
 }
 
-export function triggerApprovalAlertCounts(cacheTime: number) {
-  const currentTime = Date.now();
-  const diff = currentTime - lastTimeStamps;
-  if (diff <= cacheTime) {
+const safeAlertFetchedAt = new Map<string, number>();
+const safeAlertRequestSeq = new Map<string, number>();
+
+function getActiveSafeSingleAddress() {
+  const { isUsingAllMode, singleAccount } = getHomeEffectiveAddressSnapshot();
+  return !isUsingAllMode && singleAccount?.type === KEYRING_TYPE.GnosisKeyring
+    ? singleAccount.address.toLowerCase()
+    : null;
+}
+
+async function fetchSafeApprovalAlertCount(
+  address: string,
+  cacheTime = HOME_REFRESH_INTERVAL,
+) {
+  const lowerAddr = address.toLowerCase();
+  if (!lowerAddr) {
     return;
   }
-  lastTimeStamps = currentTime;
+  const lastAt = safeAlertFetchedAt.get(lowerAddr) ?? 0;
+  if (cacheTime > 0 && Date.now() - lastAt <= cacheTime) {
+    return;
+  }
+  const seq = (safeAlertRequestSeq.get(lowerAddr) ?? 0) + 1;
+  safeAlertRequestSeq.set(lowerAddr, seq);
+  safeAlertFetchedAt.set(lowerAddr, Date.now());
+  try {
+    const data = await openapi.approvalStatus(lowerAddr);
+    if (!data || safeAlertRequestSeq.get(lowerAddr) !== seq) {
+      return;
+    }
+    const count = getApprovalDangerCount(data);
+    approvalsAlertStore.setState(prev =>
+      prev.safeAddress2count[lowerAddr] === count
+        ? prev
+        : {
+            ...prev,
+            safeAddress2count: {
+              ...prev.safeAddress2count,
+              [lowerAddr]: count,
+            },
+          },
+    );
+  } catch (error) {
+    if (safeAlertRequestSeq.get(lowerAddr) === seq) {
+      safeAlertFetchedAt.delete(lowerAddr);
+    }
+    console.error(`Error fetching safe approval amount for ${lowerAddr}:`, {
+      error,
+    });
+  }
+}
 
-  refreshApprovalAlertCountsForAccounts(
-    getDisplayAccounts(storeApiAccounts.getAccounts()),
+/**
+ * 首页 Approvals 卡片角标：
+ * - 单地址模式沿用旧单地址页逻辑：Watch 不展示红标，普通钱包和 Safe 展示当前地址自己的风险授权数；
+ * - All Wallets 模式沿用旧多地址逻辑：展示全部非 Watch/Safe 自有钱包风险授权总数。
+ */
+export function useHomeApprovalAlertCount() {
+  const { isUsingAllMode, singleAccount } = useHomeEffectiveAddress();
+  const address = singleAccount?.address.toLowerCase();
+  const type = singleAccount?.type;
+
+  useEffect(() => {
+    if (!isUsingAllMode && address && type === KEYRING_TYPE.GnosisKeyring) {
+      fetchSafeApprovalAlertCount(address);
+    }
+  }, [address, isUsingAllMode, type]);
+
+  return useActivityStore(
+    approvalsAlertStore,
+    state => {
+      if (isUsingAllMode) {
+        return state.total;
+      }
+      if (!address || type === KEYRING_TYPE.WatchAddressKeyring) {
+        return 0;
+      }
+      return type === KEYRING_TYPE.GnosisKeyring
+        ? state.safeAddress2count[address] ?? 0
+        : state.address2count[address] ?? 0;
+    },
+    Object.is,
+    { storeLabel: 'home-approval-badge' },
   );
 }
 
-export function forceUpdateApprovalAlertCounts() {
-  lastTimeStamps = Date.now();
-  return refreshApprovalAlertCountsForAccounts(
-    getDisplayAccounts(storeApiAccounts.getAccounts()),
+export function triggerApprovalAlertCounts(cacheTime: number) {
+  const activeSafeAddress = getActiveSafeSingleAddress();
+  if (activeSafeAddress) {
+    fetchSafeApprovalAlertCount(activeSafeAddress, cacheTime);
+  }
+
+  const displayAccounts = getDisplayAccounts(storeApiAccounts.getAccounts());
+  if (!displayAccounts.length) {
+    if (accountStore.getState().hasFetchedAccounts) {
+      clearApprovalAlertState();
+    }
+    return;
+  }
+  if (activeRefreshPromise) {
+    void refreshApprovalAlertCountsForAccounts(displayAccounts);
+    return;
+  }
+  const currentMap = approvalsAlertStore.getState().address2count;
+  const currentAddressKey = getAccountsAddressKey(displayAccounts);
+  const hasUncoveredAccount = displayAccounts.some(
+    acc =>
+      currentMap[acc.address.toLowerCase()] === undefined &&
+      currentMap[acc.address] === undefined,
   );
+  const hasAccountSetChanged =
+    lastFetchedAddressKey !== '' && currentAddressKey !== lastFetchedAddressKey;
+  const currentTime = Date.now();
+  const diff = currentTime - lastTimeStamps;
+  if (
+    !hasUncoveredAccount &&
+    !hasAccountSetChanged &&
+    lastTimeStamps > 0 &&
+    diff <= cacheTime
+  ) {
+    return;
+  }
+
+  refreshApprovalAlertCountsForAccounts(displayAccounts);
+}
+
+function collectSafeAddressesToForceRefresh(
+  targetAccount?: Pick<Account, 'address' | 'type'> | null,
+) {
+  const safeAddresses = new Set<string>();
+  const activeSafeAddress = getActiveSafeSingleAddress();
+  if (activeSafeAddress) {
+    safeAddresses.add(activeSafeAddress);
+  }
+  if (
+    targetAccount?.address &&
+    targetAccount.type === KEYRING_TYPE.GnosisKeyring
+  ) {
+    safeAddresses.add(targetAccount.address.toLowerCase());
+  }
+  return Array.from(safeAddresses);
+}
+
+/**
+ * 撤销授权提交后仅将缓存标脏（不等交易上链或当前 后端 索引完成就拉旧值），
+ * 待用户回到首页聚焦时按最新状态自动重拉。
+ */
+export function invalidateApprovalAlertCache(
+  targetAccount?: Pick<Account, 'address' | 'type'> | null,
+) {
+  lastTimeStamps = 0;
+  collectSafeAddressesToForceRefresh(targetAccount).forEach(addr => {
+    safeAlertFetchedAt.delete(addr);
+  });
+}
+
+export function forceUpdateApprovalAlertCounts(
+  targetAccount?: Pick<Account, 'address' | 'type'> | null,
+) {
+  const safeAddresses = collectSafeAddressesToForceRefresh(targetAccount);
+  const regularTask = refreshApprovalAlertCountsForAccounts(
+    getDisplayAccounts(storeApiAccounts.getAccounts()),
+    { force: true },
+  );
+  if (!safeAddresses.length) {
+    return regularTask;
+  }
+  return Promise.all([
+    regularTask,
+    ...safeAddresses.map(addr => fetchSafeApprovalAlertCount(addr, 0)),
+  ]);
 }
 
 export const useApprovalAlertCounts = (cacheTime: number) => {
@@ -309,17 +559,18 @@ export const useApprovalAlertCounts = (cacheTime: number) => {
 
   const triggerUpdate = useMemoizedFn(() => {
     if (isNeedFetchData()) {
-      getAllApprovalInfo();
+      refreshApprovalAlertCountsForAccounts(displayAccounts);
     }
   });
 
-  const forceUpdate = useMemoizedFn(() => {
-    getAllApprovalInfo();
-    lastTimeStamps = Date.now();
-  });
+  const forceUpdate = useMemoizedFn(
+    (targetAccount?: Pick<Account, 'address' | 'type'> | null) => {
+      return forceUpdateApprovalAlertCounts(targetAccount);
+    },
+  );
 
   useEffect(() => {
-    forceUpdate();
+    getAllApprovalInfo();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [displayAccounts?.length]);
 

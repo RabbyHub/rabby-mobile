@@ -1,34 +1,34 @@
-import {
-  PixelRatio,
-  useWindowDimensions,
-  Pressable,
-  ViewStyle,
-} from 'react-native';
+import { PixelRatio, useWindowDimensions, View, Pressable } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
-import { MaterialTabBar } from 'react-native-collapsible-tab-view';
+import { hasGlass } from '@/components2024/GlassSurface';
+import { useSafeSizes } from '@/hooks/useAppLayout';
+import { IS_ANDROID } from '@/core/native/utils';
 
 import React, { useCallback, useEffect, useRef } from 'react';
+import { StackActions, useIsFocused } from '@react-navigation/native';
+import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import Animated, {
   Easing,
   executeOnUIRuntimeSync,
   clamp,
   useAnimatedReaction,
+  useDerivedValue,
   useFrameCallback,
   useAnimatedStyle,
   useSharedValue,
   runOnJS,
   withTiming,
   interpolate,
-  AnimatedStyle,
   Extrapolation,
 } from 'react-native-reanimated';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
-import {
-  CHAIN_SELECTOR_SLOT_WIDTH,
-  ChainSelector,
-} from '@/screens/Home/components/AssetRenderItems/SectionHeaders';
-import { addressBalanceStore, balanceAccountsStore } from '@/store/balance';
+import { ChainSelector } from '@/screens/Home/components/AssetRenderItems/SectionHeaders';
+import { Text } from '@/components/Typography';
+import { RootNames } from '@/constant/layout';
+import type { KeyringAccountWithAlias } from '@/hooks/account';
+import { balanceAccountsStore } from '@/store/balance';
+import { useHomeEffectiveAddress } from '@/store/homeActiveAddress';
 import tokenStore from '@/store/tokens';
 import { hasConfirmedAssetProjectionSources } from '@/store/assetProjectionAvailability';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
@@ -58,6 +58,8 @@ import {
   apisHomeTabIndex,
   HomeTabName,
   TabbarLabels,
+  useHomeTabIndex,
+  useRabbyAppNavigation,
 } from '@/hooks/navigation';
 import CustomLabel from './Tabs/CustomLabel';
 import { getHomeTabIndicatorWidth } from '../utils/homeTabIndicator';
@@ -66,26 +68,16 @@ import { useLegacyHomeChromeBridge } from '../debugHomeChromeBridge';
 
 const { editingFloorTravel } = homeDrawerAnimateMutable;
 
-type ItemLayout = {
-  width: number;
-  x: number;
-};
 type IndicatorProps = {
   indexDecimal: Animated.SharedValue<number>;
-  itemsLayout: ItemLayout[];
-  style?: AnimatedStyle;
   fadeIn?: boolean;
-  animatedStyle?: AnimatedStyle<ViewStyle>;
   onLeftPress?: () => void;
   onRightPress?: () => void;
 };
 
 const Indicator = ({
   indexDecimal,
-  itemsLayout,
-  style,
   fadeIn = false,
-  animatedStyle,
   onLeftPress,
   onRightPress,
 }: IndicatorProps) => {
@@ -110,66 +102,44 @@ const Indicator = ({
     right: 0,
   };
 
-  // One bar that travels from slot to slot, like the build before the plate
-  // rework: on Token <-> DeFi it visibly crosses the 12pt gap between the two
-  // rails instead of leaving one slot and growing out of the other one.
-  // The offset is quantised to whole device pixels, otherwise a translated bar
-  // re-rasterises at every fractional step and shimmers on Android.
-  const snapPixels = (value: number) => {
-    'worklet';
-    return Math.round(value * STRIP_PIXEL) / STRIP_PIXEL;
-  };
+  const { width } = useWindowDimensions();
+  const slotWidth = getHomeTabIndicatorWidth(width);
+  // Only Overview → Token moves the bar. DeFi and NFT share the same rail.
   const movingBarStyle = useAnimatedStyle(() => {
-    const indices = itemsLayout.map((_, i) => i);
-    const translateX =
-      itemsLayout.length > 1
-        ? interpolate(
-            indexDecimal.value,
-            indices,
-            itemsLayout.map(v => v.x),
-          )
-        : itemsLayout[0]?.x ?? 0;
-    const width =
-      itemsLayout.length > 1
-        ? interpolate(
-            indexDecimal.value,
-            indices,
-            itemsLayout.map(v => v.width),
-          )
-        : itemsLayout[0]?.width ?? 0;
-
+    const x = 20 + clamp(indexDecimal.value, 0, 1) * (slotWidth + 12);
     return {
-      transform: [{ translateX: snapPixels(translateX) }],
-      width,
-      opacity: withTiming(opacity.value),
+      transform: [{ translateX: Math.round(x * STRIP_PIXEL) / STRIP_PIXEL }],
+      opacity: opacity.value,
     };
-  }, [indexDecimal, itemsLayout]);
+  });
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (fadeIn) {
-      opacity.value = 1;
+      opacity.value = withTiming(1);
     }
   }, [fadeIn, opacity]);
 
   return (
-    <Animated.View style={[styles.indicatorContainer, animatedStyle]}>
-      <Animated.View style={[movingBarStyle, styles.indicator]} />
+    <Animated.View style={styles.indicatorContainer}>
       <Animated.View
-        style={[rStyles.leftBackground /* , styles.leftBackground */]}
+        style={[styles.indicator, { width: slotWidth }, movingBarStyle]}
       />
-      <Pressable
-        onPress={onLeftPress}
-        style={styles.leftPressable}
-        hitSlop={leftHitSlop}
-      />
-      <Animated.View
-        style={[rStyles.rightBackground /* , styles.rightBackground */]}
-      />
-      <Pressable
-        style={styles.rightPressable}
-        onPress={onRightPress}
-        hitSlop={rightHitSlop}
-      />
+      <Animated.View style={rStyles.leftBackground} />
+      {onLeftPress ? (
+        <Pressable
+          onPress={onLeftPress}
+          style={styles.leftPressable}
+          hitSlop={leftHitSlop}
+        />
+      ) : null}
+      <Animated.View style={rStyles.rightBackground} />
+      {onRightPress ? (
+        <Pressable
+          onPress={onRightPress}
+          style={styles.rightPressable}
+          hitSlop={rightHitSlop}
+        />
+      ) : null}
     </Animated.View>
   );
 };
@@ -285,13 +255,78 @@ const indicatorStyles = createGetStyles2024(
     };
   },
 );
+const SAFE_QUEUE_HIT_SLOP = { top: 8, bottom: 8, left: 6, right: 6 } as const;
+
+const SafeQueueEntry = React.memo(function SafeQueueEntry({
+  safeAccount,
+}: {
+  safeAccount: KeyringAccountWithAlias;
+}) {
+  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { t } = useTranslation();
+  const navigation = useRabbyAppNavigation();
+
+  const handlePress = useCallback(() => {
+    navigation.dispatch(
+      StackActions.push(RootNames.StackTransaction, {
+        screen: RootNames.GnosisTransactionQueue,
+        params: {
+          account: safeAccount,
+        },
+      }),
+    );
+  }, [navigation, safeAccount]);
+
+  return (
+    <Pressable
+      testID="home-safe-queue-entry"
+      accessibilityRole="button"
+      hitSlop={SAFE_QUEUE_HIT_SLOP}
+      style={({ pressed }) => [
+        styles.safeQueueButton,
+        pressed && styles.safeQueueButtonPressed,
+      ]}
+      onPress={handlePress}>
+      <Text numberOfLines={1} style={styles.safeQueueText}>
+        {t('page.home.services.queue')}
+      </Text>
+    </Pressable>
+  );
+});
+
+function SideChainTokensBackfiller({
+  selectedAddresses,
+  tokensLoading,
+}: {
+  selectedAddresses: string[];
+  tokensLoading: boolean;
+}) {
+  const isScreenFocused = useIsFocused();
+  const { tabIndex } = useHomeTabIndex();
+  const selectedAddressesKey = selectedAddresses.join(',');
+  const shouldBackfillTokens =
+    isScreenFocused &&
+    (tabIndex === TabbarLabels[HomeTabName.defi].index ||
+      tabIndex === TabbarLabels[HomeTabName.nft].index) &&
+    selectedAddresses.length > 0 &&
+    tokensLoading;
+
+  // 在 DeFi/NFT Tab 直接切换钱包时，TokenList 处于非活跃冻结态不会拉取 Token 快照，
+  // 这里按缓存 TTL 补调一次，避免 SideChainSelector 永久卡在 loading 状态（不触碰 Overview 冷启动）。
+  useEffect(() => {
+    if (!shouldBackfillTokens) {
+      return;
+    }
+    tokenStore.getState().batchGetTokenList(selectedAddresses, false);
+    // 仅在进入 DeFi/NFT Tab 缺快照或选中地址集合变化时触发，避免同地址下反复重拉
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedAddressesKey, shouldBackfillTokens]);
+
+  return null;
+}
+
 function SideChainSelector() {
   const { styles, isLight, colors2024 } = useTheme2024({ getStyle: getStyles });
-  // Cold start: show the selector's loading state until the aggregate balance
-  // load settles, instead of an empty pill that only fills in seconds later
-  // (QA 1157).
-  const { loadBalanceFromApiStage } =
-    addressBalanceStore.useLoadBalanceFromApiStage();
   const chainStatsLoading = useChainStatsLoading();
 
   const chainSelectModalRef = useRef<
@@ -348,13 +383,16 @@ function SideChainSelector() {
   const projectionReady = useChainProjectionReady();
   // Identical loading state for every address; only the settled outcome differs
   // (chains -> keep the filter, none -> hide the pill, keep the slot).
-  const hasResolvedSelection = balanceAccountsStore(
+  const hasResolvedSelection = useActivityStore(
+    balanceAccountsStore,
     state => state.hasResolvedSelection,
   );
-  const isAnyBalanceLoading = balanceAccountsStore(
+  const isAnyBalanceLoading = useActivityStore(
+    balanceAccountsStore,
     state => state.isAnyBalanceLoadingWithoutValue,
   );
-  const selectedAddresses = balanceAccountsStore(
+  const selectedAddresses = useActivityStore(
+    balanceAccountsStore,
     state => state.selectedAddresses,
   );
   const sourceSnapshotReady = useActivityStore(
@@ -375,7 +413,6 @@ function SideChainSelector() {
     !hasResolvedSelection ||
     isAnyBalanceLoading ||
     tokensLoading ||
-    loadBalanceFromApiStage === 'loading' ||
     chainStatsLoading;
 
   // Render the filter while the projection is pending (QA 1145), but once it
@@ -408,18 +445,25 @@ function SideChainSelector() {
   return (
     <Animated.View
       pointerEvents={hidden ? 'none' : 'auto'}
-      style={[fadeStyle, styles.chainSelectorSlot]}>
+      style={[
+        fadeStyle,
+        styles.chainSelectorSlot,
+        hidden && styles.chainSelectorSlotHidden,
+      ]}>
+      <SideChainTokensBackfiller
+        selectedAddresses={selectedAddresses}
+        tokensLoading={tokensLoading}
+      />
       <ChainSelector
         top3Chains={top3Chains}
         onChainClick={handleOnChainClick}
         chainServerId={selectedChainItem?.chain}
+        style={styles.chainSelector}
         loading={loading}
       />
     </Animated.View>
   );
 }
-
-type MaterialTabBarProps = React.ComponentProps<typeof MaterialTabBar>;
 
 const AssetsTabLabels = [
   TabbarLabels[HomeTabName.token],
@@ -431,9 +475,8 @@ const AssetsTabLabels = [
 // row shimmer while it rides in.
 const STRIP_PIXEL = PixelRatio.get();
 
-// The assets pager: overview + token + defi + nft. Used to ignore offsets
-// published by an unrelated pager while the home chrome is mounted.
-const HOME_TAB_PAGE_COUNT = AssetsTabLabels.length + 1;
+// Ongoing is outside the four-page native pager.
+const HOME_TAB_PAGE_COUNT = TabbarLabels[HomeTabName.nft].index + 1;
 
 /**
  * Push variant (QA 1396): native calls this worklet on every sampled frame, so
@@ -467,6 +510,21 @@ function unbindNativePagerOffset() {
   if (typeof bind === 'function') {
     bind(null, null);
   }
+}
+
+function AssetsTabBarRightControl() {
+  const effectiveHome = useHomeEffectiveAddress();
+  const safeAccount =
+    !effectiveHome.isUsingAllMode &&
+    effectiveHome.singleAccount?.type === KEYRING_TYPE.GnosisKeyring
+      ? effectiveHome.singleAccount
+      : null;
+
+  if (safeAccount) {
+    return <SafeQueueEntry safeAccount={safeAccount} />;
+  }
+
+  return <SideChainSelector />;
 }
 
 function AssetsTabBar({
@@ -509,37 +567,44 @@ function AssetsTabBar({
 
   return (
     <Animated.View
-      // pointerEvents={focusedTab === HomeTabName.overview ? 'none' : 'auto'}
       style={[styles.portfolioContainer, stylez, tabbarContainerStyle]}>
-      {/* <CustomLabel.Slider indexDecimal={indexDecimal} /> */}
-      {AssetsTabLabels.map(({ index, label }) => {
-        const key = `tab-label-${index}`;
-        return (
-          <Pressable
-            key={key}
-            style={styles.assetTabItem}
-            onPress={() => {
-              apisHomeTabIndex.setTabIndex(index, true);
-            }}>
-            <CustomLabel
-              index={index}
-              indexDecimal={indexDecimal}
-              text={label}
-            />
-          </Pressable>
-        );
-      })}
-      <SideChainSelector />
+      <View style={styles.assetTabsGroup}>
+        {AssetsTabLabels.map(({ index, label }) => {
+          const key = `tab-label-${index}`;
+          return (
+            <Pressable
+              key={key}
+              style={styles.assetTabItem}
+              onPress={() => {
+                apisHomeTabIndex.setTabIndex(index);
+              }}>
+              <CustomLabel
+                index={index}
+                indexDecimal={indexDecimal}
+                text={label}
+              />
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={styles.rightControlsGroup}>
+        <AssetsTabBarRightControl />
+      </View>
     </Animated.View>
   );
 }
 
-export const HomeCustomMaterialTabBar = ({}: Partial<
-  Pick<MaterialTabBarProps, 'indexDecimal'>
->) => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+export const HomeCustomMaterialTabBar = () => {
   const rawIndexDecimal = apisHomeTabIndex.svTabIndexDecimal;
-  const { tabsOpacity } = useHomeDrawerOpacityStyle();
+  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { tabsOpacity, pullPercent } = useHomeDrawerOpacityStyle();
+  const { safeHeaderTop } = useSafeSizes();
+  // 与顶栏上滑位移一致，避免过程中追上标题文字。
+  const chromeOffscreenY = -(
+    HOME_TOP_HEADER_SIZES.topHeaderHeight +
+    safeHeaderTop +
+    16
+  );
 
   // `onPageScroll` delivers the pager position as discrete samples (~60 per
   // second, while the pager itself moves natively at the display rate). Driving
@@ -683,8 +748,11 @@ export const HomeCustomMaterialTabBar = ({}: Partial<
         Math.min(120, nowMs.value - lastSampleMs.value),
       );
       lastSampleMs.value = nowMs.value;
+      const wasSettled = restSettled.value === 1;
       restSettled.value = 0;
-      runOnJS(setFrameActive)(true);
+      if (wasSettled) {
+        runOnJS(setFrameActive)(true);
+      }
       const dv = value - lastRawValue.value;
       lastRawValue.value = value;
       velocity.value = velocity.value * 0.6 + (dv / gapMs) * 0.4;
@@ -706,64 +774,66 @@ export const HomeCustomMaterialTabBar = ({}: Partial<
     [legacyBridge, setFrameActive],
   );
 
+  // ViewPager2 can jump without entering SETTLING, so the display-rate
+  // sampler can still hold the previous page. Trust the exact landing instead.
+  const visibleIndex = useDerivedValue(() => {
+    const raw = rawIndexDecimal.value;
+    return IS_ANDROID && Number.isInteger(raw) ? raw : indexDecimal.value;
+  });
+
   // Keep the native sibling order stable while PagerView is settling. Changing
   // zIndex here can detach/reinsert the pager under Fabric and stop its scroll.
   // The transparent overlay must not consume touches outside its children.
   // Its children take none either while the feature cards are edited: a tap
   // on a rail would leave the overview.
   const containerStyle = useAnimatedStyle(() => {
+    const pointerEvents =
+      tabsOpacity.value < 0.1 || editingFloorTravel.value > 0
+        ? 'none'
+        : 'box-none';
+    if (hasGlass) {
+      return {
+        // 跟随顶栏上滑；末尾淡出，避免回到屏幕上传留一小截指示条。
+        opacity: clamp((pullPercent.value + 16) / 4, 0, 1),
+        pointerEvents,
+        transform: [
+          {
+            translateY: interpolate(
+              pullPercent.value,
+              [0, -16],
+              [0, chromeOffscreenY],
+              Extrapolation.CLAMP,
+            ),
+          },
+        ],
+      };
+    }
     return {
       opacity: tabsOpacity.value,
-      pointerEvents:
-        tabsOpacity.value < 0.1 || editingFloorTravel.value > 0
-          ? 'none'
-          : 'box-none',
+      pointerEvents,
     };
-  });
-
-  // const focusedTab = useFocusedTab();
-
-  // const winWidth = Dimensions.get('window').width;
-  const { width: winWidth } = useWindowDimensions();
+  }, [chromeOffscreenY]);
 
   return (
     <Animated.View style={[styles.container, containerStyle]}>
       <Indicator
-        indexDecimal={indexDecimal}
-        itemsLayout={[
-          {
-            width: getHomeTabIndicatorWidth(winWidth),
-            x: 20,
-          },
-          {
-            width: getHomeTabIndicatorWidth(winWidth),
-            x: 20 + getHomeTabIndicatorWidth(winWidth) + 12,
-          },
-          {
-            width: getHomeTabIndicatorWidth(winWidth),
-            x: 20 + getHomeTabIndicatorWidth(winWidth) + 12,
-          },
-          {
-            width: getHomeTabIndicatorWidth(winWidth),
-            x: 20 + getHomeTabIndicatorWidth(winWidth) + 12,
-          },
-        ]}
+        indexDecimal={visibleIndex}
         fadeIn
         onLeftPress={() => {
-          apisHomeTabIndex.setTabIndex(0, true);
+          apisHomeTabIndex.setTabIndex(0);
         }}
         onRightPress={() => {
-          if (indexDecimal.value < 1) {
-            apisHomeTabIndex.setTabIndex(1, true);
+          if (visibleIndex.value < 1) {
+            apisHomeTabIndex.setTabIndex(1);
           }
         }}
       />
-      <AssetsTabBar indexDecimal={indexDecimal} />
+      <AssetsTabBar indexDecimal={visibleIndex} />
     </Animated.View>
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStyles2024(({ colors2024 }) => ({
   container: {
     position: 'absolute',
     top: HOME_TOP_HEADER_SIZES.headerHeight,
@@ -777,24 +847,40 @@ const getStyles = createGetStyles2024(() => ({
     // }),
     // ...makeDebugBorder('green'),
   },
-  hideInnerIndicator: {
-    height: 0,
-  },
   // Keep the slot (so the tabs do not grow) while hiding the empty filter.
-  chainSelectorHidden: {
-    opacity: 0,
-  },
   chainSelectorSlot: {
-    width: CHAIN_SELECTOR_SLOT_WIDTH,
     flexShrink: 0,
     alignItems: 'flex-end',
     justifyContent: 'center',
   },
-  tabBar: {},
-  contentContainerStyle: {
-    width: '100%',
-    // display: 'flex',
-    // justifyContent: 'flex-end',
+  chainSelectorSlotHidden: {
+    display: 'none',
+  },
+  chainSelector: {
+    height: 30,
+  },
+  safeQueueButton: {
+    height: 30,
+    minWidth: 50,
+    paddingHorizontal: 6,
+    borderRadius: 6,
+    borderCurve: 'continuous',
+    backgroundColor: colors2024['brand-light-1'],
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  safeQueueButtonPressed: {
+    opacity: 0.7,
+  },
+  safeQueueText: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '700',
+    color: colors2024['brand-default'],
+    textAlign: 'center',
+    includeFontPadding: false,
   },
   portfolioContainer: {
     position: 'relative',
@@ -808,6 +894,17 @@ const getStyles = createGetStyles2024(() => ({
     //   backgroundColor: colors2024['red-light-1'],
     // }),
     // height: HOME_TOP_HEADER_SIZES.tabItemLineHeight,
+  },
+  assetTabsGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 0,
+  },
+  rightControlsGroup: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 0,
+    paddingBottom: HOME_TOP_HEADER_SIZES.headerTabItemPaddingBottom,
   },
   assetTabItem: {
     paddingBottom: HOME_TOP_HEADER_SIZES.headerTabItemPaddingBottom,

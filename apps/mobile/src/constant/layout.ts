@@ -33,6 +33,27 @@ export const BOTTOM_BUTTON_WITH_ICON_TITLE_STYLE = {
 export const getBottomButtonBottomOffset = (safeAreaBottom = 0) =>
   BOTTOM_BUTTON_BOTTOM_OFFSET + (IS_ANDROID ? safeAreaBottom : 0);
 
+// Reserve space for the floating Home navigation in scrollable content.
+export const HOME_BOTTOM_BAR_HEIGHT = 56;
+export const HOME_BOTTOM_BAR_INNER_INSET = 4;
+export const HOME_BOTTOM_BAR_SIDE_OFFSET = 16;
+export const HOME_BOTTOM_BAR_CAPSULE_MAX_WIDTH = 240;
+export const HOME_BOTTOM_BAR_GAP = 35;
+// Only iOS overlaps the safe area to sit closer to the home indicator.
+export const HOME_BOTTOM_BAR_BOTTOM_OFFSET = 8;
+export const HOME_BOTTOM_BAR_SAFE_AREA_INTRUSION = 12;
+export const getHomeBottomBarBottomOffset = (safeAreaBottom = 0) =>
+  IS_ANDROID
+    ? safeAreaBottom + HOME_BOTTOM_BAR_BOTTOM_OFFSET
+    : Math.max(
+        safeAreaBottom - HOME_BOTTOM_BAR_SAFE_AREA_INTRUSION,
+        HOME_BOTTOM_BAR_BOTTOM_OFFSET,
+      );
+export const getHomeBottomBarTravel = (safeAreaBottom = 0) =>
+  HOME_BOTTOM_BAR_HEIGHT + getHomeBottomBarBottomOffset(safeAreaBottom);
+export const getHomeBottomBarSpace = (safeAreaBottom = 0) =>
+  getHomeBottomBarTravel(safeAreaBottom) + BOTTOM_BUTTON_TOP_OFFSET;
+
 export const ModalLayouts = {
   defaultHeightPercentText: '80%' as `${number}%`,
   titleTopOffset: 8,
@@ -157,6 +178,7 @@ export const RootNames = {
 
   StackSettings: 'StackSettings',
   Settings: 'Settings',
+  FeedbackChat: 'FeedbackChat',
   SetPassword: 'SetPassword',
   WalletConnect: 'WalletConnect',
   CustomTestnet: 'CustomTestnet',
@@ -220,10 +242,9 @@ export const RootNames = {
   Perps: 'Perps',
   PerpsMarketDetail: 'PerpsMarketDetail',
   PerpsSearch: 'PerpsSearch',
-  /** @deprecated */
 
   StackAddress: 'StackAddress',
-  /** @deprecated */
+  AddressList: 'AddressList',
   ApprovalAddressList: 'ApprovalAddressList',
   /** @deprecated */
   ImportNewAddress: 'ImportNewAddress',
@@ -260,9 +281,6 @@ export const RootNames = {
   Scanner: 'Scanner',
   BackupPrivateKey: 'BackupPrivateKey',
   RestoreFromCloud: 'RestoreFromCloud',
-
-  SingleAddressStack: 'SingleAddressStack',
-  SingleAddressHome: 'SingleAddressHome',
 
   DappWebViewStubOnHome: 'DappWebViewStubOnHome',
   TokenDetail: 'TokenDetail',
@@ -384,6 +402,7 @@ function makeScreenSpecConfig() {
 
       // StackSettings
       [RootNames.Settings]: transparentDefault2024Conf,
+      [RootNames.FeedbackChat]: bg1Default2024Conf,
       [RootNames.SetPassword]: blueLightConf,
       [RootNames.WalletConnect]: transparentDefault2024Conf,
       [RootNames.CustomTestnet]: card2DefaultConf,
@@ -443,6 +462,7 @@ function makeScreenSpecConfig() {
       [RootNames.PerpsSearch]: bg1Default2024Conf,
 
       // StackAddress
+      [RootNames.AddressList]: bg1Default2024Conf,
       [RootNames.ApprovalAddressList]: bg1Default2024Conf,
       [RootNames.ImportNewAddress]: bg1Default2024Conf,
       [RootNames.ImportHardwareAddress]: bg1Default2024Conf,
@@ -476,9 +496,6 @@ function makeScreenSpecConfig() {
       [RootNames.Scanner]: transparentDefault2024Conf,
       [RootNames.BackupPrivateKey]: bg1Default2024Conf,
       [RootNames.RestoreFromCloud]: bg1Default2024Conf,
-
-      [RootNames.SingleAddressStack]: bg1Default2024Conf,
-      [RootNames.SingleAddressHome]: transparentDefault2024Conf,
 
       [RootNames.DappWebViewStubOnHome]: {
         statusBarStyle,

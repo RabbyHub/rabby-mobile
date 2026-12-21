@@ -36,6 +36,7 @@ import {
 
 const keychainApi = createBusinessKeychainApi({
   keychainModule: OfficialKeychain as unknown as KeychainCompatibleModule,
+  stagedAndroidWrites: true,
   debugNativeModuleName: 'RNKeychainManager',
   sourceLabel: 'react-native-keychain@10.0.0',
   supportedAndroidStorageTypes: [

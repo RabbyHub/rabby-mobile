@@ -330,7 +330,7 @@ async function createTestWallet(): Promise<BizMockResult> {
     enableBiometrics: false,
   } as any);
   await accountStore.fetchAccounts({ force: true });
-  apisHomeTabIndex.setTabIndex(1, true);
+  apisHomeTabIndex.setTabIndex(1);
   return {
     ok: true,
     action: 'account.create',
@@ -611,10 +611,10 @@ export async function runBizMockAction(
           message: 'no current account',
         };
       }
-      const { apisSingleHome } = await import(
-        '@/screens/Home/hooks/singleHome'
+      const { navigateToHomeWithAccount } = await import(
+        '@/hooks/homeNavigation'
       );
-      apisSingleHome.navigateToSingleHome(account as any);
+      navigateToHomeWithAccount(account as any);
       return {
         ok: true,
         action: action.action,

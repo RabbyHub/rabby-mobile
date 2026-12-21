@@ -137,7 +137,13 @@
       "title": "เลือกแหล่งแลกเปลี่ยน"
     },
     "AccountSelector": {
-      "title": "เลือกกระเป๋าเงิน"
+      "title": "เลือกกระเป๋าเงิน",
+      "selectWalletToSwap": "เลือกกระเป๋าเงินเพื่อแลกเปลี่ยน",
+      "selectWalletToBridge": "เลือกกระเป๋าเงินเพื่อบริดจ์",
+      "selectWalletToSend": "เลือกกระเป๋าเงินเพื่อส่ง",
+      "selectWalletToConvert": "เลือกกระเป๋าเงินเพื่อแปลง",
+      "selectWalletToViewApprovals": "เลือกกระเป๋าเงินเพื่อดูการอนุมัติ",
+      "allWallets": "กระเป๋าเงินทั้งหมด"
     },
     "globalWarning": {
       "networkError": {
@@ -199,6 +205,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "กำลังดำเนินการ",
+      "emptyPositions": "โพซิชัน Perps ที่เปิดอยู่จะแสดงที่นี่",
+      "emptyDapps": "แท็บ DApp ที่เปิดอยู่จะแสดงที่นี่"
+    },
     "stocks": {
       "cachedAt": "ข้อมูลตลาด ณ {{time}}",
       "connectionIssue": "ไม่สามารถโหลดข้อมูลตลาดได้",
@@ -879,6 +890,12 @@
       "got": "ฉันเข้าใจแล้ว"
     },
     "home": {
+      "bottomBar": {
+        "overview": "ภาพรวม",
+        "assets": "สินทรัพย์",
+        "ongoing": "กำลังดำเนินการ",
+        "perps": "เพอร์ปส์"
+      },
       "setPasswordGuide": {
         "title": "ตั้งรหัสผ่าน",
         "desc": "เพิ่มรหัสผ่านเพื่อการป้องกันเพิ่มเติม"
@@ -897,7 +914,9 @@
         "meme": "Memecoin",
         "market": "ตลาด",
         "gasDeposit": "ฝาก Gas",
-        "convertDust": "แปลง Dust"
+        "convertDust": "แปลง Dust",
+        "settings": "การตั้งค่า",
+        "support": "ฝ่ายสนับสนุน"
       },
       "swipeUp": {
         "editMore": "เลื่อนขึ้นเพื่อแก้ไขฟีเจอร์เพิ่มเติม",
@@ -987,14 +1006,12 @@
       "best": "ดีที่สุด",
       "bridgeFrom": "บริดจ์จาก",
       "approve-and-bridge": "อนุมัติและบริดจ์",
-      "est-receiving": "ประมาณการรับ:",
       "bridgeTo": "บริดจ์ไปยัง",
       "price-impact": "ผลกระทบต่อราคา",
       "Select": "เลือก",
       "the-following-bridge-route-are-found": "พบอัตราต่อไปนี้",
       "via-bridge": "ผ่าน {{bridge}}",
       "From": "จาก",
-      "no-quote": "ไม่มีราคาเสนอ",
       "duration": "{{duration}} นาที",
       "title": "Bridge",
       "To": "ถึง",
@@ -1005,10 +1022,7 @@
       },
       "need-to-approve-token-before-bridge": "ต้องอนุมัติโทเค็นก่อนทำการ bridge",
       "loss-tips": "คุณกำลังสูญเสีย {{usd}} ลองจำนวนเงินที่ต่างออกไป",
-      "est-difference": "ประมาณการความแตกต่าง:",
       "history": "ประวัติ Bridge",
-      "est-payment": "ประมาณการจ่าย:",
-      "no-quote-found": "ไม่มีการเสนอราคา",
       "bridged": "เริ่ม Bridge แล้ว",
       "gasFeeTooHight": "ค่าแก๊สสูงกว่าปกติ โปรดยืนยันหากคุณต้องการดำเนินการต่อ",
       "pendingItem": {
@@ -1120,17 +1134,24 @@
       "delete-title": "ลบกระเป๋าเงิน"
     },
     "swap": {
+      "priceDetail": "รายละเอียดราคา",
+      "confirmDisabled": {
+        "notEnoughGas": "ค่าแก๊สไม่เพียงพอ",
+        "gasAccountUnavailable": "ไม่สามารถใช้ GasAccount ได้ โปรดตรวจสอบการตั้งค่าแก๊ส"
+      },
+      "retryQuote": "ลองอีกครั้ง",
+      "highGasFee": "ค่าแก๊สสูง",
+      "lowSlippage": "Slippage ต่ำ",
+      "highSlippage": "Slippage สูง",
       "title": "Swap",
       "search-by-name-address": "ค้นหาตามชื่อ/ที่อยู่",
       "no-transaction-records": "ไม่มีบันทึกการธุรกรรม",
       "insufficient-balance": "ยอดคงเหลือไม่เพียงพอ",
-      "token": "Token",
       "gas-fee": "ค่า gas: {{gasUsed}}",
       "approve-swap": "อนุมัติและสวอป",
       "Auto": "อัตโนมัติ",
       "Completed": "เสร็จสิ้น",
       "best": "ดีที่สุด",
-      "chain": "เชน",
       "no-quote-found": "ไม่สามารถหาราคาตลาดที่เหมาะสม",
       "wrap-contract": "สัญญา Wrap",
       "low-slippage-may-cause-failed-transactions-due-to-high-volatility": "Slippage ต่ำอาจทำให้การทำธุรกรรมล้มเหลวเนื่องจากความผันผวนสูง",
@@ -1348,10 +1369,7 @@
         "watchOnlyWallet": "กระเป๋าเงินดูเท่านั้น",
         "safeWallet": "Safe Wallet",
         "notTop10Address": "กระเป๋าที่จัดอันดับต่ำกว่า 10 อันดับแรก",
-        "title": "กระเป๋าเงินต่อไปนี้ไม่รวมอยู่ในยอดรวม",
-        "helpDescription2": "คุณสามารถกดค้างเพื่อปักหมุดกระเป๋าเงินและเลือกว่าจะรวมกระเป๋าใดบ้าง",
-        "helpDescription1": "เพื่อให้ข้อมูลอัปเดตได้รวดเร็วและแม่นยำ ยอดรวมและพอร์ตจะแสดงเฉพาะกระเป๋าเงิน 10 อันดับแรกของคุณ",
-        "helpTitle": "กระเป๋าเงินที่อยู่นอก 10 อันดับแรก"
+        "title": "กระเป๋าเงินต่อไปนี้ไม่รวมอยู่ในยอดรวม"
       },
       "backup": "สำรองข้อมูล",
       "basicInfo": "ข้อมูลพื้นฐาน",
@@ -2105,6 +2123,7 @@
       "screenshotReportSwitch": "ถ่ายภาพหน้าจอเพื่อรายงานข้อบกพร่อง",
       "currency": "สกุลเงิน",
       "searchCurrency": "ค้นหาสกุลเงิน",
+      "transactionNotification": "การแจ้งเตือน",
       "dataAnalysis": "ช่วยปรับปรุง Rabby",
       "dataAnalysisDesc": "แชร์ข้อมูลการใช้งานแบบไม่ระบุตัวตนเพื่อช่วยปรับปรุง Rabby ข้อมูลที่เก็บรวบรวมจะไม่เชื่อมโยงกับคุณหรือบัญชีของคุณ",
       "bugReportChat": "ส่งข้อเสนอแนะผ่านแชต",

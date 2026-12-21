@@ -1,190 +1,133 @@
-import { act, renderHook } from '@testing-library/react-native';
-import type { ITokenItem } from '@/store/tokens';
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+
+import { openapi } from '@/core/request';
 import {
-  getTokenDetailBalanceStatus,
-  getTokenDetailRequestKey,
+  prefetchTokenDetailInfo,
+  resetTokenDetailInfoStoreForTests,
+} from '@/store/tokenDetail';
+import type { ITokenItem } from '@/store/tokens';
+
+import {
+  TOKEN_DETAIL_INFO_REUSE_MS,
   useTokenDetailTokenInfo,
 } from './useTokenDetailTokenInfo';
 
-// Unit tests: use the real ahooks request lifecycle; only its API boundary is
-// replaced. These prove scoped readiness, not the native loading animation.
-const token = { id: 'eth', chain: 'eth', amount: 0 } as ITokenItem;
-const requestKey = (address = 'owner-a', tokenId = 'eth') =>
-  getTokenDetailRequestKey({
-    address,
-    chain: 'eth',
-    tokenId,
-    isCustomTestnetToken: false,
-  });
+jest.mock('@/core/request', () => ({
+  openapi: { getToken: jest.fn() },
+}));
+jest.mock('@/databases/sync/token', () => ({
+  patchSingleToken: jest.fn(),
+}));
 
-it('normalizes the address but keeps token and chain identity in the key', () => {
-  expect(requestKey('OWNER-A')).toBe(requestKey('owner-a'));
-  expect(requestKey('owner-a', 'other-token')).not.toBe(requestKey());
-  expect(
-    getTokenDetailRequestKey({
+const token = {
+  id: 'eth',
+  chain: 'eth',
+  symbol: 'ETH',
+  amount: 0,
+  price: 1,
+  usd_value: 0,
+} as ITokenItem;
+
+const remoteToken = {
+  amount: 12.5,
+  price: 2,
+  usd_value: 25,
+  price_24h_change: 0.1,
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  resetTokenDetailInfoStoreForTests();
+});
+
+it('loads token info on mount without blocking the first render', async () => {
+  jest.mocked(openapi.getToken).mockResolvedValue(remoteToken as any);
+
+  const { result } = renderHook(() =>
+    useTokenDetailTokenInfo({
       address: 'owner-a',
-      chain: 'arb',
-      tokenId: 'eth',
-      isCustomTestnetToken: false,
+      token,
+      needUseCacheToken: true,
     }),
-  ).not.toBe(requestKey());
-});
-
-it.each([
-  {
-    label: 'asset-list cached balance is ready immediately',
-    input: {
-      needUseCacheToken: true,
-      hasTokenInfo: false,
-      initialLoading: true,
-      routeTokenAmount: 12.5,
-    },
-    expected: 'ready',
-  },
-  {
-    label: 'history placeholder amount still shows loading',
-    input: {
-      needUseCacheToken: true,
-      hasTokenInfo: false,
-      initialLoading: true,
-      routeTokenAmount: 0,
-    },
-    expected: 'loading',
-  },
-  {
-    label: 'failed placeholder becomes unavailable',
-    input: {
-      needUseCacheToken: true,
-      hasTokenInfo: false,
-      initialLoading: false,
-      routeTokenAmount: 0,
-    },
-    expected: 'unavailable',
-  },
-  {
-    label: 'authoritative token info is ready',
-    input: {
-      needUseCacheToken: true,
-      hasTokenInfo: true,
-      initialLoading: true,
-      routeTokenAmount: 0,
-    },
-    expected: 'ready',
-  },
-  {
-    label: 'non-cache entry is ready',
-    input: {
-      needUseCacheToken: false,
-      hasTokenInfo: false,
-      initialLoading: true,
-      routeTokenAmount: 0,
-    },
-    expected: 'ready',
-  },
-] as const)('$label', ({ input, expected }) => {
-  expect(getTokenDetailBalanceStatus(input)).toBe(expected);
-});
-
-it.each([0, 12.5])('accepts a successful real balance of %s', async amount => {
-  const fetchToken = jest.fn().mockResolvedValue({ ...token, amount });
-  const { result } = renderHook(() =>
-    useTokenDetailTokenInfo({ requestKey: requestKey(), fetchToken }),
   );
-  expect(result.current.initialLoading).toBe(true);
-  expect(fetchToken).not.toHaveBeenCalled();
-  await act(async () => {
-    await result.current.refreshAsync();
-  });
-  expect(result.current.tokenInfo?.amount).toBe(amount);
-  expect(result.current.initialLoading).toBe(false);
-});
 
-it('settles a failed initial request as unavailable and allows retry', async () => {
-  const fetchToken = jest
-    .fn()
-    .mockRejectedValueOnce(new Error('offline'))
-    .mockResolvedValueOnce(token);
-  const { result } = renderHook(() =>
-    useTokenDetailTokenInfo({ requestKey: requestKey(), fetchToken }),
-  );
-  await act(async () => {
-    await result.current.refreshAsync();
-  });
   expect(result.current.tokenInfo).toBeUndefined();
-  expect(result.current.initialLoading).toBe(false);
-  await act(async () => {
-    await result.current.refreshAsync();
-  });
-  expect(result.current.tokenInfo?.amount).toBe(0);
-});
-
-it('keeps an already fetched balance when a later refresh fails', async () => {
-  const fetchToken = jest
-    .fn()
-    .mockResolvedValueOnce({ ...token, amount: 2 })
-    .mockRejectedValueOnce(new Error('offline'));
-  const { result } = renderHook(() =>
-    useTokenDetailTokenInfo({ requestKey: requestKey(), fetchToken }),
-  );
-  await act(async () => {
-    await result.current.refreshAsync();
-    await result.current.refreshAsync();
-  });
-  expect(result.current.tokenInfo?.amount).toBe(2);
-  expect(result.current.initialLoading).toBe(false);
-});
-
-it.each([requestKey('owner-b'), requestKey('owner-a', 'other-token')])(
-  'does not show a previously fetched balance after the scope changes: %s',
-  async nextKey => {
-    const fetchToken = jest.fn().mockResolvedValue({ ...token, amount: 2 });
-    const { result, rerender } = renderHook(
-      ({ key }) => useTokenDetailTokenInfo({ requestKey: key, fetchToken }),
-      { initialProps: { key: requestKey() } },
-    );
-    await act(async () => {
-      await result.current.refreshAsync();
-    });
-    rerender({ key: nextKey });
-    expect(result.current.tokenInfo).toBeUndefined();
-    expect(result.current.initialLoading).toBe(true);
-  },
-);
-
-it('does not inherit a failed state from another account', async () => {
-  const fetchToken = jest.fn().mockRejectedValue(new Error('offline'));
-  const { result, rerender } = renderHook(
-    ({ key }) => useTokenDetailTokenInfo({ requestKey: key, fetchToken }),
-    { initialProps: { key: requestKey() } },
-  );
-  await act(async () => {
-    await result.current.refreshAsync();
-  });
-  rerender({ key: requestKey('owner-b') });
   expect(result.current.initialLoading).toBe(true);
+  expect(result.current.balanceStatus).toBe('loading');
+
+  await waitFor(() => {
+    expect(result.current.tokenInfo?.amount).toBe(12.5);
+  });
+  expect(openapi.getToken).toHaveBeenCalledTimes(1);
+  expect(result.current.balanceStatus).toBe('ready');
 });
 
-it('ignores a previous scope response that arrives after the new one', async () => {
-  let resolveOld: (value: ITokenItem) => void = () => undefined;
-  const fetchToken = jest
-    .fn()
-    .mockImplementationOnce(
-      () => new Promise<ITokenItem>(resolve => (resolveOld = resolve)),
-    )
-    .mockResolvedValueOnce({ ...token, amount: 3 });
-  const { result, rerender } = renderHook(
-    ({ key }) => useTokenDetailTokenInfo({ requestKey: key, fetchToken }),
-    { initialProps: { key: requestKey() } },
-  );
-  act(() => {
-    // Intentionally do not await: this request is canceled by the scope change.
-    result.current.refreshAsync();
+it('reuses a prefetched token info record on mount', async () => {
+  jest.mocked(openapi.getToken).mockResolvedValue(remoteToken as any);
+  await prefetchTokenDetailInfo({
+    address: 'owner-a',
+    chain: 'eth',
+    tokenId: 'eth',
+    isCustomTestnetToken: false,
+    baseToken: token,
   });
-  rerender({ key: requestKey('owner-b') });
+
+  const { result } = renderHook(() =>
+    useTokenDetailTokenInfo({
+      address: 'owner-a',
+      token,
+      needUseCacheToken: true,
+    }),
+  );
+
+  expect(result.current.tokenInfo?.amount).toBe(12.5);
+  expect(result.current.balanceStatus).toBe('ready');
+  expect(openapi.getToken).toHaveBeenCalledTimes(1);
+  expect(TOKEN_DETAIL_INFO_REUSE_MS).toBeGreaterThan(0);
+});
+
+it('refreshes when asked and keeps the previous value on failure', async () => {
+  jest
+    .mocked(openapi.getToken)
+    .mockResolvedValueOnce(remoteToken as any)
+    .mockRejectedValueOnce(new Error('offline'));
+
+  const { result } = renderHook(() =>
+    useTokenDetailTokenInfo({
+      address: 'owner-a',
+      token,
+      needUseCacheToken: true,
+    }),
+  );
+  await waitFor(() => expect(result.current.tokenInfo).toBeDefined());
+
   await act(async () => {
     await result.current.refreshAsync();
-    resolveOld({ ...token, amount: 999 });
-    await Promise.resolve();
   });
-  expect(result.current.tokenInfo?.amount).toBe(3);
+
+  expect(openapi.getToken).toHaveBeenCalledTimes(2);
+  expect(result.current.tokenInfo?.amount).toBe(12.5);
+  expect(result.current.initialLoading).toBe(false);
+});
+
+it('does not show a previously fetched balance after the scope changes', async () => {
+  jest.mocked(openapi.getToken).mockResolvedValue(remoteToken as any);
+
+  const { result, rerender } = renderHook(
+    ({ address }: { address: string }) =>
+      useTokenDetailTokenInfo({
+        address,
+        token,
+        needUseCacheToken: true,
+      }),
+    { initialProps: { address: 'owner-a' } },
+  );
+  await waitFor(() => expect(result.current.tokenInfo).toBeDefined());
+
+  rerender({ address: 'owner-b' });
+  expect(result.current.tokenInfo).toBeUndefined();
+  expect(result.current.initialLoading).toBe(true);
+
+  await waitFor(() => expect(result.current.tokenInfo).toBeDefined());
+  expect(openapi.getToken).toHaveBeenCalledTimes(2);
 });

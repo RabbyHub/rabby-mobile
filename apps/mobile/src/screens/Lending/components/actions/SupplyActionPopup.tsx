@@ -34,7 +34,7 @@ import { getERC20Allowance } from '@/core/apis/provider';
 import { approveToken } from '@/core/apis/approvals';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { DirectSignGasInfo } from '@/screens/Bridge/components/BridgeShowMore';
-import { debounce, last, noop } from 'lodash';
+import { debounce, last } from 'lodash';
 import { isAccountSupportMiniApproval } from '@/utils/account';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 import { parseUnits } from 'ethers/lib/utils';
@@ -800,7 +800,6 @@ export const SupplyActionPopup: React.FC<SupplyActionPopupProps> = ({
               <DirectSignGasInfo
                 supportDirectSign={true}
                 loading={false}
-                openShowMore={noop}
                 chainServeId={chainInfo?.serverId || ''}
                 textColor={colors2024['neutral-title-1']}
               />

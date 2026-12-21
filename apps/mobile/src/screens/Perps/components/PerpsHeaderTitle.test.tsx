@@ -79,7 +79,7 @@ describe('PerpsSimpleHeader', () => {
     jest.clearAllMocks();
   });
 
-  it('renders the shared page header and preserves the Simple mode corridor', () => {
+  it('renders the shared page header and forwards Simple mode actions', () => {
     const onSwitchToPro = jest.fn();
     const onPressInPro = jest.fn();
     const onPressOutPro = jest.fn();

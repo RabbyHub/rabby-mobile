@@ -30,6 +30,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "Ongoing",
+      "emptyPositions": "Open perp positions will appear here",
+      "emptyDapps": "Open DApp tabs will appear here"
+    },
     "stocks": {
       "cachedAt": "Market data as of {{time}}",
       "connectionIssue": "Market data unavailable",
@@ -830,12 +835,20 @@
       "Balance": "Balance"
     },
     "swap": {
+      "priceDetail": "Price detail",
+      "confirmDisabled": {
+        "notEnoughGas": "Not enough gas",
+        "gasAccountUnavailable": "GasAccount unavailable. Check gas settings."
+      },
+      "retryQuote": "Retry",
+      "highGasFee": "High gas fee",
+      "lowSlippage": "Low slippage",
+      "highSlippage": "High slippage",
       "title": "Swap",
       "approve": "Approve",
       "Completed": "Completed",
       "no-transaction-records": "No transaction records",
       "approve-swap": "Approve and Swap",
-      "chain": "Chain",
       "from": "From",
       "to": "To",
       "search-by-name-address": "Search by Name / Address",
@@ -865,7 +878,6 @@
       "no-quote-found": "No quote found",
       "market-closed": "Market not open: Order placement is not supported.",
       "source": "Source",
-      "token": "Token",
       "results": "Results",
       "insufficient": "Insufficient Balance:",
       "rabbyFee": {
@@ -900,9 +912,6 @@
         "source": "Bridge Source",
         "signWarning": "I understand the alert and want to continue"
       },
-      "est-payment": "Est. Payment:",
-      "est-receiving": "Est. Receiving:",
-      "est-difference": "Est. Difference:",
       "loss-tips": "You're losing {{usd}}. Try a different amount.",
       "gasFeeTooHight": "Gas fee is higher than normal. Confirm only if you wish to proceed.",
       "price-impact": "Price Impact",
@@ -910,8 +919,6 @@
       "bridgeFrom": "Bridge From",
       "To": "To",
       "Select": "Select",
-      "no-quote-found": "No quote found.",
-      "no-quote": "No Quote",
       "title": "Bridge",
       "history": "Bridge history",
       "the-following-bridge-route-are-found": "Found following rates",
@@ -1001,6 +1008,12 @@
       "moreWallets": "More wallets"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Overview",
+        "assets": "Assets",
+        "ongoing": "Ongoing",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Set Password",
         "desc": "Add a password for extra protection."
@@ -1019,7 +1032,9 @@
         "perps": "Perps",
         "meme": "Memecoin",
         "lending": "Lending",
-        "convertDust": "Convert Dust"
+        "convertDust": "Convert Dust",
+        "settings": "Settings",
+        "support": "Support"
       },
       "swipeUp": {
         "editMore": "Swipe up to edit More",
@@ -1565,10 +1580,7 @@
         "title": "The following wallets are not Included in Total Balance",
         "notTop10Address": "Wallets ranked below the top 10",
         "safeWallet": "Safe Wallet",
-        "watchOnlyWallet": "Watch-Only Wallet",
-        "helpTitle": "Wallets ranked below the top 10",
-        "helpDescription1": "To ensure timely and accurate data updates, only your top 10 wallets are included in Total Balance and Portfolio.",
-        "helpDescription2": "You can long-press to pin wallets and adjust which ones are included."
+        "watchOnlyWallet": "Watch-Only Wallet"
       },
       "addressListScreen": {
         "moreWallets": "More Wallets",
@@ -2018,7 +2030,6 @@
       }
     },
     "setting": {
-      "__skip_translation": ["transactionNotification"],
       "screenTitle": "Settings",
       "faceId": "Face ID",
       "touchId": "Touch ID",
@@ -2053,7 +2064,7 @@
       "screenshotReportSwitch": "Screenshot to report bug",
       "currency": "Currency",
       "searchCurrency": "Search Currency",
-      "transactionNotification": "Txn notifications (Beta)",
+      "transactionNotification": "Notifications",
       "dataAnalysis": "Help improve Rabby",
       "dataAnalysisDesc": "Share anonymous usage data to help improve Rabby. Collected data is not associated with you or your account.",
       "bugReportChat": "Share Feedback via Chat",
@@ -3673,7 +3684,13 @@
       "title": "Select Exchange Source"
     },
     "AccountSelector": {
-      "title": "Select Wallet"
+      "title": "Select Wallet",
+      "selectWalletToSwap": "Select Wallet to Swap",
+      "selectWalletToBridge": "Select Wallet to Bridge",
+      "selectWalletToSend": "Select Wallet to Send",
+      "selectWalletToConvert": "Select Wallet to Convert",
+      "selectWalletToViewApprovals": "Select Wallet to view Approvals",
+      "allWallets": "All Wallets"
     },
     "globalWarning": {
       "buttonText": "Refresh",

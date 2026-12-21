@@ -15,7 +15,7 @@ import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useMemo } from 'react';
 import type { FlatListProps } from 'react-native';
 import { FlatList as RNFlatList, TouchableOpacity, View } from 'react-native';
-import type { NativeGesture } from 'react-native-gesture-handler';
+import type { GestureType } from 'react-native-gesture-handler';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
 import Animated, {
@@ -36,13 +36,14 @@ import {
   DRAWER_DAPP_CARD_GAP,
   DRAWER_TOP_BAR_HEIGHT,
 } from './constants';
+import { useDrawerPageScrollGesture } from './drawerPageGesture';
 import { HomeDrawerDappCard } from './HomeDrawerDappCard';
 
 const AnimatedFlatList =
   Animated.createAnimatedComponent<FlatListProps<DappInfo>>(RNFlatList);
 
 export const DappFavoriteList: React.FC<{
-  drawerScrollableGesture: NativeGesture;
+  drawerGesture: GestureType;
   drawerScrollOffsetY: Animated.SharedValue<number>;
   scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
   bookmarkList: DappInfo[];
@@ -51,7 +52,7 @@ export const DappFavoriteList: React.FC<{
   onRemoveLocal?: (url: string) => void;
   onDappPress?: (dapp: DappInfo) => void;
 }> = ({
-  drawerScrollableGesture,
+  drawerGesture,
   drawerScrollOffsetY,
   scrollableStatus,
   bookmarkList,
@@ -61,6 +62,7 @@ export const DappFavoriteList: React.FC<{
   onDappPress,
 }) => {
   const { styles, isLight } = useTheme2024({ getStyle });
+  const scrollableGesture = useDrawerPageScrollGesture(drawerGesture);
   const { t } = useTranslation();
   const { openTab, setPartialBrowserState } = useBrowser();
   const { height: windowHeight } = useWindowDimensions();
@@ -127,7 +129,7 @@ export const DappFavoriteList: React.FC<{
   });
 
   return (
-    <GestureDetector gesture={drawerScrollableGesture}>
+    <GestureDetector gesture={scrollableGesture}>
       <AnimatedFlatList
         data={bookmarkList}
         style={styles.list}

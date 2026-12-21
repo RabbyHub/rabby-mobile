@@ -7,8 +7,10 @@ import React, {
   useState,
 } from 'react';
 import { View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 
 import { appMMKVInstance, atomByMMKV } from '@/core/storage/mmkv';
+import { useIsHomeAssetTab } from '@/hooks/navigation';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +19,7 @@ import type { TabBarProps } from 'react-native-collapsible-tab-view';
 
 import type { DappInfo } from '@/core/services/dappService';
 import { useBrowserBookmark } from '@/hooks/browser/useBrowserBookmark';
-import type { NativeGesture } from 'react-native-gesture-handler';
+import type { GestureType } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,
   useAnimatedReaction,
@@ -56,6 +58,7 @@ import {
 } from './HomeDrawerTabBar';
 import { homeDrawerLastPageApi } from './homeDrawerLastPage';
 import { HomeMoreFeatures } from './HomeMoreFeatures';
+import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
 import {
   trackHomeControlClick,
   type HomeDrawerPage,
@@ -177,17 +180,53 @@ export type HomeDappDrawerContentHandle = {
   getPage: () => HomeDrawerPage;
 };
 
+/**
+ * 叶子活跃边界：只在首页聚焦、位于 Overview Tab、二楼展开且位于「More Features」页时
+ * 激活内部 `useActivityStore` 订阅（如 Support 客服未读 10s 轮询），离开首页或收起时立即停表。
+ */
+const MoreFeaturesActivityBoundary = React.memo(
+  function MoreFeaturesActivityBoundary({
+    isTabActive,
+    children,
+  }: {
+    isTabActive: boolean;
+    children: React.ReactNode;
+  }) {
+    const isScreenFocused = useIsFocused();
+    const isAssetTab = useIsHomeAssetTab();
+    const { isExpanded } = homeDrawerAnimateMutable;
+    const [isDrawerExpanded, setIsDrawerExpanded] = useState(
+      () => isExpanded.value,
+    );
+
+    useAnimatedReaction(
+      () => isExpanded.value,
+      (expanded, previousExpanded) => {
+        if (expanded !== previousExpanded) {
+          runOnJS(setIsDrawerExpanded)(expanded);
+        }
+      },
+      [],
+    );
+
+    return (
+      <StoreActivityBoundary
+        active={
+          isScreenFocused && !isAssetTab && isDrawerExpanded && isTabActive
+        }
+        label="home-dapp-drawer-more-features">
+        {children}
+      </StoreActivityBoundary>
+    );
+  },
+);
+
 export const HomeDappDrawerContent: React.FC<{
   ref?: React.Ref<HomeDappDrawerContentHandle>;
-  drawerScrollableGesture: NativeGesture;
+  drawerGesture: GestureType;
   drawerScrollOffsetY: Animated.SharedValue<number>;
   scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
-}> = ({
-  ref,
-  drawerScrollableGesture,
-  drawerScrollOffsetY,
-  scrollableStatus,
-}) => {
+}> = ({ ref, drawerGesture, drawerScrollOffsetY, scrollableStatus }) => {
   const { styles } = useTheme2024({ getStyle });
 
   const { isExpanded } = homeDrawerAnimateMutable;
@@ -500,12 +539,14 @@ export const HomeDappDrawerContent: React.FC<{
   const renderTabContent = useMemoizedFn((tabKey: DrawerTabKey) => {
     if (tabKey === MORE_TAB) {
       return (
-        <HomeMoreFeatures
-          drawerScrollableGesture={drawerScrollableGesture}
-          drawerScrollOffsetY={drawerScrollOffsetY}
-          scrollableStatus={scrollableStatus}
-          isActive={currentTab === tabKey}
-        />
+        <MoreFeaturesActivityBoundary isTabActive={currentTab === tabKey}>
+          <HomeMoreFeatures
+            drawerGesture={drawerGesture}
+            drawerScrollOffsetY={drawerScrollOffsetY}
+            scrollableStatus={scrollableStatus}
+            isActive={currentTab === tabKey}
+          />
+        </MoreFeaturesActivityBoundary>
       );
     }
 
@@ -513,7 +554,7 @@ export const HomeDappDrawerContent: React.FC<{
       return (
         <View style={styles.content}>
           <DappFavoriteList
-            drawerScrollableGesture={drawerScrollableGesture}
+            drawerGesture={drawerGesture}
             drawerScrollOffsetY={drawerScrollOffsetY}
             scrollableStatus={scrollableStatus}
             isEditing={isEditing}
@@ -529,7 +570,7 @@ export const HomeDappDrawerContent: React.FC<{
     return (
       <View style={styles.content}>
         <DappList
-          drawerScrollableGesture={drawerScrollableGesture}
+          drawerGesture={drawerGesture}
           drawerScrollOffsetY={drawerScrollOffsetY}
           scrollableStatus={scrollableStatus}
           category={tabKey}
@@ -547,7 +588,6 @@ export const HomeDappDrawerContent: React.FC<{
           tabs={androidTabs}
           initialTabName={initialTab}
           swipeEnabled={!isFeatureEditing}
-          drawerScrollableGesture={drawerScrollableGesture}
           renderTabBar={renderTabBar}
           onTabChange={handleTabChange}
           renderTabContent={renderTabContent}

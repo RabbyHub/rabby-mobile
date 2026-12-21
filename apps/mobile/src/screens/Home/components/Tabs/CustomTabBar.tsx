@@ -13,8 +13,9 @@ import {
   apisAddrChainStatics,
   getAddrChainInfo,
   useAddrChainLength,
+  useAddrChainProjectionReady,
   useAddrTop3Chains,
-} from '../../useChainInfo';
+} from '../../hooks/singleAddressChainInfo';
 import {
   CHAIN_SELECTOR_SLOT_WIDTH,
   ChainSelector,
@@ -37,10 +38,7 @@ import { EndBg, useHomeBackgroundOpacity } from '../BgComponents';
 import { createGetStyles2024 } from '@/utils/styles';
 import { prepareSingleAddressTokenAssetsProjection } from '@/store/tokens';
 import { shouldShowChainSelector } from './chainSelectorVisibility';
-import {
-  useAddrChainProjectionReady,
-  useChainStatsLoading,
-} from '../../useChainInfo';
+import { useChainStatsLoading } from '../../useChainInfo';
 
 const disableInnerIndicator = {
   height: 0,

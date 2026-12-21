@@ -2,7 +2,7 @@ import { PRE_EXEC_SCOPE } from '@/utils/preExecScope';
 import { sendTxsWithPresetNonce } from '@/utils/txNonceSequencer';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
-import { last, noop } from 'lodash';
+import { last } from 'lodash';
 import { TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -461,7 +461,6 @@ const ManageEmodeFullModal = ({ onClose }: { onClose: () => void }) => {
                 <DirectSignGasInfo
                   supportDirectSign={true}
                   loading={false}
-                  openShowMore={noop}
                   chainServeId={chainInfo?.serverId || ''}
                 />
               </View>
