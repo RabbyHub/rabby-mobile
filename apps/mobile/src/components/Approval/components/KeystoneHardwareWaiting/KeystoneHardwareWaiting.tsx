@@ -70,7 +70,7 @@ const getStyles = (colors: AppColorsVariants) =>
       alignItems: 'center',
       marginBottom: 12,
       justifyContent: 'center',
-      marginTop: 15,
+      marginTop: 31,
     },
     title: {
       fontSize: 16,

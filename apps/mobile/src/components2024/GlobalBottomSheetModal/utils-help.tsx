@@ -10,11 +10,21 @@ import LinearGradient from 'react-native-linear-gradient';
 import { BackgroundComponent } from './BackgroundComponent';
 import { APPROVAL_MODAL_NAMES, CreateParams, MODAL_NAMES } from './types';
 
-const SIGN_APPROVAL_COMPONENTS: APPROVAL_MODAL_NAMES[] = [
-  APPROVAL_MODAL_NAMES.SignTx,
-  APPROVAL_MODAL_NAMES.SignText,
-  APPROVAL_MODAL_NAMES.SignTypedData,
+// Keep the legacy GlobalBottomSheetModal approval handle rules while the
+// approval modal moves onto the 2024 bottom-sheet host. These are the approval
+// components whose legacy handle was transparent so the sheet content owns the
+// top edge.
+const APPROVAL_TRANSPARENT_HANDLE_COMPONENTS: APPROVAL_MODAL_NAMES[] = [
+  APPROVAL_MODAL_NAMES.KeystoneHardwareWaiting,
+  APPROVAL_MODAL_NAMES.LedgerHardwareWaiting,
+  APPROVAL_MODAL_NAMES.PrivatekeyWaiting,
+  APPROVAL_MODAL_NAMES.OneKeyHardwareWaiting,
+  APPROVAL_MODAL_NAMES.TrezorHardwareWaiting,
+  APPROVAL_MODAL_NAMES.WatchAddressWaiting,
   APPROVAL_MODAL_NAMES.ETHSign,
+  APPROVAL_MODAL_NAMES.AddAsset,
+  APPROVAL_MODAL_NAMES.AddChain,
+  APPROVAL_MODAL_NAMES.Unknown,
 ];
 
 export function makeBottomSheetProps({
@@ -31,18 +41,27 @@ export function makeBottomSheetProps({
   const linearGradientType =
     _linearGradientType ??
     createParams?.bottomSheetModalProps?.linearGradientType;
-  const isSignApproval =
-    createParams?.name === MODAL_NAMES.APPROVAL &&
-    !!createParams?.approvalComponent &&
-    SIGN_APPROVAL_COMPONENTS.includes(createParams.approvalComponent);
+  const isApprovalSheet = createParams?.name === MODAL_NAMES.APPROVAL;
+  const approvalComponent = isApprovalSheet
+    ? createParams?.approvalComponent
+    : undefined;
+  const isTransparentHandleApproval =
+    !!approvalComponent &&
+    APPROVAL_TRANSPARENT_HANDLE_COMPONENTS.includes(approvalComponent);
 
   const { handleBgColor } = (() => {
-    if (createParams?.approvalComponent === APPROVAL_MODAL_NAMES.Connect) {
+    if (approvalComponent === APPROVAL_MODAL_NAMES.Connect) {
       return {
         // Match the Connect approval sheet's `neutral-bg-0` content wrapper
         // in light theme, as the legacy GlobalBottomSheetModal did.
         handleBgColor: colors['neutral-bg-0'],
       };
+    }
+    if (isTransparentHandleApproval) {
+      return { handleBgColor: 'transparent' };
+    }
+    if (isApprovalSheet) {
+      return { handleBgColor: colors['neutral-bg-1'] };
     }
 
     switch (createParams?.name) {
@@ -80,24 +99,27 @@ export function makeBottomSheetProps({
     handleStyle: StyleSheet.flatten([
       {
         backgroundColor: handleBgColor,
-        // Signing approval sheets used the legacy modal handle metrics (20pt).
+        // Approval sheets used the legacy modal handle metrics (20pt).
         // Keep that geometry after the 2024 modal migration (QA 1714).
         paddingTop: 10,
-        height: isSignApproval ? 20 : 36,
+        height: isApprovalSheet ? 20 : 36,
       },
       inputProps?.handleStyle,
     ]),
     handleIndicatorStyle: StyleSheet.flatten([
       {
         backgroundColor: colors['neutral-line'],
-        height: isSignApproval ? 5 : 6,
-        width: isSignApproval ? 44 : 50,
+        height: isApprovalSheet ? 5 : 6,
+        width: isApprovalSheet ? 44 : 50,
       },
       inputProps?.handleIndicatorStyle,
     ]),
     ...(inputProps?.backdropComponent === undefined && {
       backgroundComponent: props => (
-        <BackgroundComponent {...props} type={linearGradientType} />
+        <BackgroundComponent
+          {...props}
+          type={isApprovalSheet ? 'bg1' : linearGradientType}
+        />
       ),
     }),
   };

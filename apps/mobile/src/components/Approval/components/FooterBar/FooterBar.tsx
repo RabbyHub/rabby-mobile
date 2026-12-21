@@ -69,6 +69,7 @@ interface Props extends Omit<ActionGroupProps, 'account'> {
   gasAccountAddress?: string;
   isFirstGasCostLoading?: boolean;
   isFirstGasLessLoading?: boolean;
+  topPadding?: number;
 }
 
 const getStyles = (
@@ -237,6 +238,7 @@ export const FooterBar: React.FC<Props> = ({
   gasAccountAddress,
   isFirstGasCostLoading,
   isFirstGasLessLoading,
+  topPadding,
   ...props
 }) => {
   const account = gnosisAccount || currentAccount;
@@ -360,7 +362,11 @@ export const FooterBar: React.FC<Props> = ({
   return (
     <View style={styles.container}>
       {/* {!isDarkTheme && hasShadow && <Shadow />} */}
-      <View style={styles.wrapper}>
+      <View
+        style={[
+          styles.wrapper,
+          topPadding !== undefined && { paddingTop: topPadding },
+        ]}>
         {Header}
 
         {isFirstGasCostLoading || isFirstGasLessLoading ? null : (

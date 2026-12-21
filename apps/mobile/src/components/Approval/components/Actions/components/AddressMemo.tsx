@@ -4,6 +4,7 @@ import { StyleSheet, View, TouchableOpacity, TextStyle } from 'react-native';
 import { BottomSheetInput } from '@/components/Input';
 
 import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import IconEdit from '@/assets/icons/approval/editpen.svg';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import {
@@ -63,7 +64,7 @@ const AddressMemo = ({
   const [errorMessage, setErrorMessage] = useState('');
   const [canSubmit, setCanSubmit] = useState(false);
   const { t } = useTranslation();
-  const { classicalColors: colors } = useTheme2024();
+  const { classicalColors: colors, colors2024 } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const modalRef = React.useRef<AppBottomSheetModal>(null);
 
@@ -121,9 +122,14 @@ const AddressMemo = ({
         ref={modalRef}
         onDismiss={() => setVisible(false)}
         keyboardBlurBehavior="restore"
-        snapPoints={[300]}>
+        snapPoints={[300]}
+        {...makeBottomSheetProps({
+          colors: colors2024,
+          linearGradientType: 'bg1',
+        })}>
         <BottomSheetView style={styles.mainView}>
           <AppBottomSheetModalTitle
+            style={{ paddingTop: 8 }}
             title={t('component.Contact.EditModal.title')}
           />
           <View style={styles.inputView}>

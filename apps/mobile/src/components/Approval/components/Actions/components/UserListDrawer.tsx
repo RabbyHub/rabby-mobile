@@ -7,6 +7,7 @@ import {
 import { Radio } from '@/components/Radio';
 
 import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { Image, StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Chain } from '@/constant/chains';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
@@ -97,7 +98,7 @@ const UserListDrawer = ({
   onClose,
 }: Props) => {
   const { t } = useTranslation();
-  const { classicalColors: colors } = useTheme2024();
+  const { classicalColors: colors, colors2024 } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const modalRef = React.useRef<AppBottomSheetModal>(null);
   React.useEffect(() => {
@@ -112,9 +113,13 @@ const UserListDrawer = ({
       ref={modalRef}
       onDismiss={onClose}
       enableDynamicSizing
-      handleStyle={styles.modal}>
+      {...makeBottomSheetProps({
+        colors: colors2024,
+        linearGradientType: 'bg2',
+      })}>
       <BottomSheetView style={styles.mainView}>
         <AppBottomSheetModalTitle
+          style={{ paddingTop: 8 }}
           title={t('page.signTx.myMarkWithContract', {
             chainName: chain?.name,
           })}

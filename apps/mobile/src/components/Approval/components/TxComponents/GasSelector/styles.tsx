@@ -150,6 +150,7 @@ export const getStyle = createGetStyles2024(({ colors2024 }) => ({
     marginRight: 8,
   },
   sheetTitle: {
+    paddingTop: 8,
     color: colors2024['neutral-title-1'],
     textAlign: 'center',
     fontFamily: 'SF Pro Rounded',

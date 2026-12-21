@@ -68,7 +68,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     marginBottom: 12,
     justifyContent: 'center',
-    marginTop: 15,
+    marginTop: 31,
   },
   title: {
     fontSize: 16,

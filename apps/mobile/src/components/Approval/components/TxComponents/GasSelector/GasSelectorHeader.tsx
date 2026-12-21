@@ -34,6 +34,7 @@ import {
   MINIMUM_GAS_LIMIT,
 } from '@/constant/gas';
 import { getStyle } from './styles';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { useTheme2024 } from '@/hooks/theme';
 import SecurityLevelTagNoText from '../../SecurityEngine/SecurityLevelTagNoText';
 import {
@@ -1334,10 +1335,11 @@ export const GasSelectorHeader = ({
         keyboardBlurBehavior="restore"
         snapPoints={[snapPoint]}
         ref={modalRef}
-        handleStyle={{
-          backgroundColor: colors['neutral-bg1'],
-        }}
-        onDismiss={handleClosePopup}>
+        onDismiss={handleClosePopup}
+        {...makeBottomSheetProps({
+          colors: colors2024,
+          linearGradientType: 'bg1',
+        })}>
         <BottomSheetScrollView
           style={styles.modalWrap}
           onScrollBeginDrag={Keyboard.dismiss}>

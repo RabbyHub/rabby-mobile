@@ -8,6 +8,7 @@ import {
   useAccounts,
 } from '@/hooks/account';
 import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import type { BasicSafeInfo, SafeMessage } from '@rabby-wallet/gnosis-sdk';
@@ -48,7 +49,7 @@ export const GnosisDrawer = ({
   const { accounts } = useAccounts({
     disableAutoFetch: true,
   });
-  const { classicalColors: colors } = useTheme2024();
+  const { classicalColors: colors, colors2024 } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const sortOwners = async () => {
     const owners = safeInfo.owners;
@@ -147,7 +148,10 @@ export const GnosisDrawer = ({
     <AppBottomSheetModal
       ref={modalRef}
       onDismiss={() => onCancel?.()}
-      snapPoints={[440]}>
+      snapPoints={[440]}
+      {...makeBottomSheetProps({
+        colors: colors2024,
+      })}>
       <View
         style={[
           styles.gnosisDrawerContainer,
