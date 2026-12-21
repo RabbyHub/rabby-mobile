@@ -32,6 +32,6 @@ export const walletConnectStorage: IKeyValueStorage = {
   },
 
   async removeItem(key: string) {
-    walletConnectMMKV.delete(key);
+    walletConnectMMKV.remove(key);
   },
 };

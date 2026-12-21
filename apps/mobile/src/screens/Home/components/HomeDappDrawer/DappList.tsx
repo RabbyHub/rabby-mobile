@@ -5,7 +5,7 @@ import { useDapps } from '@/hooks/useDapps';
 import { createGetStyles2024 } from '@/utils/styles';
 import React, { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { FlatList as RNFlatList, View } from 'react-native';
 import { FlatList as RNGHFlatList } from 'react-native-gesture-handler';
 import Animated, {
   runOnUI,
@@ -14,6 +14,7 @@ import Animated, {
   useAnimatedRef,
   useAnimatedScrollHandler,
   useSharedValue,
+  type SharedValue,
 } from 'react-native-reanimated';
 import {
   SCROLLABLE_DECELERATION_RATE_MAPPER,
@@ -66,8 +67,8 @@ const mapHotDappListToDappInfo = ({
 
 export const DappList: React.FC<{
   drawerGestureRef: DrawerGestureRef;
-  drawerScrollOffsetY: Animated.SharedValue<number>;
-  scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
+  drawerScrollOffsetY: SharedValue<number>;
+  scrollableStatus: SharedValue<SCROLLABLE_STATUS>;
   category: string;
   isActive?: boolean;
   onDappPress?: (item: DappInfo) => void;
@@ -102,7 +103,7 @@ export const DappList: React.FC<{
     return hotDappInfoList.filter(item => item.info?.tags?.includes(category));
   }, [category, hotDappInfoList]);
 
-  const scrollableRef = useAnimatedRef<Animated.FlatList<DappInfo>>();
+  const scrollableRef = useAnimatedRef<RNFlatList<DappInfo>>();
   const localScrollOffsetY = useSharedValue(0);
   const isActiveShared = useSharedValue(isActive);
 

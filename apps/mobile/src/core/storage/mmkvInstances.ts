@@ -1,52 +1,52 @@
-import { MMKV } from 'react-native-mmkv';
+import { createMMKV } from 'react-native-mmkv';
 import { MMKV_FILE_NAMES } from './mmkvConstants';
 
-export const appMMKV = new MMKV({
+export const appMMKV = createMMKV({
   id: MMKV_FILE_NAMES.DEFAULT,
 });
 
 /** The established encrypted primary keyring file. */
-export const keyringMMKV = new MMKV({
+export const keyringMMKV = createMMKV({
   id: MMKV_FILE_NAMES.KEYRING,
   encryptionKey: 'keyring',
 });
 
 /** One-generation encrypted rollback point for the established primary. */
-export const keyringCheckpointMMKV = new MMKV({
+export const keyringCheckpointMMKV = createMMKV({
   id: MMKV_FILE_NAMES.KEYRING_CHECKPOINT,
   encryptionKey: 'keyring',
 });
 
-export const keychainMMKV = new MMKV({
+export const keychainMMKV = createMMKV({
   id: MMKV_FILE_NAMES.KEYCHAIN,
 });
 
-export const chainsMMKV = new MMKV({
+export const chainsMMKV = createMMKV({
   id: MMKV_FILE_NAMES.CHAINS,
 });
 
-export const dayCurveMMKV = new MMKV({
+export const dayCurveMMKV = createMMKV({
   id: MMKV_FILE_NAMES.DAYCURVE,
 });
 
-export const cexIdMMKV = new MMKV({
+export const cexIdMMKV = createMMKV({
   id: MMKV_FILE_NAMES.CEXID,
 });
 
-export const balance24hMMKV = new MMKV({
+export const balance24hMMKV = createMMKV({
   id: MMKV_FILE_NAMES.BALANCE_24H,
 });
 
-export const testnetBalanceMMKV = new MMKV({
+export const testnetBalanceMMKV = createMMKV({
   id: MMKV_FILE_NAMES.TESTNET_BALANCE,
 });
 
-export const walletConnectMMKV = new MMKV({
+export const walletConnectMMKV = createMMKV({
   id: MMKV_FILE_NAMES.WALLETCONNECT,
   encryptionKey: 'walletconnect',
 });
 
-export const lendingDataCacheMMKV = new MMKV({
+export const lendingDataCacheMMKV = createMMKV({
   id: MMKV_FILE_NAMES.LENDING_DATA_CACHE,
 });
 

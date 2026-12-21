@@ -87,7 +87,7 @@ const refresh24hBalanceWithCache = async (_address: string, force = false) => {
 
 export const delete24hBalanceCache = (_address: string) => {
   const address = _address.toLowerCase();
-  balance24hMMKV.delete(address);
+  balance24hMMKV.remove(address);
 };
 
 // delete all curve cache that is long time expired

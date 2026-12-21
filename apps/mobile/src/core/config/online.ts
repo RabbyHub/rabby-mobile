@@ -81,12 +81,12 @@ function readCachedOnlineConfig(): Partial<OnlineConfig> | undefined {
     defaultValue: null,
   });
   if (!cached?.config || cached.version !== 1) {
-    appMMKV.delete(ONLINE_CONFIG_CACHE_KEY);
+    appMMKV.remove(ONLINE_CONFIG_CACHE_KEY);
     return undefined;
   }
 
   if (Date.now() - cached.updateTime > ONLINE_CONFIG_CACHE_MAX_AGE_MS) {
-    appMMKV.delete(ONLINE_CONFIG_CACHE_KEY);
+    appMMKV.remove(ONLINE_CONFIG_CACHE_KEY);
     return undefined;
   }
 
