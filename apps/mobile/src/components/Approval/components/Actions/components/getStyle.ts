@@ -5,7 +5,7 @@ export const getStyle = (colors: AppColorsVariants) =>
   StyleSheet.create({
     mainView: {
       paddingHorizontal: 20,
-      paddingTop: 20,
+      paddingTop: 4,
       backgroundColor: colors['neutral-bg2'],
       height: '100%',
     },

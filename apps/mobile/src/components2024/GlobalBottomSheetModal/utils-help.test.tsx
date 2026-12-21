@@ -62,9 +62,12 @@ describe('makeBottomSheetProps', () => {
 
     expect(StyleSheet.flatten(props.handleStyle)).toMatchObject({
       backgroundColor: dark['neutral-bg-1'],
+      height: 36,
     });
     expect(StyleSheet.flatten(props.handleIndicatorStyle)).toMatchObject({
       backgroundColor: dark['neutral-line'],
+      height: 6,
+      width: 50,
     });
   });
 
@@ -78,7 +81,11 @@ describe('makeBottomSheetProps', () => {
     });
     expect(StyleSheet.flatten(lightProps.handleStyle)).toMatchObject({
       backgroundColor: light['neutral-bg-0'],
-      height: 36,
+      height: 20,
+    });
+    expect(StyleSheet.flatten(lightProps.handleIndicatorStyle)).toMatchObject({
+      height: 5,
+      width: 44,
     });
 
     const darkProps = makeBottomSheetProps({
@@ -104,6 +111,54 @@ describe('makeBottomSheetProps', () => {
     expect(StyleSheet.flatten(props.handleStyle)).toMatchObject({
       height: 20,
       paddingTop: 10,
+    });
+    expect(StyleSheet.flatten(props.handleIndicatorStyle)).toMatchObject({
+      height: 5,
+      width: 44,
+    });
+  });
+
+  it('keeps the neutral-bg-1 handle and solid sheet background for default approvals', () => {
+    const props = makeBottomSheetProps({
+      colors: dark,
+      createParams: {
+        name: MODAL_NAMES.APPROVAL,
+        approvalComponent: APPROVAL_MODAL_NAMES.SignText,
+      },
+    });
+    expect(StyleSheet.flatten(props.handleStyle)).toMatchObject({
+      backgroundColor: dark['neutral-bg-1'],
+      height: 20,
+    });
+    expect(StyleSheet.flatten(props.handleIndicatorStyle)).toMatchObject({
+      backgroundColor: dark['neutral-line'],
+      height: 5,
+      width: 44,
+    });
+  });
+
+  it.each([
+    APPROVAL_MODAL_NAMES.KeystoneHardwareWaiting,
+    APPROVAL_MODAL_NAMES.LedgerHardwareWaiting,
+    APPROVAL_MODAL_NAMES.PrivatekeyWaiting,
+    APPROVAL_MODAL_NAMES.OneKeyHardwareWaiting,
+    APPROVAL_MODAL_NAMES.TrezorHardwareWaiting,
+    APPROVAL_MODAL_NAMES.WatchAddressWaiting,
+    APPROVAL_MODAL_NAMES.ETHSign,
+    APPROVAL_MODAL_NAMES.AddAsset,
+    APPROVAL_MODAL_NAMES.AddChain,
+    APPROVAL_MODAL_NAMES.Unknown,
+  ])('keeps the legacy transparent handle for %s approvals', component => {
+    const props = makeBottomSheetProps({
+      colors: light,
+      createParams: {
+        name: MODAL_NAMES.APPROVAL,
+        approvalComponent: component,
+      },
+    });
+    expect(StyleSheet.flatten(props.handleStyle)).toMatchObject({
+      backgroundColor: 'transparent',
+      height: 20,
     });
     expect(StyleSheet.flatten(props.handleIndicatorStyle)).toMatchObject({
       height: 5,

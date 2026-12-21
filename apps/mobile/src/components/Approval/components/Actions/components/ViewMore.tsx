@@ -23,6 +23,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { getStyle } from './getStyle';
 import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import useCommonStyle from '@/components/Approval/hooks/useCommonStyle';
 import { Text } from '@/components/Typography';
 
@@ -43,7 +44,7 @@ const ViewMore = (
   const [popupVisible, setPopupVisible] = useState(false);
   const { t } = useTranslation();
   const modalRef = React.useRef<AppBottomSheetModal>(null);
-  const { classicalColors: colors } = useTheme2024();
+  const { classicalColors: colors, colors2024 } = useTheme2024();
   const styles = React.useMemo(() => getStyle(colors), [colors]);
   const commonStyle = useCommonStyle();
 
@@ -99,8 +100,11 @@ const ViewMore = (
       <AppBottomSheetModal
         ref={modalRef}
         onDismiss={() => setPopupVisible(false)}
-        handleStyle={styles.handle}
-        snapPoints={[height]}>
+        snapPoints={[height]}
+        {...makeBottomSheetProps({
+          colors: colors2024,
+          linearGradientType: 'bg2',
+        })}>
         <BottomSheetView style={styles.mainView}>
           <View style={styles.popupContainer}>
             {props.type === 'contract' && <ContractPopup data={props.data} />}

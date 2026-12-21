@@ -17,7 +17,6 @@ import { SkeletonHistoryListOfTokenDetail } from '@/components/TokenDetailPopup/
 import TouchableView from '@/components/Touchable/TouchableView';
 import type { Chain } from '@/constant/chains';
 import { CHAINS_ENUM } from '@/constant/chains';
-import { ModalLayouts } from '@/constant/layout';
 import { apiCustomTestnet } from '@/core/apis';
 import { openapi } from '@/core/request';
 import { dappServiceApi } from '@/core/serviceApi/dapp';
@@ -387,10 +386,7 @@ export const AddAsset = ({
 
   return (
     <View style={styles.container}>
-      <AppBottomSheetModalTitle
-        title={t('page.addToken.title')}
-        style={{ paddingTop: ModalLayouts.titleTopOffset }}
-      />
+      <AppBottomSheetModalTitle title={t('page.addToken.title')} />
       <View style={styles.main}>
         <View>
           {token ? (

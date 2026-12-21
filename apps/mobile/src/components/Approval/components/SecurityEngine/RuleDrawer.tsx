@@ -25,6 +25,7 @@ import {
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 
 import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { Radio } from '@/components/Radio';
 import { Button } from '@/components';
 import { Switch } from '@rneui/themed';
@@ -403,7 +404,7 @@ const RuleDrawer = ({
     if (!level) return ruleConfig.valueDescription;
     return ruleConfig.descriptions?.[level] || ruleConfig.valueDescription;
   }, [selectRule]);
-  const { classicalColors: colors } = useTheme2024();
+  const { classicalColors: colors, colors2024 } = useTheme2024();
   const levelStyles = getLevelStyles(colors, currentLevel);
   const ruleDrawerWrapperStyles = getRuleDrawerWrapperStyles(colors);
   const styles = React.useMemo(() => getStyles(colors), [colors]);
@@ -481,9 +482,14 @@ const RuleDrawer = ({
     <AppBottomSheetModal
       ref={modalRef}
       onDismiss={handleClose}
-      enableDynamicSizing>
+      enableDynamicSizing
+      {...makeBottomSheetProps({
+        colors: colors2024,
+        linearGradientType: 'bg1',
+      })}>
       <BottomSheetScrollView style={styles.mainView}>
         <AppBottomSheetModalTitle
+          style={{ paddingTop: 8 }}
           title={t('page.securityEngine.ruleDetailTitle')}
         />
 

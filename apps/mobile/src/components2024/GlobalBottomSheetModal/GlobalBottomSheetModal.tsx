@@ -20,6 +20,7 @@ import { globalSheetModalEvents } from './event';
 import {
   APPROVAL_SNAP_POINTS,
   APPROVAL_TOP_INSETS,
+  resolveApprovalComponent,
 } from '@/components/Approval/components/map';
 import { bottomSheetModalSecurityApis } from './security';
 import { useTheme2024 } from '@/hooks/theme';
@@ -29,6 +30,7 @@ import { storeApiScreenshotReport } from '@/components/Screenshot/hooks';
 import { runStartupTask } from '@/core/utils/startupScheduler';
 import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
 import { perfEvents } from '@/core/utils/perf';
+import { isNonPublicProductionEnv } from '@/constant';
 
 type ModalData = {
   snapPoints: (string | number)[] | undefined;
@@ -156,6 +158,7 @@ export const GlobalBottomSheetModal2024 = () => {
       const createToken = Symbol(id);
       pendingCreateTokensRef.current.set(id, createToken);
       let _approval: Awaited<ReturnType<typeof getApproval>>;
+      const isApprovalModal = params.name === MODAL_NAMES.APPROVAL;
       try {
         _approval = await getApproval();
       } catch (error) {
@@ -168,8 +171,18 @@ export const GlobalBottomSheetModal2024 = () => {
         return;
       }
       pendingCreateTokensRef.current.delete(id);
-      const approvalComponent = _approval?.data
-        ?.approvalComponent as APPROVAL_MODAL_NAMES;
+      const rawApprovalComponent = _approval?.data?.approvalComponent as
+        | APPROVAL_MODAL_NAMES
+        | undefined;
+      // Approval components without a registered implementation render the
+      // Unknown fallback; use the fallback's layout (snap points / insets /
+      // handle rules) instead of the stale component name.
+      // Keep production on the historical component layout; only apply the
+      // strict fallback mapping in debug/regression builds.
+      const approvalComponent =
+        isApprovalModal && isNonPublicProductionEnv && rawApprovalComponent
+          ? resolveApprovalComponent(rawApprovalComponent)
+          : rawApprovalComponent;
 
       const isWaitingComponent =
         approvalComponent &&
@@ -211,6 +224,10 @@ export const GlobalBottomSheetModal2024 = () => {
             enableDynamicSizing: isWaitingComponent
               ? true
               : params?.bottomSheetModalProps?.enableDynamicSizing || false,
+            ...(approvalComponent === APPROVAL_MODAL_NAMES.Unknown && {
+              enableHandlePanningGesture: true,
+              enableContentPanningGesture: true,
+            }),
           },
         },
         snapPoints: isWaitingComponent

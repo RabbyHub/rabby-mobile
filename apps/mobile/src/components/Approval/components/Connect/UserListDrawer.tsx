@@ -2,6 +2,7 @@ import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Radio } from '@/components/Radio';
 
 import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import React from 'react';
@@ -18,11 +19,12 @@ const getStyles = (colors: AppColorsVariants) =>
       height: '100%',
     },
     title: {
+      fontFamily: 'SF Pro Rounded',
       color: colors['neutral-title-1'],
       fontWeight: '700',
       fontSize: 15,
       marginBottom: 20,
-      marginTop: 20,
+      marginTop: 4,
       lineHeight: 18,
     },
     origin: {
@@ -46,6 +48,7 @@ const getStyles = (colors: AppColorsVariants) =>
       fontSize: 22,
       lineHeight: 26,
       color: colors['neutral-title-1'],
+      fontFamily: 'SF Pro Rounded',
     },
     footer: {
       backgroundColor: colors['neutral-card-2'],
@@ -57,6 +60,7 @@ const getStyles = (colors: AppColorsVariants) =>
       position: 'relative',
     },
     radioText: {
+      fontFamily: 'SF Pro Rounded',
       flex: 1,
       fontWeight: '500',
       fontSize: 15,
@@ -107,7 +111,7 @@ const UserListDrawer = ({
 }: Props) => {
   const { t } = useTranslation();
   const modalRef = React.useRef<AppBottomSheetModal>(null);
-  const { classicalColors: colors } = useTheme2024();
+  const { classicalColors: colors, colors2024 } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   React.useEffect(() => {
@@ -119,7 +123,14 @@ const UserListDrawer = ({
   }, [visible]);
 
   return (
-    <AppBottomSheetModal ref={modalRef} onDismiss={onClose} snapPoints={[320]}>
+    <AppBottomSheetModal
+      ref={modalRef}
+      onDismiss={onClose}
+      snapPoints={[320]}
+      {...makeBottomSheetProps({
+        colors: colors2024,
+        linearGradientType: 'bg1',
+      })}>
       <BottomSheetView style={styles.mainView}>
         <Text style={styles.title}>
           {t('page.connect.manageWhiteBlackList')}

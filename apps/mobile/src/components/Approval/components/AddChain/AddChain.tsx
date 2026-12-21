@@ -17,7 +17,6 @@ import { apiCustomTestnet } from '@/core/apis';
 import { dappServiceApi } from '@/core/serviceApi/dapp';
 import { toast } from '@/components2024/Toast';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
-import { ModalLayouts } from '@/constant/layout';
 import { Text } from '@/components/Typography';
 
 interface AddChainProps {
@@ -90,10 +89,7 @@ export const AddChain = ({ params }: { params: AddChainProps }) => {
 
   return (
     <View style={styles.container}>
-      <AppBottomSheetModalTitle
-        title={t('page.addChain.title')}
-        style={{ paddingTop: ModalLayouts.titleTopOffset }}
-      />
+      <AppBottomSheetModalTitle title={t('page.addChain.title')} />
       <View style={styles.main}>
         <Text style={styles.desc}>{t('page.addChain.desc')}</Text>
         <KeyboardAwareScrollView
