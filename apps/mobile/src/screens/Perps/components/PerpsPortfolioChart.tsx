@@ -320,7 +320,10 @@ const ExpandedChartBody = ({
             </LineChart.Path>
             {!isEmpty && (
               <>
-                <LineChart.CursorLine color={cursorLineColor} />
+                <LineChart.CursorLine
+                  color={cursorLineColor}
+                  showLabel={false}
+                />
                 <LineChart.CursorCrosshair
                   color={PERPS_CHART_LINE_COLOR}
                   outerSize={CROSSHAIR_OUTER}
