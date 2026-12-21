@@ -70,7 +70,7 @@ const SectionCollapsableNav = function ({
       {tilteNode}
       <RcCaretDownCC
         style={[
-          { marginLeft: 4 },
+          { marginLeft: 4, flexShrink: 0 },
           !isCollapsed && { transform: [{ rotate: '180deg' }] },
         ]}
         width={18}
@@ -90,6 +90,7 @@ export function AccountsPanelInModal({
   token,
   scrollToBottom,
   getAccountDisabledTips,
+  title,
 }: // isVisible = false,
 AccountSwitcherAopProps<{
   // isVisible?: boolean;
@@ -102,6 +103,7 @@ AccountSwitcherAopProps<{
   token?: ITokenItem;
   scrollToBottom(): void;
   getAccountDisabledTips?: AccountDisabledTipsResolver;
+  title?: string;
 }>) {
   const { styles, colors2024, isLight } = useTheme2024({
     getStyle: getPanelStyle,
@@ -508,7 +510,7 @@ AccountSwitcherAopProps<{
       {...linearContainerProps}
       style={[styles.panel, containerStyle]}>
       <View style={styles.header}>
-        <Text style={styles.title}>{t('global.Wallets')}</Text>
+        <Text style={styles.title}>{title || t('global.Wallets')}</Text>
       </View>
       <View style={styles.scrollViewContainer}>
         <View
@@ -674,6 +676,8 @@ const getPanelStyle = createGetStyles2024(ctx => {
       justifyContent: 'center',
     },
     sectionTitle: {
+      flexShrink: 1,
+      textAlign: 'center',
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: '500',

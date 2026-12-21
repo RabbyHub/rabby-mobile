@@ -7,8 +7,10 @@ import React, {
   useState,
 } from 'react';
 import { View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 
 import { appMMKVInstance, atomByMMKV } from '@/core/storage/mmkv';
+import { useIsHomeAssetTab } from '@/hooks/navigation';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTranslation } from 'react-i18next';
@@ -17,7 +19,7 @@ import type { TabBarProps } from 'react-native-collapsible-tab-view';
 
 import type { DappInfo } from '@/core/services/dappService';
 import { useBrowserBookmark } from '@/hooks/browser/useBrowserBookmark';
-import type { NativeGesture } from 'react-native-gesture-handler';
+import type { GestureType } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,
   useAnimatedReaction,
@@ -37,8 +39,7 @@ import {
 import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 import { triggerImpact } from '@/utils/common';
 import { DappFavoriteList } from './DappFavoriteList';
-import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
-import type { PagerViewOnPageSelectedEvent } from 'react-native-pager-view';
+import { IS_ANDROID } from '@/core/native/utils';
 import {
   HomeDappDrawerAndroidTabs,
   type HomeDappDrawerAndroidTab,
@@ -49,23 +50,19 @@ import {
   useHasMoreHomeFeatures,
   useIsHomeFeatureEditing,
 } from '../../hooks/homeFeatureLayout';
-import {
-  DRAWER_CATEGORY_BAR_HEIGHT,
-  DRAWER_CATEGORY_CHIP_HEIGHT,
-  DRAWER_WEBSITES_CONTENT_TOP,
-} from './constants';
+import { DRAWER_TOP_BAR_HEIGHT } from './constants';
 import {
   HomeDrawerTabBar,
+  type HomeDrawerTab,
   type HomeDrawerTabBarAction,
 } from './HomeDrawerTabBar';
-import { HomeDrawerCategoryChip } from './HomeDrawerCategoryChip';
+import { homeDrawerLastPageApi } from './homeDrawerLastPage';
 import { HomeMoreFeatures } from './HomeMoreFeatures';
+import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
 import {
   trackHomeControlClick,
   type HomeDrawerPage,
 } from '../../utils/homeEntryAnalytics';
-
-const TAB_BAR_HEIGHT = DRAWER_CATEGORY_BAR_HEIGHT;
 
 /** A website category page. */
 type TabKey =
@@ -123,7 +120,7 @@ const useDappTab = ({
       [
         {
           id: 'favorite',
-          label: t('page.home.DappDrawer.tabs.favorite'),
+          label: t('page.home.DappDrawer.favorite'),
         },
         {
           id: 'all',
@@ -183,17 +180,53 @@ export type HomeDappDrawerContentHandle = {
   getPage: () => HomeDrawerPage;
 };
 
+/**
+ * 叶子活跃边界：只在首页聚焦、位于 Overview Tab、二楼展开且位于「More Features」页时
+ * 激活内部 `useActivityStore` 订阅（如 Support 客服未读 10s 轮询），离开首页或收起时立即停表。
+ */
+const MoreFeaturesActivityBoundary = React.memo(
+  function MoreFeaturesActivityBoundary({
+    isTabActive,
+    children,
+  }: {
+    isTabActive: boolean;
+    children: React.ReactNode;
+  }) {
+    const isScreenFocused = useIsFocused();
+    const isAssetTab = useIsHomeAssetTab();
+    const { isExpanded } = homeDrawerAnimateMutable;
+    const [isDrawerExpanded, setIsDrawerExpanded] = useState(
+      () => isExpanded.value,
+    );
+
+    useAnimatedReaction(
+      () => isExpanded.value,
+      (expanded, previousExpanded) => {
+        if (expanded !== previousExpanded) {
+          runOnJS(setIsDrawerExpanded)(expanded);
+        }
+      },
+      [],
+    );
+
+    return (
+      <StoreActivityBoundary
+        active={
+          isScreenFocused && !isAssetTab && isDrawerExpanded && isTabActive
+        }
+        label="home-dapp-drawer-more-features">
+        {children}
+      </StoreActivityBoundary>
+    );
+  },
+);
+
 export const HomeDappDrawerContent: React.FC<{
   ref?: React.Ref<HomeDappDrawerContentHandle>;
-  drawerScrollableGesture: NativeGesture;
+  drawerGesture: GestureType;
   drawerScrollOffsetY: Animated.SharedValue<number>;
   scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
-}> = ({
-  ref,
-  drawerScrollableGesture,
-  drawerScrollOffsetY,
-  scrollableStatus,
-}) => {
+}> = ({ ref, drawerGesture, drawerScrollOffsetY, scrollableStatus }) => {
   const { styles } = useTheme2024({ getStyle });
 
   const { isExpanded } = homeDrawerAnimateMutable;
@@ -205,14 +238,24 @@ export const HomeDappDrawerContent: React.FC<{
     hasBookmarks: bookmarkList.length > 0,
     bookmarksHydrated: bookmarkStore.hydrated,
   });
-  const [currentTab, setCurrentTab] = useState<DrawerTabKey>(MORE_TAB);
-  const currentTabRef = useRef<DrawerTabKey>(MORE_TAB);
+  const drawerTabKeys = useMemo<DrawerTabKey[]>(
+    () => [MORE_TAB, ...tabs.map(tabItem => tabItem.id)],
+    [tabs],
+  );
+  // The floor opens on the page the user was last on, in this launch or an
+  // earlier one, and on "More Features" the first time.
+  const [initialTab] = useState<DrawerTabKey>(() => {
+    const lastPage = homeDrawerLastPageApi.get();
+    return drawerTabKeys.find(tab => tab === lastPage) ?? MORE_TAB;
+  });
+  const [currentTab, setCurrentTab] = useState<DrawerTabKey>(initialTab);
+  const currentTabRef = useRef<DrawerTabKey>(initialTab);
   const isFeatureEditing = useIsHomeFeatureEditing();
   const hasMoreFeatures = useHasMoreHomeFeatures();
   /** The pager's own "go to this page" command, handed over by its tab bar. */
   const pagerJumpRef = useRef<((tab: string) => void) | null>(null);
   /** The last page the pager reported, whether or not it was acted on. */
-  const lastReportedTabRef = useRef<DrawerTabKey>(MORE_TAB);
+  const lastReportedTabRef = useRef<DrawerTabKey>(initialTab);
   // A commanded jump animates across every page in between and the pager
   // reports each one. Only the destination is the user's choice.
   const pendingJumpRef = useRef<{
@@ -249,6 +292,7 @@ export const HomeDappDrawerContent: React.FC<{
     (tab: DrawerTabKey) => {
       currentTabRef.current = tab;
       setCurrentTab(tab);
+      homeDrawerLastPageApi.set(tab);
 
       if (tab === MORE_TAB) {
         return;
@@ -270,7 +314,7 @@ export const HomeDappDrawerContent: React.FC<{
   useEffect(() => clearPendingJump, [clearPendingJump]);
 
   // Memoized, not a callback: the iOS container keeps the `onTabChange` of
-  // its first render, so this must read the latest `activeTab` itself.
+  // its first render, so this must read the latest state itself.
   const handleTabChange = useMemoizedFn((tab: DrawerTabKey) => {
     lastReportedTabRef.current = tab;
 
@@ -280,16 +324,6 @@ export const HomeDappDrawerContent: React.FC<{
         return;
       }
       clearPendingJump();
-    } else if (
-      IS_IOS &&
-      currentTabRef.current === MORE_TAB &&
-      tab !== MORE_TAB &&
-      tab !== activeTab
-    ) {
-      // iOS reports a page half-way through the swipe. A swipe off "More
-      // Features" goes on once it comes to rest (`handlePageSelected`), and
-      // the page it reaches first must not replace the category to go to.
-      return;
     }
     applyTab(tab);
     pendingJump?.onSettled?.();
@@ -321,30 +355,6 @@ export const HomeDappDrawerContent: React.FC<{
     [applyTab, clearPendingJump],
   );
 
-  // A swipe off "More Features" reaches the favorites page, the first
-  // category. It is the way to the websites, as the "Websites" title is, so it
-  // goes on to the category last visited. Android's pager slides there in one
-  // go (`firstPageSwipeTarget`); iOS's goes on once the swipe has come to rest.
-  const drawerTabKeys = useMemo<DrawerTabKey[]>(
-    () => [MORE_TAB, ...tabs.map(tabItem => tabItem.id)],
-    [tabs],
-  );
-  const handlePageSelected = useCallback(
-    (event: PagerViewOnPageSelectedEvent) => {
-      const tab = drawerTabKeys[event.nativeEvent.position];
-      if (
-        currentTabRef.current === MORE_TAB &&
-        !pendingJumpRef.current &&
-        tab !== undefined &&
-        tab !== MORE_TAB &&
-        tab !== activeTab
-      ) {
-        jumpToTab(activeTab);
-      }
-    },
-    [activeTab, drawerTabKeys, jumpToTab],
-  );
-
   // Editing can start on the Home while this pager was left on a website
   // category: bring it back, so swiping up lands on the cards being edited.
   useEffect(() => {
@@ -356,51 +366,25 @@ export const HomeDappDrawerContent: React.FC<{
   // Nor is there any swiping from "More Features" to the websites while the
   // cards are edited: a stray sideways drag would end the session.
   const pagerProps = useMemo(
-    () => ({
-      scrollEnabled: !isFeatureEditing,
-      onPageSelected: handlePageSelected,
-    }),
-    [handlePageSelected, isFeatureEditing],
-  );
-
-  const renderFavoriteLabel = useCallback(
-    ({ index, indexDecimal }: any) => (
-      <HomeDrawerCategoryChip index={index} indexDecimal={indexDecimal} />
-    ),
-    [],
-  );
-
-  const renderCategoryLabel = useMemoizedFn(
-    ({ index, indexDecimal, label }) => (
-      <HomeDrawerCategoryChip
-        index={index}
-        indexDecimal={indexDecimal}
-        label={label}
-      />
-    ),
+    () => ({ scrollEnabled: !isFeatureEditing }),
+    [isFeatureEditing],
   );
 
   const androidTabs = useMemo<
     readonly HomeDappDrawerAndroidTab<DrawerTabKey>[]
-  >(
-    () => [
-      { id: MORE_TAB },
-      ...tabs.map(tabItem => {
-        if (tabItem.id === 'favorite') {
-          return {
-            ...tabItem,
-            label: renderFavoriteLabel,
-          };
-        }
+  >(() => drawerTabKeys.map(id => ({ id })), [drawerTabKeys]);
 
-        return {
-          ...tabItem,
-          label: (props: any) =>
-            renderCategoryLabel({ ...props, label: tabItem.label }),
-        };
-      }),
+  // One strip for every page: "More Features" first, then the categories.
+  const barTabs = useMemo<HomeDrawerTab[]>(
+    () => [
+      { name: MORE_TAB, label: t('page.home.moreFeatures.title') },
+      ...tabs.map(tabItem => ({
+        name: tabItem.id,
+        label: tabItem.label,
+        favorite: tabItem.id === 'favorite',
+      })),
     ],
-    [renderCategoryLabel, renderFavoriteLabel, tabs],
+    [t, tabs],
   );
 
   const [_isEditing, setIsEditing] = React.useState(false);
@@ -501,9 +485,6 @@ export const HomeDappDrawerContent: React.FC<{
     t,
   ]);
 
-  const handlePressMoreTab = useCallback(() => {
-    jumpToTab(MORE_TAB);
-  }, [jumpToTab]);
   const showWebsites = useCallback(
     (onShown?: () => void) => {
       // Like the swipe: no leaving "More Features" while its cards are edited.
@@ -518,11 +499,12 @@ export const HomeDappDrawerContent: React.FC<{
     },
     [activeTab, jumpToTab],
   );
-  const handlePressWebsitesTab = useCallback(() => {
-    showWebsites();
-  }, [showWebsites]);
-  const handlePressCategoryTab = useCallback(
+  const handlePressTab = useCallback(
     (tab: string) => {
+      // Like the swipe: no leaving "More Features" while its cards are edited.
+      if (homeFeatureLayoutApi.isEditing() && tab !== MORE_TAB) {
+        return;
+      }
       jumpToTab(tab as DrawerTabKey);
     },
     [jumpToTab],
@@ -543,42 +525,28 @@ export const HomeDappDrawerContent: React.FC<{
 
       return (
         <HomeDrawerTabBar
-          {...props}
-          onTabPress={handlePressCategoryTab}
-          moreTitle={t('page.home.moreFeatures.title')}
-          websitesTitle={t('page.home.DappDrawer.websites')}
+          tabs={barTabs}
+          index={props.index}
+          indexDecimal={props.indexDecimal}
+          onTabPress={handlePressTab}
           action={tabBarAction}
-          onPressMore={handlePressMoreTab}
-          onPressWebsites={handlePressWebsitesTab}
-          categoryBarStyle={styles.materialTabsBar}
-          categoryBarContentStyle={styles.materialTabsBarContent}
-          categoryIndicatorStyle={styles.indicator}
-          categoryTabStyle={styles.tabBar}
         />
       );
     },
-    [
-      handlePressCategoryTab,
-      handlePressMoreTab,
-      handlePressWebsitesTab,
-      styles.indicator,
-      styles.materialTabsBar,
-      styles.materialTabsBarContent,
-      styles.tabBar,
-      t,
-      tabBarAction,
-    ],
+    [barTabs, handlePressTab, tabBarAction],
   );
 
   const renderTabContent = useMemoizedFn((tabKey: DrawerTabKey) => {
     if (tabKey === MORE_TAB) {
       return (
-        <HomeMoreFeatures
-          drawerScrollableGesture={drawerScrollableGesture}
-          drawerScrollOffsetY={drawerScrollOffsetY}
-          scrollableStatus={scrollableStatus}
-          isActive={currentTab === tabKey}
-        />
+        <MoreFeaturesActivityBoundary isTabActive={currentTab === tabKey}>
+          <HomeMoreFeatures
+            drawerGesture={drawerGesture}
+            drawerScrollOffsetY={drawerScrollOffsetY}
+            scrollableStatus={scrollableStatus}
+            isActive={currentTab === tabKey}
+          />
+        </MoreFeaturesActivityBoundary>
       );
     }
 
@@ -586,7 +554,7 @@ export const HomeDappDrawerContent: React.FC<{
       return (
         <View style={styles.content}>
           <DappFavoriteList
-            drawerScrollableGesture={drawerScrollableGesture}
+            drawerGesture={drawerGesture}
             drawerScrollOffsetY={drawerScrollOffsetY}
             scrollableStatus={scrollableStatus}
             isEditing={isEditing}
@@ -602,7 +570,7 @@ export const HomeDappDrawerContent: React.FC<{
     return (
       <View style={styles.content}>
         <DappList
-          drawerScrollableGesture={drawerScrollableGesture}
+          drawerGesture={drawerGesture}
           drawerScrollOffsetY={drawerScrollOffsetY}
           scrollableStatus={scrollableStatus}
           category={tabKey}
@@ -618,10 +586,8 @@ export const HomeDappDrawerContent: React.FC<{
       {IS_ANDROID ? (
         <HomeDappDrawerAndroidTabs
           tabs={androidTabs}
-          initialTabName={MORE_TAB}
+          initialTabName={initialTab}
           swipeEnabled={!isFeatureEditing}
-          firstPageSwipeTarget={activeTab}
-          drawerScrollableGesture={drawerScrollableGesture}
           renderTabBar={renderTabBar}
           onTabChange={handleTabChange}
           renderTabContent={renderTabContent}
@@ -629,56 +595,27 @@ export const HomeDappDrawerContent: React.FC<{
       ) : (
         <Tabs.Container
           renderTabBar={renderTabBar}
-          tabBarHeight={DRAWER_WEBSITES_CONTENT_TOP}
+          tabBarHeight={DRAWER_TOP_BAR_HEIGHT}
           lazy
           containerStyle={styles.tabContainer}
           headerContainerStyle={styles.tabBarWrap}
-          initialTabName={MORE_TAB}
+          initialTabName={initialTab}
           pagerProps={pagerProps}
           onTabChange={({ tabName }) => {
             handleTabChange(tabName as DrawerTabKey);
           }}>
           {
-            [
-              <Tabs.Tab key={MORE_TAB} name={MORE_TAB} label={renderNoLabel}>
-                {renderTabContent(MORE_TAB)}
-              </Tabs.Tab>,
-              ...tabs.map(tabItem => {
-                if (tabItem.id === 'favorite') {
-                  return (
-                    <Tabs.Tab
-                      key={tabItem.id}
-                      label={renderFavoriteLabel}
-                      name="favorite">
-                      {renderTabContent(tabItem.id)}
-                    </Tabs.Tab>
-                  );
-                }
-
-                return (
-                  <Tabs.Tab
-                    key={tabItem.id}
-                    label={label =>
-                      renderCategoryLabel({
-                        ...label,
-                        label: tabItem.label,
-                      })
-                    }
-                    name={tabItem.id}>
-                    {renderTabContent(tabItem.id)}
-                  </Tabs.Tab>
-                );
-              }),
-            ] as unknown as React.ReactElement<any>
+            drawerTabKeys.map(tabKey => (
+              <Tabs.Tab key={tabKey} name={tabKey}>
+                {renderTabContent(tabKey)}
+              </Tabs.Tab>
+            )) as unknown as React.ReactElement<any>
           }
         </Tabs.Container>
       )}
     </View>
   );
 };
-
-/** "More Features" has no entry in the category strip. */
-const renderNoLabel = () => null;
 
 const getStyle = createGetStyles2024(({ colors2024 }) => {
   const bgColor = 'transparent';
@@ -696,49 +633,19 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
       paddingVertical: 4,
     },
 
-    // The pager's top container now also holds the title row and the
-    // indicator, so the category strip draws its own bottom line instead of
-    // this box drawing one across the "More Features" page as well.
+    // The strip draws no line under itself, nor does this box.
     tabBarWrap: {
       shadowColor: 'transparent',
       shadowOpacity: 0,
       elevation: 0,
       backgroundColor: bgColor,
     },
-    // One chip of the category strip: the chip draws itself
-    // (`HomeDrawerCategoryChip`), this only sizes its pressable. Chips sit
-    // side by side, each with its own 12 of padding.
-    tabBar: {
-      height: DRAWER_CATEGORY_CHIP_HEIGHT,
-      width: 'auto',
-      flexShrink: 0,
-      flex: 0,
-      paddingHorizontal: 0,
-    },
-    materialTabsBar: {
-      height: TAB_BAR_HEIGHT,
-      maxHeight: TAB_BAR_HEIGHT,
-      flexGrow: 0,
-      flexShrink: 0,
-      backgroundColor: bgColor,
-    },
-    materialTabsBarContent: {
-      paddingHorizontal: 16,
-      alignItems: 'center',
-      backgroundColor: bgColor,
-    },
-    // The selected chip carries its own background, so the strip has no
-    // sliding underline.
-    indicator: {
-      height: 0,
-    },
-    //
     // The tab bar floats over the pager on both platforms, so every website
     // page starts below it.
     content: {
       flex: 1,
       paddingHorizontal: 12,
-      paddingTop: DRAWER_WEBSITES_CONTENT_TOP,
+      paddingTop: DRAWER_TOP_BAR_HEIGHT,
     },
     list: {},
     listContentContainer: {

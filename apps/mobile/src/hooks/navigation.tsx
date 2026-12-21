@@ -49,7 +49,6 @@ import {
   makeAvoidParallelAsyncFunc,
   resolveValFromUpdater,
 } from '@/core/utils/store';
-import { RefLikeObject } from '@/utils/type';
 import { perfEvents } from '@/core/utils/perf';
 import type { CollapsibleRef } from 'react-native-collapsible-tab-view';
 import { autoLockEvent } from '@/core/apis/autoLock';
@@ -71,11 +70,15 @@ import { toast, toastLoading } from '@/components2024/Toast';
 import i18next from 'i18next';
 import { switchSceneCurrentAccount } from './accountsSwitcher';
 import { findMyAccountByOwnerAddress } from '@/core/notifications/utils';
-import { makeMutable, runOnJS } from 'react-native-reanimated';
+import { makeMutable } from 'react-native-reanimated';
 import PQueue from 'p-queue';
 import { resolveWalletEntryDestination } from '@/core/utils/walletEntryState';
 import { createAutoUnlockGate } from '@/utils/autoUnlockGate';
 import { logger } from '@/utils/logger';
+import {
+  getHomeBackTarget,
+  getHomeBottomBarSlot,
+} from '@/screens/Home/utils/homePager';
 
 type NavigationInstance =
   | NativeStackScreenProps<RootStackParamsList>['navigation']
@@ -315,15 +318,13 @@ export function useHomeTabIndex() {
   };
 }
 
-export function useIsHomeAssetTab() {
-  return tabIndexStore(s => s.tabIndex > 0);
-}
-
 export const enum HomeTabName {
   overview = 'overview',
   token = 'token',
   defi = 'defi',
   nft = 'nft',
+  /** Standalone Home destination, not a native pager page. */
+  ongoing = 'ongoing',
 }
 export const TabbarLabels: {
   [P in HomeTabName]: {
@@ -335,44 +336,156 @@ export const TabbarLabels: {
   [HomeTabName.token]: { index: 1, label: 'Token' },
   [HomeTabName.defi]: { index: 2, label: 'DeFi' },
   [HomeTabName.nft]: { index: 3, label: 'NFT' },
+  [HomeTabName.ongoing]: { index: 4, label: '' },
 };
+
+const homeTabNames = Object.keys(TabbarLabels) as HomeTabName[];
+
+export function resolveHomeTabName(name?: string) {
+  return homeTabNames.find(tab => tab === name) ?? HomeTabName.overview;
+}
+
+const ongoingIndex = TabbarLabels[HomeTabName.ongoing].index;
+const homeBottomBarSlot = (page: number) =>
+  getHomeBottomBarSlot(page, ongoingIndex);
+
+export function useIsHomeOngoing() {
+  return tabIndexStore(s => s.tabIndex === ongoingIndex);
+}
+
+export function useHomeBottomBarSlot() {
+  return tabIndexStore(s => homeBottomBarSlot(s.tabIndex));
+}
+
+export function useIsHomeAssetTab() {
+  return tabIndexStore(s => homeBottomBarSlot(s.tabIndex) === 1);
+}
+
+// Keep preloaded pages mounted until this Home unmounts, even after swiping back.
+export function useHomeEagerTabs() {
+  const [tabs, setTabs] = React.useState<HomeTabName[]>([]);
+  useEffect(() => {
+    const preload = ({ tabIndex }: { tabIndex: number }) => {
+      if (tabIndex > 0 && tabIndex !== ongoingIndex) {
+        setTabs(current => (current.length ? current : [HomeTabName.nft]));
+      }
+    };
+    preload(tabIndexStore.getState());
+    return tabIndexStore.subscribe(preload);
+  }, []);
+  return tabs;
+}
 /**
  * The Home's tab container: the library's handle, plus a switch for swiping
  * between its pages. Jumping to a page by its index or name is not affected.
  */
 export type HomeTabScrollerRef = CollapsibleRef<string> & {
+  setIndexWithoutAnimation: (page: number, scrollOnReselect?: boolean) => void;
   setSwipeEnabled: (enabled: boolean) => void;
 };
 const homeTabScrollerRef = React.createRef<HomeTabScrollerRef>();
-// const tabIndexRef: RefLikeObject<number> = { current: 0 };
+const ongoingRef = React.createRef<{ scrollToTop: () => void }>();
+export type HomePagerChange = {
+  indexDecimal: number;
+  tabName: HomeTabName;
+};
+
 const tabIndexSvs = {
-  current: 0,
   svIndexDecimal: makeMutable(0),
   svTabName: makeMutable(HomeTabName.overview),
+  svBottomBar: makeMutable({ slot: 0, selectedSlot: 0 }),
 };
+
+function showHomeDestination(page: number, name: HomeTabName) {
+  const slot = homeBottomBarSlot(page);
+  tabIndexSvs.svBottomBar.value = { slot, selectedSlot: slot };
+  tabIndexSvs.svTabName.value = name;
+  if (tabIndexStore.getState().tabIndex !== page) {
+    tabIndexStore.setState({ tabIndex: page });
+  }
+}
+
+function selectHomeTab(page: number, animated: boolean) {
+  const current = tabIndexStore.getState().tabIndex;
+  if (page === ongoingIndex) {
+    if (current === ongoingIndex) {
+      ongoingRef.current?.scrollToTop();
+    } else {
+      showHomeDestination(page, HomeTabName.ongoing);
+    }
+    return;
+  }
+
+  const pager = homeTabScrollerRef.current;
+  const leavingOngoing = current === ongoingIndex;
+  // No native selection event when the pager is absent or already on the target.
+  const syncSelection =
+    leavingOngoing ||
+    !pager ||
+    (current !== page && pager.getCurrentIndex() === page);
+  if (animated && !leavingOngoing) {
+    pager?.setIndex(page);
+  } else {
+    pager?.setIndexWithoutAnimation(page, !leavingOngoing);
+  }
+  if (syncSelection) {
+    const name = homeTabNames.find(tab => TabbarLabels[tab].index === page);
+    if (name) {
+      showHomeDestination(page, name);
+    }
+  }
+}
+
 export const apisHomeTabIndex = {
+  ongoingRef,
   get homeTabScrollerRef() {
     return homeTabScrollerRef;
   },
-  // get tabIndex() {
-  //   return svTabIndexDecimal.value;
-  // },
+  selectBottomTab(page: number) {
+    selectHomeTab(page, false);
+  },
+  goBack() {
+    const page =
+      tabIndexStore.getState().tabIndex === ongoingIndex
+        ? ongoingIndex
+        : homeTabScrollerRef.current?.getCurrentIndex() ?? 0;
+    const target = getHomeBackTarget(page, ongoingIndex);
+    if (target !== null) {
+      selectHomeTab(target, true);
+    }
+  },
   get svTabIndexDecimal() {
     return tabIndexSvs.svIndexDecimal;
   },
   get svTabName() {
     return tabIndexSvs.svTabName;
   },
-  onTabSvsChange: (val: number, tabName?: HomeTabName) => {
+  get svBottomBar() {
+    return tabIndexSvs.svBottomBar;
+  },
+  onTabSvsChange: (ctx: HomePagerChange) => {
     'worklet';
-    tabIndexSvs.svIndexDecimal.value = val;
-    tabIndexSvs.current = Math.floor(val);
+    const { indexDecimal, tabName } = ctx;
+    tabIndexSvs.svIndexDecimal.value = indexDecimal;
+    // A late scroll sample from the covered pager cannot dismiss Ongoing.
+    if (tabIndexSvs.svTabName.value === HomeTabName.ongoing) {
+      return;
+    }
+    const slot = Math.min(1, Math.max(0, indexDecimal));
+    const selectedSlot = Math.round(slot);
+    const bar = tabIndexSvs.svBottomBar;
+    if (bar.value.slot !== slot || bar.value.selectedSlot !== selectedSlot) {
+      bar.value = { slot, selectedSlot };
+    }
     if (tabName) {
       tabIndexSvs.svTabName.value = tabName;
     }
   },
   isHomeAtFirstTab() {
-    return tabIndexSvs.svIndexDecimal.value === 0;
+    return (
+      tabIndexStore.getState().tabIndex !== ongoingIndex &&
+      tabIndexSvs.svIndexDecimal.value === 0
+    );
   },
   /**
    * Command a tab change. The pager owns the visible index: `svIndexDecimal`
@@ -380,15 +493,8 @@ export const apisHomeTabIndex = {
    * JS write that lands one frame late is exactly what makes the highlight
    * flash back to the previous tab right after a settle.
    */
-  setTabIndex(val: number, _processJump = false) {
-    'worklet';
-    tabIndexSvs.current = val;
-    runOnJS(() => {
-      if (tabIndexStore.getState().tabIndex !== val) {
-        tabIndexStore.setState({ tabIndex: val });
-      }
-    })();
-    homeTabScrollerRef.current?.setIndex(val);
+  setTabIndex(val: number) {
+    selectHomeTab(val, true);
   },
   /**
    * Reset the home tab while the pager is (re)mounting, e.g. right after a
@@ -398,16 +504,12 @@ export const apisHomeTabIndex = {
    * the user came from (QA: NFT detail -> send -> home showed overview content
    * with the NFT tab still selected).
    */
-  resetTabIndex(val: number, tabName?: HomeTabName) {
-    tabIndexSvs.current = val;
-    tabIndexSvs.svIndexDecimal.value = val;
-    if (tabName) {
-      tabIndexSvs.svTabName.value = tabName;
+  resetTabIndex(val: number, tabName: HomeTabName) {
+    showHomeDestination(val, tabName);
+    if (val !== ongoingIndex) {
+      tabIndexSvs.svIndexDecimal.value = val;
+      homeTabScrollerRef.current?.setIndex(val);
     }
-    if (tabIndexStore.getState().tabIndex !== val) {
-      tabIndexStore.setState({ tabIndex: val });
-    }
-    homeTabScrollerRef.current?.setIndex(val);
   },
   /**
    * Report a page the pager already settled on. This must never command the
@@ -415,8 +517,8 @@ export const apisHomeTabIndex = {
    * gesture and can overwrite an in-flight settle.
    */
   publishSettledIndex(val: number) {
-    tabIndexSvs.current = val;
-    if (tabIndexStore.getState().tabIndex !== val) {
+    const current = tabIndexStore.getState().tabIndex;
+    if (current !== ongoingIndex && current !== val) {
       tabIndexStore.setState({ tabIndex: val });
     }
   },
@@ -425,10 +527,15 @@ export const apisHomeTabIndex = {
 export function resetNavigationTo(
   navigation: NavigationInstance,
   type: 'Home' | 'Unlock' | 'GetStarted' = 'Home',
+  homeParams?: {
+    initialTabName?: HomeTabName;
+  },
 ) {
   switch (type) {
     default:
     case 'Home': {
+      const initialTabName = resolveHomeTabName(homeParams?.initialTabName);
+      const initialTabIndex = TabbarLabels[initialTabName].index;
       navigation.reset({
         index: 0,
         routes: [
@@ -436,11 +543,12 @@ export function resetNavigationTo(
             name: RootNames.StackRoot,
             params: {
               screen: RootNames.Home,
+              ...(homeParams ? { params: homeParams } : undefined),
             },
           },
         ],
       });
-      apisHomeTabIndex.setTabIndex(0);
+      apisHomeTabIndex.resetTabIndex(initialTabIndex, initialTabName);
       break;
     }
     case 'Unlock': {
@@ -736,6 +844,10 @@ export function startSubscribeRemoteNotification() {
         '[notifications] [startSubscribeRemoteNotification] onParsedReceivedData:: parsedData',
         parsedData,
       );
+
+      // Only transaction notifications have a detail page to open. Tapping any
+      // other notification just brings the app to the foreground.
+      if (parsedData.bizType !== 'transaction_created') return;
 
       notificationProcessQueue.add(async () => {
         console.debug(

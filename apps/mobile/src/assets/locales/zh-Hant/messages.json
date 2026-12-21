@@ -203,6 +203,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "進行中",
+      "emptyPositions": "持有的永續合約倉位將顯示在這裡",
+      "emptyDapps": "已開啟的 DApp 標籤頁將顯示在這裡"
+    },
     "stocks": {
       "cachedAt": "行情資料更新於 {{time}}",
       "connectionIssue": "行情資料暫時無法使用",
@@ -893,6 +898,12 @@
       "delete-title": "刪除錢包"
     },
     "home": {
+      "bottomBar": {
+        "overview": "總覽",
+        "assets": "資產",
+        "ongoing": "進行中",
+        "perps": "合約"
+      },
       "setPasswordGuide": {
         "title": "設定密碼",
         "desc": "設定密碼，為錢包多加一層保護"
@@ -911,7 +922,9 @@
         "meme": "Memecoin",
         "market": "市場",
         "gasDeposit": "存入 Gas",
-        "convertDust": "兌換零散資產"
+        "convertDust": "兌換零散資產",
+        "settings": "設定",
+        "support": "客服"
       },
       "swipeUp": {
         "editMore": "上滑編輯更多功能",
@@ -980,15 +993,11 @@
       "the-following-bridge-route-are-found": "找到以下費率",
       "approve-and-bridge": "授權並跨鏈",
       "best": "最優",
-      "no-quote": "無報價",
-      "est-receiving": "預計接收：",
       "via-bridge": "透過 {{bridge}}",
       "Select": "選擇",
       "history": "跨鏈記錄",
-      "est-difference": "預估差異：",
       "bridgeTo": "跨鏈到",
       "bridgeFrom": "跨鏈轉出網路",
-      "est-payment": "預計付款：",
       "duration": "{{duration}} 分鐘",
       "showMore": {
         "source": "跨鏈橋來源",
@@ -1000,7 +1009,6 @@
       "From": "來自",
       "price-impact": "價格影響",
       "loss-tips": "您正在損失 {{usd}}。請嘗試不同的金額。",
-      "no-quote-found": "未找到報價。",
       "To": "至",
       "bridged": "已發起跨鏈",
       "gasFeeTooHight": "Gas 費用高於正常水平。只有在您希望繼續時才可確認。",
@@ -1129,12 +1137,20 @@
       "requestsReceivedPlural": "收到 {{count}} 個請求"
     },
     "swap": {
+      "priceDetail": "價格詳情",
+      "confirmDisabled": {
+        "notEnoughGas": "Gas 不足",
+        "gasAccountUnavailable": "GasAccount 無法使用，請檢查 Gas 設定"
+      },
+      "retryQuote": "重試",
+      "highGasFee": "Gas 費過高",
+      "lowSlippage": "滑點過低",
+      "highSlippage": "滑點過高",
       "to": "至",
       "no-transaction-records": "沒有交易記錄",
       "title": "兌換",
       "unable-to-fetch-the-price": "無法取得價格",
       "no-quote-found": "未找到報價",
-      "chain": "鏈",
       "hidden-no-quote-rates_other": "{{count}} 匯率不可用",
       "preferMEV": "MEV 防護",
       "approve-swap": "授權並兌換",
@@ -1153,7 +1169,6 @@
       "usd-after-fees": "≈ {{usd}}",
       "slippage-tolerance": "價格滑點容忍度",
       "no-slippage-for-wrap": "封裝代幣無滑點",
-      "token": "代幣",
       "by-transaction-simulation-the-quote-is-valid": "透過交易模擬，報價有效",
       "gas-fee": "Gas 費：{{gasUsed}}",
       "transaction-might-be-frontrun-because-of-high-slippage-tolerance": "由於高滑點容忍度，交易可能會被搶跑。",
@@ -2047,11 +2062,8 @@
       "notMatterAddressDialog": {
         "title": "以下錢包未計入總餘額",
         "watchOnlyWallet": "只讀錢包",
-        "helpTitle": "排名在前 10 名以外的錢包",
         "safeWallet": "Safe 錢包",
-        "notTop10Address": "排名在前 10 名以外的錢包",
-        "helpDescription2": "你可以長按置頂錢包，並調整納入計算的錢包。",
-        "helpDescription1": "為了確保資料更新及時準確，只有前 10 個錢包會計入總餘額和投資組合。"
+        "notTop10Address": "排名在前 10 名以外的錢包"
       },
       "basicInfo": "基本資訊",
       "backup": "備份",
@@ -2096,6 +2108,7 @@
       "clearPendingWarning": "清除本機記錄後，原交易仍可能在鏈上確認，除非被另一筆交易取代。",
       "clearBrowserData": "清除瀏覽器資料",
       "searchCurrency": "搜尋貨幣",
+      "transactionNotification": "通知",
       "currency": "貨幣",
       "screenshotReportSwitch": "截圖回報問題",
       "dataAnalysis": "協助改善 Rabby",
@@ -2334,10 +2347,10 @@
       "title": "歷史記錄"
     },
     "perps": {
+      "announcement": {
+        "title": "公告"
+      },
       "pro": {
-        "mode": {
-          "new": "新"
-        },
         "common": {
           "loading": "載入中…",
           "reconnecting": "正在重新連線…",
@@ -3803,7 +3816,13 @@
       "title": "選擇交易所來源"
     },
     "AccountSelector": {
-      "title": "選擇錢包"
+      "title": "選擇錢包",
+      "selectWalletToSwap": "選擇錢包以兌換",
+      "selectWalletToBridge": "選擇錢包以跨鏈",
+      "selectWalletToSend": "選擇錢包以發送",
+      "selectWalletToConvert": "選擇錢包以轉換",
+      "selectWalletToViewApprovals": "選擇錢包以查看授權",
+      "allWallets": "全部錢包"
     },
     "globalWarning": {
       "networkError": {

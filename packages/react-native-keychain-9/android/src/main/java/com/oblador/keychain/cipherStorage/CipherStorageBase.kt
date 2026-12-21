@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyInfo
+import android.security.keystore.KeyProperties
 import android.security.keystore.UserNotAuthenticatedException
 import android.text.TextUtils
 import android.util.Log
@@ -56,6 +57,8 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
     val isCompatibleWithCurrentCipher: Boolean?,
     val publicKeySha256: String?,
     val errorMessage: String?,
+    /** Where the key lives; see [describeKeyLocation]. */
+    val keyLocation: String? = null,
   )
 
   // region Constants
@@ -82,6 +85,51 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
     fun getDefaultAliasIfEmpty(service: String?, fallback: String): String {
       return if (service.isNullOrEmpty()) fallback else service
     }
+
+    /**
+     * Where a key lives, for failure reports and the debug page. API 31+
+     * reports the exact level ([KeyInfo.getSecurityLevel]); earlier levels
+     * only tell secure hardware from software, so StrongBox and the TEE
+     * both read as "hardware" there.
+     */
+    internal fun describeKeyLocation(
+      apiLevel: Int,
+      securityLevel: Int?,
+      insideSecureHardware: Boolean?
+    ): String =
+      if (apiLevel >= Build.VERSION_CODES.S && securityLevel != null) {
+        when (securityLevel) {
+          KeyProperties.SECURITY_LEVEL_STRONGBOX -> "strongbox"
+          KeyProperties.SECURITY_LEVEL_TRUSTED_ENVIRONMENT -> "tee"
+          KeyProperties.SECURITY_LEVEL_SOFTWARE -> "software"
+          KeyProperties.SECURITY_LEVEL_UNKNOWN_SECURE -> "secure-unknown"
+          else -> "unknown"
+        }
+      } else {
+        when (insideSecureHardware) {
+          true -> "hardware"
+          false -> "software"
+          null -> "unknown"
+        }
+      }
+
+    /**
+     * Whether a failed decrypt `doFinal` is thrown as
+     * [UserNotAuthenticatedException]. The cipher has already begun, so
+     * Keystore accepted the token and the secure component rejected it.
+     * Reads report it that way to prompt again. A candidate check passes
+     * [keepSecureRejection] and keeps the original, so the writer can tell
+     * that StrongBox rejected a fresh token: an expired token never gets
+     * here, it fails when the cipher begins.
+     */
+    internal fun reportsDoFinalAsUserNotAuthenticated(
+      failure: Exception,
+      keepSecureRejection: Boolean
+    ): Boolean =
+      !keepSecureRejection &&
+        failure !is UserNotAuthenticatedException &&
+        failure.cause is android.security.KeyStoreException &&
+        failure.cause?.message?.contains("Key user not authenticated") == true
 
     /**
      * Copy input stream to output.
@@ -337,6 +385,34 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
     return key
   }
 
+  /** Where the key in [keyInfo] lives; see [describeKeyLocation]. */
+  protected fun getKeyLocation(keyInfo: KeyInfo): String =
+    describeKeyLocation(
+      Build.VERSION.SDK_INT,
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) keyInfo.securityLevel else null,
+      @Suppress("DEPRECATION") keyInfo.isInsideSecureHardware
+    )
+
+  /**
+   * Where the key under [alias] lives, or null when there is no key or its
+   * info cannot be read. Never throws: failure reports call it.
+   */
+  fun getKeyLocation(alias: String): String? {
+    val safeAlias = getDefaultAliasIfEmpty(alias, getDefaultAliasServiceName())
+
+    return try {
+      val keyStore = getKeyStoreAndLoad()
+      if (!keyStore.containsAlias(safeAlias)) {
+        null
+      } else {
+        keyStore.getKey(safeAlias, null)?.let { getKeyLocation(getKeyInfo(it)) }
+      }
+    } catch (fail: Throwable) {
+      Log.w(LOG_TAG, "Could not read where key $safeAlias lives", fail)
+      null
+    }
+  }
+
   fun getKeyDebugInfo(alias: String): StoredKeyDebugInfo {
     val safeAlias = getDefaultAliasIfEmpty(alias, getDefaultAliasServiceName())
 
@@ -428,6 +504,7 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
           },
         publicKeySha256 = publicKeySha256,
         errorMessage = null,
+        keyLocation = getKeyLocation(keyInfo),
       )
     } catch (fail: Throwable) {
       StoredKeyDebugInfo(
@@ -545,12 +622,24 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
   }
 
   /** Decrypt provided bytes to a string. */
-  @SuppressLint("NewApi")
   @Throws(GeneralSecurityException::class, IOException::class)
   protected open fun decryptBytes(
     key: Key,
     bytes: ByteArray,
     handler: DecryptBytesHandler?
+  ): String = decryptBytes(key, bytes, handler, keepSecureRejection = false)
+
+  /**
+   * Decrypt provided bytes to a string. With [keepSecureRejection] a failed
+   * `doFinal` is thrown as it is; see [reportsDoFinalAsUserNotAuthenticated].
+   */
+  @SuppressLint("NewApi")
+  @Throws(GeneralSecurityException::class, IOException::class)
+  protected fun decryptBytes(
+    key: Key,
+    bytes: ByteArray,
+    handler: DecryptBytesHandler?,
+    keepSecureRejection: Boolean
   ): String {
     val cipher = getCachedInstance()
     try {
@@ -562,14 +651,10 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
             val decrypted = cipher.doFinal(input.readBytes())
             output.write(decrypted)
           } catch (e: Exception) {
-            when {
-              e is UserNotAuthenticatedException -> throw e
-              e.cause is android.security.KeyStoreException &&
-                e.cause?.message?.contains("Key user not authenticated") == true -> {
-                throw UserNotAuthenticatedException()
-              }
-              else -> throw e
+            if (reportsDoFinalAsUserNotAuthenticated(e, keepSecureRejection)) {
+              throw UserNotAuthenticatedException()
             }
+            throw e
           }
 
           return String(output.toByteArray(), UTF8)
@@ -588,8 +673,9 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
     // see https://developer.android.com/training/articles/keystore#HardwareSecurityModule
 
     var secretKey: Key? = null
+    val useStrongBox = isStrongboxAvailable
 
-    if (isStrongboxAvailable) {
+    if (useStrongBox) {
       try {
         secretKey = tryGenerateStrongBoxSecurityKey(alias)
       } catch (ex: GeneralSecurityException) {
@@ -601,7 +687,7 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
 
     // If that is not possible, we generate the key in a regular way
     // (it still might be generated in hardware, but not in StrongBox)
-    if (secretKey == null || !isStrongboxAvailable) {
+    if (secretKey == null || !useStrongBox) {
       try {
         secretKey = tryGenerateRegularSecurityKey(alias)
       } catch (fail: GeneralSecurityException) {

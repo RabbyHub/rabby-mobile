@@ -80,6 +80,11 @@
     }
   },
   "page": {
+    "ongoing": {
+      "title": "進行中",
+      "emptyPositions": "保有中の無期限先物ポジションがここに表示されます",
+      "emptyDapps": "開いているDAppのタブがここに表示されます"
+    },
     "stocks": {
       "cachedAt": "{{time}} 時点の市場データ",
       "connectionIssue": "市場データを取得できません",
@@ -773,13 +778,21 @@
       }
     },
     "swap": {
+      "priceDetail": "価格の詳細",
+      "confirmDisabled": {
+        "notEnoughGas": "ガスが不足しています",
+        "gasAccountUnavailable": "GasAccount を利用できません。ガス設定を確認してください。"
+      },
+      "retryQuote": "再試行",
+      "highGasFee": "ガス代が高すぎます",
+      "lowSlippage": "スリッページが低すぎます",
+      "highSlippage": "スリッページが高すぎます",
       "hidden-no-quote-rates_other": "{{count}} のレートが利用できません。",
       "preferMEV": "MEV保護",
       "unable-to-fetch-the-price": "価格を取得できません",
       "no-transaction-records": "トランザクション記録なし",
       "best": "ベスト",
       "insufficient-balance": "残高不足",
-      "chain": "チェーン",
       "from": "から",
       "Completed": "完了",
       "title": "スワップ",
@@ -792,7 +805,6 @@
       "usd-after-fees": "≈ {{usd}}",
       "source": "ソース",
       "select-token": "トークンを選択",
-      "token": "トークン",
       "security-verification-failed": "セキュリティ検証に失敗しました",
       "gas-fee-too-high": "ガス料金が高すぎる",
       "no-quote-found": "見積もりが見つかりませんでした。",
@@ -877,6 +889,12 @@
       "safeCantSignTypedData": "これはSafeアドレスであり、EIP-712型データまたは文字列の署名のみをサポートしています。"
     },
     "home": {
+      "bottomBar": {
+        "overview": "概要",
+        "assets": "資産",
+        "ongoing": "進行中",
+        "perps": "無期限先物"
+      },
       "setPasswordGuide": {
         "title": "パスワードを設定",
         "desc": "パスワードを追加して保護を強化しましょう"
@@ -895,7 +913,9 @@
         "meme": "ミームコイン",
         "market": "市場",
         "gasDeposit": "ガスデポジット",
-        "convertDust": "ダスト変換"
+        "convertDust": "ダスト変換",
+        "settings": "設定",
+        "support": "サポート"
       },
       "swipeUp": {
         "editMore": "上にスワイプしてその他の機能を編集",
@@ -1035,11 +1055,7 @@
         "source": "ブリッジ元",
         "signWarning": "警告を理解し、続行します"
       },
-      "est-difference": "推定差異：",
-      "est-payment": "予想支払い:",
-      "est-receiving": "受取予定：",
       "loss-tips": "{{usd}} を失っています。別の金額をお試しください。",
-      "no-quote": "見積もりなし",
       "From": "から",
       "To": "に",
       "title": "ブリッジ",
@@ -1048,7 +1064,6 @@
       "via-bridge": "{{bridge}}経由",
       "need-to-approve-token-before-bridge": "ブリッジの前にトークンを承認する必要があります。",
       "approve-and-bridge": "承認してブリッジする",
-      "no-quote-found": "見積が見つかりません。",
       "duration": "{{duration}} 分",
       "the-following-bridge-route-are-found": "以下のレートを発見",
       "no-route-found": "ルートが見つかりません",
@@ -1524,11 +1539,8 @@
       "notMatterAddressDialog": {
         "watchOnlyWallet": "閲覧専用ウォレット",
         "safeWallet": "Safeウォレット",
-        "helpTitle": "トップ10圏外のウォレット",
         "title": "以下のウォレットは総残高に含まれていません。",
-        "notTop10Address": "トップ10にランクインしていないウォレット",
-        "helpDescription2": "ウォレットをピン留めするには、長押しして、含めたいウォレットを調整してください。",
-        "helpDescription1": "データを迅速かつ正確に更新するため、合計残高とポートフォリオには上位10個のウォレットのみが含まれます。"
+        "notTop10Address": "トップ10にランクインしていないウォレット"
       },
       "backup": "バックアップ",
       "basicInfo": "基本情報",
@@ -1984,6 +1996,7 @@
       "clearPendingWarning": "削除されたトランザクションは、置き換えられない限り、オンチェーンでまだ確認される可能性があります。",
       "clearBrowserData": "ブラウザデータをクリア",
       "searchCurrency": "通貨を検索",
+      "transactionNotification": "通知",
       "currency": "通貨",
       "screenshotReportSwitch": "スクリーンショットでバグを報告",
       "dataAnalysis": "Rabby の改善に協力する",
@@ -2211,10 +2224,10 @@
       "title": "履歴"
     },
     "perps": {
+      "announcement": {
+        "title": "お知らせ"
+      },
       "pro": {
-        "mode": {
-          "new": "新規"
-        },
         "common": {
           "loading": "読み込み中…",
           "reconnecting": "再接続中…",
@@ -3803,7 +3816,13 @@
       "title": "交換元を選択"
     },
     "AccountSelector": {
-      "title": "ウォレットを選択"
+      "title": "ウォレットを選択",
+      "selectWalletToSwap": "スワップするウォレットを選択",
+      "selectWalletToBridge": "ブリッジするウォレットを選択",
+      "selectWalletToSend": "送信するウォレットを選択",
+      "selectWalletToConvert": "変換するウォレットを選択",
+      "selectWalletToViewApprovals": "承認を確認するウォレットを選択",
+      "allWallets": "すべてのウォレット"
     },
     "globalWarning": {
       "networkError": {

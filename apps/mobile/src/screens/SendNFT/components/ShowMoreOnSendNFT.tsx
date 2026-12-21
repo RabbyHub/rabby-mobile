@@ -23,7 +23,6 @@ export const ShowMoreOnSendNFT = React.memo(function ShowMoreOnSendNFT() {
       <DirectSignGasInfo
         supportDirectSign={canDirectSign}
         loading={false}
-        openShowMore={() => void 0}
         chainServeId={chainServeId}
       />
     </View>

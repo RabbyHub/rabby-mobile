@@ -30,14 +30,8 @@ import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import { NftItemWithCollection, useSingleNftListController } from './hooks/nft';
 import { EmptyAssets } from './components/AssetRenderItems/EmptyAssets';
 import { ItemLoader } from './components/Skeleton';
-import {
-  Tabs,
-  useCurrentTabScrollY,
-  useFocusedTab,
-} from 'react-native-collapsible-tab-view';
+import { Tabs, useFocusedTab } from 'react-native-collapsible-tab-view';
 import { useIsFocused } from '@react-navigation/native';
-import { useAnimatedReaction } from 'react-native-reanimated';
-import { runOnJS } from 'react-native-reanimated';
 import { useSingleHomeAccount, useSingleHomeChain } from './hooks/singleHome';
 import { Text } from '@/components/Typography';
 import { useAppForeground } from '@/hooks/useAppForeground';
@@ -52,10 +46,6 @@ import {
   useNftListComputedStore,
 } from '@/store/nfts';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
-import {
-  useRegressionScenario,
-  useRegressionScenarioAssertion,
-} from '@/devtools/regressionScenarios/react';
 import { IS_ANDROID } from '@/core/native/utils';
 import { useScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
 
@@ -141,7 +131,6 @@ const NFTListInner = ({ onForeground, onRefresh }: Props) => {
   const { selectedChain } = useSingleHomeChain();
 
   const [showAllNfts, setShowAllNfts] = useState(false);
-  const [showScrollIndicator, setShowScrollIndicator] = useState(false);
   const [isManualRefreshing, setIsManualRefreshing] = useState(false);
   const isScreenFocused = useIsFocused();
 
@@ -175,7 +164,6 @@ const NFTListInner = ({ onForeground, onRefresh }: Props) => {
     { storeLabel: 'single-address-computed-nfts' },
   );
   const nftRowCount = nftIndex.rows.length;
-  const isNftContentReady = nftRowCount > 0 || !loadingNft;
 
   const refreshNftList = useCallback(() => {
     reloadNftList?.();
@@ -231,46 +219,6 @@ const NFTListInner = ({ onForeground, onRefresh }: Props) => {
       .map(item => item.data)
       .flat();
   }, [loadingNft, nftIndex, nftRowCount, showAllNfts, t]);
-
-  const regressionScenario = useRegressionScenario<'SingleAddressHome'>();
-  const regressionRunId = regressionScenario.active
-    ? regressionScenario.runId
-    : null;
-  const isSingleAddressRegression =
-    regressionScenario.active &&
-    regressionScenario.scenario === 'single-address';
-  const [readyRegressionRunId, setReadyRegressionRunId] = useState<
-    string | null
-  >(null);
-  useEffect(() => {
-    if (!isSingleAddressRegression || !isFocused || !isNftContentReady) {
-      setReadyRegressionRunId(null);
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      setReadyRegressionRunId(regressionRunId);
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [
-    isFocused,
-    isNftContentReady,
-    isSingleAddressRegression,
-    nftIndex.rows.length,
-    regressionRunId,
-  ]);
-  useRegressionScenarioAssertion(
-    'single-address-nfts-ready',
-    isSingleAddressRegression &&
-      readyRegressionRunId === regressionRunId &&
-      isFocused &&
-      isNftContentReady
-      ? {
-          backgroundRefreshing: loadingNft,
-          nftCount: nftIndex.rows.length,
-        }
-      : null,
-  );
 
   const handlePressNft = useCallback(
     (item: NftItemWithCollection) => {
@@ -381,21 +329,6 @@ const NFTListInner = ({ onForeground, onRefresh }: Props) => {
     return <View style={{ height: FOOTER_HEIGHT }} />;
   }, []);
 
-  const scrollY = useCurrentTabScrollY();
-  const handleScrollIndicatorChange = useCallback(
-    (showIndicator: boolean) => setShowScrollIndicator(showIndicator),
-    [],
-  );
-
-  useAnimatedReaction(
-    () => scrollY.value >= 89,
-    (showIndicator, previousShowIndicator) => {
-      if (showIndicator === previousShowIndicator) {
-        return;
-      }
-      runOnJS(handleScrollIndicatorChange)(showIndicator);
-    },
-  );
   return (
     <View style={styles.container}>
       <Tabs.FlatList
@@ -412,7 +345,7 @@ const NFTListInner = ({ onForeground, onRefresh }: Props) => {
         // estimatedItemSize={ASSETS_ITEM_HEIGHT_NEW + ASSETS_SEPARATOR_HEIGHT}
         ItemSeparatorComponent={ListRenderSeparator}
         ListFooterComponent={ListRenderFooter}
-        showsVerticalScrollIndicator={showScrollIndicator}
+        showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         style={[styles.bgContainer, styles.list]}
         refreshControl={

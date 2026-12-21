@@ -1,5 +1,6 @@
 import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInjection';
 import { RoundedFontStyles } from '@/core/utils/fonts';
+import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import {
   DarkTheme,
@@ -19,6 +20,7 @@ import { useAppTheme, useTheme2024 } from '@/hooks/theme';
 
 import { navigationRef } from '@/utils/navigation';
 import { RootNames } from './constant/layout';
+import { ThemeColors2024 } from './constant/theme';
 import {
   apisHomeTabIndex,
   UnlockUIManager,
@@ -71,6 +73,7 @@ import {
   BrowserFavoritePopup,
   BrowserManagePopup,
   DuplicateAddressModal,
+  EntryFreezeSlowToastHost,
   FloatingDbSyncSummaryPanel,
   FloatingDiagnosticsPanel,
   FloatingKeyringRuntimePanel,
@@ -95,19 +98,22 @@ import {
   TestkitsNavigator,
   TransactionNavigator,
 } from '@/perfs/loadables/navigators';
-import { SingleAddressNavigator } from '@/screens/Navigators/SingleAddressNavigator';
 import { HomeScreenNavigator } from '@/perfs/loadables/homeRootNavigator';
 import { GetStartedNavigator } from './screens/Navigators/GetStartedNavigator';
 import { APP_TEST_PASSWORD, NEED_DEVSETTINGBLOCKS } from './constant';
 import { startReadableAccountBootstrapWarmups } from './setup-app-before-render';
 import { useHomePostStartupReady } from './core/utils/homeStartupReady';
-import { FeedbackHistoryHost } from './components/Screenshot/FeedbackHistory/GlobalHost';
 import { setServiceRuntimeDiagnosticsContextProvider } from './core/serviceApi/serviceRuntimeDiagnostics';
 import {
   withRegressionScenario,
   withScreenErrorBoundary,
 } from '@/devtools/regressionScenarios/react';
 import { createAutoUnlockPresentationPolicy } from '@/utils/autoUnlockPresentationPolicy';
+import {
+  entryFreezeScreenLayout,
+  markEntryFreezeTransition,
+  markEntryFreezeTransitionStart,
+} from '@/utils/entryFreezeGate';
 import { browserPerpsNavigation } from '@/hooks/browser/browserPerpsNavigation';
 
 const RootStack = createNativeStackNavigator<RootStackParamsList>();
@@ -388,7 +394,6 @@ function AppNavigationOverlayGlobals({
   return (
     <>
       <ScreenshotFeedbackHost />
-      <FeedbackHistoryHost />
       {postUnlockGlobalsEnabled && <ToggleCollateralModal />}
 
       {/** @warning put all business stub components before this modal */}
@@ -409,6 +414,7 @@ function AppNavigationOverlayGlobals({
       {postUnlockGlobalsEnabled && (
         <GlobalSignerPortal key="global-signer-portal" />
       )}
+      {isNonProductionDiagnosticsEnabled && <EntryFreezeSlowToastHost />}
     </>
   );
 }
@@ -436,6 +442,10 @@ export default function AppNavigation() {
   const { t } = useTranslation();
 
   const { colors2024, classicalColors: colors } = useTheme2024();
+  const appNavBackgroundColor =
+    colorScheme === 'dark'
+      ? ThemeColors2024.dark['neutral-bg-1']
+      : colors['neutral-bg-2'];
 
   React.useEffect(
     () =>
@@ -516,7 +526,7 @@ export default function AppNavigation() {
   if (!initialRouteName) {
     return (
       <AutoLockView.ForAppNav
-        style={{ flex: 1, backgroundColor: colors['neutral-bg-2'] }}>
+        style={{ flex: 1, backgroundColor: appNavBackgroundColor }}>
         <AppStatusBar />
       </AutoLockView.ForAppNav>
     );
@@ -524,7 +534,7 @@ export default function AppNavigation() {
 
   return (
     <AutoLockView.ForAppNav
-      style={{ flex: 1, backgroundColor: colors['neutral-bg-2'] }}>
+      style={{ flex: 1, backgroundColor: appNavBackgroundColor }}>
       <AppStatusBar />
       <GlobalBottomSheetModal2024 />
       {/* <GlobalAccountSwitcherStub /> */}
@@ -550,18 +560,21 @@ export default function AppNavigation() {
                     navigationBarColor: 'transparent',
                     freezeOnBlur: false,
                   }}
+                  screenLayout={entryFreezeScreenLayout}
                   screenListeners={({ route }) => ({
                     transitionStart: event => {
                       autoUnlockPresentationPolicy.onTransitionStart({
                         isUnlockRoute: route.name === RootNames.Unlock,
                         closing: event.data.closing,
                       });
+                      markEntryFreezeTransitionStart(route, event.data.closing);
                     },
                     transitionEnd: event => {
                       autoUnlockPresentationPolicy.onTransitionEnd({
                         isUnlockRoute: route.name === RootNames.Unlock,
                         closing: event.data.closing,
                       });
+                      markEntryFreezeTransition(route, event.data.closing);
                     },
                   })}
                   initialRouteName={initialRouteName}>
@@ -584,10 +597,6 @@ export default function AppNavigation() {
                     name={RootNames.StackHomeNonTab}
                     component={withScreenPropsInjection(HomeNonTabNavigator)}
                     options={RootAnimOptions}
-                  />
-                  <RootStack.Screen
-                    name={RootNames.SingleAddressStack}
-                    component={withScreenPropsInjection(SingleAddressNavigator)}
                   />
                   <RootStack.Screen
                     name={RootNames.Unlock}
@@ -813,13 +822,28 @@ export default function AppNavigation() {
                                 (route.params as { token?: any } | undefined)
                                   ?.token
                               }
+                              account={
+                                (
+                                  route.params as
+                                    | {
+                                        account?: React.ComponentProps<
+                                          typeof TokenDetailHeader
+                                        >['account'];
+                                      }
+                                    | undefined
+                                )?.account
+                              }
+                              routeParams={route.params}
                               isCustomTestnetToken={
                                 (
-                                  route.params as {
-                                    isCustomTestnetToken?: boolean;
-                                  }
+                                  route.params as
+                                    | {
+                                        isCustomTestnetToken?: boolean;
+                                      }
+                                    | undefined
                                 )?.isCustomTestnetToken
                               }
+                              showAccountSwitcher
                             />
                           ),
                           headerStyle: {
@@ -893,9 +917,6 @@ export default function AppNavigation() {
                         title: 'Scan',
                         headerShadowVisible: false,
                         headerShown: true,
-                        headerStyle: {
-                          backgroundColor: colors2024['neutral-black'],
-                        },
                         headerTintColor: colors2024['neutral-title-2'],
                         headerTitleStyle: {
                           color: colors2024['neutral-title-2'],

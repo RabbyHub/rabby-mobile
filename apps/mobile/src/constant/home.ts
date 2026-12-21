@@ -6,15 +6,16 @@ export const ITEM_GRID_GAP = 12;
 export const SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING = !IS_ANDROID;
 
 export const HOME_TOP_HEADER_SIZES = {
-  headerHeight: 46,
+  /** 顶部 Controls 行高度（含 44pt 地址胶囊），与下方指示条之间保留 10pt 间距 */
+  headerControlsHeight: 44,
+  headerHeight: 54,
   // headerHeight: 0,
   headerIndicatorHeight: 4,
   /**
-   * Centre line of the header's title row, from the header's top: the row is
-   * 22 tall and starts at 15 in the design. It does not depend on the
-   * indicator's height.
+   * Centre line of the header's title row, from the header's top: the Controls
+   * row is 44pt tall starting at y = 0, so its centre sits at y = 22.
    */
-  headerTitleCenterY: 26,
+  headerTitleCenterY: 22,
   /**
    * Top padding of a header box that is `topHeaderHeight` tall and centres
    * its title row, so that the row stays on `headerTitleCenterY`.

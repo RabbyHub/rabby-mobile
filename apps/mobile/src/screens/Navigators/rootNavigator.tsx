@@ -9,6 +9,7 @@ import { WebViewControlPreload } from '@/perfs/loadables/rootNavigatorScreens';
 import { HomeNavigatorParamsList } from '@/navigation-type';
 import React, { useLayoutEffect } from 'react';
 import MultiAddressHome from '@/screens/Home/MultiAddressHome';
+import { HomeBottomBar } from './HomeBottomBar';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { preloadHomeShortcutNavigators } from '@/perfs/preloads';
 import { runAfterHomePostStartupReady } from '@/core/utils/homeStartupReady';
@@ -27,7 +28,10 @@ const RegressionMultiAddressHome = withRegressionScenario(
   },
 );
 
-const TabBarComponent = () => null;
+// React Navigation calls tabBar as a render callback, not a component.
+const TabBarComponent = (props: React.ComponentProps<typeof HomeBottomBar>) => (
+  <HomeBottomBar {...props} />
+);
 
 export function HomeScreenNavigator() {
   const { colors2024, classicalColors: colors } = useTheme2024();

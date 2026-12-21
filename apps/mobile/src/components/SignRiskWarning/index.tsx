@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleProp, ViewStyle } from 'react-native';
+import { Pressable, StyleProp, TextStyle, ViewStyle } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import { Text } from '@/components/Typography';
@@ -11,16 +11,22 @@ type Props = {
   checked: boolean;
   onToggle: () => void;
   style?: StyleProp<ViewStyle>;
+  textStyle?: StyleProp<TextStyle>;
 };
 
-export const SignRiskWarning = ({ checked, onToggle, style }: Props) => {
+export const SignRiskWarning = ({
+  checked,
+  onToggle,
+  style,
+  textStyle,
+}: Props) => {
   const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle });
 
   return (
     <Pressable style={[styles.riskContainer, style]} onPress={onToggle}>
       <CheckBoxRect checked={checked} />
-      <Text style={styles.warningText}>
+      <Text style={[styles.warningText, textStyle]}>
         {t('page.bridge.showMore.signWarning')}
       </Text>
     </Pressable>

@@ -53,8 +53,7 @@ import { syncMultiAddressesHistory } from '@/databases/hooks/history';
 import useTokenList from '@/store/tokens';
 import usePortfolioList from '@/store/protocols';
 import { eventBus } from '@/utils/events';
-import { apisHomeTabIndex, resetNavigationTo } from '@/hooks/navigation';
-import { apisSingleHome } from '../Home/hooks/singleHome';
+import { navigateToHomeWithAccount } from '@/hooks/homeNavigation';
 import { isNonPublicProductionEnv } from '@/constant';
 import { useMount } from 'ahooks';
 import type { PerfAccountEventBusListeners } from '@/core/apis/account';
@@ -208,14 +207,11 @@ export const ImportSuccessScreen2024 = () => {
   const handleDone = React.useCallback(async () => {
     await saveFirstAddressAlias();
     Keyboard.dismiss();
+    // 强制刷新 accountStore（覆盖 2s 缓存与批量导入场景），避免 Watch/Safe 落错地址或新备注丢失
+    await fetchAccounts({ force: true });
 
-    if (onlyFirstAccount) {
-      apisSingleHome.navigateToSingleHome(onlyFirstAccount, { replace: true });
-    } else {
-      resetNavigationTo(navigation, 'Home');
-    }
-    apisHomeTabIndex.setTabIndex(0);
-  }, [onlyFirstAccount, navigation, saveFirstAddressAlias]);
+    navigateToHomeWithAccount(onlyFirstAccount, { navigation });
+  }, [fetchAccounts, onlyFirstAccount, navigation, saveFirstAddressAlias]);
 
   const isFocus = useIsFocused();
 
@@ -245,7 +241,7 @@ export const ImportSuccessScreen2024 = () => {
     }
   }, [state, t, resolveImportAddresses]);
   React.useEffect(() => {
-    setTimeout(() => fetchAccounts(), 0);
+    setTimeout(() => fetchAccounts({ force: true }), 0);
   }, [fetchAccounts]);
 
   React.useEffect(() => {

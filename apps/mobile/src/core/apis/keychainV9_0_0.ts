@@ -36,6 +36,7 @@ import {
 
 const keychainApi = createBusinessKeychainApi({
   keychainModule: OfficialKeychain as unknown as KeychainCompatibleModule,
+  stagedAndroidWrites: true,
   debugNativeModuleName: 'RNRabbyKeychainV9Manager',
   sourceLabel: '@rabby-wallet/react-native-keychain-9@9.2.3-rabby.0',
 });
