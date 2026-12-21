@@ -4,7 +4,7 @@ import { render } from '@testing-library/react-native';
 import type { BottomSheetBackgroundProps } from '@gorhom/bottom-sheet';
 import { ThemeColors2024 } from '@/constant/theme';
 import { makeBottomSheetProps } from './utils-help';
-import { MODAL_NAMES } from './types';
+import { APPROVAL_MODAL_NAMES, MODAL_NAMES } from './types';
 
 jest.mock('./utils', () => ({}));
 jest.mock('./BackgroundComponent', () => ({
@@ -65,6 +65,30 @@ describe('makeBottomSheetProps', () => {
     });
     expect(StyleSheet.flatten(props.handleIndicatorStyle)).toMatchObject({
       backgroundColor: dark['neutral-line'],
+    });
+  });
+
+  it('matches the Connect approval handle to its neutral-bg-0 content', () => {
+    const lightProps = makeBottomSheetProps({
+      colors: light,
+      createParams: {
+        name: MODAL_NAMES.APPROVAL,
+        approvalComponent: APPROVAL_MODAL_NAMES.Connect,
+      },
+    });
+    expect(StyleSheet.flatten(lightProps.handleStyle)).toMatchObject({
+      backgroundColor: light['neutral-bg-0'],
+    });
+
+    const darkProps = makeBottomSheetProps({
+      colors: dark,
+      createParams: {
+        name: MODAL_NAMES.APPROVAL,
+        approvalComponent: APPROVAL_MODAL_NAMES.Connect,
+      },
+    });
+    expect(StyleSheet.flatten(darkProps.handleStyle)).toMatchObject({
+      backgroundColor: dark['neutral-bg-0'],
     });
   });
 });

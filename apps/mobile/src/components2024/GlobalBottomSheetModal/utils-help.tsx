@@ -8,7 +8,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { BackgroundComponent } from './BackgroundComponent';
-import { CreateParams, MODAL_NAMES } from './types';
+import { APPROVAL_MODAL_NAMES, CreateParams, MODAL_NAMES } from './types';
 
 export function makeBottomSheetProps({
   colors,
@@ -26,6 +26,14 @@ export function makeBottomSheetProps({
     createParams?.bottomSheetModalProps?.linearGradientType;
 
   const { handleBgColor } = (() => {
+    if (createParams?.approvalComponent === APPROVAL_MODAL_NAMES.Connect) {
+      return {
+        // Match the Connect approval sheet's `neutral-bg-0` content wrapper
+        // in light theme, as the legacy GlobalBottomSheetModal did.
+        handleBgColor: colors['neutral-bg-0'],
+      };
+    }
+
     switch (createParams?.name) {
       case MODAL_NAMES.SELECT_CHAIN_WITH_SUMMARY:
       case MODAL_NAMES.IMPORT_MORE_ADDRESS: {
