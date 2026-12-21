@@ -38,6 +38,7 @@ export const GlobalBottomSheetModal = () => {
   const modalRefs = React.useRef<Record<string, ModalData['ref']>>({});
   const [modals, setModals] = React.useState<ModalData[]>([]);
   const waitForDismissIdsRef = React.useRef(new Set<string>());
+  const presentedIdsRef = React.useRef(new Set<string>());
 
   const { colors, colors2024, isLight } = useTheme2024();
 
@@ -63,6 +64,7 @@ export const GlobalBottomSheetModal = () => {
     }
 
     currentModal.current?.present();
+    presentedIdsRef.current.add(key);
     globalSheetModalEvents.emit(EVENT_NAMES.PRESENTED, key);
   }, []);
 
@@ -130,6 +132,7 @@ export const GlobalBottomSheetModal = () => {
 
   const finalizeRemove = React.useCallback((key: string) => {
     waitForDismissIdsRef.current.delete(key);
+    presentedIdsRef.current.delete(key);
     delete modalRefs.current[key];
     setModals(prev => prev.filter(modal => modal.id !== key));
     globalSheetModalEvents.emit(EVENT_NAMES.CLOSED, key);
@@ -142,7 +145,7 @@ export const GlobalBottomSheetModal = () => {
     (key, params) => {
       const { waitForDismiss, ...animationParams } = params || {};
       const currentModal = modalRefs.current[key]?.current;
-      if (waitForDismiss && currentModal) {
+      if (waitForDismiss && currentModal && presentedIdsRef.current.has(key)) {
         waitForDismissIdsRef.current.add(key);
         currentModal.close(
           Object.keys(animationParams).length ? animationParams : undefined,
