@@ -122,6 +122,87 @@ SPEC CHECKSUMS:
   );
 });
 
+nodeTest(
+  'skips local podspecs but checks registry Pods and remote podspecs',
+  async () => {
+    const filename = 'apps/mobile/ios/Podfile.lock';
+    const result = await analyzeFiles({
+      files: [{ filename, status: 'modified' }],
+      loadText: loader({
+        [`${BASE}:${filename}`]: `PODS:
+  - hermes-engine (0.81.6)
+
+DEPENDENCIES:
+
+EXTERNAL SOURCES:
+  hermes-engine:
+    :podspec: "../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec"
+`,
+        [`${HEAD}:${filename}`]: `PODS:
+  - hermes-engine (0.82.1):
+    - hermes-engine/Pre-built (= 0.82.1)
+  - hermes-engine/Pre-built (0.82.1)
+  - MMKVCore (2.4.0)
+  - Local (1.0.0)
+  - Remote (1.0.0)
+  - SchemeRelative (1.0.0)
+
+DEPENDENCIES:
+
+EXTERNAL SOURCES:
+  hermes-engine:
+    :podspec: "../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec"
+    :tag: hermes-2025-09-01-RNv0.82.0
+  Local:
+    :podspec: 'specs/Local.podspec.json'
+  Remote:
+    :podspec: "https://example.org/Remote.podspec"
+  SchemeRelative:
+    :podspec: //example.org/SchemeRelative.podspec
+`,
+      }),
+      baseSha: BASE,
+      headSha: HEAD,
+    });
+    assert.deepEqual(result.problems, []);
+    assert.deepEqual(
+      result.records.map(record => record.name),
+      ['MMKVCore', 'Remote', 'SchemeRelative'],
+    );
+  },
+);
+
+nodeTest(
+  'checks a local Pod moved to the registry at the same version',
+  async () => {
+    const filename = 'Podfile.lock';
+    const lock = `PODS:
+  - SomePod (1.0.0)
+
+DEPENDENCIES:
+  - SomePod
+`;
+    const result = await analyzeFiles({
+      files: [{ filename, status: 'modified' }],
+      loadText: loader({
+        [`${BASE}:${filename}`]: `${lock}
+EXTERNAL SOURCES:
+  SomePod:
+    :podspec: ./SomePod.podspec
+`,
+        [`${HEAD}:${filename}`]: lock,
+      }),
+      baseSha: BASE,
+      headSha: HEAD,
+    });
+    assert.deepEqual(result.problems, []);
+    assert.deepEqual(
+      result.records.map(record => record.name),
+      ['SomePod'],
+    );
+  },
+);
+
 nodeTest('parses Bundler gems from a lockfile starting with GEM', () => {
   const versions = [
     ...parseGemLock(`GEM
