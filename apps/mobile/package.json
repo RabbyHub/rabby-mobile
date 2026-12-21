@@ -37,6 +37,7 @@
     "lint:cycles:eslint": "eslint ./src --rulesdir ./eslint-rules --ext .js,.jsx,.ts,.tsx --quiet --rule '{\"import/no-cycle\":[\"error\",{\"maxDepth\":12,\"ignoreExternal\":true}]}'",
     "lint:fix": "eslint ./src --rulesdir ./eslint-rules --fix --ext .js,.jsx,.ts,.tsx",
     "lint:jotai-rule": "node ./scripts/test-jotai-eslint-rule.cjs",
+    "lint:navigator-screen-rule": "node ./scripts/test-navigator-screen-loadable-rule.cjs",
     "lint:service-api-boundaries": "node ./scripts/test-service-api-eslint-rules.cjs && node ./scripts/check-service-api-boundaries.cjs",
     "loadables:check": "node ./scripts/generate-loadables.cjs --check",
     "loadables:generate": "node ./scripts/generate-loadables.cjs",

@@ -1,79 +1,32 @@
 import { isNonPublicProductionEnv } from '@/constant';
 import { AppRootName, RootNames } from '@/constant/layout';
 import { isCached, preload } from 'react-native-bundle-splitter';
+import { loadablesAreEager, preloadNamedComponent } from './preloadComponents';
 
-const loadablesAreEager =
-  process.env.RABBY_MOBILE_MODULE_LOADING_MODE === 'eager';
-const pendingNamedComponentPreloads = new Map<string, Promise<void>>();
+export {
+  PRELOAD_NAVIGATORS,
+  preloadTransactionHotNavigator,
+  prepareTransactionNavigatorForPerpsNavigation,
+} from './preloadComponents';
 
 export const PRELOAD_SCREENS = {
   [RootNames.Settings]: 'SettingsScreen',
 };
 
-export const PRELOAD_NAVIGATORS = {
-  [RootNames.StackTransaction]: RootNames.StackTransaction,
-};
-
-async function preloadNamedComponent(
-  name?: string,
-  { allowInDev = false }: { allowInDev?: boolean } = {},
-) {
-  if (
-    (__DEV__ && !allowInDev) ||
-    loadablesAreEager ||
-    !name ||
-    isCached(name)
-  ) {
-    return;
-  }
-
-  const pendingPreload = pendingNamedComponentPreloads.get(name);
-  if (pendingPreload) {
-    await pendingPreload;
-    return;
-  }
-
-  const preloadPromise = Promise.resolve(preload().component(name)).then(
-    () => undefined,
-  );
-  pendingNamedComponentPreloads.set(name, preloadPromise);
-
-  try {
-    await preloadPromise;
-  } finally {
-    if (pendingNamedComponentPreloads.get(name) === preloadPromise) {
-      pendingNamedComponentPreloads.delete(name);
-    }
-  }
-}
-
 export async function preloadSettingsScreen() {
+  // The lazy SettingsNavigator no longer evaluates the registration module at
+  // startup; load that lightweight module before preloading its screen name.
+  if (!loadablesAreEager) {
+    await import('@/perfs/loadables/settingsNavigatorScreens');
+  }
   await preloadNamedComponent(PRELOAD_SCREENS[RootNames.Settings]);
-}
-
-export async function preloadTransactionHotNavigator() {
-  // Send / Swap / Bridge currently live under TransactionNavigator.
-  await preloadNamedComponent(PRELOAD_NAVIGATORS[RootNames.StackTransaction]);
-}
-
-/**
- * Resolve the lazy TransactionNavigator before an explicit Perps route push.
- *
- * General startup preloads remain disabled in development, but entering Perps
- * must not transition to bundle-splitter's null Suspense fallback while the
- * shared navigator is still loading.
- */
-export async function prepareTransactionNavigatorForPerpsNavigation() {
-  await preloadNamedComponent(PRELOAD_NAVIGATORS[RootNames.StackTransaction], {
-    allowInDev: true,
-  });
 }
 
 export async function preloadHomeShortcutNavigators() {
   await preloadSettingsScreen();
 }
 
-export const TESTKITS_PRELOAD_SCREENS: { [P in AppRootName]?: P } = {
+export const TESTKITS_PRELOAD_SCREENS = {
   [RootNames.DevUIFontShowCase]: 'DevUIFontShowCase',
   [RootNames.DevUIAnimatedTextAndView]: 'DevUIAnimatedTextAndView',
   [RootNames.DevUIAutoFitTitlePlayground]: 'DevUIAutoFitTitlePlayground',
@@ -100,7 +53,7 @@ export const TESTKITS_PRELOAD_SCREENS: { [P in AppRootName]?: P } = {
   [RootNames.DebugLogViewer]: 'DebugLogViewer',
   [RootNames.StartupPerformanceLogViewer]: 'StartupPerformanceLogViewer',
   [RootNames.InMemoryLogViewer]: 'InMemoryLogViewer',
-};
+} as const satisfies Partial<Record<AppRootName, AppRootName>>;
 
 export async function preloadNonProductionScreens() {
   if (!isNonPublicProductionEnv || loadablesAreEager) {

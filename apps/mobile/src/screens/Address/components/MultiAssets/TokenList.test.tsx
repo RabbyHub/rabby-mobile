@@ -143,6 +143,18 @@ jest.mock('@/store/balance', () => ({
   },
 }));
 
+jest.mock('@/store/tokenDetail', () => ({
+  prefetchTokenDetailInfo: jest.fn(),
+}));
+
+jest.mock('@/hooks/accountsSwitcher', () => ({
+  storeApiAccountsSwitcher: {
+    getSceneAccountInfo: () => ({
+      finalSceneCurrentAccount: null,
+    }),
+  },
+}));
+
 jest.mock('@/store/tokens', () => {
   const emptySegment = { tokenIds: [], rows: [] };
   const emptyResult = {
