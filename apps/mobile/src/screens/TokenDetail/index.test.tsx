@@ -10,6 +10,7 @@ import {
 import { RootNames } from '@/constant/layout';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import type { ITokenItem } from '@/store/tokens';
+import { resetTokenDetailInfoStoreForTests } from '@/store/tokenDetail';
 import { TokenDetailScreen } from './index';
 
 const mockNavigateDeprecated = jest.fn();
@@ -111,6 +112,7 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 jest.mock('jotai', () => ({
+  getDefaultStore: () => ({}),
   useSetAtom: () => mockSetIsFromBack,
 }));
 jest.mock('../Swap/hooks/atom', () => ({
@@ -136,6 +138,12 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
 jest.mock('@/core/apis', () => ({
+  apiCustomTestnet: {
+    getCustomTestnetToken: (...args: unknown[]) =>
+      mockGetCustomTestnetToken(...args),
+  },
+}));
+jest.mock('@/core/apis/customTestnet', () => ({
   apiCustomTestnet: {
     getCustomTestnetToken: (...args: unknown[]) =>
       mockGetCustomTestnetToken(...args),
@@ -239,6 +247,7 @@ const baseToken = {
 describe('TokenDetailScreen', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    resetTokenDetailInfoStoreForTests();
     mockIsRemoved = false;
     mockIsFocused = true;
     mockSceneInfo = {

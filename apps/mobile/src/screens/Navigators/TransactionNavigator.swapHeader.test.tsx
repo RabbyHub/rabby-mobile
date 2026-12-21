@@ -21,6 +21,9 @@ const mockScreens = new Map<string, CapturedScreen>();
 jest.mock('../Bridge/BridgeDetailScreen', () => ({
   BridgeDetailScreen: () => null,
 }));
+jest.mock('../Bridge/BridgeDetailHeaderNode', () => ({
+  BridgeDetailHeaderNode: () => null,
+}));
 jest.mock('@/screens/Approvals/components/Headers/ApprovalsHeader', () => ({
   ApprovalsHeader: () => null,
 }));
@@ -143,6 +146,9 @@ jest.mock('../Transaction/components/HistoryDetailHeader', () => ({
 }));
 jest.mock('../Approvals', () => () => null);
 jest.mock('../Receive/Receive', () => () => null);
+jest.mock('../Receive/ReceiveHeaderTitle', () => ({
+  ReceiveHeaderTitle: () => null,
+}));
 jest.mock('../ConvertDust', () => ({ ConvertDustScreen: () => null }));
 jest.mock('../MemeCoin/home/MemeCoinHomeScreen', () => ({
   MemeCoinHomeScreen: () => null,
