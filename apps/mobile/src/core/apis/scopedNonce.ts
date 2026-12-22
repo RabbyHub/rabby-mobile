@@ -16,42 +16,73 @@ export const isInternalTxGroupOfScope = (
   resolvePreExecScope(group.$ctx?.ga) === scope;
 
 /**
- * The nonce right after this feature's own local txs on the chain, or null
- * when the feature has none (or no feature is known).
- *
- * The recommended nonce only counts local txs of the same feature: a quick
- * second Swap waits behind the pending first one, while a pending tx of
- * another feature, or of a dapp, no longer holds the nonce up. Switching to
- * another feature takes long enough for the earlier tx to land in most cases.
+ * How long a pending tx holds up the txs of other features and dapps. The
+ * nonce is shared by the whole account, so a tx has to queue behind one that
+ * was just sent, whatever sent it. One still pending after this long may have
+ * been dropped, and then only holds up its own feature.
  */
-export const getScopedLocalNextNonce = async ({
+export const RECENT_PENDING_TX_MS = 10 * 60 * 1000;
+
+const isRecentTxGroup = (group: TransactionGroup, now: number) =>
+  group.txs.some(
+    tx =>
+      !tx.isSubmitFailed &&
+      !tx.isWithdrawed &&
+      now - tx.createdAt < RECENT_PENDING_TX_MS,
+  );
+
+/**
+ * The nonce for a new tx, at least `chainNonce`. It goes after:
+ * - every completed local tx: right after a receipt the RPC may still report
+ *   the old count;
+ * - every pending tx of the same feature;
+ * - the recent pending txs of other features and dapps, up to the first nonce
+ *   that has none (missing, or its tx is not recent): that nonce is used, as
+ *   queueing behind a gap or a dropped tx would leave the new one stuck too.
+ *
+ * Txs that never went out (submit failed, withdrawn) are ignored.
+ */
+export const getNextLocalNonce = async ({
   address,
   chainId,
+  chainNonce,
   scope,
 }: {
   address: string;
   chainId: number;
+  chainNonce: number;
+  /** The feature sending the tx; leave it out for dapp txs. */
   scope?: PreExecScope | null;
-}): Promise<number | null> => {
-  if (!scope) {
-    return null;
-  }
+}): Promise<number> => {
   const groups = await transactionHistoryServiceApi.getTransactionGroups({
     address,
     chainId,
   });
-  let maxNonce: number | null = null;
+  const now = Date.now();
+  const pendings: TransactionGroup[] = [];
+  let next = chainNonce;
   groups.forEach(group => {
-    if (
-      group.isSubmitFailed ||
-      group.isWithdrawed ||
-      !isInternalTxGroupOfScope(group, scope)
-    ) {
+    // Any attempt that landed uses the nonce up, not only the max-gas one.
+    const isCompleted = group.txs.some(tx => tx.isCompleted);
+    if (!isCompleted && (group.isSubmitFailed || group.isWithdrawed)) {
       return;
     }
-    if (maxNonce === null || group.nonce > maxNonce) {
-      maxNonce = group.nonce;
+    if (isCompleted || (scope && isInternalTxGroupOfScope(group, scope))) {
+      next = Math.max(next, group.nonce + 1);
+    } else {
+      pendings.push(group);
     }
   });
-  return maxNonce === null ? null : maxNonce + 1;
+
+  pendings.sort((a, b) => a.nonce - b.nonce);
+  for (const group of pendings) {
+    if (group.nonce < next) {
+      continue;
+    }
+    if (group.nonce !== next || !isRecentTxGroup(group, now)) {
+      break;
+    }
+    next = group.nonce + 1;
+  }
+  return next;
 };
