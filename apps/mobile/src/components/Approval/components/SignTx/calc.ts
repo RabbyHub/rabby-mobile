@@ -11,7 +11,7 @@ import {
   DEFAULT_GAS_LIMIT_RATIO,
 } from '@/constant/gas';
 import { findChain } from '@/utils/chain';
-import { getScopedLocalNextNonce } from '@/core/apis/scopedNonce';
+import { getNextLocalNonce } from '@/core/apis/scopedNonce';
 import type { PreExecScope } from '@/utils/preExecScope';
 import type { Account } from '@/core/startupServices/preference';
 import i18n from '@/utils/i18n';
@@ -125,20 +125,21 @@ export const getRecommendNonce = async ({
     return `0x${onChainNonce.toString(16)}`;
   }
 
-  // As in core/apis/recommendNonce: the chain's count, raised past the same
-  // feature's own local txs only.
-  const [onChainNonce, scopedLocalNonce] = await Promise.all([
-    apiProvider.requestETHRpc(
-      {
-        method: 'eth_getTransactionCount',
-        params: [tx.from, 'latest'],
-      },
-      chain.serverId,
-      account,
-    ),
-    getScopedLocalNextNonce({ address: tx.from, chainId, scope }),
-  ]);
-  return `0x${BigNumber.max(onChainNonce, scopedLocalNonce ?? 0).toString(16)}`;
+  const onChainNonce = await apiProvider.requestETHRpc(
+    {
+      method: 'eth_getTransactionCount',
+      params: [tx.from, 'latest'],
+    },
+    chain.serverId,
+    account,
+  );
+  const nonce = await getNextLocalNonce({
+    address: tx.from,
+    chainId,
+    chainNonce: new BigNumber(onChainNonce).toNumber(),
+    scope,
+  });
+  return `0x${nonce.toString(16)}`;
 };
 
 export const getGasTokenBalance = async ({

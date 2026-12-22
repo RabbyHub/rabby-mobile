@@ -909,8 +909,8 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
 
   const explainTx = async (address: string, sequence: number) => {
     const isCurrent = () => sequence === explainSequence.current;
-    // The nonce follows the local txs of the same feature only; a dapp tx
-    // reads the chain alone.
+    // The nonce follows the feature's own local txs; a dapp tx has none and
+    // only follows completed and recent pending ones.
     const nonceScope =
       origin === INTERNAL_REQUEST_ORIGIN
         ? resolvePreExecScope(params?.$ctx?.ga)
