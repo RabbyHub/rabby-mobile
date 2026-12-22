@@ -38,6 +38,7 @@ export type HomeEntryId =
   | 'settings'
   | 'support'
   | 'perps_card'
+  | 'perps_card_close'
   | 'bottom_home'
   | 'search_website';
 
