@@ -1,9 +1,11 @@
 import type { Approval } from '@/core/services/notification';
 import {
+  getNotificationApprovalCountSnapshot,
   getNotificationWindowIdSnapshot,
   notificationServiceApi,
 } from '@/core/serviceApi/notification';
 import { eventBus, EVENT_ACTIVE_WINDOW } from '@/utils/events';
+import { removeGlobalBottomSheetModal2024 } from '@/components2024/GlobalBottomSheetModal';
 import React, { useCallback } from 'react';
 import { useApprovalPopup } from './useApprovalPopup';
 import { useDeviceConnect } from './useDeviceConnect';
@@ -57,11 +59,21 @@ export const useApproval = (security?: { canResolve: () => boolean }) => {
 
     let currentNotificationId = getNotificationWindowIdSnapshot();
 
-    setTimeout(() => {
+    setTimeout(async () => {
       if (data && enablePopup(data.type)) {
         return showPopup(data.uiRequestComponent);
       }
 
+      if (
+        currentNotificationId &&
+        getNotificationApprovalCountSnapshot() === 0
+      ) {
+        await removeGlobalBottomSheetModal2024(currentNotificationId, {
+          waitForDismiss: true,
+        });
+        closePopup();
+        return;
+      }
       closePopup();
       eventBus.emit(EVENT_ACTIVE_WINDOW, currentNotificationId);
     }, 0);

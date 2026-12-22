@@ -11,6 +11,7 @@ import { storeApiScreenshotReport } from '@/components/Screenshot/hooks';
 
 const mockPresent = jest.fn();
 const mockClose = jest.fn();
+const mockDismiss = jest.fn();
 const mockLastBottomSheetProps: { current: any } = { current: null };
 const mockGetApproval = jest.fn(async () => undefined);
 jest.mock('@/hooks/useApproval', () => ({
@@ -24,6 +25,7 @@ jest.mock('@/components/customized/BottomSheet', () => {
       ReactModule.useImperativeHandle(ref, () => ({
         present: mockPresent,
         close: mockClose,
+        dismiss: mockDismiss,
       }));
       return props.children;
     }),
@@ -154,6 +156,7 @@ it('emits CLOSING when a close animation starts and keeps the caller onAnimate',
 it('settles a wait-for-dismiss sheet synchronously when clear-all runs', async () => {
   mockPresent.mockClear();
   mockClose.mockClear();
+  mockDismiss.mockClear();
   const closed = jest.fn();
   const removed = jest.fn();
   const id: MODAL_ID = 'WALLETCONNECT_PAIRING_clear_all';
@@ -174,6 +177,8 @@ it('settles a wait-for-dismiss sheet synchronously when clear-all runs', async (
       });
     });
     expect(closed).not.toHaveBeenCalled();
+    expect(mockDismiss).toHaveBeenCalledTimes(1);
+    expect(mockClose).not.toHaveBeenCalled();
 
     act(() => removeAllGlobalBottomSheetModals());
 
