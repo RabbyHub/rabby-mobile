@@ -3216,7 +3216,12 @@
       "closeAllConfirmMessage": "Todas as suas posições abertas serão fechadas ao preço de mercado.",
       "closeAllConfirmTitle": "Confirmar fecho de todas as posições",
       "assetPage": {
-        "hyperliquidPosition": "Posição Hyperliquid"
+        "close": "Fechar",
+        "account": "Conta",
+        "closing": "A fechar…",
+        "positionClosed": "Posição fechada!",
+        "positionPartiallyClosed": "Posição parcialmente fechada",
+        "viewInPerps": "Ver em Perps"
       },
       "invitePopup": {
         "activateNow": "Ativar agora",

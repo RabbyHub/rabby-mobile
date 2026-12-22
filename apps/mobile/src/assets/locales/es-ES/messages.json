@@ -3113,7 +3113,12 @@
       "closeAll": "Cerrar todas las posiciones",
       "closeAllConfirmMessage": "Todas tus posiciones abiertas se cerrarán al precio de mercado.",
       "assetPage": {
-        "hyperliquidPosition": "Hyperliquid Posición"
+        "close": "Cerrar",
+        "account": "Cuenta",
+        "closing": "Cerrando…",
+        "positionClosed": "¡Posición cerrada!",
+        "positionPartiallyClosed": "Posición cerrada parcialmente",
+        "viewInPerps": "Ver en Perps"
       },
       "invitePopup": {
         "title": "Ahorra en las tarifas de Hyperliquid",

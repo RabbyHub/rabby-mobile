@@ -3095,7 +3095,12 @@
       "closeAllConfirmTitle": "確認全部平倉",
       "closeAllConfirmMessage": "所有未平倉倉位都將按市價平倉。",
       "assetPage": {
-        "hyperliquidPosition": "Hyperliquid 倉位"
+        "close": "平倉",
+        "account": "帳戶",
+        "closing": "平倉中…",
+        "positionClosed": "倉位已平倉！",
+        "positionPartiallyClosed": "倉位已部分平倉",
+        "viewInPerps": "在 Perps 中查看"
       },
       "invitePopup": {
         "hyperliquidFee": "Hyperliquid 交易費用。",
