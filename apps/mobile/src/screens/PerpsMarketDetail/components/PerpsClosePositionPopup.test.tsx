@@ -253,6 +253,50 @@ it('grows cards only for visible content and keeps the sheet, footer and outside
   expect(mockBackgroundUnmount).not.toHaveBeenCalled();
 });
 
+it('locks the sheet while closing for the Home, then shows the result in it', async () => {
+  let resolve!: () => void;
+  const homeProps = {
+    ...props,
+    closingText: 'closing',
+    handleClosePosition: () =>
+      new Promise<void>(done => {
+        resolve = done;
+      }),
+    marketOnly: true,
+  };
+  const ui = render(<PerpsClosePositionPopup {...homeProps} />);
+  fireEvent.press(
+    ui.getByText('page.perpsDetail.PerpsOpenPositionPopup.orderTypeMarket'),
+  );
+  expect(ui.queryByTestId('limit-price')).toBeNull();
+  expect(ui.getByTestId('sheet').props.enablePanDownToClose).toBe(true);
+
+  act(() => {
+    fireEvent.press(ui.getByTestId('confirm'));
+  });
+  expect(ui.getByTestId('confirm').props.title).toBe('closing');
+  expect(ui.getByTestId('slider').props.disabled).toBe(true);
+  expect(ui.getByTestId('sheet').props).toMatchObject({
+    backdropProps: { pressBehavior: 'none' },
+    enablePanDownToClose: false,
+  });
+
+  await act(async () => resolve());
+  ui.rerender(
+    <PerpsClosePositionPopup
+      {...homeProps}
+      result={{
+        background: 'bg1',
+        content: <View testID="result" />,
+        height: 300,
+      }}
+    />,
+  );
+  expect(ui.getByTestId('result')).toBeTruthy();
+  expect(ui.queryByTestId('confirm')).toBeNull();
+  expect(ui.getByTestId('sheet').props.snapPoints).toEqual([336]);
+});
+
 it('publishes loading and the latest submit guard on the confirm button', async () => {
   let resolve!: () => void;
   const submit = jest.fn(
