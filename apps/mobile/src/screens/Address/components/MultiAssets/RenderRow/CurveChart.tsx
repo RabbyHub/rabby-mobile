@@ -502,12 +502,15 @@ const ChartHeader = React.memo(
     );
 
     const netWorth = useMemo(() => {
+      if (balanceAvailability === 'error') {
+        return '--';
+      }
       return formatSmallCurrencyValueParts(rawNetWorth, {
         currency,
         formatMillion: false,
         decimalOverMillion: 0,
       }).text;
-    }, [currency, rawNetWorth]);
+    }, [balanceAvailability, currency, rawNetWorth]);
     const change = useMemo(() => {
       return formatCurrencyValueParts(Math.abs(debouncedRawChange), {
         currency,
