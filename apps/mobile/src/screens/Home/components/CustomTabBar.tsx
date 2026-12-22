@@ -528,11 +528,7 @@ function AssetsTabBarRightControl() {
   return <SideChainSelector />;
 }
 
-function AssetsTabBar({
-  indexDecimal,
-}: {
-  indexDecimal: SharedValue<number>;
-}) {
+function AssetsTabBar({ indexDecimal }: { indexDecimal: SharedValue<number> }) {
   const { styles } = useTheme2024({ getStyle: getStyles });
   const { width: winWidth } = useWindowDimensions();
 
@@ -645,18 +641,40 @@ export const HomeCustomMaterialTabBar = () => {
         ? 1
         : 0;
     let bound = false;
-    if (pagerOffsetStrategy === 'push') {
+    let cancelled = false;
+    let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    const tryBindPush = () => {
+      if (cancelled || bound) {
+        return;
+      }
       try {
         bound = executeOnUIRuntimeSync(bindNativePagerOffset)(indexDecimal);
       } catch (error) {
         console.warn('[pager-offset-strategy] push bind failed:', error);
       }
-      if (__DEV__) {
-        console.log('[pager-offset-strategy] push bound:', bound);
+      if (bound) {
+        pushBound.value = 1;
+        if (__DEV__) {
+          console.log('[pager-offset-strategy] push bound:', true);
+        }
+        return;
       }
+      pushBound.value = 0;
+      // The native bridge resolves the Reanimated UI runtime on the JS queue
+      // and is often still unavailable when Home mounts under RN 0.82 (the
+      // queue is saturated by startup work). Retry until it is installed.
+      retryTimer = setTimeout(tryBindPush, 250);
+    };
+    if (pagerOffsetStrategy === 'push') {
+      tryBindPush();
+    } else if (__DEV__) {
+      console.log('[pager-offset-strategy] push bound:', false);
     }
-    pushBound.value = bound ? 1 : 0;
     return () => {
+      cancelled = true;
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+      }
       if (!bound) {
         return;
       }
@@ -724,8 +742,13 @@ export const HomeCustomMaterialTabBar = () => {
         duration: 80,
         easing: Easing.linear,
       });
-      // Nothing left to correct: stop scheduling frames until the next sample.
-      runOnJS(setFrameActive)(false);
+      // Only park the loop in `off` mode. When the native sampler owns the
+      // chrome we must keep the frame callback alive: the bridge can become
+      // available after the first settle, and a stopped `useFrameCallback`
+      // cannot be relied on to restart under Reanimated 4.
+      if (nativeMode.value === 0) {
+        runOnJS(setFrameActive)(false);
+      }
     }
   }, false);
 
