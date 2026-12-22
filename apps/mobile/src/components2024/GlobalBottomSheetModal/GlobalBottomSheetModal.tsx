@@ -273,7 +273,7 @@ export const GlobalBottomSheetModal2024 = () => {
 
       if (waitForDismiss && currentModal && presentedIdsRef.current.has(key)) {
         waitForDismissIdsRef.current.add(key);
-        currentModal.close(
+        currentModal.dismiss(
           Object.keys(animationParams).length
             ? { ...animationParams }
             : undefined,
