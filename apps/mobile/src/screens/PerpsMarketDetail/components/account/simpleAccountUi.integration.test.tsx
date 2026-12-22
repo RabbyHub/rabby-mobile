@@ -12,17 +12,14 @@ import {
   type AccountHeaderHandle,
 } from './model';
 import {
-  Animated,
   BackHandler,
-  Keyboard,
   Platform,
-  StyleSheet,
+  TextInput as NativeTextInput,
   TouchableOpacity,
   View,
-  type KeyboardEvent,
 } from 'react-native';
-import { getDimensionsSnapshot } from '@/core/dimensions';
 import {
+  BottomSheetModal,
   BottomSheetModalProvider,
   useBottomSheetModalInternal,
 } from '@gorhom/bottom-sheet';
@@ -78,8 +75,27 @@ jest.mock('@rneui/themed', () => ({
 }));
 jest.mock('@gorhom/bottom-sheet', () => {
   const actual = jest.requireActual('@gorhom/bottom-sheet');
+  // Presentation lifecycle only; position, gestures and keyboard are native.
+  class MockSheet extends require('react').Component {
+    state = { open: false };
+    present() {
+      this.setState({ open: true }, () => {
+        this.props.onAnimate?.(-1, 0, 0, 0);
+        this.props.onChange?.(0, 0, 0);
+      });
+    }
+    dismiss() {
+      if (this.state.open) {
+        this.setState({ open: false }, () => this.props.onDismiss?.());
+      }
+    }
+    render() {
+      return this.state.open ? this.props.children : null;
+    }
+  }
   return {
     ...require('@gorhom/bottom-sheet/mock'),
+    BottomSheetModal: MockSheet,
     BottomSheetModalProvider: actual.BottomSheetModalProvider,
     useBottomSheetModalInternal: actual.useBottomSheetModalInternal,
   };
@@ -141,10 +157,6 @@ const { PerpsProManageMarginSlider } =
   require('@/screens/PerpsPro/components/positions/PerpsProManageMarginSlider') as typeof import('@/screens/PerpsPro/components/positions/PerpsProManageMarginSlider');
 const { getVisibleBlockingModalIds, MODAL_GATE_IDS } =
   require('@/utils/modalGate') as typeof import('@/utils/modalGate');
-const { TrackedModal } =
-  require('@/components/Modal/TrackedModal') as typeof import('@/components/Modal/TrackedModal');
-const { SimplePositionTpSlModal } =
-  require('../SimplePositionTpSlModal') as typeof import('../SimplePositionTpSlModal');
 
 const safe = (child: React.ReactNode) => (
   <SafeAreaProvider
@@ -160,7 +172,7 @@ afterEach(async () => {
   jest.clearAllTimers();
 });
 
-it.each(['simple', 'close', 'leverage', 'order', 'margin'] as const)(
+it.each(['simple', 'leverage', 'order', 'margin'] as const)(
   'connects native touch events through the real %s wrapper, controlled state and formatting',
   kind => {
     const changes: number[] = [];
@@ -175,13 +187,8 @@ it.each(['simple', 'close', 'leverage', 'order', 'margin'] as const)(
       return (
         <View>
           <Text testID="gesture-result">{String(value)}</Text>
-          {kind === 'simple' || kind === 'close' ? (
-            <PerpsSlider
-              value={value}
-              onValueChange={onChange}
-              step={1}
-              variant={kind === 'close' ? 'close' : undefined}
-            />
+          {kind === 'simple' ? (
+            <PerpsSlider value={value} onValueChange={onChange} showNodes />
           ) : kind === 'margin' ? (
             <PerpsProManageMarginSlider
               value={String(value)}
@@ -239,7 +246,7 @@ it.each(['simple', 'close', 'leverage', 'order', 'margin'] as const)(
         allTouches: [point],
       };
     };
-    const thumbWidth = kind === 'simple' ? 14 : 20;
+    const thumbWidth = kind === 'simple' ? 16 : 20;
     const travel = 220 - thumbWidth;
     act(() => gesture.handlers.onTouchesDown(touch(20 + travel / 4), manager));
     act(() =>
@@ -366,16 +373,12 @@ it('uses the whole new price tag to cancel and preserves the default trigger pre
     MODAL_GATE_IDS.perpsEditTpSlPrice,
   );
   expect(cancel).toHaveBeenCalledTimes(2);
-  const input = ui.getByPlaceholderText('$0');
-  fireEvent.changeText(input, '120');
-  fireEvent.press(ui.getByTestId('simple-position-tpsl-backdrop'));
-  // The rendered draft must survive the entire exit animation.
-  expect(ui.getByPlaceholderText('$0').props.value).toBe('$120');
-  expect(getVisibleBlockingModalIds()).toContain(
+  fireEvent.changeText(ui.getByPlaceholderText('$0'), '120');
+  fireEvent.press(ui.getByTestId('perps-tpsl-editor-back'));
+  expect(ui.queryByPlaceholderText('$0')).toBeNull();
+  expect(getVisibleBlockingModalIds()).not.toContain(
     MODAL_GATE_IDS.perpsEditTpSlPrice,
   );
-  act(() => jest.advanceTimersByTime(350));
-  expect(ui.queryByPlaceholderText('$0')).toBeNull();
   await act(async () => fireEvent.press(ui.getByText('-')));
   expect(ui.getByPlaceholderText('$0').props.value).toBe('');
   expect(props.handleSetAutoClose).not.toHaveBeenCalled();
@@ -462,252 +465,46 @@ it('swaps only a set position tag X for the shared spinner while cancelling', ()
   expect(xIcons()).toHaveLength(1);
 });
 
-it('draws the close progress and points from the thumb UI-thread mirror', () => {
-  const props = {
-    variant: 'close' as const,
-    onValueChange: jest.fn(),
-    step: 1,
-  };
-  const ui = render(safe(<PerpsSlider {...props} value={30} />));
-  const slider = ui.UNSAFE_getByType(PerpsGestureSlider);
-  const progress = slider.props.progressValue;
-  // The custom track reads the slider's UI-thread mirror: no React round trip.
-  expect(progress).toBeDefined();
-  const width = () =>
-    StyleSheet.flatten(ui.getByTestId('perps-close-progress').props.style)
-      .width;
-  const opacity = (id: string) =>
-    StyleSheet.flatten(ui.getByTestId(id).props.style).opacity;
-  expect(progress.value).toBe(30);
-  expect(width()).toBe('30%');
-  expect(opacity('perps-close-point-25-selected')).toBe(1);
-  expect(opacity('perps-close-point-50-selected')).toBe(0);
-  expect(opacity('perps-close-point-50-unselected')).toBe(1);
-
-  // A real drag moves the slider's own position; the controlled prop stays 30.
-  const host = slider.findAllByType(View).find(node => node.props.onLayout)!;
-  act(() =>
-    host.props.onLayout({
-      nativeEvent: { layout: { width: 220, height: 40 } },
-    }),
-  );
-  const gesture = ui.UNSAFE_getByType(GestureDetector).props.gesture;
-  const stateEvent = {
-    handlerTag: 0,
-    state: State.ACTIVE,
-    oldState: State.BEGAN,
-    numberOfPointers: 1,
-    pointerType: PointerType.TOUCH,
-  };
-  const manager = {
-    handlerTag: 0,
-    begin: () => undefined,
-    activate: () => gesture.handlers.onStart(stateEvent),
-    end: () => gesture.handlers.onFinalize(stateEvent, true),
-    fail: () => gesture.handlers.onFinalize(stateEvent, false),
-  };
-  const touch = (x: number) => {
-    const point = { id: 1, x, y: 20, absoluteX: x + 50, absoluteY: 100 };
-    return {
-      handlerTag: 0,
-      state: State.ACTIVE,
-      eventType: 1,
-      numberOfTouches: 1,
-      pointerType: PointerType.TOUCH,
-      changedTouches: [point],
-      allTouches: [point],
-    };
-  };
-  act(() => gesture.handlers.onTouchesDown(touch(110), manager));
-  act(() => gesture.handlers.onTouchesMove(touch(500), manager));
-  ui.rerender(safe(<PerpsSlider {...props} value={30} />));
-  expect(progress.value).toBe(100);
-  // The render-time mock reacts in the child after the parent's style ran.
-  ui.rerender(safe(<PerpsSlider {...props} value={30} />));
-  expect(width()).toBe('100%');
-  expect(opacity('perps-close-point-50-selected')).toBe(1);
-  expect(opacity('perps-close-point-50-unselected')).toBe(0);
-  expect(opacity('perps-close-point-100-selected')).toBe(1);
-  act(() => gesture.handlers.onTouchesUp(touch(500), manager));
-
-  // Default sliders keep their own built-in track and no mirror.
-  ui.rerender(safe(<PerpsSlider value={30} onValueChange={jest.fn()} />));
-  expect(
-    ui.UNSAFE_getByType(PerpsGestureSlider).props.progressValue,
-  ).toBeUndefined();
-  expect(ui.queryByTestId('perps-close-progress')).toBeNull();
-});
-
-// Close haptics are throttled like Perps Pro; drive a clock so each case
-// decides how far apart native slider events arrive.
-let hapticClock = 0;
-const advanceHapticClock = (ms: number) => {
-  hapticClock += ms;
-};
-let dateNow: jest.SpyInstance | undefined;
-const startHapticClock = () => {
-  hapticClock = 1_000;
-  dateNow = jest.spyOn(Date, 'now').mockImplementation(() => hapticClock);
-};
-afterEach(() => {
-  dateNow?.mockRestore();
-  dateNow = undefined;
-});
-
-it('keeps default slider haptics isolated and gives close a haptic per step', () => {
-  startHapticClock();
+it('gives every Simple slider the throttled Perps Pro haptic per step', () => {
+  let now = 1_000;
+  const dateNow = jest.spyOn(Date, 'now').mockImplementation(() => now);
   const trigger = require('react-native-haptic-feedback').trigger;
   trigger.mockClear();
   const change = jest.fn();
-  const ui = render(
-    safe(<PerpsSlider value={0} onValueChange={change} step={1} />),
-  );
-  expect(
-    ui.UNSAFE_getByType(PerpsGestureSlider).props.minimumTrackTintColor,
-  ).toBe('#50D2C1');
-  act(() => {
-    for (const value of [25, 50, 50, 75, 100]) {
-      advanceHapticClock(100);
-      ui.UNSAFE_getByType(PerpsGestureSlider).props.onValueChange(value);
-    }
-  });
-  expect(trigger).toHaveBeenCalledTimes(2);
-  trigger.mockClear();
-  change.mockClear();
-  ui.rerender(
-    safe(
-      <PerpsSlider variant="close" value={0} onValueChange={change} step={1} />,
-    ),
-  );
-  const slider = ui.UNSAFE_getByType(PerpsGestureSlider);
-  expect(slider.props.step).toBe(1);
-  act(() => {
-    for (const value of [1, 2, 2, 3, 4]) {
-      advanceHapticClock(100);
-      slider.props.onValueChange(value);
-    }
-  });
-  expect(change).toHaveBeenCalledTimes(5);
-  expect(trigger).toHaveBeenCalledTimes(4);
-  expect(trigger).toHaveBeenLastCalledWith('impactLight', {
-    enableVibrateFallback: false,
-    ignoreAndroidSystemSettings: false,
-  });
-});
-
-it.each([
-  {
-    initial: 0,
-    values: [0, 1, 1, 2, 5, 4, 100, 99],
-    pulses: [0, 1, 0, 1, 1, 1, 1, 1],
-  },
-  { initial: 0, values: [0.4, 0.6, 0.7, 1.4], pulses: [0, 1, 0, 0] },
-  { initial: 100, values: [100, 120, -5, 0], pulses: [0, 0, 1, 0] },
-])(
-  'pulses once per changed step without relying on exact values: $initial/$values',
-  ({ initial, values, pulses }) => {
-    startHapticClock();
-    const trigger = require('react-native-haptic-feedback').trigger;
-    trigger.mockClear();
-    const change = jest.fn();
-    const ui = render(
-      safe(
-        <PerpsSlider
-          variant="close"
-          value={initial}
-          onValueChange={change}
-          step={1}
-        />,
-      ),
-    );
-    expect(trigger).not.toHaveBeenCalled();
-    act(() =>
-      ui.UNSAFE_getByType(PerpsGestureSlider).props.onSlidingStart(initial),
-    );
-    values.forEach((value, i) => {
-      advanceHapticClock(100);
-      const before = trigger.mock.calls.length;
+  try {
+    const ui = render(safe(<PerpsSlider value={0} onValueChange={change} />));
+    const slide = (value: number, elapsed = 100) => {
+      now += elapsed;
       act(() =>
         ui.UNSAFE_getByType(PerpsGestureSlider).props.onValueChange(value),
       );
-      // A single native event emits at most one pulse, even across many steps.
-      expect(trigger.mock.calls.length - before).toBe(pulses[i]);
-    });
-    expect(change.mock.calls.map(([value]) => value)).toEqual(values);
-  },
-);
+    };
+    [1, 1, 2, 50].forEach(value => slide(value));
+    expect(trigger).toHaveBeenCalledTimes(3);
+    slide(51, 20);
+    expect(trigger).toHaveBeenCalledTimes(3);
+    expect(change.mock.calls.map(([value]) => value)).toEqual([
+      1, 1, 2, 50, 51,
+    ]);
 
-it('throttles close step pulses to one per 80ms during a fast drag', () => {
-  startHapticClock();
-  const trigger = require('react-native-haptic-feedback').trigger;
-  trigger.mockClear();
-  const ui = render(
-    safe(
-      <PerpsSlider
-        variant="close"
-        value={0}
-        onValueChange={jest.fn()}
-        step={1}
-      />,
-    ),
-  );
-  const slider = ui.UNSAFE_getByType(PerpsGestureSlider);
-  act(() => slider.props.onSlidingStart(0));
-  act(() => slider.props.onValueChange(1));
-  expect(trigger).toHaveBeenCalledTimes(1);
-  for (const value of [2, 3, 4]) {
-    advanceHapticClock(20);
-    act(() => slider.props.onValueChange(value));
+    // Edit margin moves by 0.01, but pulses per 1% of its range.
+    const margin = { minValue: 10, maxValue: 20, step: 0.01, value: 10 };
+    ui.rerender(safe(<PerpsSlider {...margin} onValueChange={change} />));
+    slide(10.04);
+    expect(trigger).toHaveBeenCalledTimes(3);
+    slide(10.1);
+    expect(trigger).toHaveBeenCalledTimes(4);
+
+    ui.rerender(
+      safe(<PerpsSlider {...margin} onValueChange={change} disabled />),
+    );
+    change.mockClear();
+    slide(15);
+    expect(trigger).toHaveBeenCalledTimes(4);
+    expect(change).not.toHaveBeenCalled();
+  } finally {
+    dateNow.mockRestore();
   }
-  expect(trigger).toHaveBeenCalledTimes(1);
-  advanceHapticClock(20);
-  act(() => slider.props.onValueChange(5));
-  expect(trigger).toHaveBeenCalledTimes(2);
-});
-
-it('handles track-tap ordering, controlled resets, and disabled close sliders', () => {
-  startHapticClock();
-  const trigger = require('react-native-haptic-feedback').trigger;
-  trigger.mockClear();
-  const change = jest.fn();
-  const start = jest.fn();
-  const complete = jest.fn();
-  const sliderProps = {
-    variant: 'close' as const,
-    onValueChange: change,
-    onSlidingStart: start,
-    onSlidingComplete: complete,
-    step: 1,
-  };
-  const ui = render(safe(<PerpsSlider {...sliderProps} value={100} />));
-  act(() => {
-    const slider = ui.UNSAFE_getByType(PerpsGestureSlider);
-    slider.props.onValueChange(24);
-    slider.props.onSlidingStart(24);
-    slider.props.onValueChange(24);
-    slider.props.onSlidingComplete(24);
-  });
-  expect(trigger).toHaveBeenCalledTimes(1);
-  expect(start).toHaveBeenCalledTimes(1);
-  expect(complete).toHaveBeenCalledTimes(1);
-  ui.rerender(safe(<PerpsSlider {...sliderProps} value={100} />));
-  expect(trigger).toHaveBeenCalledTimes(1);
-  advanceHapticClock(100);
-  act(() => ui.UNSAFE_getByType(PerpsGestureSlider).props.onValueChange(100));
-  expect(trigger).toHaveBeenCalledTimes(1);
-  act(() =>
-    ui.UNSAFE_getByType(PerpsGestureSlider).props.onSlidingComplete(100),
-  );
-  ui.rerender(safe(<PerpsSlider {...sliderProps} value={51} />));
-  advanceHapticClock(100);
-  act(() => ui.UNSAFE_getByType(PerpsGestureSlider).props.onValueChange(49));
-  expect(trigger).toHaveBeenCalledTimes(2);
-  ui.rerender(safe(<PerpsSlider {...sliderProps} value={49} disabled />));
-  const before = change.mock.calls.length;
-  advanceHapticClock(100);
-  act(() => ui.UNSAFE_getByType(PerpsGestureSlider).props.onValueChange(0));
-  expect(trigger).toHaveBeenCalledTimes(2);
-  expect(change).toHaveBeenCalledTimes(before);
 });
 
 it.each(
@@ -745,32 +542,13 @@ it.each(
     fireEvent.changeText(ui.getByPlaceholderText('$0'), '120');
     await act(async () => fireEvent.press(ui.getByText('global.confirm')));
     expect(submit).toHaveBeenCalledWith('120');
-    // Assert the editor itself: when the modal gate is released (on hide, or
-    // only after the iOS dismiss animation) is TrackedModal's concern.
     const editorOpen = result === false;
-    const EditorModal = variant ? SimplePositionTpSlModal : TrackedModal;
-    expect(ui.UNSAFE_getByType(EditorModal).props.visible).toBe(editorOpen);
-    act(() => jest.advanceTimersByTime(350));
-    expect(ui.queryByPlaceholderText('$0') !== null).toBe(editorOpen);
-    if (editorOpen) {
-      expect(getVisibleBlockingModalIds()).toContain(
-        MODAL_GATE_IDS.perpsEditTpSlPrice,
-      );
-    } else {
-      // The Jest Modal mock never finishes a dismiss animation; finish it on
-      // the native Modal that TrackedModal renders.
-      if (!variant) {
-        const [nativeModal] = ui.UNSAFE_getByType(TrackedModal).children;
-        act(() =>
-          typeof nativeModal === 'string'
-            ? undefined
-            : nativeModal.props.onDismiss?.(),
-        );
-      }
-      expect(getVisibleBlockingModalIds()).not.toContain(
-        MODAL_GATE_IDS.perpsEditTpSlPrice,
-      );
-    }
+    expect(ui.queryByPlaceholderText('$0')?.props.value).toBe(
+      editorOpen ? '$120' : undefined,
+    );
+    expect(
+      getVisibleBlockingModalIds().includes(MODAL_GATE_IDS.perpsEditTpSlPrice),
+    ).toBe(editorOpen);
   },
 );
 
@@ -797,9 +575,9 @@ it('keeps a later password surface above the position draft through quote update
     return unlocked;
   });
 
-  // Only the password surface/response is a fixture. The editor, dynamic
-  // BottomSheet host, Portal ordering, request lifecycle and modal gate are real.
-  // This is not password-verification or native touch/keyboard coverage.
+  // The password surface is a fixture and the sheet is a lifecycle mock. The
+  // editor, Back ownership, request lifecycle and modal gate are real; native
+  // stacking, touch and keyboard are not covered here.
   function PasswordSurface({ complete }: { complete: (ok: boolean) => void }) {
     const { hostName } = useBottomSheetModalInternal();
     const [password, setPassword] = React.useState('');
@@ -875,7 +653,8 @@ it('keeps a later password surface above the position draft through quote update
     await act(async () => fireEvent.press(ui.getByText('-')));
     expect(approve).toHaveBeenCalledTimes(1);
     expect(submit).not.toHaveBeenCalled();
-    expect(ui.UNSAFE_queryAllByType(TrackedModal)).toHaveLength(0);
+    const sheet = () => ui.UNSAFE_getByType(BottomSheetModal).props;
+    expect(sheet().enablePanDownToClose).toBe(true);
     const draft = ui.getByPlaceholderText('$0');
     fireEvent.changeText(draft, '120');
     const confirm = ui.getByRole('button', { name: 'global.confirm' });
@@ -883,9 +662,13 @@ it('keeps a later password surface above the position draft through quote update
       fireEvent.press(confirm);
     });
     const password = ui.getByPlaceholderText('Password');
-    expect(
-      ui.UNSAFE_getAllByType(TextInput).map(node => node.props.placeholder),
-    ).toEqual(['$0', 'Password']);
+    const placeholders = () =>
+      ui
+        .UNSAFE_getAllByType(NativeTextInput)
+        .map(node => node.props.placeholder);
+    expect(placeholders()).toEqual(['$0', 'Password']);
+    // A pending signature must not lose its editor to a swipe.
+    expect(sheet().enablePanDownToClose).toBe(false);
     expect(backListeners.size).toBe(2);
     expect(submit).toHaveBeenCalledWith('120');
     expect(accepted).not.toHaveBeenCalled();
@@ -897,9 +680,7 @@ it('keeps a later password surface above the position draft through quote update
     expect(ui.getByPlaceholderText('$0')).toBe(draft);
     expect(draft.props.value).toBe('$120');
     expect(ui.getByPlaceholderText('Password')).toBe(password);
-    expect(
-      ui.UNSAFE_getAllByType(TextInput).map(node => node.props.placeholder),
-    ).toEqual(['$0', 'Password']);
+    expect(placeholders()).toEqual(['$0', 'Password']);
     fireEvent.changeText(password, 'fixture-password');
     expect(password.props.value).toBe('fixture-password');
     fireEvent.press(confirm);
@@ -922,7 +703,6 @@ it('keeps a later password surface above the position draft through quote update
     await act(async () => {
       fireEvent.press(ui.getByText('Unlock fixture'));
     });
-    act(() => jest.advanceTimersByTime(350));
     expect(submit).toHaveBeenCalledTimes(2);
     expect(accepted).toHaveBeenCalledTimes(1);
     expect(approve).toHaveBeenCalledTimes(1);
@@ -938,10 +718,6 @@ it('keeps a later password surface above the position draft through quote update
     act(() => {
       expect(dispatchBack()).toBe(true);
     });
-    expect(getVisibleBlockingModalIds()).toContain(
-      MODAL_GATE_IDS.perpsEditTpSlPrice,
-    );
-    act(() => jest.advanceTimersByTime(350));
     expect(ui.queryByPlaceholderText('$0')).toBeNull();
     expect(getVisibleBlockingModalIds()).not.toContain(
       MODAL_GATE_IDS.perpsEditTpSlPrice,
@@ -950,237 +726,6 @@ it('keeps a later password surface above the position draft through quote update
   } finally {
     await cleanupAsync();
     back.mockRestore();
-    Platform.OS = originalOS;
-  }
-});
-
-it('retains the position portal and gate through fade-out, reopening and unmount', async () => {
-  const animations: {
-    finish: (result: { finished: boolean }) => void;
-    stop: jest.Mock;
-  }[] = [];
-  const timing = jest.spyOn(Animated, 'timing').mockImplementation(() => {
-    const transition = {
-      finish: (_result: { finished: boolean }) => {},
-      stop: jest.fn(),
-    };
-    animations.push(transition);
-    return {
-      start: callback => {
-        transition.finish = callback || (() => {});
-      },
-      stop: transition.stop,
-      reset: jest.fn(),
-    };
-  });
-  const modalId = MODAL_GATE_IDS.perpsEditTpSlPrice;
-  const shown = jest.fn();
-  const dismissed = jest.fn();
-  const surface = (visible: boolean) =>
-    safe(
-      <SimplePositionTpSlModal
-        visible={visible}
-        modalId={modalId}
-        onShow={shown}
-        onDismiss={dismissed}>
-        <TextInput placeholder="Retained draft" defaultValue="120" />
-      </SimplePositionTpSlModal>,
-    );
-  try {
-    const ui = render(surface(true));
-    const draft = ui.getByPlaceholderText('Retained draft');
-    expect(shown).not.toHaveBeenCalled();
-    act(() => animations[0].finish({ finished: true }));
-    expect(shown).toHaveBeenCalledTimes(1);
-    ui.rerender(surface(false));
-    const interruptedExit = animations[animations.length - 1];
-    expect(getVisibleBlockingModalIds()).toContain(modalId);
-    expect(ui.getByPlaceholderText('Retained draft')).toBe(draft);
-
-    ui.rerender(surface(true));
-    expect(interruptedExit.stop).toHaveBeenCalledTimes(1);
-    act(() => interruptedExit.finish({ finished: true }));
-    expect(dismissed).not.toHaveBeenCalled();
-    expect(ui.getByPlaceholderText('Retained draft')).toBe(draft);
-    expect(getVisibleBlockingModalIds()).toContain(modalId);
-
-    ui.rerender(surface(false));
-    act(() => animations[animations.length - 1].finish({ finished: true }));
-    expect(dismissed).toHaveBeenCalledTimes(1);
-    expect(ui.queryByPlaceholderText('Retained draft')).toBeNull();
-    expect(getVisibleBlockingModalIds()).not.toContain(modalId);
-
-    ui.rerender(surface(true));
-    expect(ui.getByPlaceholderText('Retained draft')).toBeTruthy();
-    ui.rerender(surface(false));
-    const unmountedExit = animations[animations.length - 1];
-    await cleanupAsync();
-    expect(unmountedExit.stop).toHaveBeenCalledTimes(1);
-    act(() => unmountedExit.finish({ finished: true }));
-    expect(getVisibleBlockingModalIds()).not.toContain(modalId);
-  } finally {
-    await cleanupAsync();
-    timing.mockRestore();
-  }
-});
-
-it('releases iOS keyboard layout ownership when the position price input blurs', async () => {
-  const originalOS = Platform.OS;
-  Platform.OS = 'ios';
-  const listeners = new Map<string, (event: KeyboardEvent) => void>();
-  const subscribe = jest
-    .spyOn(Keyboard, 'addListener')
-    .mockImplementation((name, listener) => {
-      listeners.set(name, listener);
-      return { remove: () => listeners.delete(name) };
-    });
-  const metrics = jest.spyOn(Keyboard, 'metrics').mockReturnValue(undefined);
-  const schedule = jest.spyOn(Keyboard, 'scheduleLayoutAnimation');
-  const frame: KeyboardEvent = {
-    duration: 250,
-    easing: 'keyboard',
-    endCoordinates: { screenX: 0, screenY: 400, width: 393, height: 452 },
-  };
-  try {
-    const ui = render(
-      safe(
-        <PerpEditTpSlPriceTag
-          coin="ETH"
-          variant="position"
-          actionType="tp"
-          type="hasPosition"
-          entryPrice={100}
-          markPrice={110}
-          initTpOrSlPrice=""
-          direction="Long"
-          size={1}
-          margin={20}
-          leverage={5}
-          liqPrice={80}
-          pxDecimals={2}
-          szDecimals={3}
-          quoteAsset="USDC"
-          handleSetAutoClose={async () => false}
-          handleCancelAutoClose={async () => {}}
-        />,
-      ),
-    );
-    await act(async () => fireEvent.press(ui.getByText('-')));
-    const input = ui.getByPlaceholderText('$0');
-    const geometry = () =>
-      StyleSheet.flatten(
-        ui.getByTestId('simple-position-tpsl-viewport').props.style,
-      );
-    fireEvent(input, 'focus');
-    fireEvent.changeText(input, '120');
-    const update = listeners.get('keyboardWillChangeFrame')!;
-    act(() => update(frame));
-    expect(geometry().maxHeight).toBe(368);
-    expect(schedule).toHaveBeenCalledTimes(1);
-
-    fireEvent(input, 'blur');
-    const blurredGeometry = geometry();
-    expect(blurredGeometry.maxHeight).toBe(
-      getDimensionsSnapshot('window').height - 32,
-    );
-    expect(listeners.size).toBe(0);
-    // Even an event already queued before cleanup must not animate the later
-    // password sheet. Native keyboard frames themselves are not modelled here.
-    for (const screenY of [420, 400, 425]) {
-      act(() =>
-        update({
-          ...frame,
-          endCoordinates: { ...frame.endCoordinates, screenY },
-        }),
-      );
-    }
-    expect(geometry()).toEqual(blurredGeometry);
-    expect(schedule).toHaveBeenCalledTimes(1);
-    expect(ui.getByPlaceholderText('$0')).toBe(input);
-    expect(input.props.value).toBe('$120');
-
-    // Cancelling password entry and refocusing the draft reacquires the live
-    // keyboard frame without remounting the editor or changing its value.
-    metrics.mockReturnValue(frame.endCoordinates);
-    fireEvent(input, 'focus');
-    expect(geometry().maxHeight).toBe(368);
-    expect(listeners.size).toBe(6);
-  } finally {
-    await cleanupAsync();
-    schedule.mockRestore();
-    metrics.mockRestore();
-    subscribe.mockRestore();
-    Platform.OS = originalOS;
-  }
-});
-
-it('corrects the iOS keyboard frame without moving the backdrop or the exiting card', async () => {
-  const originalOS = Platform.OS;
-  Platform.OS = 'ios';
-  const listeners = new Map<string, (event: KeyboardEvent) => void>();
-  const subscribe = jest
-    .spyOn(Keyboard, 'addListener')
-    .mockImplementation((name, listener) => {
-      listeners.set(name, listener);
-      return { remove: () => listeners.delete(name) };
-    });
-  const metrics = jest.spyOn(Keyboard, 'metrics').mockReturnValue(undefined);
-  const surface = (visible: boolean) =>
-    safe(
-      <SimplePositionTpSlModal
-        visible={visible}
-        inputFocused
-        modalId={MODAL_GATE_IDS.perpsEditTpSlPrice}>
-        <View />
-      </SimplePositionTpSlModal>,
-    );
-  const screenHeight = getDimensionsSnapshot('window').height;
-  const frame = (screenY: number): KeyboardEvent => ({
-    duration: 0,
-    easing: 'keyboard',
-    endCoordinates: {
-      screenX: 0,
-      screenY,
-      width: getDimensionsSnapshot('window').width,
-      height: screenHeight - screenY,
-    },
-  });
-  try {
-    const ui = render(surface(true));
-    const card = () => ui.getByTestId('simple-position-tpsl-viewport');
-    const geometry = () => StyleSheet.flatten(card().props.style);
-    fireEvent(card(), 'layout', {
-      nativeEvent: { layout: { x: 16, y: 0, width: 361, height: 464 } },
-    });
-    const backdrop = ui.getByTestId('simple-position-tpsl-backdrop');
-    const backdropStyle = StyleSheet.flatten(backdrop.props.style);
-    act(() => listeners.get('keyboardWillChangeFrame')!(frame(500)));
-    expect(geometry().top).toBeGreaterThanOrEqual(16);
-    expect(geometry().top + 464).toBeLessThanOrEqual(500 - 16);
-    expect(geometry().maxHeight).toBe(500 - 32);
-
-    act(() => listeners.get('keyboardDidShow')!(frame(550)));
-    expect(geometry().maxHeight).toBe(550 - 32);
-    act(() => listeners.get('keyboardDidChangeFrame')!(frame(400)));
-    expect(geometry().maxHeight).toBe(400 - 32);
-    expect(geometry().top).toBe(16);
-    expect(ui.getByTestId('simple-position-tpsl-backdrop')).toBe(backdrop);
-    expect(StyleSheet.flatten(backdrop.props.style)).toEqual(backdropStyle);
-
-    const closingGeometry = geometry();
-    const lateHide = listeners.get('keyboardWillHide')!;
-    ui.rerender(surface(false));
-    act(() => lateHide(frame(screenHeight)));
-    expect(geometry()).toEqual(closingGeometry);
-    expect(listeners.size).toBe(0);
-    ui.rerender(surface(true));
-    expect(geometry().maxHeight).toBe(screenHeight - 32);
-    await cleanupAsync();
-    expect(listeners.size).toBe(0);
-  } finally {
-    await cleanupAsync();
-    metrics.mockRestore();
-    subscribe.mockRestore();
     Platform.OS = originalOS;
   }
 });
