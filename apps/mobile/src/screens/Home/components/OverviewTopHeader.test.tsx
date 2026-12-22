@@ -243,8 +243,6 @@ jest.mock('@/hooks/navigation', () => ({
   apisHomeTabIndex: {
     svTabName: { value: 'overview' },
     svTabIndexDecimal: { value: 0 },
-    svSettledIndex: { value: 0 },
-    svPagerIdle: { value: 0 },
     setTabIndex: jest.fn(),
   },
   useIsHomeAssetTab: () =>

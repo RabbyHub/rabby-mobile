@@ -334,9 +334,8 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
           cancelLazyFadeIn
           pagerProps={{
             onPageScrollStateChanged: event => {
-              const state = event.nativeEvent.pageScrollState;
-              isTabsSwiping.value = state !== 'idle';
-              apisHomeTabIndex.setPagerIdle(state === 'idle');
+              isTabsSwiping.value =
+                event.nativeEvent.pageScrollState !== 'idle';
             },
             onPageSelected: event => {
               apisHomeTabIndex.publishSettledIndex(event.nativeEvent.position);

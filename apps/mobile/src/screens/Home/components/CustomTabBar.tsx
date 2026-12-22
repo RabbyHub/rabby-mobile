@@ -596,8 +596,6 @@ function AssetsTabBar({
 
 export const HomeCustomMaterialTabBar = () => {
   const rawIndexDecimal = apisHomeTabIndex.svTabIndexDecimal;
-  const settledIndex = apisHomeTabIndex.svSettledIndex;
-  const pagerIdle = apisHomeTabIndex.svPagerIdle;
   const { styles } = useTheme2024({ getStyle: getStyles });
   const { tabsOpacity, pullPercent } = useHomeDrawerOpacityStyle();
   const { safeHeaderTop } = useSafeSizes();
@@ -807,16 +805,7 @@ export const HomeCustomMaterialTabBar = () => {
   // sampler can still hold the previous page. Trust the exact landing instead.
   const visibleIndex = useDerivedValue(() => {
     const raw = rawIndexDecimal.value;
-    if (IS_ANDROID && Number.isInteger(raw)) {
-      return raw;
-    }
-    // At rest, trust the page the pager actually settled on. This is the hard
-    // fallback: even if the raw event stream or the native sampler stalls, the
-    // asset tab row must stay on screen while the pager sits on a page >= 1.
-    if (pagerIdle.value === 1) {
-      return settledIndex.value;
-    }
-    return indexDecimal.value;
+    return IS_ANDROID && Number.isInteger(raw) ? raw : indexDecimal.value;
   });
 
   // Keep the native sibling order stable while PagerView is settling. Changing
