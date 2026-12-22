@@ -1,4 +1,4 @@
-import React, { StrictMode, Suspense, useLayoutEffect } from 'react';
+import React, { Profiler, StrictMode, Suspense, useLayoutEffect } from 'react';
 import { act, render } from '@testing-library/react-native';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import type { SignerCtx } from '@/components2024/MiniSignV2/domain/ctx';
@@ -281,5 +281,37 @@ describe('useMiniSigner registration', () => {
     await act(async () => screen.unmount());
     expect(settled).toHaveBeenCalledWith('User cancelled');
     expect(registry.getSnapshot()).toEqual([]);
+  });
+
+  // Home mounts one caller per protocol position (DappActions).
+  it('updates the portal once when many callers mount or unmount together', async () => {
+    const onPortalRender = jest.fn();
+    // As in the app, whatever mounts the callers does not re-render the portal.
+    const portal = (
+      <Profiler id="portal" onRender={onPortalRender}>
+        <GlobalSignerPortal />
+      </Profiler>
+    );
+    const app = (count: number) => (
+      <>
+        {Array.from({ length: count }, (_, index) => (
+          <Caller key={index} />
+        ))}
+        {portal}
+      </>
+    );
+    const screen = render(app(0));
+
+    onPortalRender.mockClear();
+    await act(async () => screen.rerender(app(20)));
+    expect(registry.getSnapshot()).toHaveLength(20);
+    expect(onPortalRender).toHaveBeenCalledTimes(1);
+
+    onPortalRender.mockClear();
+    await act(async () => screen.rerender(app(0)));
+    expect(registry.getSnapshot()).toHaveLength(0);
+    expect(onPortalRender).toHaveBeenCalledTimes(1);
+
+    screen.unmount();
   });
 });
