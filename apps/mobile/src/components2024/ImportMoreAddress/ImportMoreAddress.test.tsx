@@ -146,6 +146,8 @@ jest.mock('./PlaceholderView', () => {
       ReactLib.createElement(RNView, { testID: 'list-footer-placeholder' }),
   };
 });
+const mockRowRender = jest.fn();
+
 jest.mock('../SelectableAddressItem', () => {
   const ReactLib = require('react');
   const {
@@ -164,8 +166,9 @@ jest.mock('../SelectableAddressItem', () => {
       balance?: string;
       balanceLoading?: boolean;
       onPress?: () => void;
-    }) =>
-      ReactLib.createElement(
+    }) => {
+      mockRowRender(title);
+      return ReactLib.createElement(
         RNTouchable,
         { onPress, testID: `address-item-${title}` },
         ReactLib.createElement(RNText, null, title),
@@ -180,7 +183,8 @@ jest.mock('../SelectableAddressItem', () => {
               balance,
             )
           : null,
-      ),
+      );
+    },
   };
 });
 
@@ -367,12 +371,14 @@ describe('ImportMoreAddress lazy balance loading', () => {
     expect(view.getByTestId(`balance-loading-${firstTitle}`)).toBeTruthy();
     expect(view.getByTestId(`balance-loading-${secondTitle}`)).toBeTruthy();
 
+    mockRowRender.mockClear();
     // Resolving address #1 updates only address #1; others keep their balance skeleton.
     await act(async () => {
       resolvers.get(data[0].address.toLowerCase())?.resolve(42.5);
     });
     await flushMicrotasks();
 
+    expect(mockRowRender.mock.calls).toEqual([[firstTitle]]);
     expect(view.queryByTestId(`balance-loading-${firstTitle}`)).toBeNull();
     expect(view.getByTestId(`balance-text-${firstTitle}`).props.children).toBe(
       '$42.50',

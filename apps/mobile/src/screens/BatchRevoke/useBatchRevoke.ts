@@ -7,7 +7,8 @@ import type {
   AssetApprovalSpender,
 } from '../Approvals/useApprovalsPage';
 import { useApprovalsPage } from '../Approvals/useApprovalsPage';
-import { invalidateApprovalAlertCache } from '../Home/hooks/approvals';
+// 后端 /v1/user/approval_status 已置空返回 []，暂停触发
+// import { invalidateApprovalAlertCache } from '../Home/hooks/approvals';
 import { useRevokeOne } from './useRevokeOne';
 import { findIndexRevokeList } from './utils';
 import type { Account } from '@/core/startupServices/preference';
@@ -66,7 +67,7 @@ export const useBatchRevoke = ({
           list: revokeList,
           account: currentAccount,
         });
-        invalidateApprovalAlertCache(currentAccount);
+        // invalidateApprovalAlertCache(currentAccount);
         loadApprovals();
         return;
       }
@@ -74,7 +75,7 @@ export const useBatchRevoke = ({
       // only one item
       if (revokeList.length === 1) {
         await handleRevokeOne(revokeList[0], currentAccount);
-        invalidateApprovalAlertCache(currentAccount);
+        // invalidateApprovalAlertCache(currentAccount);
         loadApprovals();
         return;
       }

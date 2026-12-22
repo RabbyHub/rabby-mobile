@@ -1,5 +1,4 @@
 import { getAccountBalance } from '@/components/HDSetting/util';
-import { toast } from '@/components2024/Toast';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { addressUtils } from '@rabby-wallet/base-utils';
@@ -22,10 +21,7 @@ export const VIEWABILITY_CONFIG = {
   itemVisiblePercentThreshold: 30,
 };
 
-type BalanceState = {
-  balance?: number;
-  loading: boolean;
-};
+type BalanceState = { balance?: number };
 
 export interface Props {
   accounts: ViewAccount[];
@@ -110,7 +106,6 @@ export const AccountListView: React.FC<Props> = ({
             ...prev,
             [key]: {
               balance: typeof balance === 'number' ? balance : undefined,
-              loading: false,
             },
           }));
         })
@@ -120,7 +115,7 @@ export const AccountListView: React.FC<Props> = ({
           }
           setBalanceMap(prev => ({
             ...prev,
-            [key]: { loading: false },
+            [key]: {},
           }));
         });
     });
@@ -177,33 +172,16 @@ export const AccountListView: React.FC<Props> = ({
             isSameAddress(a.address, account.address),
           );
           const balanceState = balanceMap[account.address.toLowerCase()];
-          const accountWithBalance: ViewAccount = balanceState
-            ? {
-                ...account,
-                balance: balanceState.balance,
-                balanceLoading: balanceState.loading,
-              }
-            : {
-                ...account,
-                balanceLoading: true,
-              };
-
-          const onPress = () => {
-            if (isImported) {
-              toast.success(t('page.newAddress.ledger.imported'));
-              return;
-            }
-            handleSelectIndex(account.address, account.index);
-          };
-
           return (
             <AccountListItem
-              account={accountWithBalance}
+              account={account}
+              balance={balanceState?.balance}
+              balanceLoading={!balanceState}
               brandName={brandName}
               key={account.address}
               isImported={isImported}
               isSelected={isSelected}
-              onPress={onPress}
+              onSelect={handleSelectIndex}
             />
           );
         }}
