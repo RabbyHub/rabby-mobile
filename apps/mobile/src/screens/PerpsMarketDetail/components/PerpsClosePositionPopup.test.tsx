@@ -6,10 +6,10 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
   TextInput: require('react-native').TextInput,
 }));
-jest.mock('@/utils/number', () => ({
-  splitNumberByStep: (value: unknown) => String(value),
-  formatUsdValue: (value: number) => `$${value.toFixed(2)}`,
-}));
+// The real formatters: whether they keep trailing zeros is under test.
+jest.mock('@/utils/number', () =>
+  jest.requireActual('@rabby-wallet/biz-utils/dist/isomorphic/biz-number'),
+);
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { ScrollView, View, StyleSheet } from 'react-native';

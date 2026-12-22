@@ -5,6 +5,7 @@ import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/ut
 import { useTheme2024 } from '@/hooks/theme';
 import { useTipsPopup } from '@/hooks/useTipsPopup';
 import {
+  formatPerpsNumber,
   formatPerpsUsdValue,
   formatUsdValue,
   splitNumberByStep,
@@ -174,9 +175,8 @@ export const PerpsAddPositionPopup: React.FC<{
   // Handle slider change
   const handleSliderChange = useMemoizedFn((value: number) => {
     const newMargin = (maxSliderMargin * value) / 100;
-    setMargin(
-      new BigNumber(newMargin).decimalPlaces(2, BigNumber.ROUND_DOWN).toFixed(),
-    );
+    // Fixed decimals: dropping trailing zeros would move the amount per step.
+    setMargin(new BigNumber(newMargin).toFixed(2, BigNumber.ROUND_DOWN));
   });
 
   // 计算交易金额
@@ -588,7 +588,10 @@ export const PerpsAddPositionPopup: React.FC<{
             <View>
               <Text style={styles.value}>
                 {estimatedLiquidationPrice
-                  ? `$${splitNumberByStep(Number(estimatedLiquidationPrice))}`
+                  ? `$${formatPerpsNumber(
+                      estimatedLiquidationPrice,
+                      pxDecimals,
+                    )}`
                   : '-'}
               </Text>
             </View>
@@ -771,6 +774,7 @@ const getStyle = createGetStyles2024(ctx => {
       paddingVertical: 0,
       lineHeight: 42,
       fontWeight: '800',
+      fontVariant: ['tabular-nums'],
       color: colors2024['neutral-title-1'],
       flex: 1,
       textAlign: 'right',
@@ -844,6 +848,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 17,
       lineHeight: 22,
       fontWeight: '700',
+      fontVariant: ['tabular-nums'],
       color: colors2024['neutral-title-1'],
     },
     listItemMain: {
