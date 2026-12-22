@@ -1,3 +1,4 @@
+import { gasLimitFloor, canKeepGasLimit } from '@/utils/transferGas';
 import type { Account, ChainGas } from '@/core/startupServices/preference';
 import { useTheme2024 } from '@/hooks/theme';
 import { useApproval } from '@/hooks/useApproval';
@@ -858,6 +859,12 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
       // A limit derived from a failed simulation must not become the dapp's floor.
       const gasTx = { ...simulationTx, gas: dappGasLimitRef.current };
       const { gas, needRatio, gasUsed } = await getRecommendGas({
+        estimateTransfer: data =>
+          apiProvider.requestETHRpc<string>(
+            data,
+            chain.serverId,
+            currentAccount,
+          ),
         gasUsed: simulation.gas.gas_used,
         gas: simulation.gas.success
           ? simulation.gas.gas_limit || simulation.gas.gas_used
@@ -866,7 +873,9 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
         chainId,
       });
       const estimate =
-        gasTx.gas && origin === INTERNAL_REQUEST_ORIGIN
+        gasTx.gas &&
+        origin === INTERNAL_REQUEST_ORIGIN &&
+        canKeepGasLimit(gasTx, gasTx.gas, gas)
           ? { gasLimit: intToHex(Number(gasTx.gas)), recommendGasLimitRatio: 1 }
           : await calcGasLimit({
               chain,
@@ -2112,6 +2121,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
               txDetail &&
               isReady ? (
                 <SignAdvancedSettings
+                  minimumGasLimit={gasLimitFloor(tx, recommendGasLimit)}
                   disabled={isGnosisAccount || isCoboArugsAccount}
                   isReady={isReady}
                   gasLimit={gasLimit}

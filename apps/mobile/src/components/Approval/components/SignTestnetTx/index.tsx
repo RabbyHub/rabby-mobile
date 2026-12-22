@@ -1,4 +1,11 @@
-import { DEFAULT_GAS_LIMIT_RATIO, MINIMUM_GAS_LIMIT } from '@/constant/gas';
+import {
+  gasLimitFloor,
+  isEthTransfer,
+  canKeepGasLimit,
+  isEthereumNetwork,
+  isUsableGas,
+} from '@/utils/transferGas';
+import { DEFAULT_GAS_LIMIT_RATIO } from '@/constant/gas';
 import { SUPPORT_1559_KEYRING_TYPE } from '@/constant/tx';
 import { apiCustomTestnet } from '@/core/apis';
 import { getDappSnapshot } from '@/core/serviceApi/dapp';
@@ -78,10 +85,17 @@ const checkGasAndNonce = ({
     msg: string;
     level?: 'warn' | 'danger' | 'forbidden';
   }[] = [];
-  if (!isGnosisAccount && new BigNumber(gasLimit).lt(MINIMUM_GAS_LIMIT)) {
+  const minimum = gasLimitFloor(tx, recommendGasLimit);
+  if (!isGnosisAccount && isEthTransfer(tx) && !Number(recommendGasLimit)) {
     errors.push({
       code: 3006,
-      msg: i18n.t('page.signTx.gasLimitNotEnough'),
+      msg: i18n.t('page.signTx.failToFetchGasCost'),
+      level: 'forbidden',
+    });
+  } else if (!isGnosisAccount && new BigNumber(gasLimit).lt(minimum)) {
+    errors.push({
+      code: 3006,
+      msg: i18n.t('page.signTx.gasLimitNotEnough', { min: minimum }),
       level: 'forbidden',
     });
   }
@@ -90,7 +104,7 @@ const checkGasAndNonce = ({
     new BigNumber(gasLimit).lt(
       new BigNumber(recommendGasLimit).times(recommendGasLimitRatio),
     ) &&
-    new BigNumber(gasLimit).gte(21000)
+    new BigNumber(gasLimit).gte(minimum)
   ) {
     if (recommendGasLimitRatio === DEFAULT_GAS_LIMIT_RATIO) {
       const realRatio = new BigNumber(gasLimit).div(recommendGasLimit);
@@ -310,19 +324,23 @@ export const SignTestnetTx = ({
         const res = await apiCustomTestnet.estimateCustomTestnetGas({
           address: currentAccount.address,
           chainId: chainId,
-          tx: tx,
+          tx: isEthereumNetwork(chainId)
+            ? { ...tx, gas: undefined, gasLimit: undefined }
+            : tx,
         });
-        setGasLimit(
-          currentGasLimit =>
-            currentGasLimit ||
-            `0x${new BigNumber(res)
-              .multipliedBy(1.5)
-              .integerValue()
-              .toString(16)}`,
+        if (isEthTransfer(tx) && !isUsableGas(Number(res))) return '0x0';
+        setGasLimit(currentGasLimit =>
+          canKeepGasLimit(tx, currentGasLimit, res)
+            ? currentGasLimit
+            : `0x${new BigNumber(res)
+                .multipliedBy(1.5)
+                .integerValue()
+                .toString(16)}`,
         );
         return `0x${new BigNumber(res).integerValue().toString(16)}`;
       } catch (e) {
         console.error(e);
+        if (isEthTransfer(tx)) return '0x0';
         const fallback = intToHex(2000000);
         setGasLimit(currentGasLimit => currentGasLimit || fallback);
         return fallback;
@@ -723,6 +741,7 @@ export const SignTestnetTx = ({
 
           {isReady && (
             <SignAdvancedSettings
+              minimumGasLimit={gasLimitFloor(tx, gasUsed)}
               isReady={isReady}
               gasLimit={gasLimit}
               recommendGasLimit={gasUsed || ''}
