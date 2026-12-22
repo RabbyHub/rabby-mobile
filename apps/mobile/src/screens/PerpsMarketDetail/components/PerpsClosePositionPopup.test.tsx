@@ -150,10 +150,6 @@ it('summarizes selected submitted quantity, keeps 1% and two-place PnL, submits 
   );
   expect(ui.getByText('100%')).toBeTruthy();
   expect(ui.getByText('+$0.00')).toBeTruthy();
-  expect(ui.getByTestId('slider').props).toMatchObject({
-    step: 1,
-    variant: 'close',
-  });
   act(() => ui.getByTestId('slider').props.onValueChange(53));
   expect(ui.getByText('65.40 USDC = 0.654 ETH')).toBeTruthy();
   await act(async () => fireEvent.press(ui.getByTestId('confirm')));
@@ -176,7 +172,6 @@ it('keeps min-close guard and uses the typed limit price for PnL', async () => {
     ui.getByText('page.perpsDetail.PerpsOpenPositionPopup.orderTypeMarket'),
   );
   expect(ui.getByTestId('limit-price').props).toMatchObject({
-    variant: 'close',
     direction: 'Short',
     initLimitPrice: '100',
   });

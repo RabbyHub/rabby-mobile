@@ -1,4 +1,4 @@
-import CloseEdit from '@/assets2024/icons/perps/PerpsSimpleAccount/limit-edit.svg';
+import LimitEdit from '@/assets2024/icons/perps/PerpsSimpleAccount/limit-edit.svg';
 import { SIMPLE_ACCOUNT_COLORS } from './account/visual';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -25,7 +25,6 @@ import { PERPS_LIMIT_PRICE_CONFIRM_PCT } from '@/constant/perps';
 import { createGetStyles2024 } from '@/utils/styles';
 import { BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
 import { useMemoizedFn, useRequest } from 'ahooks';
-import IconPerpEdit from '@/assets2024/icons/perps/IconPerpEdit.svg';
 import { useSlTpUsdInput } from '@/hooks/useUsdInput';
 import { Text } from '@/components/Typography';
 import {
@@ -36,7 +35,6 @@ import {
 } from '@/constant/layout';
 
 interface Props {
-  variant?: 'close';
   coin: string;
   quoteAsset: string;
   markPrice: number;
@@ -56,7 +54,6 @@ const QUICK_OPTIONS: { label: string; pct: number | 'mid' }[] = [
 
 export const PerpEditLimitPriceTag: React.FC<Props> = ({
   coin,
-  variant,
   quoteAsset,
   markPrice,
   szDecimals,
@@ -161,21 +158,17 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
   return (
     <>
       <TouchableOpacity
-        style={[styles.tagContainer, variant === 'close' && styles.closeTag]}
+        style={styles.tagContainer}
         onPress={() => {
           if (isPresentingRef.current) {
             return;
           }
           setModalVisible(true);
         }}>
-        <Text style={[styles.tagText, variant === 'close' && styles.closeText]}>
+        <Text style={styles.tagText}>
           {initLimitPrice ? `@ $${splitNumberByStep(initLimitPrice)}` : '-'}
         </Text>
-        {variant === 'close' ? (
-          <CloseEdit />
-        ) : (
-          <IconPerpEdit width={16} height={16} color={'#50D2C1'} />
-        )}
+        <LimitEdit />
       </TouchableOpacity>
 
       <AppBottomSheetModal
@@ -253,25 +246,12 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
 };
 
 const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
-  closeTag: {
-    minHeight: 20,
-    paddingVertical: 1,
-    paddingLeft: 12,
-    paddingRight: 6,
-    backgroundColor: SIMPLE_ACCOUNT_COLORS.limitBackground,
-  },
-  closeText: {
-    fontFamily: 'SF Pro Rounded',
-    fontWeight: '700',
-    fontSize: 14,
-    lineHeight: 18,
-    color: SIMPLE_ACCOUNT_COLORS.limit,
-  },
   tagContainer: {
     borderRadius: 100,
     borderCurve: 'continuous',
-    backgroundColor: 'rgba(80, 210, 193, 0.12)',
-    paddingVertical: 4,
+    backgroundColor: SIMPLE_ACCOUNT_COLORS.limitBackground,
+    minHeight: 20,
+    paddingVertical: 1,
     paddingLeft: 12,
     flexDirection: 'row',
     alignItems: 'center',
@@ -282,7 +262,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: '#50D2C1',
+    color: SIMPLE_ACCOUNT_COLORS.limit,
     fontFamily: 'SF Pro Rounded',
   },
   container: {

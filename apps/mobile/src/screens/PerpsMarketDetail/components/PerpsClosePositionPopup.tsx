@@ -294,11 +294,9 @@ export const PerpsClosePositionPopup: React.FC<{
                 )}
                 <View style={styles.slider}>
                   <PerpsSlider
-                    variant="close"
-                    step={1}
+                    showNodes
                     value={closePercent}
                     onValueChange={setClosePercent}
-                    showPercentage={false}
                   />
                 </View>
               </View>
@@ -329,7 +327,6 @@ export const PerpsClosePositionPopup: React.FC<{
                       {t('page.perpsDetail.PerpsOpenPositionPopup.limitPrice')}
                     </Text>
                     <PerpEditLimitPriceTag
-                      variant="close"
                       coin={coin}
                       quoteAsset={quoteAsset}
                       markPrice={markPrice}
@@ -481,7 +478,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       color: colors2024['neutral-foot'],
       marginTop: 4,
     },
-    slider: { marginTop: 16, height: 20 },
+    slider: { marginTop: 16, height: 20, justifyContent: 'center' },
     minimumWarning: {
       ...text,
       fontWeight: '500',

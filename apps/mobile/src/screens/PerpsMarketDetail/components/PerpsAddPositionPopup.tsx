@@ -1,4 +1,3 @@
-import AutoLockView from '@/components/AutoLockView';
 import RcIconInfoCC from '@/assets2024/icons/perps/IconInfoCC.svg';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Button } from '@/components2024/Button';
@@ -11,11 +10,7 @@ import {
   splitNumberByStep,
 } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
-import {
-  BottomSheetView,
-  BottomSheetTextInput,
-  BottomSheetScrollView,
-} from '@gorhom/bottom-sheet';
+import type { BottomSheetScrollViewMethods } from '@gorhom/bottom-sheet';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -24,7 +19,13 @@ import {
   View,
   Platform,
   useWindowDimensions,
+  type LayoutRectangle,
 } from 'react-native';
+import {
+  PerpsKeyboardSheetContent,
+  useRevealSectionOnFocus,
+} from './PerpsKeyboardSheetContent';
+import { PerpsSheetAmountInput } from './PerpsSheetAmountInput';
 import { PerpsSlider } from './PerpsSlider';
 import {
   PERPS_EXCHANGE_FEE_NUMBER,
@@ -112,6 +113,9 @@ export const PerpsAddPositionPopup: React.FC<{
   handleAddPosition,
 }) => {
   const modalRef = useRef<AppBottomSheetModal>(null);
+  const scrollViewRef = useRef<BottomSheetScrollViewMethods>(null);
+  const amountSectionRef = useRef<LayoutRectangle | null>(null);
+  const { onViewportLayout, reveal } = useRevealSectionOnFocus(scrollViewRef);
 
   const { styles, colors2024 } = useTheme2024({
     getStyle: getStyle,
@@ -347,236 +351,250 @@ export const PerpsAddPositionPopup: React.FC<{
       keyboardBehavior="interactive"
       keyboardBlurBehavior="restore"
       snapPoints={[maxHeight]}>
-      <AutoLockView style={[styles.container]}>
-        <BottomSheetScrollView contentContainerStyle={styles.scrollViewContent}>
-          <View>
-            <Text style={styles.title}>
-              {direction === 'Long'
-                ? t('page.perpsDetail.PerpsAddPositionPopup.addToLong')
-                : t('page.perpsDetail.PerpsAddPositionPopup.addToShort')}{' '}
-              {formatPerpsCoin(displayName)}
-            </Text>
-          </View>
-
-          <AssetPriceInfo
-            displayName={formatPerpsCoin(displayName)}
-            quoteAsset={quoteAsset}
-            activeAssetCtx={activeAssetCtx}
-            currentAssetCtx={currentAssetCtx}
-          />
-
-          {/* Coin Info */}
-          <View style={styles.card}>
-            <View style={styles.leftSection}>
-              <View style={styles.coinInfoRow}>
-                <AssetAvatar logo={coinLogo} size={28} />
-                <PerpsDisplayCoinName
-                  item={currentAssetCtx || undefined}
-                  coin={coin}
-                />
-              </View>
-              <View style={styles.tagRow}>
-                <View
-                  style={[
-                    styles.leverageTag,
-                    {
-                      backgroundColor:
-                        direction === 'Long'
-                          ? colors2024['green-light-1']
-                          : colors2024['red-light-1'],
-                    },
-                  ]}>
-                  <Text
-                    style={[
-                      styles.leverageText,
-                      direction === 'Long' ? styles.longText : styles.shortText,
-                    ]}>
-                    {direction} {`${leverage}x`}
-                  </Text>
-                </View>
-                <View style={styles.crossTag}>
-                  <Text style={styles.crossText}>
-                    {marginMode === 'cross'
-                      ? t('page.perpsDetail.PerpsPosition.cross')
-                      : t('page.perpsDetail.PerpsPosition.isolated')}
-                  </Text>
-                </View>
-                <DistanceToLiquidationTag
-                  liquidationPrice={liquidationPx}
-                  markPrice={markPrice}
-                  onPress={handlePressRiskTag}
-                />
-              </View>
-            </View>
-            <View style={styles.rightSection}>
-              <Text style={styles.priceText}>
-                {formatUsdValue(Number(marginUsed))}
-              </Text>
-              <Text
-                style={[
-                  styles.pnlText,
-                  pnl >= 0 ? styles.pnlTextUp : styles.pnlTextDown,
-                ]}>
-                {pnl >= 0 ? '+' : '-'}${Math.abs(pnl || 0).toFixed(2)}
-              </Text>
-            </View>
-          </View>
-
-          <View style={styles.amountSection}>
-            <View style={styles.amountHeader}>
-              <View style={styles.marginQuoteLabel}>
-                <Text style={styles.marginLabel}>
-                  {t('page.perpsDetail.PerpsOpenPositionPopup.margin')}
-                </Text>
-                <Text style={styles.marginQuoteLabelText}>({quoteAsset})</Text>
-              </View>
-            </View>
-            <View style={styles.amountValueRow}>
-              <View style={styles.amountValueContainer}>
-                <Text style={styles.amountValue}>
-                  {splitNumberByStep(availableBalance.toFixed(2))}
-                </Text>
-                <View style={styles.availableRow}>
-                  <Text style={styles.totalLabel}>
-                    {t('page.perpsDetail.PerpsEditMarginPopup.available')}
-                  </Text>
-                  {(marginValidation.error === 'insufficient_balance' ||
-                    availableBalance < 0.1) && (
-                    <TouchableOpacity
-                      onPress={
-                        quoteAsset === 'USDC' ? onDepositPress : onSwapPress
-                      }>
-                      <Text style={styles.entryLink}>
-                        {quoteAsset === 'USDC'
-                          ? t('page.perps.PerpsSpotSwap.toDepositEntry')
-                          : t('page.perps.PerpsSpotSwap.toSwapEntry')}
-                      </Text>
-                    </TouchableOpacity>
-                  )}
-                </View>
-              </View>
-              <BottomSheetTextInput
-                keyboardType="numeric"
-                style={[
-                  styles.input,
-                  !marginValidation.isValid && Number(margin) > 0
-                    ? styles.inputError
-                    : null,
-                ]}
-                placeholderTextColor={colors2024['neutral-info']}
-                placeholder="0"
-                value={Number(margin) > 0 ? margin : ''}
-                onChangeText={setMargin}
-              />
-            </View>
-            <View style={styles.minimumWarningContainer}>
-              {marginValidation.error ? (
-                <Text style={styles.minimumWarning}>
-                  {marginValidation.errorMessage}
-                </Text>
-              ) : null}
-            </View>
-            <PerpsSlider
-              step={1}
-              value={sliderPercentage}
-              onValueChange={handleSliderChange}
-              showPercentage={false}
+      <PerpsKeyboardSheetContent
+        visible={!!visible}
+        scrollViewRef={scrollViewRef}
+        contentContainerStyle={styles.scrollViewContent}
+        onViewportLayout={onViewportLayout}
+        footer={
+          <View style={styles.footer}>
+            <Button
+              type="hyperliquid"
+              title={t('page.perpsDetail.PerpsClosePositionPopup.confirm')}
+              height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+              titleStyle={BOTTOM_BUTTON_TITLE_STYLE}
+              loading={loading}
+              disabled={!marginValidation.isValid}
+              onPress={addPosition}
             />
           </View>
+        }>
+        <View>
+          <Text style={styles.title}>
+            {direction === 'Long'
+              ? t('page.perpsDetail.PerpsAddPositionPopup.addToLong')
+              : t('page.perpsDetail.PerpsAddPositionPopup.addToShort')}{' '}
+            {formatPerpsCoin(displayName)}
+          </Text>
+        </View>
 
-          <View style={styles.listCard}>
-            <View style={styles.sizeCard}>
-              <View style={styles.listItemMain}>
-                <Text style={styles.label}>
-                  {t('page.perpsDetail.PerpsAddPositionPopup.addSize')}
-                </Text>
-              </View>
-              <View>
-                <Text style={styles.value}>
-                  {formatPerpsUsdValue(
-                    Number(tradeSize) * markPrice,
-                    BigNumber.ROUND_DOWN,
-                  )}{' '}
-                  = {tradeSize} {formatPerpsCoin(displayName)}
-                </Text>
-              </View>
+        <AssetPriceInfo
+          displayName={formatPerpsCoin(displayName)}
+          quoteAsset={quoteAsset}
+          activeAssetCtx={activeAssetCtx}
+          currentAssetCtx={currentAssetCtx}
+        />
+
+        {/* Coin Info */}
+        <View style={styles.card}>
+          <View style={styles.leftSection}>
+            <View style={styles.coinInfoRow}>
+              <AssetAvatar logo={coinLogo} size={28} />
+              <PerpsDisplayCoinName
+                item={currentAssetCtx || undefined}
+                coin={coin}
+              />
             </View>
-            <View style={styles.sizeCard}>
-              <TouchableOpacity
-                onPress={() => {
-                  showTipsPopup({
-                    title: t('page.perpsDetail.PerpsOpenPositionPopup.size'),
-                    desc: t('page.perpsDetail.PerpsOpenPositionPopup.sizeTips'),
-                    buttonType: 'hyperliquid',
-                  });
-                }}>
-                <View style={styles.listItemMain}>
-                  <Text style={styles.label}>
-                    {t('page.perpsDetail.PerpsAddPositionPopup.totalSize')}
-                  </Text>
-                  <RcIconInfoCC
-                    width={18}
-                    height={18}
-                    color={colors2024['neutral-info']}
-                  />
-                </View>
-              </TouchableOpacity>
-              <View>
-                <Text style={styles.value}>
-                  {formatPerpsUsdValue(
-                    Number(totalSize) * markPrice,
-                    BigNumber.ROUND_DOWN,
-                  )}{' '}
-                  = {totalSize} {formatPerpsCoin(displayName)}
+            <View style={styles.tagRow}>
+              <View
+                style={[
+                  styles.leverageTag,
+                  {
+                    backgroundColor:
+                      direction === 'Long'
+                        ? colors2024['green-light-1']
+                        : colors2024['red-light-1'],
+                  },
+                ]}>
+                <Text
+                  style={[
+                    styles.leverageText,
+                    direction === 'Long' ? styles.longText : styles.shortText,
+                  ]}>
+                  {direction} {`${leverage}x`}
                 </Text>
               </View>
-            </View>
-            <View style={styles.sizeCard}>
-              <TouchableOpacity
-                onPress={() => {
-                  showTipsPopup({
-                    title: t(
-                      'page.perpsDetail.PerpsOpenPositionCheckPopup.estLqPrice',
-                    ),
-                    desc: t(
-                      'page.perpsDetail.PerpsOpenPositionCheckPopup.liquidationPriceTips',
-                    ),
-                    buttonType: 'hyperliquid',
-                  });
-                }}>
-                <View style={styles.listItemMain}>
-                  <Text style={styles.label}>
-                    {t('page.perpsDetail.PerpsEditMarginPopup.liqPrice')}
-                  </Text>
-                  <RcIconInfoCC
-                    width={18}
-                    height={18}
-                    color={colors2024['neutral-info']}
-                  />
-                </View>
-              </TouchableOpacity>
-              <View>
-                <Text style={styles.value}>
-                  {estimatedLiquidationPrice
-                    ? `$${splitNumberByStep(Number(estimatedLiquidationPrice))}`
-                    : '-'}
+              <View style={styles.crossTag}>
+                <Text style={styles.crossText}>
+                  {marginMode === 'cross'
+                    ? t('page.perpsDetail.PerpsPosition.cross')
+                    : t('page.perpsDetail.PerpsPosition.isolated')}
                 </Text>
               </View>
+              <DistanceToLiquidationTag
+                liquidationPrice={liquidationPx}
+                markPrice={markPrice}
+                onPress={handlePressRiskTag}
+              />
             </View>
           </View>
-        </BottomSheetScrollView>
-        <View style={styles.footer}>
-          <Button
-            type="hyperliquid"
-            title={t('page.perpsDetail.PerpsClosePositionPopup.confirm')}
-            height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-            titleStyle={BOTTOM_BUTTON_TITLE_STYLE}
-            loading={loading}
-            disabled={!marginValidation.isValid}
-            onPress={addPosition}
-          />
+          <View style={styles.rightSection}>
+            <Text style={styles.priceText}>
+              {formatUsdValue(Number(marginUsed))}
+            </Text>
+            <Text
+              style={[
+                styles.pnlText,
+                pnl >= 0 ? styles.pnlTextUp : styles.pnlTextDown,
+              ]}>
+              {pnl >= 0 ? '+' : '-'}${Math.abs(pnl || 0).toFixed(2)}
+            </Text>
+          </View>
         </View>
-      </AutoLockView>
+
+        <View
+          style={styles.amountSection}
+          onLayout={event => {
+            amountSectionRef.current = event.nativeEvent.layout;
+          }}>
+          <View style={styles.amountHeader}>
+            <View style={styles.marginQuoteLabel}>
+              <Text style={styles.marginLabel}>
+                {t('page.perpsDetail.PerpsOpenPositionPopup.margin')}
+              </Text>
+              <Text style={styles.marginQuoteLabelText}>({quoteAsset})</Text>
+            </View>
+          </View>
+          <View style={styles.amountValueRow}>
+            <View style={styles.amountValueContainer}>
+              <Text style={styles.amountValue}>
+                {splitNumberByStep(availableBalance.toFixed(2))}
+              </Text>
+              <View style={styles.availableRow}>
+                <Text style={styles.totalLabel}>
+                  {t('page.perpsDetail.PerpsEditMarginPopup.available')}
+                </Text>
+                {(marginValidation.error === 'insufficient_balance' ||
+                  availableBalance < 0.1) && (
+                  <TouchableOpacity
+                    onPress={
+                      quoteAsset === 'USDC' ? onDepositPress : onSwapPress
+                    }>
+                    <Text style={styles.entryLink}>
+                      {quoteAsset === 'USDC'
+                        ? t('page.perps.PerpsSpotSwap.toDepositEntry')
+                        : t('page.perps.PerpsSpotSwap.toSwapEntry')}
+                    </Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+            <PerpsSheetAmountInput
+              summary={{
+                label: t('page.perpsDetail.PerpsOpenPositionPopup.margin'),
+                value: Number(margin) > 0 ? displayedValue : '$0',
+              }}
+              onFocus={() => reveal(amountSectionRef)}
+              keyboardType="numeric"
+              style={[
+                styles.input,
+                !marginValidation.isValid && Number(margin) > 0
+                  ? styles.inputError
+                  : null,
+              ]}
+              placeholderTextColor={colors2024['neutral-info']}
+              placeholder="0"
+              value={Number(margin) > 0 ? margin : ''}
+              onChangeText={setMargin}
+            />
+          </View>
+          <View style={styles.minimumWarningContainer}>
+            {marginValidation.error ? (
+              <Text style={styles.minimumWarning}>
+                {marginValidation.errorMessage}
+              </Text>
+            ) : null}
+          </View>
+          <View style={styles.slider}>
+            <PerpsSlider
+              showNodes
+              value={sliderPercentage}
+              onValueChange={handleSliderChange}
+            />
+          </View>
+        </View>
+
+        <View style={styles.listCard}>
+          <View style={styles.sizeCard}>
+            <View style={styles.listItemMain}>
+              <Text style={styles.label}>
+                {t('page.perpsDetail.PerpsAddPositionPopup.addSize')}
+              </Text>
+            </View>
+            <View>
+              <Text style={styles.value}>
+                {formatPerpsUsdValue(
+                  Number(tradeSize) * markPrice,
+                  BigNumber.ROUND_DOWN,
+                )}{' '}
+                = {tradeSize} {formatPerpsCoin(displayName)}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.sizeCard}>
+            <TouchableOpacity
+              onPress={() => {
+                showTipsPopup({
+                  title: t('page.perpsDetail.PerpsOpenPositionPopup.size'),
+                  desc: t('page.perpsDetail.PerpsOpenPositionPopup.sizeTips'),
+                  buttonType: 'hyperliquid',
+                });
+              }}>
+              <View style={styles.listItemMain}>
+                <Text style={styles.label}>
+                  {t('page.perpsDetail.PerpsAddPositionPopup.totalSize')}
+                </Text>
+                <RcIconInfoCC
+                  width={18}
+                  height={18}
+                  color={colors2024['neutral-info']}
+                />
+              </View>
+            </TouchableOpacity>
+            <View>
+              <Text style={styles.value}>
+                {formatPerpsUsdValue(
+                  Number(totalSize) * markPrice,
+                  BigNumber.ROUND_DOWN,
+                )}{' '}
+                = {totalSize} {formatPerpsCoin(displayName)}
+              </Text>
+            </View>
+          </View>
+          <View style={styles.sizeCard}>
+            <TouchableOpacity
+              onPress={() => {
+                showTipsPopup({
+                  title: t(
+                    'page.perpsDetail.PerpsOpenPositionCheckPopup.estLqPrice',
+                  ),
+                  desc: t(
+                    'page.perpsDetail.PerpsOpenPositionCheckPopup.liquidationPriceTips',
+                  ),
+                  buttonType: 'hyperliquid',
+                });
+              }}>
+              <View style={styles.listItemMain}>
+                <Text style={styles.label}>
+                  {t('page.perpsDetail.PerpsEditMarginPopup.liqPrice')}
+                </Text>
+                <RcIconInfoCC
+                  width={18}
+                  height={18}
+                  color={colors2024['neutral-info']}
+                />
+              </View>
+            </TouchableOpacity>
+            <View>
+              <Text style={styles.value}>
+                {estimatedLiquidationPrice
+                  ? `$${splitNumberByStep(Number(estimatedLiquidationPrice))}`
+                  : '-'}
+              </Text>
+            </View>
+          </View>
+        </View>
+      </PerpsKeyboardSheetContent>
     </AppBottomSheetModal>
   );
 };
@@ -593,9 +611,8 @@ const getStyle = createGetStyles2024(ctx => {
     scrollViewContent: {
       paddingHorizontal: 20,
     },
-    container: {
-      height: '100%',
-    },
+    // Keeps the slider's previous 40-high slot in this card.
+    slider: { marginVertical: 11 },
     title: {
       fontFamily: 'SF Pro Rounded',
       fontSize: 20,
