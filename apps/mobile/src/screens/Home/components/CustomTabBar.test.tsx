@@ -103,7 +103,6 @@ jest.mock('react-i18next', () => ({
 jest.mock('@/hooks/navigation', () => ({
   apisHomeTabIndex: {
     svTabIndexDecimal: { value: 0 },
-    svSampledIndexDecimal: { value: 0 },
     svSettledIndex: { value: 0 },
     svPagerIdle: { value: 0 },
     svTabName: { value: 'overview' },
@@ -266,7 +265,6 @@ describe('HomeCustomMaterialTabBar presentation contract', () => {
       singleAccount: null,
     });
     apisHomeTabIndex.svTabIndexDecimal.value = 0;
-    apisHomeTabIndex.svSampledIndexDecimal.value = 0;
     homeDrawerAnimateMutable.tabsOpacity.value = 1;
     homeDrawerAnimateMutable.pullPercent.value = 0;
   });

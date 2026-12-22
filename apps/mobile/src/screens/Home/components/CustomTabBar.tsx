@@ -615,9 +615,7 @@ export const HomeCustomMaterialTabBar = () => {
   // the *measured* sample interval (wall clock, so any refresh rate works), and
   // lead the target by ~half a sample to cancel the ~1-sample lag of the event
   // stream. The lead is dropped once samples stop so the settle lands exactly.
-  // Unified display-rate sampled value (from apisHomeTabIndex). Other scenes
-  // can migrate to it later; only the tab chrome reads it today.
-  const indexDecimal = apisHomeTabIndex.svSampledIndexDecimal;
+  const indexDecimal = useSharedValue(rawIndexDecimal.value);
   const nowMs = useSharedValue(0);
   const lastSampleMs = useSharedValue(0);
   const sampleIntervalMs = useSharedValue(16);
