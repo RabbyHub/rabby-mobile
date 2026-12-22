@@ -3,6 +3,7 @@ import { toast } from '@/components2024/Toast';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { addressUtils } from '@rabby-wallet/base-utils';
+import PQueue from 'p-queue';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, StyleSheet, View, ViewToken } from 'react-native';
@@ -13,9 +14,12 @@ import { Text } from '@/components/Typography';
 const { isSameAddress } = addressUtils;
 
 export const INITIAL_BALANCE_FETCH_COUNT = 8;
+export const BALANCE_FETCH_INTERVAL_MS = 1000;
+export const BALANCE_FETCH_INTERVAL_CAP = 8;
 
-const VIEWABILITY_CONFIG = {
-  itemVisiblePercentThreshold: 1,
+export const VIEWABILITY_CONFIG = {
+  minimumViewTime: 200,
+  itemVisiblePercentThreshold: 30,
 };
 
 type BalanceState = {
@@ -63,15 +67,32 @@ export const AccountListView: React.FC<Props> = ({
   >({});
   const requestedRef = React.useRef<Set<string>>(new Set());
   const mountedRef = React.useRef(true);
+  const balanceQueueRef = React.useRef<PQueue | null>(null);
+  if (!balanceQueueRef.current) {
+    balanceQueueRef.current = new PQueue({
+      interval: BALANCE_FETCH_INTERVAL_MS,
+      intervalCap: BALANCE_FETCH_INTERVAL_CAP,
+      concurrency: BALANCE_FETCH_INTERVAL_CAP,
+    });
+  }
 
   React.useEffect(() => {
     mountedRef.current = true;
+    const queue = balanceQueueRef.current;
+    const requested = requestedRef.current;
     return () => {
       mountedRef.current = false;
+      queue?.clear();
+      requested.clear();
     };
   }, []);
 
   const ensureBalances = React.useCallback((addresses: string[]) => {
+    const queue = balanceQueueRef.current;
+    if (!queue) {
+      return;
+    }
+
     addresses.forEach(address => {
       const key = address.toLowerCase();
       if (requestedRef.current.has(key)) {
@@ -79,14 +100,18 @@ export const AccountListView: React.FC<Props> = ({
       }
       requestedRef.current.add(key);
 
-      getAccountBalance(address)
+      queue
+        .add(() => getAccountBalance(address))
         .then(balance => {
           if (!mountedRef.current) {
             return;
           }
           setBalanceMap(prev => ({
             ...prev,
-            [key]: { balance, loading: false },
+            [key]: {
+              balance: typeof balance === 'number' ? balance : undefined,
+              loading: false,
+            },
           }));
         })
         .catch(() => {

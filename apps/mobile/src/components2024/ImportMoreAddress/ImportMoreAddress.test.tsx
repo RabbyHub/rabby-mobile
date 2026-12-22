@@ -4,7 +4,12 @@ import { FlatList } from 'react-native';
 import { KEYRING_CLASS, KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { ellipsisAddress } from '@/utils/address';
 
-import { INITIAL_BALANCE_FETCH_COUNT } from './AccountListView';
+import {
+  BALANCE_FETCH_INTERVAL_CAP,
+  BALANCE_FETCH_INTERVAL_MS,
+  INITIAL_BALANCE_FETCH_COUNT,
+  VIEWABILITY_CONFIG,
+} from './AccountListView';
 import { ImportMoreAddress, MAX_ACCOUNT_COUNT } from './ImportMoreAddress';
 
 const mockGetAccountBalance = jest.fn();
@@ -201,6 +206,7 @@ async function flushMicrotasks(rounds = 15) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  jest.useFakeTimers();
   (global as any).requestIdleCallback = (cb: () => void) => {
     cb();
     return 1;
@@ -226,6 +232,10 @@ beforeEach(() => {
   mockGetAccountBalance.mockResolvedValue(12.34);
 });
 
+afterEach(() => {
+  jest.useRealTimers();
+});
+
 describe('ImportMoreAddress lazy balance loading', () => {
   it('keeps HD address derivation intact while fetching balances only for the first 8 and newly visible rows', async () => {
     const view = render(
@@ -242,15 +252,18 @@ describe('ImportMoreAddress lazy balance loading', () => {
     await flushMicrotasks(25);
 
     expect(INITIAL_BALANCE_FETCH_COUNT).toBe(8);
+    expect(BALANCE_FETCH_INTERVAL_CAP).toBe(8);
     // Original 10-step derivation up to 50 is untouched.
     expect(mockMnemonicGetAddresses).toHaveBeenCalledTimes(5);
     const flatList = view.UNSAFE_getByType(FlatList);
     expect(flatList.props.data).toHaveLength(MAX_ACCOUNT_COUNT);
+    expect(flatList.props.viewabilityConfig).toEqual(VIEWABILITY_CONFIG);
+    expect(VIEWABILITY_CONFIG.minimumViewTime).toBeGreaterThanOrEqual(200);
 
     // Only the first 8 addresses trigger balance requests initially.
     expect(mockGetAccountBalance).toHaveBeenCalledTimes(8);
 
-    // Scrolling items #8, #9, #10 into view triggers balance fetches only for newly visible items.
+    // Scrolling items #8, #9, #10 into view within the same 1s window is rate-limited by PQueue.
     const visibleBatch = flatList.props.data.slice(7, 11);
     await act(async () => {
       flatList.props.onViewableItemsChanged?.({
@@ -263,8 +276,55 @@ describe('ImportMoreAddress lazy balance loading', () => {
     });
     await flushMicrotasks();
 
-    // Item #7 was already fetched, so only #8, #9, #10 are newly fetched (+3 = 11).
+    // Still capped at 8 within the first 1s window.
+    expect(mockGetAccountBalance).toHaveBeenCalledTimes(8);
+
+    // After the 1s rate-limit window elapses, only newly visible #8, #9, #10 fire (+3 = 11).
+    await act(async () => {
+      jest.advanceTimersByTime(BALANCE_FETCH_INTERVAL_MS);
+    });
+    await flushMicrotasks();
+
     expect(mockGetAccountBalance).toHaveBeenCalledTimes(11);
+  });
+
+  it('clears queued balance requests on unmount so closed popups stop sending traffic', async () => {
+    const view = render(
+      <ImportMoreAddress
+        params={{
+          type: KEYRING_TYPE.HdKeyring,
+          brandName: KEYRING_CLASS.MNEMONIC,
+          mnemonicsVaultId: 'vault-unmount',
+        }}
+        onCancel={jest.fn()}
+      />,
+    );
+
+    await flushMicrotasks(25);
+    expect(mockGetAccountBalance).toHaveBeenCalledTimes(8);
+
+    const flatList = view.UNSAFE_getByType(FlatList);
+    const nextBatch = flatList.props.data.slice(8, 16);
+    await act(async () => {
+      flatList.props.onViewableItemsChanged?.({
+        viewableItems: nextBatch.map((item: unknown) => ({
+          item,
+          isViewable: true,
+        })),
+        changed: [],
+      });
+    });
+    await flushMicrotasks();
+    expect(mockGetAccountBalance).toHaveBeenCalledTimes(8);
+
+    // Unmount before next rate-limit window; queued items must not fire.
+    view.unmount();
+    await act(async () => {
+      jest.advanceTimersByTime(BALANCE_FETCH_INTERVAL_MS * 2);
+    });
+    await flushMicrotasks();
+
+    expect(mockGetAccountBalance).toHaveBeenCalledTimes(8);
   });
 
   it('renders derived addresses immediately with per-item balance loading and updates each balance independently', async () => {
