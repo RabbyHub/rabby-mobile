@@ -252,10 +252,7 @@ const ChartContent = memo(function ChartContent({
                   width={1.5}>
                   <LineChart.Gradient color={pathColor} />
                 </LineChart.Path>
-                <LineChart.CursorLine
-                  color={colors['neutral-line']}
-                  showLabel={false}
-                />
+                <LineChart.CursorLine color={colors['neutral-line']} />
                 <LineChart.CursorCrosshair
                   color={pathColor}
                   outerSize={CROSSHAIR_OUTER_SIZE}

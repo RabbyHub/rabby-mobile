@@ -26,7 +26,8 @@ import { RNGHFlatList } from '../reexports';
 // type FinalType = RNFlatList;
 
 type RNGHFlatListProps<T> = React.ComponentProps<typeof RNGHFlatList<T>>;
-const AnimatedRNGHFlatList = Animated.createAnimatedComponent(RNGHFlatList);
+const AnimatedRNGHFlatList =
+  Animated.createAnimatedComponent<RNGHFlatListProps<any>>(RNGHFlatList);
 
 const FinalView = AnimatedRNGHFlatList;
 type FinalProps<T> = RNGHFlatListProps<T>;
@@ -40,8 +41,8 @@ const FlatListMemo = React.memo(
   ({
     ref,
     ...props
-  }: React.PropsWithChildren<Omit<FinalProps<any>, 'ref'>> & {
-    ref?: React.ComponentProps<typeof AnimatedRNGHFlatList>['ref'];
+  }: React.PropsWithChildren<FinalProps<unknown>> & {
+    ref?: Ref<FinalType<unknown>>;
   }) => {
     return <FinalView ref={ref} {...props} />;
   },
@@ -126,6 +127,7 @@ function TabsFlatList<R>({
     <FlatListMemo
       {...rest}
       onLayout={onLayout}
+      // @ts-expect-error - TODO: investigate type issues with ref
       ref={innerRef}
       bouncesZoom={false}
       style={memoStyle}
