@@ -3,7 +3,6 @@ import { StyleSheet } from 'react-native';
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
-  type SharedValue,
   withTiming,
   interpolate,
   AnimatedStyle,
@@ -14,7 +13,7 @@ type ItemLayout = {
   x: number;
 };
 type IndicatorProps = {
-  indexDecimal: SharedValue<number>;
+  indexDecimal: Animated.SharedValue<number>;
   itemsLayout: ItemLayout[];
   style?: AnimatedStyle;
   fadeIn?: boolean;

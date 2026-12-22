@@ -3,7 +3,7 @@ new file mode 100644
 index 0000000000000000000000000000000000000000..72e1f8f322b9a63354250524db2487483ead1d9f
 --- /dev/null
 +++ b/android/CMakeLists.txt
-@@ -0,0 +1,54 @@
+@@ -0,0 +1,53 @@
 +cmake_minimum_required(VERSION 3.13)
 +
 +project(pagerview_offset_sampler)
@@ -40,7 +40,6 @@ index 0000000000000000000000000000000000000000..72e1f8f322b9a63354250524db248748
 +    pagerview_offset_sampler
 +    PRIVATE
 +    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native-reanimated/Common/cpp
-+    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native-worklets/Common/cpp
 +    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native/ReactCommon
 +    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native/ReactCommon/jsiexecutor
 +    ${CMAKE_CURRENT_SOURCE_DIR}/../../react-native/ReactCommon/react/renderer/graphics/platform/cxx

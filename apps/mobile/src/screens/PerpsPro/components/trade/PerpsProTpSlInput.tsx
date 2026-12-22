@@ -3,12 +3,7 @@ import { Text } from '@/components/Typography';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import React, { useCallback, useState } from 'react';
-import {
-  Pressable,
-  View,
-  type LayoutChangeEvent,
-  type TextStyle,
-} from 'react-native';
+import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
 import type { PerpsProTpSlMode } from '../../model/tpsl';
@@ -173,7 +168,7 @@ export const PerpsProTpSlInput: React.FC<{
               style={[
                 styles.input,
                 showNegativePrefix ? styles.inputWithNegativePrefix : null,
-                animatedInputStyle as TextStyle,
+                animatedInputStyle,
               ]}
               testID={`perps-pro-tpsl-${kind}-input`}
               value={value}

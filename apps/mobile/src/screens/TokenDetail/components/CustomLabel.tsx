@@ -2,17 +2,14 @@
 import React from 'react';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import Animated, {
-  type SharedValue,
-  useAnimatedStyle,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { TextProps, View, ViewProps } from 'react-native';
 import { DefaultStyle } from 'react-native-reanimated/lib/typescript/hook/commonTypes';
 import { AnimatedText } from '@/components/Typography';
 
 interface CustomLabelProps {
   index: number;
-  indexDecimal: SharedValue<number>;
+  indexDecimal: Animated.SharedValue<number>;
   icon?: React.ReactNode;
   text: string;
   activeColor?: string;
