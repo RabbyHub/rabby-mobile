@@ -3,6 +3,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import React from 'react';
 import type { PerpsProKeyboardSummary as Summary } from './perpsProKeyboardSession';
+import { PERPS_PRO_NUMBER_STYLE } from './perpsProNumberText';
 
 /** Figma 91087:471465: the edited value on the left of the Done bar. */
 export const PerpsProKeyboardSummary = ({ summary }: { summary: Summary }) => {
@@ -26,6 +27,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontWeight: '500',
   },
   value: {
+    ...PERPS_PRO_NUMBER_STYLE,
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
   },

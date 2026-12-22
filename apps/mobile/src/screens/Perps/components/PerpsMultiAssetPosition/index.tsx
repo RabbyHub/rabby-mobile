@@ -552,7 +552,11 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     flexShrink: 1,
     color: colors2024['neutral-secondary'],
   },
+  // Button defaults to width 100%, which in a row also takes half of the free
+  // space. Fit the label instead, no narrower than the app's other SS button.
   closeButton: {
+    width: 'auto',
+    minWidth: 80,
     borderRadius: 8,
     paddingHorizontal: 12,
   },

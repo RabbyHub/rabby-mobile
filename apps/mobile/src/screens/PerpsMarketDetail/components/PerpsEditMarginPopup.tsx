@@ -497,8 +497,9 @@ export const PerpsEditMarginPopup: React.FC<{
                 </Text>
                 {margin && estimatedLiquidationPrice && (
                   <Text style={styles.liqPriceAmount}>
-                    {`→ $${splitNumberByStep(
-                      Number(estimatedLiquidationPrice),
+                    {`→ $${formatPerpsNumber(
+                      estimatedLiquidationPrice,
+                      pxDecimals,
                     )}`}
                   </Text>
                 )}
@@ -675,6 +676,7 @@ const getStyle = createGetStyles2024(ctx => {
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
+      fontVariant: ['tabular-nums'],
       color: colors2024['neutral-title-1'],
     },
     priceContainer: {

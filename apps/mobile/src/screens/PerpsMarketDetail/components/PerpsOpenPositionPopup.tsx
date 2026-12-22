@@ -573,9 +573,8 @@ export const PerpsOpenPositionPopup: React.FC<{
   // Handle slider change
   const handleSliderChange = useMemoizedFn((value: number) => {
     const newMargin = (maxSliderMargin * value) / 100;
-    setMargin(
-      new BigNumber(newMargin).decimalPlaces(2, BigNumber.ROUND_DOWN).toFixed(),
-    );
+    // Fixed decimals: dropping trailing zeros would move the amount per step.
+    setMargin(new BigNumber(newMargin).toFixed(2, BigNumber.ROUND_DOWN));
   });
 
   const handleLeverageChange = useMemoizedFn((text: string) => {
@@ -1287,6 +1286,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
     color: colors2024['neutral-title-1'],
   },
   orderTypeToggle: { flexDirection: 'row', alignItems: 'center', gap: 2 },

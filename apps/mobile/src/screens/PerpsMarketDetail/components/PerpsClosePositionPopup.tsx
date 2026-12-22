@@ -6,7 +6,7 @@ import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Button } from '@/components2024/Button';
 import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { useTheme2024 } from '@/hooks/theme';
-import { splitNumberByStep } from '@/utils/number';
+import { formatPerpsNumber } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { BottomSheetView, BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useMemoizedFn } from 'ahooks';
@@ -330,7 +330,7 @@ export const PerpsClosePositionPopup: React.FC<{
                 </View>
                 <Text style={styles.percentageText}>{closePercent}%</Text>
                 <Text style={styles.quantity}>
-                  {splitNumberByStep(quantity.notional)} {quoteAsset} ={' '}
+                  {formatPerpsNumber(quantity.notional)} {quoteAsset} ={' '}
                   {quantity.quantity} {displayName}
                 </Text>
                 {!isValidClosePercent && (
@@ -408,7 +408,7 @@ export const PerpsClosePositionPopup: React.FC<{
                       closedPnl >= 0 ? styles.green : styles.red,
                     ]}>
                     {closedPnl >= 0 ? '+' : '-'}$
-                    {splitNumberByStep(Math.abs(closedPnl).toFixed(2))}
+                    {formatPerpsNumber(Math.abs(closedPnl).toFixed(2))}
                   </Text>
                 </View>
                 <MarketSlippage
