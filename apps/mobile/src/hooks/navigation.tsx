@@ -391,7 +391,13 @@ export type HomePagerChange = {
 };
 
 const tabIndexSvs = {
+  // Raw event-stream sample (`onPageScroll` -> worklet), kept for business /
+  // non-chrome consumers for now.
   svIndexDecimal: makeMutable(0),
+  // Unified display-rate sampled value for the home pager chrome (native
+  // sampler when available, smoothed fallback otherwise). Only the tab-bar
+  // chrome consumes it today; other scenes can opt in later.
+  svSampledIndexDecimal: makeMutable(0),
   svTabName: makeMutable(HomeTabName.overview),
   svBottomBar: makeMutable({ slot: 0, selectedSlot: 0 }),
   // Last page the pager settled on, plus whether it is at rest. The chrome
@@ -465,6 +471,9 @@ export const apisHomeTabIndex = {
   get svTabIndexDecimal() {
     return tabIndexSvs.svIndexDecimal;
   },
+  get svSampledIndexDecimal() {
+    return tabIndexSvs.svSampledIndexDecimal;
+  },
   get svTabName() {
     return tabIndexSvs.svTabName;
   },
@@ -525,6 +534,7 @@ export const apisHomeTabIndex = {
     showHomeDestination(val, tabName);
     if (val !== ongoingIndex) {
       tabIndexSvs.svIndexDecimal.value = val;
+      tabIndexSvs.svSampledIndexDecimal.value = val;
       tabIndexSvs.svSettledIndex.value = val;
       tabIndexSvs.svPagerIdle.value = 1;
       homeTabScrollerRef.current?.setIndex(val);
