@@ -13,6 +13,7 @@ export type ViewAccount = {
   address: string;
   index: number;
   balance?: number | null;
+  balanceLoading?: boolean;
   aliasName?: string;
 };
 
@@ -41,6 +42,7 @@ export const AccountListItem: React.FC<Props> = ({
   isSelected,
   isImported,
 }) => {
+  const { styles } = useTheme2024({ getStyle });
   const displayName = account.aliasName || ellipsisAddress(account.address);
 
   return (
@@ -51,7 +53,7 @@ export const AccountListItem: React.FC<Props> = ({
           address={account.address}
           width={46}
           height={46}
-          style={{ borderRadius: 12, borderCurve: 'continuous' }}
+          style={styles.walletIcon}
         />
       }
       title={displayName}
@@ -60,6 +62,7 @@ export const AccountListItem: React.FC<Props> = ({
           ? formatAssetUsdValue(account.balance)
           : undefined
       }
+      balanceLoading={account.balanceLoading}
       badge={isImported ? <ImportedBadge /> : undefined}
       selected={isImported || isSelected}
       disabled={isImported}
@@ -69,6 +72,10 @@ export const AccountListItem: React.FC<Props> = ({
 };
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
+  walletIcon: {
+    borderRadius: 12,
+    borderCurve: 'continuous',
+  },
   badge: {
     paddingHorizontal: 6,
     paddingVertical: 4,
