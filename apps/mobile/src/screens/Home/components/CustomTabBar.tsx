@@ -805,15 +805,16 @@ export const HomeCustomMaterialTabBar = () => {
   // ViewPager2 can jump without entering SETTLING, so the display-rate
   // sampler can still hold the previous page. Trust the exact landing instead.
   const visibleIndex = useDerivedValue(() => {
+    // At rest, trust the page the pager actually settled on. This check must
+    // come before the integer-raw shortcut: a stalled event stream can leave
+    // `raw` at a stale integer (e.g. 0 from the mount reset) while the pager
+    // is already on another page.
+    if (pagerIdle.value === 1) {
+      return settledIndex.value;
+    }
     const raw = rawIndexDecimal.value;
     if (IS_ANDROID && Number.isInteger(raw)) {
       return raw;
-    }
-    // At rest, trust the page the pager actually settled on. This is the hard
-    // fallback: even if the raw event stream or the native sampler stalls, the
-    // asset tab row must stay on screen while the pager sits on a page >= 1.
-    if (pagerIdle.value === 1) {
-      return settledIndex.value;
     }
     return indexDecimal.value;
   });
