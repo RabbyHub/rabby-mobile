@@ -3363,34 +3363,6 @@ PODS:
     - SocketRocket
   - ReactNativeExceptionHandler (2.10.10):
     - React-Core
-  - ReactNativeResvg (0.1.0-experiment.0):
-    - boost
-    - DoubleConversion
-    - fast_float
-    - fmt
-    - glog
-    - hermes-engine
-    - RCT-Folly
-    - RCT-Folly/Fabric
-    - RCTRequired
-    - RCTTypeSafety
-    - React-Core
-    - React-debug
-    - React-Fabric
-    - React-featureflags
-    - React-graphics
-    - React-ImageManager
-    - React-jsi
-    - React-NativeModulesApple
-    - React-RCTFabric
-    - React-renderercss
-    - React-rendererdebug
-    - React-utils
-    - ReactCodegen
-    - ReactCommon/turbomodule/bridging
-    - ReactCommon/turbomodule/core
-    - SocketRocket
-    - Yoga
   - RNBootSplash (7.3.2-rabby.0):
     - boost
     - DoubleConversion
@@ -3495,7 +3467,6 @@ PODS:
     - ReactCodegen
     - ReactCommon/turbomodule/bridging
     - ReactCommon/turbomodule/core
-    - ReactNativeResvg
     - SocketRocket
     - Yoga
   - RNGestureHandler (2.30.0):
@@ -4154,7 +4125,6 @@ DEPENDENCIES:
   - ReactCodegen (from `build/generated/ios`)
   - ReactCommon/turbomodule/core (from `../node_modules/react-native/ReactCommon`)
   - ReactNativeExceptionHandler (from `../node_modules/react-native-exception-handler`)
-  - "ReactNativeResvg (from `../node_modules/@rabby-wallet/react-native-resvg`)"
   - "RNBootSplash (from `../node_modules/@rabby-wallet/react-native-bootsplash`)"
   - "RNCClipboard (from `../node_modules/@react-native-clipboard/clipboard`)"
   - "RNCMaskedView (from `../node_modules/@react-native-masked-view/masked-view`)"
@@ -4423,8 +4393,6 @@ EXTERNAL SOURCES:
     :path: "../node_modules/react-native/ReactCommon"
   ReactNativeExceptionHandler:
     :path: "../node_modules/react-native-exception-handler"
-  ReactNativeResvg:
-    :path: "../node_modules/@rabby-wallet/react-native-resvg"
   RNBootSplash:
     :path: "../node_modules/@rabby-wallet/react-native-bootsplash"
   RNCClipboard:
@@ -4605,7 +4573,6 @@ SPEC CHECKSUMS:
   ReactCodegen: c604cadacc9a6b964116dcb2e16c0eae88992594
   ReactCommon: 6087cb6198592a8dc52a37c0f3761644fead5c88
   ReactNativeExceptionHandler: b11ff67c78802b2f62eed0e10e75cb1ef7947c60
-  ReactNativeResvg: 7d8bbbf64d9e98e95726e152c522e2d2c0b1d405
   RNBootSplash: ddcd4a4618a997cf0d6bd626bcd4e5c0f13f1f0e
   RNCClipboard: bc5f2d514d4ce454e73cd2df660df02fb068a77d
   RNCMaskedView: 090213d32d8b3bb83a4dcb7d12c18f0152591906
@@ -4615,7 +4582,7 @@ SPEC CHECKSUMS:
   RNFBAnalytics: f2d2de1d546f626bbe9ca1be75fdf156930a8efe
   RNFBApp: def68a9cfa45d685d540a2934bab81bc32e8cc87
   RNFBMessaging: e356d5e27b9bd54db1e26c5112cfe3e9d0083aef
-  RNFS: 3c973884efb0e10420a36f4bb90ea790abc4b5b6
+  RNFS: 4e425cf27301544f11daae0f08810290bd55c093
   RNGestureHandler: 31d3156498c22e0aa71ff546731580512a7aef81
   RNGoogleSignin: 36a8f846b65743969a8ef169973d6bbba0ce4fc3
   RNInAppBrowser: e36d6935517101ccba0e875bac8ad7b0cb655364
