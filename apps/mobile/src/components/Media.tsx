@@ -30,6 +30,12 @@ import {
   getTrustedSafeSvgUrl,
   isDebankMediaUrl,
 } from '@/utils/trustedMediaUrl';
+import { logger } from '@/utils/logger';
+import { setLocalFileLoggingEnabled } from '@/utils/logging/settings';
+
+const RESVG_PERF_PROBE_ENABLED =
+  process.env.NODE_ENV !== 'test' &&
+  (__DEV__ || process.env.RABBY_MOBILE_BUILD_ENV === 'regression');
 
 export enum MEDIA_TYPE {
   IMAGE = 'image',
@@ -163,6 +169,9 @@ export const Media = ({
       };
     }
 
+    if (RESVG_PERF_PROBE_ENABLED) {
+      setLocalFileLoggingEnabled(true);
+    }
     setSafeSvgState({ status: 'resolving' });
     setShowSafeSvgSkeleton(true);
     const skeletonTimer = setTimeout(() => {
@@ -179,8 +188,21 @@ export const Media = ({
       setShowSafeSvgSkeleton(false);
       reportError();
     } else {
+      const perfStartedAt = Date.now();
       RNFS.resolveSvg({ url: safeSvgUrl, variant: safeSvgVariant })
         .then(result => {
+          if (RESVG_PERF_PROBE_ENABLED) {
+            logger.info('[resvg-perf]', {
+              variant: safeSvgVariant,
+              ms: Date.now() - perfStartedAt,
+              status: result.status,
+              width: result.status === 'ready' ? result.width : 0,
+              height: result.status === 'ready' ? result.height : 0,
+              cacheHit: result.status === 'ready' ? result.cacheHit : false,
+              reason: result.status === 'failed' ? result.reason : undefined,
+              urlTail: safeSvgUrl.slice(-48),
+            });
+          }
           if (active) {
             setSafeSvgState(result);
             if (result.status === 'failed') {

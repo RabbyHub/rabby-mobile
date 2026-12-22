@@ -12,6 +12,13 @@ set(RESVGCPP_LIBRARY_TYPE STATIC CACHE STRING "" FORCE)
 # longer need to vendor HarfBuzz (the default backend expects system 15.2.0).
 set(RESVGCPP_HARFRUST PORTED CACHE STRING "" FORCE)
 
+# Gradle builds this as RelWithDebInfo (-O2 -g). The parse/rasterize paths are
+# CPU-bound, so bump optimization to -O3 (last -O wins in GCC/Clang). CMake
+# config suffixes are upper-case: RELWITHDEBINFO / RELEASE.
+foreach(_rabby_resvg_cfg RELWITHDEBINFO RELEASE)
+  set(CMAKE_CXX_FLAGS_${_rabby_resvg_cfg} "${CMAKE_CXX_FLAGS_${_rabby_resvg_cfg}} -O3")
+endforeach()
+
 add_subdirectory(
   "${CMAKE_CURRENT_LIST_DIR}/third_party/resvgcpp"
   "${CMAKE_CURRENT_BINARY_DIR}/resvgcpp"

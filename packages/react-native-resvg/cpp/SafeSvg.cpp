@@ -1,6 +1,7 @@
 #include "SafeSvg.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <memory>
 #include <mutex>
@@ -23,8 +24,53 @@
 #include "usvg/src/text/mod.hpp"
 #include "usvg/src/tree/mod.hpp"
 
+#if defined(__ANDROID__)
+#include <android/log.h>
+#endif
+
 namespace rabby_resvg {
 namespace {
+
+using PerfClock = std::chrono::steady_clock;
+
+int64_t elapsedUs(PerfClock::time_point start, PerfClock::time_point end) {
+  return std::chrono::duration_cast<std::chrono::microseconds>(end - start)
+      .count();
+}
+
+void logPerfTiming(
+    int64_t profile_us,
+    int64_t parse_us,
+    int64_t render_us,
+    int64_t encode_us,
+    uint32_t width,
+    uint32_t height,
+    size_t png_bytes,
+    int error) {
+#if defined(__ANDROID__)
+  __android_log_print(
+      ANDROID_LOG_INFO,
+      "ResvgPerf",
+      "profile=%lld parse=%lld render=%lld encode=%lld w=%u h=%u png=%zu err=%d",
+      static_cast<long long>(profile_us),
+      static_cast<long long>(parse_us),
+      static_cast<long long>(render_us),
+      static_cast<long long>(encode_us),
+      width,
+      height,
+      png_bytes,
+      error);
+#else
+  (void)profile_us;
+  (void)parse_us;
+  (void)render_us;
+  (void)encode_us;
+  (void)width;
+  (void)height;
+  (void)png_bytes;
+  (void)error;
+#endif
+}
 
 constexpr size_t kMaxInputBytes = 5 * 1024 * 1024;
 constexpr size_t kMaxXmlNodes = 10'000;
@@ -554,10 +600,21 @@ SafeSvgRenderResult renderSafeSvgToPng(
     uint32_t max_edge,
     uint32_t max_pixels) {
   SafeSvgRenderResult result;
+  const auto perf_start = PerfClock::now();
   try {
     const auto profile_error = validateSvgProfile(svg);
+    const auto perf_after_profile = PerfClock::now();
     if (profile_error != SafeSvgError::Ok) {
       result.error = profile_error;
+      logPerfTiming(
+          elapsedUs(perf_start, perf_after_profile),
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          static_cast<int>(result.error));
       return result;
     }
     if (max_edge < kMinMaxEdge || max_edge > kMaxMaxEdge ||
@@ -605,8 +662,18 @@ SafeSvgRenderResult renderSafeSvgToPng(
         svg.size(),
         options,
         &error_kind);
+    const auto perf_after_parse = PerfClock::now();
     if (!tree) {
       result.error = *mapUsvgError(error_kind);
+      logPerfTiming(
+          elapsedUs(perf_start, perf_after_profile),
+          elapsedUs(perf_after_profile, perf_after_parse),
+          0,
+          0,
+          0,
+          0,
+          0,
+          static_cast<int>(result.error));
       return result;
     }
 
@@ -655,10 +722,21 @@ SafeSvgRenderResult renderSafeSvgToPng(
     const auto transform = tiny_skia::Transform::from_scale(final_scale, final_scale);
     auto pixmap_mut = pixmap->as_mut();
     resvg::render(*tree, transform, pixmap_mut);
+    const auto perf_after_render = PerfClock::now();
     result.png = encodePng(pixmap->take_demultiplied(), width, height);
+    const auto perf_after_encode = PerfClock::now();
     result.width = width;
     result.height = height;
     result.error = SafeSvgError::Ok;
+    logPerfTiming(
+        elapsedUs(perf_start, perf_after_profile),
+        elapsedUs(perf_after_profile, perf_after_parse),
+        elapsedUs(perf_after_parse, perf_after_render),
+        elapsedUs(perf_after_render, perf_after_encode),
+        width,
+        height,
+        result.png.size(),
+        0);
     return result;
   } catch (...) {
     result.error = SafeSvgError::Panic;

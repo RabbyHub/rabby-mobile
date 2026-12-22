@@ -43,14 +43,50 @@ std::vector<uint8_t> encodePng(
     throw std::runtime_error("RGBA buffer has an unexpected size");
   }
 
+  // Adaptive row filtering (None/Sub/Up) + default zlib level. The previous
+  // implementation used filter=None for every row and Z_BEST_COMPRESSION
+  // (level 9), which is significantly more CPU for a worse compressed size.
+  constexpr size_t kBpp = 4;
   std::vector<uint8_t> scanlines((row_bytes + 1) * height);
+  std::vector<uint8_t> candidate_none(row_bytes);
+  std::vector<uint8_t> candidate_sub(row_bytes);
+  std::vector<uint8_t> candidate_up(row_bytes);
+
+  auto filter_score = [](const std::vector<uint8_t>& row) -> uint64_t {
+    uint64_t sum = 0;
+    for (const uint8_t b : row) {
+      sum += static_cast<uint64_t>(b < 128 ? b : 256 - b);
+    }
+    return sum;
+  };
+
   for (uint32_t y = 0; y < height; ++y) {
+    const uint8_t* raw = rgba.data() + static_cast<size_t>(y) * row_bytes;
+    const uint8_t* prev =
+        y > 0 ? rgba.data() + static_cast<size_t>(y - 1) * row_bytes : nullptr;
+    for (size_t x = 0; x < row_bytes; ++x) {
+      candidate_none[x] = raw[x];
+      candidate_sub[x] = static_cast<uint8_t>(
+          raw[x] - (x >= kBpp ? raw[x - kBpp] : 0));
+      candidate_up[x] = static_cast<uint8_t>(raw[x] - (prev ? prev[x] : 0));
+    }
+    uint8_t filter_type = 0;
+    const uint8_t* chosen = candidate_none.data();
+    uint64_t best = filter_score(candidate_none);
+    const uint64_t sub_score = filter_score(candidate_sub);
+    if (sub_score < best) {
+      best = sub_score;
+      filter_type = 1;
+      chosen = candidate_sub.data();
+    }
+    const uint64_t up_score = filter_score(candidate_up);
+    if (up_score < best) {
+      filter_type = 2;
+      chosen = candidate_up.data();
+    }
     const size_t row_offset = static_cast<size_t>(y) * (row_bytes + 1);
-    scanlines[row_offset] = 0;  // PNG filter type: None
-    std::memcpy(
-        scanlines.data() + row_offset + 1,
-        rgba.data() + static_cast<size_t>(y) * row_bytes,
-        row_bytes);
+    scanlines[row_offset] = filter_type;
+    std::memcpy(scanlines.data() + row_offset + 1, chosen, row_bytes);
   }
 
   uLongf compressed_size = compressBound(static_cast<uLong>(scanlines.size()));
@@ -60,7 +96,7 @@ std::vector<uint8_t> encodePng(
           &compressed_size,
           scanlines.data(),
           static_cast<uLong>(scanlines.size()),
-          Z_BEST_COMPRESSION) != Z_OK) {
+          Z_BEST_SPEED) != Z_OK) {
     throw std::runtime_error("PNG deflate failed");
   }
   compressed.resize(compressed_size);
