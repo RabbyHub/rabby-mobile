@@ -108,6 +108,7 @@ function toProjectionFlow(flow: ResourceFlowState) {
   return {
     isHydrating: flow.isHydrating,
     isFetchingRemote: flow.isFetchingRemote,
+    hasError: !!flow.lastError && flow.lastError.phase !== 'persist',
   } satisfies HomeProjectionResourceFlow;
 }
 
