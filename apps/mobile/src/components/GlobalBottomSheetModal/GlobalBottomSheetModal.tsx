@@ -147,7 +147,7 @@ export const GlobalBottomSheetModal = () => {
       const currentModal = modalRefs.current[key]?.current;
       if (waitForDismiss && currentModal && presentedIdsRef.current.has(key)) {
         waitForDismissIdsRef.current.add(key);
-        currentModal.close(
+        currentModal.dismiss(
           Object.keys(animationParams).length ? animationParams : undefined,
         );
         return;

@@ -11,6 +11,7 @@ import { storeApiScreenshotReport } from '@/components/Screenshot/hooks';
 
 const mockPresent = jest.fn();
 const mockClose = jest.fn();
+const mockDismiss = jest.fn();
 const mockLastBottomSheetProps: { current: any } = { current: null };
 const mockGetApproval = jest.fn(async () => undefined);
 jest.mock('@/hooks/useApproval', () => ({
@@ -24,6 +25,7 @@ jest.mock('@/components/customized/BottomSheet', () => {
       ReactModule.useImperativeHandle(ref, () => ({
         present: mockPresent,
         close: mockClose,
+        dismiss: mockDismiss,
       }));
       return props.children;
     }),
