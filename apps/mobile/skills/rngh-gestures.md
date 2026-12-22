@@ -46,10 +46,11 @@ import { FlatList as RNGHFlatList } from 'react-native-gesture-handler';
   keep the ref stable and put the current gesture in `.current`.
 - See `HomeOverview` (`HomeTabsScrollView` + `simultaneousHandlers={[panGestureRef]}`)
   and `HomeDappDrawer/DappList`, `DappFavoriteList`, `HomeMoreFeatures`.
-- For an Android custom pager, expose the pager Pan through
-  `DrawerPagerGestureContext` and add it to each list's
-  `simultaneousHandlers` (`[...drawer, pager]`); do not use
-  `simultaneousWithExternalGesture` on a shared object.
+- Do not list an Android custom pager's Pan in its pages'
+  `simultaneousHandlers`: the list would keep scrolling with the finger while
+  the page turns. Set `disallowInterruption` to `false` on the list as well, so
+  the pager can cancel a scroll that is already running. See
+  `HomeDappDrawer/drawerPageGesture.ts`.
 
 When a third-party list cannot be replaced, or a specific native view truly
 needs the relation, a per-list `Gesture.Native()` + `GestureDetector` is

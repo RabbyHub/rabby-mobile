@@ -37,9 +37,9 @@ import {
 } from './constants';
 import { HomeDrawerDappCard } from './HomeDrawerDappCard';
 import {
-  DrawerPagerGestureContext,
+  useDrawerPageScrollGestureProps,
   type DrawerGestureRef,
-} from './gestureContext';
+} from './drawerPageGesture';
 
 const AnimatedFlatList: any = Animated.createAnimatedComponent(RNGHFlatList);
 
@@ -63,14 +63,7 @@ export const DappFavoriteList: React.FC<{
   onDappPress,
 }) => {
   const { styles, isLight } = useTheme2024({ getStyle });
-  const pagerGesture = React.useContext(DrawerPagerGestureContext);
-  const simultaneousHandlers = useMemo(
-    () => [
-      drawerGestureRef,
-      ...(pagerGesture ? [{ current: pagerGesture }] : []),
-    ],
-    [drawerGestureRef, pagerGesture],
-  );
+  const scrollGestureProps = useDrawerPageScrollGestureProps(drawerGestureRef);
   const { t } = useTranslation();
   const { openTab, setPartialBrowserState } = useBrowser();
   const { height: windowHeight } = useWindowDimensions();
@@ -138,7 +131,7 @@ export const DappFavoriteList: React.FC<{
 
   return (
     <AnimatedFlatList
-      simultaneousHandlers={simultaneousHandlers}
+      {...scrollGestureProps}
       data={bookmarkList}
       style={styles.list}
       keyExtractor={item => item.url || item.origin}

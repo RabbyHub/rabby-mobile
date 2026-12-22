@@ -19,7 +19,6 @@ import type { TabBarProps } from 'react-native-collapsible-tab-view';
 
 import type { DappInfo } from '@/core/services/dappService';
 import { useBrowserBookmark } from '@/hooks/browser/useBrowserBookmark';
-import type { GestureType } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,
   type SharedValue,
@@ -229,9 +228,6 @@ export const HomeDappDrawerContent: React.FC<{
   scrollableStatus: SharedValue<SCROLLABLE_STATUS>;
 }> = ({ ref, drawerGestureRef, drawerScrollOffsetY, scrollableStatus }) => {
   const { styles } = useTheme2024({ getStyle });
-  const [pagerGesture, setPagerGesture] = React.useState<GestureType | null>(
-    null,
-  );
 
   const { isExpanded } = homeDrawerAnimateMutable;
   const { t } = useTranslation();
@@ -586,41 +582,38 @@ export const HomeDappDrawerContent: React.FC<{
   });
 
   return (
-    <DrawerPagerGestureContext.Provider value={pagerGesture}>
-      <View style={styles.container}>
-        {IS_ANDROID ? (
-          <HomeDappDrawerAndroidTabs
-            tabs={androidTabs}
-            initialTabName={initialTab}
-            swipeEnabled={!isFeatureEditing}
-            onPagerGesture={setPagerGesture}
-            renderTabBar={renderTabBar}
-            onTabChange={handleTabChange}
-            renderTabContent={renderTabContent}
-          />
-        ) : (
-          <Tabs.Container
-            renderTabBar={renderTabBar}
-            tabBarHeight={DRAWER_TOP_BAR_HEIGHT}
-            lazy
-            containerStyle={styles.tabContainer}
-            headerContainerStyle={styles.tabBarWrap}
-            initialTabName={initialTab}
-            pagerProps={pagerProps}
-            onTabChange={({ tabName }) => {
-              handleTabChange(tabName as DrawerTabKey);
-            }}>
-            {
-              drawerTabKeys.map(tabKey => (
-                <Tabs.Tab key={tabKey} name={tabKey}>
-                  {renderTabContent(tabKey)}
-                </Tabs.Tab>
-              )) as unknown as React.ReactElement<any>
-            }
-          </Tabs.Container>
-        )}
-      </View>
-    </DrawerPagerGestureContext.Provider>
+    <View style={styles.container}>
+      {IS_ANDROID ? (
+        <HomeDappDrawerAndroidTabs
+          tabs={androidTabs}
+          initialTabName={initialTab}
+          swipeEnabled={!isFeatureEditing}
+          renderTabBar={renderTabBar}
+          onTabChange={handleTabChange}
+          renderTabContent={renderTabContent}
+        />
+      ) : (
+        <Tabs.Container
+          renderTabBar={renderTabBar}
+          tabBarHeight={DRAWER_TOP_BAR_HEIGHT}
+          lazy
+          containerStyle={styles.tabContainer}
+          headerContainerStyle={styles.tabBarWrap}
+          initialTabName={initialTab}
+          pagerProps={pagerProps}
+          onTabChange={({ tabName }) => {
+            handleTabChange(tabName as DrawerTabKey);
+          }}>
+          {
+            drawerTabKeys.map(tabKey => (
+              <Tabs.Tab key={tabKey} name={tabKey}>
+                {renderTabContent(tabKey)}
+              </Tabs.Tab>
+            )) as unknown as React.ReactElement<any>
+          }
+        </Tabs.Container>
+      )}
+    </View>
   );
 };
 
@@ -753,7 +746,4 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     },
   };
 });
-import {
-  DrawerPagerGestureContext,
-  type DrawerGestureRef,
-} from './gestureContext';
+import type { DrawerGestureRef } from './drawerPageGesture';
