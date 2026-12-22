@@ -103,6 +103,8 @@ jest.mock('react-i18next', () => ({
 jest.mock('@/hooks/navigation', () => ({
   apisHomeTabIndex: {
     svTabIndexDecimal: { value: 0 },
+    svSettledIndex: { value: 0 },
+    svPagerIdle: { value: 0 },
     svTabName: { value: 'overview' },
     setTabIndex: jest.fn(),
   },

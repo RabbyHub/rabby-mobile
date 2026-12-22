@@ -394,12 +394,20 @@ const tabIndexSvs = {
   svIndexDecimal: makeMutable(0),
   svTabName: makeMutable(HomeTabName.overview),
   svBottomBar: makeMutable({ slot: 0, selectedSlot: 0 }),
+  // Last page the pager settled on, plus whether it is at rest. The chrome
+  // reads these at rest so a stalled raw/sampler stream cannot leave the
+  // asset tab row off-screen (QA 1731).
+  svSettledIndex: makeMutable(0),
+  svPagerIdle: makeMutable(1),
 };
 
 function showHomeDestination(page: number, name: HomeTabName) {
   const slot = homeBottomBarSlot(page);
   tabIndexSvs.svBottomBar.value = { slot, selectedSlot: slot };
   tabIndexSvs.svTabName.value = name;
+  if (page !== ongoingIndex) {
+    tabIndexSvs.svSettledIndex.value = page;
+  }
   if (tabIndexStore.getState().tabIndex !== page) {
     tabIndexStore.setState({ tabIndex: page });
   }
@@ -463,6 +471,15 @@ export const apisHomeTabIndex = {
   get svBottomBar() {
     return tabIndexSvs.svBottomBar;
   },
+  get svSettledIndex() {
+    return tabIndexSvs.svSettledIndex;
+  },
+  get svPagerIdle() {
+    return tabIndexSvs.svPagerIdle;
+  },
+  setPagerIdle(idle: boolean) {
+    tabIndexSvs.svPagerIdle.value = idle ? 1 : 0;
+  },
   onTabSvsChange: (ctx: HomePagerChange) => {
     'worklet';
     const { indexDecimal, tabName } = ctx;
@@ -508,6 +525,8 @@ export const apisHomeTabIndex = {
     showHomeDestination(val, tabName);
     if (val !== ongoingIndex) {
       tabIndexSvs.svIndexDecimal.value = val;
+      tabIndexSvs.svSettledIndex.value = val;
+      tabIndexSvs.svPagerIdle.value = 1;
       homeTabScrollerRef.current?.setIndex(val);
     }
   },
@@ -517,6 +536,9 @@ export const apisHomeTabIndex = {
    * gesture and can overwrite an in-flight settle.
    */
   publishSettledIndex(val: number) {
+    if (tabIndexSvs.svSettledIndex.value !== val) {
+      tabIndexSvs.svSettledIndex.value = val;
+    }
     const current = tabIndexStore.getState().tabIndex;
     if (current !== ongoingIndex && current !== val) {
       tabIndexStore.setState({ tabIndex: val });
