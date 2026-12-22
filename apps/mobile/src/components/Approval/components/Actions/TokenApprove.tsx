@@ -233,7 +233,7 @@ const TokenApprove = ({
   chain: Chain;
   raw: Record<string, string | number>;
   engineResults: Result[];
-  onChange(tx: Record<string, any>): void;
+  onChange?(tx: Record<string, any>): void;
 }) => {
   const actionData = data!;
   const [editApproveModalVisible, setEditApproveModalVisible] = useState(false);
@@ -262,13 +262,11 @@ const TokenApprove = ({
       .toFixed();
   }, [actionData]);
 
-  const handleClickTokenBalance = () => {
-    if (new BigNumber(approveAmount).gt(tokenBalance)) {
-      handleApproveAmountChange(tokenBalance);
-    }
-  };
+  const canUseBalance =
+    !!onChange && new BigNumber(approveAmount).gt(tokenBalance);
 
   const handleApproveAmountChange = (value: string) => {
+    if (!onChange) return;
     const result = new BigNumber(value).isGreaterThan(Number.MAX_SAFE_INTEGER)
       ? String(Number.MAX_SAFE_INTEGER)
       : value;
@@ -303,7 +301,9 @@ const TokenApprove = ({
               <TokenAmountItem
                 amount={approveAmount}
                 logoUrl={actionData.token.logo_url}
-                onEdit={() => setEditApproveModalVisible(true)}
+                onEdit={
+                  onChange ? () => setEditApproveModalVisible(true) : undefined
+                }
                 balance={tokenBalance}
               />
             </View>
@@ -318,11 +318,17 @@ const TokenApprove = ({
               </Text>
             </SubRow>
             <SubRow>
-              <TouchableOpacity onPress={handleClickTokenBalance}>
+              <TouchableOpacity
+                disabled={!canUseBalance}
+                onPress={
+                  canUseBalance
+                    ? () => handleApproveAmountChange(tokenBalance)
+                    : undefined
+                }>
                 <Text
                   style={StyleSheet.flatten([
                     commonStyle.subRowText,
-                    new BigNumber(approveAmount).gt(tokenBalance)
+                    canUseBalance
                       ? {
                           color: colors['blue-default'],
                           textDecorationLine: 'underline',
@@ -432,14 +438,16 @@ const TokenApprove = ({
           />
         </SubTable>
       </Table>
-      <ApproveAmountModal
-        balance={tokenBalance}
-        amount={approveAmount}
-        token={actionData.token}
-        onChange={handleApproveAmountChange}
-        onCancel={() => setEditApproveModalVisible(false)}
-        visible={editApproveModalVisible}
-      />
+      {onChange && (
+        <ApproveAmountModal
+          balance={tokenBalance}
+          amount={approveAmount}
+          token={actionData.token}
+          onChange={handleApproveAmountChange}
+          onCancel={() => setEditApproveModalVisible(false)}
+          visible={editApproveModalVisible}
+        />
+      )}
     </View>
   );
 };
