@@ -86,7 +86,6 @@ import { coerceNumber } from '@/utils/coerce';
 import {
   runOnJS,
   useAnimatedReaction,
-  useAnimatedStyle,
   useSharedValue,
 } from 'react-native-reanimated';
 import type { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
@@ -2519,12 +2518,6 @@ export function useSendTokenForm({
       }
     },
   );
-  const scrollViewStyle = useAnimatedStyle(() => {
-    return {
-      height: svBottomAreaHeight.value,
-    };
-  });
-
   const onBottomAreaLayout = useCallback(
     (event: LayoutChangeEvent) => {
       'worklet';
@@ -2556,7 +2549,6 @@ export function useSendTokenForm({
     setReloadTxRefreshPaused,
     onBottomAreaLayout,
     scrollViewRef,
-    scrollViewStyle,
     scrollToBottom,
 
     onChangeSlider,
@@ -2595,7 +2587,6 @@ type InternalContext = {
 
   sendTokenEvents: EventEmitter;
   scrollViewRef: React.MutableRefObject<KeyboardAwareScrollView | null>;
-  scrollViewStyle: any;
   fns: {
     // putScreenState: (
     //   patch:
@@ -2655,7 +2646,6 @@ const DEFAULT_SEND_TOKEN_INTERNAL_CONTEXT: InternalContext = {
 
   sendTokenEvents: null as any,
   scrollViewRef: { current: null },
-  scrollViewStyle: null,
   fns: {
     // putScreenState: () => { },
     fetchContactAccounts: () => {},
