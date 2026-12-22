@@ -38839,7 +38839,7 @@ __metadata:
 
 "react-native-reanimated@patch:react-native-reanimated@npm%3A3.19.5#./.yarn/patches/react-native-reanimated-npm-3.19.5-be33318bc7.patch::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
   version: 3.19.5
-  resolution: "react-native-reanimated@patch:react-native-reanimated@npm%3A3.19.5#./.yarn/patches/react-native-reanimated-npm-3.19.5-be33318bc7.patch::version=3.19.5&hash=593511&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
+  resolution: "react-native-reanimated@patch:react-native-reanimated@npm%3A3.19.5#./.yarn/patches/react-native-reanimated-npm-3.19.5-be33318bc7.patch::version=3.19.5&hash=2e3147&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
   dependencies:
     "@babel/plugin-transform-arrow-functions": "npm:^7.0.0-0"
     "@babel/plugin-transform-class-properties": "npm:^7.0.0-0"
@@ -38857,7 +38857,7 @@ __metadata:
     "@babel/core": ^7.0.0-0
     react: "*"
     react-native: "*"
-  checksum: 10/9f350a786d374303405cfe6078bd71cfc79e66a86da20f0b72f9651be453dcc436da9673815e5e9f404f413c6d9d0d7992d5ea411651965b4fbc689610ae76da
+  checksum: 10/89d1d7e25a8f7c3482dfcbde492658973e07c74e151b59426dfd45305e01b31d1d1b92cb45bb6265510aafd7535b2c467840d2123950d8995e1fbd25c11bf156
   languageName: node
   linkType: hard
 
