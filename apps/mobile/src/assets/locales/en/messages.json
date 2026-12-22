@@ -2794,7 +2794,12 @@
         }
       },
       "assetPage": {
-        "hyperliquidPosition": "Hyperliquid Position"
+        "close": "Close",
+        "account": "Account",
+        "closing": "Closing…",
+        "positionClosed": "Position Closed !",
+        "positionPartiallyClosed": "Position Partially Closed",
+        "viewInPerps": "View in Perps"
       },
       "PerpsRiskPopup": {
         "liqDistanceTipsShort": "Going up <1>{{distance}}</1> will trigger liquidation.",

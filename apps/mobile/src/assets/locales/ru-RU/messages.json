@@ -3042,7 +3042,12 @@
       "closeAllConfirmTitle": "Подтвердить закрытие всех позиций",
       "closeAllConfirmMessage": "Все ваши открытые позиции будут закрыты по рыночной цене.",
       "assetPage": {
-        "hyperliquidPosition": "Позиция Hyperliquid"
+        "close": "Закрыть",
+        "account": "Аккаунт",
+        "closing": "Закрытие…",
+        "positionClosed": "Позиция закрыта!",
+        "positionPartiallyClosed": "Позиция частично закрыта",
+        "viewInPerps": "Открыть в Perps"
       },
       "invitePopup": {
         "activatedFailed": "Активация не удалась",

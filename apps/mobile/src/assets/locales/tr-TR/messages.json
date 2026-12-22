@@ -2922,7 +2922,12 @@
       "closeAllConfirmMessage": "Tüm açık pozisyonlarınız piyasa fiyatından kapatılacak.",
       "closeAllConfirmTitle": "Tüm pozisyonları kapatmayı onayla",
       "assetPage": {
-        "hyperliquidPosition": "Hyperliquid Pozisyonu"
+        "close": "Kapat",
+        "account": "Hesap",
+        "closing": "Kapatılıyor…",
+        "positionClosed": "Pozisyon Kapatıldı!",
+        "positionPartiallyClosed": "Pozisyon Kısmen Kapatıldı",
+        "viewInPerps": "Perps'te Görüntüle"
       },
       "invitePopup": {
         "title": "Hyperliquid Ücretlerinden Tasarruf Edin",

@@ -2972,7 +2972,12 @@
       "closeAll": "すべてのポジションを閉じる",
       "closeAllConfirmMessage": "すべての未決済ポジションが市場価格で決済されます。",
       "assetPage": {
-        "hyperliquidPosition": "Hyperliquidポジション"
+        "close": "決済",
+        "account": "アカウント",
+        "closing": "決済中…",
+        "positionClosed": "ポジションを決済しました！",
+        "positionPartiallyClosed": "ポジションを一部決済しました",
+        "viewInPerps": "Perpsで見る"
       },
       "invitePopup": {
         "activateNow": "今すぐ有効にする",

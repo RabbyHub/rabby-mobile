@@ -2922,7 +2922,12 @@
       "closeAllConfirmMessage": "모든 열린 포지션이 시장가로 닫힙니다.",
       "closeAllConfirmTitle": "모든 포지션 닫기 확인",
       "assetPage": {
-        "hyperliquidPosition": "하이퍼리퀴드 포지션"
+        "close": "종료",
+        "account": "계정",
+        "closing": "종료 중…",
+        "positionClosed": "포지션이 종료되었습니다!",
+        "positionPartiallyClosed": "포지션이 일부 종료되었습니다",
+        "viewInPerps": "Perps에서 보기"
       },
       "invitePopup": {
         "title": "Hyperliquid 수수료 절약하기",

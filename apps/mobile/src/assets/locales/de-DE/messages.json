@@ -3215,7 +3215,12 @@
       "closeAll": "Alle Positionen schließen",
       "closeAllConfirmMessage": "Alle offenen Positionen werden zum Marktpreis geschlossen.",
       "assetPage": {
-        "hyperliquidPosition": "Hyperliquid-Position"
+        "close": "Schließen",
+        "account": "Konto",
+        "closing": "Wird geschlossen…",
+        "positionClosed": "Position geschlossen!",
+        "positionPartiallyClosed": "Position teilweise geschlossen",
+        "viewInPerps": "In Perps ansehen"
       },
       "invitePopup": {
         "activateNow": "Jetzt aktivieren",

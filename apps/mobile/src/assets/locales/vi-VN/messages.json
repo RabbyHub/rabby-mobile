@@ -3040,7 +3040,12 @@
       "closeAllConfirmTitle": "Xác nhận đóng tất cả vị thế",
       "closeAllConfirmMessage": "Tất cả vị thế đang mở của bạn sẽ được đóng theo giá thị trường.",
       "assetPage": {
-        "hyperliquidPosition": "Vị thế Hyperliquid"
+        "close": "Đóng",
+        "account": "Tài khoản",
+        "closing": "Đang đóng…",
+        "positionClosed": "Đã đóng vị thế!",
+        "positionPartiallyClosed": "Đã đóng một phần vị thế",
+        "viewInPerps": "Xem trong Perps"
       },
       "invitePopup": {
         "activateNow": "Kích hoạt ngay",

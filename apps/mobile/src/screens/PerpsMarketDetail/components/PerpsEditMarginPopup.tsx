@@ -1,5 +1,4 @@
 import { AssetAvatar, Tip } from '@/components';
-import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Button } from '@/components2024/Button';
 import RcIconInfoCC from '@/assets2024/icons/perps/IconInfoCC.svg';
@@ -19,11 +18,7 @@ import {
   formatPerpsPct,
 } from '@/utils/perps';
 import { createGetStyles2024 } from '@/utils/styles';
-import {
-  BottomSheetScrollView,
-  BottomSheetTextInput,
-  BottomSheetScrollViewMethods,
-} from '@gorhom/bottom-sheet';
+import type { BottomSheetScrollViewMethods } from '@gorhom/bottom-sheet';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -35,6 +30,8 @@ import {
 } from 'react-native';
 const isAndroid = Platform.OS === 'android';
 import { useUsdInput } from '@/hooks/useUsdInput';
+import { PerpsKeyboardSheetContent } from './PerpsKeyboardSheetContent';
+import { PerpsSheetAmountInput } from './PerpsSheetAmountInput';
 import { PerpsSlider } from './PerpsSlider';
 import { toast } from '@/components2024/Toast';
 import { IS_IOS } from '@/core/native/utils';
@@ -299,140 +296,155 @@ export const PerpsEditMarginPopup: React.FC<{
         snapPoints={[maxHeight]}
         keyboardBehavior="interactive"
         keyboardBlurBehavior="restore">
-        <AutoLockView style={[styles.container]}>
-          <BottomSheetScrollView
-            ref={scrollViewRef}
-            contentContainerStyle={styles.scrollViewContent}>
-            <View>
-              <Text style={styles.title}>
-                {t('page.perpsDetail.PerpsEditMarginPopup.title')}
-              </Text>
-            </View>
-            <View>
-              <AssetPriceInfo
-                displayName={formatPerpsCoin(displayName)}
-                quoteAsset={quoteAsset}
-                activeAssetCtx={activeAssetCtx}
-                currentAssetCtx={currentAssetCtx}
+        <PerpsKeyboardSheetContent
+          visible={visible}
+          scrollViewRef={scrollViewRef}
+          contentContainerStyle={styles.scrollViewContent}
+          footer={
+            <View style={styles.footer}>
+              <Button
+                type="hyperliquid"
+                title={t('global.confirm')}
+                height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                titleStyle={BOTTOM_BUTTON_TITLE_STYLE}
+                loading={loading}
+                disabled={!marginValidation.isValid || noChangeMargin}
+                onPress={handleConfirm}
               />
             </View>
-            <View style={styles.card}>
-              <View style={styles.leftSection}>
-                <View style={styles.coinInfoRow}>
-                  <AssetAvatar logo={coinLogo} size={28} />
-                  <Text style={styles.coinName}>
-                    {formatPerpsCoin(displayName)}
-                    <Text style={styles.quote}>{`/${
-                      currentAssetCtx?.quoteAsset || 'USDC'
-                    }`}</Text>
+          }>
+          <View>
+            <Text style={styles.title}>
+              {t('page.perpsDetail.PerpsEditMarginPopup.title')}
+            </Text>
+          </View>
+          <View>
+            <AssetPriceInfo
+              displayName={formatPerpsCoin(displayName)}
+              quoteAsset={quoteAsset}
+              activeAssetCtx={activeAssetCtx}
+              currentAssetCtx={currentAssetCtx}
+            />
+          </View>
+          <View style={styles.card}>
+            <View style={styles.leftSection}>
+              <View style={styles.coinInfoRow}>
+                <AssetAvatar logo={coinLogo} size={28} />
+                <Text style={styles.coinName}>
+                  {formatPerpsCoin(displayName)}
+                  <Text style={styles.quote}>{`/${
+                    currentAssetCtx?.quoteAsset || 'USDC'
+                  }`}</Text>
+                </Text>
+              </View>
+              <View style={styles.tagRow}>
+                <View
+                  style={[
+                    styles.leverageTag,
+                    {
+                      backgroundColor:
+                        direction === 'Long'
+                          ? colors2024['green-light-1']
+                          : colors2024['red-light-1'],
+                    },
+                  ]}>
+                  <Text
+                    style={[
+                      styles.leverageText,
+                      direction === 'Long' ? styles.longText : styles.shortText,
+                    ]}>
+                    {direction} {`${leverage}x`}
                   </Text>
                 </View>
-                <View style={styles.tagRow}>
-                  <View
-                    style={[
-                      styles.leverageTag,
-                      {
-                        backgroundColor:
-                          direction === 'Long'
-                            ? colors2024['green-light-1']
-                            : colors2024['red-light-1'],
-                      },
-                    ]}>
-                    <Text
-                      style={[
-                        styles.leverageText,
-                        direction === 'Long'
-                          ? styles.longText
-                          : styles.shortText,
-                      ]}>
-                      {direction} {`${leverage}x`}
-                    </Text>
-                  </View>
-                  <View style={styles.crossTag}>
-                    <Text style={styles.crossText}>
-                      {marginMode === 'cross'
-                        ? t('page.perpsDetail.PerpsPosition.cross')
-                        : t('page.perpsDetail.PerpsPosition.isolated')}
-                    </Text>
-                  </View>
+                <View style={styles.crossTag}>
+                  <Text style={styles.crossText}>
+                    {marginMode === 'cross'
+                      ? t('page.perpsDetail.PerpsPosition.cross')
+                      : t('page.perpsDetail.PerpsPosition.isolated')}
+                  </Text>
                 </View>
-              </View>
-              <View style={styles.rightSection}>
-                <Text style={styles.priceText}>
-                  {formatUsdValue(Number(marginUsed))}
-                </Text>
-                <Text
-                  style={[
-                    styles.pnlText,
-                    pnl >= 0 ? styles.pnlTextUp : styles.pnlTextDown,
-                  ]}>
-                  {pnl >= 0 ? '+' : '-'}${Math.abs(pnl || 0).toFixed(2)}
-                </Text>
               </View>
             </View>
+            <View style={styles.rightSection}>
+              <Text style={styles.priceText}>
+                {formatUsdValue(Number(marginUsed))}
+              </Text>
+              <Text
+                style={[
+                  styles.pnlText,
+                  pnl >= 0 ? styles.pnlTextUp : styles.pnlTextDown,
+                ]}>
+                {pnl >= 0 ? '+' : '-'}${Math.abs(pnl || 0).toFixed(2)}
+              </Text>
+            </View>
+          </View>
 
-            {/* Margin Section */}
-            <View style={styles.marginSection}>
-              <View style={styles.marginQuoteLabel}>
-                <Text style={styles.marginLabel}>
-                  {t('page.perpsDetail.PerpsOpenPositionPopup.margin')}
-                </Text>
-                <Text style={styles.marginQuoteLabelText}>({quoteAsset})</Text>
-              </View>
+          {/* Margin Section */}
+          <View style={styles.marginSection}>
+            <View style={styles.marginQuoteLabel}>
+              <Text style={styles.marginLabel}>
+                {t('page.perpsDetail.PerpsOpenPositionPopup.margin')}
+              </Text>
+              <Text style={styles.marginQuoteLabelText}>({quoteAsset})</Text>
+            </View>
 
-              <View style={styles.marginInputWrapper}>
-                <TouchableOpacity
-                  onPress={() => setMargin(minMargin.toString())}
-                  style={styles.marginBtn}>
-                  <Text style={styles.marginBtnText}>Min</Text>
-                </TouchableOpacity>
-                <BottomSheetTextInput
-                  keyboardType="numeric"
-                  style={[
-                    styles.input,
-                    !marginValidation.isValid && Number(margin) > 0
-                      ? styles.inputError
-                      : null,
-                  ]}
-                  placeholder={`$${marginUsed.toFixed(2)}`}
-                  placeholderTextColor={colors2024['neutral-info']}
-                  value={Number(margin) > 0 ? displayedValue : ''}
-                  onChangeText={setMargin}
-                  onFocus={handleInputFocus}
-                />
-                <TouchableOpacity
-                  onPress={() => setMargin(maxMargin.toString())}
-                  style={styles.marginBtn}>
-                  <Text style={styles.marginBtnText}>MAX</Text>
-                </TouchableOpacity>
-              </View>
+            <View style={styles.marginInputWrapper}>
+              <TouchableOpacity
+                onPress={() => setMargin(minMargin.toString())}
+                style={styles.marginBtn}>
+                <Text style={styles.marginBtnText}>Min</Text>
+              </TouchableOpacity>
+              <PerpsSheetAmountInput
+                summary={{
+                  label: t('page.perpsDetail.PerpsOpenPositionPopup.margin'),
+                  value: Number(margin) > 0 ? displayedValue : '$0',
+                }}
+                keyboardType="numeric"
+                style={[
+                  styles.input,
+                  !marginValidation.isValid && Number(margin) > 0
+                    ? styles.inputError
+                    : null,
+                ]}
+                placeholder={`$${marginUsed.toFixed(2)}`}
+                placeholderTextColor={colors2024['neutral-info']}
+                value={Number(margin) > 0 ? displayedValue : ''}
+                onChangeText={setMargin}
+                onFocus={handleInputFocus}
+              />
+              <TouchableOpacity
+                onPress={() => setMargin(maxMargin.toString())}
+                style={styles.marginBtn}>
+                <Text style={styles.marginBtnText}>MAX</Text>
+              </TouchableOpacity>
+            </View>
 
-              <View style={styles.marginAvailableWrapper}>
-                <Text style={styles.marginAvailable}>
-                  {formatPerpsNumber(
-                    minMargin,
-                    2,
-                    undefined,
-                    BigNumber.ROUND_DOWN,
-                  )}
-                </Text>
-                <View style={styles.errorMsgContainer}>
-                  {marginValidation.error ? (
-                    <Text style={styles.errorMsg}>
-                      {marginValidation.errorMessage}
-                    </Text>
-                  ) : null}
-                </View>
-                <Text style={styles.marginAvailable}>
-                  {formatPerpsNumber(
-                    maxMargin,
-                    2,
-                    undefined,
-                    BigNumber.ROUND_DOWN,
-                  )}
-                </Text>
+            <View style={styles.marginAvailableWrapper}>
+              <Text style={styles.marginAvailable}>
+                {formatPerpsNumber(
+                  minMargin,
+                  2,
+                  undefined,
+                  BigNumber.ROUND_DOWN,
+                )}
+              </Text>
+              <View style={styles.errorMsgContainer}>
+                {marginValidation.error ? (
+                  <Text style={styles.errorMsg}>
+                    {marginValidation.errorMessage}
+                  </Text>
+                ) : null}
               </View>
-              {/*
+              <Text style={styles.marginAvailable}>
+                {formatPerpsNumber(
+                  maxMargin,
+                  2,
+                  undefined,
+                  BigNumber.ROUND_DOWN,
+                )}
+              </Text>
+            </View>
+            {/*
               {marginValidation.error ? (
                 <View style={styles.marginAvailableWrapper}>
                   <Text style={styles.errorMsg}>
@@ -462,86 +474,76 @@ export const PerpsEditMarginPopup: React.FC<{
                   )}
                 </View>
               )} */}
+            <View style={styles.slider}>
               <PerpsSlider
                 disabled={maxMargin <= minMargin}
                 maxValue={maxMargin}
+                showNodes
                 step={0.01}
                 minValue={Number(minMargin)}
                 value={marginNormalized}
                 onValueChange={handleSliderChange}
-                showPercentage={false}
               />
             </View>
-            <View style={styles.priceContainer}>
-              <View style={styles.liqPriceRow}>
-                <Text style={styles.liqPrice}>
-                  {t('page.perpsDetail.PerpsEditMarginPopup.liqPrice')}
+          </View>
+          <View style={styles.priceContainer}>
+            <View style={styles.liqPriceRow}>
+              <Text style={styles.liqPrice}>
+                {t('page.perpsDetail.PerpsEditMarginPopup.liqPrice')}
+              </Text>
+              <View style={styles.rowItem}>
+                <Text style={styles.liqPriceAmount}>
+                  {`$${splitNumberByStep(Number(liquidationPx))}`}
                 </Text>
-                <View style={styles.rowItem}>
+                {margin && estimatedLiquidationPrice && (
                   <Text style={styles.liqPriceAmount}>
-                    {`$${splitNumberByStep(Number(liquidationPx))}`}
+                    {`→ $${splitNumberByStep(
+                      Number(estimatedLiquidationPrice),
+                    )}`}
                   </Text>
-                  {margin && estimatedLiquidationPrice && (
-                    <Text style={styles.liqPriceAmount}>
-                      {`→ $${splitNumberByStep(
-                        Number(estimatedLiquidationPrice),
-                      )}`}
-                    </Text>
-                  )}
-                </View>
-              </View>
-              <View style={styles.liqPriceRow}>
-                <TouchableOpacity
-                  style={styles.rowItem}
-                  onPress={() => {
-                    handlePressRiskTag?.();
-                  }}>
-                  <Text style={styles.liqPrice}>
-                    {t('page.perpsDetail.PerpsEditMarginPopup.liqDistance')}
-                  </Text>
-                  <RcIconInfoCC
-                    width={15}
-                    height={15}
-                    color={colors2024['neutral-info']}
-                  />
-                </TouchableOpacity>
-                <View style={styles.rowItem}>
-                  <RcIconTipsLightCC
-                    width={20}
-                    height={20}
-                    color={colors2024['neutral-info']}
-                  />
-                  <Text style={styles.liqPriceAmount}>
-                    {formatPerpsPct(
-                      calculateDistanceToLiquidation(liquidationPx, markPrice),
-                    )}
-                  </Text>
-                  {margin && estimatedLiquidationPrice && (
-                    <Text style={styles.liqPriceAmount}>
-                      {`→ ${formatPerpsPct(
-                        calculateDistanceToLiquidation(
-                          estimatedLiquidationPrice,
-                          markPrice,
-                        ),
-                      )}`}
-                    </Text>
-                  )}
-                </View>
+                )}
               </View>
             </View>
-          </BottomSheetScrollView>
-          <View style={styles.footer}>
-            <Button
-              type="hyperliquid"
-              title={t('global.confirm')}
-              height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-              titleStyle={BOTTOM_BUTTON_TITLE_STYLE}
-              loading={loading}
-              disabled={!marginValidation.isValid || noChangeMargin}
-              onPress={handleConfirm}
-            />
+            <View style={styles.liqPriceRow}>
+              <TouchableOpacity
+                style={styles.rowItem}
+                onPress={() => {
+                  handlePressRiskTag?.();
+                }}>
+                <Text style={styles.liqPrice}>
+                  {t('page.perpsDetail.PerpsEditMarginPopup.liqDistance')}
+                </Text>
+                <RcIconInfoCC
+                  width={15}
+                  height={15}
+                  color={colors2024['neutral-info']}
+                />
+              </TouchableOpacity>
+              <View style={styles.rowItem}>
+                <RcIconTipsLightCC
+                  width={20}
+                  height={20}
+                  color={colors2024['neutral-info']}
+                />
+                <Text style={styles.liqPriceAmount}>
+                  {formatPerpsPct(
+                    calculateDistanceToLiquidation(liquidationPx, markPrice),
+                  )}
+                </Text>
+                {margin && estimatedLiquidationPrice && (
+                  <Text style={styles.liqPriceAmount}>
+                    {`→ ${formatPerpsPct(
+                      calculateDistanceToLiquidation(
+                        estimatedLiquidationPrice,
+                        markPrice,
+                      ),
+                    )}`}
+                  </Text>
+                )}
+              </View>
+            </View>
           </View>
-        </AutoLockView>
+        </PerpsKeyboardSheetContent>
       </AppBottomSheetModal>
     </>
   );
@@ -550,11 +552,8 @@ export const PerpsEditMarginPopup: React.FC<{
 const getStyle = createGetStyles2024(ctx => {
   const { colors2024, isLight, safeAreaInsets } = ctx;
   return {
-    container: {
-      height: '100%',
-      // paddingBottom: 56,
-      // minHeight: 544,
-    },
+    // Keeps the slider's previous 40-high slot in this card.
+    slider: { marginVertical: 11 },
     scrollViewContent: {
       paddingHorizontal: 20,
     },

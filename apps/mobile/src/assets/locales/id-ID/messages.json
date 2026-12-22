@@ -2922,7 +2922,12 @@
       "closeAllConfirmMessage": "Semua posisi terbuka Anda akan ditutup pada harga pasar.",
       "closeAll": "Tutup semua posisi",
       "assetPage": {
-        "hyperliquidPosition": "Posisi Hyperliquid"
+        "close": "Tutup",
+        "account": "Akun",
+        "closing": "Menutup…",
+        "positionClosed": "Posisi Ditutup!",
+        "positionPartiallyClosed": "Posisi Ditutup Sebagian",
+        "viewInPerps": "Lihat di Perps"
       },
       "invitePopup": {
         "title": "Hemat Biaya Hyperliquid",
