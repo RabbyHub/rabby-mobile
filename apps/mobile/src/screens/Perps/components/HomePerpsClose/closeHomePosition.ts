@@ -11,11 +11,11 @@ import {
 import type { PerpsConfirmedOrder } from '@/hooks/perps/actions/confirmedOrder';
 import { ensurePerpsActionApproval } from '@/hooks/perps/actions/perpsActionApproval';
 import {
-  fetchAllDexsClearinghouseStateHttp,
   fetchSpotStateHttp,
   fetchUserAbstraction,
   getDexByCoin,
   perpsStore,
+  refreshHomePositionsHttp,
   seedClearinghouseStateFromHome,
   switchPerpsAccountBeforeNavigate,
 } from '@/hooks/perps/usePerpsStore';
@@ -148,7 +148,7 @@ export const closeHomePosition = async ({
         ...defaultClosePositionDependencies,
         // Every dex: switching accounts emptied the per-dex cache, and
         // refreshing one alone would drop the positions on the others.
-        refreshClearinghouse: fetchAllDexsClearinghouseStateHttp,
+        refreshClearinghouse: () => refreshHomePositionsHttp(address),
       },
       { refreshFillInBackground: true },
     );

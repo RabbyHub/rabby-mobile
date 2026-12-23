@@ -34,11 +34,11 @@ jest.mock('@/core/apis/perps', () => ({
   apisPerps: { getPerpsSDK: () => mockSdk },
 }));
 jest.mock('@/hooks/perps/usePerpsStore', () => ({
-  fetchAllDexsClearinghouseStateHttp: jest.fn(async () => undefined),
   fetchSpotStateHttp: jest.fn(async () => true),
   fetchUserAbstraction: jest.fn(async () => undefined),
   getDexByCoin: () => '',
   perpsStore: { getState: () => mockState },
+  refreshHomePositionsHttp: jest.fn(async () => undefined),
   seedClearinghouseStateFromHome: jest.fn(() => {
     mockState.currentClearinghouseState = mockStateOf(mockHomeSize);
   }),
@@ -115,6 +115,8 @@ it("switches to the position's account before approving and ordering", async () 
       orderType: 'market',
       size: '0.5',
     }),
+    expect.anything(),
+    { refreshFillInBackground: true },
   );
 });
 
