@@ -1,5 +1,6 @@
 import LimitEdit from '@/assets2024/icons/perps/PerpsSimpleAccount/limit-edit.svg';
 import { SIMPLE_ACCOUNT_COLORS } from './account/visual';
+import { PerpsSheetTitleBar } from './PerpsSheetTitleBar';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -190,7 +191,10 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
         <BottomSheetView>
           <AutoLockView style={styles.container}>
             <View style={styles.header}>
-              <Text style={styles.title}>{title}</Text>
+              <PerpsSheetTitleBar
+                title={title}
+                onBack={() => setModalVisible(false)}
+              />
               <Text style={styles.subTitle}>
                 {formatPerpsCoin(coin)}/{quoteAsset}{' '}
                 <Text style={styles.subTitlePrice}>
@@ -272,15 +276,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   header: {
     marginBottom: 16,
     alignItems: 'center',
-  },
-  title: {
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 20,
-    lineHeight: 24,
-    fontWeight: '800',
-    color: colors2024['neutral-title-1'],
-    marginBottom: 6,
-    textAlign: 'center',
+    gap: 6,
   },
   subTitle: {
     fontFamily: 'SF Pro Rounded',
