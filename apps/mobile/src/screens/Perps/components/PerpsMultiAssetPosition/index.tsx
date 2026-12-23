@@ -33,8 +33,9 @@ import {
 } from './positionSelector';
 import { useFindHomePositionAccount } from './useHomePositionAccounts';
 
-/** The design system's SS button. */
-const CLOSE_BUTTON_HEIGHT = 32;
+/** Small enough to leave its row the height it had with the address alone. */
+const CLOSE_BUTTON_HEIGHT = 24;
+const CLOSE_BUTTON_HIT_SLOP = { top: 6, bottom: 10, left: 12, right: 12 };
 
 const calculateMarkPrice = (position: AssetPosition['position']) => {
   const entryPxDecimals = position.entryPx?.split('.')[1]?.length || 2;
@@ -181,6 +182,7 @@ const AssetPositionItemInner = ({
           type="plain"
           title={t('page.perps.assetPage.close')}
           height={CLOSE_BUTTON_HEIGHT}
+          hitSlop={CLOSE_BUTTON_HIT_SLOP}
           buttonStyle={styles.closeButton}
           titleStyle={styles.closeButtonTitle}
           onPress={handleClosePress}
@@ -417,7 +419,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
       : colors2024['neutral-bg-2'],
     borderRadius: 16,
     borderCurve: 'continuous',
-    paddingVertical: 14,
+    paddingTop: 14,
   },
   mainContent: {
     flexDirection: 'row',
@@ -502,11 +504,13 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   shortText: {
     color: colors2024['red-default'],
   },
+  // The address keeps 10 above and 14 below; the button fills 4 of each.
   bottomSection: {
     flexDirection: 'row',
     marginTop: 10,
     gap: 8,
-    paddingTop: 10,
+    paddingTop: 6,
+    paddingBottom: 10,
     borderTopWidth: 0.5,
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -553,17 +557,17 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     color: colors2024['neutral-secondary'],
   },
   // Button defaults to width 100%, which in a row also takes half of the free
-  // space. Fit the label instead, no narrower than the app's other SS button.
+  // space. Fit the label instead, with a floor for two-character labels.
   closeButton: {
     width: 'auto',
-    minWidth: 80,
-    borderRadius: 8,
-    paddingHorizontal: 12,
+    minWidth: 56,
+    borderRadius: 6,
+    paddingHorizontal: 10,
   },
   closeButtonTitle: {
     fontFamily: 'SF Pro Rounded',
-    fontSize: 14,
-    lineHeight: 18,
+    fontSize: 13,
+    lineHeight: 16,
     fontWeight: '700',
   },
 }));
