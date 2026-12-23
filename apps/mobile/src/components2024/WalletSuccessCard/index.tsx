@@ -22,11 +22,17 @@ export const customEase = Easing.bezier(0.42, 0, 0.58, 1);
 /** A double-mounted success screen must not replay the same entrance. */
 const SUCCESS_ANIMATION_DEDUPE_MS = 10_000;
 const recentlyAnimatedSuccessAt = new Map<string, number>();
-export const DEFAULT_ANIMATION_CONFIG = {
+export type WalletSuccessCardAnimationConfig = {
+  INITIAL_DELAY: number;
+  DURATION: number;
+  DELAY_AFTER_TEXT: number;
+};
+
+export const DEFAULT_ANIMATION_CONFIG: WalletSuccessCardAnimationConfig = {
   INITIAL_DELAY: 100,
   DURATION: 500,
   DELAY_AFTER_TEXT: 200,
-} as const;
+};
 
 export interface AddressItem {
   address: string;
@@ -41,7 +47,7 @@ export interface WalletSuccessCardProps {
   style?: StyleProp<ViewStyle>;
   addressCardStyle?: StyleProp<ViewStyle>;
   autoPlay?: boolean;
-  animationConfig?: typeof DEFAULT_ANIMATION_CONFIG;
+  animationConfig?: WalletSuccessCardAnimationConfig;
 }
 
 export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
