@@ -34,8 +34,6 @@ import { useSwapBridgeTabRegression } from './diagnostics/useTabRegression';
 import Swap from './Swap';
 import { TokenInfoPopup } from '../Swap/components/TokenInfoPopup';
 import { withSwapService } from '../Swap/swapServiceDependencies';
-
-const NEIGHBOR_SCENE_PREWARM_DELAY_MS = 800;
 import { RenderActivityAuditBoundary } from '@/hooks/storeActivity/RenderActivityAuditBoundary';
 import { isSwapBridgeSceneActive } from './sceneActivation';
 import { getSwapBridgeActiveTab } from './navigationParams';
@@ -46,6 +44,7 @@ import {
 import { useRootPagerEnabled } from '@/hooks/useRootPagerEnabled';
 import { useRootScenePagerBackGesture } from '@/hooks/useRootScenePagerBackGesture';
 
+const NEIGHBOR_SCENE_PREWARM_DELAY_MS = 800;
 const ROOT_SCENES: readonly SwapBridgeTab[] = ['swap', 'bridge'];
 // `edge-handoff` (A): every page hands a rightward drag that starts on the
 // native back edge to the system. Flip to `boundary-handoff` (B) to give the
