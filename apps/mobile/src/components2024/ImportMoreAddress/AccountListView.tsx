@@ -24,6 +24,8 @@ export const VIEWABILITY_CONFIG = {
 type BalanceState = { balance?: number };
 
 export interface Props {
+  /** Where the listed addresses come from, e.g. the seed phrase or Ledger */
+  title: string;
   accounts: ViewAccount[];
   currentAccounts: ViewAccount[];
   selectedAccounts: ViewAccount[];
@@ -49,6 +51,7 @@ const FooterComponent = () => <View style={staticStyles.footer} />;
 const ItemSeparator = () => <View style={staticStyles.separator} />;
 
 export const AccountListView: React.FC<Props> = ({
+  title,
   accounts,
   currentAccounts,
   selectedAccounts,
@@ -145,9 +148,7 @@ export const AccountListView: React.FC<Props> = ({
   return (
     <View style={styles.root}>
       <View style={styles.header}>
-        <Text style={styles.headerText}>
-          {t('page.manageAddress.seed-phrase')}
-        </Text>
+        <Text style={styles.headerText}>{title}</Text>
       </View>
       <FlatList
         style={styles.list}

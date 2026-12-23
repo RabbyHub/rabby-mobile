@@ -1268,6 +1268,7 @@
         "error": {
           "ethereum_app_not_installed_error": "Lütfen Ledger cihazınıza Ethereum uygulamasını kurun.",
           "running_app_close_error": "Ledger cihazınızdaki çalışan uygulamayı kapatmayı başaramadık.",
+          "address_mismatch": "Ledger'ınızdaki adres seçilen adresle eşleşmiyor. Lütfen tekrar deneyin.",
           "unknown": "Bağlantı başarısız, lütfen geri dönün ve tekrar deneyin.",
           "lockedOrNoEthApp": "Lütfen Ledger'ın kilidini açık ve Ethereum uygulamasını çalışır durumda tutun.",
           "ethereum_app_open_error": "Lütfen Ledger cihazınızda Ethereum uygulamasını yükleyin/kabul edin.",
@@ -1376,6 +1377,8 @@
           }
         },
         "balance": "Bakiye",
+        "addMoreWalletTitle": "{{brand}} üzerinden\ndaha fazla cüzdan ekle",
+        "imported": "İçe aktarıldı",
         "customAddressHdPath": "Özel Cüzdan HD Path",
         "manageAddressFrom": "{{0}}'dan {{1}}'e cüzdanı yönet",
         "selectIndexTip": "Cüzdanların başlangıç seri numarasını seçin:",

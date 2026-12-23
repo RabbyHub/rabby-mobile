@@ -60,8 +60,15 @@ const mockNativeSheetState = {
   animatedPosition: { value: 94 },
   animatedSheetHeight: { value: 844 },
   animatedDetentsState: { value: { detents: [94] } },
-  animatedKeyboardState: { value: { status: 2 } },
+  animatedKeyboardState: {
+    value: { status: 2 },
+    get: () => mockNativeSheetState.animatedKeyboardState.value,
+    set: (next: { status: number }) => {
+      mockNativeSheetState.animatedKeyboardState.value = next;
+    },
+  },
   animatedLayoutState: { value: { handleHeight: 40 } },
+  textInputNodesRef: { current: new Set<number>() },
 };
 jest.mock('react-native-reanimated', () => {
   const base = require('react-native-reanimated/mock');
@@ -75,13 +82,13 @@ jest.mock('react-native-reanimated', () => {
     runOnJS: (callback: unknown) => callback,
   };
 });
-jest.mock('@gorhom/bottom-sheet', () => {
+jest.mock('react-native-gesture-handler', () => {
   const ReactModule = require('react');
-  const { View } = require('react-native');
   return {
-    ...require('@gorhom/bottom-sheet/mock'),
-    BottomSheetTextInput: ReactModule.forwardRef((props: any, ref: any) => {
+    ...jest.requireActual('react-native-gesture-handler'),
+    TextInput: ReactModule.forwardRef((props: any, ref: any) => {
       ReactModule.useImperativeHandle(ref, () => ({
+        _nativeTag: 1,
         focus: jest.fn(),
         setNativeProps: jest.fn(),
         setSelection: jest.fn(),
@@ -91,6 +98,13 @@ jest.mock('@gorhom/bottom-sheet', () => {
         props,
       );
     }),
+  };
+});
+jest.mock('@gorhom/bottom-sheet', () => {
+  const ReactModule = require('react');
+  const { View } = require('react-native');
+  return {
+    ...require('@gorhom/bottom-sheet/mock'),
     ANIMATION_STATUS: { STOPPED: 2 },
     SCROLLABLE_STATUS: { UNLOCKED: 1 },
     KEYBOARD_STATUS: { HIDDEN: 2 },
@@ -190,6 +204,8 @@ jest.mock(
 );
 jest.mock('react-native-linear-gradient', () => require('react-native').View);
 jest.useFakeTimers();
+// Native focus and blur always carry the input's tag.
+const inputEvent = { nativeEvent: { target: 1 } };
 const { buildPerpsPositionTpSlCommand, executePerpsPositionTpSl } =
   require('@/hooks/perps/actions/positionTpSl') as typeof import('@/hooks/perps/actions/positionTpSl');
 const { perpsStore } =
@@ -579,8 +595,8 @@ describe('position TP/SL input source integration', () => {
       await act(async () => {});
       const amount = screen.getByTestId('perps-pro-position-tpsl-amount');
       expect(amount.props.value).toBe('11.2');
-      fireEvent(amount, 'focus');
-      fireEvent(amount, 'blur');
+      fireEvent(amount, 'focus', inputEvent);
+      fireEvent(amount, 'blur', inputEvent);
       expect(screen.getByTestId('perps-pro-position-tpsl-amount')).toBe(amount);
       expect(
         screen.getByTestId('perps-pro-position-tpsl-takeProfit-mode-input')
@@ -896,8 +912,8 @@ describe('position TP/SL input source integration', () => {
       '0.01',
     );
     expect(screen.getByText(/\+0.01/)).toBeTruthy();
-    fireEvent(screen.getByTestId(pnlId), 'focus');
-    fireEvent(screen.getByTestId(pnlId), 'blur');
+    fireEvent(screen.getByTestId(pnlId), 'focus', inputEvent);
+    fireEvent(screen.getByTestId(pnlId), 'blur', inputEvent);
     expect(screen.getByTestId(triggerId).props.value).toBe('86247');
     fireEvent.press(screen.getByTestId('perps-pro-position-tpsl-review'));
     act(() => jest.advanceTimersByTime(20));
@@ -947,15 +963,15 @@ describe('position TP/SL input source integration', () => {
       expect(screen.getByTestId(`${modeId}-formatted-value`)).toHaveTextContent(
         scope === 'partial' ? '5' : '10',
       );
-      fireEvent(screen.getByTestId(modeId), 'focus');
+      fireEvent(screen.getByTestId(modeId), 'focus', inputEvent);
       expect(screen.queryByTestId(`${modeId}-negative-prefix`)).toBeNull();
-      fireEvent(screen.getByTestId(modeId), 'blur');
+      fireEvent(screen.getByTestId(modeId), 'blur', inputEvent);
       expect(screen.getByTestId(priceId).props.value).toBe('110');
       fireEvent.press(screen.getByTestId('perps-pro-position-tpsl-review'));
       act(() => jest.advanceTimersByTime(20));
       expect(onReview).not.toHaveBeenCalled();
 
-      fireEvent(screen.getByTestId(modeId), 'focus');
+      fireEvent(screen.getByTestId(modeId), 'focus', inputEvent);
       fireEvent.changeText(screen.getByTestId(modeId), '6');
       expect(screen.getByTestId(`${modeId}-negative-prefix`)).toHaveTextContent(
         '−',
@@ -963,7 +979,7 @@ describe('position TP/SL input source integration', () => {
       expect(screen.getByTestId(priceId).props.value).toBe(
         scope === 'partial' ? '88' : '94',
       );
-      fireEvent(screen.getByTestId(modeId), 'blur');
+      fireEvent(screen.getByTestId(modeId), 'blur', inputEvent);
       fireEvent.press(screen.getByTestId('perps-pro-position-tpsl-review'));
       act(() => jest.advanceTimersByTime(20));
       expect(onReview).toHaveBeenCalledWith(

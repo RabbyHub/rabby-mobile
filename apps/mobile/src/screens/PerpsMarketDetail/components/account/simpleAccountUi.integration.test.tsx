@@ -669,6 +669,9 @@ it('keeps a later password surface above the position draft through quote update
     expect(placeholders()).toEqual(['$0', 'Password']);
     // A pending signature must not lose its editor to a swipe.
     expect(sheet().enablePanDownToClose).toBe(false);
+    // Nor to the title bar's Back.
+    fireEvent.press(ui.getByTestId('perps-tpsl-editor-back'));
+    expect(ui.getByPlaceholderText('$0')).toBe(draft);
     expect(backListeners.size).toBe(2);
     expect(submit).toHaveBeenCalledWith('120');
     expect(accepted).not.toHaveBeenCalled();

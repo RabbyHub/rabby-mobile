@@ -8,6 +8,7 @@ import {
   isLoadedAtom,
   MainContainer,
   settingAtom,
+  type Setting,
   Props as MainContainerProps,
   MAX_ACCOUNT_COUNT,
 } from './MainContainer';
@@ -104,7 +105,7 @@ const getStyles = (colors: AppColorsVariants) =>
   });
 
 export const SettingKeystone: React.FC<{
-  onDone: () => void;
+  onDone: (setting?: Setting) => void;
   brand: string;
   onSwitchDevice?: () => void;
 }> = ({ onDone, brand, onSwitchDevice }) => {
@@ -168,9 +169,9 @@ export const SettingKeystone: React.FC<{
   const [isLoaded, setIsLoaded] = useAtom(isLoadedAtom);
 
   const handleConfirm = React.useCallback(
-    value => {
+    (value: Setting) => {
       setSetting(value);
-      onDone?.();
+      onDone?.(value);
     },
     [onDone, setSetting],
   );

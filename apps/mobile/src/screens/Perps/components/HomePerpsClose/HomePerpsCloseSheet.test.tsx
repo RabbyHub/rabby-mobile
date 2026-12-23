@@ -63,7 +63,9 @@ jest.mock('./HomePerpsCloseResultView', () => ({
   getHomePerpsCloseResultHeight: () => 400,
 }));
 jest.mock('./closeHomePosition', () => ({ closeHomePosition: jest.fn() }));
+jest.mock('@/utils/analytics', () => ({ track: jest.fn() }));
 
+import { track } from '@/utils/analytics';
 import { showToast } from '@/hooks/perps/showToast';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { closeHomePosition } from './closeHomePosition';
@@ -140,6 +142,18 @@ it.each([
       });
       await closing;
     });
+    expect(jest.mocked(track).mock.calls).toEqual([
+      [
+        'perps_close_order_placed',
+        {
+          close_source: 'home_card',
+          close_scope: 'single',
+          order_type: 'market',
+          order_status: 'filled',
+          is_full_close: true,
+        },
+      ],
+    ]);
     expect(popup().visible).toBe(true);
     expect(popup().result.background).toBe(background);
     expect(popup().result.content.props.closed).toMatchObject({
@@ -158,6 +172,7 @@ it('stays open for a retry when the close failed', async () => {
   const { confirm, popup } = setup();
   await act(async () => confirm());
   expect(showToast).toHaveBeenCalledWith('rejected', 'error');
+  expect(track).not.toHaveBeenCalled();
   expect(popup().visible).toBe(true);
   expect(popup().result).toBeUndefined();
 });

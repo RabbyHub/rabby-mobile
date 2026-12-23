@@ -168,17 +168,19 @@ export const AppBottomSheetModal = ({
 
   const childrenIsContentComponent = typeof children === 'function';
   const presentationGate = usePresentationEntryGate({
-    // Dynamic sizing measures the sheet from its children, so an empty frozen
-    // body would collapse the sheet; leave those sheets untouched. A sheet
-    // mounted without the opening animation never reports an index change.
+    // Retained sheets can be reused after their host remounts (for example
+    // after a lock-screen reclaim). Do not freeze them, or the reused sheet can
+    // start with its content suspended and strand its close clamp.
+    // Dynamic sizing also measures the sheet from its children, so an empty
+    // frozen body would collapse the sheet; leave those sheets untouched. A
+    // sheet mounted without the opening animation never reports an index
+    // change.
     enabled:
+      props.enableDismissOnClose !== false &&
       props.enableDynamicSizing !== true &&
       props.animateOnMount !== false &&
       !childrenIsContentComponent,
     name: bizMockName || bizMockId,
-    // Retained sheets keep their children mounted after close; do not suspend
-    // that tree again. See `usePresentationEntryGate`.
-    freezeOnClose: props.enableDismissOnClose !== false,
   });
   const {
     markStarted: markPresentationStarted,

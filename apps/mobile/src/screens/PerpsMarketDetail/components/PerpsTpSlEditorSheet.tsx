@@ -1,7 +1,6 @@
-import RcHeaderBack from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { Text, type TextInput } from '@/components/Typography';
+import type { TextInput } from '@/components/Typography';
 import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
@@ -15,13 +14,9 @@ import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import {
-  BackHandler,
-  TouchableOpacity,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { BackHandler, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { PerpsSheetTitleBar } from './PerpsSheetTitleBar';
 
 // Figma 91075:344398 from the sheet top (incl. the 36 handle) to the footer.
 const CONTENT_HEIGHT = 432;
@@ -137,24 +132,12 @@ export const PerpsTpSlEditorSheet: React.FC<{
       }}>
       <AutoLockView style={styles.container}>
         <View style={styles.header}>
-          <View style={styles.titleRow}>
-            <TouchableOpacity
-              accessibilityRole="button"
-              hitSlop={12}
-              onPress={onClose}
-              style={styles.back}
-              testID="perps-tpsl-editor-back">
-              <RcHeaderBack
-                color={colors2024['neutral-title-1']}
-                height={24}
-                style={styles.backIcon}
-                width={24}
-              />
-            </TouchableOpacity>
-            <Text numberOfLines={1} style={styles.title}>
-              {title}
-            </Text>
-          </View>
+          <PerpsSheetTitleBar
+            title={title}
+            onBack={handleBack}
+            backDisabled={submitting}
+            backTestID="perps-tpsl-editor-back"
+          />
           {subtitle}
         </View>
         <BottomSheetScrollView
@@ -176,23 +159,6 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: 24,
-  },
-  titleRow: {
-    width: '100%',
-    height: 24,
-    justifyContent: 'center',
-  },
-  back: { position: 'absolute', left: 0, top: 0, zIndex: 1 },
-  // The shared vector points right; the page header mirrors it the same way.
-  backIcon: { transform: [{ rotate: '180deg' }] },
-  title: {
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 20,
-    lineHeight: 24,
-    fontWeight: '800',
-    color: colors2024['neutral-title-1'],
-    paddingHorizontal: 32,
-    textAlign: 'center',
   },
   body: { paddingHorizontal: 20 },
   footer: {

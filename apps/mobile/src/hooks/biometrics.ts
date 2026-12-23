@@ -594,7 +594,7 @@ const toggleBiometrics = async <T extends boolean>(
 
   // Re-enrollment can follow a failed unlock. A failed candidate or a
   // cancelled prompt must not clear the user's pre-existing credentials.
-  const preserveExistingEntry =
+  let preserveExistingEntry =
     IS_ANDROID && nextEnabled && isAuthenticatedByBiometrics();
   const reset = async () => {
     await apisKeychain.resetGenericPassword();
@@ -618,10 +618,20 @@ const toggleBiometrics = async <T extends boolean>(
       const nextAuthenticationType =
         authenticationType ??
         apisKeychain.getDefaultBiometricsAuthenticationType();
-      await apisKeychain.setGenericPassword(
+      const writeResult = await apisKeychain.setGenericPassword(
         validatedPassword,
         nextAuthenticationType,
       );
+      const authBound = apisKeychain.usesAndroidAuthBoundKey(
+        nextAuthenticationType,
+      );
+      const verifyRecoveredWrite =
+        authBound &&
+        typeof writeResult === 'object' &&
+        writeResult?.androidWriteRecovered === true;
+      // Only a fresh native entry can recover. A stale enabled setting must
+      // not keep this new entry if its verification fails.
+      if (verifyRecoveredWrite) preserveExistingEntry = false;
       recordAuthReadinessDiagnostic('biometrics-keychain-updated', {
         operationId,
         nextEnabled,
@@ -640,11 +650,16 @@ const toggleBiometrics = async <T extends boolean>(
         skipPostDecryptKeychainRewrite: true,
         // The auth-bound write above already took a biometric prompt; reuse
         // it instead of asking again a moment later.
-        ...(apisKeychain.usesAndroidAuthBoundKey(nextAuthenticationType)
+        ...(authBound
           ? {
               androidAuthPromptPolicy:
                 apisKeychain.ANDROID_AUTH_PROMPT_POLICIES
                   .ALLOW_AUTHENTICATED_SESSION_REUSE,
+              // A recovered write may have used the last of the auth window.
+              // Verify it fully, but never request another prompt on this read.
+              ...(verifyRecoveredWrite
+                ? { androidVerifyRecoveredWrite: true }
+                : null),
             }
           : null),
       });
@@ -653,11 +668,16 @@ const toggleBiometrics = async <T extends boolean>(
         actionSuccess: !!(requestResult && requestResult.actionSuccess),
         hasRequestResult: !!requestResult,
       });
-      if (!requestResult) {
-        if (!preserveExistingEntry) await reset();
-      } else if (requestResult && requestResult.actionSuccess) {
+      if (requestResult && requestResult.actionSuccess) {
         setBiometrics(prev => ({ ...prev, authEnabled: true }));
         changed = true;
+      } else if (
+        !preserveExistingEntry &&
+        (!requestResult || verifyRecoveredWrite)
+      ) {
+        // The write has already set the auth type. Don't let a failed setup
+        // verification turn the switch on when fetchBiometrics runs below.
+        await reset();
       }
     }
   } catch (error: any) {

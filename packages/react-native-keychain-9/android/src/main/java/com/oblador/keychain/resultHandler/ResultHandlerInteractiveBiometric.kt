@@ -1,6 +1,7 @@
 package com.rabbywallet.keychain9.resultHandler
 
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.biometric.BiometricPrompt
 import androidx.fragment.app.FragmentActivity
@@ -128,8 +129,14 @@ open class ResultHandlerInteractiveBiometric(
 
       when (context?.operation) {
         CryptoOperation.ENCRYPT -> {
+          val auth = context!!.writeAuthentication
+          if (auth != null) runCatching {
+            auth.succeeded(result.authenticationType, SystemClock.elapsedRealtime())
+          }
+          val username = storage.encryptString(context!!.key, String(context!!.username))
+          auth?.stage = "encrypt_second"
           val encrypted = EncryptionResult(
-            storage.encryptString(context!!.key, String(context!!.username)),
+            username,
             storage.encryptString(context!!.key, String(context!!.password)),
             storage
           )

@@ -1,5 +1,6 @@
 import LimitEdit from '@/assets2024/icons/perps/PerpsSimpleAccount/limit-edit.svg';
 import { SIMPLE_ACCOUNT_COLORS } from './account/visual';
+import { PerpsSheetTitleBar } from './PerpsSheetTitleBar';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -23,7 +24,8 @@ import {
 } from '@/utils/perps';
 import { PERPS_LIMIT_PRICE_CONFIRM_PCT } from '@/constant/perps';
 import { createGetStyles2024 } from '@/utils/styles';
-import { BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
+import { PerpsProBottomSheetTextInput } from '@/screens/PerpsPro/components/common/PerpsProBottomSheetTextInput';
+import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import { useSlTpUsdInput } from '@/hooks/useUsdInput';
 import { Text } from '@/components/Typography';
@@ -190,7 +192,10 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
         <BottomSheetView>
           <AutoLockView style={styles.container}>
             <View style={styles.header}>
-              <Text style={styles.title}>{title}</Text>
+              <PerpsSheetTitleBar
+                title={title}
+                onBack={() => setModalVisible(false)}
+              />
               <Text style={styles.subTitle}>
                 {formatPerpsCoin(coin)}/{quoteAsset}{' '}
                 <Text style={styles.subTitlePrice}>
@@ -201,7 +206,7 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
 
             <View style={styles.body}>
               <View style={styles.priceInputWrap}>
-                <BottomSheetTextInput
+                <PerpsProBottomSheetTextInput
                   keyboardType="numeric"
                   style={styles.priceInput}
                   placeholder="$0"
@@ -272,15 +277,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   header: {
     marginBottom: 16,
     alignItems: 'center',
-  },
-  title: {
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 20,
-    lineHeight: 24,
-    fontWeight: '800',
-    color: colors2024['neutral-title-1'],
-    marginBottom: 6,
-    textAlign: 'center',
+    gap: 6,
   },
   subTitle: {
     fontFamily: 'SF Pro Rounded',
