@@ -68,20 +68,21 @@ export const PerpsSlider: React.FC<PerpsSliderProps> = ({
         step={step}
         style={styles.container}
         thumbStyle={styles.thumb}
+        trackMarks={
+          showNodes && (
+            <View
+              pointerEvents="none"
+              style={styles.nodes}
+              testID="perps-slider-nodes">
+              {NODES.map(node => (
+                <View key={node} style={styles.node} />
+              ))}
+            </View>
+          )
+        }
         trackStyle={styles.track}
         value={value}
       />
-      {showNodes && (
-        // White on the white thumb, so the marks can stay above the slider.
-        <View
-          pointerEvents="none"
-          style={styles.nodes}
-          testID="perps-slider-nodes">
-          {NODES.map(node => (
-            <View key={node} style={styles.node} />
-          ))}
-        </View>
-      )}
     </View>
   );
 };
@@ -101,6 +102,10 @@ const getStyle = createGetStyles2024(() => ({
     width: THUMB_SIZE,
     height: THUMB_SIZE,
     borderRadius: THUMB_SIZE / 2,
+    // Ringed in the progress color, as the other sliders are; plain white
+    // disappears into a light sheet.
+    borderWidth: 2,
+    borderColor: SIMPLE_ACCOUNT_COLORS.accent,
     backgroundColor: '#FFFFFF',
   },
   // Node centers match the thumb centers at 0/25/50/75/100.
