@@ -7,18 +7,26 @@ import {
   removeGlobalBottomSheetModal,
   snapToIndexGlobalBottomSheetModal,
 } from '@/components/GlobalBottomSheetModal';
+import { withTimeoutFallback } from '@/utils/async';
 import { atom, useAtom } from 'jotai';
 import React, { useCallback } from 'react';
 
 const ids = new Set<string>();
 const idAtom = atom<string | null>(null);
 
+// Gorhom's dismiss animation is ~250ms. A missing native onDismiss must not
+// block closing the remaining stacked approval sheets.
+const POPUP_DISMISS_TIMEOUT_MS = 500;
+
 let closeApprovalPopupImpl: (() => void) | null = null;
 
-const clearPopup = (idToClear: string | null) => {
-  if (!idToClear) return;
-  removeGlobalBottomSheetModal(idToClear, { waitForDismiss: true });
+const clearPopup = (idToClear: string | null): Promise<unknown> => {
+  if (!idToClear) return Promise.resolve();
+  const dismissed = removeGlobalBottomSheetModal(idToClear, {
+    waitForDismiss: true,
+  });
   ids.delete(idToClear);
+  return dismissed;
 };
 
 /**
@@ -59,8 +67,27 @@ export const useApprovalPopup = () => {
   }, []);
 
   const closePopup = useCallback(() => {
-    clearPopup(id);
+    return clearPopup(id);
   }, [id]);
+
+  /**
+   * Dismiss every approval popup created by `showPopup`, newest first, waiting
+   * for each native dismiss (bounded) before moving to the next one. This keeps
+   * an approval chain (e.g. SignText -> waiting -> result) closing top-down
+   * instead of revealing an older popup behind the current one.
+   */
+  const closeAllPopups = useCallback(async () => {
+    const pendingIds = Array.from(ids).reverse();
+    ids.clear();
+    setId(null);
+    for (const popupId of pendingIds) {
+      await withTimeoutFallback(
+        removeGlobalBottomSheetModal(popupId, { waitForDismiss: true }),
+        POPUP_DISMISS_TIMEOUT_MS,
+        null,
+      );
+    }
+  }, [setId]);
 
   React.useEffect(() => {
     closeApprovalPopupImpl = closePopup;
@@ -82,6 +109,7 @@ export const useApprovalPopup = () => {
 
   return {
     closePopup,
+    closeAllPopups,
     showPopup,
     enablePopup,
     snapToIndexPopup,
