@@ -1,22 +1,12 @@
 import { act, fireEvent, render } from '@testing-library/react-native';
 import React from 'react';
 
+import { homeDrawerAnimateMutable } from '../../hooks/useHomeDrawerAnimate';
 import { HomeDappDrawerContent } from './HomeDappDrawerContent';
 
-const mockLastPage: { page: string | null } = { page: null };
-const mockSetLastPage = jest.fn((page: string) => {
-  mockLastPage.page = page;
-});
 let mockIsFeatureEditing = false;
 const mockCancelEditing = jest.fn();
 const mockStartEditing = jest.fn();
-
-jest.mock('./homeDrawerLastPage', () => ({
-  homeDrawerLastPageApi: {
-    get: () => mockLastPage.page,
-    set: (page: string) => mockSetLastPage(page),
-  },
-}));
 
 jest.mock('../../hooks/homeFeatureLayout', () => ({
   homeFeatureLayoutApi: {
@@ -171,11 +161,19 @@ const settle = () =>
     jest.runOnlyPendingTimers();
   });
 
+const setExpanded = async (expanded: boolean) => {
+  await act(async () => {
+    homeDrawerAnimateMutable.isExpanded.value = expanded;
+  });
+  // One round for the change to reach JS, one for the slide it may start.
+  await settle();
+  await settle();
+};
+
 describe('HomeDappDrawerContent', () => {
   beforeEach(() => {
     jest.useFakeTimers();
-    mockLastPage.page = null;
-    mockSetLastPage.mockClear();
+    homeDrawerAnimateMutable.isExpanded.value = false;
     mockCancelEditing.mockClear();
     mockIsFeatureEditing = false;
   });
@@ -206,31 +204,14 @@ describe('HomeDappDrawerContent', () => {
     expect(view.getAllByText('page.home.moreFeatures.title')).toHaveLength(2);
   });
 
-  it('opens on "More Features" the first time', async () => {
+  it('opens on "More Features"', async () => {
     const view = renderContent();
     await settle();
 
     expect(view.getByText('page:more:on')).toBeTruthy();
   });
 
-  it('opens on the page the user was last on', async () => {
-    mockLastPage.page = 'DeFi';
-    const view = renderContent();
-    await settle();
-
-    expect(view.getByText('page:DeFi:on')).toBeTruthy();
-    expect(view.getByText('page:more:off')).toBeTruthy();
-  });
-
-  it('falls back to "More Features" for a page that no longer exists', async () => {
-    mockLastPage.page = 'Gaming';
-    const view = renderContent();
-    await settle();
-
-    expect(view.getByText('page:more:on')).toBeTruthy();
-  });
-
-  it('goes to the tab pressed and remembers it', async () => {
+  it('goes to the tab pressed', async () => {
     const view = renderContent();
     await settle();
 
@@ -238,7 +219,35 @@ describe('HomeDappDrawerContent', () => {
     await settle();
 
     expect(view.getByText('page:favorite:on')).toBeTruthy();
-    expect(mockSetLastPage).toHaveBeenLastCalledWith('favorite');
+  });
+
+  it('is back on "More Features" once the floor was closed', async () => {
+    const view = renderContent();
+    await settle();
+    await setExpanded(true);
+
+    fireEvent.press(view.getByTestId('home-drawer-tab-DeFi'));
+    await settle();
+    expect(view.getByText('page:DeFi:on')).toBeTruthy();
+
+    await setExpanded(false);
+    expect(view.getByText('page:more:on')).toBeTruthy();
+    expect(view.getByText('page:DeFi:off')).toBeTruthy();
+
+    await setExpanded(true);
+    expect(view.getByText('page:more:on')).toBeTruthy();
+  });
+
+  it('opens on "More Features" again after a remount', async () => {
+    const first = renderContent();
+    await settle();
+    fireEvent.press(first.getByTestId('home-drawer-tab-DeFi'));
+    await settle();
+    first.unmount();
+
+    const view = renderContent();
+    await settle();
+    expect(view.getByText('page:more:on')).toBeTruthy();
   });
 
   it('stays on "More Features" while its cards are edited', async () => {
@@ -250,13 +259,13 @@ describe('HomeDappDrawerContent', () => {
     await settle();
 
     expect(view.getByText('page:more:on')).toBeTruthy();
-    expect(mockSetLastPage).not.toHaveBeenCalled();
     expect(mockCancelEditing).not.toHaveBeenCalled();
   });
 
   it('offers Edit on "More Features" and none on a category', async () => {
-    mockLastPage.page = 'all';
     const view = renderContent();
+    await settle();
+    fireEvent.press(view.getByTestId('home-drawer-tab-all'));
     await settle();
 
     expect(view.queryByTestId('home-drawer-tab-action')).toBeNull();
