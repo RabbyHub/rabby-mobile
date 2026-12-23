@@ -22,7 +22,8 @@ export const useApproval = (security?: { canResolve: () => boolean }) => {
     if (bound && !matchesApprovalIdentity(approval, identity)) return null;
     return approval;
   }, [bound, identity]);
-  const { showPopup, enablePopup, closePopup } = useApprovalPopup();
+  const { showPopup, enablePopup, closePopup, closeAllPopups } =
+    useApprovalPopup();
   const deviceConnect = useDeviceConnect();
 
   const resolveApproval = async (
@@ -68,10 +69,12 @@ export const useApproval = (security?: { canResolve: () => boolean }) => {
         currentNotificationId &&
         getNotificationApprovalCountSnapshot() === 0
       ) {
+        // Close any stacked approval popups (newest first, each bounded),
+        // then the approval window below them.
+        await closeAllPopups();
         await removeGlobalBottomSheetModal2024(currentNotificationId, {
           waitForDismiss: true,
         });
-        closePopup();
         return;
       }
       closePopup();
