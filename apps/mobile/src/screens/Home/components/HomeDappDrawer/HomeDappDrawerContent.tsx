@@ -412,10 +412,19 @@ export const HomeDappDrawerContent: React.FC<{
   // "More Features" then, out of sight, for the next time it opens.
   const handleCollapsed = useCallback(() => {
     resetEditing();
+    if (IS_ANDROID) {
+      // The pager has already moved by itself (`isShown`).
+      clearPendingJump();
+      lastReportedTabRef.current = MORE_TAB;
+      if (currentTabRef.current !== MORE_TAB) {
+        applyTab(MORE_TAB);
+      }
+      return;
+    }
     if (currentTabRef.current !== MORE_TAB) {
       jumpToTab(MORE_TAB);
     }
-  }, [jumpToTab, resetEditing]);
+  }, [applyTab, clearPendingJump, jumpToTab, resetEditing]);
 
   // Subscribe on the UI thread instead of mirroring `isExpanded` into React
   // state: a React mirror re-rendered this whole dapp list on every
@@ -591,6 +600,7 @@ export const HomeDappDrawerContent: React.FC<{
           tabs={androidTabs}
           initialTabName={MORE_TAB}
           swipeEnabled={!isFeatureEditing}
+          isShown={isExpanded}
           renderTabBar={renderTabBar}
           onTabChange={handleTabChange}
           renderTabContent={renderTabContent}

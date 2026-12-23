@@ -3,6 +3,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { render } from '@testing-library/react-native';
 import { Gesture } from 'react-native-gesture-handler';
+import { makeMutable } from 'react-native-reanimated';
 
 import { HomeDappDrawerAndroidTabs } from './HomeDappDrawerAndroidTabs';
 
@@ -16,6 +17,7 @@ jest.mock('@/utils/styles', () => ({
 }));
 
 const START = { x: 200, y: 400 };
+const isShown = makeMutable(true);
 
 /** Moves one finger through `path` (offsets from where it went down). */
 const drag = (path: [dx: number, dy: number][]) => {
@@ -24,6 +26,7 @@ const drag = (path: [dx: number, dy: number][]) => {
   render(
     <HomeDappDrawerAndroidTabs
       tabs={[{ id: 'all' }, { id: 'defi' }]}
+      isShown={isShown}
       renderTabContent={() => <View />}
     />,
   );

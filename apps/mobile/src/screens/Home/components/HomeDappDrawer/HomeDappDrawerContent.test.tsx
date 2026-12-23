@@ -238,6 +238,19 @@ describe('HomeDappDrawerContent', () => {
     expect(view.getByText('page:more:on')).toBeTruthy();
   });
 
+  it('is back on "More Features" when closed while a page slides in', async () => {
+    const view = renderContent();
+    await settle();
+    await setExpanded(true);
+
+    fireEvent.press(view.getByTestId('home-drawer-tab-DeFi'));
+    await setExpanded(false);
+    await settle();
+
+    expect(view.getByText('page:more:on')).toBeTruthy();
+    expect(view.getByText('page:DeFi:off')).toBeTruthy();
+  });
+
   it('opens on "More Features" again after a remount', async () => {
     const first = renderContent();
     await settle();
