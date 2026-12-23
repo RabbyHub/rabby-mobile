@@ -1,5 +1,9 @@
 #import <Foundation/Foundation.h>
 
+#ifndef RABBY_NETWORK_PROXY_RULES_ENABLED
+#define RABBY_NETWORK_PROXY_RULES_ENABLED 0
+#endif
+
 NS_ASSUME_NONNULL_BEGIN
 
 typedef NS_ENUM(NSInteger, RBNetworkProxyRoute) {

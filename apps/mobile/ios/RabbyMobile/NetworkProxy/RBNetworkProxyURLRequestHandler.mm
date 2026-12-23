@@ -2,6 +2,7 @@
 
 #import "RBNetworkProxyConfig.h"
 
+#if RABBY_NETWORK_PROXY_RULES_ENABLED
 #import <React/RCTBridgeModule.h>
 #import <React/RCTNetworking.h>
 
@@ -248,3 +249,30 @@ RCT_EXPORT_MODULE(RBNetworkProxyURLRequestHandler)
 }
 
 @end
+#else
+
+@implementation RBNetworkProxyURLRequestHandler
+
+RCT_EXPORT_MODULE(RBNetworkProxyURLRequestHandler)
+
++ (BOOL)requiresMainQueueSetup {
+  return NO;
+}
+
+- (BOOL)canHandleRequest:(NSURLRequest *)request {
+  (void)request;
+  return NO;
+}
+
+- (id)sendRequest:(NSURLRequest *)request
+     withDelegate:(id<RCTURLRequestDelegate>)delegate {
+  (void)request;
+  (void)delegate;
+  return nil;
+}
+
+- (void)invalidate {}
+
+@end
+
+#endif

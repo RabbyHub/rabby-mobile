@@ -341,6 +341,7 @@ android {
             matchingFallbacks = ['regression', 'release']
         }
     }
+    def networkProxyEnabledBuildTypes = ["debug", "regression", "signonly"] as Set
     def requestedTasks = gradle.startParameter.taskNames.join(' ').toLowerCase()
     def packagingRequested = requestedTasks.contains('assemble') ||
             requestedTasks.contains('bundle') ||
@@ -372,6 +373,11 @@ android {
             rabbitCode = 'RABBY_MOBILE_CODE_DEV'
         }
         buildType.buildConfigField 'String', 'rabbitCode', "\"${rabbitCode}\""
+        // Compile-time gate for the non-production network proxy tooling.
+        // Production build types are generated with `false`, allowing R8/D8 to
+        // remove the guarded native paths from production artifacts.
+        buildType.buildConfigField 'boolean', 'NETWORK_PROXY_RULES_ENABLED',
+                networkProxyEnabledBuildTypes.contains(buildType.name).toString()
     }
     sourceSets {
         // The sign-only variant must keep the regression identity (name, icon,

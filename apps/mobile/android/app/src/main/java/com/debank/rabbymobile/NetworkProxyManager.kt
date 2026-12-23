@@ -48,7 +48,8 @@ object NetworkProxyManager {
   private var reactContext: ReactApplicationContext? = null
 
   val isSupportedBuild: Boolean
-    get() = isNetworkProxySupportedBuildType(BuildConfig.BUILD_TYPE)
+    get() = BuildConfig.NETWORK_PROXY_RULES_ENABLED &&
+      isNetworkProxySupportedBuildType(BuildConfig.BUILD_TYPE)
 
   val config: NetworkProxyConfig
     get() = currentConfig

@@ -1,5 +1,6 @@
 #import "RBNetworkProxyConfig.h"
 
+#if RABBY_NETWORK_PROXY_RULES_ENABLED
 #import <CFNetwork/CFNetwork.h>
 #import <objc/message.h>
 #import <objc/runtime.h>
@@ -16,7 +17,6 @@ static NSString *const kRBNetworkProxyStorageKey =
     @"@RabbyNetworkProxyConfig";
 static NSString *const kRBNetworkProxyMMKVID = @"mmkv.default";
 
-static NSString *sDefaultUserAgent = nil;
 static NSHashTable *sActiveWebSockets = nil;
 static NSLock *sActiveWebSocketsLock = nil;
 
@@ -29,6 +29,9 @@ static BOOL RBIsNonProductionBuild(void) {
       [bundleID hasSuffix:@"-regression"];
 #endif
 }
+#endif
+
+static NSString *sDefaultUserAgent = nil;
 
 void RBNetworkProxySetDefaultUserAgent(NSString *_Nullable userAgent) {
   @synchronized([RBNetworkProxyConfigManager class]) {
@@ -41,6 +44,8 @@ NSString *_Nullable RBNetworkProxyGetDefaultUserAgent(void) {
     return sDefaultUserAgent;
   }
 }
+
+#if RABBY_NETWORK_PROXY_RULES_ENABLED
 
 static NSString *RBNormalizeHost(NSString *value) {
   NSString *host = [[value
@@ -766,3 +771,98 @@ void RBNetworkProxyInstallHooks(void) {
 }
 
 @end
+
+#else
+
+void RBNetworkProxyInstallHooks(void) {}
+
+@implementation RBNetworkProxyConfigManager
+
++ (instancetype)sharedManager {
+  static RBNetworkProxyConfigManager *manager = nil;
+  static dispatch_once_t onceToken;
+  dispatch_once(&onceToken, ^{
+    manager = [[self alloc] init];
+  });
+  return manager;
+}
+
+- (BOOL)isSupportedBuild {
+  return NO;
+}
+
+- (BOOL)isEnabled {
+  return NO;
+}
+
+- (uint64_t)generation {
+  return 0;
+}
+
+- (void)reloadFromMMKV {}
+
+- (NSDictionary<NSString *, id> *)applyConfigJSON:(NSString *)json
+                                 closeWebSockets:(BOOL)closeWebSockets
+                                      closedCount:(NSInteger *_Nullable)closedCount {
+  (void)json;
+  (void)closeWebSockets;
+  if (closedCount) {
+    *closedCount = 0;
+  }
+  return @{@"applied" : @NO, @"closedWebSockets" : @0};
+}
+
+- (RBNetworkProxyRoute)routeForURL:(NSURL *)url websocket:(BOOL)websocket {
+  (void)url;
+  (void)websocket;
+  return RBNetworkProxyRouteDisabled;
+}
+
+- (RBNetworkProxyRoute)routeForURL:(NSURL *)url
+                         websocket:(BOOL)websocket
+                        sessionKey:(NSString *_Nullable *_Nullable)sessionKey
+                 proxyDictionary:
+                     (NSDictionary<NSString *, id> *_Nullable *_Nullable)
+                         proxyDictionary
+                        generation:(uint64_t *_Nullable)generation {
+  (void)url;
+  (void)websocket;
+  if (sessionKey) {
+    *sessionKey = @"system";
+  }
+  if (proxyDictionary) {
+    *proxyDictionary = nil;
+  }
+  if (generation) {
+    *generation = 0;
+  }
+  return RBNetworkProxyRouteDisabled;
+}
+
+- (BOOL)getCurrentProxyProtocol:(RBNetworkProxyProtocol *)protocol
+                           host:(NSString *_Nullable *_Nullable)host
+                           port:(NSInteger *)port {
+  (void)protocol;
+  (void)host;
+  (void)port;
+  return NO;
+}
+
+- (NSString *)sessionKeyForRoute:(RBNetworkProxyRoute)route {
+  (void)route;
+  return @"system";
+}
+
+- (nullable NSDictionary<NSString *, id> *)connectionProxyDictionaryForRoute:
+    (RBNetworkProxyRoute)route {
+  (void)route;
+  return nil;
+}
+
+- (NSInteger)closeAllActiveWebSockets {
+  return 0;
+}
+
+@end
+
+#endif

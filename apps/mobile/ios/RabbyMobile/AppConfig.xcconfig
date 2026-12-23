@@ -9,3 +9,8 @@
 // https://help.apple.com/xcode/#/dev745c5c974
 
 RABBY_MOBILE_CODE = RABBY_MOBILE_CODE_DEV
+
+// Compile-time gate for non-production network proxy tooling.
+// Release overrides this to 0 in AppConfig.Release.xcconfig.
+RABBY_NETWORK_PROXY_RULES_ENABLED = 1
+GCC_PREPROCESSOR_DEFINITIONS = $(inherited) RABBY_NETWORK_PROXY_RULES_ENABLED=$(RABBY_NETWORK_PROXY_RULES_ENABLED)

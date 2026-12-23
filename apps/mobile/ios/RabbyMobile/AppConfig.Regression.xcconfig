@@ -7,3 +7,5 @@
 
 #include "AppConfig.xcconfig"
 #include? "AppConfig.Regression.local.xcconfig"
+
+RABBY_NETWORK_PROXY_RULES_ENABLED = 1

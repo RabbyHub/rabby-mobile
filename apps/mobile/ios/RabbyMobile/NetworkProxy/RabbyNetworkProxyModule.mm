@@ -14,6 +14,7 @@ RCT_EXPORT_METHOD(applyConfig
                   : (NSString *)configJson resolver
                   : (RCTPromiseResolveBlock)resolve rejecter
                   : (RCTPromiseRejectBlock)reject) {
+#if RABBY_NETWORK_PROXY_RULES_ENABLED
   (void)reject;
   NSInteger closedCount = 0;
   NSDictionary<NSString *, id> *result =
@@ -22,11 +23,17 @@ RCT_EXPORT_METHOD(applyConfig
          closeWebSockets:YES
               closedCount:&closedCount];
   resolve(result);
+#else
+  (void)configJson;
+  (void)reject;
+  resolve(@{@"applied" : @NO, @"closedWebSockets" : @0});
+#endif
 }
 
 RCT_EXPORT_METHOD(reloadFromMMKV
                   : (RCTPromiseResolveBlock)resolve rejecter
                   : (RCTPromiseRejectBlock)reject) {
+#if RABBY_NETWORK_PROXY_RULES_ENABLED
   (void)reject;
   RBNetworkProxyConfigManager *manager =
       [RBNetworkProxyConfigManager sharedManager];
@@ -35,6 +42,10 @@ RCT_EXPORT_METHOD(reloadFromMMKV
     @"applied" : @(manager.isSupportedBuild),
     @"closedWebSockets" : @0,
   });
+#else
+  (void)reject;
+  resolve(@{@"applied" : @NO, @"closedWebSockets" : @0});
+#endif
 }
 
 @end

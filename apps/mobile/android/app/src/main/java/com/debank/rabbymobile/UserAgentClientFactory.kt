@@ -29,12 +29,14 @@ class UserAgentClientFactory : OkHttpClientFactory {
             .cookieJar(ReactCookieJarContainer())
             .addInterceptor(UserAgentInterceptor())
 
-        if (NetworkProxyManager.isSupportedBuild) {
+        if (BuildConfig.NETWORK_PROXY_RULES_ENABLED) {
             builder.proxySelector(NetworkProxyManager.httpProxySelector)
         }
 
         val client = builder.build()
-        NetworkProxyManager.registerHttpClient(client)
+        if (BuildConfig.NETWORK_PROXY_RULES_ENABLED) {
+            NetworkProxyManager.registerHttpClient(client)
+        }
         return client
     }
 }
