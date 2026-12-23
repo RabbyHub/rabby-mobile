@@ -1,5 +1,6 @@
 package com.rabbywallet.keychain9.resultHandler
 
+import com.rabbywallet.keychain9.WriteAuthentication
 import com.rabbywallet.keychain9.cipherStorage.CipherStorage.DecryptionResult
 import com.rabbywallet.keychain9.cipherStorage.CipherStorage.EncryptionResult
 import java.security.Key
@@ -37,7 +38,9 @@ data class CryptoContext(
   val password: ByteArray,
   val username: ByteArray,
   val operation: CryptoOperation
-)
+) {
+  internal var writeAuthentication: WriteAuthentication? = null
+}
 
 enum class CryptoOperation {
   ENCRYPT,

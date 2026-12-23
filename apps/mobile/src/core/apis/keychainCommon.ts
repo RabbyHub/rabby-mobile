@@ -154,6 +154,7 @@ export type KeychainCompatibleOptions = {
   rules?: unknown;
   storage?: string;
   androidAllowAuthenticatedSessionReuse?: boolean;
+  androidVerifyRecoveredWrite?: boolean;
   androidBiometricSecurityLevel?: AndroidBiometricSecurityLevel;
   androidKeychainAuthProfile?: AndroidKeychainAuthProfile;
   androidAllowKeyStoreRecovery?: boolean;
@@ -908,18 +909,97 @@ export function isReportableAndroidKeychainFailure(error: unknown) {
 }
 
 /**
- * Where the failed entry's key lives ("strongbox", "tee", "hardware" before
- * API 31, ...), which native code puts in the rejection's `userInfo`. Keep in
- * sync with KeychainModule.kt.
+ * KeychainModule.kt includes this in a rejection's `userInfo` or the result
+ * of a recovered write. Older Android releases report only hardware backing.
  */
-function getNativeKeyLocation(error: unknown) {
-  const userInfo = (error as { userInfo?: unknown } | null)?.userInfo;
+function getNativeKeyLocation(userInfo: unknown) {
   const keyLocation =
     userInfo && typeof userInfo === 'object'
       ? (userInfo as { keyLocation?: unknown }).keyLocation
       : undefined;
 
-  return typeof keyLocation === 'string' ? keyLocation : 'unknown';
+  return typeof keyLocation === 'string' &&
+    ['strongbox', 'tee', 'hardware', 'software', 'secure-unknown'].includes(
+      keyLocation,
+    )
+    ? keyLocation
+    : 'unknown';
+}
+
+// Native ages are capped at one minute. -2 means the query was unavailable,
+// -1 means there was no matching authentication. Never forward the native map.
+function getWriteRetryReport(info: unknown, failed = false) {
+  try {
+    const retry = (info as { authRetry?: unknown } | null)?.authRetry;
+    if (!retry || typeof retry !== 'object') {
+      return;
+    }
+    const {
+      stage,
+      authenticator,
+      callbackToFailureMs,
+      authAgeMs,
+      retryAuthAgeMs,
+      skippedExpired,
+    } = retry as Record<string, unknown>;
+    const validMs = (ms: unknown, min: number) =>
+      typeof ms === 'number' &&
+      Number.isInteger(ms) &&
+      ms >= min &&
+      ms <= 60_000;
+    if (
+      typeof stage !== 'string' ||
+      ![
+        'encrypt_first',
+        'encrypt_second',
+        'verify_first',
+        'verify_second',
+      ].includes(stage) ||
+      typeof authenticator !== 'string' ||
+      !['biometric', 'credential', 'unknown'].includes(authenticator) ||
+      !validMs(callbackToFailureMs, 0) ||
+      !validMs(authAgeMs, -2) ||
+      !validMs(retryAuthAgeMs, -2)
+    ) {
+      return;
+    }
+    return {
+      tags: {
+        keychain_retry_stage: stage,
+        keychain_retry_authenticator: authenticator,
+        ...(failed && skippedExpired === true
+          ? { keychain_retry_skipped: 'expired' }
+          : null),
+      },
+      extra: { authRetry: { callbackToFailureMs, authAgeMs, retryAuthAgeMs } },
+    };
+  } catch {
+    // Optional diagnostics must never turn a committed write into a failure.
+    return;
+  }
+}
+
+function reportRecoveredAndroidWrite(result: unknown, sourceLabel: string) {
+  const retry = getWriteRetryReport(result);
+  if (!retry) {
+    return;
+  }
+  import('@sentry/react-native')
+    .then(Sentry =>
+      Sentry.captureMessage('android-keychain-write-recovered', {
+        level: 'info',
+        fingerprint: ['android-keychain-write-recovered'],
+        tags: {
+          scene: 'android-keychain-write-recovered',
+          keychain_operation: 'write',
+          keychain_source: sourceLabel,
+          keychain_key_location: getNativeKeyLocation(result),
+          ...retry.tags,
+        },
+        extra: retry.extra,
+      }),
+    )
+    .catch(() => undefined);
 }
 
 /**
@@ -941,7 +1021,12 @@ function reportAndroidKeychainFailure(
   const errorCode = (error as { code?: unknown } | null)?.code;
   const nativeErrorCode = typeof errorCode === 'string' ? errorCode : 'unknown';
   const signature = getNativeKeychainErrorSignature(message);
-  const keyLocation = getNativeKeyLocation(error);
+  const userInfo = (error as { userInfo?: unknown }).userInfo;
+  const keyLocation = getNativeKeyLocation(userInfo);
+  const retry =
+    context.operation === 'write' && context.usesAuthBoundKey
+      ? getWriteRetryReport(userInfo, true)
+      : undefined;
 
   void import('@sentry/react-native')
     .then(Sentry =>
@@ -961,12 +1046,14 @@ function reportAndroidKeychainFailure(
           keychain_auth_bound: String(context.usesAuthBoundKey),
           keychain_key_location: keyLocation,
           keychain_source: context.sourceLabel,
+          ...retry?.tags,
         },
         extra: {
           message,
           purpose: context.purpose ?? null,
           storage: context.storage ?? null,
           platformVersion: Platform.Version,
+          ...retry?.extra,
         },
       }),
     )
@@ -1462,6 +1549,13 @@ export function createBusinessKeychainApi({
     );
     const result = await keychainModule.getGenericPassword(options);
     const credentials = result as DefaultRet;
+    if (
+      options.androidVerifyRecoveredWrite &&
+      (!credentials || credentials.storage !== KEYCHAIN_STORAGE_TYPES.AES_GCM)
+    ) {
+      // A concurrent replacement must not start a different authentication flow.
+      throw new Error('Recovered keychain entry is no longer available');
+    }
 
     traceAndroidKeychainPerf('biometric_entry_read_end', {
       elapsedMs: Date.now() - startedAt,
@@ -2115,6 +2209,7 @@ export function createBusinessKeychainApi({
     onCredentialRead,
     onPlainPassword,
     androidAuthPromptPolicy = DEFAULT_ANDROID_AUTH_PROMPT_POLICY,
+    androidVerifyRecoveredWrite = false,
     androidAllowKeyStoreRecovery = false,
     shouldAttachTrustedVaultKeyString = true,
     authenticationType,
@@ -2132,6 +2227,8 @@ export function createBusinessKeychainApi({
       credentials: KeychainCompatibleUserCredentials,
     ) => void | Promise<void>;
     androidAuthPromptPolicy?: AndroidAuthPromptPolicy;
+    /** Only the immediate setup check of a silently recovered Android write. */
+    androidVerifyRecoveredWrite?: boolean;
     androidAllowKeyStoreRecovery?: boolean;
     shouldAttachTrustedVaultKeyString?: boolean;
     authenticationType?: KEYCHAIN_AUTH_TYPES;
@@ -2149,6 +2246,13 @@ export function createBusinessKeychainApi({
     const instance = await waitInstance();
     const startedAt = Date.now();
 
+    const verifyRecoveredWrite =
+      androidVerifyRecoveredWrite === true &&
+      isAndroid &&
+      purpose === RequestGenericPurpose.VERIFY &&
+      skipPostDecryptKeychainRewrite === true &&
+      androidAuthPromptPolicy ===
+        ANDROID_AUTH_PROMPT_POLICIES.ALLOW_AUTHENTICATED_SESSION_REUSE;
     let readCompleted = false;
     try {
       instance.isAuthenticating = true;
@@ -2176,6 +2280,9 @@ export function createBusinessKeychainApi({
           ...DEFAULT_GET_OPTIONS,
           ...getAndroidBiometricSecurityLevelOptions(),
           ...getAndroidAuthPromptPolicyOptions(androidAuthPromptPolicy),
+          ...(verifyRecoveredWrite
+            ? { androidVerifyRecoveredWrite: true }
+            : null),
           // Access control is only used by Android when requesting device authentication
           // For iOS, the access control is derived from the access control when the password was stored
           accessControl: isAndroid ? androidAccessControl : undefined,
@@ -2409,7 +2516,10 @@ export function createBusinessKeychainApi({
       } else {
         logger.warn('[keychain] request generic password failed', logContext);
       }
-      if (!parsedInfo.isCancelledByUser) {
+      if (
+        !parsedInfo.isCancelledByUser &&
+        !(verifyRecoveredWrite && !readCompleted)
+      ) {
         toast.show(getErrorMessage(normalizedError));
       }
       throw normalizedError;
@@ -2620,8 +2730,9 @@ export function createBusinessKeychainApi({
         storage,
       });
 
+    let writeResult: unknown;
     try {
-      await writeEntry();
+      writeResult = await writeEntry();
     } catch (error) {
       const keyMustBeReplaced =
         !preservesAndroidEntry &&
@@ -2641,7 +2752,7 @@ export function createBusinessKeychainApi({
       await keychainModule.resetGenericPassword({
         service: DEFAULT_BASE_OPTIONS.service,
       });
-      await writeEntry().catch(retryError => {
+      writeResult = await writeEntry().catch(retryError => {
         reportWriteFailure(retryError);
         throw retryError;
       });
@@ -2651,6 +2762,15 @@ export function createBusinessKeychainApi({
 
     if (usesAuthBoundKey) {
       await resetTrustedVaultKeyString();
+      if (
+        writeResult &&
+        typeof writeResult === 'object' &&
+        'androidWriteRecovered' in writeResult &&
+        writeResult.androidWriteRecovered === true
+      ) {
+        reportRecoveredAndroidWrite(writeResult, sourceLabel);
+        return { androidWriteRecovered: true } as const;
+      }
       return;
     }
 

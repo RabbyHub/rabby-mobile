@@ -90,6 +90,8 @@ export type GetOptions = {
    * @platform Android
    */
   androidAllowAuthenticatedSessionReuse?: boolean;
+  /** Fail without a second prompt when verifying a recovered auth-bound Android write. */
+  androidVerifyRecoveredWrite?: boolean;
   /**
    * Allow Android keystore recovery to regenerate a missing or unrecoverable key.
    *
@@ -127,6 +129,8 @@ export type AuthenticationTypeOption = {
  * Result returned by keychain functions.
  */
 export type Result = {
+  /** Only set after an authenticated Android write recovered and committed. */
+  androidWriteRecovered?: true;
   /** The service name associated with the keychain item. */
   service: string;
   /** The storage type used for the keychain item. */
