@@ -1,5 +1,6 @@
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { AppColors2024Variants, ThemeColors2024 } from '@/constant/theme';
+import type { AppColorsVariants } from '@/utils/styles';
 import type {
   BottomSheetBackgroundProps,
   BottomSheetModalProps,
@@ -29,6 +30,7 @@ const APPROVAL_TRANSPARENT_HANDLE_COMPONENTS: APPROVAL_MODAL_NAMES[] = [
 
 export function makeBottomSheetProps({
   colors,
+  classicalColors,
   createParams,
   linearGradientType: _linearGradientType,
 }: {
@@ -36,12 +38,15 @@ export function makeBottomSheetProps({
   linearGradientType?: (CreateParams['bottomSheetModalProps'] &
     object)['linearGradientType'];
   colors: AppColors2024Variants;
+  classicalColors?: AppColorsVariants;
 }): Partial<React.ComponentProps<typeof AppBottomSheetModal>> {
   const inputProps = createParams?.bottomSheetModalProps;
   const linearGradientType =
     _linearGradientType ??
     createParams?.bottomSheetModalProps?.linearGradientType;
   const isApprovalSheet = createParams?.name === MODAL_NAMES.APPROVAL;
+  const isViewRawDetails = createParams?.name === MODAL_NAMES.VIEW_RAW_DETAILS;
+  const usesLegacyHandleGeometry = isApprovalSheet || isViewRawDetails;
   const approvalComponent = isApprovalSheet
     ? createParams?.approvalComponent
     : undefined;
@@ -65,6 +70,14 @@ export function makeBottomSheetProps({
     }
 
     switch (createParams?.name) {
+      case MODAL_NAMES.VIEW_RAW_DETAILS: {
+        return {
+          // ViewRawDetail content still uses the classical neutral-bg-2
+          // surface, so match the handle to it (QA 1746).
+          handleBgColor:
+            classicalColors?.['neutral-bg-2'] ?? colors['neutral-bg-2'],
+        };
+      }
       case MODAL_NAMES.SELECT_CHAIN_WITH_SUMMARY:
       case MODAL_NAMES.IMPORT_MORE_ADDRESS: {
         return {
@@ -99,18 +112,21 @@ export function makeBottomSheetProps({
     handleStyle: StyleSheet.flatten([
       {
         backgroundColor: handleBgColor,
-        // Approval sheets used the legacy modal handle metrics (20pt).
-        // Keep that geometry after the 2024 modal migration (QA 1714).
+        // Approval sheets and ViewRawDetails used the legacy modal handle
+        // metrics (20pt). Keep that geometry after the 2024 modal migration
+        // (QA 1714 / QA 1746).
         paddingTop: 10,
-        height: isApprovalSheet ? 20 : 36,
+        height: usesLegacyHandleGeometry ? 20 : 36,
       },
       inputProps?.handleStyle,
     ]),
     handleIndicatorStyle: StyleSheet.flatten([
       {
-        backgroundColor: colors['neutral-line'],
-        height: isApprovalSheet ? 5 : 6,
-        width: isApprovalSheet ? 44 : 50,
+        backgroundColor: isViewRawDetails
+          ? classicalColors?.['neutral-line'] ?? colors['neutral-line']
+          : colors['neutral-line'],
+        height: usesLegacyHandleGeometry ? 5 : 6,
+        width: usesLegacyHandleGeometry ? 44 : 50,
       },
       inputProps?.handleIndicatorStyle,
     ]),

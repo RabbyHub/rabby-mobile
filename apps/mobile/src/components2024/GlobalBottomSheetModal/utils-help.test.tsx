@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { render } from '@testing-library/react-native';
 import type { BottomSheetBackgroundProps } from '@gorhom/bottom-sheet';
-import { ThemeColors2024 } from '@/constant/theme';
+import { ThemeColors, ThemeColors2024 } from '@/constant/theme';
 import { makeBottomSheetProps } from './utils-help';
 import { APPROVAL_MODAL_NAMES, MODAL_NAMES } from './types';
 
@@ -115,6 +115,34 @@ describe('makeBottomSheetProps', () => {
     expect(StyleSheet.flatten(props.handleIndicatorStyle)).toMatchObject({
       height: 5,
       width: 44,
+    });
+  });
+
+  it('restores the legacy handle chrome for ViewRawDetails', () => {
+    const props = makeBottomSheetProps({
+      colors: light,
+      classicalColors: ThemeColors.light,
+      createParams: { name: MODAL_NAMES.VIEW_RAW_DETAILS },
+    });
+    expect(StyleSheet.flatten(props.handleStyle)).toMatchObject({
+      backgroundColor: ThemeColors.light['neutral-bg-2'],
+      height: 20,
+      paddingTop: 10,
+    });
+    expect(StyleSheet.flatten(props.handleIndicatorStyle)).toMatchObject({
+      backgroundColor: ThemeColors.light['neutral-line'],
+      height: 5,
+      width: 44,
+    });
+
+    const darkProps = makeBottomSheetProps({
+      colors: dark,
+      classicalColors: ThemeColors.dark,
+      createParams: { name: MODAL_NAMES.VIEW_RAW_DETAILS },
+    });
+    expect(StyleSheet.flatten(darkProps.handleStyle)).toMatchObject({
+      backgroundColor: ThemeColors.dark['neutral-bg-2'],
+      height: 20,
     });
   });
 
