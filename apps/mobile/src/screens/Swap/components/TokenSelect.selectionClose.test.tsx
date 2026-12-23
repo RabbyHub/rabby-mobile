@@ -12,9 +12,16 @@ let mockEvents: string[] = [];
 const mockFocus = jest.fn(() => mockEvents.push('focus'));
 const mockSetVisible = jest.fn();
 const mockEmpty = jest.fn();
+const mockFetchUserTokenSettings = jest.fn();
 const mockFocusCleanups = new Set<() => void>();
 let mockNavigationFocused = true;
 const mockNavigation = { isFocused: () => mockNavigationFocused };
+let mockSelectTokensReturn = {
+  tokens: [] as any[],
+  tokenRows: [] as any[],
+  isLoading: false,
+  isSearching: false,
+};
 
 jest.mock('@/components/Token', () => ({
   TokenSelectorSheetModal: (props: any) => {
@@ -37,21 +44,25 @@ jest.mock('@/components/Token', () => ({
 jest.mock('@/components/Token/TokenSelectorSheetModal', () => ({
   useTokenSelectorModalVisible: ({ onVisibleChanged }: any) => {
     const ReactMock = require('react');
+    const [visibleState, setVisibleState] = ReactMock.useState(false);
     const visibleRef = ReactMock.useRef(false);
     const tokenSelectorModalRef = ReactMock.useRef(null);
     const optionsRef = ReactMock.useRef(onVisibleChanged);
     optionsRef.current = onVisibleChanged;
     const setTokenSelectorVisible = ReactMock.useCallback(
-      (visible: boolean) => {
+      (visible: boolean, opts?: { noTriggerRerender?: boolean }) => {
         mockEvents.push(visible ? 'open' : 'close-request');
         mockSetVisible(visible);
         optionsRef.current(visible);
         visibleRef.current = visible;
+        if (opts?.noTriggerRerender !== true) {
+          setVisibleState(visible);
+        }
       },
       [],
     );
     return {
-      visible: visibleRef.current,
+      visible: visibleState,
       visibleRef,
       tokenSelectorModalRef,
       setTokenSelectorVisible,
@@ -82,14 +93,14 @@ jest.mock('@/screens/Swap/hooks/useSelectTokens', () => ({
   useSelectTokens: (input: any) => {
     mockSelectTokensInput = input;
     return {
-      tokens: [],
-      tokenRows: [],
+      tokens: mockSelectTokensReturn.tokens,
+      tokenRows: mockSelectTokensReturn.tokenRows,
       checkIsExpireAndUpdate: mockEmpty,
       ensureInitialTokenLoad: mockEmpty,
       loadToken: mockEmpty,
       loadOnVisibleChanged: mockEmpty,
-      isLoading: false,
-      isSearching: false,
+      isLoading: mockSelectTokensReturn.isLoading,
+      isSearching: mockSelectTokensReturn.isSearching,
     };
   },
 }));
@@ -136,7 +147,7 @@ jest.mock('@/hooks/chainAndToken/useSearchTestnetToken', () => ({
 jest.mock('@/hooks/useTokenSettings', () => ({
   useUserTokenSettings: () => ({
     userTokenSettings: { pinedQueue: [] },
-    fetchUserTokenSettings: mockEmpty,
+    fetchUserTokenSettings: mockFetchUserTokenSettings,
   }),
 }));
 jest.mock('@/screens/Home/utils/token', () => ({
@@ -199,8 +210,15 @@ describe('token selection native close completion', () => {
     jest.useFakeTimers();
     mockNavigationFocused = true;
     mockEvents = [];
+    mockSelectTokensReturn = {
+      tokens: [],
+      tokenRows: [],
+      isLoading: false,
+      isSearching: false,
+    };
     mockFocus.mockClear();
     mockSetVisible.mockClear();
+    mockFetchUserTokenSettings.mockClear();
   });
   afterEach(() => {
     jest.clearAllTimers();
@@ -351,4 +369,95 @@ describe('token selection native close completion', () => {
       expect(mockSelectTokensInput.chain_server_id).toBe('eth');
     },
   );
+
+  it.each(['swapFrom', 'bridgeFrom'] as const)(
+    'skips initial remote load, toggles recommended query immediately, and keeps cold-cache loading visible for %s',
+    type => {
+      mockSelectTokensReturn = {
+        tokens: [],
+        tokenRows: [],
+        isLoading: true,
+        isSearching: false,
+      };
+      const view = render(
+        <TokenSelect chainId="eth" type={type} onTokenChange={mockEmpty} />,
+      );
+      expect(mockSelectTokensInput.autoLoadInitialTokens).toBe(false);
+      expect(mockSelectTokensInput.enableRecommendedTokens).toBe(false);
+
+      fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
+      expect(mockSelectTokensInput.enableRecommendedTokens).toBe(true);
+      expect(mockSheetProps.isLoading).toBe(true);
+
+      act(() => mockSheetProps.onOpened());
+      expect(mockSheetProps.isLoading).toBe(true);
+
+      act(() => mockSheetProps.onConfirm(token));
+      expect(mockSelectTokensInput.enableRecommendedTokens).toBe(false);
+
+      mockSelectTokensReturn = {
+        tokens: [],
+        tokenRows: [{ type: 'token', tokenId: 'eth:eth' }],
+        isLoading: true,
+        isSearching: false,
+      };
+      view.rerender(
+        <TokenSelect chainId="eth" type={type} onTokenChange={mockEmpty} />,
+      );
+      expect(mockSheetProps.isLoading).toBe(false);
+    },
+  );
+
+  it.each(['send', 'swapTo', 'bridgeTo'] as const)(
+    'keeps existing initial remote load and recommended config for %s',
+    type => {
+      render(
+        <TokenSelect chainId="eth" type={type} onTokenChange={mockEmpty} />,
+      );
+      expect(mockSelectTokensInput.autoLoadInitialTokens).toBe(true);
+      expect(mockSelectTokensInput.enableRecommendedTokens).toBe(true);
+    },
+  );
+
+  it('defers fetchUserTokenSettings and initial load by 400ms on active scene, and skips preload while inactive', () => {
+    const view = render(
+      <TokenSelect
+        chainId="eth"
+        type="swapFrom"
+        sceneActive={false}
+        accountInScreen={{ address: '0x1111' } as any}
+        onTokenChange={mockEmpty}
+      />,
+    );
+
+    act(() => jest.advanceTimersByTime(500));
+    expect(mockSelectTokensInput.autoLoadInitialTokens).toBe(false);
+    expect(mockSelectTokensInput.waitInitialLoadBeforeRecommended).toBe(true);
+    expect(mockSelectTokensInput.enableRecommendedTokens).toBe(false);
+    expect(mockFetchUserTokenSettings).not.toHaveBeenCalled();
+
+    // 激活后先避开 400ms 转场动画，再自动预拉用户资产和设置，但不提前拉推荐币
+    view.rerender(
+      <TokenSelect
+        chainId="eth"
+        type="swapFrom"
+        sceneActive
+        accountInScreen={{ address: '0x1111' } as any}
+        onTokenChange={mockEmpty}
+      />,
+    );
+    expect(mockSelectTokensInput.autoLoadInitialTokens).toBe(false);
+    expect(mockFetchUserTokenSettings).not.toHaveBeenCalled();
+
+    act(() => jest.advanceTimersByTime(400));
+    expect(mockSelectTokensInput.autoLoadInitialTokens).toBe(true);
+    expect(mockSelectTokensInput.waitInitialLoadBeforeRecommended).toBe(true);
+    expect(mockSelectTokensInput.enableRecommendedTokens).toBe(false);
+    expect(mockFetchUserTokenSettings).toHaveBeenCalledTimes(1);
+
+    // 预拉后再点开选币器，不再重复调用 fetchUserTokenSettings
+    fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
+    expect(mockSelectTokensInput.enableRecommendedTokens).toBe(true);
+    expect(mockFetchUserTokenSettings).toHaveBeenCalledTimes(1);
+  });
 });
