@@ -21,6 +21,7 @@ export type HomeTabPerfReport = {
   fromTab: string;
   toTab: string;
   totalMs: number;
+  thresholdMs: number;
   firstMount: boolean;
   scopeCatchUps: number;
   marks: HomeTabPerfMark[];
@@ -45,6 +46,28 @@ type HomeTabPerfRun = BeginHomeTabPerfArgs & {
 
 const FINISH_FALLBACK_MS = 1200;
 const HOME_ACTIVITY_SCOPE_PREFIX = 'home-multi-assets-';
+const DEFAULT_HOME_TAB_PERF_THRESHOLD_MS = 250;
+
+export const HOME_TAB_PERF_PAGE_THRESHOLDS_MS: Record<string, number> = {
+  overview: 250,
+  token: 250,
+  defi: 250,
+  nft: 250,
+  ongoing: 450,
+};
+
+export function getHomeTabPerfThresholdMs(toTab: string) {
+  return (
+    HOME_TAB_PERF_PAGE_THRESHOLDS_MS[toTab] ??
+    DEFAULT_HOME_TAB_PERF_THRESHOLD_MS
+  );
+}
+
+export function shouldShowHomeTabPerfReport(
+  report: Pick<HomeTabPerfReport, 'totalMs' | 'thresholdMs'>,
+) {
+  return report.totalMs >= report.thresholdMs;
+}
 
 let runSequence = 0;
 let currentRun: HomeTabPerfRun | null = null;
@@ -85,13 +108,15 @@ function getRunScopeCatchUps(run: HomeTabPerfRun) {
 }
 
 function buildReport(run: HomeTabPerfRun): HomeTabPerfReport {
+  const totalMs = run.finishedAt ?? elapsedMs(run);
   return {
     id: run.id,
     kind: run.kind,
     source: run.source,
     fromTab: run.fromTab,
     toTab: run.toTab,
-    totalMs: run.finishedAt ?? elapsedMs(run),
+    totalMs,
+    thresholdMs: getHomeTabPerfThresholdMs(run.toTab),
     firstMount: run.marks.some(mark => mark.name === 'page-committed'),
     scopeCatchUps: getRunScopeCatchUps(run),
     marks: run.marks.slice(),

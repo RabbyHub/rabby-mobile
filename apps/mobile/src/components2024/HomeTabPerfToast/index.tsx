@@ -17,6 +17,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import { useEntryFreezeEnabled } from '@/store/entryFreeze';
 import {
   getLatestHomeTabPerfReport,
+  shouldShowHomeTabPerfReport,
   subscribeHomeTabPerfReport,
   type HomeTabPerfMark,
   type HomeTabPerfReport,
@@ -26,6 +27,11 @@ import { createGetStyles2024 } from '@/utils/styles';
 const SHOW_MS = 4500;
 const ANIM_MS = 180;
 const HIDDEN_TRANSLATE_Y = 24;
+
+function getVisibleHomeTabPerfReport() {
+  const report = getLatestHomeTabPerfReport();
+  return report && shouldShowHomeTabPerfReport(report) ? report : null;
+}
 
 function findMark(report: HomeTabPerfReport, name: string) {
   for (let index = report.marks.length - 1; index >= 0; index -= 1) {
@@ -183,7 +189,7 @@ export function HomeTabPerfToastHost() {
   const { styles } = useTheme2024({ getStyle });
   const showPanel = useEntryFreezeEnabled();
   const [report, setReport] = useState<HomeTabPerfReport | null>(() =>
-    showPanel ? getLatestHomeTabPerfReport() : null,
+    showPanel ? getVisibleHomeTabPerfReport() : null,
   );
   const opacity = useSharedValue(0);
   const translateY = useSharedValue(HIDDEN_TRANSLATE_Y);
@@ -226,9 +232,9 @@ export function HomeTabPerfToastHost() {
       return;
     }
 
-    setReport(getLatestHomeTabPerfReport());
+    setReport(getVisibleHomeTabPerfReport());
     return subscribeHomeTabPerfReport(() => {
-      setReport(getLatestHomeTabPerfReport());
+      setReport(getVisibleHomeTabPerfReport());
     });
   }, [clearTimers, showPanel]);
 

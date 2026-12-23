@@ -27,9 +27,11 @@ import {
   beginHomeTabPerfRun,
   finishHomeTabPerfRun,
   getCurrentHomeTabPerfKind,
+  getHomeTabPerfThresholdMs,
   getLatestHomeTabPerfReport,
   markHomeTabPerf,
   resetHomeTabPerfForTests,
+  shouldShowHomeTabPerfReport,
   subscribeHomeTabPerfReport,
 } from './homeTabPerf';
 
@@ -63,6 +65,7 @@ describe('homeTabPerf', () => {
         kind: 'enter-ongoing',
         fromTab: 'overview',
         toTab: 'ongoing',
+        thresholdMs: 450,
         firstMount: true,
         scopeCatchUps: 0,
       }),
@@ -94,6 +97,28 @@ describe('homeTabPerf', () => {
     finishHomeTabPerfRun();
 
     expect(getLatestHomeTabPerfReport()?.scopeCatchUps).toBe(2);
+    expect(getLatestHomeTabPerfReport()?.thresholdMs).toBe(250);
+  });
+
+  it('uses 250ms for Home and asset pages and 450ms for Ongoing', () => {
+    expect(getHomeTabPerfThresholdMs('overview')).toBe(250);
+    expect(getHomeTabPerfThresholdMs('token')).toBe(250);
+    expect(getHomeTabPerfThresholdMs('defi')).toBe(250);
+    expect(getHomeTabPerfThresholdMs('nft')).toBe(250);
+    expect(getHomeTabPerfThresholdMs('ongoing')).toBe(450);
+
+    expect(
+      shouldShowHomeTabPerfReport({ totalMs: 249.9, thresholdMs: 250 }),
+    ).toBe(false);
+    expect(
+      shouldShowHomeTabPerfReport({ totalMs: 250, thresholdMs: 250 }),
+    ).toBe(true);
+    expect(
+      shouldShowHomeTabPerfReport({ totalMs: 449.9, thresholdMs: 450 }),
+    ).toBe(false);
+    expect(
+      shouldShowHomeTabPerfReport({ totalMs: 450, thresholdMs: 450 }),
+    ).toBe(true);
   });
 
   it('does nothing when the Entry Freeze switch is off', () => {
