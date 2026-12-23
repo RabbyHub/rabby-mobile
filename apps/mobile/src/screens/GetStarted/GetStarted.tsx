@@ -18,7 +18,7 @@ import {
   RootNames,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { keyringServiceApi } from '@/core/serviceApi/keyring';
+import { bindKeyringEvent, keyringServiceApi } from '@/core/serviceApi/keyring';
 import { useTheme2024 } from '@/hooks/theme';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
@@ -152,6 +152,26 @@ function NewUserGetStartedScreen() {
       void preloadNamedComponent(RootNames.SetupWallet, { allowInDev: true });
     }, [resetCreateAddressProc, resetImportAddressProc]),
   );
+
+  // A wallet lock or abandoned onboarding flow must drop any in-flight
+  // generated-mnemonic preparation (reset() also discards its SecretVault ID).
+  useEffect(() => {
+    let disposed = false;
+    let removeListener: null | (() => void) = null;
+    void bindKeyringEvent('lock', () => {
+      useNewUserWalletCreationStore.getState().reset();
+    }).then(remove => {
+      if (disposed) {
+        remove();
+        return;
+      }
+      removeListener = remove;
+    });
+    return () => {
+      disposed = true;
+      removeListener?.();
+    };
+  }, []);
 
   // 用户点击欢迎页按钮时 iOS 系统联网权限弹窗已处理完毕；
   // 此时提前触发 /v1/chain/offline_list 完成 L2 -> L4 Key 换签，覆盖全部 0->1 新装入口且避免直达 Tab 2 时 used_chain_list 429
