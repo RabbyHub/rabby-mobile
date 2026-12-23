@@ -28,6 +28,7 @@ class MainApplication : Application(), ReactApplication {
               add(RNHelpersPackage())
               add(RNFileHelpersPackage())
               add(RNThreadPackage())
+              add(RabbyNetworkProxyPackage())
             }
 
         override fun getJSMainModuleName(): String = "index"
@@ -56,6 +57,7 @@ class MainApplication : Application(), ReactApplication {
       } finally {
         RabbyStartupTrace.endSection()
       }
+      NetworkProxyManager.initialize(this)
       OkHttpClientProvider.setOkHttpClientFactory(UserAgentClientFactory())
       RabbyStartupTrace.instant("Application.okhttpFactoryReady")
     } finally {

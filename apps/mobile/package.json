@@ -344,6 +344,11 @@
       "javaPackageName": "com.debank.rabbymobile"
     },
     "ios": {
+      "modulesConformingToProtocol": {
+        "RCTURLRequestHandler": [
+          "RBNetworkProxyURLRequestHandler"
+        ]
+      },
       "modulesProvider": {
         "RNScreenshotPrevent": "RNScreenshotPrevent",
         "RNTimeChanged": "RNTimeChanged"

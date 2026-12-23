@@ -9,6 +9,13 @@
 
 # Add any project specific keep options here:
 
+# Non-production network proxy rules close active RN WebSockets by reading this
+# private map through reflection. Keep the field name in minified regression
+# builds; public production builds do not apply the proxy config at all.
+-keepclassmembers class com.facebook.react.modules.websocket.WebSocketModule {
+  java.util.Map webSocketConnections;
+}
+
 # Recommended R8 app optimization. Existing keep rules still fence classes that
 # depend on package/class names through JNI, reflection, or framework lookup.
 -repackageclasses

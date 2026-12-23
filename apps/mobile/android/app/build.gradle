@@ -256,6 +256,13 @@ android {
           }
         }
     }
+    if (isNewArchitectureEnabled()) {
+        externalNativeBuild {
+            cmake {
+                path "src/main/jni/CMakeLists.txt"
+            }
+        }
+    }
     splits {
         abi {
             reset()
@@ -441,4 +448,6 @@ dependencies {
     // implementation project(':isudaji_react-native-install-apk')
 
     implementation 'pl.droidsonroids.gif:android-gif-drawable:1.2.29'
+
+    testImplementation 'junit:junit:4.13.2'
 }
