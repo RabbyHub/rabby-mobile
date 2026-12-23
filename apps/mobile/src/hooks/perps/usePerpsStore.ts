@@ -1,6 +1,5 @@
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
-import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useMemoizedFn } from 'ahooks';
 import type {
   AssetCtx,
@@ -45,10 +44,9 @@ import { zCreate } from '@/core/utils/reexports';
 import type { UpdaterOrPartials } from '@/core/utils/store';
 import { resolveValFromUpdater } from '@/core/utils/store';
 import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
-import {
-  runStartupTask,
-  scheduleStartupTask,
-} from '@/core/utils/startupScheduler';
+import { runStartupTask } from '@/core/utils/startupScheduler';
+import { getAppLockStateSnapshot } from '@/hooks/appLockState';
+import { perfEvents } from '@/core/utils/perf';
 import { AppState } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { perpsServiceApi } from '@/core/serviceApi/perps';
@@ -2933,6 +2931,73 @@ const addHomePositionAddresses = (addresses: string[]) => {
   reconcileHomePositionSubscription();
 };
 
+type HomePositionAccountsModule = typeof import('./homePositionAccounts');
+
+let homePositionAccountsModule: HomePositionAccountsModule | null = null;
+let homePositionBootstrapPromise: Promise<void> | null = null;
+
+const syncHomePositionAccountsFromBootstrap = (force = false) => {
+  if (!homePositionAccountsModule) {
+    return;
+  }
+  if (!force) {
+    const appLock = getAppLockStateSnapshot();
+    if (!appLock.appUnlocked && !appLock.isUnlockSessionValid) {
+      return;
+    }
+  }
+
+  const accounts =
+    homePositionAccountsModule.getCurrentHomePositionTopAccounts();
+  if (accounts.length === 0) {
+    return;
+  }
+  setHomePositionAccounts(accounts);
+};
+
+const ensureHomePositionBootstrap = () => {
+  if (homePositionBootstrapPromise) {
+    return homePositionBootstrapPromise;
+  }
+
+  homePositionBootstrapPromise = (async () => {
+    const module = await import('./homePositionAccounts');
+    homePositionAccountsModule = module;
+
+    module.subscribeHomePositionAccountSources(() => {
+      syncHomePositionAccountsFromBootstrap();
+    });
+
+    perfEvents.subscribe('WALLET_AUTH_UNLOCKED', () => {
+      syncHomePositionAccountsFromBootstrap(true);
+    });
+
+    eventBus.on(EVENTS.PERPS.LOG_OUT, (account: Account | null) => {
+      const remainAccounts = homePositionTopAccounts.filter(
+        item =>
+          !(
+            isSameAddress(item.address, account?.address || '') &&
+            item.type === account?.type
+          ),
+      );
+      handleSelectDefaultAccount(remainAccounts).catch(error => {
+        console.error(
+          '[perpsHomePosition] select default account failed',
+          error,
+        );
+      });
+    });
+
+    eventBus.on('PERPS_ADD_ADDRESSES', (addresses: string[]) => {
+      addHomePositionAddresses(addresses);
+    });
+
+    syncHomePositionAccountsFromBootstrap(true);
+  })();
+
+  return homePositionBootstrapPromise;
+};
+
 const resetHomePositionSubscription = () => {
   homePositionSubscriptionGeneration += 1;
   if (homePositionSubscription?.timeout) {
@@ -3321,6 +3386,10 @@ runStartupTask(
   startPersistedPositionSubscription,
   STARTUP_TASKS.perpsPersistedPositionSubscription,
 );
+runStartupTask(
+  ensureHomePositionBootstrap,
+  STARTUP_TASKS.perpsHomePositionSubscription,
+);
 
 export function startSubscribePerpsOnAppState() {
   const subscription = AppState.addEventListener('change', nextAppState => {
@@ -3340,50 +3409,3 @@ export function startSubscribePerpsOnAppState() {
     subscription.remove();
   };
 }
-
-export const useSubscribePosition = (sortedAccounts: Account[]) => {
-  const { top10Accounts } = useMemo(() => {
-    const unionAddresses = unionBy(sortedAccounts, account =>
-      account.address.toLowerCase(),
-    );
-    return {
-      top10Accounts: unionAddresses.slice(0, 10),
-    };
-  }, [sortedAccounts]);
-
-  useEffect(() => {
-    eventBus.on(EVENTS.PERPS.LOG_OUT, (account: Account | null) => {
-      const remainAccounts = top10Accounts.filter(
-        item =>
-          !(
-            isSameAddress(item.address, account?.address || '') &&
-            item.type === account?.type
-          ),
-      );
-      handleSelectDefaultAccount(remainAccounts);
-    });
-    return () => {
-      eventBus.removeAllListeners(EVENTS.PERPS.LOG_OUT);
-    };
-  }, [top10Accounts]);
-
-  useEffect(() => {
-    eventBus.on('PERPS_ADD_ADDRESSES', (addresses: string[]) => {
-      addHomePositionAddresses(addresses);
-    });
-
-    return () => {
-      eventBus.removeAllListeners('PERPS_ADD_ADDRESSES');
-    };
-  }, []);
-
-  useEffect(() => {
-    if (top10Accounts.length === 0) {
-      return;
-    }
-    scheduleStartupTask(
-      () => setHomePositionAccounts(top10Accounts),
-      STARTUP_TASKS.perpsHomePositionSubscription,
-    );
-  }, [top10Accounts]);
-};
