@@ -383,7 +383,7 @@ export const GlobalBottomSheetModal2024 = () => {
   );
 
   const { panResponder } = useRefreshAutoLockPanResponder();
-  const { colors2024 } = useTheme2024();
+  const { colors2024, classicalColors } = useTheme2024();
 
   return (
     <View>
@@ -486,6 +486,7 @@ export const GlobalBottomSheetModal2024 = () => {
             {...makeBottomSheetProps({
               createParams: modal.params,
               colors: colors2024,
+              classicalColors,
             })}
           />
         );
