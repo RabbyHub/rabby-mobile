@@ -639,9 +639,17 @@ export const DirectSignGasInfo = ({
       ),
     [txsResult],
   );
+  const maxGasCostRawAmountText = useMemo(
+    () => maxGasCostRawAmount.toFixed(),
+    [maxGasCostRawAmount],
+  );
   const maxGasCostRawAmountIn18 = useMemo(
     () => calcTempoMaxGasCostRawAmountIn18(txs),
     [txs],
+  );
+  const maxGasCostRawAmountIn18Text = useMemo(
+    () => maxGasCostRawAmountIn18.toFixed(),
+    [maxGasCostRawAmountIn18],
   );
   const currentTempoTokenId =
     txFeeToken || ctx?.tempoPreferredFeeTokenId || gasToken.tokenId || '';
@@ -930,6 +938,8 @@ export const DirectSignGasInfo = ({
     handleSelectTempoGasToken,
     maxGasCostRawAmount,
     maxGasCostRawAmountIn18,
+    maxGasCostRawAmountIn18Text,
+    maxGasCostRawAmountText,
     showTempoGasTokenSelector,
     txFeeToken,
   ]);
@@ -1254,6 +1264,7 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   impactWarning: { color: colors2024['orange-default'] },
   impactReason: { marginTop: 5 },
   impactReasonText: { fontWeight: '400' },
+
   listItemContainer: {
     minHeight: 20,
     flexDirection: 'row',

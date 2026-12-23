@@ -297,6 +297,9 @@ const getBubbleStyles = createGetStyles2024(({ colors2024 }) => ({
     borderTopColor: colors2024['neutral-bg-2'],
   },
 
+  tokenText: {
+    color: colors2024['neutral-title-1'],
+  },
   text: {
     fontSize: 20,
     fontFamily: 'SF Pro Rounded',

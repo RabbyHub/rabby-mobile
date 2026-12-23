@@ -29,6 +29,7 @@ export const useLowCreditState = () => {
 
 interface LowCreditModalProps {
   visible: boolean;
+  onConfirm?: () => void;
   onCancel?: () => void;
   token?: TokenItem;
 }
@@ -126,6 +127,10 @@ const getStyles = createGetStyles2024(({ colors2024, colors }) => ({
     borderWidth: 1,
     borderColor: colors2024['neutral-line'],
   },
+  iconContainer: {
+    marginBottom: 12,
+  },
+
   tokenSymbol: {
     fontSize: 18,
     fontWeight: '700',
@@ -142,6 +147,10 @@ const getStyles = createGetStyles2024(({ colors2024, colors }) => ({
   addressText: {
     fontSize: 14,
     color: colors2024['neutral-foot'],
+  },
+  externalIcon: {
+    marginLeft: 8,
+    color: colors2024['neutral-body'],
   },
   titleWrapper: {
     flexDirection: 'row',

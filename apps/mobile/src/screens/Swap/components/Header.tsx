@@ -5,6 +5,7 @@ import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { useClearSwapHistoryRedDot } from '../hooks/history';
 import { SwapTxHistory } from './SwapTxHistory';
+import { useLazyMounted } from '@/screens/SwapBridge/hooks/useLazyMounted';
 
 export const SwapHeader = ({
   isForMultipleAddress,
@@ -17,11 +18,10 @@ export const SwapHeader = ({
   // state local prevents a "Swap Again" push (which leaves the previous route
   // mounted) from opening the history sheet of every mounted SwapHeader.
   const [historyVisible, setHistoryVisible] = React.useState(false);
-  const [hasOpenedHistory, setHasOpenedHistory] = React.useState(false);
+  const hasOpenedHistory = useLazyMounted(historyVisible);
   const clearSwapHistoryRedDot = useClearSwapHistoryRedDot();
 
   const openSwapHistory = React.useCallback(async () => {
-    setHasOpenedHistory(true);
     setHistoryVisible(true);
     const resolvedCurrentTs = await clearSwapHistoryRedDot();
     if (resolvedCurrentTs) {
@@ -41,7 +41,7 @@ export const SwapHeader = ({
           color={colors2024['neutral-body']}
         />
       </TouchableOpacity>
-      {hasOpenedHistory || historyVisible ? (
+      {hasOpenedHistory ? (
         <SwapTxHistory
           visible={historyVisible}
           onDismiss={closeSwapHistory}

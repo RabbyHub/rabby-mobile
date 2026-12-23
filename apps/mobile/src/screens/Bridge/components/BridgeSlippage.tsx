@@ -227,7 +227,8 @@ export const BridgeSlippage = (props: SlippageProps) => {
   const onInputChange = useCallback(
     (input: string) => {
       const text = formatSpeicalAmount(input);
-      if (/^\d*(\.\d*)?$/.test(text)) {
+      const v = formatSpeicalAmount(text);
+      if (/^\d*(\.\d*)?$/.test(v)) {
         customInputEditedRef.current = true;
         setIsCustomSlippage(true);
         setCustomInputValue(

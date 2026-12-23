@@ -19,7 +19,7 @@ import React, { useRef } from 'react';
 import { useSwapSupportedDexList } from './settings';
 import { findChainByEnum } from '@/utils/chain';
 import { apiProvider } from '@/core/apis';
-import type { Account } from '@/core/startupServices/preference';
+import type { Account, ChainGas } from '@/core/startupServices/preference';
 import {
   getSwapChainId,
   getSwapNativeTokenAddress,
@@ -233,6 +233,7 @@ export const useQuoteMethods = () => {
 
   type GasMarket = Awaited<ReturnType<typeof apiProvider.gasMarketV2>>;
   type PreEstimateShared = {
+    lastTimeGas: ChainGas | null;
     gasMarket: GasMarket;
     tokenApprove: [boolean, boolean];
     nativeToken: TokenItem;
@@ -264,11 +265,16 @@ export const useQuoteMethods = () => {
       const chainInfo = findChainByEnum(chain)!;
 
       const [
+        // lastTimeGas,
         gasMarket,
         [tokenApproved, shouldTwoStepApprove],
         nativeToken,
         gasUsed,
       ] = await Promise.all([
+        // Promise.resolve(
+        //   preFetched?.lastTimeGas ??
+        //     getLastTimeGasSelection.getLastTimeGasSelection(chainInfo.id),
+        // ),
         Promise.resolve(
           preFetched?.gasMarket ??
             getGasMarketOnce({ quote, nonce, chain, chainInfo, account }),
@@ -437,6 +443,7 @@ export const useQuoteMethods = () => {
               }));
 
             const preFetched = {
+              lastTimeGas: undefined,
               gasMarket:
                 sharedTasks?.preFetched?.gasMarket ??
                 getGasMarketOnce({
@@ -573,6 +580,7 @@ export const useQuoteMethods = () => {
           });
 
       const sharedPreFetched: PreEstimatePrefetched = {
+        lastTimeGas: undefined,
         nativeToken: nativeTokenPriceCache.current!,
       };
 
@@ -717,6 +725,8 @@ export type QuoteProvider = {
   halfBetterRate?: string;
   quoteWarning?: [string, string];
   gasPrice?: number;
+  activeLoading?: boolean;
+  activeTx?: string;
   actualReceiveAmount: string | number;
   gasUsd?: string;
 };

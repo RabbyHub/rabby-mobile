@@ -1,15 +1,11 @@
 import { openapi } from '@/core/request';
+import { getOpenApiHost } from '@/screens/SwapBridge/utils/hostTtlCache';
 
 export type LatestBridgeHistoryResponse = Awaited<
   ReturnType<typeof openapi.getBridgeHistoryList>
 >;
 
 const LATEST_BRIDGE_HISTORY_CACHE_TTL_MS = 60_000;
-
-const getOpenApiHost = () =>
-  typeof openapi.getHost === 'function'
-    ? openapi.getHost() || 'default'
-    : 'default';
 
 type CachedLatestBridgeHistoryEntry = {
   data: LatestBridgeHistoryResponse;

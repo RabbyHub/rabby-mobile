@@ -169,15 +169,31 @@ export const DexQuoteItem = (
   const showTips = useSwapBottomModalTips();
 
   const handleTips = useCallback(
-    (key: 'gasFeeTooHigh' | 'approve') => {
+    (
+      key:
+        | 'inSufficient'
+        | 'gasFeeTooHigh'
+        | 'approve'
+        | 'wrapToken'
+        | 'verified',
+    ) => {
       let tips = '';
 
       switch (key) {
+        case 'inSufficient':
+          tips = t('page.swap.insufficient-balance');
+          break;
         case 'gasFeeTooHigh':
           tips = t('page.swap.gas-fee-too-high');
           break;
         case 'approve':
           tips = t('page.swap.need-to-approve-token-before-swap');
+          break;
+        case 'wrapToken':
+          tips = t('page.swap.no-fees-for-wrap');
+          break;
+        case 'verified':
+          tips = t('page.swap.by-transaction-simulation-the-quote-is-valid');
           break;
         default:
           break;
@@ -257,9 +273,7 @@ export const DexQuoteItem = (
       });
     }
     if (!onlyShowErrorQuote && !isErrorQuote) {
-      onErrQuote?.(e =>
-        e.includes(dexId) ? e.filter(item => item !== dexId) : e,
-      );
+      onErrQuote?.(e => (e.includes(dexId) ? e.filter(e => e !== dexId) : e));
     }
   }, [dexId, isErrorQuote, onErrQuote, onlyShowErrorQuote]);
 

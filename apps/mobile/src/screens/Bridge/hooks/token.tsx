@@ -579,9 +579,6 @@ export const useBridge = ({
   ]);
 
   const fetchIdRef = useRef(0);
-  const setPending = useMemoizedFn((pending: boolean) => {
-    quoteListStore.setState({ pending });
-  });
   const sliderKey = [
     initializationKey,
     fromChain,
@@ -838,7 +835,7 @@ export const useBridge = ({
 
       if (currentFetchId === fetchIdRef.current) {
         flushPendingQuoteUpdates(currentFetchId);
-        setPending(false);
+        quoteListStore.setState({ pending: false });
 
         if (data.length < 1) {
           setSelectedBridgeQuote(undefined);
@@ -877,7 +874,9 @@ export const useBridge = ({
     refreshId,
     userAddress,
     fromToken?.id,
+    fromToken?.chain,
     toToken?.id,
+    toToken?.chain,
     fromChain,
     toChain,
     amount,
@@ -888,12 +887,6 @@ export const useBridge = ({
     quoteListStore,
     setSelectedBridgeQuote,
   ]);
-
-  // A changed quote (including slippage) is pending during the debounce,
-  // before useAsyncFn starts loading. Follow the same inputs as useDebounce.
-  useLayoutEffect(() => {
-    setPending(canQuoteAmount);
-  }, [canQuoteAmount, getQuoteList, setPending, sliderPending]);
 
   const [, cancelDebounce] = useDebounce(
     () => {

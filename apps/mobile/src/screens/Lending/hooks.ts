@@ -593,6 +593,7 @@ async function computeIUserSummary({
       elapsedMs: diff,
       userReserveCount: syncResult?.userReservesData?.length || 0,
     },
+    syncResult,
     startTime,
     endTime,
     diff,
@@ -869,13 +870,17 @@ async function applyRemoteData(
     iUserSummary: iUserSummary as UserSummary,
   });
 
-  debugLendingPerf('[perf] lending:: remote data will be set', {
-    marketKey,
-    reservesCount: newVal.reserves?.reservesData?.length || 0,
-    userReserveCount: newVal.userReserves?.userReserves?.length || 0,
-    walletTokenCount: newVal.walletBalances?.[0]?.length || 0,
-    eModeCount: newVal.eModes?.length || 0,
-  });
+  debugLendingPerf(
+    '[perf] lending:: remote data will be set',
+    {
+      marketKey,
+      reservesCount: newVal.reserves?.reservesData?.length || 0,
+      userReserveCount: newVal.userReserves?.userReserves?.length || 0,
+      walletTokenCount: newVal.walletBalances?.[0]?.length || 0,
+      eModeCount: newVal.eModes?.length || 0,
+    },
+    newVal,
+  );
   remoteDataState.setState({
     ...prev,
     [lendingDataKey]: newVal,

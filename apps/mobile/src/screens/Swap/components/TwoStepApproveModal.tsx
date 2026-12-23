@@ -6,6 +6,7 @@ import React from 'react';
 import { Button } from '@/components';
 import TouchableItem from '@/components/Touchable/TouchableItem';
 import { Text } from '@/components/Typography';
+import { useLazyMounted } from '@/screens/SwapBridge/hooks/useLazyMounted';
 
 type ModalProps = {
   open: boolean;
@@ -16,15 +17,9 @@ export const TwpStepApproveModal = (
   props: ModalProps & TwpStepApproveInnerProps,
 ) => {
   const { open, onCancel } = props;
-  const [hasOpened, setHasOpened] = React.useState(open);
+  const hasOpened = useLazyMounted(open);
 
-  React.useEffect(() => {
-    if (open) {
-      setHasOpened(true);
-    }
-  }, [open]);
-
-  if (!hasOpened && !open) {
+  if (!hasOpened) {
     return null;
   }
 

@@ -86,8 +86,8 @@ import {
 } from '@/components2024/MiniSignV2/state/signatureGuardFlags';
 import { buildFingerprint } from '@/components2024/MiniSignV2/domain/ctx';
 import {
-  getQuoteConfirmReason,
   selectQuoteSignBlock,
+  type QuoteConfirmReason,
 } from '../../SwapBridge/quoteConfirmation';
 import { QuoteEntry } from '../../SwapBridge/QuoteEntry';
 import {
@@ -96,10 +96,13 @@ import {
   useQuoteDetailSheet,
 } from '../../SwapBridge/QuoteDetailSheet';
 import {
-  getQuoteStatus,
-  getQuoteRisk,
   tokenPriceImpact,
+  type QuoteRisk,
 } from '../../SwapBridge/quoteDisplay';
+import {
+  deriveBridgeQuoteUiState,
+  type BridgeQuoteUiBaseInput,
+} from '../../SwapBridge/quoteUiState';
 import { MarketClosedTip } from '@/components/Token/MarketClosedTip';
 import { storeApiExpSettingData } from '@/hooks/appSettings';
 import type { FormAmountMode } from '@/utils/form';
@@ -1539,79 +1542,28 @@ export const BridgeContent = ({
     setRiskChecked,
   );
 
-  const deriveBridgeQuoteUiState = ({
-    quoteLoading,
-    hasQuoteList,
-  }: {
-    quoteLoading: boolean;
-    hasQuoteList: boolean;
-  }) => {
-    const noQuote = noQuoteEnabled && !quoteLoading && !hasQuoteList;
-    const submitDisabled = btnDisabled || quoteLoading || !hasQuoteList;
-    const showRiskConfirmNow =
-      showRiskTips && !submitDisabled && !miniSignLoading;
-    const riskConfirmDisabledNow = showRiskConfirmNow && !riskChecked;
-    const quoteStatus = getQuoteStatus({
-      hasAmount:
-        amountAvailable &&
-        !!fromToken &&
-        !!toToken &&
-        isSupportedChain &&
-        !showClosedMarketTip &&
-        !fetchingBridgeQuote &&
-        !miniSignLoading,
-      loading: quoteLoading || sliderPending,
-      insufficient: inSufficient,
-      noQuote,
-      ready: !submitDisabled,
-    });
-    const confirmDisabled = canShowDirectSubmit
-      ? submitDisabled ||
-        !canDirectSign ||
-        miniSignLoading ||
-        riskConfirmDisabledNow
-      : !isSupportedChain && externalDapps.length > 0
-      ? riskConfirmDisabledNow
-      : submitDisabled || riskConfirmDisabledNow;
-    const submitting = canShowDirectSubmit
-      ? miniSignLoading
-      : fetchingBridgeQuote;
-    const confirmReason = getQuoteConfirmReason({
-      disabled: confirmDisabled,
-      submitting,
-      noDapps: !isSupportedChain && !externalDapps.length,
-      marketClosed: showClosedMarketTip,
-      hasTokens: !!fromToken && !!toToken,
-      hasAmount: amountAvailable,
-      insufficient: inSufficient,
-      status: quoteStatus,
-      hasQuote: !!selectedBridgeQuote && hasQuoteList,
-      signBlock: canShowDirectSubmit ? signBlock : undefined,
-    });
-    const risk = showRiskConfirmNow
-      ? getQuoteRisk({
-          showLoss,
-          gasFeeTooHigh: miniSignGasFeeTooHigh,
-          isSlippageLow,
-          isSlippageHigh,
-        })
-      : undefined;
-    const buttonTitle = showExternalDappTips
-      ? btnText
-      : submitDisabled
-      ? t('page.bridge.title')
-      : btnText;
-
-    return {
-      noQuote,
-      submitDisabled,
-      showRiskConfirmNow,
-      quoteStatus,
-      confirmDisabled,
-      confirmReason,
-      risk,
-      buttonTitle,
-    };
+  const bridgeQuoteUiBaseInput: BridgeQuoteUiBaseInput = {
+    noQuoteEnabled,
+    btnDisabled,
+    showRiskTips,
+    miniSignLoading,
+    fetchingBridgeQuote,
+    riskChecked,
+    amountAvailable,
+    hasTokens: !!fromToken && !!toToken,
+    isSupportedChain,
+    showClosedMarketTip,
+    sliderPending,
+    inSufficient,
+    canShowDirectSubmit,
+    canDirectSign,
+    hasExternalDapps: externalDapps.length > 0,
+    hasSelectedBridgeQuote: !!selectedBridgeQuote,
+    signBlock,
+    showLoss,
+    gasFeeTooHigh: miniSignGasFeeTooHigh,
+    isSlippageLow,
+    isSlippageHigh,
   };
 
   const renderStickyInfo = ({
@@ -1622,8 +1574,8 @@ export const BridgeContent = ({
   }: {
     quoteLoading: boolean;
     isBestQuote: boolean;
-    confirmReason: ReturnType<typeof getQuoteConfirmReason>;
-    risk: ReturnType<typeof getQuoteRisk>;
+    confirmReason?: QuoteConfirmReason;
+    risk?: QuoteRisk;
   }) =>
     showStickyInfo ? (
       <BridgeShowMore
@@ -1785,6 +1737,7 @@ export const BridgeContent = ({
                     {({ quoteLoading, hasQuoteList }) => {
                       const { quoteStatus, confirmReason, risk } =
                         deriveBridgeQuoteUiState({
+                          ...bridgeQuoteUiBaseInput,
                           quoteLoading,
                           hasQuoteList,
                         });
@@ -1818,16 +1771,22 @@ export const BridgeContent = ({
           includeBestQuote>
           {({ quoteLoading, hasQuoteList, isBestQuote }) => {
             const {
-              showRiskConfirmNow,
+              submitDisabled,
+              showRiskConfirm: showRiskConfirmNow,
               quoteStatus,
               confirmDisabled,
               confirmReason,
               risk,
-              buttonTitle,
             } = deriveBridgeQuoteUiState({
+              ...bridgeQuoteUiBaseInput,
               quoteLoading,
               hasQuoteList,
             });
+            const buttonTitle = showExternalDappTips
+              ? btnText
+              : submitDisabled
+              ? t('page.bridge.title')
+              : btnText;
             return (
               <QuoteDetailSheet
                 sheet={details}

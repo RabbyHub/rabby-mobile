@@ -71,8 +71,8 @@ import {
 import { SwapTokenItem } from '../Swap/components/Token';
 import BridgeSwitchBtn from '../Bridge/components/BridgeSwitchBtn';
 import {
-  getQuoteConfirmReason,
   selectQuoteSignBlock,
+  type QuoteConfirmReason,
 } from './quoteConfirmation';
 import { QuoteEntry } from './QuoteEntry';
 import {
@@ -80,7 +80,13 @@ import {
   useQuoteActionRef,
   useQuoteDetailSheet,
 } from './QuoteDetailSheet';
-import { getQuoteStatus, getQuoteRisk, tokenPriceImpact } from './quoteDisplay';
+import { tokenPriceImpact, type QuoteRisk } from './quoteDisplay';
+import {
+  deriveSwapQuoteUiState,
+  deriveSwapReceiveTokenQuoteDisplay,
+  type QuoteImpact,
+  type SwapQuoteUiBaseInput,
+} from './quoteUiState';
 import BridgeShowMore from '../Bridge/components/BridgeShowMore';
 import { useSwapRecentToTokens } from '../Swap/hooks/recent';
 import { useSwitchSceneAccountOnSelectedTokenWithOwner } from '@/databases/hooks/token';
@@ -690,6 +696,7 @@ const Swap = ({
                 ? ''
                 : DEX_SPENDER_WHITELIST[activeProvider.name][chain],
             pay_token_id: payToken.id,
+            unlimited: false,
             shouldTwoStepApprove: activeProvider.shouldTwoStepApprove,
             gasPrice:
               payTokenIsNativeToken && passGasPrice
@@ -815,6 +822,7 @@ const Swap = ({
                 ? ''
                 : DEX_SPENDER_WHITELIST[activeProvider.name][chain],
             pay_token_id: payToken.id,
+            unlimited: false,
             shouldTwoStepApprove: activeProvider.shouldTwoStepApprove,
             gasPrice:
               payTokenIsNativeToken && passGasPrice
@@ -1536,71 +1544,33 @@ const Swap = ({
     [activeProvider, payToken, receiveToken, payAmount, receiveAmount],
   );
 
-  const deriveSwapQuoteUiState = ({
-    quoteLoading,
-    noQuote: noQuoteNow,
-  }: {
-    quoteLoading: boolean;
-    noQuote: boolean;
-  }) => {
-    const swapBtnDisabledNow = swapBtnDisabled || quoteLoading;
-    const showRiskConfirmNow = showRiskTips && !swapBtnDisabledNow;
-    const riskConfirmDisabledNow = showRiskConfirmNow && !riskChecked;
-    const quoteStatus = getQuoteStatus({
-      hasAmount:
-        isPreviewVisible &&
-        !showClosedMarketTip &&
-        Number(payAmount) > 0 &&
-        !isSubmitting &&
-        !miniSignLoading &&
-        !approveTxPending,
-      loading: quoteLoading || amountSlider.pending,
-      insufficient: inSufficient,
-      noQuote: noQuoteNow,
-      ready: !swapBtnDisabledNow,
-    });
-    const confirmDisabled = canShowDirectSubmit
-      ? swapBtnDisabledNow ||
-        !canDirectSign ||
-        miniSignLoading ||
-        approveTxPending ||
-        riskConfirmDisabledNow
-      : isSupportedChain
-      ? swapBtnDisabledNow || riskConfirmDisabledNow
-      : !externalDapps.length || riskConfirmDisabledNow;
-    const confirmReason = getQuoteConfirmReason({
-      disabled: confirmDisabled,
-      submitting: isSubmitting || (canShowDirectSubmit && miniSignLoading),
-      approving: canShowDirectSubmit && approveTxPending,
-      noDapps: !isSupportedChain && !externalDapps.length,
-      marketClosed: showClosedMarketTip,
-      hasTokens: !!payToken && !!receiveToken,
-      sameToken: isSameTokenPair,
-      hasAmount: hasUserInputAmount,
-      insufficient: inSufficient || !hasPayTokenBalance,
-      status: quoteStatus,
-      hasQuote: !!activeProvider,
-      signBlock: canShowDirectSubmit ? signBlock : undefined,
-    });
-    const risk = showRiskConfirmNow
-      ? getQuoteRisk({
-          showLoss,
-          gasFeeTooHigh: miniSignGasFeeTooHigh,
-          isSlippageLow,
-          isSlippageHigh,
-        })
-      : undefined;
-    const impact = quoteLoading ? undefined : rawImpact;
-
-    return {
-      swapBtnDisabledNow,
-      showRiskConfirmNow,
-      quoteStatus,
-      confirmDisabled,
-      confirmReason,
-      risk,
-      impact,
-    };
+  const swapQuoteUiBaseInput: SwapQuoteUiBaseInput = {
+    swapBtnDisabled,
+    showRiskTips,
+    riskChecked,
+    isPreviewVisible,
+    showClosedMarketTip,
+    hasPositivePayAmount: Number(payAmount) > 0,
+    isSubmitting,
+    miniSignLoading,
+    approveTxPending,
+    sliderPending: amountSlider.pending,
+    inSufficient,
+    canShowDirectSubmit,
+    canDirectSign,
+    isSupportedChain,
+    hasExternalDapps: externalDapps.length > 0,
+    hasTokens: !!payToken && !!receiveToken,
+    isSameTokenPair,
+    hasUserInputAmount,
+    hasPayTokenBalance,
+    hasActiveProvider: !!activeProvider,
+    signBlock,
+    showLoss,
+    gasFeeTooHigh: miniSignGasFeeTooHigh,
+    isSlippageLow,
+    isSlippageHigh,
+    rawImpact,
   };
 
   const renderSwapPreviewInfo = ({
@@ -1612,9 +1582,9 @@ const Swap = ({
   }: {
     quoteLoading: boolean;
     bestQuoteDex: string;
-    confirmReason: ReturnType<typeof getQuoteConfirmReason>;
-    risk: ReturnType<typeof getQuoteRisk>;
-    impact: ReturnType<typeof tokenPriceImpact>;
+    confirmReason?: QuoteConfirmReason;
+    risk?: QuoteRisk;
+    impact?: QuoteImpact;
   }) =>
     isPreviewVisible ? (
       <BridgeShowMore
@@ -2078,7 +2048,8 @@ const Swap = ({
 
               <SwapSubmitScope store={quoteUiStore} noQuoteEnabled={noQuote}>
                 {({ quoteLoading, noQuote: noQuoteNow }) => {
-                  const { quoteStatus, risk, impact } = deriveSwapQuoteUiState({
+                  const receiveDisplay = deriveSwapReceiveTokenQuoteDisplay({
+                    ...swapQuoteUiBaseInput,
                     quoteLoading,
                     noQuote: noQuoteNow,
                   });
@@ -2086,10 +2057,8 @@ const Swap = ({
                     <View style={styles.swapTokenCard}>
                       <SwapTokenItem
                         valueLoading={quoteLoading}
-                        noQuote={quoteStatus === 'noQuote'}
-                        impact={
-                          risk === 'price' ? impact?.displayDiff : undefined
-                        }
+                        noQuote={receiveDisplay.noQuote}
+                        impact={receiveDisplay.impact}
                         token={receiveToken}
                         onTokenChange={handleReceiveTokenChange}
                         value={
@@ -2139,6 +2108,7 @@ const Swap = ({
                 {({ quoteLoading, noQuote: noQuoteNow }) => {
                   const { quoteStatus, confirmReason, risk, impact } =
                     deriveSwapQuoteUiState({
+                      ...swapQuoteUiBaseInput,
                       quoteLoading,
                       noQuote: noQuoteNow,
                     });
@@ -2187,13 +2157,14 @@ const Swap = ({
         <SwapPreviewScope store={quoteUiStore} noQuoteEnabled={noQuote}>
           {({ quoteLoading, bestQuoteDex, noQuote: noQuoteNow }) => {
             const {
-              showRiskConfirmNow,
+              showRiskConfirm: showRiskConfirmNow,
               quoteStatus,
               confirmDisabled,
               confirmReason,
               risk,
               impact,
             } = deriveSwapQuoteUiState({
+              ...swapQuoteUiBaseInput,
               quoteLoading,
               noQuote: noQuoteNow,
             });

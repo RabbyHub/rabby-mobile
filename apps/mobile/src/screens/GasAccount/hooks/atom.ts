@@ -63,7 +63,6 @@ import {
   finishSnapshotRefreshState,
   invalidateSessionState,
   markSnapshotDirtyState,
-  shouldSkipFreshGasAccountSnapshotRefresh,
   startHistoryRefreshState,
   startSnapshotRefreshState,
   updateDiscoveryState,
@@ -884,23 +883,6 @@ const refreshSnapshot = async (
       );
     }
     return activeFlight;
-  }
-
-  const currentSnapshot = gasAccountStore.getState().snapshot;
-  if (
-    shouldSkipFreshGasAccountSnapshotRefresh({
-      reason,
-      snapshot: currentSnapshot,
-    })
-  ) {
-    traceGasAccountStore('refresh_snapshot_skipped_fresh', {
-      reason,
-      ageMs:
-        typeof currentSnapshot.lastFetchedAt === 'number'
-          ? Date.now() - currentSnapshot.lastFetchedAt
-          : undefined,
-    });
-    return currentSnapshot.accountInfo;
   }
 
   const flight = performSnapshotRefresh({

@@ -8,13 +8,20 @@ import { createGetStyles2024 } from '@/utils/styles';
 
 type QuoteListLoadingProps = {
   fetchedList?: string[];
+  isCex?: boolean;
 };
 
-export const QuoteLoading = (_props: { logo?: string; name?: string }) => {
+export const QuoteLoading = ({
+  isCex = false,
+}: {
+  logo: string;
+  name: string;
+  isCex?: boolean;
+}) => {
   const { styles } = useTheme2024({ getStyle });
 
   return (
-    <View style={styles.dexLoading}>
+    <View style={[styles.dexLoading, isCex && styles.cexLoading]}>
       <View style={styles.column}>
         <View style={styles.dexNameColumn}>
           <Skeleton circle width={24} height={24} />
@@ -32,6 +39,7 @@ export const QuoteLoading = (_props: { logo?: string; name?: string }) => {
 
 export const QuoteListLoading = ({
   fetchedList: dataList,
+  isCex,
 }: QuoteListLoadingProps) => {
   const { swapViewList } = useSwapSettings();
   const [supportedDexList] = useSwapSupportedDexList();
@@ -49,6 +57,7 @@ export const QuoteListLoading = ({
             logo={DEX?.[key]?.logo}
             key={key}
             name={DEX?.[key]?.name}
+            isCex={isCex}
           />
         );
       })}
@@ -73,6 +82,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
   },
+  cexLoading: {
+    height: 48,
+    paddingHorizontal: 0,
+    paddingVertical: 0,
+    borderWidth: 0,
+    backgroundColor: 'transparent',
+  },
   column: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -82,6 +98,19 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  text: {
+    marginLeft: 8,
+    fontSize: 16,
+    fontWeight: '500',
+    color: colors2024['neutral-title-1'],
+    width: 100,
+  },
+  skeleton1: {
+    borderRadius: 2,
+    borderCurve: 'continuous',
+    width: 90,
+    height: 20,
   },
   skeleton2: {
     marginLeft: 'auto',

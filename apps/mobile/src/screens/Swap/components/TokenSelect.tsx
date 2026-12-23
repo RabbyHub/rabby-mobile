@@ -187,11 +187,10 @@ const TokenSelect = ({
       [cancelPendingSelectionClosed],
     ),
   );
-  const [isSelectorOpenForRecommended, setIsSelectorOpenForRecommended] =
-    useState(false);
+  const [isSelectorOpen, setIsSelectorOpen] = useState(false);
 
   const handleTokenSelectorClosed = useCallback(() => {
-    setIsSelectorOpenForRecommended(false);
+    setIsSelectorOpen(false);
     const onSelectionClosed = pendingSelectionClosedRef.current;
     cancelPendingSelectionClosed();
     // A child's blur cleanup can synchronously destroy the native sheet before
@@ -211,9 +210,7 @@ const TokenSelect = ({
       if (visible) {
         cancelPendingSelectionClosed();
       }
-      setIsSelectorOpenForRecommended(prev =>
-        prev === visible ? prev : visible,
-      );
+      setIsSelectorOpen(prev => (prev === visible ? prev : visible));
       loadOnVisibleChanged(visible);
     },
   });
@@ -238,9 +235,7 @@ const TokenSelect = ({
     skipEmptyChainInit: type === 'bridgeFrom',
     deferInitialRemoteLoad: type === 'send',
     skipInitialRemoteLoad: isSwapOrBridgeFrom,
-    enableRecommendedTokens: isSwapOrBridgeFrom
-      ? isSelectorOpenForRecommended
-      : true,
+    enableRecommendedTokens: isSwapOrBridgeFrom ? isSelectorOpen : true,
   });
 
   useImperativeHandle(ref, () => ({
@@ -460,14 +455,10 @@ const TokenSelect = ({
   const { styles } = useTheme2024({ getStyle });
 
   useEffect(() => {
-    if (isSelectorOpenForRecommended && currentAccount?.address) {
+    if (isSelectorOpen && currentAccount?.address) {
       fetchUserTokenSettings();
     }
-  }, [
-    currentAccount?.address,
-    fetchUserTokenSettings,
-    isSelectorOpenForRecommended,
-  ]);
+  }, [currentAccount?.address, fetchUserTokenSettings, isSelectorOpen]);
 
   const unFoldTokenList = useMemo(() => {
     if (shouldUseTokenRows) {

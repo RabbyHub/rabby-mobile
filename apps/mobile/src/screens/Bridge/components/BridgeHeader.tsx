@@ -24,6 +24,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useBridgeHistoryPendingStore } from '../hooks/historyPending';
+import { useLazyMounted } from '@/screens/SwapBridge/hooks/useLazyMounted';
 
 const getStyle = createGetStyles2024(() => ({
   container: {
@@ -93,22 +94,9 @@ export const BridgeHeader = ({
   } = useSettingVisible();
   const setFeePopupVisible = useSetSettingVisible();
   const [historyVisible, setHistoryVisible] = useState(false);
-  const [hasOpenedHistory, setHasOpenedHistory] = useState(false);
-  const [hasOpenedFeePopup, setHasOpenedFeePopup] = useState(feePopupVisible);
-  const [hasOpenedCompareFee, setHasOpenedCompareFee] =
-    useState(compareVisible);
-
-  useEffect(() => {
-    if (feePopupVisible) {
-      setHasOpenedFeePopup(true);
-    }
-  }, [feePopupVisible]);
-
-  useEffect(() => {
-    if (compareVisible) {
-      setHasOpenedCompareFee(true);
-    }
-  }, [compareVisible]);
+  const hasOpenedHistory = useLazyMounted(historyVisible);
+  const hasOpenedFeePopup = useLazyMounted(feePopupVisible);
+  const hasOpenedCompareFee = useLazyMounted(compareVisible);
 
   const closeHistory = useCallback(() => {
     setHistoryVisible(false);
@@ -116,7 +104,6 @@ export const BridgeHeader = ({
 
   const openHistory = useCallback(async () => {
     Keyboard.dismiss();
-    setHasOpenedHistory(true);
     setHistoryVisible(true);
     await clearBridgeHistoryRedDot();
   }, [clearBridgeHistoryRedDot]);
@@ -151,14 +138,14 @@ export const BridgeHeader = ({
         </TouchableOpacity>
       </View>
 
-      {hasOpenedHistory || historyVisible ? (
+      {hasOpenedHistory ? (
         <BridgeTxHistory
           isForMultipleAddress={isForMultipleAddress}
           visible={historyVisible}
           onClose={closeHistory}
         />
       ) : null}
-      {hasOpenedFeePopup || feePopupVisible ? (
+      {hasOpenedFeePopup ? (
         <RabbyFeePopup
           type="bridge"
           visible={feePopupVisible}
@@ -166,7 +153,7 @@ export const BridgeHeader = ({
           onClose={closeFeePopup}
         />
       ) : null}
-      {hasOpenedCompareFee || compareVisible ? (
+      {hasOpenedCompareFee ? (
         <CompareFee
           type="bridge"
           visible={compareVisible}
