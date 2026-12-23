@@ -8,7 +8,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useEffect, useRef } from 'react';
 import type { ScrollView, ViewProps } from 'react-native';
 import { View } from 'react-native';
-import { svsLayout, useSafeSizes } from '@/hooks/useAppLayout';
+import { useSafeSizes } from '@/hooks/useAppLayout';
 
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
@@ -29,18 +29,18 @@ import Animated, {
 
 import { currencyServiceApi } from '@/core/serviceApi/currency';
 import { storeApiAccounts } from '@/hooks/account';
-import { storeApiAccountsSwitcher } from '@/hooks/accountsSwitcher';
 import {
-  refreshMemeHoldings,
-  refreshMemeHoldingsIfStale,
-} from '@/screens/MemeCoin/data/memeHoldingsStore';
-import { apisHomeTabIndex } from '@/hooks/navigation';
+  apisHomeTabIndex,
+  HomeTabName,
+  TabbarLabels,
+  useHomeTabIndex,
+} from '@/hooks/navigation';
+import accountStore from '@/store/account';
 import addressBalanceStore, {
   balanceAccountsStore,
   getSelectedBalanceAddressesSnapshot,
 } from '@/store/balance';
 import { useTranslation } from 'react-i18next';
-import { useSortAddressList } from '../../Address/useSortAddressList';
 import {
   forceUpdateApprovalAlertCounts,
   triggerApprovalAlertCounts,
@@ -66,15 +66,11 @@ import {
 import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
 import { scheduleStartupTask } from '@/core/utils/startupScheduler';
 import { syncTop10History } from '@/databases/hooks/history';
-import { useSubscribePosition } from '@/hooks/perps/usePerpsStore';
 import { useFetchCexInfo } from '@/hooks/useAddrDesc';
 import { refreshDayCurve } from '@/store/curve24h';
 import { scene24hBalanceStore } from '@/store/balance24h';
-import { deleteLongTimeCurveCache } from '@/utils/24balanceCurveCache';
-import { deleteLongTime24hBalanceCache } from '@/utils/24hBalanceCache';
 import { apisLending } from '../../Lending/hooks';
 import { PerpsMultiAssetPosition } from '../../Perps/components/PerpsMultiAssetPosition';
-import { useHomePositionAccounts } from '../../Perps/components/PerpsMultiAssetPosition/useHomePositionAccounts';
 import { HomeCenterArea } from '../components/HomeCenterArea';
 import { HomeDappDrawer } from '../components/HomeDappDrawer';
 import {
@@ -94,10 +90,7 @@ import {
 } from '../hooks/homeFeatureLayout';
 import { canSwipeToSecondFloor } from '../utils/homeFeatureLayout';
 import { MultiAddressHomeHeader } from '../components/MultiAddressHomeHeader';
-import {
-  refreshSuccessAndFailList,
-  resetFetchHistoryTxCount,
-} from '../hooks/history';
+import { refreshSuccessAndFailList } from '../hooks/history';
 import type { TabsScrollViewProps } from '@/components/customized/react-native-collapsible-tab-view/ScrollView';
 import { TabsScrollView } from '@/components/customized/react-native-collapsible-tab-view/ScrollView';
 import type { RNGHScrollView } from '@/components/customized/reexports';
@@ -106,6 +99,7 @@ import {
   FIRST_FLOOR_REVEAL_END,
   getAutoFloorUpStep,
   getAutoScrollOffset,
+  getDrawerTranslateYForHeight,
   getFirstFloorClearOffset,
   getFirstFloorRevealOffset,
   getHomeFloorTravel,
@@ -118,7 +112,11 @@ import {
   THRESHOLD_PERCENT,
   shouldHoldFirstFloorAtEnd,
 } from '../hooks/useHomeDrawerAnimate';
+import { getAppHeight } from '@/core/dimensions';
+import { svsLayout } from '@/hooks/useAppLayout';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
+
+import { getHomeBottomBarTravel } from '@/constant/layout';
 import type { ScrollHandlerProps } from '@/components/customized/react-native-collapsible-tab-view/hooks';
 import { triggerImpact } from '@/utils/common';
 import type { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
@@ -145,13 +143,6 @@ import { withAnimatedTickerRefreshNudge } from '@/components/Animated/RefreshNud
 
 function couldDoRefresh() {
   return apisHomeTabIndex.isHomeAtFirstTab();
-}
-
-/** the account the Memecoin entry shows */
-function getMemeEntryAddress() {
-  return storeApiAccountsSwitcher.getSceneAccountInfo({
-    forScene: 'MakeTransactionAbout',
-  }).finalSceneCurrentAccount?.address;
 }
 
 function cancelStartupTaskHandle(
@@ -213,28 +204,12 @@ const {
 
 /** From the last row of cards to the swipe-up hint, at least. */
 const SWIPE_UP_HINT_GAP = 36;
-/** The swipe-up hint: its 24 arrow, 4 of gap and a 20 line. */
-const SWIPE_UP_HINT_HEIGHT = 48;
-/**
- * Outside edit mode, a Home whose cards leave room (or that has none) ends a
- * little below the screen: at rest only the swipe-up hint's arrow shows, its
- * top this far above the bottom of the screen, as in the design. The rest of
- * the hint comes into view as the list is pushed up.
- */
-const SWIPE_UP_HINT_PEEK = 42;
-/**
- * Outside edit mode the hint's line is not seen with the hint at rest, where
- * it sits on the bottom edge of the screen: it fades in as the hint rises
- * this far from there.
- */
-const SWIPE_UP_HINT_LINE_FADE_DISTANCE = 20;
-/**
- * Let go past where the swipe-up hint rests, the list goes back there once
- * its offset has held this long (ms): whatever fling it was given is over.
- */
-const HINT_SETTLE_STILL_MS = 50;
-/** A list still moving this long (ms) after it was let go is left alone. */
-const HINT_SETTLE_WAIT_MAX_MS = 4000;
+/** The hint line below the 24pt arrow fades in as the drawer starts moving. */
+const HINT_LINE_HEIGHT = 24;
+const HINT_GAP = 8;
+const OPEN_PULL_DISTANCE = 44;
+const FLICK_MIN_DISTANCE = 18;
+const FLICK_VELOCITY = 700;
 
 /**
  * Bottom padding the swipe-up hint's box gets in edit mode. With the scroll
@@ -305,31 +280,22 @@ function getIsAtBottom(scrollY: number) {
   return restScrollOffset <= OFFSETS.atBottomThreshold;
 }
 
-/**
- * Outside edit mode, the list's offset where the swipe-up hint rests with only
- * its arrow showing (`SWIPE_UP_HINT_PEEK`); -1 until it is measured. Past it
- * the rest of the hint is in view.
- */
-function getHintPeekScrollOffset() {
+// Only distance after the drawer takes over counts. Use release velocity for
+// short flicks, never for the drag-time haptic or while editing cards.
+function hasOverThreshold(velocityY = 0) {
   'worklet';
-  const contentEnd = firstFloorContentEnd.value;
-  const layoutHeight = scrollViewLayoutHeight.value;
-  if (contentEnd <= 0 || layoutHeight <= 0) {
-    return -1;
+  if (editingFloorTravel.value > 0) {
+    const height = getAppHeight();
+    return (
+      -translateY.value *
+        getFloorTravelRatio(height, editingFloorTravel.value) >
+      getPullThreshold(height)
+    );
   }
-  return Math.max(
-    0,
-    contentEnd - layoutHeight - (SWIPE_UP_HINT_HEIGHT - SWIPE_UP_HINT_PEEK),
-  );
-}
-
-function hasOverThreshold() {
-  'worklet';
-  const screenHeight = svsLayout.screenLayout.value.height;
+  const distance = -translateY.value;
   return (
-    translateY.value *
-      getFloorTravelRatio(screenHeight, editingFloorTravel.value) <
-    getPullThreshold(screenHeight) * -1
+    distance >= OPEN_PULL_DISTANCE ||
+    (distance >= FLICK_MIN_DISTANCE && velocityY <= -FLICK_VELOCITY)
   );
 }
 
@@ -359,9 +325,7 @@ function getHomeGestureConfs() {
   return {
     activeY: Math.min(
       8,
-      Math.round(
-        Math.floor(getPullThreshold(svsLayout.screenLayout.value.height) * 0.1),
-      ),
+      Math.round(Math.floor(getPullThreshold(getAppHeight()) * 0.1)),
     ),
   };
 }
@@ -428,10 +392,10 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
   useAnimatedReaction(
     () => translateY.value,
     (translateYValue, prevTranslateYValue) => {
-      pullPercent.value =
-        (translateYValue / svsLayout.screenLayout.value.height) * 100;
+      pullPercent.value = (translateYValue / getAppHeight()) * 100;
       const percentValue = pullPercent.value;
-      if (percentValue === -100) {
+      // `<=` so an over-drag or a stale offset still counts as fully open.
+      if (percentValue <= -100) {
         isExpanded.value = true;
         // Pin the list to its end when the second floor arrives, not when
         // it leaves: an animation away from it reports its start value once
@@ -442,7 +406,8 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         if (prevTranslateYValue !== translateYValue) {
           scrollToEnd(true, false);
         }
-      } else if (percentValue === 0) {
+      } else if (percentValue > -1) {
+        // Tolerance, not `=== 0`: a float residue would keep it "expanded".
         isExpanded.value = false;
       }
 
@@ -452,6 +417,35 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         [0, 1],
         Extrapolate.CLAMP,
       );
+    },
+  );
+
+  // `translateY` is absolute pixels: re-park the drawer on the new height.
+  // Read the shared values directly here - going through `getAppHeight()` did
+  // not re-run this on a rotation.
+  useAnimatedReaction(
+    () => ({
+      windowHeight: svsLayout.winLayout.value.height,
+      screenHeight: svsLayout.screenLayout.value.height,
+      insets: svsLayout.insets.value,
+    }),
+    (next, previous) => {
+      const changed =
+        !previous ||
+        previous.windowHeight !== next.windowHeight ||
+        previous.screenHeight !== next.screenHeight ||
+        previous.insets.top !== next.insets.top ||
+        previous.insets.bottom !== next.insets.bottom;
+      if (!next.windowHeight || !changed) {
+        return;
+      }
+      const alignedTranslateY = getDrawerTranslateYForHeight({
+        height: getAppHeight(),
+        isExpanded: isExpanded.value,
+      });
+      if (translateY.value !== alignedTranslateY) {
+        translateY.value = alignedTranslateY;
+      }
     },
   );
 
@@ -531,7 +525,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         autoScrollToFloor.value ||
         shouldHoldFirstFloorAtEnd(
           translateY.value,
-          svsLayout.screenLayout.value.height,
+          getAppHeight(),
           editingFloorTravel.value,
         )
       ) {
@@ -559,18 +553,19 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         return;
       }
       firstFloorClearY.value = -1;
+      const appHeight = getAppHeight();
       if (
         autoScrollToFloor.value ||
         shouldHoldFirstFloorAtEnd(
           translateY.value,
-          svsLayout.screenLayout.value.height,
+          appHeight,
           editingFloorTravel.value,
         )
       ) {
         return;
       }
       const lineY =
-        svsLayout.screenLayout.value.height -
+        appHeight -
         getHomeFeatureEditFooterHeight(safeOffBottom) -
         HOME_FEATURE_EDIT_CARD_GAP;
       const request = getFirstFloorClearOffset(scrollY.value, pointY, lineY);
@@ -587,7 +582,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
       if (progress <= prevProgress) {
         return;
       }
-      const screenHeight = svsLayout.screenLayout.value.height;
+      const screenHeight = getAppHeight();
       const toFloor = autoScrollToFloor.value;
       // The floors started to move: from here the list is held at its end.
       // Unless this scroll is what moves them.
@@ -694,12 +689,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
       }
       secondFloorAutoOpen.value = false;
       // Asked from the second floor (Edit was tapped there): it is up.
-      if (
-        isSecondFloorFullyOpen(
-          translateY.value,
-          svsLayout.screenLayout.value.height,
-        )
-      ) {
+      if (isSecondFloorFullyOpen(translateY.value, getAppHeight())) {
         return;
       }
       startAutoScroll(FIRST_FLOOR_REVEAL_END, true);
@@ -736,7 +726,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     () =>
       shouldHoldFirstFloorAtEnd(
         translateY.value,
-        svsLayout.screenLayout.value.height,
+        getAppHeight(),
         editingFloorTravel.value,
       ),
     (isHeld, wasHeld) => {
@@ -768,7 +758,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
       if (
         shouldHoldFirstFloorAtEnd(
           translateY.value,
-          svsLayout.screenLayout.value.height,
+          getAppHeight(),
           editingFloorTravel.value,
         )
       ) {
@@ -806,7 +796,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
           autoScrollToFloor.value ||
           !shouldHoldFirstFloorAtEnd(
             translateY.value,
-            svsLayout.screenLayout.value.height,
+            getAppHeight(),
             editingFloorTravel.value,
           ) ||
           getIsAtBottom(scrollY.value)
@@ -837,54 +827,6 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     },
     [scrollToEnd],
   );
-
-  // The rest of the swipe-up hint is only seen while the list is pushed up.
-  // Let go further on than where the hint rests with its arrow showing, the
-  // list goes back there. Editing keeps its own place for the hint.
-  //
-  // A fling goes on after the finger is gone, so the list is watched frame by
-  // frame until its offset holds still. The scroll view's own events cannot
-  // tell: iOS reports a momentum end for every `scrollTo` too, the ones that
-  // take the list back included. The scroll back is the list's own
-  // frame-by-frame scroll, which the next drag takes over.
-  /** Bumped to call off the watch in progress. */
-  const hintSettleWatch = useSharedValue(0);
-  const cancelHintSettle = useCallback(() => {
-    'worklet';
-    hintSettleWatch.value += 1;
-  }, [hintSettleWatch]);
-  const settleToHintPeekWhenStill = useCallback(() => {
-    'worklet';
-    const watch = hintSettleWatch.value + 1;
-    hintSettleWatch.value = watch;
-    const startedAt = performance.now();
-    let lastY = scrollY.value;
-    let stillSince = startedAt;
-    const check = () => {
-      if (hintSettleWatch.value !== watch) {
-        return;
-      }
-      const now = performance.now();
-      const y = scrollY.value;
-      if (y !== lastY) {
-        lastY = y;
-        stillSince = now;
-      } else if (now - stillSince >= HINT_SETTLE_STILL_MS) {
-        if (editingFloorTravel.value > 0) {
-          return;
-        }
-        const peekOffset = getHintPeekScrollOffset();
-        if (peekOffset >= 0 && y > peekOffset + 1) {
-          startAutoScroll(peekOffset);
-        }
-        return;
-      }
-      if (now - startedAt < HINT_SETTLE_WAIT_MAX_MS) {
-        requestAnimationFrame(check);
-      }
-    };
-    requestAnimationFrame(check);
-  }, [hintSettleWatch, scrollY, startAutoScroll]);
 
   const onScrollHandlers = {
     onAnimatedScrollBeginDrag: useCallback<
@@ -923,12 +865,6 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     pullOriginY: 0,
     hasImpactOnPandown: false,
     hasImpactOnPanup: false,
-    /**
-     * Whether the list is taken back to where the swipe-up hint rests when
-     * the finger lets go: not when the second floor is on its way up, which
-     * keeps the list at its end.
-     */
-    settlesOnRelease: true,
   });
 
   const panGestureRef = useRef(
@@ -947,8 +883,6 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
         if (touch) {
           beginHomeGesture(touch.absoluteX, touch.absoluteY);
         }
-        cancelHintSettle();
-        startValues.value.settlesOnRelease = true;
       })
       .onTouchesMove((event, stateManager) => {
         'worklet';
@@ -1007,10 +941,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
             // they travel.
             translateY.value =
               pullY /
-              getFloorTravelRatio(
-                svsLayout.screenLayout.value.height,
-                editingFloorTravel.value,
-              );
+              getFloorTravelRatio(getAppHeight(), editingFloorTravel.value);
             scrollableStatus.value = SCROLLABLE_STATUS.LOCKED;
             // Keep the first floor frozen at its end while the drawer owns the
             // drag. If the native scroll view manages to move the offset (an
@@ -1058,20 +989,19 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
           }
         }
       })
-      .onEnd(() => {
+      .onEnd((event, success) => {
         panUp: {
           const hasImpactOnPandown = startValues.value.hasImpactOnPandown;
 
-          if (startValues.value.isPullingDrawer && hasOverThreshold()) {
-            translateY.value = withTiming(
-              -svsLayout.screenLayout.value.height,
-              undefined,
-              () => {
-                scrollableStatus.value = SCROLLABLE_STATUS.UNLOCKED;
-              },
-            );
+          if (
+            success &&
+            startValues.value.isPullingDrawer &&
+            hasOverThreshold(event.velocityY)
+          ) {
+            translateY.value = withTiming(-getAppHeight(), undefined, () => {
+              scrollableStatus.value = SCROLLABLE_STATUS.UNLOCKED;
+            });
             !hasImpactOnPandown && impactOnFloorSwitch();
-            startValues.value.settlesOnRelease = false;
           } else {
             translateY.value = withTiming(0, undefined, () => {
               scrollableStatus.value = SCROLLABLE_STATUS.UNLOCKED;
@@ -1113,13 +1043,6 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
             startValues.value.hasImpactOnPanup = false;
           }
         }
-      })
-      // Every touch that ends here, whether or not it got to drag: a tap can
-      // stop a fling past where the hint rests, too.
-      .onFinalize(() => {
-        if (startValues.value.settlesOnRelease) {
-          settleToHintPeekWhenStill();
-        }
       }),
   );
 
@@ -1141,7 +1064,9 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
 
 const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   main: {
-    height: '100%',
+    // Leave room for the floating header.
+    flex: 1,
+    marginTop: HOME_TOP_HEADER_SIZES.topHeaderHeight,
     overflow: 'hidden',
 
     // flex: 1,
@@ -1164,16 +1089,13 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     paddingBottom: getScrollContainerPb(safeAreaInsets.bottom),
     // ...makeDebugBorder('orange'),
   },
-  // The content grows to fill the list as if it were this much taller: the
-  // swipe-up hint, last in it, then starts `SWIPE_UP_HINT_PEEK` above the
-  // bottom of the list, its arrow showing. Cards that fill more than that make
-  // it longer anyway, and the hint follows them.
-  scrollContainerHintPeek: {
-    marginBottom: -(
-      SWIPE_UP_HINT_HEIGHT -
-      SWIPE_UP_HINT_PEEK +
-      getScrollContainerPb(safeAreaInsets.bottom)
-    ),
+  // At the actual scroll limit the arrow clears the bar. The hidden line
+  // shares its space with the bar until the drawer moves up.
+  scrollContainerBottomInset: {
+    paddingBottom:
+      getHomeBottomBarTravel(safeAreaInsets.bottom) +
+      HINT_GAP -
+      HINT_LINE_HEIGHT,
   },
   iosAbsIndicatorOffset: {
     paddingTop: 0,
@@ -1220,8 +1142,11 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     display: 'none',
   },
   swipeUpHintGrowingGap: {
-    minHeight: SWIPE_UP_HINT_GAP,
+    minHeight: HINT_GAP,
     flexGrow: 1,
+  },
+  editingHintGap: {
+    minHeight: SWIPE_UP_HINT_GAP,
   },
   // Under the last row of cards, a row's gap from it. Without a card the
   // positions take the cards' place.
@@ -1305,34 +1230,38 @@ function HomeOverviewPostStartupGate({
   return <HomeOverviewPostStartupEffects triggerUpdate={triggerUpdate} />;
 }
 
-// Deliberately outside the startup gates: every ms this waits behind
-// postReady is added to the position card's blank time.
-function HomeOverviewPerpsPositionSubscription() {
-  const accounts = useHomePositionAccounts();
-  const sortedAccounts = useSortAddressList(accounts);
-
-  useSubscribePosition(sortedAccounts);
-
-  return null;
-}
-
 function HomeOverviewPostStartupEffects({
   triggerUpdate,
 }: {
   triggerUpdate: HomeOverviewTriggerUpdate;
 }) {
   const isFirstTriggerRef = useRef(true);
+  const { tabIndex } = useHomeTabIndex();
+  const isAtFirstTab = tabIndex === TabbarLabels[HomeTabName.overview].index;
+  const prevIsAtFirstTabRef = useRef(isAtFirstTab);
 
   useFetchCexInfo();
 
   useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      deleteLongTimeCurveCache();
-      deleteLongTime24hBalanceCache();
-    }, 0);
+    const wasAtFirstTab = prevIsAtFirstTabRef.current;
+    prevIsAtFirstTabRef.current = isAtFirstTab;
+    if (!isAtFirstTab) {
+      return;
+    }
 
-    return () => clearTimeout(timeoutId);
-  }, []);
+    // 在非首页 Tab（如资产 Tab）删改钱包后切回首页第一 Tab 时，useFocusEffect 不会重触发，
+    // 需补一次带 TTL + 地址集合变化检测的授权告警同步（未变化且未过期时内部直接命中缓存早退）。
+    if (!wasAtFirstTab) {
+      triggerApprovalAlertCounts(HOME_REFRESH_INTERVAL);
+    }
+
+    // 停留在首页第一 Tab 期间通过弹窗删除/新增钱包时，也同步刷新告警红点。
+    return accountStore.subscribe((state, prevState) => {
+      if (state.accounts !== prevState.accounts) {
+        triggerApprovalAlertCounts(HOME_REFRESH_INTERVAL);
+      }
+    });
+  }, [isAtFirstTab]);
 
   useEffect(() => {
     const historyWarmupHandle = scheduleStartupTask(
@@ -1363,12 +1292,6 @@ function HomeOverviewPostStartupEffects({
 
   useFocusEffect(
     useCallback(() => {
-      resetFetchHistoryTxCount();
-    }, []),
-  );
-
-  useFocusEffect(
-    useCallback(() => {
       const isFirstTrigger = isFirstTriggerRef.current;
       const canRefreshOverview = couldDoRefresh();
 
@@ -1388,9 +1311,10 @@ function HomeOverviewPostStartupEffects({
           force: isFirstTrigger,
           reason: 'manual_refresh',
         });
+        // 首次聚焦复用 10 分钟曲线缓存，避免单地址频繁重启击穿缓存并与 HomeMiniCurve 重复请求；仅下拉刷新传 force: true
         refreshDayCurve({
           addresses: balanceAddresses.length ? balanceAddresses : undefined,
-          force: isFirstTrigger,
+          force: false,
           reason: 'manual_refresh',
         });
       });
@@ -1400,10 +1324,6 @@ function HomeOverviewPostStartupEffects({
       }
 
       triggerApprovalAlertCounts(HOME_REFRESH_INTERVAL);
-      const memeAddress = getMemeEntryAddress();
-      if (memeAddress) {
-        refreshMemeHoldingsIfStale(memeAddress, HOME_REFRESH_INTERVAL);
-      }
       // // leave here to measure perf impact
       // isNonPublicProductionEnv && apisLending.fetchLendingData({ persistOnly: true });
     }, [triggerUpdate]),
@@ -1440,18 +1360,7 @@ function HomeFeatureEditTouchLock({ children }: { children: React.ReactNode }) {
   return <Animated.View style={lockStyle}>{children}</Animated.View>;
 }
 
-/**
- * The Home's scroll view. Outside edit mode the Home is at least a screen
- * tall, plus the part of the hint under `SWIPE_UP_HINT_PEEK`, so where the
- * cards leave room, or there is none, the hint at its end rests on the bottom
- * of the screen with only its arrow showing: the content grows to fill the
- * scroll view and that room under it (a negative bottom margin), and the
- * spacer over the hint takes that room. Edit mode has its own place for the
- * hint, under the edit footer.
- *
- * It reads the edit state itself and is handed the content, so entering or
- * leaving edit mode renders the scroll view and not the whole overview.
- */
+/** Keep the footer inset local so editing need not repaint the overview. */
 function HomeTabsScrollView(props: TabsScrollViewProps) {
   const { styles } = useTheme2024({ getStyle });
   const isEditing = useIsHomeFeatureEditing();
@@ -1461,7 +1370,7 @@ function HomeTabsScrollView(props: TabsScrollViewProps) {
       {...props}
       contentContainerStyle={[
         styles.scrollContainer,
-        !isEditing && styles.scrollContainerHintPeek,
+        !isEditing && styles.scrollContainerBottomInset,
       ]}
     />
   );
@@ -1548,7 +1457,7 @@ function HomeSwipeUpHint() {
       if (!isEditing) {
         return 0;
       }
-      const screenHeight = svsLayout.screenLayout.value.height;
+      const screenHeight = getAppHeight();
       const contentHeight = scrollViewContentHeight.value;
       const contentEnd = firstFloorContentEnd.value;
       if (screenHeight <= 0 || contentHeight <= 0 || contentEnd <= 0) {
@@ -1585,32 +1494,14 @@ function HomeSwipeUpHint() {
     [isEditing],
   );
 
-  // Outside edit mode the line goes with where the hint is in the list: not
-  // seen at rest, where the line sits on the bottom edge of the screen, in
-  // full once the hint has risen `SWIPE_UP_HINT_LINE_FADE_DISTANCE` from
-  // there. A Home whose cards fill the screen brings its hint up already
-  // risen; a pull to refresh only takes it further down.
-  const lineStyle = useAnimatedStyle(() => {
-    if (isEditing) {
-      return { opacity: 1 };
-    }
-    const contentEnd = firstFloorContentEnd.value;
-    const layoutHeight = scrollViewLayoutHeight.value;
-    if (contentEnd <= 0 || layoutHeight <= 0) {
-      return { opacity: 0 };
-    }
-    // How far the hint's bottom edge is under the bottom of the list.
-    const belowListEnd = contentEnd - scrollY.value - layoutHeight;
-    const atRest = SWIPE_UP_HINT_HEIGHT - SWIPE_UP_HINT_PEEK;
-    return {
-      opacity: interpolate(
-        belowListEnd,
-        [atRest - SWIPE_UP_HINT_LINE_FADE_DISTANCE, atRest],
-        [1, 0],
-        Extrapolate.CLAMP,
-      ),
-    };
-  }, [isEditing]);
+  const lineStyle = useAnimatedStyle(
+    () => ({
+      opacity: isEditing
+        ? 1
+        : clamp(-translateY.value / HINT_LINE_HEIGHT, 0, 1),
+    }),
+    [isEditing],
+  );
 
   return (
     <>
@@ -1618,7 +1509,12 @@ function HomeSwipeUpHint() {
           the bottom, with only its arrow showing: in edit mode under the edit
           footer. Without a hint there is no gap to keep. */}
       {isEditing && !isShown ? null : (
-        <View style={styles.swipeUpHintGrowingGap} />
+        <View
+          style={[
+            styles.swipeUpHintGrowingGap,
+            isEditing && styles.editingHintGap,
+          ]}
+        />
       )}
       <Animated.View
         style={[
@@ -1676,11 +1572,6 @@ export const HomeOverview = React.memo(() => {
     // update at background
     forceUpdateApprovalAlertCounts();
     apisLending.fetchLendingData();
-    // keep the wallet entry balance in sync with the account it shows
-    const memeAddress = getMemeEntryAddress();
-    if (memeAddress) {
-      refreshMemeHoldings(memeAddress);
-    }
     const forceRefresh = true;
     void currencyServiceApi.syncCurrencyList(forceRefresh).catch(error => {
       console.error('[HomeOverview] refresh currency list failed', error);
@@ -1776,7 +1667,7 @@ export const HomeOverview = React.memo(() => {
   });
 
   const mainStyle = useAnimatedStyle(() => {
-    const screenHeight = svsLayout.screenLayout.value.height;
+    const screenHeight = getAppHeight();
     return {
       // overflow: 'hidden',
       // The first floor has nothing to show while the second floor rests
@@ -1799,7 +1690,6 @@ export const HomeOverview = React.memo(() => {
 
   return (
     <View style={styles.pullUpWrapper}>
-      <HomeOverviewPerpsPositionSubscription />
       <HomeOverviewDeferredStartupGate triggerUpdate={triggerUpdate} />
       <Animated.View style={[styles.main, mainStyle]}>
         <GestureDetector gesture={panGestureRef.current}>

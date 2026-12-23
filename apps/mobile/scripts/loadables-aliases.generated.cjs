@@ -10,14 +10,14 @@ module.exports = {
       './src/perfs/loadables/homeNonTabNavigatorScreens.eager',
     '@/perfs/loadables/homeRootNavigator':
       './src/perfs/loadables/homeRootNavigator.eager',
+    '@/perfs/loadables/navigatorScreens':
+      './src/perfs/loadables/navigatorScreens.eager',
     '@/perfs/loadables/navigators': './src/perfs/loadables/navigators.eager',
     '@/perfs/loadables/rootNavigatorScreens':
       './src/perfs/loadables/rootNavigatorScreens.eager',
     '@/perfs/loadables/screens': './src/perfs/loadables/screens.eager',
     '@/perfs/loadables/settingsNavigatorScreens':
       './src/perfs/loadables/settingsNavigatorScreens.eager',
-    '@/perfs/loadables/singleAddressScreens':
-      './src/perfs/loadables/singleAddressScreens.eager',
     '@/perfs/loadables/testkitsNavigatorScreens':
       './src/perfs/loadables/testkitsNavigatorScreens.eager',
   },
@@ -28,14 +28,14 @@ module.exports = {
       './src/perfs/loadables/homeNonTabNavigatorScreens.lazy',
     '@/perfs/loadables/homeRootNavigator':
       './src/perfs/loadables/homeRootNavigator.lazy',
+    '@/perfs/loadables/navigatorScreens':
+      './src/perfs/loadables/navigatorScreens.lazy',
     '@/perfs/loadables/navigators': './src/perfs/loadables/navigators.lazy',
     '@/perfs/loadables/rootNavigatorScreens':
       './src/perfs/loadables/rootNavigatorScreens.lazy',
     '@/perfs/loadables/screens': './src/perfs/loadables/screens.lazy',
     '@/perfs/loadables/settingsNavigatorScreens':
       './src/perfs/loadables/settingsNavigatorScreens.lazy',
-    '@/perfs/loadables/singleAddressScreens':
-      './src/perfs/loadables/singleAddressScreens.lazy',
     '@/perfs/loadables/testkitsNavigatorScreens':
       './src/perfs/loadables/testkitsNavigatorScreens.lazy',
   },

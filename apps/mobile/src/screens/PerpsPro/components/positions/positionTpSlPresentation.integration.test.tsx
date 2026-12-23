@@ -101,7 +101,10 @@ jest.mock('@gorhom/bottom-sheet', () => {
         mockNativeSheetState.animatedSheetHeight.value = props.snapPoints[0];
       }
       ReactModule.useImperativeHandle(ref, () => ({
-        present: () => setClosing(false),
+        present: () => {
+          setClosing(false);
+          props.onAnimate?.(-1, 0);
+        },
         close: () => setClosing(true),
         dismiss: () => setClosing(true),
         snapToIndex: () => undefined,

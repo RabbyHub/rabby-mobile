@@ -21,6 +21,7 @@ import { calculateDistanceToLiquidation } from '../PerpsPositionSection/utils';
 import { PerpsRiskLevelPopup } from '../PerpsPositionSection/PerpsRiskLevelPopup';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { navigateToPreferredPerps } from '@/hooks/perps/navigation/navigateToPreferredPerps';
+import { trackHomeControlClick } from '@/screens/Home/utils/homeEntryAnalytics';
 import { formatPerpsCoin, getFallbackCoinLogoUrl } from '@/utils/perps';
 import { SvgUri } from 'react-native-svg';
 import { Text } from '@/components/Typography';
@@ -108,6 +109,8 @@ const AssetPositionItemInner = ({
   const pnlText = `${isUp ? '+' : '-'}${formatUsdValue(absPnlUsd)}`;
 
   const handleHyperliquidPress = useCallback(() => {
+    // The cards are only on the Home. Their risk tag is not reported.
+    trackHomeControlClick('perps_card');
     void navigateToPreferredPerps({
       account: item.account,
       canonicalMarket: coin,

@@ -1,21 +1,15 @@
-/* eslint-disable react-native/no-inline-styles */
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
-import { apiCustomTestnet } from '@/core/apis';
-import { openapi } from '@/core/request';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import { useRoute, useFocusEffect } from '@react-navigation/native';
-import { useDebounceFn } from 'ahooks';
-import React, { useCallback, useEffect } from 'react';
-import { useTranslation } from 'react-i18next';
 import {
-  Animated,
-  ImageBackground,
-  Platform,
-  Pressable,
-  View,
-} from 'react-native';
-import { TokenDetailHeaderArea } from './components/HeaderArea';
+  useFocusEffect,
+  useIsFocused,
+  useRoute,
+} from '@react-navigation/native';
+import React, { useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Platform, Pressable, View } from 'react-native';
+import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { formatPrice } from '@/utils/number';
 import { GetRootScreenNavigationProps } from '@/navigation-type';
 import { TokenDetailHistoryList } from './components/HistoryList';
@@ -31,29 +25,20 @@ import { useRemovedTokens } from '@/hooks/useRemovedTokens';
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
 import {
   ScreenSceneAccountProvider,
-  isSameAccount,
   useSceneAccountInfo,
-  useSwitchSceneCurrentAccount,
 } from '@/hooks/accountsSwitcher';
-import { AccountSwitcher } from './components/InScreenSwitch';
 import RcIconRightArrowCC from '@/assets2024/icons/copyTrading/IconRightCC.svg';
-import { patchSingleToken } from '@/databases/sync/token';
-import { BG_FULL_HEIGHT } from '../Home/hooks/useBgSize';
 import { ITokenItem } from '@/store/tokens';
 import { Text } from '@/components/Typography';
 import { IconRightCC } from './components/IconRightCC';
-import { TokenDetailWalletCard } from './components/TokenDetailWalletCard';
-import { findChainByServerID } from '@/utils/chain';
-import { customTestnetTokenToTokenItem } from '@/utils/token';
-import { mergeTokenSecurityFields } from '@/utils/tokenSecurityFlags';
 import {
-  getTokenDetailRequestKey,
   getTokenDetailBalanceStatus,
+  TOKEN_DETAIL_INFO_REUSE_MS,
   useTokenDetailTokenInfo,
 } from './useTokenDetailTokenInfo';
+import { useTokenDetailSceneAccount } from './useTokenDetailSceneAccount';
+import { ensureTokenDetailInfo } from '@/store/tokenDetail';
 export type { RelatedDeFiType, TokenFromAddressItem } from './types';
-
-const isAndroid = Platform.OS === 'android';
 
 const TokenDetailContent = () => {
   const route =
@@ -65,7 +50,6 @@ const TokenDetailContent = () => {
     isCustomTestnetToken = false,
     needUseCacheToken = false,
   } = route.params || {};
-  const fadeAnim = React.useRef(new Animated.Value(1)).current;
 
   const { styles, colors2024 } = useTheme2024({
     getStyle,
@@ -79,171 +63,108 @@ const TokenDetailContent = () => {
 
   const setIsFromBack = useSetAtom(isFromBackAtom);
 
-  const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
-    forScene: 'TokenDetail',
-  });
-  const { switchSceneCurrentAccount } = useSwitchSceneCurrentAccount();
+  const isScreenFocused = useIsFocused();
 
-  useEffect(() => {
-    if (account) {
-      switchSceneCurrentAccount('TokenDetail', account);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const [acceptSceneAccount, setAcceptSceneAccount] = React.useState(false);
-  const currentAccountIdentity = React.useMemo(() => {
-    if (!currentAccount) {
-      return undefined;
-    }
-    return [
-      currentAccount.address.toLowerCase(),
-      currentAccount.brandName,
-      currentAccount.type,
-    ].join('-');
-  }, [currentAccount]);
-  const prevSceneAccountIdentityRef = React.useRef<string | undefined>(
-    undefined,
+  const { effectiveAccount } = useTokenDetailSceneAccount(
+    account,
+    route.params,
   );
+  const effectiveAddressRef = React.useRef(effectiveAccount?.address);
+  effectiveAddressRef.current = effectiveAccount?.address;
 
-  useEffect(() => {
-    if (
-      prevSceneAccountIdentityRef.current !== undefined &&
-      prevSceneAccountIdentityRef.current !== currentAccountIdentity
-    ) {
-      setAcceptSceneAccount(true);
-    }
-    prevSceneAccountIdentityRef.current = currentAccountIdentity;
-  }, [currentAccountIdentity]);
-
-  const shouldUseSceneAccount =
-    !!currentAccount &&
-    (acceptSceneAccount ||
-      (!!account && isSameAccount(account, currentAccount)));
-
-  const effectiveAccount = shouldUseSceneAccount
-    ? currentAccount
-    : account || currentAccount;
-
-  const fetchBaseTokenInfo = useCallback(async () => {
-    if (isCustomTestnetToken) {
-      const chainItem = findChainByServerID(token.chain);
-      if (!chainItem) {
-        return token;
-      }
-      const res = await apiCustomTestnet.getCustomTestnetToken({
-        chainId: chainItem.id,
-        address: effectiveAccount?.address!,
-        tokenId: token.id,
-      });
-      const tokenItem = customTestnetTokenToTokenItem(res);
-
-      return {
-        ...token,
-        ...tokenItem,
-        owner_addr: effectiveAccount?.address!,
-        usd_value: 0,
-        cex_ids: [],
-      } as ITokenItem;
-    }
-
-    const res = await openapi.getToken(
-      effectiveAccount?.address!,
-      token.chain,
-      token.id,
-    );
-    patchSingleToken(effectiveAccount?.address!, res);
-
-    return {
-      ...token,
-      amount: res?.amount,
-      price_24h_change: res?.price_24h_change,
-      usd_value: res?.usd_value,
-      price: res?.price,
-      ...mergeTokenSecurityFields(token, res),
-    } as ITokenItem;
-  }, [effectiveAccount?.address, isCustomTestnetToken, token]);
+  // 记录路由入参 token 所属的初始地址；页内切到其他地址时，不再把旧账户缓存余额误展示为新账户余额
+  const initialRouteOwnerRef = React.useRef<{
+    routeParams: typeof route.params;
+    address?: string;
+  }>({
+    routeParams: route.params,
+    address: account?.address || token.owner_addr || effectiveAccount?.address,
+  });
+  if (initialRouteOwnerRef.current.routeParams !== route.params) {
+    initialRouteOwnerRef.current = {
+      routeParams: route.params,
+      address:
+        account?.address || token.owner_addr || effectiveAccount?.address,
+    };
+  } else if (
+    !initialRouteOwnerRef.current.address &&
+    effectiveAccount?.address
+  ) {
+    initialRouteOwnerRef.current.address = effectiveAccount.address;
+  }
+  const routeTokenOwnerAddress = initialRouteOwnerRef.current.address;
+  const isRouteTokenStaleForAccount =
+    !!effectiveAccount?.address &&
+    !!routeTokenOwnerAddress &&
+    !isSameAddress(routeTokenOwnerAddress, effectiveAccount.address);
 
   const {
     tokenInfo: baseTokenInfo,
     refreshAsync: refreshBaseTokenInfo,
     initialLoading: baseTokenInitialLoading,
   } = useTokenDetailTokenInfo({
-    requestKey: getTokenDetailRequestKey({
-      address: effectiveAccount?.address,
-      chain: token.chain,
-      tokenId: token.id,
-      isCustomTestnetToken,
-    }),
-    fetchToken: fetchBaseTokenInfo,
+    address: effectiveAccount?.address,
+    token,
+    isCustomTestnetToken,
+    needUseCacheToken: needUseCacheToken || isRouteTokenStaleForAccount,
+    enabled: isScreenFocused,
   });
   // History/search entry points pass amount: 0 as a placeholder, not as a
-  // fetched balance. Normal asset-list entries keep showing their real cache.
+  // fetched balance. Normal asset-list entries keep showing their real cache
+  // until the user switches to a different account on this screen.
   const balanceStatus = getTokenDetailBalanceStatus({
-    needUseCacheToken,
+    needUseCacheToken: needUseCacheToken || isRouteTokenStaleForAccount,
     hasTokenInfo: !!baseTokenInfo,
     initialLoading: baseTokenInitialLoading,
-    routeTokenAmount: token.amount,
+    routeTokenAmount: isRouteTokenStaleForAccount ? 0 : token.amount,
   });
   const [manualBaseTokenRefreshing, setManualBaseTokenRefreshing] =
     React.useState(false);
 
-  const {
-    run: runDebouncedRefreshBaseTokenInfo,
-    cancel: cancelDebouncedRefreshBaseTokenInfo,
-  } = useDebounceFn(
-    () => {
-      if (!effectiveAccount?.address) {
-        return;
-      }
-      return refreshBaseTokenInfo().finally(() => {
-        setManualBaseTokenRefreshing(false);
-      });
-    },
-    { wait: 200 },
-  );
-
-  useEffect(() => {
-    if (effectiveAccount?.address) {
-      runDebouncedRefreshBaseTokenInfo();
+  const displayToken = useMemo<ITokenItem>(() => {
+    if (baseTokenInfo) {
+      return baseTokenInfo;
     }
-
-    return () => {
-      cancelDebouncedRefreshBaseTokenInfo();
-    };
-  }, [
-    cancelDebouncedRefreshBaseTokenInfo,
-    effectiveAccount?.address,
-    runDebouncedRefreshBaseTokenInfo,
-    token.chain,
-    token.id,
-  ]);
+    if (isRouteTokenStaleForAccount) {
+      return {
+        ...token,
+        amount: 0,
+        usd_value: 0,
+      };
+    }
+    return token;
+  }, [baseTokenInfo, isRouteTokenStaleForAccount, token]);
 
   const handleOpenTokenMarketInfo = useCallback(() => {
     navigateDeprecated(RootNames.TokenMarketInfo, {
       ...route.params,
-      token: baseTokenInfo || token,
+      token: displayToken,
       account: effectiveAccount,
     });
-  }, [baseTokenInfo, effectiveAccount, route.params, token]);
+  }, [displayToken, effectiveAccount, route.params]);
 
   useFocusEffect(
     useCallback(() => {
-      if (effectiveAccount?.address) {
-        runDebouncedRefreshBaseTokenInfo();
+      if (effectiveAddressRef.current) {
+        // Reuse a prefetch that is already in flight/fresh; refresh on a
+        // later focus once it is stale.
+        void ensureTokenDetailInfo(
+          {
+            address: effectiveAddressRef.current,
+            chain: token.chain,
+            tokenId: token.id,
+            isCustomTestnetToken,
+            baseToken: token,
+          },
+          { maxAgeMs: TOKEN_DETAIL_INFO_REUSE_MS },
+        );
       }
 
       return () => {
-        cancelDebouncedRefreshBaseTokenInfo();
-        // 页面失焦（返回/左滑/点击返回按钮）时统一副作用
+        // 页面失焦（返回/左滑/点击返回按钮）时统一副作用，不因页内切换地址误触发
         setIsFromBack(true);
       };
-    }, [
-      cancelDebouncedRefreshBaseTokenInfo,
-      effectiveAccount?.address,
-      runDebouncedRefreshBaseTokenInfo,
-      setIsFromBack,
-    ]),
+    }, [isCustomTestnetToken, setIsFromBack, token]),
   );
 
   const {
@@ -255,7 +176,7 @@ const TokenDetailContent = () => {
     is24hNoChange,
     price,
   } = useSingleTokenBalance({
-    token: baseTokenInfo || token,
+    token: displayToken,
   });
 
   const onRefresh = useCallback(() => {
@@ -265,14 +186,10 @@ const TokenDetailContent = () => {
     });
   }, [refreshBaseTokenInfo]);
   const has24hChangeData = _has24hChangeData && !isCustomTestnetToken;
-  const renderHeader = useCallback(() => {
+  const headerElement = useMemo(() => {
     return (
       <View style={[styles.balanceOverviewContainer, styles.listHeader]}>
         {isRemoved && <RemovedTokenNotice />}
-        <AccountSwitcher
-          forScene="TokenDetail"
-          disableSwitch={isCustomTestnetToken}
-        />
         <View style={styles.balanceOverviewContent}>
           <BalanceOverview
             usdValue={usdValue}
@@ -368,10 +285,6 @@ const TokenDetailContent = () => {
           )}
         </View>
 
-        {effectiveAccount ? (
-          <TokenDetailWalletCard account={effectiveAccount} />
-        ) : null}
-
         <View style={[styles.historyHeader]}>
           <Text style={styles.relateTitle}>
             {t('page.tokenDetail.Transaction')}
@@ -384,10 +297,8 @@ const TokenDetailContent = () => {
     balanceStatus,
     baseTokenInfo,
     colors2024,
-    effectiveAccount,
     handleOpenTokenMarketInfo,
     has24hChangeData,
-    isCustomTestnetToken,
     is24hNoChange,
     isRemoved,
     isLoss,
@@ -398,17 +309,6 @@ const TokenDetailContent = () => {
     usdValue,
   ]);
 
-  const handleReachTopStatusChange = React.useCallback(
-    (status: boolean) => {
-      Animated.timing(fadeAnim, {
-        toValue: status ? 1 : 0,
-        duration: 10,
-        useNativeDriver: true,
-      }).start();
-    },
-    [fadeAnim],
-  );
-
   if (!effectiveAccount?.address) {
     return null;
   }
@@ -417,33 +317,8 @@ const TokenDetailContent = () => {
     <NormalScreenContainer2024
       type="bg1"
       overwriteStyle={styles.rootScreenContainer}>
-      <Animated.View
-        style={[
-          styles.topWrapper,
-          {
-            height: BG_FULL_HEIGHT,
-            opacity: fadeAnim,
-          },
-        ]}>
-        <ImageBackground
-          source={
-            !isLoss
-              ? require('@/assets2024/singleHome/up.png')
-              : require('@/assets2024/singleHome/loss.png')
-          }
-          resizeMode="cover"
-          style={{
-            position: 'absolute',
-            top: 0,
-            left: 0,
-            width: '100%',
-            height: BG_FULL_HEIGHT,
-          }}
-        />
-      </Animated.View>
       <TokenDetailHistoryList
         onRefresh={onRefresh}
-        onReachTopStatusChange={handleReachTopStatusChange}
         finalAccount={effectiveAccount}
         token={token}
         overWritePlaceholder={
@@ -451,7 +326,7 @@ const TokenDetailContent = () => {
             ? t('page.activities.signedTx.empty.testnetNoHistory')
             : undefined
         }
-        ListHeaderComponent={renderHeader}
+        ListHeaderComponent={headerElement}
         baseTokenRefreshing={manualBaseTokenRefreshing}
         disableHistoryRequest={isCustomTestnetToken}
       />
@@ -463,7 +338,9 @@ const TokenDetailContent = () => {
         disableSwapBridge={isCustomTestnetToken}
         isRemoved={isRemoved}
       />
-      <AccountSwitcherModal token={token} forScene="TokenDetail" inScreen />
+      {isScreenFocused ? (
+        <AccountSwitcherModal token={token} forScene="TokenDetail" inScreen />
+      ) : null}
     </NormalScreenContainer2024>
   );
 };
@@ -493,14 +370,8 @@ const getStyle = createGetStyles2024(ctx => {
         : colors2024['neutral-bg-1'],
       paddingBottom: 20,
     },
-    topWrapper: {
-      position: 'absolute',
-      top: 0,
-      left: 0,
-      right: 0,
-      overflow: 'hidden',
-    },
     balanceOverviewContainer: {
+      paddingTop: 12,
       paddingLeft: 12,
       paddingRight: 12,
     },
@@ -635,7 +506,7 @@ const getStyle = createGetStyles2024(ctx => {
     },
     historyHeader: {
       flexDirection: 'row',
-      marginTop: 0,
+      marginTop: 24,
       justifyContent: 'space-between',
       alignItems: 'center',
     },

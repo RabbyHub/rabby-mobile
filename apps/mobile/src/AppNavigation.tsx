@@ -1,5 +1,6 @@
 import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInjection';
 import { RoundedFontStyles } from '@/core/utils/fonts';
+import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import {
   DarkTheme,
@@ -19,12 +20,13 @@ import { useAppTheme, useThemeColors } from '@/hooks/theme';
 
 import { navigationRef } from '@/utils/navigation';
 import { RootNames } from './constant/layout';
+import { ThemeColors2024 } from './constant/theme';
 import {
   apisHomeTabIndex,
   UnlockUIManager,
   useStackScreenConfig,
 } from './hooks/navigation';
-import { analytics } from './utils/analytics';
+import { analytics } from './utils/analytics/ga4';
 
 import { AppStatusBar } from './components/AppStatusBar';
 import AutoLockView from './components/AutoLockView';
@@ -33,37 +35,29 @@ import { GlobalBottomSheetModal2024 } from './components2024/GlobalBottomSheetMo
 import { useAppUnlocked } from './hooks/useLock';
 import { resolveWalletEntryDestination } from './core/utils/walletEntryState';
 
-import type {
-  AccountNavigatorParamList,
-  RootStackParamsList,
-} from './navigation-type';
+import type { RootStackParamsList } from './navigation-type';
 
 // import { GlobalAccountSwitcherStub } from './components/AccountSwitcher/SheetModal';
 import { toast } from './components2024/Toast';
 import RNHelpers from './core/native/RNHelpers';
 import { IS_IOS } from './core/native/utils';
 import {
-  MyBundleScreen,
+  Backup,
+  ImportRabbyWallet,
+  ImportSecret,
+  MoreImportMethods,
   NFTDetailScreen,
-  NotFoundScreen,
   ScannerScreen,
+  SelectAddMethod,
+  SelectImportMethod,
+  SetupWallet,
   TokenDetailScreen,
   TokenMarketInfoScreen,
+  UnlockScreen,
 } from '@/perfs/loadables/screens';
 import { NftDetailHeader } from '@/screens/NftDetail/NftDetailHeader';
-import UnlockScreen from '@/screens/Unlock/Unlock';
 import { TokenDetailHeader } from '@/screens/TokenDetail/components/HeaderArea';
-import SetupWallet from '@/screens/Address/SetupWallet';
-import SelectImportMethod from '@/screens/Address/SelectImportMethod';
-import ImportRabbyWallet from '@/screens/Address/ImportRabbyWallet';
-import {
-  ImportSecret,
-  ImportSecretHeader,
-} from '@/screens/Address/ImportSecret';
-import MoreImportMethods from '@/screens/Address/MoreImportMethods';
-import SelectAddMethod from '@/screens/Address/SelectAddMethod';
 import { AutoFitCenterHeader } from '@/components/AutoFitCenterHeader';
-import Backup from '@/screens/Address/Backup';
 import BiometricsStubModal from './components/AuthenticationModal/BiometricsStubModal';
 import { ScreenshotFeedbackHost } from './components/Screenshot/SubmitFeedback/GlobalHost';
 import { perfEvents } from './core/utils/perf';
@@ -80,6 +74,7 @@ import {
   BrowserFavoritePopup,
   BrowserManagePopup,
   DuplicateAddressModal,
+  EntryFreezeSlowToastHost,
   FloatingDbSyncSummaryPanel,
   FloatingDiagnosticsPanel,
   FloatingKeyringRuntimePanel,
@@ -99,28 +94,30 @@ import {
 import {
   AddressNavigator,
   DappsNavigator,
+  GetStartedNavigator,
   HomeNonTabNavigator,
   SettingNavigator,
   TestkitsNavigator,
   TransactionNavigator,
 } from '@/perfs/loadables/navigators';
-import { SingleAddressNavigator } from '@/screens/Navigators/SingleAddressNavigator';
 import { HomeScreenNavigator } from '@/perfs/loadables/homeRootNavigator';
-import { GetStartedNavigator } from './screens/Navigators/GetStartedNavigator';
 import { APP_TEST_PASSWORD, NEED_DEVSETTINGBLOCKS } from './constant';
 import { startReadableAccountBootstrapWarmups } from './setup-app-before-render';
 import { useHomePostStartupReady } from './core/utils/homeStartupReady';
-import { FeedbackHistoryHost } from './components/Screenshot/FeedbackHistory/GlobalHost';
 import { setServiceRuntimeDiagnosticsContextProvider } from './core/serviceApi/serviceRuntimeDiagnostics';
 import {
   withRegressionScenario,
   withScreenErrorBoundary,
 } from '@/devtools/regressionScenarios/react';
 import { createAutoUnlockPresentationPolicy } from '@/utils/autoUnlockPresentationPolicy';
+import {
+  entryFreezeScreenLayout,
+  markEntryFreezeTransition,
+  markEntryFreezeTransitionStart,
+} from '@/utils/entryFreezeGate';
 import { browserPerpsNavigation } from '@/hooks/browser/browserPerpsNavigation';
 
 const RootStack = createNativeStackNavigator<RootStackParamsList>();
-const AccountStack = createNativeStackNavigator<AccountNavigatorParamList>();
 const autoUnlockPresentationPolicy = createAutoUnlockPresentationPolicy({
   isIOS: IS_IOS,
   bootSplashExited: hasBootSplashExited(),
@@ -398,7 +395,6 @@ function AppNavigationOverlayGlobals({
   return (
     <>
       <ScreenshotFeedbackHost />
-      <FeedbackHistoryHost />
       {postUnlockGlobalsEnabled && <ToggleCollateralModal />}
 
       {/** @warning put all business stub components before this modal */}
@@ -419,6 +415,7 @@ function AppNavigationOverlayGlobals({
       {postUnlockGlobalsEnabled && (
         <GlobalSignerPortal key="global-signer-portal" />
       )}
+      {isNonProductionDiagnosticsEnabled && <EntryFreezeSlowToastHost />}
     </>
   );
 }
@@ -446,6 +443,10 @@ export default function AppNavigation() {
   const { t } = useTranslation();
 
   const colors = useThemeColors();
+  const appNavBackgroundColor =
+    colorScheme === 'dark'
+      ? ThemeColors2024.dark['neutral-bg-1']
+      : colors['neutral-bg-2'];
 
   React.useEffect(
     () =>
@@ -526,7 +527,7 @@ export default function AppNavigation() {
   if (!initialRouteName) {
     return (
       <AutoLockView.ForAppNav
-        style={{ flex: 1, backgroundColor: colors['neutral-bg-2'] }}>
+        style={{ flex: 1, backgroundColor: appNavBackgroundColor }}>
         <AppStatusBar />
       </AutoLockView.ForAppNav>
     );
@@ -534,7 +535,7 @@ export default function AppNavigation() {
 
   return (
     <AutoLockView.ForAppNav
-      style={{ flex: 1, backgroundColor: colors['neutral-bg-2'] }}>
+      style={{ flex: 1, backgroundColor: appNavBackgroundColor }}>
       <AppStatusBar />
       <GlobalBottomSheetModal />
       <GlobalBottomSheetModal2024 />
@@ -561,18 +562,21 @@ export default function AppNavigation() {
                     navigationBarColor: 'transparent',
                     freezeOnBlur: false,
                   }}
+                  screenLayout={entryFreezeScreenLayout}
                   screenListeners={({ route }) => ({
                     transitionStart: event => {
                       autoUnlockPresentationPolicy.onTransitionStart({
                         isUnlockRoute: route.name === RootNames.Unlock,
                         closing: event.data.closing,
                       });
+                      markEntryFreezeTransitionStart(route, event.data.closing);
                     },
                     transitionEnd: event => {
                       autoUnlockPresentationPolicy.onTransitionEnd({
                         isUnlockRoute: route.name === RootNames.Unlock,
                         closing: event.data.closing,
                       });
+                      markEntryFreezeTransition(route, event.data.closing);
                     },
                   })}
                   initialRouteName={initialRouteName}>
@@ -597,10 +601,6 @@ export default function AppNavigation() {
                     options={RootAnimOptions}
                   />
                   <RootStack.Screen
-                    name={RootNames.SingleAddressStack}
-                    component={withScreenPropsInjection(SingleAddressNavigator)}
-                  />
-                  <RootStack.Screen
                     name={RootNames.Unlock}
                     component={withScreenPropsInjection(RegressionUnlockScreen)}
                     options={mergeScreenOptions({
@@ -621,25 +621,8 @@ export default function AppNavigation() {
                     })}
                   />
                   <RootStack.Screen
-                    name={RootNames.NotFound}
-                    component={withScreenPropsInjection(NotFoundScreen)}
-                    options={mergeScreenOptions({
-                      title: 'Rabby Wallet',
-                      headerShadowVisible: false,
-                      headerShown: true,
-                      headerTransparent: false,
-                      headerStyle: {
-                        backgroundColor: colors['neutral-bg1'],
-                      },
-                    })}
-                  />
-                  <RootStack.Screen
                     name={RootNames.StackTestkits}
                     component={withScreenPropsInjection(TestkitsNavigator)}
-                  />
-                  <RootStack.Screen
-                    name={RootNames.AccountTransaction}
-                    component={withScreenPropsInjection(AccountNavigator)}
                   />
                   <RootStack.Screen
                     name={RootNames.StackTransaction}
@@ -700,14 +683,29 @@ export default function AppNavigation() {
                   <RootStack.Screen
                     name={RootNames.ImportSecret}
                     component={withScreenPropsInjection(ImportSecret)}
-                    options={mergeScreenOptions2024([
-                      {
-                        headerShown: true,
-                        // Fully custom header: fixed leading/trailing slots keep
-                        // the segmented toggle centred on every device (QA 1344).
-                        header: () => <ImportSecretHeader />,
-                      },
-                    ])}
+                    options={({ route }) => {
+                      // The entry card picks the copy only; the input is always
+                      // auto-detected, so this screen never swaps headers
+                      // (QA 1344 contract).
+                      const titleKey =
+                        route.params?.entryType === 'privateKey'
+                          ? 'screens.addressStackTitle.ImportPrivateKey'
+                          : route.params?.entryType === 'seedPhrase'
+                          ? 'screens.addressStackTitle.ImportMnemonic'
+                          : 'page.nextComponent.addAddress.importAddress';
+
+                      return mergeScreenOptions2024([
+                        {
+                          headerShown: true,
+                          header: () => (
+                            <AutoFitCenterHeader
+                              title={t(titleKey)}
+                              titleKey={titleKey}
+                            />
+                          ),
+                        },
+                      ]);
+                    }}
                   />
                   <RootStack.Screen
                     name={RootNames.MoreImportMethods}
@@ -826,13 +824,28 @@ export default function AppNavigation() {
                                 (route.params as { token?: any } | undefined)
                                   ?.token
                               }
+                              account={
+                                (
+                                  route.params as
+                                    | {
+                                        account?: React.ComponentProps<
+                                          typeof TokenDetailHeader
+                                        >['account'];
+                                      }
+                                    | undefined
+                                )?.account
+                              }
+                              routeParams={route.params}
                               isCustomTestnetToken={
                                 (
-                                  route.params as {
-                                    isCustomTestnetToken?: boolean;
-                                  }
+                                  route.params as
+                                    | {
+                                        isCustomTestnetToken?: boolean;
+                                      }
+                                    | undefined
                                 )?.isCustomTestnetToken
                               }
+                              showAccountSwitcher
                             />
                           ),
                           headerStyle: {
@@ -906,9 +919,6 @@ export default function AppNavigation() {
                         title: 'Scan',
                         headerShadowVisible: false,
                         headerShown: true,
-                        headerStyle: {
-                          backgroundColor: colors['neutral-black'],
-                        },
                         headerTintColor: colors['neutral-title-2'],
                         headerTitleStyle: {
                           color: colors['neutral-title-2'],
@@ -963,31 +973,3 @@ const RootNavigatorSlot =
   ScreenRenderBoundary as unknown as React.ComponentType<{
     children?: React.ReactNode;
   }>;
-
-function AccountNavigator() {
-  const { mergeScreenOptions } = useStackScreenConfig();
-  const colors = useThemeColors();
-
-  return (
-    <AccountStack.Navigator
-      screenOptions={mergeScreenOptions({
-        gestureEnabled: false,
-        headerTitleAlign: 'center',
-        headerStyle: {
-          backgroundColor: 'transparent',
-        },
-        headerTitleStyle: {
-          color: colors['neutral-title-1'],
-          fontWeight: '400',
-        },
-      })}>
-      <AccountStack.Screen
-        name={RootNames.MyBundle}
-        component={withScreenPropsInjection(MyBundleScreen)}
-        options={{
-          title: 'My Bundle',
-        }}
-      />
-    </AccountStack.Navigator>
-  );
-}

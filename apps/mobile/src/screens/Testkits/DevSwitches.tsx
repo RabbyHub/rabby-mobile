@@ -70,6 +70,7 @@ import { useToggleShowOpenApiSummaryPanel } from '../Settings/components/Floatin
 import { useToggleShowKeyringRuntimePanel } from '../Settings/components/FloatingKeyringRuntimePanel';
 import { useToggleShowStartupTaskSummaryPanel } from '../Settings/components/FloatingStartupTaskSummaryPanel';
 import { useToggleShowStartupRuntimePanel } from '../Settings/components/startupRuntimePanelSetting';
+import { useToggleEntryFreezeSlowToast } from '@/store/entryFreezeSlowToast';
 import { useGoogleSign } from '@/hooks/cloudStorage';
 import {
   deleteAllBackups,
@@ -84,10 +85,6 @@ import {
 import { useMakeMockDataForHomeCenterArea } from '@/screens/Home/hooks/homeCenterArea';
 import { useConvertDustBannerDebugControls } from '@/screens/Home/hooks/useConvertDustBanner';
 import { useMockClearOfflineChainTips } from '@/screens/Home/components/OfflineChainNotify';
-import {
-  toggleViewedGuidance,
-  useGuidanceShown,
-} from '@/components2024/Animations/hooks';
 import { Button } from '@/components2024/Button';
 import { toast } from '@/components2024/Toast';
 import RNHelpers from '@/core/native/RNHelpers';
@@ -105,6 +102,7 @@ import { useAppLogFileSwitch } from '@/utils/logging/settings';
 import { APP_LOG_ROOT_PATH, logger } from '@/utils/logger';
 import { useAndroidWeakFaceBiometricsRegressionSwitch } from '@/core/apis/androidBiometricsRegression';
 import { storeApisBiometrics } from '@/hooks/biometrics';
+import { PerpsAnnouncementScenarioSwitch } from '@/devtools/perpsAnnouncementScenarios/ui';
 import {
   resetUpgradePromptExposure,
   useLastPromptedUpgradeVersion,
@@ -635,6 +633,8 @@ function DevSwitchAboutAutoLock() {
     useToggleShowStartupTaskSummaryPanel();
   const { showStartupRuntimePanel, toggleShowStartupRuntimePanel } =
     useToggleShowStartupRuntimePanel();
+  const { showEntryFreezeSlowToast, toggleEntryFreezeSlowToast } =
+    useToggleEntryFreezeSlowToast();
 
   return (
     <View style={styles.showCaseRowsContainer}>
@@ -713,6 +713,25 @@ function DevSwitchAboutAutoLock() {
               : 'Show Floating Startup Phase and Module Panel'}
           </Text>
         </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.switchRowWrapper}
+          onPress={() => {
+            toggleEntryFreezeSlowToast();
+          }}>
+          <AppSwitch2024
+            value={showEntryFreezeSlowToast}
+            onPress={evt => evt.stopPropagation()}
+            onValueChange={toggleEntryFreezeSlowToast}
+          />
+          <Text style={styles.switchLabel}>
+            {showEntryFreezeSlowToast
+              ? 'Hide Entry Freeze slow toast'
+              : 'Show Entry Freeze slow toast'}
+          </Text>
+        </TouchableOpacity>
+        <Text style={[styles.metaLabel, { marginTop: 4 }]}>
+          Controls the slow-entry toast only; Entry Freeze itself is unchanged.
+        </Text>
         <View style={[styles.rowWrapper, { marginTop: 12 }]}>
           <RcCountdown
             width={18}
@@ -915,7 +934,6 @@ function DevTestHomeCenterArea() {
     resetConvertDustBannerVisited,
     markConvertDustBannerVisited,
   } = useConvertDustBannerDebugControls();
-  const { multiTabs20251205Viewed } = useGuidanceShown();
 
   useEffect(() => {
     if (mockData.forceShowOffchainNotify) {
@@ -1028,26 +1046,6 @@ function DevTestHomeCenterArea() {
           onPress={() => {
             markConvertDustBannerVisited();
             toast.success('Convert Dust banner marked visited');
-          }}
-        />
-      </View>
-
-      <View style={[styles.secondarySectionHeader, { marginTop: 24 }]}>
-        <Text style={[styles.secondarySectionSubTitle, { marginLeft: 2 }]}>
-          Home Animations
-        </Text>
-      </View>
-
-      <View
-        style={[styles.secondarySectionContent, { flexDirection: 'column' }]}>
-        <Button
-          title={'Reset Home Multiple Tabs Guide'}
-          type="ghost"
-          height={48}
-          disabled={!multiTabs20251205Viewed}
-          containerStyle={{ marginTop: 0 }}
-          onPress={() => {
-            toggleViewedGuidance('multiTabs20251205Viewed', false);
           }}
         />
       </View>
@@ -1733,6 +1731,7 @@ function DevSwitches(): JSX.Element {
 
         <Text style={styles.areaTitle}>Perps</Text>
         <DevSwitchPerpsWatchAddress />
+        <PerpsAnnouncementScenarioSwitch />
 
         <Text style={styles.areaTitle}>Asset Scale</Text>
         <DevSwitchHomeAssetSelection />

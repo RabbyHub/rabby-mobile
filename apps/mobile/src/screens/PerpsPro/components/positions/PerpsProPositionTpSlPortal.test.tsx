@@ -22,6 +22,22 @@ jest.mock('react-native-reanimated', () => {
     useAnimatedStyle: (fn: () => unknown) => fn(),
     runOnJS: (callback: (...args: unknown[]) => unknown) => callback,
     useAnimatedReaction: jest.fn(),
+    makeMutable: (initial: unknown) => {
+      const mutable = { value: initial } as {
+        value: unknown;
+        get: () => unknown;
+        set: (next: unknown) => void;
+        modify: (mutator: (current: unknown) => unknown) => void;
+      };
+      mutable.get = () => mutable.value;
+      mutable.set = next => {
+        mutable.value = next;
+      };
+      mutable.modify = mutator => {
+        mutable.value = mutator(mutable.value);
+      };
+      return mutable;
+    },
     useSharedValue: (value: unknown) => ReactModule.useRef({ value }).current,
     useAnimatedRef: () => ReactModule.useRef(null),
   };

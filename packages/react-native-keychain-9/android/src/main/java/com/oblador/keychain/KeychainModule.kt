@@ -90,6 +90,9 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       const val USERNAME = "username"
       const val PASSWORD = "password"
       const val STORAGE = "storage"
+
+      /** `userInfo` key of a failed read or write: where the entry's key lives. */
+      const val KEY_LOCATION = "keyLocation"
     }
   }
 
@@ -224,30 +227,115 @@ class KeychainModule(reactContext: ReactApplicationContext) :
   ) {
     coroutineScope.launch {
       mutex.withLock {
+        var selectedStorage: CipherStorage? = null
+        var failedLocation: String? = null
         try {
           throwIfEmptyLoginPassword(username, password)
           val level = getSecurityLevelOrDefault(options)
           val storage = getSelectedStorage(options)
+          selectedStorage = storage
           throwIfInsufficientLevel(storage, level)
           val promptInfo = getPromptInfo(options, reactApplicationContext)
-          val result = encryptToResult(alias, storage, username, password, level, promptInfo)
-          prefsStorage.storeEncryptedEntry(alias, result)
+          writeCredentials(alias, storage, username, password, level, promptInfo) {
+            failedLocation = it
+          }
           val results = Arguments.createMap()
           results.putString(Maps.SERVICE, alias)
           results.putString(Maps.STORAGE, storage.getCipherStorageName())
           promise.resolve(results)
         } catch (e: EmptyParameterException) {
           Log.e(KEYCHAIN_MODULE, e.message, e)
-          promise.reject(Errors.E_EMPTY_PARAMETERS, e)
+          promise.reject(Errors.E_EMPTY_PARAMETERS, CryptoFailedException.messageForJs(e), e)
         } catch (e: CryptoFailedException) {
-          Log.e(KEYCHAIN_MODULE, e.message, e)
-          promise.reject(Errors.E_CRYPTO_FAILED, e)
+          rejectWithKeyLocation(promise, Errors.E_CRYPTO_FAILED, e, selectedStorage, alias, failedLocation)
         } catch (fail: Throwable) {
-          Log.e(KEYCHAIN_MODULE, fail.message, fail)
-          promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+          rejectWithKeyLocation(promise, Errors.E_UNKNOWN_ERROR, fail, selectedStorage, alias, failedLocation)
         }
       }
     }
+  }
+
+  /** Caller holds the module mutex through verification, persistence and retirement. */
+  private suspend fun writeCredentials(
+    service: String,
+    storage: CipherStorage,
+    username: String,
+    password: String,
+    level: SecurityLevel,
+    promptInfo: PromptInfo,
+    onFailedLocation: (String?) -> Unit
+  ) {
+    val existing = prefsStorage.getWriteState(service)
+    val primary = KeySlot(service)
+    val previous = existing.cipher?.let { primary.copy(alternate = existing.alternate) }
+    val authBound = storage.getCipherStorageName() == KnownCiphers.AES_GCM
+    if (!authBound && existing.cipher != KnownCiphers.AES_GCM && !existing.alternate) {
+      // Unrelated RSA and passcode-only writes keep their original provisioning.
+      try {
+        val result = encryptToResult(service, storage, username, password, level, promptInfo)
+        prefsStorage.storeEncryptedEntry(service, result)
+      } catch (error: Exception) {
+        onFailedLocation((storage as? CipherStorageBase)?.getKeyLocation(service))
+        throw error
+      }
+      return
+    }
+
+    fun discard(slot: KeySlot) {
+      val owner = if (slot == previous) {
+        existing.cipher?.let(::getCipherStorageByName)
+      } else {
+        // Record the actual failed location before removing the candidate.
+        onFailedLocation((storage as? CipherStorageBase)?.getKeyLocation(slot.alias))
+        storage
+      }
+      try {
+        owner?.removeKey(slot.alias)
+      } catch (e: Exception) {
+        Log.w(KEYCHAIN_MODULE, "Could not retire an inactive key", e)
+      }
+    }
+
+    replaceCredential(service, previous, ::discard) { candidate ->
+      if (storage is CipherStorageKeystoreAesGcm) {
+        // The reverse migration (generated password -> passcode-capable key)
+        // verifies the write too, but never uses the auth-bound fallback policy.
+        verifiedAuthBoundWrite(
+          strongBoxAvailable = authBound && storage.supportsStrongBox,
+          attempt = { target ->
+            storage.encryptVerified(
+              getInteractiveHandler(storage, promptInfo), candidate.alias,
+              username, password, level, target
+            )
+          },
+          commit = { encrypted ->
+            prefsStorage.storeEncryptedEntry(service, encrypted, candidate.alternate)
+          }
+        )
+      } else {
+        val result = encryptToResult(candidate.alias, storage, username, password, level, promptInfo)
+        prefsStorage.storeEncryptedEntry(service, result, candidate.alternate)
+      }
+    }
+  }
+
+  /**
+   * Rejects a failed read or write with where the entry's key lives in
+   * `userInfo`, so a failure report can tell a StrongBox key from a TEE one.
+   */
+  private fun rejectWithKeyLocation(
+    promise: Promise,
+    code: String,
+    fail: Throwable,
+    storage: CipherStorage?,
+    alias: String,
+    location: String? = (storage as? CipherStorageBase)?.getKeyLocation(alias)
+  ) {
+    Log.e(KEYCHAIN_MODULE, fail.message, fail)
+    val userInfo = location?.let { value ->
+      Arguments.createMap().apply { putString(Maps.KEY_LOCATION, value) }
+    }
+    promise.reject(code, CryptoFailedException.messageForJs(fail), fail, userInfo)
   }
 
   @ReactMethod
@@ -282,6 +370,8 @@ class KeychainModule(reactContext: ReactApplicationContext) :
   private fun getGenericPassword(alias: String, options: ReadableMap?, promise: Promise) {
     coroutineScope.launch {
       mutex.withLock {
+        var cipher: CipherStorage? = null
+        var keyAlias = alias
         try {
           val resultSet = prefsStorage.getEncryptedEntry(alias)
           if (resultSet == null) {
@@ -289,10 +379,9 @@ class KeychainModule(reactContext: ReactApplicationContext) :
             promise.resolve(false)
             return@launch
           }
+          keyAlias = KeySlot(alias, resultSet.alternate).alias
           val storageName = resultSet.cipherStorageName
           val rules = getSecurityRulesOrDefault(options)
-          val promptInfo = getPromptInfo(options, reactApplicationContext)
-          var cipher: CipherStorage? = null
 
           // Only check for upgradable ciphers for FacebookConseal as that
           // is the only cipher that can be upgraded
@@ -305,8 +394,15 @@ class KeychainModule(reactContext: ReactApplicationContext) :
             } else {
               getCipherStorageByName(storageName)
             }
+          val promptInfo =
+            getPromptInfo(
+              options,
+              reactApplicationContext,
+              biometricOnly =
+                (cipher as? CipherStorageKeystoreAesGcm)?.keyRejectsDeviceCredential(keyAlias) == true
+            )
           val decryptionResult =
-            decryptCredentials(alias, cipher!!, resultSet, rules, promptInfo, options)
+            decryptCredentials(keyAlias, cipher!!, resultSet, rules, promptInfo, options)
           val credentials = Arguments.createMap()
           credentials.putString(Maps.SERVICE, alias)
           credentials.putString(Maps.USERNAME, decryptionResult.username)
@@ -314,14 +410,11 @@ class KeychainModule(reactContext: ReactApplicationContext) :
           credentials.putString(Maps.STORAGE, cipher?.getCipherStorageName())
           promise.resolve(credentials)
         } catch (e: KeyStoreAccessException) {
-          Log.e(KEYCHAIN_MODULE, e.message!!)
-          promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, e)
+          rejectWithKeyLocation(promise, Errors.E_KEYSTORE_ACCESS_ERROR, e, cipher, keyAlias)
         } catch (e: CryptoFailedException) {
-          Log.e(KEYCHAIN_MODULE, e.message!!)
-          promise.reject(Errors.E_CRYPTO_FAILED, e)
+          rejectWithKeyLocation(promise, Errors.E_CRYPTO_FAILED, e, cipher, keyAlias)
         } catch (fail: Throwable) {
-          Log.e(KEYCHAIN_MODULE, fail.message, fail)
-          promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+          rejectWithKeyLocation(promise, Errors.E_UNKNOWN_ERROR, fail, cipher, keyAlias)
         }
       }
     }
@@ -333,7 +426,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       val services = doGetAllGenericPasswordServices()
       promise.resolve(Arguments.makeNativeArray<Any>(services.toTypedArray()))
     } catch (e: KeyStoreAccessException) {
-      promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, e)
+      promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, CryptoFailedException.messageForJs(e), e)
     }
   }
 
@@ -350,7 +443,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       val aliases = cipher!!.getAllKeys()
       for (alias in aliases) {
         if (alias != WARMING_UP_ALIAS) {
-          result.add(alias)
+          result.add(alias.removePrefix(KeySlot.PREFIX))
         }
       }
     }
@@ -364,23 +457,23 @@ class KeychainModule(reactContext: ReactApplicationContext) :
   }
 
   private fun resetGenericPassword(alias: String, promise: Promise) {
-    try {
-      // First we clean up the cipher storage (using the cipher storage that was used to store the
-      // entry)
-      val resultSet = prefsStorage.getEncryptedEntry(alias)
-      if (resultSet != null) {
-        val cipherStorage = getCipherStorageByName(resultSet.cipherStorageName)
-        cipherStorage?.removeKey(alias)
+    coroutineScope.launch {
+      mutex.withLock {
+        try {
+          val primary = KeySlot(alias)
+          val stored = prefsStorage.getWriteState(alias)
+          val storage = getCipherStorageByName(stored.cipher ?: KnownCiphers.AES_GCM_NO_AUTH)
+          // An interrupted write may have left an unreferenced key in the other slot.
+          storage?.removeKey(primary.alias)
+          storage?.removeKey(primary.other().alias)
+          prefsStorage.removeEntry(alias)
+          promise.resolve(true)
+        } catch (e: KeyStoreAccessException) {
+          promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, CryptoFailedException.messageForJs(e), e)
+        } catch (fail: Throwable) {
+          promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
+        }
       }
-      // And then we remove the entry in the shared preferences
-      prefsStorage.removeEntry(alias)
-      promise.resolve(true)
-    } catch (e: KeyStoreAccessException) {
-      Log.e(KEYCHAIN_MODULE, e.message!!)
-      promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, e)
-    } catch (fail: Throwable) {
-      Log.e(KEYCHAIN_MODULE, fail.message, fail)
-      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
     }
   }
 
@@ -477,10 +570,10 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       promise.resolve(reply)
     } catch (e: Exception) {
       Log.e(KEYCHAIN_MODULE, e.message, e)
-      promise.reject(Errors.E_SUPPORTED_BIOMETRY_ERROR, e)
+      promise.reject(Errors.E_SUPPORTED_BIOMETRY_ERROR, CryptoFailedException.messageForJs(e), e)
     } catch (fail: Throwable) {
       Log.e(KEYCHAIN_MODULE, fail.message, fail)
-      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+      promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
     }
   }
 
@@ -498,7 +591,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       promise.resolve(result)
     } catch (fail: Throwable) {
       Log.e(KEYCHAIN_MODULE, fail.message, fail)
-      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+      promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
     }
   }
 
@@ -520,7 +613,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       promise.resolve(result)
     } catch (fail: Throwable) {
       Log.e(KEYCHAIN_MODULE, fail.message, fail)
-      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+      promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
     }
   }
 
@@ -532,7 +625,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       val keyDebugInfo =
         debugEntry.resolvedCipherStorageName
           ?.let { getCipherStorageByName(it) as? CipherStorageBase }
-          ?.getKeyDebugInfo(service)
+          ?.getKeyDebugInfo(KeySlot(service, debugEntry.alternate).alias)
       val result = Arguments.createMap()
 
       result.putString(Maps.SERVICE, debugEntry.service)
@@ -567,6 +660,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
         result.putBoolean("hasKeystoreAlias", keyDebugInfo.hasAlias)
         result.putString("keystoreKeyAlgorithm", keyDebugInfo.keyAlgorithm)
         result.putString("keystoreSecurityLevel", keyDebugInfo.securityLevelName)
+        result.putString("keystoreKeyLocation", keyDebugInfo.keyLocation)
         putNullableBoolean(
           result,
           "keystoreInsideSecureHardware",
@@ -615,7 +709,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       promise.resolve(result)
     } catch (fail: Throwable) {
       Log.e(KEYCHAIN_MODULE, fail.message, fail)
-      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+      promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
     }
   }
 
@@ -751,7 +845,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
               )
           val decryptionResult =
             decryptToResult(
-              service,
+              KeySlot(service, resultSet.alternate).alias,
               storage,
               resultSet,
               getPromptInfo(options, reactApplicationContext),
@@ -765,14 +859,14 @@ class KeychainModule(reactContext: ReactApplicationContext) :
           credentials.putString(Maps.STORAGE, storage.getCipherStorageName())
           promise.resolve(credentials)
         } catch (e: KeyStoreAccessException) {
-          Log.e(KEYCHAIN_MODULE, e.message!!)
-          promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, e)
+          Log.e(KEYCHAIN_MODULE, e.message, e)
+          promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, CryptoFailedException.messageForJs(e), e)
         } catch (e: CryptoFailedException) {
-          Log.e(KEYCHAIN_MODULE, e.message!!)
-          promise.reject(Errors.E_CRYPTO_FAILED, e)
+          Log.e(KEYCHAIN_MODULE, e.message, e)
+          promise.reject(Errors.E_CRYPTO_FAILED, CryptoFailedException.messageForJs(e), e)
         } catch (fail: Throwable) {
           Log.e(KEYCHAIN_MODULE, fail.message, fail)
-          promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+          promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
         }
       }
     }
@@ -785,7 +879,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       promise.resolve(prefsStorage.removeCipherStorageMarker(service))
     } catch (fail: Throwable) {
       Log.e(KEYCHAIN_MODULE, fail.message, fail)
-      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
+      promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
     }
   }
 
@@ -1171,11 +1265,19 @@ class KeychainModule(reactContext: ReactApplicationContext) :
         AccessControl.BIOMETRY_CURRENT_SET_OR_DEVICE_PASSCODE == accessControl
     }
 
-    /** Extract user specified prompt info from options. */
-    private fun getPromptInfo(options: ReadableMap?, context: Context): PromptInfo {
+    /**
+     * Extract user specified prompt info from options. [biometricOnly] drops
+     * the device credential the access control would otherwise allow, for a
+     * key that only accepts biometric auth tokens.
+     */
+    private fun getPromptInfo(
+      options: ReadableMap?,
+      context: Context,
+      biometricOnly: Boolean = false
+    ): PromptInfo {
       val accessControl = getAccessControlOrDefault(options)
       val useBiometry = getUseBiometry(accessControl)
-      val usePasscode = getUsePasscode(accessControl)
+      val usePasscode = getUsePasscode(accessControl) && !(biometricOnly && useBiometry)
       val api29FingerprintFallbackEligible =
         if (Build.VERSION.SDK_INT == Build.VERSION_CODES.Q && useBiometry) {
           DeviceAvailability.getStrongBiometricAuthAvailability(context)

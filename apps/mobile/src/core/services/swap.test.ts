@@ -216,6 +216,7 @@ describe('core/services/swap', () => {
       },
       dex_id: 'uniswap3',
       fee_rate: 0.0025,
+      tag: 'convert_dust' as const,
     };
     const tx = { from: '0x9bba7ebC9c69db92950def377d732b91bb22d02f' };
 
@@ -243,6 +244,19 @@ describe('core/services/swap', () => {
       expect(error.cause).toBe(failure);
       // The signed tx carries the user address; only the quote is attached.
       expect(context).toEqual({ extra: quoteInfo });
+    });
+
+    it('sends the scenario tag recorded with the quote', async () => {
+      const { SwapService, mockPostSwap } = loadSwapServiceModule();
+      mockPostSwap.mockResolvedValue({});
+      const service = new SwapService();
+
+      service.addTx(CHAINS_ENUM.ETH as never, '0xdata', quoteInfo);
+      await service.postSwap(CHAINS_ENUM.ETH as never, '0xhash', tx as never);
+
+      expect(mockPostSwap).toHaveBeenCalledWith(
+        expect.objectContaining({ tag: 'convert_dust', tx_id: '0xhash' }),
+      );
     });
 
     it('does not report when the quote was posted', async () => {

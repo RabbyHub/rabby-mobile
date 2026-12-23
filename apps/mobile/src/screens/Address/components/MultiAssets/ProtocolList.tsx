@@ -1,17 +1,19 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import type {
-  LayoutChangeEvent,
-  ListRenderItem,
-  ViewStyle,
-  ViewToken,
+import {
+  type LayoutChangeEvent,
+  type ListRenderItem,
+  type ViewStyle,
+  type ViewToken,
 } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 
 import { useTheme2024 } from '@/hooks/theme';
@@ -26,7 +28,7 @@ import { GestureDetector } from 'react-native-gesture-handler';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { HomeTabName as TabName } from '@/hooks/navigation';
 import { ListRenderSeparator } from './RenderRow/Common';
-import { useFindAccountByAddress, useIsFocusedCurrentTab } from './hooks/share';
+import { useIsFocusedCurrentTab } from './hooks/share';
 import { useSelectedChainItem } from '@/screens/Home/useChainInfo';
 import useProtocols, {
   EMPTY_PROTOCOL_ASSETS_INDEX_RESULT,
@@ -36,12 +38,13 @@ import useProtocols, {
   useProtocolListComputedStore,
 } from '@/store/protocols';
 import { useShallow } from 'zustand/react/shallow';
-import { useHomeAssetAccountInfo } from './hooks';
+import { useHomeAssetsScope } from './hooks/useHomeAssetsScope';
 import addressBalanceStore from '@/store/balance';
 import {
   HOME_TOP_HEADER_SIZES,
   SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING,
 } from '@/constant/home';
+import { getHomeBottomBarSpace } from '@/constant/layout';
 import { IS_ANDROID } from '@/core/native/utils';
 import { TabsFlatList } from '@/components/customized/react-native-collapsible-tab-view/FlatList';
 import {
@@ -87,13 +90,15 @@ type ProtocolListItem =
 const ProtocolResourceRow = React.memo(
   ({
     protocolId,
+    showAccount,
     getAccountByAddress,
     style,
     disableAction,
     defaultExpand,
   }: {
     protocolId: ProtocolEntityId;
-    getAccountByAddress(address: string): KeyringAccountWithAlias | undefined;
+    showAccount: boolean;
+    getAccountByAddress(address?: string): KeyringAccountWithAlias | undefined;
     style: ViewStyle;
     disableAction: boolean;
     defaultExpand: boolean;
@@ -112,7 +117,7 @@ const ProtocolResourceRow = React.memo(
     return (
       <MemoizedFullDefiRenderItem
         data={protocol}
-        showAccount
+        showAccount={showAccount}
         style={style}
         disableAction={disableAction}
         defaultExpand={defaultExpand}
@@ -149,22 +154,27 @@ export const ProtocolList = () => {
     !!regressionScenarioRunId &&
     !!regressionScenarioReport;
 
-  const { myTop10Accounts, myTop10Addresses } = useHomeAssetAccountInfo();
+  const { isSingleMode, scopedAddresses, scopeKey, getAccountByAddress } =
+    useHomeAssetsScope();
   const selectedChainItem = useSelectedChainItem();
   const chain = selectedChainItem?.chain;
   const [showAllProtocols, setShowAllProtocols] = useState(false);
   const { isFocused, isFocusing } = useIsFocusedCurrentTab(TabName.defi);
-
-  const suspendVisibleAnchor = useScrollToTopOnChainChange({
-    chain,
-    isCurrentTab: isFocusing,
-  });
-  const getAccountByAddress = useFindAccountByAddress(myTop10Accounts);
+  const isScreenFocused = useIsFocused();
   const { triggerUpdate } = addressBalanceStore.useAccountsBalanceTrigger();
 
+  // 使用 React 渲染期状态对比复位展开态，避免并发重试时 ref 被提前改写
+  const [prevScopeKey, setPrevScopeKey] = useState(scopeKey);
+  if (prevScopeKey !== scopeKey) {
+    setPrevScopeKey(scopeKey);
+    if (showAllProtocols) {
+      setShowAllProtocols(false);
+    }
+  }
+
   const multiProtocolsKey = useMemo(() => {
-    return getMultiProtocolsCacheKey(myTop10Addresses, chain);
-  }, [chain, myTop10Addresses]);
+    return getMultiProtocolsCacheKey(scopedAddresses, chain);
+  }, [chain, scopedAddresses]);
 
   const registerMultiAssets =
     useProtocolListComputedStore.getState().registerMultiProtocols;
@@ -193,6 +203,12 @@ export const ProtocolList = () => {
   const protocolProjectionViewState = resolveAssetProjectionViewState({
     availability: protocolProjection.availability,
     hasData: protocolIndex.protocolIds.length > 0,
+  });
+  const isProtocolDisplayLoading = protocolProjectionViewState === 'loading';
+  const suspendVisibleAnchor = useScrollToTopOnChainChange({
+    chain,
+    resetKey: `${scopeKey}:${isProtocolDisplayLoading ? 'loading' : 'ready'}`,
+    isCurrentTab: isFocusing && isScreenFocused,
   });
 
   // The high-cardinality probe intentionally selects Watch addresses. Keep the
@@ -499,10 +515,6 @@ export const ProtocolList = () => {
     regressionScenarioRunId,
   ]);
 
-  const hasNotAssets = useMemo(() => {
-    return protocolProjectionViewState === 'empty' && isFocused;
-  }, [protocolProjectionViewState, isFocused]);
-
   const [scenarioReadyCheckTick, setScenarioReadyCheckTick] = useState(0);
   useEffect(() => {
     if (
@@ -554,7 +566,7 @@ export const ProtocolList = () => {
       assertion: 'home-assets-defi-ready',
       passed: true,
       state: visibleCount > 0 ? 'data' : 'empty-defi',
-      accountCount: myTop10Addresses.length,
+      accountCount: scopedAddresses.length,
       visibleCount,
       selectedChain: chain || null,
     });
@@ -564,7 +576,7 @@ export const ProtocolList = () => {
     protocolProjectionViewState,
     protocolIndex.defaultVisibleProtocolCount,
     multiProtocolsKey,
-    myTop10Addresses.length,
+    scopedAddresses.length,
     regressionScenarioActive,
     regressionScenarioId,
     regressionScenarioReport,
@@ -572,26 +584,33 @@ export const ProtocolList = () => {
     scenarioReadyCheckTick,
   ]);
 
-  useEffect(() => {
-    registerMultiAssets(myTop10Addresses, chain);
-  }, [myTop10Addresses, chain, registerMultiAssets]);
+  useLayoutEffect(() => {
+    registerMultiAssets(scopedAddresses, chain);
+  }, [scopedAddresses, chain, registerMultiAssets]);
 
   useEffect(() => {
-    batchGetProtocols(myTop10Addresses);
-  }, [myTop10Addresses]);
+    if (!scopedAddresses.length) {
+      return;
+    }
+    batchGetProtocols(scopedAddresses);
+  }, [scopedAddresses]);
 
   const handleForeground = useCallback(() => {
-    if (isLoading || !isFocusing || !myTop10Addresses) {
+    if (isLoading || !isFocusing || !scopedAddresses.length) {
       return;
     }
     triggerUpdate(false);
-    batchGetProtocols(myTop10Addresses);
-  }, [isFocusing, isLoading, myTop10Addresses, triggerUpdate]);
+    batchGetProtocols(scopedAddresses);
+  }, [isFocusing, isLoading, scopedAddresses, triggerUpdate]);
 
   useAppForeground({
     enabled: isFocusing,
     onForeground: handleForeground,
   });
+
+  const handleToggleAllProtocols = useCallback(() => {
+    setShowAllProtocols(visible => !visible);
+  }, []);
 
   const renderItem = useCallback<ListRenderItem<ProtocolListItem>>(
     ({ item }) => {
@@ -601,6 +620,7 @@ export const ProtocolList = () => {
           return (
             <ProtocolResourceRow
               protocolId={item.protocolId}
+              showAccount={!isSingleMode}
               getAccountByAddress={getAccountByAddress}
               style={styles.fullDefi}
               disableAction={isLoading}
@@ -613,13 +633,14 @@ export const ProtocolList = () => {
               style={styles.tokenSectionHeader}
               str={item.data}
               fold={!showAllProtocols}
-              onPressFold={() => setShowAllProtocols(visible => !visible)}
+              onPressFold={handleToggleAllProtocols}
             />
           );
         case 'folded-defi':
           return (
             <ProtocolResourceRow
               protocolId={item.protocolId}
+              showAccount={!isSingleMode}
               getAccountByAddress={getAccountByAddress}
               style={styles.fullDefi}
               disableAction={isLoading}
@@ -645,16 +666,23 @@ export const ProtocolList = () => {
       styles.emptyAssets,
       styles.fullDefi,
       getAccountByAddress,
+      handleToggleAllProtocols,
       isLoading,
+      isSingleMode,
       showAllProtocols,
       shouldDefaultExpand,
       styles.tokenSectionHeader,
     ],
   );
 
+  // if (!isFocusing) {
+  //   return null;
+  // }
   const onRefresh = useCallback(async () => {
     const balanceRefresh = triggerUpdate(true);
-    const protocolRefresh = batchGetProtocols(myTop10Addresses, true);
+    const protocolRefresh = scopedAddresses.length
+      ? batchGetProtocols(scopedAddresses, true)
+      : Promise.resolve();
 
     withAnimatedTickerRefreshNudge(() => balanceRefresh).catch(error => {
       console.error('Refresh balance failed:', error);
@@ -665,7 +693,9 @@ export const ProtocolList = () => {
     } catch (error) {
       console.error('Refresh failed:', error);
     }
-  }, [triggerUpdate, myTop10Addresses]);
+  }, [triggerUpdate, scopedAddresses]);
+
+  const isEmptyPlaceholderOnly = protocolProjectionViewState === 'empty';
 
   const scrollY = useCurrentTabScrollY();
   const {
@@ -708,25 +738,11 @@ export const ProtocolList = () => {
     states: { pullDistance, svIsRefreshing, svIsManualRefreshing },
   });
 
-  // if (!isFocusing) {
-  //   return null;
-  // }
   return (
     <GestureDetector gesture={panGestureRef.current}>
       <TabsFlatList
         keyExtractor={getProtocolListItemId}
-        data={
-          hasNotAssets
-            ? [
-                {
-                  type: 'empty-defi',
-                  data: t('page.singleHome.sectionHeader.NoData', {
-                    name: t('page.singleHome.sectionHeader.Defi'),
-                  }),
-                },
-              ]
-            : portfolioListData
-        }
+        data={portfolioListData}
         key={isFocused ? 'defi-focused' : 'defi-unfocused'}
         renderItem={renderItem}
         initialNumToRender={10}
@@ -736,7 +752,9 @@ export const ProtocolList = () => {
         removeClippedSubviews={IS_ANDROID}
         {...(!IS_ANDROID &&
           !suspendVisibleAnchor &&
-          !isPullRefreshVisible && {
+          !isPullRefreshVisible &&
+          !isProtocolDisplayLoading &&
+          !isEmptyPlaceholderOnly && {
             maintainVisibleContentPosition: { minIndexForVisible: 0 },
           })}
         onLayout={onHighCardinalityListLayout}
@@ -744,13 +762,11 @@ export const ProtocolList = () => {
         onViewableItemsChanged={onHighCardinalityViewableItemsChanged}
         ItemSeparatorComponent={ListRenderSeparator}
         ListHeaderComponent={
-          <>
-            <RefreshPlaceholderIOS
-              hooksReturn={pulldownRefreshReturns}
-              animatedStyle={pulldownRefreshReturns.refreshPlaceholderStyle}
-              __PICK_MANUAL__
-            />
-          </>
+          <RefreshPlaceholderIOS
+            hooksReturn={pulldownRefreshReturns}
+            animatedStyle={pulldownRefreshReturns.refreshPlaceholderStyle}
+            __PICK_MANUAL__
+          />
         }
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
@@ -761,6 +777,7 @@ export const ProtocolList = () => {
         contentContainerStyle={[
           styles.list,
           pulldownRefreshReturns.scrollableStyle.list,
+          isEmptyPlaceholderOnly && styles.emptyList,
         ]}
         bounces={false}
         overScrollMode={'never'}
@@ -769,7 +786,7 @@ export const ProtocolList = () => {
         {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
           refreshControl: (
             <RNGHRefreshControl
-              style={{ paddingHorizontal: 16 }}
+              style={styles.refreshControl}
               refreshing={isRefreshing}
               onRefresh={onRefresh}
             />
@@ -780,14 +797,19 @@ export const ProtocolList = () => {
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStyles2024(({ safeAreaInsets }) => ({
   container: {
     flex: 1,
     // marginTop: HOME_TOP_HEADER_SIZES.scrollableListTopOffset,
   },
   list: {
     paddingHorizontal: 12,
-    paddingBottom: 48,
+    paddingBottom: getHomeBottomBarSpace(safeAreaInsets.bottom),
+  },
+  emptyList: {
+    flexGrow: 1,
+    minHeight: 0,
+    justifyContent: 'center',
   },
   emptyAssets: {
     marginHorizontal: 0,
@@ -803,5 +825,8 @@ const getStyles = createGetStyles2024(() => ({
     paddingLeft: 0,
     paddingRight: 0,
     backgroundColor: 'transparent',
+  },
+  refreshControl: {
+    paddingHorizontal: 16,
   },
 }));

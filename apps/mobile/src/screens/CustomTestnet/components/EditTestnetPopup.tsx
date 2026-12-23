@@ -30,11 +30,9 @@ import {
   BOTTOM_BUTTON_TOP_OFFSET,
   BOTTOM_BUTTON_GAP,
   getBottomButtonBottomOffset,
-  RootNames,
 } from '@/constant/layout';
 import AutoLockView from '@/components/AutoLockView';
 import { ConfirmModifyRpcModal } from './ConfirmModifyRpcModal';
-import { navigateDeprecated } from '@/utils/navigation';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { createGetStyles2024 } from '@/utils/styles';
 import { Text } from '@/components/Typography';
@@ -239,13 +237,6 @@ export const EditCustomTestnetPopup = ({
         onConfirm={() => {
           setIsShowModifyRpcModal(false);
           onCancel?.();
-          navigateDeprecated(RootNames.StackSettings, {
-            screen: RootNames.CustomRPC,
-            params: {
-              chainId: formik.values.id!,
-              rpcUrl: formik.values.rpcUrl!,
-            },
-          });
         }}
       />
     </>

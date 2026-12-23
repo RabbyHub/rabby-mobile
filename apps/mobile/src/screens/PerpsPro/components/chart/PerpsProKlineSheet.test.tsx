@@ -472,9 +472,10 @@ describe('PerpsProKlineSheet', () => {
       />,
     );
 
-    expect(
-      screen.getByTestId('perps-pro-kline-retained-host').props.pointerEvents,
-    ).toBe('box-none');
+    const host = () =>
+      screen.getByTestId('perps-pro-kline-retained-host').props.pointerEvents;
+
+    expect(host()).toBe('box-none');
     expect(mockClearCrosshair).not.toHaveBeenCalled();
 
     view.rerender(
@@ -486,10 +487,71 @@ describe('PerpsProKlineSheet', () => {
       />,
     );
 
-    expect(
-      screen.getByTestId('perps-pro-kline-retained-host').props.pointerEvents,
-    ).toBe('none');
+    // The page intent alone must not turn the panel touch-transparent: the
+    // library still reports it on screen until it has closed.
+    expect(host()).toBe('box-none');
     expect(mockClearCrosshair).toHaveBeenCalledTimes(1);
+
+    act(() => mockModalProps.mock.calls.at(-1)?.[0].onChange(-1));
+
+    expect(host()).toBe('none');
+  });
+
+  it('paints the retained sheet only while it is shown or closing', () => {
+    const view = render(
+      <PerpsProKlineSheet
+        enabled
+        market={market}
+        onClose={jest.fn()}
+        visible
+      />,
+    );
+
+    const opacity = () =>
+      require('react-native').StyleSheet.flatten(
+        screen.getByTestId('perps-pro-kline-retained-host').props.style,
+      ).opacity;
+
+    expect(opacity()).toBeUndefined();
+
+    view.rerender(
+      <PerpsProKlineSheet
+        enabled={false}
+        market={market}
+        onClose={jest.fn()}
+        visible={false}
+      />,
+    );
+
+    // Still closing: `onChange(-1)` has not arrived yet.
+    expect(opacity()).toBeUndefined();
+
+    act(() => mockModalProps.mock.calls.at(-1)?.[0].onChange(-1));
+
+    // Parked off-screen: must not paint, or a rotation shows it for a frame.
+    expect(opacity()).toBe(0);
+  });
+
+  it('closes from the header even when the page already reports closed', () => {
+    const onClose = jest.fn();
+    render(
+      <PerpsProKlineSheet
+        enabled={false}
+        market={market}
+        onClose={onClose}
+        visible={false}
+      />,
+    );
+    mockSheetClose.mockClear();
+
+    act(() => mockModalProps.mock.calls.at(-1)?.[0].onChange(0));
+
+    expect(mockSheetClose).toHaveBeenCalledTimes(1);
+
+    fireEvent.press(screen.getByTestId('perps-pro-kline-close'));
+
+    expect(mockSheetClose).toHaveBeenCalledTimes(2);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it.each(['idle', 'loading', 'empty', 'stale', 'error'] as const)(

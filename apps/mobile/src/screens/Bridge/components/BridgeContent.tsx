@@ -1,4 +1,5 @@
 import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
+import { SWAP_BRIDGE_TAG } from '@/constant/swapBridgeTag';
 import React, {
   useCallback,
   useEffect,
@@ -49,10 +50,9 @@ import BridgeToken from './BridgeToken';
 import BridgeSwitchBtn from './BridgeSwitchBtn';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import BridgeShowMore from './BridgeShowMore';
-import { tokenPriceImpact, useBridge } from '../hooks/token';
+import { useBridge } from '../hooks/token';
 import { SWAP_FEE_RATE } from '@/screens/Swap/hooks/fee';
 import { Button } from '@/components2024/Button';
-import { SignRiskWarning } from '@/components/SignRiskWarning';
 
 import {
   type TokenItemMaybeWithOwner,
@@ -85,8 +85,21 @@ import {
   selectSignatureGuardFlags,
 } from '@/components2024/MiniSignV2/state/signatureGuardFlags';
 import { buildFingerprint } from '@/components2024/MiniSignV2/domain/ctx';
-import { BridgeSlippage } from './BridgeSlippage';
-import { Text } from '@/components/Typography';
+import {
+  getQuoteConfirmReason,
+  selectQuoteSignBlock,
+} from '../../SwapBridge/quoteConfirmation';
+import { QuoteEntry } from '../../SwapBridge/QuoteEntry';
+import {
+  QuoteDetailSheet,
+  useQuoteActionRef,
+  useQuoteDetailSheet,
+} from '../../SwapBridge/QuoteDetailSheet';
+import {
+  getQuoteStatus,
+  getQuoteRisk,
+  tokenPriceImpact,
+} from '../../SwapBridge/quoteDisplay';
 import { MarketClosedTip } from '@/components/Token/MarketClosedTip';
 import { storeApiExpSettingData } from '@/hooks/appSettings';
 import type { FormAmountMode } from '@/utils/form';
@@ -123,11 +136,10 @@ export interface BridgeFormSnapshot {
 }
 
 const BOTTOM_BUTTON_HORIZONTAL_PADDING = 20;
-const SIGN_RISK_WARNING_RESERVE_HEIGHT = 26;
 const BUILD_BRIDGE_TXS_DEBOUNCE_MS = 500;
 // Keep `contentContainerStyle` as a plain object so Android `KeyboardAwareHOC`
 // can read `contentContainerStyle.paddingBottom` directly instead of resetting it to 0.
-const SCROLL_CONTENT_TOP_PADDING = 16;
+const SCROLL_CONTENT_TOP_PADDING = 0;
 const SCROLL_CONTENT_BOTTOM_GAP = 24;
 const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   screen: {
@@ -136,21 +148,10 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
   container: {
     flex: 1,
   },
-  noRecoomedTokenText: {
-    fontSize: 14,
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['red-default'],
-    fontWeight: '500',
-    marginHorizontal: 24,
-  },
   cardContainer: {
     position: 'relative',
     flexDirection: 'column',
-    // marginHorizontal: 20,
-    gap: 8,
-    marginBottom: -8,
-    // width: '100%',
-    // flex: 1,
+    gap: 10,
   },
   switchButtonContainer: {
     position: 'absolute',
@@ -158,38 +159,20 @@ const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
     top: '50%',
     transform: [{ translateX: -18 }, { translateY: -18 }],
   },
-  card: {
-    // backgroundColor: colors['neutral-card-1'],
-    borderRadius: 6,
-    borderCurve: 'continuous',
-    padding: 12,
-    paddingTop: 0,
-    marginHorizontal: 10,
-  },
+  card: { marginHorizontal: 20 },
   buttonContainer: {
-    position: 'absolute',
-    left: 0,
-    bottom: 0,
     backgroundColor: colors2024['neutral-bg-1'],
-    width: '100%',
     paddingHorizontal: BOTTOM_BUTTON_HORIZONTAL_PADDING,
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
   },
   btnTitle: {
     color: colors['neutral-title-2'],
   },
-  riskWarning: {
-    marginBottom: BOTTOM_BUTTON_TOP_OFFSET,
-  },
   marketClosedTip: {
     marginHorizontal: 24,
   },
   externalDappTipsWrapper: {
     marginHorizontal: 22,
-  },
-  noQuoteSlippageContainer: {
-    marginHorizontal: 24,
-    marginTop: 12,
   },
 }));
 
@@ -545,6 +528,7 @@ export const BridgeContent = ({
               fee_rate: Number(feeRate),
               slippage: new BigNumber(slippage).div(100).toNumber(),
               duration: selectedBridgeQuote.duration,
+              tag: SWAP_BRIDGE_TAG.Bridge,
             },
             account: currentAccount,
           },
@@ -718,6 +702,7 @@ export const BridgeContent = ({
               fee_rate: Number(feeRate),
               slippage: new BigNumber(slippage).div(100).toNumber(),
               duration: selectedBridgeQuote.duration,
+              tag: SWAP_BRIDGE_TAG.Bridge,
             },
             account: currentAccount,
           },
@@ -883,12 +868,14 @@ export const BridgeContent = ({
   );
   const miniSignGasFeeTooHigh = isSignatureGasFeeTooHigh(signatureGuardFlags);
   const canDirectSign = canProcessSignature(signatureGuardFlags);
+  const signBlock = useSignatureStoreOf(instance, selectQuoteSignBlock);
 
   const [miniSignLoading, setMiniSignLoading] = useState(false);
   const shouldPauseMiniSignerEffects =
     useMiniSignerEffectPause(miniSignLoading);
 
   const directSignBtnRef = useRef<DirectSignBtnMethods>(null);
+  const bindDirectSignBtn = useQuoteActionRef(directSignBtnRef);
 
   const buildFormSnapshot = useCallback(
     (): BridgeFormSnapshot => ({
@@ -1445,15 +1432,17 @@ export const BridgeContent = ({
     setToChain(chain);
   });
 
-  const showLoss = useMemo(() => {
-    const impact = tokenPriceImpact(
-      fromToken,
-      toToken,
-      amount,
-      selectedBridgeQuote?.to_token_amount,
-    );
-    return !!impact?.showLoss;
-  }, [fromToken, amount, selectedBridgeQuote?.to_token_amount, toToken]);
+  const impact = useMemo(
+    () =>
+      tokenPriceImpact(
+        fromToken,
+        toToken,
+        amount,
+        selectedBridgeQuote?.to_token_amount,
+      ),
+    [fromToken, toToken, amount, selectedBridgeQuote?.to_token_amount],
+  );
+  const showLoss = !!impact?.showLoss;
 
   const showRiskTips =
     isSlippageHigh || isSlippageLow || showLoss || miniSignGasFeeTooHigh;
@@ -1539,71 +1528,144 @@ export const BridgeContent = ({
     [setSlippage],
   );
 
-  const stickyInfo = (
-    <BridgeQuoteStateScope
-      store={quoteListStore}
-      buildTxStore={buildTxStore}
-      args={quoteDisplayArgs}
-      includeBestQuote>
-      {({ quoteLoading, hasQuoteList, isBestQuote }) => {
-        if (
-          !showStickyInfo ||
-          (noQuoteEnabled && !quoteLoading && !hasQuoteList)
-        ) {
-          return null;
-        }
-        return (
-          <BridgeShowMore
-            insufficient={inSufficient}
-            duration={selectedBridgeQuote?.duration}
-            supportDirectSign={canShowDirectSubmit}
-            openFeePopup={openFeePopup}
-            sourceName={selectedBridgeQuote?.aggregator.name || ''}
-            sourceLogo={selectedBridgeQuote?.aggregator.logo_url || ''}
-            slippage={slippageState}
-            displaySlippage={slippage}
-            onSlippageChange={handleSlippageChange}
-            fromToken={fromToken}
-            toToken={toToken}
-            amount={amount || 0}
-            toAmount={selectedBridgeQuote?.to_token_amount}
-            openQuotesList={openQuotesList}
-            quoteLoading={quoteLoading}
-            slippageError={isSlippageHigh || isSlippageLow}
-            autoSlippage={autoSlippage}
-            isCustomSlippage={isCustomSlippage}
-            setAutoSlippage={setAutoSlippage}
-            setIsCustomSlippage={setIsCustomSlippage}
-            type="bridge"
-            isRabbyFeeFree={feeRate === SWAP_FEE_RATE.FREE}
-            isRabbyFeeHalf={feeRate === SWAP_FEE_RATE.HALF}
-            isBestQuote={isBestQuote}
-            onDepositPopupVisibleChange={setDepositQuoteRefreshPaused}
-            onSlippageOptionsOpenChange={setSlippageOptionsQuoteRefreshPaused}
-            onGasSettingsOpenChange={setGasSettingsQuoteRefreshPaused}
-          />
-        );
-      }}
-    </BridgeQuoteStateScope>
+  const detailTitle = t('page.swap.priceDetail');
+  const details = useQuoteDetailSheet(
+    sceneActive &&
+      showStickyInfo &&
+      isSupportedChain &&
+      !showClosedMarketTip &&
+      !inSufficient &&
+      amountAvailable,
+    setRiskChecked,
   );
 
+  const deriveBridgeQuoteUiState = ({
+    quoteLoading,
+    hasQuoteList,
+  }: {
+    quoteLoading: boolean;
+    hasQuoteList: boolean;
+  }) => {
+    const noQuote = noQuoteEnabled && !quoteLoading && !hasQuoteList;
+    const submitDisabled = btnDisabled || quoteLoading || !hasQuoteList;
+    const showRiskConfirmNow =
+      showRiskTips && !submitDisabled && !miniSignLoading;
+    const riskConfirmDisabledNow = showRiskConfirmNow && !riskChecked;
+    const quoteStatus = getQuoteStatus({
+      hasAmount:
+        amountAvailable &&
+        !!fromToken &&
+        !!toToken &&
+        isSupportedChain &&
+        !showClosedMarketTip &&
+        !fetchingBridgeQuote &&
+        !miniSignLoading,
+      loading: quoteLoading || sliderPending,
+      insufficient: inSufficient,
+      noQuote,
+      ready: !submitDisabled,
+    });
+    const confirmDisabled = canShowDirectSubmit
+      ? submitDisabled ||
+        !canDirectSign ||
+        miniSignLoading ||
+        riskConfirmDisabledNow
+      : !isSupportedChain && externalDapps.length > 0
+      ? riskConfirmDisabledNow
+      : submitDisabled || riskConfirmDisabledNow;
+    const submitting = canShowDirectSubmit
+      ? miniSignLoading
+      : fetchingBridgeQuote;
+    const confirmReason = getQuoteConfirmReason({
+      disabled: confirmDisabled,
+      submitting,
+      noDapps: !isSupportedChain && !externalDapps.length,
+      marketClosed: showClosedMarketTip,
+      hasTokens: !!fromToken && !!toToken,
+      hasAmount: amountAvailable,
+      insufficient: inSufficient,
+      status: quoteStatus,
+      hasQuote: !!selectedBridgeQuote && hasQuoteList,
+      signBlock: canShowDirectSubmit ? signBlock : undefined,
+    });
+    const risk = showRiskConfirmNow
+      ? getQuoteRisk({
+          showLoss,
+          gasFeeTooHigh: miniSignGasFeeTooHigh,
+          isSlippageLow,
+          isSlippageHigh,
+        })
+      : undefined;
+    const buttonTitle = showExternalDappTips
+      ? btnText
+      : submitDisabled
+      ? t('page.bridge.title')
+      : btnText;
+
+    return {
+      noQuote,
+      submitDisabled,
+      showRiskConfirmNow,
+      quoteStatus,
+      confirmDisabled,
+      confirmReason,
+      risk,
+      buttonTitle,
+    };
+  };
+
+  const renderStickyInfo = ({
+    quoteLoading,
+    isBestQuote,
+    confirmReason,
+    risk,
+  }: {
+    quoteLoading: boolean;
+    isBestQuote: boolean;
+    confirmReason: ReturnType<typeof getQuoteConfirmReason>;
+    risk: ReturnType<typeof getQuoteRisk>;
+  }) =>
+    showStickyInfo ? (
+      <BridgeShowMore
+        insufficient={inSufficient}
+        duration={selectedBridgeQuote?.duration}
+        supportDirectSign={canShowDirectSubmit}
+        confirmReason={confirmReason}
+        openFeePopup={openFeePopup}
+        sourceName={selectedBridgeQuote?.aggregator.name || ''}
+        sourceLogo={selectedBridgeQuote?.aggregator.logo_url || ''}
+        slippage={slippageState}
+        displaySlippage={slippage}
+        onSlippageChange={handleSlippageChange}
+        fromToken={fromToken}
+        impact={impact}
+        visible={details.visible}
+        risk={risk}
+        openQuotesList={openQuotesList}
+        quoteLoading={quoteLoading}
+        autoSlippage={autoSlippage}
+        isCustomSlippage={isCustomSlippage}
+        setAutoSlippage={setAutoSlippage}
+        setIsCustomSlippage={setIsCustomSlippage}
+        type="bridge"
+        isRabbyFeeFree={feeRate === SWAP_FEE_RATE.FREE}
+        isRabbyFeeHalf={feeRate === SWAP_FEE_RATE.HALF}
+        isBestQuote={isBestQuote}
+        onDepositPopupVisibleChange={setDepositQuoteRefreshPaused}
+        onSlippageOptionsOpenChange={setSlippageOptionsQuoteRefreshPaused}
+        onGasSettingsOpenChange={setGasSettingsQuoteRefreshPaused}
+      />
+    ) : null;
+
   const footerBottomOffset = getBottomButtonBottomOffset(bottom);
-  /**
-   * The footer grows when extra rows appear above the button (e.g. the risk
-   * confirm checkbox), so a fixed estimate under-reserves and the scroll content
-   * ends up hidden behind it. Measure the real footer height instead; the old
-   * formula stays as the first-frame fallback.
-   */
+  // Reserve the actual button height in the page scroll view.
   const [footerHeight, setFooterHeight] = useState(0);
   const handleFooterLayout = useCallback((event: LayoutChangeEvent) => {
     const nextHeight = Math.ceil(event.nativeEvent.layout.height);
     setFooterHeight(prev => (prev === nextHeight ? prev : nextHeight));
   }, []);
   const footerReserveFallback =
-    BOTTOM_BUTTON_TOP_OFFSET +
-    BOTTOM_BUTTON_SINGLE_HEIGHT +
-    footerBottomOffset +
-    (showRiskConfirm ? SIGN_RISK_WARNING_RESERVE_HEIGHT : 0);
+    BOTTOM_BUTTON_TOP_OFFSET + BOTTOM_BUTTON_SINGLE_HEIGHT + footerBottomOffset;
   const footerReserveHeight = footerHeight || footerReserveFallback;
   const accessoryInset = useKeyboardAccessoryInset();
   useBlurKeyboardAccessoryOnRouteBlur();
@@ -1713,146 +1775,144 @@ export const BridgeContent = ({
             hidden={hideBridgeProgress}>
             {card => (
               <>
-                <View>
-                  {card ? null : stickyInfo}
-                  {showClosedMarketTip && (
-                    <MarketClosedTip style={styles.marketClosedTip} />
-                  )}
+                {showClosedMarketTip ? (
+                  <MarketClosedTip style={styles.marketClosedTip} />
+                ) : (
                   <BridgeQuoteStateScope
                     store={quoteListStore}
                     buildTxStore={buildTxStore}
                     args={quoteDisplayArgs}>
                     {({ quoteLoading, hasQuoteList }) => {
-                      if (!noQuoteEnabled || quoteLoading || hasQuoteList) {
-                        return null;
-                      }
-                      return (
-                        <>
-                          <Text style={styles.noRecoomedTokenText}>
-                            {t('page.bridge.no-quote-found')}
-                          </Text>
-                          <View style={styles.noQuoteSlippageContainer}>
-                            <BridgeSlippage
-                              value={slippage}
-                              displaySlippage={slippage}
-                              onChange={handleSlippageChange}
-                              autoSlippage={autoSlippage}
-                              isCustomSlippage={isCustomSlippage}
-                              setAutoSlippage={setAutoSlippage}
-                              setIsCustomSlippage={setIsCustomSlippage}
-                              type="bridge"
-                              loading={false}
-                              onOptionsOpenChange={
-                                setSlippageOptionsQuoteRefreshPaused
-                              }
-                            />
-                          </View>
-                        </>
-                      );
+                      const { quoteStatus, confirmReason, risk } =
+                        deriveBridgeQuoteUiState({
+                          quoteLoading,
+                          hasQuoteList,
+                        });
+                      return !card || !!confirmReason ? (
+                        <View style={styles.card}>
+                          <QuoteEntry
+                            status={quoteStatus}
+                            confirmReason={confirmReason}
+                            title={detailTitle}
+                            risk={risk}
+                            impact={impact?.displayDiff}
+                            slippage={slippage}
+                            onOpen={details.open}
+                            onRetry={() => refresh(e => e + 1)}
+                          />
+                        </View>
+                      ) : null;
                     }}
                   </BridgeQuoteStateScope>
-                </View>
+                )}
                 {card}
               </>
             )}
           </BridgePendingTxItem>
         </KeyboardAwareScrollView>
         <KeyboardAccessoryOverlay />
-
-        <View
-          style={[
-            styles.buttonContainer,
-            {
-              paddingBottom: footerBottomOffset,
-            },
-          ]}
-          onLayout={handleFooterLayout}>
-          <Tip
-            noPressable={!footerTipContent}
-            isVisible={footerTipContent ? undefined : false}
-            content={footerTipContent}>
-            <View>
-              <BridgeQuoteStateScope
-                store={quoteListStore}
-                buildTxStore={buildTxStore}
-                args={quoteDisplayArgs}>
-                {({ quoteLoading, hasQuoteList }) => {
-                  const submitDisabled =
-                    btnDisabled || quoteLoading || !hasQuoteList;
-                  const showRiskConfirmNow =
-                    showRiskTips && !submitDisabled && !miniSignLoading;
-                  const riskConfirmDisabledNow =
-                    showRiskConfirmNow && !riskChecked;
-                  const buttonTitle = showExternalDappTips
-                    ? btnText
-                    : submitDisabled
-                    ? t('page.bridge.title')
-                    : btnText;
-                  return (
-                    <>
-                      {showRiskConfirmNow ? (
-                        <SignRiskWarning
-                          checked={riskChecked}
-                          style={styles.riskWarning}
-                          onToggle={() => setRiskChecked(checked => !checked)}
-                        />
-                      ) : null}
-                      {canShowDirectSubmit ? (
-                        <DirectSignBtn
-                          ref={directSignBtnRef}
-                          key={`${selectedBridgeQuote?.aggregator.id}-${selectedBridgeQuote?.bridge?.id}-${refreshId}`}
-                          height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-                          authTitle={t('page.whitelist.confirmPassword')}
-                          title={t('global.confirm')}
-                          loadingType="circle"
-                          onFinished={() =>
-                            handleBridge({ ignoreGasFee: riskChecked })
-                          }
-                          disabled={
-                            submitDisabled ||
-                            !canDirectSign ||
-                            miniSignLoading ||
-                            riskConfirmDisabledNow
-                          }
-                          type={'primary'}
-                          syncUnlockTime
-                          onBeforeAuth={() => {
-                            clearExpiredTimer();
-                            formValuesRef.current.save(buildFormSnapshot());
-                          }}
-                          onCancel={() => {
-                            formValuesRef.current.clear();
-                            refresh(e => e + 1);
-                          }}
-                          onAuthModalDismiss={() => {
-                            formValuesRef.current.clear();
-                          }}
-                          account={currentAccount}
-                          showHardWalletProcess
-                          loading={miniSignLoading}
-                          showTextOnLoading
-                        />
-                      ) : (
-                        <Button
-                          height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-                          onPress={handleConfirm}
-                          title={buttonTitle}
-                          titleStyle={styles.btnTitle}
-                          loading={fetchingBridgeQuote}
-                          disabled={
-                            !isSupportedChain && externalDapps.length > 0
-                              ? riskConfirmDisabledNow
-                              : submitDisabled || riskConfirmDisabledNow
-                          }
-                        />
-                      )}
-                    </>
-                  );
-                }}
-              </BridgeQuoteStateScope>
-            </View>
-          </Tip>
-        </View>
+        <BridgeQuoteStateScope
+          store={quoteListStore}
+          buildTxStore={buildTxStore}
+          args={quoteDisplayArgs}
+          includeBestQuote>
+          {({ quoteLoading, hasQuoteList, isBestQuote }) => {
+            const {
+              showRiskConfirmNow,
+              quoteStatus,
+              confirmDisabled,
+              confirmReason,
+              risk,
+              buttonTitle,
+            } = deriveBridgeQuoteUiState({
+              quoteLoading,
+              hasQuoteList,
+            });
+            return (
+              <QuoteDetailSheet
+                sheet={details}
+                title={detailTitle}
+                footerHeight={footerReserveHeight}
+                confirmReason={confirmReason}
+                showRisk={showRiskConfirmNow}
+                checked={riskChecked}
+                onToggle={() => setRiskChecked(checked => !checked)}
+                renderFooter={({ inSheet, active }) => (
+                  <View
+                    style={[
+                      styles.buttonContainer,
+                      {
+                        paddingBottom: footerBottomOffset,
+                      },
+                    ]}
+                    onLayout={inSheet ? undefined : handleFooterLayout}>
+                    <Tip
+                      noPressable={!footerTipContent}
+                      isVisible={footerTipContent ? undefined : false}
+                      content={footerTipContent}>
+                      <View>
+                        {showRiskConfirmNow &&
+                        quoteStatus === 'ready' &&
+                        !inSheet ? (
+                          <Button
+                            height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                            title={t('global.confirm')}
+                            onPress={details.open}
+                          />
+                        ) : canShowDirectSubmit ? (
+                          <DirectSignBtn
+                            ref={active ? bindDirectSignBtn : undefined}
+                            key={`${selectedBridgeQuote?.aggregator.id}-${selectedBridgeQuote?.bridge?.id}-${refreshId}`}
+                            height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                            authTitle={t('page.whitelist.confirmPassword')}
+                            title={t('global.confirm')}
+                            loadingType="circle"
+                            onFinished={() =>
+                              handleBridge({ ignoreGasFee: riskChecked })
+                            }
+                            disabled={confirmDisabled}
+                            type={'primary'}
+                            syncUnlockTime
+                            onBeforeAuth={() => {
+                              clearExpiredTimer();
+                              formValuesRef.current.save(buildFormSnapshot());
+                            }}
+                            onCancel={() => {
+                              formValuesRef.current.clear();
+                              refresh(e => e + 1);
+                            }}
+                            onAuthModalDismiss={() => {
+                              formValuesRef.current.clear();
+                            }}
+                            account={currentAccount}
+                            showHardWalletProcess
+                            loading={miniSignLoading}
+                            showTextOnLoading
+                          />
+                        ) : (
+                          <Button
+                            height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                            onPress={handleConfirm}
+                            title={buttonTitle}
+                            titleStyle={styles.btnTitle}
+                            loading={fetchingBridgeQuote}
+                            disabled={confirmDisabled}
+                          />
+                        )}
+                      </View>
+                    </Tip>
+                  </View>
+                )}>
+                {renderStickyInfo({
+                  quoteLoading,
+                  isBestQuote,
+                  confirmReason,
+                  risk,
+                })}
+              </QuoteDetailSheet>
+            );
+          }}
+        </BridgeQuoteStateScope>
 
         <TwpStepApproveModal
           open={twoStepApproveModalVisible}
@@ -1870,7 +1930,6 @@ export const BridgeContent = ({
             visible={quoteVisible}
             onClose={handleCloseQuoteList}
             userAddress={currentAccount?.address || ''}
-            // chain={chain}
             payToken={fromToken}
             payAmount={amount}
             receiveToken={toToken}

@@ -327,12 +327,21 @@ export const zustandByMMKV = <T = any>(
     legacyAppStoreKey?: string;
     migrateFromAtom?: MigrateFromAtom<T>;
     storage: ZustandStringStorageOption;
+    /**
+     * The version the state is stored with, 0 when left out. A state stored
+     * with another version is read through `migrate`, and stored again with
+     * this one.
+     */
+    version?: number;
+    migrate?: (storedState: unknown, storedVersion: number) => T;
   },
 ) => {
   const {
     storage,
     legacyAppStoreKey = key,
     migrateFromAtom = defaultMigrateFromAtom,
+    version,
+    migrate,
   } = options || {};
   const store =
     (isPresetStorageStrategy(storage)
@@ -364,6 +373,11 @@ export const zustandByMMKV = <T = any>(
       {
         name: key,
         storage: zCreateJSONStorage(() => store),
+        // Only when given: an explicit `undefined` would replace persist's
+        // default version 0, and every state stored with 0 would then be
+        // dropped for want of a migration.
+        ...(version !== undefined && { version }),
+        ...(migrate && { migrate }),
       },
     ),
   );

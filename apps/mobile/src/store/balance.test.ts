@@ -642,4 +642,124 @@ describe('store/balance', () => {
       totalBalance: 35,
     });
   });
+
+  it('does not overwrite cached Top-10 addresses when persistSelection is false', () => {
+    balanceModule.commitAccountBalanceSelectionSnapshot(
+      {
+        selectedAccounts: [
+          { address: '0xAAAA', type: 'SimpleKeyring' },
+          { address: '0xBBBB', type: 'SimpleKeyring' },
+        ],
+        selectedAddresses: ['0xaaaa', '0xbbbb'],
+        matteredAccountLength: 2,
+        persistSelection: true,
+      },
+      { source: 'accounts_changed' },
+    );
+    expect(mockAppStorageState['@homeTop10Addresses']).toEqual([
+      '0xaaaa',
+      '0xbbbb',
+    ]);
+
+    balanceModule.commitAccountBalanceSelectionSnapshot(
+      {
+        selectedAccounts: [{ address: '0xCCCC', type: 'SimpleKeyring' }],
+        selectedAddresses: ['0xcccc'],
+        matteredAccountLength: 2,
+        persistSelection: false,
+      },
+      { source: 'accounts_changed' },
+    );
+
+    expect(
+      balanceModule.balanceAccountsStore.getState().selectedAddresses,
+    ).toEqual(['0xcccc']);
+    expect(mockAppStorageState['@homeTop10Addresses']).toEqual([
+      '0xaaaa',
+      '0xbbbb',
+    ]);
+  });
+
+  it('applies non-fastPath sqlite cache hydration for all addresses in one JS turn', async () => {
+    mockQueryBalanceCache.mockImplementation(
+      (address: string) =>
+        new Promise(resolve => {
+          setTimeout(
+            () =>
+              resolve({
+                total_usd_value: address === '0xaaaa' ? 0 : 250,
+                evm_usd_value: address === '0xaaaa' ? 0 : 250,
+                chain_list: [{ id: 'eth' }],
+              }),
+            address === '0xaaaa' ? 0 : 5,
+          );
+        }),
+    );
+
+    const microtaskSnapshots: string[][] = [];
+    let scheduledMicrotask = false;
+    const unsubscribe = balanceModule.default.subscribe(() => {
+      const values = balanceModule.default.getAddressValueMap();
+      if (!scheduledMicrotask && Object.keys(values).length > 0) {
+        scheduledMicrotask = true;
+        Promise.resolve().then(() => {
+          microtaskSnapshots.push(
+            Object.keys(balanceModule.default.getAddressValueMap()).sort(),
+          );
+        });
+      }
+    });
+
+    await balanceModule.default.hydrateCachedBalancesForAccounts([
+      { address: '0xAAAA', type: 'SimpleKeyring' },
+      { address: '0xBBBB', type: 'SimpleKeyring' },
+    ]);
+    await Promise.resolve();
+    unsubscribe();
+
+    expect(microtaskSnapshots).toEqual([['0xaaaa', '0xbbbb']]);
+  });
+
+  it('applies non-expired batchGetTotalBalance cache hits in one JS turn', async () => {
+    mockKeyringServiceGetAllAddresses.mockResolvedValue([
+      { address: '0xAAAA', type: 'SimpleKeyring' },
+      { address: '0xBBBB', type: 'SimpleKeyring' },
+    ]);
+    mockIsExpired.mockImplementation(
+      (address: string) =>
+        new Promise(resolve => {
+          setTimeout(() => resolve(false), address === '0xaaaa' ? 0 : 5);
+        }),
+    );
+    mockQueryBalance.mockImplementation(async (address: string) => ({
+      total_usd_value: address === '0xaaaa' ? 0 : 300,
+      evm_usd_value: address === '0xaaaa' ? 0 : 300,
+      chain_list: [{ id: 'eth' }],
+    }));
+
+    const microtaskSnapshots: string[][] = [];
+    let scheduledMicrotask = false;
+    const unsubscribe = balanceModule.default.subscribe(() => {
+      const values = balanceModule.default.getAddressValueMap();
+      if (!scheduledMicrotask && Object.keys(values).length > 0) {
+        scheduledMicrotask = true;
+        Promise.resolve().then(() => {
+          microtaskSnapshots.push(
+            Object.keys(balanceModule.default.getAddressValueMap()).sort(),
+          );
+        });
+      }
+    });
+
+    await balanceModule.default.batchGetTotalBalance(
+      ['0xAAAA', '0xBBBB'],
+      false,
+      { scene: 'Home' },
+    );
+    await Promise.resolve();
+    unsubscribe();
+
+    expect(microtaskSnapshots).toEqual([['0xaaaa', '0xbbbb']]);
+    expect(mockOpenapiGetTotalBalanceV2).not.toHaveBeenCalled();
+  });
 });

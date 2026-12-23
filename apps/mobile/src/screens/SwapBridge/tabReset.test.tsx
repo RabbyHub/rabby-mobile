@@ -1310,6 +1310,73 @@ describe('Bridge tab form reset', () => {
     ).toBe('60000000000000000000');
   });
 
+  it.each([true, false])(
+    'keeps Bridge loading across the slippage debounce until the new quote settles (has quote: %s)',
+    async hasQuote => {
+      mockBridgeAggregators.push({ id: 'test' });
+      jest.mocked(getBridgeQuotes).mockResolvedValueOnce([bridgeQuote(2000)]);
+      const { result } = renderHook(
+        () => {
+          const bridge = useBridge({ active: true, tabSelected: true });
+          const displayLoading = useBridgeQuoteDisplayLoading(
+            bridge.quoteListStore,
+            {
+              sliderPending: bridge.amountSlider.pending,
+              fromToken: bridge.fromToken,
+              toToken: bridge.toToken,
+              amount: bridge.amount,
+              selectedBridgeQuote: bridge.selectedBridgeQuote,
+              canUseMiniTx: false,
+              inSufficient: bridge.inSufficient,
+            },
+          );
+          return { ...bridge, displayLoading };
+        },
+        { wrapper: Wrapper },
+      );
+      await settle();
+      act(() => result.current.handleAmountChange('1'));
+      await settle();
+      expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(2000);
+      expect(result.current.slippage).toBe('0.5');
+
+      act(() => {
+        result.current.setAutoSlippage(false);
+        result.current.setSlippage('1');
+      });
+      expect(result.current.selectedBridgeQuote).toBeUndefined();
+      expect(result.current.quoteListStore.getState()).toMatchObject({
+        quoteList: [],
+        pending: true,
+      });
+      expect(result.current.displayLoading).toBe(true);
+      expect(getBridgeQuotes).toHaveBeenCalledTimes(1);
+
+      const next = deferred<BridgeQuoteListItem[]>();
+      jest.mocked(getBridgeQuotes).mockReturnValueOnce(next.promise);
+      await settle();
+      expect(getBridgeQuotes).toHaveBeenCalledTimes(2);
+      expect(jest.mocked(getBridgeQuotes).mock.lastCall?.[1].slippage).toBe(
+        '0.01',
+      );
+      expect(result.current.quoteListStore.getState().quoteLoading).toBe(true);
+      expect(result.current.displayLoading).toBe(true);
+
+      await act(async () => next.resolve(hasQuote ? [bridgeQuote(1999)] : []));
+      expect(result.current.quoteListStore.getState()).toMatchObject({
+        quoteLoading: false,
+        pending: false,
+      });
+      expect(result.current.displayLoading).toBe(false);
+      expect(result.current.quoteListStore.getState().quoteList).toHaveLength(
+        hasQuote ? 1 : 0,
+      );
+      expect(result.current.selectedBridgeQuote?.to_token_amount).toBe(
+        hasQuote ? 1999 : undefined,
+      );
+    },
+  );
+
   it.each(['route', 'approval'] as const)(
     'ignores an old %s response and quotes only the released cross-chain amount',
     async late => {

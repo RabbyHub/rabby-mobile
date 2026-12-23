@@ -14,9 +14,12 @@ import RcIconPerps from '@/assets2024/icons/home/IconPerps.svg';
 import RcIconPointsCC from '@/assets2024/icons/home/IconPointsCC.svg';
 import RcIconReceiveCC from '@/assets2024/icons/home/IconReceiveCC.svg';
 import RcIconSendCC from '@/assets2024/icons/home/IconSendCC.svg';
+import RcIconSettingCC from '@/assets2024/icons/home/IconSettingCC.svg';
 import RcIconStocks from '@/assets2024/icons/home/IconStocks.svg';
+import RcIconSupportCC from '@/assets2024/icons/home/IconSupportCC.svg';
 import RcIconSwapCC from '@/assets2024/icons/home/IconSwapCC.svg';
 import RcIconWatchlistCC from '@/assets2024/icons/home/IconWatchlistCC.svg';
+import { openFeedbackChat } from '@/components/Screenshot/openFeedbackChat';
 import {
   createGlobalBottomSheetModal2024,
   removeGlobalBottomSheetModal2024,
@@ -28,17 +31,18 @@ import {
   beginFeatureActivation,
   markFeatureActivation,
 } from '@/core/utils/featureActivationDiagnostics';
-import { storeApiAccounts } from '@/hooks/account';
-import { storeApiAccountsSwitcher } from '@/hooks/accountsSwitcher';
 import { apisHomeTabIndex, useRabbyAppNavigation } from '@/hooks/navigation';
 import { navigateToPerpsHome } from '@/hooks/perps/navigation/navigateToPreferredPerps';
 import { useTheme2024 } from '@/hooks/theme';
 import { preloadTransactionHotNavigator } from '@/perfs/preloads';
 import { isTabsSwiping } from '@/screens/Address/components/MultiAssets/hooks';
 import { clearLendingActionPopupState } from '@/screens/Lending/utils/actionPopup';
+import { getHomeEffectiveAddressSnapshot } from '@/store/homeActiveAddress';
 import type { Account } from '@/types/account';
-import { navigateDeprecated } from '@/utils/navigation';
 import { useDismissConvertDustBanner } from '../../hooks/useConvertDustBanner';
+import { trackHomeFeatureClick } from '../../utils/homeEntryAnalytics';
+import type { HomeFeaturePlace } from '../../utils/homeFeatureLayout';
+import { openHomeHistory } from '../../utils/openHomeHistory';
 
 export type HomeFeatureItem = {
   key: MultiHomeFeatTitle;
@@ -122,14 +126,27 @@ export function useHomeFeatureItems() {
         title: t('page.home.services.lending'),
         icon: RcIconLending,
       },
+      {
+        key: MultiHomeFeatTitle.Settings,
+        title: t('page.home.services.settings'),
+        icon: RcIconSettingCC,
+      },
+      {
+        key: MultiHomeFeatTitle.Support,
+        title: t('page.home.services.support'),
+        icon: RcIconSupportCC,
+      },
     ];
 
     return new Map(items.map(item => [item.key, item]));
   }, [t]);
 }
 
-/** Opens the feature behind a card. Shared by both floors of the Home. */
-export function useHomeFeaturePress() {
+/**
+ * Opens the feature behind a card. Shared by both floors of the Home; `place`
+ * is the floor the card was tapped on.
+ */
+export function useHomeFeaturePress(place: HomeFeaturePlace) {
   const navigation = useRabbyAppNavigation();
   const { isLight } = useTheme2024();
   const dismissConvertDustBanner = useDismissConvertDustBanner();
@@ -137,12 +154,21 @@ export function useHomeFeaturePress() {
   const receiveSelectingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
+  const approvalsSelectingRef = useRef(false);
+  const approvalsSelectingTimerRef = useRef<ReturnType<
+    typeof setTimeout
+  > | null>(null);
+  const historyNavigatingRef = useRef(false);
 
   useEffect(() => {
     return () => {
       if (receiveSelectingTimerRef.current) {
         clearTimeout(receiveSelectingTimerRef.current);
         receiveSelectingTimerRef.current = null;
+      }
+      if (approvalsSelectingTimerRef.current) {
+        clearTimeout(approvalsSelectingTimerRef.current);
+        approvalsSelectingTimerRef.current = null;
       }
     };
   }, []);
@@ -186,10 +212,9 @@ export function useHomeFeaturePress() {
   );
 
   const handlePressReceive = useCallback(() => {
-    const accounts = storeApiAccounts.getAccounts();
-
-    if (accounts.length === 1) {
-      navigateToReceive(accounts[0]);
+    const effectiveHome = getHomeEffectiveAddressSnapshot();
+    if (!effectiveHome.isUsingAllMode && effectiveHome.singleAccount) {
+      navigateToReceive(effectiveHome.singleAccount);
       return;
     }
 
@@ -211,6 +236,63 @@ export function useHomeFeaturePress() {
     });
   }, [isLight, navigateToReceive]);
 
+  const navigateToApprovals = useCallback(
+    (account: Account) => {
+      if (approvalsSelectingRef.current) {
+        return;
+      }
+      approvalsSelectingRef.current = true;
+      navigation.dispatch(
+        StackActions.push(RootNames.StackTransaction, {
+          screen: RootNames.Approvals,
+          params: {
+            account,
+          },
+        }),
+      );
+      approvalsSelectingTimerRef.current = setTimeout(() => {
+        approvalsSelectingRef.current = false;
+        approvalsSelectingTimerRef.current = null;
+      }, 1000);
+    },
+    [navigation],
+  );
+
+  const handlePressApprovals = useCallback(() => {
+    const effectiveHome = getHomeEffectiveAddressSnapshot();
+    if (!effectiveHome.isUsingAllMode && effectiveHome.singleAccount) {
+      navigateToApprovals(effectiveHome.singleAccount);
+      return;
+    }
+
+    const modalId = createGlobalBottomSheetModal2024({
+      name: MODAL_NAMES.APPROVALS_ADDRESS_LIST,
+      bottomSheetModalProps: {
+        enableContentPanningGesture: true,
+        enablePanDownToClose: true,
+        rootViewType: 'View',
+        linearGradientType: isLight ? 'bg0' : 'bg1',
+      },
+      onSelectAccount: account => {
+        if (!account) {
+          return;
+        }
+        removeGlobalBottomSheetModal2024(modalId);
+        navigateToApprovals(account);
+      },
+    });
+  }, [isLight, navigateToApprovals]);
+
+  const handlePressHistory = useCallback(() => {
+    if (historyNavigatingRef.current) {
+      return;
+    }
+    historyNavigatingRef.current = true;
+    Promise.resolve(openHomeHistory(navigation)).finally(() => {
+      historyNavigatingRef.current = false;
+    });
+  }, [navigation]);
+
   return useCallback(
     (key: MultiHomeFeatTitle) => {
       if (!apisHomeTabIndex.isHomeAtFirstTab()) {
@@ -219,6 +301,7 @@ export function useHomeFeaturePress() {
       if (isTabsSwiping.value) {
         return;
       }
+      trackHomeFeatureClick(key, place);
       switch (key) {
         case MultiHomeFeatTitle.Send:
           {
@@ -287,21 +370,10 @@ export function useHomeFeaturePress() {
           );
           break;
         case MultiHomeFeatTitle.History:
-          storeApiAccountsSwitcher.toggleUseAllAccountsOnScene(
-            'MultiHistory',
-            true,
-          );
-          navigation.dispatch(
-            StackActions.push(RootNames.StackTransaction, {
-              screen: RootNames.MultiAddressHistory,
-              params: {},
-            }),
-          );
+          handlePressHistory();
           break;
         case MultiHomeFeatTitle.Approvals:
-          navigateDeprecated(RootNames.StackAddress, {
-            screen: RootNames.ApprovalAddressList,
-          });
+          handlePressApprovals();
           break;
         case MultiHomeFeatTitle.GasAccount:
           navigation.dispatch(
@@ -318,7 +390,7 @@ export function useHomeFeaturePress() {
         case MultiHomeFeatTitle.Ecosystem:
           break;
         case MultiHomeFeatTitle.Perps:
-          void navigateToPerpsHome({
+          navigateToPerpsHome({
             navigation,
             source: 'home-main',
           });
@@ -349,12 +421,21 @@ export function useHomeFeaturePress() {
           });
           break;
         case MultiHomeFeatTitle.Stocks:
-          void import('@/screens/Stocks/stockListResource')
+          import('@/screens/Stocks/stockListResource')
             .then(({ prefetchStockList }) => prefetchStockList())
             .catch(() => undefined);
           navigation.push(RootNames.StackHomeNonTab, {
             screen: RootNames.Stocks,
           });
+          break;
+        case MultiHomeFeatTitle.Settings:
+          navigation.navigateDeprecated(RootNames.StackSettings, {
+            screen: RootNames.Settings,
+            params: {},
+          });
+          break;
+        case MultiHomeFeatTitle.Support:
+          openFeedbackChat();
           break;
         default:
           break;
@@ -362,9 +443,12 @@ export function useHomeFeaturePress() {
     },
     [
       dismissConvertDustBanner,
+      handlePressApprovals,
+      handlePressHistory,
       handlePressWatchlist,
       handlePressReceive,
       navigation,
+      place,
     ],
   );
 }

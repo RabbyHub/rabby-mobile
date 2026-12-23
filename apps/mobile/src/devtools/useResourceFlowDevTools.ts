@@ -82,5 +82,3 @@ export function useResourceFlowDevTools() {
     };
   }, [client]);
 }
-
-export default useResourceFlowDevTools;

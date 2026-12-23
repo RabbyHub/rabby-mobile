@@ -123,6 +123,9 @@ const computeSwapScreenRenderState = ({
     !form.inSufficient;
 
   return {
+    hasPayTokenBalance,
+    hasUserInputAmount,
+    isSameTokenPair,
     showRiskTips,
     showClosedMarketTip,
     noQuote,

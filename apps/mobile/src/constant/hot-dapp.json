@@ -241,11 +241,11 @@
   },
   {
     "category": "DEX",
-    "name": "Velodrome",
-    "origin": "https://velodrome.finance",
-    "logo": "https://static.debank.com/image/dapp/logo_url/eabfc13510db10c399f6e336b3ac56db/eabfc13510db10c399f6e336b3ac56db.png",
-    "zh": "Optimism 生态代表性 DEX,强调以流动性激励驱动的链上交易市场。",
-    "en": "A flagship DEX in the Optimism ecosystem , built around incentive-driven onchain liquidity markets."
+    "name": "Aero",
+    "origin": "https://app.aero.xyz",
+    "logo": "https://static.debank.com/image/dapp/logo_url/910a7c116e337ac23953af9fc11d8dd1/910a7c116e337ac23953af9fc11d8dd1.png",
+    "zh": "由 Aerodrome 与 Velodrome 合并而成的跨链 DEX,强调以流动性激励驱动的链上交易市场。",
+    "en": "The cross-chain DEX formed by merging Aerodrome and Velodrome, built around incentive-driven onchain liquidity markets."
   },
   {
     "category": "DEX",
