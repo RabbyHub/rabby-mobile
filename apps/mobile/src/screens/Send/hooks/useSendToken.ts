@@ -1507,23 +1507,19 @@ export function useSendTokenForm({
             );
           }
           const tx = await prepareRef.current;
-          if (!isCurrentTransfer(decision)) {
-            return;
-          }
-          if (
-            tx &&
-            isNativeToken &&
-            isEthereumNetwork(chain.id) &&
-            (transferKey(tx) !== transferKey(params) ||
-              Number(tx.gas || 0) !== Number(params.gas || 0) ||
-              (params.gasPrice != null &&
-                Number(params.gasPrice) !== Number(tx.gasPrice)))
-          ) {
-            prepareRef.current = undefined;
-            toast.info(i18next.t('page.bridge.formChangedAmount'));
-            return;
-          }
-          if (tx) {
+          if (tx && isCurrentTransfer(decision)) {
+            if (
+              isNativeToken &&
+              isEthereumNetwork(chain.id) &&
+              (transferKey(tx) !== transferKey(params) ||
+                Number(tx.gas || 0) !== Number(params.gas || 0) ||
+                (params.gasPrice != null &&
+                  Number(params.gasPrice) !== Number(tx.gasPrice)))
+            ) {
+              prepareRef.current = undefined;
+              toast.info(i18next.t('page.bridge.formChangedAmount'));
+              return;
+            }
             try {
               const res = await openDirect({
                 txs: [tx],
