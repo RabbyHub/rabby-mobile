@@ -24,7 +24,8 @@ import {
 } from '@/utils/perps';
 import { PERPS_LIMIT_PRICE_CONFIRM_PCT } from '@/constant/perps';
 import { createGetStyles2024 } from '@/utils/styles';
-import { BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
+import { PerpsProBottomSheetTextInput } from '@/screens/PerpsPro/components/common/PerpsProBottomSheetTextInput';
+import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import { useSlTpUsdInput } from '@/hooks/useUsdInput';
 import { Text } from '@/components/Typography';
@@ -205,7 +206,7 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
 
             <View style={styles.body}>
               <View style={styles.priceInputWrap}>
-                <BottomSheetTextInput
+                <PerpsProBottomSheetTextInput
                   keyboardType="numeric"
                   style={styles.priceInput}
                   placeholder="$0"
