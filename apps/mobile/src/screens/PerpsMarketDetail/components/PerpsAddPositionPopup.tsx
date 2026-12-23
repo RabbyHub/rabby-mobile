@@ -26,7 +26,6 @@ import {
   PerpsKeyboardSheetContent,
   useRevealSectionOnFocus,
 } from './PerpsKeyboardSheetContent';
-import { PerpsFundingEntryTag } from './PerpsFundingEntryTag';
 import { PerpsSheetAmountInput } from './PerpsSheetAmountInput';
 import { PerpsSlider } from './PerpsSlider';
 import {
@@ -467,11 +466,16 @@ export const PerpsAddPositionPopup: React.FC<{
                 </Text>
                 {(marginValidation.error === 'insufficient_balance' ||
                   availableBalance < 0.1) && (
-                  <PerpsFundingEntryTag
-                    quoteAsset={quoteAsset}
-                    onDepositPress={onDepositPress}
-                    onSwapPress={onSwapPress}
-                  />
+                  <TouchableOpacity
+                    onPress={
+                      quoteAsset === 'USDC' ? onDepositPress : onSwapPress
+                    }>
+                    <Text style={styles.entryLink}>
+                      {quoteAsset === 'USDC'
+                        ? t('page.perps.PerpsSpotSwap.toDepositEntry')
+                        : t('page.perps.PerpsSpotSwap.toSwapEntry')}
+                    </Text>
+                  </TouchableOpacity>
                 )}
               </View>
             </View>
@@ -792,6 +796,12 @@ const getStyle = createGetStyles2024(ctx => {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
+    },
+    entryLink: {
+      color: '#50D2C1',
+      fontSize: 13,
+      fontWeight: '700',
+      fontFamily: 'SF Pro Rounded',
     },
     amountValueRow: {
       flexDirection: 'row',

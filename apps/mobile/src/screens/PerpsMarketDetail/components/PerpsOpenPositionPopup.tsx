@@ -64,7 +64,6 @@ import { PERPS_PRO_ANDROID_SINGLE_LINE_INPUT_STYLE } from '@/screens/PerpsPro/co
 import { SIMPLE_ACCOUNT_COLORS } from './account/visual';
 import { PerpMarginModePopup } from './PerpMarginModePopup';
 import { PerpsAccentButton } from './PerpsAccentButton';
-import { PerpsFundingEntryTag } from './PerpsFundingEntryTag';
 import {
   PerpsKeyboardSheetContent,
   useRevealSectionOnFocus,
@@ -761,11 +760,16 @@ export const PerpsOpenPositionPopup: React.FC<{
                   </Text>
                   {(availableBalance < 0.1 ||
                     marginValidation.error === 'insufficient_balance') && (
-                    <PerpsFundingEntryTag
-                      quoteAsset={quoteAsset}
-                      onDepositPress={onDepositPress}
-                      onSwapPress={onSwapPress}
-                    />
+                    <TouchableOpacity
+                      onPress={
+                        quoteAsset === 'USDC' ? onDepositPress : onSwapPress
+                      }>
+                      <Text style={styles.entryLink}>
+                        {quoteAsset === 'USDC'
+                          ? t('page.perps.PerpsSpotSwap.toDepositEntry')
+                          : t('page.perps.PerpsSpotSwap.toSwapEntry')}
+                      </Text>
+                    </TouchableOpacity>
                   )}
                 </View>
               </View>
@@ -1227,6 +1231,13 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
     color: colors2024['neutral-title-1'],
+  },
+  entryLink: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '700',
+    color: SIMPLE_ACCOUNT_COLORS.accent,
   },
   error: { color: colors2024['red-default'] },
   textInfo: { color: colors2024['neutral-info'] },
