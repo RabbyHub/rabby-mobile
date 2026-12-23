@@ -46,9 +46,10 @@ import nftListStore from '@/store/nfts';
 import useProtocolListStore from '@/store/protocols';
 import { getAccountIdentityKey } from '@/utils/isSameAccount';
 import {
-  ensureOngoingPerfRun,
-  markOngoingPerf,
-} from '@/screens/Home/utils/ongoingPerf';
+  ensureHomeTabPerfRun,
+  finishHomeTabPerfRun,
+  markHomeTabPerf,
+} from '@/screens/Home/utils/homeTabPerf';
 
 interface TabMultiAssetsProps {
   initialTabName?: HomeTabName;
@@ -171,6 +172,12 @@ const HomeTabActivityBoundary = ({
     });
   }, [active, focusedTab, isScreenFocused, name, regressionScenario]);
 
+  React.useEffect(() => {
+    if (active) {
+      markHomeTabPerf('tab-active', { tab: name });
+    }
+  }, [active, name]);
+
   const content = (
     <RenderActivityBoundary active={active} label={`home-multi-assets-${name}`}>
       {children}
@@ -287,11 +294,35 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
   const isOngoing = useIsHomeOngoing();
   const ongoingScrollY = useSharedValue(0);
   const openedOngoing = React.useRef(false);
+  const prevIsOngoingRef = React.useRef(isOngoing);
   useEffect(() => {
+    const wasOngoing = prevIsOngoingRef.current;
+    prevIsOngoingRef.current = isOngoing;
+
     if (isOngoing) {
       openedOngoing.current = true;
-      ensureOngoingPerfRun('mount');
-      markOngoingPerf('tab-active');
+      ensureHomeTabPerfRun({
+        kind: 'enter-ongoing',
+        fromTab: 'startup',
+        toTab: 'ongoing',
+        source: 'mount',
+      });
+      markHomeTabPerf('overlay-visible', { tab: 'ongoing' });
+      markHomeTabPerf('tab-active', { tab: 'ongoing' });
+      const frame = requestAnimationFrame(() => {
+        markHomeTabPerf('first-frame');
+        finishHomeTabPerfRun();
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+
+    if (wasOngoing) {
+      markHomeTabPerf('ongoing-hidden');
+      const frame = requestAnimationFrame(() => {
+        markHomeTabPerf('first-frame');
+        finishHomeTabPerfRun();
+      });
+      return () => cancelAnimationFrame(frame);
     }
   }, [isOngoing]);
 

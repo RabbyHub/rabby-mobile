@@ -79,7 +79,12 @@ import {
   getHomeBackTarget,
   getHomeBottomBarSlot,
 } from '@/screens/Home/utils/homePager';
-import { beginOngoingPerfRun } from '@/screens/Home/utils/ongoingPerf';
+import {
+  beginHomeTabPerfRun,
+  finishHomeTabPerfRun,
+  getCurrentHomeTabPerfKind,
+  markHomeTabPerf,
+} from '@/screens/Home/utils/homeTabPerf';
 
 type NavigationInstance =
   | NativeStackScreenProps<RootStackParamsList>['navigation']
@@ -100,7 +105,9 @@ function setCurrentRouteName(
       valOrFunc,
     );
 
-    if (changed) return { ...prev, currentRouteName: newVal };
+    if (changed) {
+      return { ...prev, currentRouteName: newVal };
+    }
 
     return prev;
   });
@@ -406,13 +413,37 @@ function showHomeDestination(page: number, name: HomeTabName) {
   }
 }
 
+function startHomeTabPerf(page: number, current: number) {
+  if (current === page) {
+    return;
+  }
+
+  const fromTab = homeTabNames.find(tab => TabbarLabels[tab].index === current);
+  const toTab = homeTabNames.find(tab => TabbarLabels[tab].index === page);
+  if (!fromTab || !toTab) {
+    return;
+  }
+
+  beginHomeTabPerfRun({
+    kind:
+      page === ongoingIndex
+        ? 'enter-ongoing'
+        : current === ongoingIndex
+        ? 'leave-ongoing'
+        : 'tab-switch',
+    fromTab,
+    toTab,
+    source: 'tab-select',
+  });
+}
+
 function selectHomeTab(page: number, animated: boolean) {
   const current = tabIndexStore.getState().tabIndex;
+  startHomeTabPerf(page, current);
   if (page === ongoingIndex) {
     if (current === ongoingIndex) {
       ongoingRef.current?.scrollToTop();
     } else {
-      beginOngoingPerfRun('tab-press');
       showHomeDestination(page, HomeTabName.ongoing);
     }
     return;
@@ -520,6 +551,14 @@ export const apisHomeTabIndex = {
    */
   publishSettledIndex(val: number) {
     const current = tabIndexStore.getState().tabIndex;
+    const perfKind = getCurrentHomeTabPerfKind();
+    markHomeTabPerf('pager-settled', { page: val });
+    if (perfKind === 'tab-switch') {
+      requestAnimationFrame(() => {
+        markHomeTabPerf('first-frame');
+        finishHomeTabPerfRun();
+      });
+    }
     if (current !== ongoingIndex && current !== val) {
       tabIndexStore.setState({ tabIndex: val });
     }
@@ -592,7 +631,9 @@ export const resetNavigationOnTopOfHome: typeof naviReplace = (
   params?,
 ) => {
   const navigation = getReadyNavigationInstance();
-  if (!navigation) return;
+  if (!navigation) {
+    return;
+  }
 
   navigation.reset({
     index: 0,
@@ -616,7 +657,9 @@ export const requestLockWalletAndBackToUnlockScreen =
   makeAvoidParallelAsyncFunc(async () => {
     const lockInfo = await apisLock.getRabbyLockInfo();
     const result = { canLockWallet: false };
-    if (!lockInfo.isUseCustomPwd) return result;
+    if (!lockInfo.isUseCustomPwd) {
+      return result;
+    }
 
     if (apisLock.isUnlocked()) {
       result.canLockWallet = true;
@@ -628,7 +671,9 @@ export const requestLockWalletAndBackToUnlockScreen =
 
     console.debug('will back to unlock screen');
     const navigation = getReadyNavigationInstance();
-    if (navigation) resetNavigationTo(navigation, 'Unlock');
+    if (navigation) {
+      resetNavigationTo(navigation, 'Unlock');
+    }
 
     return result;
   });
@@ -637,7 +682,9 @@ export const requestExpireUnlockSessionAndBackToUnlockScreen =
   makeAvoidParallelAsyncFunc(async () => {
     const lockInfo = await apisLock.getRabbyLockInfo();
     const result = { canLockWallet: false };
-    if (!lockInfo.isUseCustomPwd) return result;
+    if (!lockInfo.isUseCustomPwd) {
+      return result;
+    }
 
     if (apisLock.isUnlocked()) {
       result.canLockWallet = true;
@@ -648,7 +695,9 @@ export const requestExpireUnlockSessionAndBackToUnlockScreen =
 
     console.debug('will expire unlock session and back to unlock screen');
     const navigation = getReadyNavigationInstance();
-    if (navigation) resetNavigationTo(navigation, 'Unlock');
+    if (navigation) {
+      resetNavigationTo(navigation, 'Unlock');
+    }
 
     return result;
   });
@@ -716,7 +765,9 @@ export class UnlockUIManager {
     options?: { forceWaitUnlock?: boolean },
   ) {
     const navigation = getReadyNavigationInstance();
-    if (!navigation) return;
+    if (!navigation) {
+      return;
+    }
 
     // previous reset nav has been processed, do it immediately
     if (unlockUIState.finishedUnlockResetNav && !options?.forceWaitUnlock) {
@@ -741,15 +792,18 @@ export class UnlockUIManager {
 
   static async resetNavOnUIUnlock() {
     const navigation = getReadyNavigationInstance();
-    if (!navigation) return;
+    if (!navigation) {
+      return;
+    }
 
     const hasUnlockOnce = unlockUIState.unlockOnceRef;
     const defaultAction = async () => {
       if (
         unlockUIState.finishedUnlockResetNav ||
         navigationRouteStore.getState().currentRouteName !== RootNames.Unlock
-      )
+      ) {
         return;
+      }
       let hasVisibleAccounts: boolean | null = null;
       try {
         hasVisibleAccounts = await apisAccount.hasVisibleAccounts();
@@ -800,7 +854,9 @@ export function usePreventGoBack({
   }, [shouldGoback]);
 
   const registerPreventEffect = useCallback(() => {
-    if (!navigation) return;
+    if (!navigation) {
+      return;
+    }
 
     const listener: Parameters<
       typeof navigation.addListener<'beforeRemove'>
@@ -849,7 +905,9 @@ export function startSubscribeRemoteNotification() {
 
       // Only transaction notifications have a detail page to open. Tapping any
       // other notification just brings the app to the foreground.
-      if (parsedData.bizType !== 'transaction_created') return;
+      if (parsedData.bizType !== 'transaction_created') {
+        return;
+      }
 
       notificationProcessQueue.add(async () => {
         console.debug(

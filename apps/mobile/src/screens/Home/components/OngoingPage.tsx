@@ -21,7 +21,7 @@ import {
   useHasHomePerpsPositions,
 } from '@/screens/Perps/components/PerpsMultiAssetPosition';
 import { createGetStyles2024 } from '@/utils/styles';
-import { markOngoingPerf } from '../utils/ongoingPerf';
+import { markHomeTabPerf } from '../utils/homeTabPerf';
 
 const tabKey = (tab: Tab) => tab.id;
 const openTab = (tab: Tab) => browserApis.switchToTab(tab.id);
@@ -118,7 +118,7 @@ export const OngoingPage = React.memo(function OngoingPage({
   const didMarkMountRef = React.useRef(false);
   const imageLoadEndedRef = React.useRef(new Set<string>());
   const handleListLayout = React.useCallback(() => {
-    markOngoingPerf('list-layout');
+    markHomeTabPerf('list-layout');
   }, []);
   const handleImageLoadEnd = React.useCallback(
     (tab: Tab, info: { isFallback: boolean }) => {
@@ -126,7 +126,7 @@ export const OngoingPage = React.memo(function OngoingPage({
         return;
       }
       imageLoadEndedRef.current.add(tab.id);
-      markOngoingPerf('image-load-end', {
+      markHomeTabPerf('image-load-end', {
         tabId: tab.id,
         fallback: info.isFallback,
       });
@@ -135,7 +135,7 @@ export const OngoingPage = React.memo(function OngoingPage({
   );
 
   React.useLayoutEffect(() => {
-    markOngoingPerf('page-committed', {
+    markHomeTabPerf('page-committed', {
       renderMs:
         Math.round((performance.now() - mountStartedAtRef.current!) * 10) / 10,
     });
@@ -146,12 +146,9 @@ export const OngoingPage = React.memo(function OngoingPage({
       return;
     }
     didMarkMountRef.current = true;
-    markOngoingPerf('content-mounted', {
+    markHomeTabPerf('content-mounted', {
       tabs: displayedTabs.length,
       hasPositions,
-    });
-    requestAnimationFrame(() => {
-      markOngoingPerf('first-frame');
     });
   }, [displayedTabs.length, hasPositions]);
 

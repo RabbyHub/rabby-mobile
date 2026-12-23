@@ -85,6 +85,7 @@ import {
   GlobalSecurityTipStubModal,
   GlobalSignerPortal,
   GlobalTipsPopup,
+  HomeTabPerfToastHost,
   QrCodeModal,
   ToggleCollateralModal,
   UpgradePromptModal,
@@ -416,6 +417,7 @@ function AppNavigationOverlayGlobals({
         <GlobalSignerPortal key="global-signer-portal" />
       )}
       {isNonProductionDiagnosticsEnabled && <EntryFreezeSlowToastHost />}
+      {isNonProductionDiagnosticsEnabled && <HomeTabPerfToastHost />}
     </>
   );
 }
