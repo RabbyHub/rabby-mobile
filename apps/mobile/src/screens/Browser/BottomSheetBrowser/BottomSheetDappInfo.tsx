@@ -7,6 +7,7 @@ import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
 import { CheckBoxRect } from '@/components2024/CheckBox';
 import hotDappList from '@/constant/hot-dapp.json';
+import { getHotDappIcon } from '@/constant/hotDappIcon';
 import { createDappBySession } from '@/core/apis/dapp';
 import { openapi } from '@/core/request';
 import { useBrowser } from '@/hooks/browser/useBrowser';
@@ -152,12 +153,15 @@ const DappInfoPopupContent: React.FC<DappInfoPopupProps> = ({
     i18n.language,
   ]);
 
-  const displayIcon =
+  // Bundled icon uris change between app versions, so only a remote icon may be
+  // stored in a bookmark.
+  const storedIcon =
     hotDappInfo?.logo ||
     basicDappInfo?.logo_url ||
     dapp?.icon ||
     dapp?.info?.logo_url ||
     bookmark?.icon;
+  const displayIcon = (origin && getHotDappIcon(origin)) || storedIcon;
 
   const category = hotDappInfo?.category;
 
@@ -270,7 +274,7 @@ const DappInfoPopupContent: React.FC<DappInfoPopupProps> = ({
           ...createDappBySession({
             origin,
             name: displayName,
-            icon: displayIcon || '',
+            icon: storedIcon || '',
           }),
           isDapp: true,
         });
@@ -293,7 +297,7 @@ const DappInfoPopupContent: React.FC<DappInfoPopupProps> = ({
         ...createDappBySession({
           origin,
           name: displayName || '',
-          icon: displayIcon || '',
+          icon: storedIcon || '',
         }),
         origin,
         isDapp: true,

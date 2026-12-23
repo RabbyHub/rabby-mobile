@@ -24,6 +24,7 @@ import {
   AaveV3MegaEth,
 } from '@aave-dao/aave-address-book';
 import { ReactNode } from 'react';
+import { Image } from 'react-native';
 
 export type MarketDataType = {
   v3?: boolean;
@@ -497,14 +498,14 @@ export const marketsData: {
 
 export const getMarketLogo = (market: CustomMarket) => {
   if (market === CustomMarket.proto_lido_v3) {
-    return {
-      uri: 'https://static-assets.rabby.io/files/a6dc7573-a15d-4cce-9993-ee9e07204f51.png',
-    };
+    return Image.resolveAssetSource(
+      require('@/assets2024/images/lending/market-lido.png'),
+    );
   }
   if (market === CustomMarket.proto_horizon_v3) {
-    return {
-      uri: 'https://static-assets.rabby.io/files/f9ab51bf-30c5-4b26-9ba5-6d730369a945.png',
-    };
+    return Image.resolveAssetSource(
+      require('@/assets2024/images/lending/market-horizon.png'),
+    );
   }
   return undefined;
 };

@@ -1,5 +1,5 @@
 import RcIconStarFull from '@/assets/icons/dapp/icon-star-mini-full.svg';
-import hotDappList from '@/constant/hot-dapp.json';
+import { getHotDappIcon } from '@/constant/hotDappIcon';
 import { HighlightText } from '@/components2024/HighlightText';
 import type { DappInfo } from '@/core/services/dappService';
 import { useTheme2024 } from '@/hooks/theme';
@@ -11,10 +11,6 @@ import type { GestureResponderEvent, StyleProp, ViewStyle } from 'react-native';
 import { Image, Platform, TouchableOpacity, View } from 'react-native';
 // import { TouchableOpacity } from 'react-native-gesture-handler';
 import { Text } from '@/components/Typography';
-
-const hotDappIconMap = new Map(
-  hotDappList.map(item => [item.origin, item.logo] as const),
-);
 
 export const BrowserSiteListBy = ({
   data,
@@ -105,7 +101,7 @@ export const BrowserSiteCardInner: React.FC<DappCardProps> = ({
   isShowBorder = false,
 }) => {
   const { styles } = useTheme2024({ getStyle });
-  const icon = hotDappIconMap.get(data.origin) || data.icon;
+  const icon = getHotDappIcon(data.origin) || data.icon;
 
   // const chain = findChain({ enum: data.chainId });
 
