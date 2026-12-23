@@ -34,14 +34,5 @@ export const removeGlobalBottomSheetModal2024 =
   apisAppWin2024.removeGlobalBottomSheetModal;
 export const globalBottomSheetModalAddListener2024 =
   apisAppWin2024.globalBottomSheetModalAddListener;
-export const presentGlobalBottomSheetModal2024 =
-  apisAppWin2024.presentGlobalBottomSheetModal;
 export const removeAllGlobalBottomSheetModals2024 =
   apisAppWin2024.removeAllGlobalBottomSheetModals;
-
-export const snapToIndexGlobalBottomSheetModal = (
-  key: string,
-  index: number,
-) => {
-  globalSheetModalEvents.emit(EVENT_NAMES.SNAP_TO_INDEX, key, index);
-};

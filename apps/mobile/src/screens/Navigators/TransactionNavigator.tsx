@@ -18,53 +18,55 @@ import {
 import { renderAppStackHeader } from '@/components/AppStackHeader';
 import { useTheme2024 } from '@/hooks/theme';
 
-import SendScreen from '../Send/Send';
 import { SendHeaderRight } from '../Send/SubScreens/SelectPolyScreen/HeaderRight';
-import SendNFTScreen from '../SendNFT/SendNFT';
 
-import { HistoryDetailScreen } from '../Transaction/HistoryDetailScreen';
-import {
-  BridgeDetailHeaderNode,
-  BridgeDetailScreen,
-} from '../Bridge/BridgeDetailScreen';
-import { HistoryLocalDetailScreen } from '../Transaction/HistoryLocalDetailScreen';
+import { BridgeDetailHeaderNode } from '../Bridge/BridgeDetailHeaderNode';
 import { HistoryDetailHeader } from '../Transaction/components/HistoryDetailHeader';
 import { TransactionNavigatorParamList } from '@/navigation-type';
-import ApprovalsScreen from '../Approvals';
 import { ApprovalsHeader } from '../Approvals/components/Headers/ApprovalsHeader';
-import ReceiveScreen, { ReceiveHeaderTitle } from '../Receive/Receive';
-import SwapBridgeScreen from '../SwapBridge';
+import { ReceiveHeaderTitle } from '../Receive/ReceiveHeaderTitle';
 import { renderSwapBridgeHeader } from '../SwapBridge/SwapBridgeHeader';
-import { ConvertDustScreen } from '../ConvertDust';
-import { MemeCoinBuyScreen } from '../MemeCoin/buy/MemeCoinBuyScreen';
 import { MemeCoinHeader } from '../MemeCoin/components/MemeCoinHeader';
-import { MemeCoinExecuteScreen } from '../MemeCoin/execute/MemeCoinExecuteScreen';
-import { MemeCoinHomeScreen } from '../MemeCoin/home/MemeCoinHomeScreen';
-import { GasAccountScreen } from '../GasAccount';
 import { GasAccountHeader } from '../GasAccount/components/HeaderRight';
 import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccountSwitcher';
-import MultiAddressHistory from '../Transaction/MultiAddressHistory';
 import { HistoryListHeaderTitle } from '../Transaction/components/HistoryListHeaderTitle';
 import { HistoryFilterMenu } from '../Transaction/components/HistoryFilterMenu';
-import { GnosisQueueScreen } from '../GnosisQueue';
-import { BatchRevokeScreen } from '../BatchRevoke/BatchRevoke';
 import { useTranslation } from 'react-i18next';
-import { PerpsOriginScreen } from '../Perps/index';
-import { PerpsMarketDetailScreen } from '../PerpsMarketDetail';
 import { PerpsMarketDetailHeader } from '../PerpsMarketDetail/components/PerpsMarketDetailHeader';
-import { PerpsHistoryScreen } from '../PerpsHistory';
-import { PerpsProHistoryScreen } from '../PerpsProHistory';
-import { PerpsProHistoryHeader } from '../PerpsProHistory/components/PerpsProHistoryHeader';
-import { PerpsSearchScreen } from '../PerpsSearch';
-import LendingHistory from '../Lending/components/LendingHistory';
-import LendingScreen from '../Lending';
 import { renderLendingHeader } from '../Lending/components/LendingHeaderTitle';
+import {
+  ApprovalsScreen,
+  BatchRevokeScreen,
+  BridgeDetailScreen,
+  ConvertDustScreen,
+  GasAccountScreen,
+  GnosisTransactionQueueScreen,
+  HistoryDetailScreen,
+  HistoryLocalDetailScreen,
+  HistoryScreen,
+  LendingHistoryScreen,
+  LendingScreen,
+  MemeCoinBuyScreen,
+  MemeCoinExecuteScreen,
+  MemeCoinScreen,
+  MultiAddressHistoryScreen,
+  MultiSendScreen,
+  MultiSwapBridgeScreen,
+  PerpsMarketDetailScreen,
+  PerpsSearchScreen,
+  PerpsScreen,
+  ReceiveScreen,
+  SendNFTScreen,
+  SendScreen,
+  SwapBridgeScreen,
+} from '@/perfs/loadables/navigatorScreens';
 import { Text } from '@/components/Typography';
 import { createGetStyles2024 } from '@/utils/styles';
 import { withRegressionScenario } from '@/devtools/regressionScenarios/react';
-import { withEntryFreezeGate } from '@/utils/withEntryFreezeGate';
-import { useScreenEntryStore } from '@/store/screenEntry';
-import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
+import {
+  entryFreezeScreenLayout,
+  entryFreezeScreenListeners,
+} from '@/utils/entryFreezeGate';
 
 const TransactionStack =
   createNativeStackNavigator<TransactionNavigatorParamList>();
@@ -73,12 +75,9 @@ const CONVERT_DUST_HEADER_HEIGHT = 58;
 const RegressionSendScreen = withRegressionScenario(SendScreen, {
   screen: 'Send',
 });
-const RegressionMultiSendScreen = withRegressionScenario(
-  SendScreen.ForMultipleAddress,
-  {
-    screen: 'Send',
-  },
-);
+const RegressionMultiSendScreen = withRegressionScenario(MultiSendScreen, {
+  screen: 'Send',
+});
 const RegressionSwapBridgeScreen = withRegressionScenario(SwapBridgeScreen, {
   screen: 'SwapBridge',
 });
@@ -86,30 +85,8 @@ const RegressionReceiveScreen = withRegressionScenario(ReceiveScreen, {
   screen: 'Receive',
 });
 const RegressionMultiSwapBridgeScreen = withRegressionScenario(
-  SwapBridgeScreen.ForMultipleAddress,
-  {
-    screen: 'SwapBridge',
-  },
-);
-
-// Prototype: keep the native shell/header, but do not mount the page body
-// during the navigation commit. The navigator writes the route-keyed entered
-// signal on transitionEnd; the HOC only subscribes to its own key.
-const EntryGatedSwapBridgeScreen = withEntryFreezeGate(
-  RegressionSwapBridgeScreen,
-);
-const EntryGatedMultiSwapBridgeScreen = withEntryFreezeGate(
-  RegressionMultiSwapBridgeScreen,
-);
-const EntryGatedPerpsOriginScreen = withEntryFreezeGate(PerpsOriginScreen, {
-  fallbackMs: 700,
-});
-const EntryGatedSendScreen = withEntryFreezeGate(RegressionSendScreen, {
-  fallbackMs: 700,
-});
-const EntryGatedMultiSendScreen = withEntryFreezeGate(
-  RegressionMultiSendScreen,
-  { fallbackMs: 700 },
+  MultiSwapBridgeScreen,
+  { screen: 'SwapBridge' },
 );
 
 function ConvertDustHeader({
@@ -203,21 +180,8 @@ export default function TransactionNavigator() {
 
   return (
     <TransactionStack.Navigator
-      screenListeners={
-        isNonProductionDiagnosticsEnabled
-          ? ({ route }) => ({
-              transitionEnd: event => {
-                if (event.data?.closing) {
-                  useScreenEntryStore.getState().markExited(route.key);
-                } else {
-                  useScreenEntryStore
-                    .getState()
-                    .markEntered(route.key, 'transitionEnd');
-                }
-              },
-            })
-          : undefined
-      }
+      screenListeners={entryFreezeScreenListeners}
+      screenLayout={entryFreezeScreenLayout}
       screenOptions={mergeScreenOptions({
         gestureEnabled: false,
         headerTitleAlign: 'center',
@@ -227,7 +191,7 @@ export default function TransactionNavigator() {
       })}>
       <TransactionStack.Screen
         name={RootNames.Send}
-        component={withScreenPropsInjection(EntryGatedSendScreen)}
+        component={withScreenPropsInjection(RegressionSendScreen)}
         options={mergeScreenOptions({
           title: 'Send',
           headerRight: () => <SendHeaderRight isForMultipleAddress={false} />,
@@ -240,7 +204,7 @@ export default function TransactionNavigator() {
       />
       <TransactionStack.Screen
         name={RootNames.MultiSend}
-        component={withScreenPropsInjection(EntryGatedMultiSendScreen)}
+        component={withScreenPropsInjection(RegressionMultiSendScreen)}
         options={mergeScreenOptions({
           title: 'Send',
           headerRight: () => <SendHeaderRight isForMultipleAddress />,
@@ -300,7 +264,7 @@ export default function TransactionNavigator() {
       />
       <TransactionStack.Screen
         name={RootNames.MultiAddressHistory}
-        component={withScreenPropsInjection(MultiAddressHistory)}
+        component={withScreenPropsInjection(MultiAddressHistoryScreen)}
         options={({ route, navigation }) =>
           renderHistoryRouteHeader(route, true, isShowAll =>
             navigation?.setParams({ isShowAll }),
@@ -309,7 +273,7 @@ export default function TransactionNavigator() {
       />
       <TransactionStack.Screen
         name={RootNames.LendingHistory}
-        component={withScreenPropsInjection(LendingHistory)}
+        component={withScreenPropsInjection(LendingHistoryScreen)}
         options={{
           title: 'Lending History',
           headerTintColor: colors['neutral-title-1'],
@@ -328,9 +292,7 @@ export default function TransactionNavigator() {
       />
       <TransactionStack.Screen
         name={RootNames.History}
-        component={withScreenPropsInjection(
-          MultiAddressHistory.ForSingleAddress,
-        )}
+        component={withScreenPropsInjection(HistoryScreen)}
         options={({ route, navigation }) =>
           renderHistoryRouteHeader(route, false, isShowAll =>
             navigation?.setParams({ isShowAll }),
@@ -411,7 +373,7 @@ export default function TransactionNavigator() {
       />
       <TransactionStack.Screen
         name={RootNames.GnosisTransactionQueue}
-        component={withScreenPropsInjection(GnosisQueueScreen)}
+        component={withScreenPropsInjection(GnosisTransactionQueueScreen)}
         options={({ route }) =>
           mergeScreenOptions({
             // Declared on the route; the screen publishes `headerTotal` via
@@ -439,7 +401,7 @@ export default function TransactionNavigator() {
       {/* SwapBridgeScreen */}
       <TransactionStack.Screen
         name={RootNames.SwapBridge}
-        component={withScreenPropsInjection(EntryGatedSwapBridgeScreen)}
+        component={withScreenPropsInjection(RegressionSwapBridgeScreen)}
         options={mergeScreenOptions2024([
           {
             title: '',
@@ -450,7 +412,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.MultiSwapBridge}
-        component={withScreenPropsInjection(EntryGatedMultiSwapBridgeScreen)}
+        component={withScreenPropsInjection(RegressionMultiSwapBridgeScreen)}
         options={mergeScreenOptions2024([
           {
             title: '',
@@ -511,7 +473,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.MemeCoin}
-        component={withScreenPropsInjection(MemeCoinHomeScreen)}
+        component={withScreenPropsInjection(MemeCoinScreen)}
         options={mergeScreenOptions2024([
           {
             title: t('page.home.services.meme'),
@@ -573,7 +535,7 @@ export default function TransactionNavigator() {
 
       <TransactionStack.Screen
         name={RootNames.Perps}
-        component={withScreenPropsInjection(EntryGatedPerpsOriginScreen)}
+        component={withScreenPropsInjection(PerpsScreen)}
         options={mergeScreenOptions({
           headerShown: false,
           title: t('page.home.services.perps'),
@@ -611,34 +573,6 @@ export default function TransactionNavigator() {
             },
           })
         }
-      />
-
-      <TransactionStack.Screen
-        name={RootNames.PerpsHistory}
-        component={withScreenPropsInjection(PerpsHistoryScreen)}
-        options={mergeScreenOptions({
-          title: t('page.perpsHistory.title'),
-          // ...headerPresets.withBgCard1_2024,
-          headerTintColor: colors['neutral-title-1'],
-          headerTitleStyle: {
-            fontSize: 20,
-            ...RoundedFontStyles.heavy,
-            color: colors['neutral-title-1'],
-          },
-          headerStyle: {
-            backgroundColor: colors2024['neutral-bg-1'],
-          },
-        })}
-      />
-      <TransactionStack.Screen
-        name={RootNames.PerpsProHistory}
-        component={withScreenPropsInjection(PerpsProHistoryScreen)}
-        options={mergeScreenOptions({
-          title: t('page.perps.pro.history.title'),
-          header: () => (
-            <PerpsProHistoryHeader title={t('page.perps.pro.history.title')} />
-          ),
-        })}
       />
 
       <TransactionStack.Screen

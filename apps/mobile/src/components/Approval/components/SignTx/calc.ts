@@ -195,24 +195,6 @@ export const getGasTokenBalance = async ({
   };
 };
 
-export const getNativeTokenBalance = async ({
-  address,
-  chainId,
-  account,
-}: {
-  address: string;
-  chainId: number;
-  account: Account;
-}): Promise<string> => {
-  const gasToken = await getGasTokenBalance({
-    address,
-    chainId,
-    account,
-  });
-
-  return gasToken.rawBalance;
-};
-
 export const explainGas = async ({
   gasUsed,
   gasPrice,

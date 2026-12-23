@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import RcIconSwitchBtn from '@/assets2024/icons/bridge/IconSwitchBtnNew.svg';
 import RcIconSwitchBtnDark from '@/assets2024/icons/bridge/IconSwitchBtnNewDark.svg';
-import SwapLoadingPng from '@/assets2024/images/swap/loading.png';
+import RcIconQuoteLoading from '@/assets2024/icons/swap/quote-loading.svg';
 import { useTheme2024 } from '@/hooks/theme';
 import Reanimated, {
   cancelAnimation,
@@ -179,17 +179,11 @@ export function Loading() {
   );
 
   return (
-    <Animated.Image
-      source={SwapLoadingPng}
-      style={[
-        animatedStyle,
-        {
-          width: '100%',
-          height: '100%',
-          position: 'absolute',
-        },
-      ]}
-    />
+    <Animated.View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, animatedStyle]}>
+      <RcIconQuoteLoading width="100%" height="100%" />
+    </Animated.View>
   );
 }
 
@@ -202,15 +196,6 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     left: 0,
-  },
-  swapButton: {
-    width: BUTTON_SIZE,
-    height: BUTTON_SIZE,
-    borderRadius: BUTTON_SIZE / 2,
-    borderCurve: 'continuous',
-    borderWidth: 0.7,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });
 

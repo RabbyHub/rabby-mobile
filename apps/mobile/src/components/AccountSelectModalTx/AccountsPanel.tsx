@@ -82,11 +82,17 @@ const SectionCollapsableNav = function ({
 
   const tilteNode = useMemo(() => {
     return typeof title === 'string' ? (
-      <Text style={styles.sectionTitle}>{title}</Text>
+      <Text
+        style={[
+          styles.sectionTitle,
+          isCollapsable && isCollapsed && styles.sectionTitleCentered,
+        ]}>
+        {title}
+      </Text>
     ) : (
       title
     );
-  }, [styles, title]);
+  }, [isCollapsable, isCollapsed, styles, title]);
 
   return (
     <TouchableOpacity
@@ -103,13 +109,17 @@ const SectionCollapsableNav = function ({
         style={[
           styles.sectionTitleLeftArea,
           isCollapsable &&
-            isCollapsed && { justifyContent: 'center', width: '100%' },
+            isCollapsed && {
+              justifyContent: 'center',
+              alignItems: 'center',
+              width: '100%',
+            },
         ]}>
         {tilteNode}
         {isCollapsable && (
           <RcCaretDownCC
             style={[
-              { marginLeft: 4 },
+              { marginLeft: 4, flexShrink: 0 },
               !isCollapsed && { transform: [{ rotate: '180deg' }] },
             ]}
             width={18}
@@ -692,12 +702,16 @@ const getPanelStyle = createGetStyles2024(ctx => {
       flexShrink: 1,
     },
     sectionTitle: {
+      flexShrink: 1,
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       fontWeight: '500',
       lineHeight: 20,
       paddingLeft: 4,
       color: colors2024['neutral-secondary'],
+    },
+    sectionTitleCentered: {
+      textAlign: 'center',
     },
 
     addWhitelistHintContainer: {

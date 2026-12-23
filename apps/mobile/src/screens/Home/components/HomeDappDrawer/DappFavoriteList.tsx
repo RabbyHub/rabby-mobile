@@ -15,7 +15,7 @@ import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useMemo } from 'react';
 import type { FlatListProps } from 'react-native';
 import { FlatList as RNFlatList, TouchableOpacity, View } from 'react-native';
-import type { NativeGesture } from 'react-native-gesture-handler';
+import type { GestureType } from 'react-native-gesture-handler';
 import { GestureDetector } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
 import Animated, {
@@ -31,14 +31,19 @@ import {
   SCROLLABLE_DECELERATION_RATE_MAPPER,
   SCROLLABLE_STATUS,
 } from '../../hooks/useHomeDrawerAnimate';
-import { DRAWER_DAPP_CARD_GAP, DRAWER_WEBSITES_CONTENT_TOP } from './constants';
+import {
+  DRAWER_CONTENT_GAP,
+  DRAWER_DAPP_CARD_GAP,
+  DRAWER_TOP_BAR_HEIGHT,
+} from './constants';
+import { useDrawerPageScrollGesture } from './drawerPageGesture';
 import { HomeDrawerDappCard } from './HomeDrawerDappCard';
 
 const AnimatedFlatList =
   Animated.createAnimatedComponent<FlatListProps<DappInfo>>(RNFlatList);
 
 export const DappFavoriteList: React.FC<{
-  drawerScrollableGesture: NativeGesture;
+  drawerGesture: GestureType;
   drawerScrollOffsetY: Animated.SharedValue<number>;
   scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
   bookmarkList: DappInfo[];
@@ -47,7 +52,7 @@ export const DappFavoriteList: React.FC<{
   onRemoveLocal?: (url: string) => void;
   onDappPress?: (dapp: DappInfo) => void;
 }> = ({
-  drawerScrollableGesture,
+  drawerGesture,
   drawerScrollOffsetY,
   scrollableStatus,
   bookmarkList,
@@ -57,18 +62,18 @@ export const DappFavoriteList: React.FC<{
   onDappPress,
 }) => {
   const { styles, isLight } = useTheme2024({ getStyle });
+  const scrollableGesture = useDrawerPageScrollGesture(drawerGesture);
   const { t } = useTranslation();
   const { openTab, setPartialBrowserState } = useBrowser();
   const { height: windowHeight } = useWindowDimensions();
   const { safeHeaderTop } = useSafeSizes();
   // The design centres the empty state on the screen, as on "More
-  // Features". The list starts at `safeHeaderTop +
-  // DRAWER_WEBSITES_CONTENT_TOP` on the open second floor, and an absolute
-  // child is placed from its parent's padding edge, so the list's own top
-  // padding does not count.
+  // Features". The list starts at `safeHeaderTop + DRAWER_TOP_BAR_HEIGHT`
+  // on the open second floor, and an absolute child is placed from its
+  // parent's padding edge, so the list's own top padding does not count.
   const emptyPositionStyle = useMemo(
     () => ({
-      top: windowHeight / 2 - safeHeaderTop - DRAWER_WEBSITES_CONTENT_TOP,
+      top: windowHeight / 2 - safeHeaderTop - DRAWER_TOP_BAR_HEIGHT,
     }),
     [safeHeaderTop, windowHeight],
   );
@@ -124,7 +129,7 @@ export const DappFavoriteList: React.FC<{
   });
 
   return (
-    <GestureDetector gesture={drawerScrollableGesture}>
+    <GestureDetector gesture={scrollableGesture}>
       <AnimatedFlatList
         data={bookmarkList}
         style={styles.list}
@@ -201,7 +206,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   listContentContainer: {
     flexGrow: 1,
-    paddingTop: DRAWER_DAPP_CARD_GAP,
+    paddingTop: DRAWER_CONTENT_GAP,
   },
   listItem: {
     marginBottom: DRAWER_DAPP_CARD_GAP,

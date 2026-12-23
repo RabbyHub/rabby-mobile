@@ -659,6 +659,7 @@ export class HistoryItemEntity extends EntityAddressAssetBase {
       /** Signers whose small txs `filterScamAndSmallTx` keeps. */
       trustedSigners?: readonly string[];
       filterScamTx?: boolean;
+      token?: { chain: string; id: string };
       filterLendingHistory?: boolean;
     } = {},
     dataSource?: DataSource,
@@ -676,7 +677,9 @@ export class HistoryItemEntity extends EntityAddressAssetBase {
     const repo = await getHistoryRepository(dataSource);
     let queryBuilder = repo
       .createQueryBuilder('historyitem')
-      .where('historyitem.owner_addr IN (:...owner_addrs)', { owner_addrs })
+      .where('historyitem.owner_addr IN (:...owner_addrs)', {
+        owner_addrs: owner_addrs.map(address => address.toLowerCase()),
+      })
       .andWhere('historyitem.time_at >= :ninetyDaysAgo', {
         ninetyDaysAgo: maxTimeAt ?? ninetyDaysAgo,
       });
@@ -708,6 +711,26 @@ export class HistoryItemEntity extends EntityAddressAssetBase {
             );
           }
         }),
+      );
+    }
+
+    if (options.token) {
+      const { chain, id } = options.token;
+      if (!chain || !id) {
+        return { items: [], hasMore: false };
+      }
+      queryBuilder.andWhere('historyitem.chain = :chain', { chain }).andWhere(
+        new Brackets(qb => {
+          qb.where('LOWER(historyitem.token_approve_id) = :tokenId')
+            .orWhere(`EXISTS (
+                SELECT 1 FROM json_each(historyitem.receives) AS receive_item
+                WHERE LOWER(json_extract(receive_item.value, '$.token_id')) = :tokenId
+              )`).orWhere(`EXISTS (
+                SELECT 1 FROM json_each(historyitem.sends) AS send_item
+                WHERE LOWER(json_extract(send_item.value, '$.token_id')) = :tokenId
+              )`);
+        }),
+        { tokenId: id.toLowerCase() },
       );
     }
 
@@ -752,55 +775,6 @@ export class HistoryItemEntity extends EntityAddressAssetBase {
       hasMore,
       nextCursor,
     };
-  }
-
-  static async getTokenHistoryItemSortedByTime(
-    owner_addr: string,
-    cursor: HistoryPageCursor | null,
-    tokenId: string,
-    chain: string,
-    count?: number,
-    dataSource?: DataSource,
-  ) {
-    const repo = await getHistoryRepository(dataSource);
-    const currentTime = new Date().getTime();
-    const ninetyDaysAgo = Math.floor(currentTime / 1000) - 90 * 24 * 60 * 60;
-    console.log('getTokenHistoryItemSortedByTime exec');
-
-    const queryBuilder = repo
-      .createQueryBuilder('historyitem')
-      .where('historyitem.owner_addr = :owner_addr', { owner_addr })
-      .andWhere('historyitem.chain = :chain', { chain })
-      .andWhere('historyitem.time_at >= :ninetyDaysAgo', { ninetyDaysAgo })
-      .andWhere(
-        new Brackets(qb => {
-          qb.where('historyitem.token_approve_id = :tokenId')
-            .orWhere(
-              `EXISTS (
-                SELECT 1
-                FROM json_each(historyitem.receives) AS receive_item
-                WHERE json_extract(receive_item.value, '$.token_id') = :tokenId
-              )`,
-            )
-            .orWhere(
-              `EXISTS (
-                SELECT 1
-                FROM json_each(historyitem.sends) AS send_item
-                WHERE json_extract(send_item.value, '$.token_id') = :tokenId
-              )`,
-            );
-        }),
-        { tokenId },
-      );
-
-    const res = await applyHistoryPageOrder(queryBuilder, cursor)
-      .take(count || 10000) // limit
-      .getMany();
-    console.log(
-      'getTokenHistoryItemSortedByTime exec done',
-      new Date().getTime() - currentTime,
-    );
-    return res;
   }
 
   static async deleteForAddress(owner_addr: string) {

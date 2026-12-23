@@ -22,8 +22,11 @@ import {
 import { HomeTopArea } from './components/HomeTopArea';
 import { BackupReminderCard } from '@/components2024/BackupReminderCard';
 import { useBackupReminder } from '@/hooks/account';
-import { useFocusEffect, useRoute } from '@react-navigation/native';
-import type { GetNestedScreenRouteProp } from '@/navigation-type';
+import {
+  useFocusEffect,
+  useRoute,
+  type RouteProp,
+} from '@react-navigation/native';
 import { apisAddressBalance } from '@/hooks/useCurrentBalance';
 import {
   BOTTOM_BUTTON_DOUBLE_HEIGHT,
@@ -68,8 +71,8 @@ function SingleAddressActivationProbe({
 function SingleAddressHomeContent(): JSX.Element {
   const route =
     useRoute<
-      GetNestedScreenRouteProp<
-        'SingleAddressNavigatorParamList',
+      RouteProp<
+        { SingleAddressHome: { navigationId?: number } | undefined },
         'SingleAddressHome'
       >
     >();

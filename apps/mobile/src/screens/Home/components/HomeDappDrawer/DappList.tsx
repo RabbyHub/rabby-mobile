@@ -7,7 +7,7 @@ import React, { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { FlatListProps } from 'react-native';
 import { FlatList as RNFlatList, View } from 'react-native';
-import type { NativeGesture } from 'react-native-gesture-handler';
+import type { GestureType } from 'react-native-gesture-handler';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   runOnUI,
@@ -21,7 +21,8 @@ import {
   SCROLLABLE_DECELERATION_RATE_MAPPER,
   SCROLLABLE_STATUS,
 } from '../../hooks/useHomeDrawerAnimate';
-import { DRAWER_DAPP_CARD_GAP } from './constants';
+import { DRAWER_CONTENT_GAP, DRAWER_DAPP_CARD_GAP } from './constants';
+import { useDrawerPageScrollGesture } from './drawerPageGesture';
 import { HomeDrawerDappCard } from './HomeDrawerDappCard';
 
 type HotDappListItem = (typeof dappList)[number];
@@ -64,14 +65,14 @@ const mapHotDappListToDappInfo = ({
 };
 
 export const DappList: React.FC<{
-  drawerScrollableGesture: NativeGesture;
+  drawerGesture: GestureType;
   drawerScrollOffsetY: Animated.SharedValue<number>;
   scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
   category: string;
   isActive?: boolean;
   onDappPress?: (item: DappInfo) => void;
 }> = ({
-  drawerScrollableGesture,
+  drawerGesture,
   drawerScrollOffsetY,
   scrollableStatus,
   category,
@@ -79,6 +80,7 @@ export const DappList: React.FC<{
   onDappPress,
 }) => {
   const { styles } = useTheme2024({ getStyle });
+  const scrollableGesture = useDrawerPageScrollGesture(drawerGesture);
   const lang = useTranslation().i18n.language;
   const { dapps } = useDapps();
   const hotDappInfoList = useMemo(
@@ -135,7 +137,7 @@ export const DappList: React.FC<{
   });
 
   return (
-    <GestureDetector gesture={drawerScrollableGesture}>
+    <GestureDetector gesture={scrollableGesture}>
       <AnimatedFlatList
         data={list}
         style={styles.list}
@@ -175,7 +177,7 @@ const getStyle = createGetStyles2024(() => ({
   list: {},
   listContentContainer: {
     flexGrow: 1,
-    paddingTop: DRAWER_DAPP_CARD_GAP,
+    paddingTop: DRAWER_CONTENT_GAP,
     paddingBottom: 8,
   },
   emptyListContentContainer: {

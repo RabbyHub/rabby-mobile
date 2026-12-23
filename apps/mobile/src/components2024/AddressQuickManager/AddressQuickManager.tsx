@@ -31,6 +31,7 @@ import {
 import { MODAL_NAMES } from '../GlobalBottomSheetModal/types';
 import { toast } from '../Toast';
 import { Text } from '@/components/Typography';
+import { useEnsurePinnedAddressesHydrated } from '@/hooks/useEnsurePinnedAddressesHydrated';
 
 export interface Props {
   type: 'address' | 'watch-address' | 'safe-address';
@@ -58,6 +59,7 @@ export const AddressQuickManager: React.FC<Props> = ({
   const { accounts } = useAccounts({
     disableAutoFetch: true,
   });
+  useEnsurePinnedAddressesHydrated();
   const { t } = useTranslation();
   const { styles, colors2024 } = useTheme2024({ getStyle });
   // const navigation = useNavigation<CurrentAddressProps['navigation']>();
@@ -107,7 +109,7 @@ export const AddressQuickManager: React.FC<Props> = ({
     const watchLength = accounts.filter(
       account => account.type === KEYRING_TYPE.WatchAddressKeyring,
     ).length;
-    const contentHeight = (watchLength || 0) * (78 + 12) + 60 + 56;
+    const contentHeight = (watchLength || 0) * (74 + 12) + 60 + 56;
     const id = createGlobalBottomSheetModal2024({
       name: MODAL_NAMES.ADDRESS_QUICK_MANAGER,
       bottomSheetModalProps: {
@@ -125,7 +127,7 @@ export const AddressQuickManager: React.FC<Props> = ({
     const safeLength = accounts.filter(
       account => account.type === KEYRING_TYPE.GnosisKeyring,
     ).length;
-    const contentHeight = (safeLength || 0) * (78 + 12) + 60 + 56;
+    const contentHeight = (safeLength || 0) * (74 + 12) + 60 + 56;
     const id = createGlobalBottomSheetModal2024({
       name: MODAL_NAMES.ADDRESS_QUICK_MANAGER,
       bottomSheetModalProps: {
@@ -260,7 +262,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     backgroundColor: isLight
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
-    height: 78,
+    height: 74,
   },
   itemLeft: {
     flexDirection: 'row',

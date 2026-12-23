@@ -32,7 +32,10 @@ jest.mock('./hooks', () => ({
     toggleSceneVisible: jest.fn(),
   }),
 }));
-jest.mock('./AccountsPanel', () => ({ AccountsPanelInModal: () => null }));
+const mockAccountsPanelInModal = jest.fn((_props: any) => null);
+jest.mock('./AccountsPanel', () => ({
+  AccountsPanelInModal: (props: any) => mockAccountsPanelInModal(props),
+}));
 jest.mock('./dappAccountSwitcherServices', () => ({
   withDappAccountSwitcherServices: (component: unknown) => component,
 }));
@@ -40,6 +43,9 @@ jest.mock('../AutoLockView', () => require('react-native').View);
 jest.mock('@/hooks/storeActivity/RenderActivityBoundary', () => ({
   RenderActivityBoundary: ({ children }: { children: React.ReactNode }) =>
     children,
+}));
+jest.mock('@/hooks/useEnsurePinnedAddressesHydrated', () => ({
+  useEnsurePinnedAddressesHydrated: jest.fn(),
 }));
 jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({
   makeBottomSheetProps: () => ({}),
@@ -67,6 +73,7 @@ describe.each([
 ])('%s', (_name, renderSwitcher) => {
   beforeEach(() => {
     mockPresent.mockClear();
+    mockAccountsPanelInModal.mockClear();
   });
   afterEach(() => {
     jest.restoreAllMocks();
@@ -86,5 +93,27 @@ describe.each([
     rerender(<Screen tick={1} />);
     expect(dismiss).toHaveBeenCalledTimes(1);
     expect(mockPresent).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('AccountSwitcherModal title forwarding', () => {
+  beforeEach(() => {
+    mockAccountsPanelInModal.mockClear();
+  });
+
+  it('forwards optional title prop to AccountsPanelInModal', () => {
+    render(
+      <AccountSwitcherModal
+        forScene="MakeTransactionAbout"
+        title="Select Wallet to Swap"
+      />,
+    );
+
+    expect(mockAccountsPanelInModal).toHaveBeenCalledWith(
+      expect.objectContaining({
+        forScene: 'MakeTransactionAbout',
+        title: 'Select Wallet to Swap',
+      }),
+    );
   });
 });

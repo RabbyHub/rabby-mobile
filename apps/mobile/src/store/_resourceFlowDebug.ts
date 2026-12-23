@@ -157,14 +157,6 @@ export const recordResourceFlowTrace = (
   return entry;
 };
 
-export const clearResourceFlowTraces = () => {
-  resourceFlowDebugStore.setState(() => ({
-    entries: [],
-    resources: {},
-  }));
-  resourceFlowDebugEvents.emit(RESOURCE_FLOW_TRACE_CLEARED);
-};
-
 export const upsertResourceFlowResourceSnapshot = (
   resource: Omit<ResourceFlowResourceSnapshot, 'id'> &
     Partial<Pick<ResourceFlowResourceSnapshot, 'id'>>,
@@ -219,11 +211,3 @@ export const getResourceFlowTraceEntries = () =>
 
 export const getResourceFlowResourceSnapshots = () =>
   resourceFlowDebugStore.getState().resources;
-
-export const useResourceFlowTraceEntries = () =>
-  resourceFlowDebugStore(s => s.entries);
-
-export const useResourceFlowResourceSnapshots = () =>
-  resourceFlowDebugStore(s => s.resources);
-
-export default resourceFlowDebugStore;

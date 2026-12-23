@@ -1,4 +1,5 @@
 import { createTokenDisplayExclusion } from './tokenDisplayExclusion';
+import { ASSET_EXPIRED_TIME } from '@/constant/expireTime';
 import { queryTokensCache } from '@/core/apis/tokenCache';
 import { openapi } from '@/core/request';
 import { zCreate, zMutative } from '@/core/utils/reexports';
@@ -87,6 +88,127 @@ type TokenAssetsProjectionResult = TokenAssetsResult & {
 const multiAddressTokenRequests = new LatestAsyncRequest();
 const multiAddressTokenBatchRefreshes = new AddressBatchRefreshCoordinator();
 const tokenAddressRequests = new LatestAddressRequest();
+// 单链刷新独立版本通道，避免 Swap/Bridge 单链拉取误杀首页在途的全链 batchGetTokenList；
+// 同时用单调版本号做跨通道防倒覆盖：全链提交保留已被更新的单链切片，过旧的单链回包也不覆写更新的全链快照。
+const tokenChainRequests = new LatestAddressRequest();
+let tokenRemoteFetchRevision = 0;
+const committedSingleChainRevisionByAddress = new Map<
+  string,
+  Map<string, number>
+>();
+const committedFullChainRevisionByAddress = new Map<string, number>();
+// 空地址在 SQLite tokenitem 表中恒为 0 行，无法靠行更新时间判断过期；
+// 记录最近一次全链远端确认为空的时间戳，避免刚建新钱包同秒内重复打 used_chain_list 触发 429。
+const lastFullChainEmptySyncAtByAddress = new Map<string, number>();
+const inFlightUsedChainListByAddress = new Map<
+  string,
+  ReturnType<typeof openapi.usedChainList>
+>();
+
+const fetchUsedChainListDeduped = (address: string) => {
+  const normalizedAddress = address.toLowerCase();
+  const existing = inFlightUsedChainListByAddress.get(normalizedAddress);
+  if (existing) {
+    return existing;
+  }
+  const promise = openapi.usedChainList(address).finally(() => {
+    if (inFlightUsedChainListByAddress.get(normalizedAddress) === promise) {
+      inFlightUsedChainListByAddress.delete(normalizedAddress);
+    }
+  });
+  inFlightUsedChainListByAddress.set(normalizedAddress, promise);
+  return promise;
+};
+
+const hasFreshEmptyFullChainSnapshot = (
+  state: Pick<TokenListState, 'tokenListMap' | 'sourceSnapshotReadyByAddress'>,
+  address: string,
+  now = Date.now(),
+) => {
+  const normalizedAddress = address.toLowerCase();
+  const syncedAt = lastFullChainEmptySyncAtByAddress.get(normalizedAddress);
+  if (syncedAt === undefined || now - syncedAt > ASSET_EXPIRED_TIME) {
+    return false;
+  }
+  const tokens = state.tokenListMap[normalizedAddress];
+  return (
+    Boolean(state.sourceSnapshotReadyByAddress[normalizedAddress]) &&
+    Array.isArray(tokens) &&
+    tokens.length === 0
+  );
+};
+
+const recordFullChainEmptySyncTimestamps = (
+  tokenMap: Record<string, ITokenItem[]>,
+) => {
+  const syncedAt = Date.now();
+  Object.entries(tokenMap).forEach(([address, tokens]) => {
+    const normalizedAddress = address.toLowerCase();
+    if (!tokens.length) {
+      lastFullChainEmptySyncAtByAddress.set(normalizedAddress, syncedAt);
+    } else {
+      lastFullChainEmptySyncAtByAddress.delete(normalizedAddress);
+    }
+  });
+};
+
+const recordCommittedSingleChainRevision = (
+  address: string,
+  chainServerId: string,
+  revision: number,
+) => {
+  const normalizedAddress = address.toLowerCase();
+  const normalizedChain = chainServerId.toLowerCase();
+  let chainRevisions =
+    committedSingleChainRevisionByAddress.get(normalizedAddress);
+  if (!chainRevisions) {
+    chainRevisions = new Map();
+    committedSingleChainRevisionByAddress.set(
+      normalizedAddress,
+      chainRevisions,
+    );
+  }
+  const previous = chainRevisions.get(normalizedChain) ?? 0;
+  if (revision > previous) {
+    chainRevisions.set(normalizedChain, revision);
+  }
+};
+
+const recordCommittedFullChainRevisions = (
+  addresses: string[],
+  revision: number,
+) => {
+  addresses.forEach(address => {
+    const normalizedAddress = address.toLowerCase();
+    const previous =
+      committedFullChainRevisionByAddress.get(normalizedAddress) ?? 0;
+    if (revision > previous) {
+      committedFullChainRevisionByAddress.set(normalizedAddress, revision);
+    }
+  });
+};
+
+const mergePreservedSingleChainTokens = (
+  address: string,
+  fetchedTokens: ITokenItem[],
+  fetchRevision: number,
+  currentTokens: ITokenItem[] | undefined,
+): ITokenItem[] => {
+  const chainRevisions = committedSingleChainRevisionByAddress.get(
+    address.toLowerCase(),
+  );
+  if (!chainRevisions?.size) {
+    return fetchedTokens;
+  }
+  let merged = fetchedTokens;
+  const latestCurrentTokens = currentTokens || [];
+  chainRevisions.forEach((committedRevision, chainServerId) => {
+    if (committedRevision > fetchRevision) {
+      merged = replaceTokensByChain(merged, latestCurrentTokens, chainServerId);
+    }
+  });
+  return merged;
+};
 const tokenProjectionPersistenceGate = new TokenProjectionPersistenceGate();
 
 const buildTokenListMapFromEntities = (
@@ -514,7 +636,7 @@ export const buildTokenEntityId = (
     token.id.toLowerCase(),
   ].join(':') as TokenEntityId;
 
-const getTokenEntityIdAddress = (tokenId: string) =>
+export const getTokenEntityIdAddress = (tokenId: string) =>
   tokenId.split(':', 1)[0] || '';
 
 const getChangedTokenKeys = (
@@ -1844,7 +1966,7 @@ const getTokenAssetsProjectionAvailability = (
 
   return resolveAssetProjectionAvailability({
     hasProjection: !!config && !!result,
-    hasData: !!result?.rows.length,
+    hasData: !!result?.rows.length || !!result?.hasLpTokens,
     hasCompleteSource:
       !!config &&
       hasConfirmedAssetProjectionSources(
@@ -1890,6 +2012,70 @@ const getRestoredTokenProjectionAddresses = (addresses: string[]) => {
     }
   }
   return restoredAddresses;
+};
+
+export const getTokenSnapshotsForAddresses = (
+  addresses: string[],
+): ITokenItem[] => {
+  const caredAddressSet = normalizeAddressSet(addresses);
+  if (!caredAddressSet.size) {
+    return [];
+  }
+
+  const tokenListMap = tokenListStore.getState().tokenListMap;
+  const tokens: ITokenItem[] = [];
+  const fallbackAddresses = new Set<string>();
+
+  caredAddressSet.forEach(address => {
+    const list = tokenListMap[address];
+    if (Array.isArray(list)) {
+      if (list.length) {
+        tokens.push(...list);
+      }
+      return;
+    }
+    fallbackAddresses.add(address);
+  });
+  if (!fallbackAddresses.size) {
+    return tokens;
+  }
+
+  const state = useTokenAssetsIndexStore.getState();
+  const syncAbortVersion = getSyncAbortVersion();
+  const fallbackTokenIds = new Set<TokenEntityId>();
+
+  Object.values(state.multiAssetsConfigByKey).forEach(config => {
+    if (config.chainServerId) {
+      return;
+    }
+    const result = state.multiAssetsResultByKey[config.key];
+    if (
+      result?.restoredAtSyncAbortVersion !== syncAbortVersion ||
+      !result.restoredTokenIdsByAddress
+    ) {
+      return;
+    }
+    config.addresses.forEach(address => {
+      const normalizedAddress = normalizeAddress(address);
+      if (!fallbackAddresses.has(normalizedAddress)) {
+        return;
+      }
+      result.restoredTokenIdsByAddress?.[normalizedAddress]?.forEach(
+        tokenId => {
+          fallbackTokenIds.add(tokenId);
+        },
+      );
+    });
+  });
+
+  fallbackTokenIds.forEach(tokenId => {
+    const token = tokenEntityResourceStore.getValue(tokenId);
+    if (token) {
+      tokens.push(token);
+    }
+  });
+
+  return tokens;
 };
 
 const parsePersistedStringList = (value: unknown) => {
@@ -3657,6 +3843,8 @@ registerSyncAbortHandler(() => {
   tokenProjectionPersistenceGate.clear();
   tokenCacheHydrator.invalidateAll();
   pendingTokenPatches.clear();
+  lastFullChainEmptySyncAtByAddress.clear();
+  inFlightUsedChainListByAddress.clear();
 });
 
 const tokenListStore = zCreate<TokenListState>((set, get) => ({
@@ -3687,9 +3875,10 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
       new Set(top10Addresses.map(item => item.toLowerCase())),
     );
     const loadStartedAt = Date.now();
+    // 首页资产列表固定按 byAddress 展示，冷启动统一预恢该模式投影，避免老用户持久化偏好导致缓存错位
     const projectionKey = prepareMultiAddressTokenAssetsProjection({
       addresses: lowerAddresses,
-      tokenDisplayMode: get().tokenDisplayMode,
+      tokenDisplayMode: 'byAddress',
     });
     const projectionRestored = await restoreMultiAssetsProjectionForAddresses(
       projectionKey,
@@ -3795,9 +3984,19 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
                 projectionRestorePromise,
               ],
             );
-            const isExpired = Object.values(expirationByAddress).some(Boolean);
+            const currentTokenState = get();
+            const effectiveExpirationByAddress = Object.fromEntries(
+              lowerAddresses.map(address => [
+                address,
+                Boolean(expirationByAddress[address]) &&
+                  !hasFreshEmptyFullChainSnapshot(currentTokenState, address),
+              ]),
+            );
+            const isExpired = Object.values(effectiveExpirationByAddress).some(
+              Boolean,
+            );
             confirmedLocalAddresses = lowerAddresses.filter(
-              address => !expirationByAddress[address],
+              address => !effectiveExpirationByAddress[address],
             );
             trace.mark('expiry-resolved', {
               isExpired,
@@ -4003,6 +4202,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             });
           }
 
+          const remoteFetchRevision = ++tokenRemoteFetchRevision;
           const realTimeTokenMap: Record<string, ITokenItem[]> = {};
           const completeRealTimeTokenMap: Record<string, ITokenItem[]> = {};
           const realTimeTokenQueue = new PQueue({
@@ -4016,7 +4216,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           });
           const remoteAddressResults = await Promise.allSettled(
             lowerAddresses.map(async address => {
-              const chains = await openapi.usedChainList(address);
+              const chains = await fetchUsedChainListDeduped(address);
               const chainIdList = chains.map(item => item.id);
               usedChainListSucceededAddressCount += 1;
               requestedChainCount += chainIdList.length;
@@ -4100,10 +4300,16 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             address =>
               Object.prototype.hasOwnProperty.call(realTimeTokenMap, address),
           );
+          const latestTokenListMapForRemote = get().tokenListMap;
           const applicableRealTimeTokenMap = Object.fromEntries(
             remoteApplicableAddresses.map(address => [
               address,
-              realTimeTokenMap[address] || [],
+              mergePreservedSingleChainTokens(
+                address,
+                realTimeTokenMap[address] || [],
+                remoteFetchRevision,
+                latestTokenListMapForRemote[address],
+              ),
             ]),
           );
           trace.mark('remote-responses-completed', {
@@ -4118,7 +4324,7 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
           }
 
           const nextTokenListMap = mergeAddressListSnapshots(
-            get().tokenListMap,
+            latestTokenListMapForRemote,
             remoteApplicableAddresses,
             applicableRealTimeTokenMap,
           );
@@ -4148,11 +4354,18 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             ),
             isLoading: false,
           }));
+          recordCommittedFullChainRevisions(
+            completeApplicableAddresses,
+            remoteFetchRevision,
+          );
           const completeApplicableRealTimeTokenMap = Object.fromEntries(
             completeApplicableAddresses.map(address => [
               address,
-              completeRealTimeTokenMap[address] || [],
+              applicableRealTimeTokenMap[address] || [],
             ]),
+          );
+          recordFullChainEmptySyncTimestamps(
+            completeApplicableRealTimeTokenMap,
           );
           if (Object.keys(completeApplicableRealTimeTokenMap).length) {
             settleTokenProjectionPersistence(
@@ -4179,20 +4392,29 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
 
   async getTokenList(address: string, force = false, chainServerId?: string) {
     const normalizedAddress = address.toLowerCase();
-    const addressRequest = tokenAddressRequests.reserve([normalizedAddress]);
+    const targetChainServerId = chainServerId || undefined;
+    const requestCoordinator = targetChainServerId
+      ? tokenChainRequests
+      : tokenAddressRequests;
+    const requestKey = targetChainServerId
+      ? `${normalizedAddress}::${targetChainServerId.toLowerCase()}`
+      : normalizedAddress;
+    const addressRequest = requestCoordinator.reserve([requestKey]);
     const isCurrentRequest = () =>
-      tokenAddressRequests.isCurrent(addressRequest, normalizedAddress);
+      requestCoordinator.isCurrent(addressRequest, requestKey);
     const trace = beginAssetDataLoadDiagnostic(
       'single-address-token',
       normalizedAddress,
       {
         force,
-        chainServerId: chainServerId || null,
+        chainServerId: targetChainServerId || null,
       },
     );
     let isExpired: boolean;
     try {
-      isExpired = await isDataExpired(normalizedAddress);
+      isExpired =
+        (await isDataExpired(normalizedAddress)) &&
+        !hasFreshEmptyFullChainSnapshot(get(), normalizedAddress);
       trace.mark('expiry-resolved', { isExpired });
     } catch (error) {
       trace.fail({ phase: 'expiry' });
@@ -4204,11 +4426,12 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
       get().tokenListMap,
       normalizedAddress,
     );
-    const targetChainServerId = chainServerId || undefined;
 
-    // 如果本地有数据且未过期（目的：避免缓存接口的延迟问题），或者本地有数据且指定了链（目的：单链刷新就一个接口，没必要走缓存接口），可跳过缓存接口
+    // 单链刷新仅需 1 次 listToken，直接跳过延迟且不完整的 cache_token_list；
+    // 全链刷新若本地有有效数据，也跳过缓存接口避免闪烁。
     const isRefreshingWithValidLocalTokens =
-      hasCurrentAddressTokens && (force || !isExpired || !!targetChainServerId);
+      !!targetChainServerId ||
+      (hasCurrentAddressTokens && (force || !isExpired));
 
     /**
      * 阶段一： 校验有效期，有效期内直接用本地数据
@@ -4235,11 +4458,14 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
       }
     }
 
-    if (!tokenAddressRequests.activate(addressRequest).length) {
+    if (!requestCoordinator.activate(addressRequest).length) {
       trace.finish({ path: 'stale-before-remote' });
       return;
     }
-    tokenCacheHydrator.invalidate([normalizedAddress]);
+    // 全链刷新直接作废旧水合；单链刷新保留水合机会，避免冷启动纯投影态丢掉其他链本地快照
+    if (!targetChainServerId) {
+      tokenCacheHydrator.invalidate([normalizedAddress]);
+    }
 
     set(state => ({
       isLoadingByAddress: {
@@ -4250,7 +4476,8 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
 
     try {
       const shouldHydrateStaleLocalTokens =
-        !force && isExpired && !hasCurrentAddressSnapshot;
+        !hasCurrentAddressSnapshot &&
+        (!!targetChainServerId || (!force && isExpired));
       const cacheListPromise = isRefreshingWithValidLocalTokens
         ? null
         : queryTokensCache(address);
@@ -4363,12 +4590,13 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
       /**
        * 阶段三： 从链接口中获取数据
        */
+      const remoteFetchRevision = ++tokenRemoteFetchRevision;
       let chainIdList: string[] = [];
       if (targetChainServerId) {
         chainIdList = [targetChainServerId];
       } else {
         // 单地址的查询还是使用 usedChainList，不然担心 token 选择器之类的地方用户找不到自己的 token
-        const chains = await openapi.usedChainList(address);
+        const chains = await fetchUsedChainListDeduped(address);
         chainIdList = chains.map(item => item.id);
       }
       if (!isCurrentRequest()) {
@@ -4417,6 +4645,13 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
       }
 
       if (targetChainServerId) {
+        if (
+          (committedFullChainRevisionByAddress.get(normalizedAddress) ?? 0) >
+          remoteFetchRevision
+        ) {
+          trace.finish({ path: 'stale-after-remote' });
+          return;
+        }
         const currentState = get();
         const previousTokens =
           currentState.tokenListMap[normalizedAddress] || [];
@@ -4442,16 +4677,33 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
         set(() => ({
           tokenListMap: nextTokenListMap,
         }));
+        if (nextAddressTokens.length > 0) {
+          lastFullChainEmptySyncAtByAddress.delete(normalizedAddress);
+        }
+        recordCommittedSingleChainRevision(
+          normalizedAddress,
+          targetChainServerId,
+          remoteFetchRevision,
+        );
+        // 单链刷新只持久化目标链增量，避免整地址其他链 token 被重复写入 SQLite
         settleTokenProjectionPersistence(
           persistenceTicket,
-          syncRemoteTokens(normalizedAddress, nextAddressTokens, {
+          syncRemoteTokens(normalizedAddress, results, {
             cleanupStale: false,
+            cleanupStaleChainServerId: targetChainServerId,
           }),
         );
       } else {
+        const latestTokenListMap = get().tokenListMap;
+        const mergedResults = mergePreservedSingleChainTokens(
+          normalizedAddress,
+          results,
+          remoteFetchRevision,
+          latestTokenListMap[normalizedAddress],
+        );
         const nextTokenListMap = {
-          ...get().tokenListMap,
-          [normalizedAddress]: results,
+          ...latestTokenListMap,
+          [normalizedAddress]: mergedResults,
         };
         const persistenceTicket = syncTokenRuntimeStoresFromTokenListMap(
           nextTokenListMap,
@@ -4471,9 +4723,16 @@ const tokenListStore = zCreate<TokenListState>((set, get) => ({
             [normalizedAddress],
           ),
         }));
+        recordCommittedFullChainRevisions(
+          [normalizedAddress],
+          remoteFetchRevision,
+        );
+        recordFullChainEmptySyncTimestamps({
+          [normalizedAddress]: mergedResults,
+        });
         settleTokenProjectionPersistence(
           persistenceTicket,
-          syncRemoteTokens(normalizedAddress, results),
+          syncRemoteTokens(normalizedAddress, mergedResults),
         );
       }
       trace.mark('remote-store-published', { itemCount: results.length });

@@ -10,25 +10,6 @@ import { SAFE_RPC_METHODS, SELF_CHECK_RPC_METHOD } from '@/constant/rpc';
 
 let appVersion = '';
 
-export enum ApprovalTypes {
-  CONNECT_ACCOUNTS = 'CONNECT_ACCOUNTS',
-  SIGN_MESSAGE = 'SIGN_MESSAGE',
-  ADD_ETHEREUM_CHAIN = 'ADD_ETHEREUM_CHAIN',
-  SWITCH_ETHEREUM_CHAIN = 'SWITCH_ETHEREUM_CHAIN',
-  REQUEST_PERMISSIONS = 'wallet_requestPermissions',
-  ETH_SIGN = 'eth_sign',
-  PERSONAL_SIGN = 'personal_sign',
-  ETH_SIGN_TYPED_DATA = 'eth_signTypedData',
-  WATCH_ASSET = 'wallet_watchAsset',
-  TRANSACTION = 'transaction',
-  RESULT_ERROR = 'result_error',
-  RESULT_SUCCESS = 'result_success',
-  ///: BEGIN:ONLY_INCLUDE_IF(snaps)
-  INSTALL_SNAP = 'wallet_installSnap',
-  UPDATE_SNAP = 'wallet_updateSnap',
-  ///: END:ONLY_INCLUDE_IF
-}
-
 export type RefLikeObject<T> = { current: T };
 
 export interface RPCMethodsMiddleParameters {

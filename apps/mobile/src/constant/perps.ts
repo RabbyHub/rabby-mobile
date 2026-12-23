@@ -125,8 +125,6 @@ export const HYPE_USDH_TOKEN_ITEM = {
     'https://static.debank.com/image/hyper_token/logo_url/0x111111a1a0667d36bd57c0a9f569b98057111111/45fe2106ae3488029ae9fbf922f1678a.png',
 };
 
-export const WITHDRAW_TOKEN_LIST = [ARB_USDC_TOKEN_ITEM, HYPE_USDC_TOKEN_ITEM];
-
 // Tokens grouped by chain for withdraw chain/token selection
 export const WITHDRAW_CHAIN_TOKENS: Record<
   string,
@@ -140,29 +138,6 @@ export const WITHDRAW_CHAIN_TOKENS: Record<
     HYPE_USDH_TOKEN_ITEM,
   ],
 };
-
-export const WITHDRAW_CHAINS = [
-  { chainEnum: 'ARBITRUM' as const, serverChain: 'arb' },
-  { chainEnum: 'HYPER' as const, serverChain: 'hyper' },
-];
-
-export const isHypeWithdrawToken = (
-  token: { id?: string; chain?: string } | null | undefined,
-) => {
-  return (
-    token?.id === HYPE_USDC_TOKEN_ID &&
-    token?.chain === HYPE_USDC_TOKEN_SERVER_CHAIN
-  );
-};
-
-export enum CANDLE_MENU_KEY {
-  ONE_HOUR = '1H',
-  ONE_DAY = '1D',
-  ONE_WEEK = '1W',
-  ONE_MONTH = '1M',
-  YTD = 'YTD',
-  ALL = 'ALL',
-}
 
 export enum CANDLE_MENU_KEY_V2 {
   FIVE_MINUTES = '5M',
@@ -253,12 +228,6 @@ export const PERPS_BUILDER_INFO = {
   fee: PERPS_BUILD_FEE,
 };
 
-export enum PERPS_POSITION_RISK_LEVEL {
-  SAFE = 'safe',
-  WARNING = 'warning',
-  DANGER = 'danger',
-}
-
 export const PERPS_MINI_USD_VALUE = 10; // $10
 
 export type PerpsQuoteAsset = 'USDC' | 'USDT' | 'USDH' | 'USDE';
@@ -289,8 +258,6 @@ export const SWAP_REQUIRED_QUOTE_ASSETS: PerpsQuoteAsset[] = [
   'USDH',
   'USDE',
 ];
-
-export const PERPS_LOW_BALANCE_THRESHOLD = 0.1;
 
 // --- Limit-order open flow (perps) ---
 

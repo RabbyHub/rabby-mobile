@@ -30,7 +30,7 @@ import {
 import { formatUsdValue } from '@/utils/number';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import { getLatestNavigationName, naviPush } from '@/utils/navigation';
-import { apisSingleHome } from '@/screens/Home/hooks/singleHome';
+import { getHomeEffectiveAddressSnapshot } from '@/store/homeActiveAddress';
 import { getIsFoldMultiChart } from '@/screens/Address/components/MultiAssets/RenderRow/CurveChart';
 import { getRecentSendPendingTxData } from '@/screens/Send/hooks/useRecentSend';
 import { whitelistServiceApi } from '@/core/serviceApi/whitelist';
@@ -411,7 +411,8 @@ function build24hFlowSummary(addresses: string[]) {
 
 function buildSingleHomeSnapshot() {
   const currentAddress =
-    apisSingleHome.getCurrentAddress()?.toLowerCase() || null;
+    getHomeEffectiveAddressSnapshot().singleAccount?.address?.toLowerCase() ||
+    null;
   const routeName = getLatestNavigationName() || null;
 
   if (!currentAddress) {
@@ -430,7 +431,7 @@ function buildSingleHomeSnapshot() {
   const curveList = addressCurve24hStore.getAddressCurve(currentAddress) || [];
   const curveFlow =
     addressCurve24hStore.getAddressCurveFlowState(currentAddress);
-  const isFoldChart = apisSingleHome.getFoldChart();
+  const isFoldChart = true;
 
   const initialSelectData = curveList.length
     ? formChartData(curveList, {
@@ -608,7 +609,7 @@ function buildPortfolioConsistencyAccountList() {
 }
 
 function buildPortfolioConsistencySingleAddress() {
-  const currentAccount = apisSingleHome.getCurrentAccount();
+  const currentAccount = getHomeEffectiveAddressSnapshot().singleAccount;
   const address = normalizeAddress(currentAccount?.address);
 
   if (!currentAccount || !address) {

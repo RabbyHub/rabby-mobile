@@ -3,6 +3,25 @@ import React from 'react';
 
 import { PerpsOriginScreen } from './index';
 
+jest.mock('@/devtools/perpsAnnouncementScenarios/ui', () => ({
+  PerpsAnnouncementScenarioPicker: () => null,
+}));
+
+const mockWithTiming = jest.fn((value: number) => value);
+const mockMakeMutable = jest.fn((value: number) => ({ value }));
+
+jest.mock('react-native-reanimated', () => ({
+  Easing: { cubic: 'cubic', out: (easing: unknown) => easing },
+  ReduceMotion: { System: 'system' },
+  cancelAnimation: jest.fn(),
+  makeMutable: (value: number) => mockMakeMutable(value),
+  useReducedMotion: () => false,
+  withTiming: (value: number) => mockWithTiming(value),
+}));
+
+// The mode is saved once the pressed switch has travelled.
+const finishTravel = () => act(async () => jest.runOnlyPendingTimers());
+
 const mockSetViewMode = jest.fn(async () => true);
 const mockUseEnsurePerpsRuntime = jest.fn();
 const mockPrefetchBaseline = jest.fn();
@@ -50,6 +69,10 @@ jest.mock('@/hooks/navigation', () => ({
 jest.mock('@/hooks/useTipsPopup', () => ({
   useHideTipsPopup: () => mockHidePortfolioBreakdown,
   useIsTipsPopupVisible: () => mockPortfolioBreakdownVisible,
+}));
+
+jest.mock('@/hooks/perps/usePerpsPermissionRefresh', () => ({
+  usePerpsPermissionRefresh: jest.fn(),
 }));
 
 jest.mock('@/hooks/perps/usePerpsStore', () => {
@@ -111,21 +134,16 @@ jest.mock('./PerpsSimpleScreen', () => {
       onPressOutPro,
       onRegionAlertLayout,
       onSwitchToPro,
-      showProNewBadge,
     }: {
       isModeSwitching: boolean;
       onPressInPro?: () => void;
       onPressOutPro?: () => void;
       onRegionAlertLayout?: (event: object) => void;
       onSwitchToPro: () => void;
-      showProNewBadge?: boolean;
     }) =>
       ReactModule.createElement(
         View,
-        {
-          accessibilityLabel: `new:${String(showProNewBadge)}`,
-          testID: 'simple-scene',
-        },
+        { testID: 'simple-scene' },
         ReactModule.createElement(Text, null, 'Simple scene'),
         ReactModule.createElement(View, {
           onLayout: onRegionAlertLayout,
@@ -146,6 +164,9 @@ jest.mock('./PerpsSimpleScreen', () => {
 jest.mock('../PerpsPro', () => {
   const ReactModule = require('react');
   const { Pressable, Text, View } = require('react-native');
+  const {
+    usePerpsModeProgress,
+  } = require('../PerpsShared/perpsModeTransition');
   return {
     PerpsProScreen: ({
       initialRegionAlertLayout,
@@ -162,6 +183,8 @@ jest.mock('../PerpsPro', () => {
           accessibilityLabel: initialRegionAlertLayout
             ? `${initialRegionAlertLayout.width}:${initialRegionAlertLayout.height}`
             : 'no-alert-layout',
+          // Position its header's switch is mounted at.
+          accessibilityValue: { now: usePerpsModeProgress().value },
           testID: 'pro-scene',
         },
         ReactModule.createElement(Text, null, 'Pro scene'),
@@ -220,28 +243,8 @@ describe('PerpsOriginScreen', () => {
     expect(mockPrefetchBaseline).toHaveBeenCalledWith('SUI');
   });
 
-  it('shows the New badge only before the persisted Pro visit', () => {
-    mockViewModeState = {
-      ...mockViewModeState,
-      hydrated: true,
-      hasVisitedPro: false,
-    };
-    const screen = render(<PerpsOriginScreen />);
-    expect(screen.getByTestId('simple-scene').props.accessibilityLabel).toBe(
-      'new:true',
-    );
-
-    mockViewModeState = {
-      ...mockViewModeState,
-      hasVisitedPro: true,
-    };
-    screen.rerender(<PerpsOriginScreen />);
-    expect(screen.getByTestId('simple-scene').props.accessibilityLabel).toBe(
-      'new:false',
-    );
-  });
-
-  it('switches mutually exclusive scenes without remounting the route Runtime', () => {
+  it('switches mutually exclusive scenes without remounting the route Runtime', async () => {
+    jest.useFakeTimers();
     mockViewModeState = {
       ...mockViewModeState,
       hydrated: true,
@@ -257,6 +260,7 @@ describe('PerpsOriginScreen', () => {
     });
 
     fireEvent.press(screen.getByTestId('switch-to-pro'));
+    await finishTravel();
     expect(mockSetViewMode).toHaveBeenCalledWith('pro');
     expect(mockHidePortfolioBreakdown).toHaveBeenCalledTimes(1);
 
@@ -275,8 +279,55 @@ describe('PerpsOriginScreen', () => {
     expect(mockRuntimeUnmounts).toBe(0);
 
     fireEvent.press(screen.getByTestId('switch-to-simple'));
+    await finishTravel();
     expect(mockSetViewMode).toHaveBeenCalledWith('simple');
     expect(mockHidePortfolioBreakdown).toHaveBeenCalledTimes(2);
+  });
+
+  it('enters at the saved mode without animating the switch', () => {
+    const screen = render(<PerpsOriginScreen />);
+    mockViewModeState = {
+      ...mockViewModeState,
+      hydrated: true,
+      viewMode: 'pro',
+    };
+    screen.rerender(<PerpsOriginScreen />);
+
+    expect(mockMakeMutable.mock.calls).toEqual([[1]]);
+    expect(mockWithTiming).not.toHaveBeenCalled();
+  });
+
+  it('moves the switch on press, saves once it has travelled and returns it when the save fails', async () => {
+    jest.useFakeTimers();
+    mockSetViewMode.mockResolvedValueOnce(false);
+    mockViewModeState = { ...mockViewModeState, hydrated: true };
+    const screen = render(<PerpsOriginScreen />);
+
+    fireEvent.press(screen.getByTestId('switch-to-pro'));
+    // A press during the travel is ignored.
+    fireEvent.press(screen.getByTestId('switch-to-pro'));
+    expect(mockWithTiming.mock.calls).toEqual([[1]]);
+    expect(mockSetViewMode).not.toHaveBeenCalled();
+
+    await finishTravel();
+    expect(mockSetViewMode).toHaveBeenCalledTimes(1);
+    expect(mockWithTiming.mock.calls).toEqual([[1], [0]]);
+  });
+
+  it('mounts the switch of the other scene at rest while the pressed one travels', () => {
+    // The pressed switch is part of the way to Pro when the Pro scene arrives.
+    mockWithTiming.mockReturnValueOnce(0.4);
+    mockViewModeState = { ...mockViewModeState, hydrated: true };
+    const screen = render(<PerpsOriginScreen />);
+
+    fireEvent.press(screen.getByTestId('switch-to-pro'));
+    mockViewModeState = { ...mockViewModeState, viewMode: 'pro' };
+    screen.rerender(<PerpsOriginScreen />);
+
+    expect(mockMakeMutable.mock.results[0].value.value).toBe(0.4);
+    expect(screen.getByTestId('pro-scene').props.accessibilityValue).toEqual({
+      now: 1,
+    });
   });
 
   it('starts the exact Pro intent on press-in and cancels an abandoned press', () => {
@@ -374,16 +425,17 @@ it.each([false, true])(
   'honors a stock Pro entry before/after preference hydration (%s)',
   async hydrated => {
     jest.clearAllMocks();
+    jest.useFakeTimers();
     mockRouteParams = { initialViewMode: 'pro' };
     mockViewModeState = { ...mockViewModeState, hydrated, viewMode: 'simple' };
     const screen = render(<PerpsOriginScreen />);
     expect(screen.getByTestId('pro-scene')).toBeTruthy();
     expect(screen.queryByTestId('simple-scene')).toBeNull();
     expect(mockSetViewMode).not.toHaveBeenCalled();
-    await act(async () =>
-      fireEvent.press(screen.getByTestId('switch-to-simple')),
-    );
+    fireEvent.press(screen.getByTestId('switch-to-simple'));
+    await finishTravel();
     expect(mockSetViewMode).toHaveBeenCalledWith('simple');
     screen.unmount();
+    jest.useRealTimers();
   },
 );

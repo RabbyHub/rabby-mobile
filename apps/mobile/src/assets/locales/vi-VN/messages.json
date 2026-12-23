@@ -148,6 +148,11 @@
     "Select": "Chọn"
   },
   "page": {
+    "ongoing": {
+      "title": "Đang hoạt động",
+      "emptyPositions": "Các vị thế hợp đồng vĩnh cửu đang mở sẽ xuất hiện ở đây",
+      "emptyDapps": "Các tab DApp đang mở sẽ xuất hiện ở đây"
+    },
     "stocks": {
       "cachedAt": "Dữ liệu thị trường lúc {{time}}",
       "connectionIssue": "Không có dữ liệu thị trường",
@@ -880,10 +885,17 @@
       "Balance": "Số dư"
     },
     "swap": {
+      "priceDetail": "Chi tiết giá",
+      "confirmDisabled": {
+        "notEnoughGas": "Không đủ gas",
+        "gasAccountUnavailable": "GasAccount không khả dụng. Hãy kiểm tra cài đặt gas."
+      },
+      "retryQuote": "Thử lại",
+      "highGasFee": "Phí gas cao",
+      "lowSlippage": "Trượt giá thấp",
+      "highSlippage": "Trượt giá cao",
       "best": "Tốt nhất",
       "from": "Từ",
-      "chain": "Chuỗi",
-      "token": "Token",
       "hidden-no-quote-rates_other": "{{count}} tỷ giá không khả dụng",
       "preferMEV": "Bảo vệ khỏi MEV",
       "to": "Tới",
@@ -945,16 +957,13 @@
       "quotes": "Báo giá"
     },
     "bridge": {
-      "no-quote": "Không có báo giá",
       "history": "Lịch sử Bridge",
       "price-impact": "Tác động giá",
       "the-following-bridge-route-are-found": "Tìm thấy các tỷ giá sau",
       "title": "Bridge",
       "bridgeTo": "Điểm đến bridge",
       "To": "Đến",
-      "est-difference": "Ước tính chênh lệch:",
       "approve-and-bridge": "Phê duyệt và Bridge",
-      "est-payment": "Thanh toán ước tính:",
       "need-to-approve-token-before-bridge": "Cần phê duyệt token trước khi bridge",
       "bridgeFrom": "Cầu từ",
       "showMore": {
@@ -965,8 +974,6 @@
       "From": "Từ",
       "loss-tips": "Bạn đang mất {{usd}}. Thử một số tiền khác.",
       "Select": "Chọn",
-      "est-receiving": "Ước tính sẽ nhận:",
-      "no-quote-found": "Không tìm thấy báo giá.",
       "best": "Tốt nhất",
       "no-route-found": "Không tìm thấy tuyến đường",
       "via-bridge": "thông qua {{bridge}}",
@@ -1156,9 +1163,6 @@
         "description": "Chụp màn hình bất cứ lúc nào để nhanh chóng báo cáo lỗi",
         "title": "Mẹo"
       },
-      "homeGuidanceMultipleTabs": {
-        "swipeToViewAllAssets": "Kéo sang phải để xem tất cả tài sản"
-      },
       "copySeedPhraseSecureTip": {
         "tip3": "Không bao giờ chia sẻ cụm từ khôi phục của bạn. Chúng tôi sẽ không bao giờ yêu cầu điều đó.",
         "tip2": "Không dán hoặc lưu cụm từ khôi phục trong dịch vụ đám mây hay ứng dụng ghi chú.",
@@ -1225,6 +1229,12 @@
       "tokenCustomized": "Token này đã được thêm vào danh sách tùy chỉnh"
     },
     "home": {
+      "bottomBar": {
+        "overview": "Tổng quan",
+        "assets": "Tài sản",
+        "ongoing": "Đang hoạt động",
+        "perps": "Perps"
+      },
       "setPasswordGuide": {
         "title": "Đặt mật khẩu",
         "desc": "Thêm mật khẩu để tăng cường bảo vệ."
@@ -1243,7 +1253,9 @@
         "meme": "Memecoin",
         "market": "Thị trường",
         "gasDeposit": "Nạp Gas",
-        "convertDust": "Chuyển đổi Dust"
+        "convertDust": "Chuyển đổi Dust",
+        "settings": "Cài đặt",
+        "support": "Hỗ trợ"
       },
       "swipeUp": {
         "editMore": "Kéo lên để chỉnh sửa thêm tính năng",
@@ -1590,13 +1602,10 @@
       "delete-address": "Xóa ví",
       "delete-desc": "Bạn có chắc chắn muốn xóa ví này không?",
       "notMatterAddressDialog": {
-        "helpTitle": "Ví nằm ngoài top 10",
         "notTop10Address": "Ví nằm ngoài top 10",
         "safeWallet": "Safe Wallet",
         "title": "Các ví sau không được tính vào tổng số dư",
-        "helpDescription2": "Bạn có thể nhấn giữ để ghim ví và điều chỉnh các ví nào được bao gồm.",
-        "watchOnlyWallet": "Ví chỉ xem",
-        "helpDescription1": "Để dữ liệu được cập nhật nhanh chóng và chính xác, chỉ 10 ví đứng đầu mới được tính vào tổng số dư và danh mục đầu tư."
+        "watchOnlyWallet": "Ví chỉ xem"
       },
       "backup": "Sao lưu",
       "basicInfo": "Thông tin cơ bản",
@@ -1803,6 +1812,7 @@
       "clearBrowserData": "Xóa Dữ Liệu Trình Duyệt",
       "currency": "Tiền tệ",
       "searchCurrency": "Tìm kiếm Tiền tệ",
+      "transactionNotification": "Thông báo",
       "screenshotReportSwitch": "Chụp màn hình để báo cáo lỗi",
       "dataAnalysis": "Giúp cải thiện Rabby",
       "dataAnalysisDesc": "Chia sẻ dữ liệu sử dụng ẩn danh để giúp cải thiện Rabby. Dữ liệu thu thập không được liên kết với bạn hoặc tài khoản của bạn.",
@@ -2282,10 +2292,10 @@
       "title": "Lịch sử"
     },
     "perps": {
+      "announcement": {
+        "title": "Thông báo"
+      },
       "pro": {
-        "mode": {
-          "new": "Mới"
-        },
         "common": {
           "loading": "Đang tải…",
           "reconnecting": "Đang kết nối lại…",
@@ -3607,10 +3617,6 @@
         "viewMoreDetail": "Xem thêm chi tiết",
         "fold": "Thu gọn"
       },
-      "entryGuide": {
-        "title": "Bạn có thể tìm thấy tính năng chuyển đổi số dư nhỏ \n👇 tại Trang chủ",
-        "button": "Được rồi"
-      },
       "stopSheet": {
         "title": "Dừng các giao dịch hoán đổi hiện tại?",
         "desc": "Nếu bạn dừng ngay bây giờ, mọi giao dịch hoán đổi còn lại sẽ không được hoàn thành. Xin lưu ý rằng các giao dịch hoán đổi đã hoàn thành không thể bị hoàn tác.",
@@ -3755,7 +3761,13 @@
       "title": "Chọn Nguồn Giao Dịch"
     },
     "AccountSelector": {
-      "title": "Chọn Ví"
+      "title": "Chọn Ví",
+      "selectWalletToSwap": "Chọn ví để hoán đổi",
+      "selectWalletToBridge": "Chọn ví để cầu nối",
+      "selectWalletToSend": "Chọn ví để gửi",
+      "selectWalletToConvert": "Chọn ví để chuyển đổi",
+      "selectWalletToViewApprovals": "Chọn ví để xem Phê duyệt",
+      "allWallets": "Tất cả ví"
     },
     "globalWarning": {
       "networkError": {

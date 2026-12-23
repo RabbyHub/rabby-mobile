@@ -32,6 +32,7 @@ import { useLoadAssets } from '../Search/useAssets';
 import { useSwitchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
 import { ellipsisAddress } from '@/utils/address';
 import { getFallbackAccountSnapshot } from '@/core/serviceApi/preference';
+import { isMyAccount } from '@/core/apis/account';
 
 const ListItem = (props: {
   title: string;
@@ -90,23 +91,9 @@ export const NFTDetailScreen = () => {
 
   const handleSend = useCallback(
     async (iToken: NFTItem, address: string, accountType: KEYRING_TYPE) => {
-      const foundRet = {
-        matched: null as null | (typeof accounts)[number],
-        onlyMatchedAddress: null as null | (typeof accounts)[number],
-      };
-
-      for (const acc of accounts) {
-        if (isSameAddress(acc.address, address)) {
-          foundRet.onlyMatchedAddress = acc;
-
-          if (acc.type === accountType) {
-            foundRet.matched = acc;
-            foundRet.onlyMatchedAddress = null;
-            break;
-          }
-        }
-      }
-      const fromAccount = foundRet.matched || foundRet.onlyMatchedAddress;
+      const fromAccount = accounts.find(
+        acc => isSameAddress(acc.address, address) && acc.type === accountType,
+      );
       if (!fromAccount) return;
 
       await switchSceneCurrentAccount('SendNFT', fromAccount);
@@ -131,6 +118,7 @@ export const NFTDetailScreen = () => {
     index: number;
     type?: KEYRING_TYPE;
     aliasName?: string;
+    canSend?: boolean;
   };
   const itemList = useMemo(() => {
     const resList: ItemBase[] = [];
@@ -143,6 +131,7 @@ export const NFTDetailScreen = () => {
         address: finalAccount.address,
         aliasName:
           finalAccount.aliasName || ellipsisAddress(finalAccount.address),
+        canSend: isMyAccount(finalAccount),
       });
       return resList;
     }
@@ -178,6 +167,7 @@ export const NFTDetailScreen = () => {
           ...tempList[idx]!,
           type: account.type,
           aliasName: account.aliasName || ellipsisAddress(account.address),
+          canSend: isMyAccount(account),
           index: idx,
         });
       }
@@ -231,12 +221,14 @@ export const NFTDetailScreen = () => {
       iToken,
       type,
       aliasName,
+      canSend = false,
       showInlineButton = true,
     }: {
       address?: string;
       type?: KEYRING_TYPE;
       aliasName?: string;
       iToken: NFTItem;
+      canSend?: boolean;
       showInlineButton?: boolean;
     }) => {
       return (
@@ -292,7 +284,7 @@ export const NFTDetailScreen = () => {
             <ListItem title="Purchase Date" value={calDate(iToken)} />
             <ListItem title="Last Price" value={calPrice(iToken)} />
           </View>
-          {showInlineButton && !!address && (
+          {showInlineButton && !!address && !!type && canSend && (
             <View style={[styles.buttonContainer]}>
               <Button
                 onPress={() =>
@@ -316,7 +308,7 @@ export const NFTDetailScreen = () => {
     }
 
     const [item] = itemList;
-    return item?.address && item?.type ? item : null;
+    return item?.address && item?.type && item.canSend ? item : null;
   }, [itemList]);
 
   return (
@@ -328,12 +320,13 @@ export const NFTDetailScreen = () => {
       }}
       overwriteStyle={styles.container}>
       <ScrollView style={styles.scrollContainer}>
-        {itemList.map(({ data, address, type, aliasName }) =>
+        {itemList.map(({ data, address, type, aliasName, canSend }) =>
           renderSingeleNft({
             address,
             iToken: data,
             type,
             aliasName,
+            canSend,
             showInlineButton: !footerItem,
           }),
         )}
