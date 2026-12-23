@@ -2407,6 +2407,31 @@ export const fetchClearinghouseStateHttp = async (
   return result !== 'failed';
 };
 
+/**
+ * Seeds the current account's positions from the Home stream, which covers
+ * every dex, unless the account already holds a newer state.
+ */
+export const seedClearinghouseStateFromHome = (address: string) => {
+  setPerpsState(prev => {
+    const seed = prev.clearinghouseStateMap[address.toLowerCase()];
+    if (
+      !seed ||
+      !prev.currentPerpsAccount ||
+      !isSameAddress(prev.currentPerpsAccount.address, address) ||
+      (prev.currentClearinghouseState &&
+        (prev.currentClearinghouseState.time ?? 0) >= (seed.time ?? 0))
+    ) {
+      return prev;
+    }
+    return {
+      ...prev,
+      currentClearinghouseState: seed,
+      homePositionPnl: formatPositionPnl(seed),
+      isUserDataReady: true,
+    };
+  });
+};
+
 export const fetchSpotStateHttp = async (expectedAddress?: string) => {
   const account = perpsStore.getState().currentPerpsAccount;
   if (
