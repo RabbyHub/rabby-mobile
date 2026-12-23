@@ -11,7 +11,6 @@ import type {
   NativeAccessibleVisualMediaQueryOptions,
   NativeFileCapabilityRequestOptions,
   NativeFileCapabilitySnapshot,
-  NativeImageThumbnailOptions,
 } from './fileCapability';
 
 interface NativeModulesStatic {
@@ -106,9 +105,6 @@ interface NativeModulesStatic {
     listAccessibleVisualMedia?(
       options?: NativeAccessibleVisualMediaQueryOptions,
     ): Promise<NativeAccessibleVisualMediaList>;
-    createImageThumbnail?(
-      options: NativeImageThumbnailOptions,
-    ): Promise<string>;
   };
   RNThread: NativeModule & {
     startThread(

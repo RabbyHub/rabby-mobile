@@ -57,15 +57,6 @@ export type NativeAccessibleVisualMediaList = {
   items: NativeAccessibleVisualMediaItem[];
 };
 
-export type NativeImageThumbnailOptions = {
-  sourceUri: string;
-  outputPath: string;
-  maxWidth: number;
-  maxHeight: number;
-  quality?: number;
-  mode?: 'fit' | 'cover';
-};
-
 export type NativeFileCapabilitySnapshot = {
   platform: 'android' | 'ios';
   osVersion: string;
@@ -94,7 +85,6 @@ export interface Spec extends TurboModule {
   listAccessibleVisualMedia(
     options?: NativeAccessibleVisualMediaQueryOptions,
   ): Promise<NativeAccessibleVisualMediaList>;
-  createImageThumbnail(options: NativeImageThumbnailOptions): Promise<string>;
 }
 
 export default TurboModuleRegistry.get<Spec>('RNFileHelpers');

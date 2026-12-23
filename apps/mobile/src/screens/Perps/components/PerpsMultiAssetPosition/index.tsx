@@ -31,11 +31,7 @@ import {
   selectHomePerpsPositionAddresses,
   selectHomePerpsPositions,
 } from './positionSelector';
-import {
-  useFindHomePositionAccount,
-  useHomePositionAccountLookup,
-  type HomePositionAccountLookup,
-} from './useHomePositionAccounts';
+import { useFindHomePositionAccount } from './useHomePositionAccounts';
 
 /** The design system's SS button. */
 const CLOSE_BUTTON_HEIGHT = 32;
@@ -52,76 +48,6 @@ interface AssetPositionWithAccount {
   logoUrl: string;
   quoteAsset: string;
   displayName: string;
-}
-
-let lastCardItemsSource: {
-  clearinghouseStateMap: Parameters<
-    typeof selectHomePerpsPositions
-  >[0]['clearinghouseStateMap'];
-  marketMetadataByCoin: ReturnType<
-    typeof selectHomePerpsPositions
-  >['marketMetadataByCoin'];
-  accountLookup: HomePositionAccountLookup;
-  items: AssetPositionWithAccount[];
-} | null = null;
-
-function selectHomePerpsPositionItems(
-  clearinghouseStateMap: Parameters<
-    typeof selectHomePerpsPositions
-  >[0]['clearinghouseStateMap'],
-  marketMetadataByCoin: ReturnType<
-    typeof selectHomePerpsPositions
-  >['marketMetadataByCoin'],
-  accountLookup: HomePositionAccountLookup,
-) {
-  if (
-    lastCardItemsSource &&
-    lastCardItemsSource.clearinghouseStateMap === clearinghouseStateMap &&
-    lastCardItemsSource.marketMetadataByCoin === marketMetadataByCoin &&
-    lastCardItemsSource.accountLookup === accountLookup
-  ) {
-    return lastCardItemsSource.items;
-  }
-
-  const resList: AssetPositionWithAccount[] = [];
-
-  Object.keys(clearinghouseStateMap).forEach(item => {
-    const clearinghouseState = clearinghouseStateMap[item];
-    if (!clearinghouseState) {
-      return;
-    }
-    const account = accountLookup.get(item.toLowerCase());
-    if (!account) {
-      return;
-    }
-    const assetPositions = clearinghouseState.assetPositions || [];
-    assetPositions.forEach(assetPosition => {
-      const coin = assetPosition.position.coin;
-      const metadata = marketMetadataByCoin[coin];
-      resList.push({
-        account,
-        quoteAsset: metadata?.quoteAsset || 'USDC',
-        assetPositions: assetPosition,
-        // Meta can be missing while the boot fetch retries — fall back to
-        // the bundled PNG, then HL's svg.
-        logoUrl: metadata?.logoUrl || getFallbackCoinLogoUrl(coin),
-        displayName: metadata?.displayName || coin,
-      });
-    });
-  });
-
-  const items = resList.sort(
-    (a, b) =>
-      Number(b.assetPositions.position.marginUsed) -
-      Number(a.assetPositions.position.marginUsed),
-  );
-  lastCardItemsSource = {
-    clearinghouseStateMap,
-    marketMetadataByCoin,
-    accountLookup,
-    items,
-  };
-  return items;
 }
 
 const AssetPositionItemInner = ({
@@ -337,7 +263,7 @@ export function useHasHomePerpsPositions() {
 export const PerpsMultiAssetPosition: React.FC<{
   style?: StyleProp<ViewStyle>;
 }> = ({ style }) => {
-  const accountLookup = useHomePositionAccountLookup();
+  const getAccountByAddress = useFindHomePositionAccount();
   const { clearinghouseStateMap, marketMetadataByCoin } = useActivityStore(
     perpsStore,
     selectHomePerpsPositions,
@@ -350,15 +276,46 @@ export const PerpsMultiAssetPosition: React.FC<{
   } | null>(null);
   const { styles } = useTheme2024({ getStyle });
 
-  const dataList = useMemo(
-    () =>
-      selectHomePerpsPositionItems(
-        clearinghouseStateMap,
-        marketMetadataByCoin,
-        accountLookup,
-      ),
-    [clearinghouseStateMap, marketMetadataByCoin, accountLookup],
-  );
+  const dataList = useMemo(() => {
+    const resList: AssetPositionWithAccount[] = [];
+
+    Object.keys(clearinghouseStateMap).forEach(item => {
+      const clearinghouseState = clearinghouseStateMap[item];
+      if (!clearinghouseState) {
+        return null;
+      }
+      const account = getAccountByAddress(item);
+      if (!account) {
+        return null;
+      }
+      const assetPositions = clearinghouseState?.assetPositions || [];
+      assetPositions.forEach(assetPosition => {
+        const quoteAsset =
+          marketMetadataByCoin[assetPosition.position.coin]?.quoteAsset ||
+          'USDC';
+        resList.push({
+          account,
+          quoteAsset,
+          assetPositions: assetPosition,
+          // Meta can be missing while the boot fetch retries — fall back to
+          // the bundled PNG, then HL's svg.
+          logoUrl:
+            marketMetadataByCoin[assetPosition.position.coin]?.logoUrl ||
+            getFallbackCoinLogoUrl(assetPosition.position.coin),
+          displayName:
+            marketMetadataByCoin[assetPosition.position.coin]?.displayName ||
+            assetPosition.position.coin,
+        });
+      });
+    });
+
+    return resList.sort((a, b) => {
+      return (
+        Number(b.assetPositions.position.marginUsed) -
+        Number(a.assetPositions.position.marginUsed)
+      );
+    });
+  }, [clearinghouseStateMap, getAccountByAddress, marketMetadataByCoin]);
 
   const riskPopupData = useMemo(() => {
     if (!selectedPositionKey) {

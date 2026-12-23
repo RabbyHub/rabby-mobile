@@ -242,36 +242,3 @@ export function getViewShotUri(fileName: string) {
   }
   return `file://${RNFS.DocumentDirectoryPath}/${last(fileName.split('/'))}`;
 }
-
-export const BROWSER_TAB_THUMBNAIL_SUFFIX = '.thumb-cover.jpg';
-
-export function isBrowserTabThumbnail(fileName?: string) {
-  return !!fileName && fileName.endsWith(BROWSER_TAB_THUMBNAIL_SUFFIX);
-}
-
-export function getBrowserTabThumbnailFileName(fileName: string) {
-  if (!fileName || fileName.startsWith('data:')) {
-    return fileName;
-  }
-  const baseName = last(fileName.split('/')) || fileName;
-  if (baseName.endsWith(BROWSER_TAB_THUMBNAIL_SUFFIX)) {
-    return baseName;
-  }
-  return `${baseName.replace(/\.[^./]+$/, '')}${BROWSER_TAB_THUMBNAIL_SUFFIX}`;
-}
-
-export function getBrowserTabThumbnailFilePath(fileName: string) {
-  if (!fileName || fileName.startsWith('data:')) {
-    return '';
-  }
-  return `${RNFS.DocumentDirectoryPath}/${getBrowserTabThumbnailFileName(
-    fileName,
-  )}`;
-}
-
-export function getBrowserTabThumbnailUri(fileName: string) {
-  if (!fileName || fileName.startsWith('data:')) {
-    return fileName;
-  }
-  return `file://${getBrowserTabThumbnailFilePath(fileName)}`;
-}

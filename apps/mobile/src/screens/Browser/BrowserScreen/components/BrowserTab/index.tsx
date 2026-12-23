@@ -14,7 +14,6 @@ import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { getDimensionsSnapshot, useAppHeight } from '@/core/dimensions';
 import type { WebViewProps } from 'react-native-webview';
 import WebView from 'react-native-webview';
-import FastImage from 'react-native-fast-image';
 
 import { ScreenLayouts2 } from '@/constant/layout';
 import { useTheme2024 } from '@/hooks/theme';
@@ -30,7 +29,6 @@ import { onBrowserEval } from '@/devtools/screenRegistry/browserEval';
 import { BackgroundBridgeBoundary } from '@/core/bridges/BackgroundBridgeBoundary';
 import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
 import { saveBrowserScreenshot } from '@/core/serviceApi/browser';
-import { ensureBrowserTabThumbnail } from '@/screens/Browser/BrowserScreen/hooks/useBrowserTabThumbnail';
 import { perpsServiceApi } from '@/core/serviceApi/perps';
 import { setHasShowAsterPopup } from '@/core/serviceApi/preference';
 import type { Tab } from '@/core/services/browserService';
@@ -334,15 +332,6 @@ export const BrowserTab = ({
         tempUri: viewShot,
         tabId,
       });
-      if (fileName) {
-        // Derive the card-sized copy now, off the JS thread, so opening
-        // Ongoing does not have to decode the full-screen capture.
-        ensureBrowserTabThumbnail(fileName)
-          .then(uri => {
-            FastImage.preload([{ uri }]);
-          })
-          .catch(() => {});
-      }
       onUpdateTab?.({
         viewShot: fileName,
       });

@@ -15,10 +15,7 @@ import {
   safeParseURL,
 } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 import RNFS from '@rabby-wallet/react-native-fs';
-import {
-  getBrowserTabThumbnailFilePath,
-  getViewShotFilePath,
-} from '@/utils/browser';
+import { getViewShotFilePath } from '@/utils/browser';
 
 export interface BrowserHistoryItem {
   url: string;
@@ -412,23 +409,13 @@ export class BrowserService extends StoreServiceBase<BrowserStore, 'browser'> {
 
   async removeScreenshot({ tabId }: { tabId: string }) {
     const tab = this.store.browserTabs.tabs.find(item => item.id === tabId);
-    if (!tab?.viewShot) {
-      return;
-    }
-    const filePaths = new Set(
-      [
-        getViewShotFilePath(tab.viewShot),
-        getBrowserTabThumbnailFilePath(tab.viewShot),
-      ].filter(Boolean),
-    );
-    if (!filePaths.size) {
+    const filePath = tab?.viewShot ? getViewShotFilePath(tab?.viewShot) : '';
+    if (!filePath) {
       return;
     }
     try {
-      for (const filePath of filePaths) {
-        if (await RNFS.exists(filePath)) {
-          await RNFS.unlink(filePath);
-        }
+      if (await RNFS.exists(filePath)) {
+        await RNFS.unlink(filePath);
       }
       return true;
     } catch (e) {

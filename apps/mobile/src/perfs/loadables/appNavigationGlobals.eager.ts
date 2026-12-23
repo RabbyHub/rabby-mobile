@@ -23,7 +23,6 @@ export { FloatingOpenApiSummaryPanel } from '@/screens/Settings/components/Float
 export { FloatingStartupTaskSummaryPanel } from '@/screens/Settings/components/FloatingStartupTaskSummaryPanel';
 export { WideScreenDebugPanel } from '@/components/Debug/WideScreenDebugPanel';
 export { EntryFreezeSlowToastHost } from '@/components2024/EntryFreezeSlowToast';
-export { HomeTabPerfToastHost } from '@/components2024/HomeTabPerfToast';
 export { GlobalMiniApproval } from '@/components/Approval/components/MiniSignTx/GlobalMiniApproval';
 export { GlobalMiniSignTypedDataPortal } from '@/components/Approval/components/MiniSignTypedData/GlobalMiniSignTypedDataPortal';
 export { GlobalTipsPopup } from '@/components2024/GlobalTipsPopup';

@@ -245,17 +245,12 @@ function setBrowserActiveTabState(
 const MAX_ACTIVE_TABS_COUNT = Platform.OS === 'android' ? 4 : 4;
 
 function getDisplayedTabs(tabs?: Tab[]) {
-  const source = tabs || tabsStore.getState().tabs;
-  if (source === lastDisplayedTabsSource) {
-    return lastDisplayedTabs;
-  }
-  lastDisplayedTabsSource = source;
-  lastDisplayedTabs = source.filter(item => item.isDapp);
-  return lastDisplayedTabs;
-}
+  tabs = tabs || tabsStore.getState().tabs;
 
-let lastDisplayedTabsSource: Tab[] | null = null;
-let lastDisplayedTabs: Tab[] = [];
+  const displayedTabs = tabs.filter(item => item.isDapp);
+
+  return displayedTabs;
+}
 
 // Unlike the browser UI, the Ongoing page needs no sheet or search state.
 export function useOngoingBrowserTabs() {

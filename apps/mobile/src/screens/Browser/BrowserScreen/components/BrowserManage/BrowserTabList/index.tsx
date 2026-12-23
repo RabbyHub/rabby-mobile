@@ -27,18 +27,6 @@ export const BrowserTabList = ({ style }: {} & RNViewProps) => {
   const { t } = useTranslation();
   // const navigation = useRabbyAppNavigation();
 
-  const handlePressTab = useMemoizedFn((tab: Tab) => {
-    switchToTab(tab.id);
-  });
-  const handlePressCloseTab = useMemoizedFn((tab: Tab) => {
-    if (displayedTabs.length === 1) {
-      setPartialBrowserState({
-        isShowBrowser: false,
-      });
-    }
-    closeTab(tab.id);
-  });
-
   const renderItem: ListRenderItem<Tab> = useMemoizedFn(({ item, index }) => {
     return (
       <View
@@ -58,8 +46,17 @@ export const BrowserTabList = ({ style }: {} & RNViewProps) => {
         <BrowserTabCard
           tab={item}
           isActive={activeTabId === item.id}
-          onPress={handlePressTab}
-          onPressClose={handlePressCloseTab}
+          onPress={tab => {
+            switchToTab(tab.id);
+          }}
+          onPressClose={tab => {
+            if (displayedTabs.length === 1) {
+              setPartialBrowserState({
+                isShowBrowser: false,
+              });
+            }
+            closeTab(tab.id);
+          }}
         />
       </View>
     );

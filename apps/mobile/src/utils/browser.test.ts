@@ -63,38 +63,4 @@ describe('browser utils', () => {
       'data:image/png;base64,abc',
     );
   });
-
-  it('derives browser tab thumbnail paths and preserves data uris', () => {
-    const {
-      BROWSER_TAB_THUMBNAIL_SUFFIX,
-      getBrowserTabThumbnailFileName,
-      getBrowserTabThumbnailFilePath,
-      getBrowserTabThumbnailUri,
-      isBrowserTabThumbnail,
-    } = loadBrowserModule();
-    const dataUri = 'data:image/jpeg;base64,abc';
-
-    expect(BROWSER_TAB_THUMBNAIL_SUFFIX).toBe('.thumb-cover.jpg');
-    expect(getBrowserTabThumbnailFileName('folder/capture.jpg')).toBe(
-      'capture.thumb-cover.jpg',
-    );
-    expect(getBrowserTabThumbnailFileName('folder/capture.png')).toBe(
-      'capture.thumb-cover.jpg',
-    );
-    expect(getBrowserTabThumbnailFileName('capture.thumb-cover.jpg')).toBe(
-      'capture.thumb-cover.jpg',
-    );
-    expect(getBrowserTabThumbnailFileName(dataUri)).toBe(dataUri);
-    expect(getBrowserTabThumbnailFilePath('folder/capture.jpg')).toBe(
-      '/documents/capture.thumb-cover.jpg',
-    );
-    expect(getBrowserTabThumbnailFilePath(dataUri)).toBe('');
-    expect(getBrowserTabThumbnailUri('folder/capture.jpg')).toBe(
-      'file:///documents/capture.thumb-cover.jpg',
-    );
-    expect(getBrowserTabThumbnailUri(dataUri)).toBe(dataUri);
-    expect(isBrowserTabThumbnail('capture.thumb-cover.jpg')).toBe(true);
-    expect(isBrowserTabThumbnail('capture.jpg')).toBe(false);
-    expect(isBrowserTabThumbnail(undefined)).toBe(false);
-  });
 });

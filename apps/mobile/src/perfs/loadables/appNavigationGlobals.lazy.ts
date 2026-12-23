@@ -219,16 +219,6 @@ export const EntryFreezeSlowToastHost = registerAppScreen<
     })),
 });
 
-export const HomeTabPerfToastHost = registerAppScreen<
-  typeof import('@/components2024/HomeTabPerfToast').HomeTabPerfToastHost
->({
-  name: 'HomeTabPerfToastHost',
-  loader: () =>
-    import('@/components2024/HomeTabPerfToast').then(m => ({
-      default: m.HomeTabPerfToastHost,
-    })),
-});
-
 export const GlobalMiniApproval = registerAppScreen<
   typeof import('@/components/Approval/components/MiniSignTx/GlobalMiniApproval').GlobalMiniApproval
 >({
