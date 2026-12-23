@@ -98,16 +98,16 @@ describe('useSelectTokens lazy remote load', () => {
     let latestResult: ReturnType<typeof useSelectTokens> | null = null;
 
     function TestHarness({
-      skipInitialRemoteLoad,
+      autoLoadInitialTokens,
       enableRecommendedTokens,
     }: {
-      skipInitialRemoteLoad: boolean;
+      autoLoadInitialTokens: boolean;
       enableRecommendedTokens: boolean;
     }) {
       latestResult = useSelectTokens({
         currentAccount: { address: '0xabc', type: 'HD' } as any,
         chain_server_id: 'eth',
-        skipInitialRemoteLoad,
+        autoLoadInitialTokens,
         enableRecommendedTokens,
       });
       return React.createElement(
@@ -119,7 +119,7 @@ describe('useSelectTokens lazy remote load', () => {
 
     const view = render(
       React.createElement(TestHarness, {
-        skipInitialRemoteLoad: true,
+        autoLoadInitialTokens: false,
         enableRecommendedTokens: false,
       }),
     );
@@ -141,7 +141,7 @@ describe('useSelectTokens lazy remote load', () => {
 
     view.rerender(
       React.createElement(TestHarness, {
-        skipInitialRemoteLoad: true,
+        autoLoadInitialTokens: false,
         enableRecommendedTokens: true,
       }),
     );
@@ -173,7 +173,7 @@ describe('useSelectTokens lazy remote load', () => {
       latestResult = useSelectTokens({
         currentAccount: { address: '0xAbC', type: 'HD' } as any,
         chain_server_id: 'eth',
-        skipInitialRemoteLoad: true,
+        autoLoadInitialTokens: false,
         enableRecommendedTokens,
       });
       return React.createElement(Text, null, latestResult.tokenRows.length);
@@ -240,7 +240,7 @@ describe('useSelectTokens lazy remote load', () => {
       latestResult = useSelectTokens({
         currentAccount: { address: '0xabc', type: 'HD' } as any,
         chain_server_id: chainServerId,
-        skipInitialRemoteLoad: true,
+        autoLoadInitialTokens: false,
         enableRecommendedTokens: true,
       });
       return React.createElement(Text, null, latestResult.tokenRows.length);
@@ -313,7 +313,7 @@ describe('useSelectTokens lazy remote load', () => {
       latestResult = useSelectTokens({
         currentAccount: { address: '0xabc', type: 'HD' } as any,
         chain_server_id: chainServerId,
-        skipInitialRemoteLoad: true,
+        autoLoadInitialTokens: false,
         enableRecommendedTokens: true,
       });
       return React.createElement(Text, null, latestResult.tokenRows.length);
@@ -375,7 +375,7 @@ describe('useSelectTokens lazy remote load', () => {
       latestResult = useSelectTokens({
         currentAccount: account,
         chain_server_id: 'eth',
-        skipInitialRemoteLoad: true,
+        autoLoadInitialTokens: false,
         enableRecommendedTokens: true,
       });
       return React.createElement(Text, null, latestResult.tokenRows.length);
@@ -409,6 +409,77 @@ describe('useSelectTokens lazy remote load', () => {
     expect(mockGetSwapTokenList).toHaveBeenCalledTimes(1);
     expect(mockGetSwapTokenList).toHaveBeenLastCalledWith('0xbbb', 'eth');
     expect(latestResult?.tokenRows).toEqual([
+      { type: 'token', tokenId: 'eth:usdc' },
+    ]);
+  });
+
+  it('waits for an in-flight deferred preload before fetching recommended tokens when selector opens', async () => {
+    let resolveLoad: (() => void) | null = null;
+    mockGetTokenList.mockImplementationOnce(
+      () =>
+        new Promise<void>(resolve => {
+          resolveLoad = resolve;
+        }),
+    );
+    mockGetSwapTokenList.mockResolvedValueOnce([
+      { chain: 'eth', id: 'usdc', symbol: 'USDC' },
+    ]);
+
+    const latestResultRef: {
+      current: ReturnType<typeof useSelectTokens> | null;
+    } = { current: null };
+    function TestHarness({
+      autoLoadInitialTokens,
+      enableRecommendedTokens,
+    }: {
+      autoLoadInitialTokens: boolean;
+      enableRecommendedTokens: boolean;
+    }) {
+      const result = useSelectTokens({
+        currentAccount: { address: '0xabc', type: 'HD' } as any,
+        chain_server_id: 'eth',
+        autoLoadInitialTokens,
+        waitInitialLoadBeforeRecommended: true,
+        enableRecommendedTokens,
+      });
+      latestResultRef.current = result;
+      return React.createElement(Text, null, result.tokenRows.length);
+    }
+
+    // 400ms 后自动开始预拉用户资产，但弹窗未开时不发推荐币
+    const view = render(
+      React.createElement(TestHarness, {
+        autoLoadInitialTokens: true,
+        enableRecommendedTokens: false,
+      }),
+    );
+    expect(mockGetTokenList).toHaveBeenCalledTimes(1);
+    expect(mockGetSwapTokenList).not.toHaveBeenCalled();
+
+    // 资产请求仍在飞行中，用户点开选币器：必须继续等待，不抢跑推荐币
+    view.rerender(
+      React.createElement(TestHarness, {
+        autoLoadInitialTokens: true,
+        enableRecommendedTokens: true,
+      }),
+    );
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(latestResultRef.current?.isLoading).toBe(true);
+    expect(mockGetSwapTokenList).not.toHaveBeenCalled();
+
+    // 资产请求返回空后，立刻加载推荐币
+    await act(async () => {
+      resolveLoad?.();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(latestResultRef.current?.isLoading).toBe(false);
+    expect(mockGetSwapTokenList).toHaveBeenCalledTimes(1);
+    expect(latestResultRef.current?.tokenRows).toEqual([
       { type: 'token', tokenId: 'eth:usdc' },
     ]);
   });

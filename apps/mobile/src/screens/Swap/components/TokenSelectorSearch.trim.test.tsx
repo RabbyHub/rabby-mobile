@@ -326,6 +326,104 @@ describe('Token selector search keyword trimming', () => {
     );
   });
 
+  it('BridgeToTokenSelect preloads after 400ms on active scene without re-fetching on open, and stays idle while inactive', async () => {
+    const view = render(
+      <BridgeToTokenSelect
+        sceneActive={false}
+        fromChainId="eth"
+        fromTokenId="eth"
+        chainId="arb"
+        address="0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        onTokenChange={mockEmpty}
+      />,
+    );
+    act(() => {
+      jest.advanceTimersByTime(500);
+    });
+    await flushAsync();
+    expect(mockGetBridgeToTokenList).not.toHaveBeenCalled();
+    expect(mockFetchUserTokenSettings).not.toHaveBeenCalled();
+
+    view.rerender(
+      <BridgeToTokenSelect
+        sceneActive
+        fromChainId="eth"
+        fromTokenId="eth"
+        chainId="arb"
+        address="0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        onTokenChange={mockEmpty}
+      />,
+    );
+    await flushAsync();
+    expect(mockGetBridgeToTokenList).not.toHaveBeenCalled();
+
+    act(() => {
+      jest.advanceTimersByTime(400);
+    });
+    await flushAsync();
+    expect(mockGetBridgeToTokenList).toHaveBeenCalledTimes(1);
+    // 预拉用户设置由 From 侧统一负责，To 侧只在弹窗打开时按需拉取
+    expect(mockFetchUserTokenSettings).not.toHaveBeenCalled();
+
+    // 已经预拉就绪后点开选币器，不再重复请求列表，直接秒开
+    fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
+    await flushAsync();
+    expect(mockGetBridgeToTokenList).toHaveBeenCalledTimes(1);
+    expect(mockFetchUserTokenSettings).toHaveBeenCalledTimes(1);
+  });
+
+  it('BridgeToTokenSelect retries once on open when deferred preload failed', async () => {
+    mockGetBridgeToTokenList
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({
+        token_list: [
+          {
+            id: '0xusdc',
+            chain: 'arb',
+            symbol: 'USDC',
+            decimals: 6,
+            price: 1,
+            amount: 0,
+            logo_url: '',
+          },
+        ],
+      });
+
+    const view = render(
+      <BridgeToTokenSelect
+        sceneActive
+        fromChainId="eth"
+        fromTokenId="eth"
+        chainId="arb"
+        address="0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        onTokenChange={mockEmpty}
+      />,
+    );
+
+    // 400ms 后台预拉失败
+    act(() => {
+      jest.advanceTimersByTime(400);
+    });
+    await flushAsync();
+    expect(mockGetBridgeToTokenList).toHaveBeenCalledTimes(1);
+    expect(mockBridgeToSheetProps.list).toHaveLength(0);
+
+    // 网络恢复后点开选币器：自动重试并恢复列表
+    fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
+    await flushAsync();
+    expect(mockGetBridgeToTokenList).toHaveBeenCalledTimes(2);
+    expect(mockBridgeToSheetProps.list).toHaveLength(1);
+
+    // 成功后再次打开不再重复请求
+    act(() => {
+      mockBridgeToSheetProps.onCancel();
+    });
+    await flushAsync();
+    fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
+    await flushAsync();
+    expect(mockGetBridgeToTokenList).toHaveBeenCalledTimes(2);
+  });
+
   it('selectTokenIdsForTokenSelector trims keyword and treats whitespace-only keyword as empty', () => {
     const addr = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
     const tokenId1 = `${addr}:eth:0x1111` as const;

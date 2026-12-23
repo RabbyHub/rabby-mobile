@@ -48,6 +48,7 @@ import { resolveFavoriteTokenOwnerAddress } from '@/components/Token/hooks/favor
 import { Text } from '@/components/Typography';
 import { isSameAccount } from '@/utils/isSameAccount';
 import { useRegressionScenarioComponentAction } from '@/devtools/regressionScenarios/react';
+import { useDeferredSceneReady } from '@/screens/SwapBridge/hooks/useDeferredSceneReady';
 
 interface TokenSelectProps {
   token?: TokenItem;
@@ -75,6 +76,7 @@ interface TokenSelectProps {
   supportChains?: CHAINS_ENUM[];
   searchPlaceholder?: string;
   deferModalMount?: boolean;
+  sceneActive?: boolean;
 }
 
 type QueryConditions = {
@@ -105,6 +107,7 @@ const TokenSelect = ({
   testID,
   accessibilityLabel,
   deferModalMount = false,
+  sceneActive = true,
   ref,
 }: TokenSelectProps & RNViewProps & { ref?: Ref<TokenSelectInst> }) => {
   const navigation = useNavigation();
@@ -216,6 +219,10 @@ const TokenSelect = ({
   });
 
   const isSwapOrBridgeFrom = type === 'swapFrom' || type === 'bridgeFrom';
+  // 仅当前激活页避开入场动画后再静默预拉用户资产，后台预热页不拉取
+  const isDeferredPreloadReady = useDeferredSceneReady(
+    isSwapOrBridgeFrom && sceneActive,
+  );
 
   const {
     tokens,
@@ -234,7 +241,8 @@ const TokenSelect = ({
     returnTokenObjects: shouldUseTokenObjects,
     skipEmptyChainInit: type === 'bridgeFrom',
     deferInitialRemoteLoad: type === 'send',
-    skipInitialRemoteLoad: isSwapOrBridgeFrom,
+    autoLoadInitialTokens: !isSwapOrBridgeFrom || isDeferredPreloadReady,
+    waitInitialLoadBeforeRecommended: isSwapOrBridgeFrom,
     enableRecommendedTokens: isSwapOrBridgeFrom ? isSelectorOpen : true,
   });
 
@@ -454,11 +462,16 @@ const TokenSelect = ({
   const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle });
 
+  const shouldLoadUserTokenSettings = isSelectorOpen || isDeferredPreloadReady;
   useEffect(() => {
-    if (isSelectorOpen && currentAccount?.address) {
+    if (shouldLoadUserTokenSettings && currentAccount?.address) {
       fetchUserTokenSettings();
     }
-  }, [currentAccount?.address, fetchUserTokenSettings, isSelectorOpen]);
+  }, [
+    currentAccount?.address,
+    fetchUserTokenSettings,
+    shouldLoadUserTokenSettings,
+  ]);
 
   const unFoldTokenList = useMemo(() => {
     if (shouldUseTokenRows) {

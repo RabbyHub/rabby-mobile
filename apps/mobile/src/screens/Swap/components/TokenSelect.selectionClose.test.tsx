@@ -382,7 +382,7 @@ describe('token selection native close completion', () => {
       const view = render(
         <TokenSelect chainId="eth" type={type} onTokenChange={mockEmpty} />,
       );
-      expect(mockSelectTokensInput.skipInitialRemoteLoad).toBe(true);
+      expect(mockSelectTokensInput.autoLoadInitialTokens).toBe(false);
       expect(mockSelectTokensInput.enableRecommendedTokens).toBe(false);
 
       fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
@@ -414,24 +414,50 @@ describe('token selection native close completion', () => {
       render(
         <TokenSelect chainId="eth" type={type} onTokenChange={mockEmpty} />,
       );
-      expect(mockSelectTokensInput.skipInitialRemoteLoad).toBe(false);
+      expect(mockSelectTokensInput.autoLoadInitialTokens).toBe(true);
       expect(mockSelectTokensInput.enableRecommendedTokens).toBe(true);
     },
   );
 
-  it('defers fetchUserTokenSettings until TokenSelect opens', () => {
+  it('defers fetchUserTokenSettings and initial load by 400ms on active scene, and skips preload while inactive', () => {
     const view = render(
       <TokenSelect
         chainId="eth"
         type="swapFrom"
+        sceneActive={false}
         accountInScreen={{ address: '0x1111' } as any}
         onTokenChange={mockEmpty}
       />,
     );
 
+    act(() => jest.advanceTimersByTime(500));
+    expect(mockSelectTokensInput.autoLoadInitialTokens).toBe(false);
+    expect(mockSelectTokensInput.waitInitialLoadBeforeRecommended).toBe(true);
+    expect(mockSelectTokensInput.enableRecommendedTokens).toBe(false);
     expect(mockFetchUserTokenSettings).not.toHaveBeenCalled();
 
+    // 激活后先避开 400ms 转场动画，再自动预拉用户资产和设置，但不提前拉推荐币
+    view.rerender(
+      <TokenSelect
+        chainId="eth"
+        type="swapFrom"
+        sceneActive
+        accountInScreen={{ address: '0x1111' } as any}
+        onTokenChange={mockEmpty}
+      />,
+    );
+    expect(mockSelectTokensInput.autoLoadInitialTokens).toBe(false);
+    expect(mockFetchUserTokenSettings).not.toHaveBeenCalled();
+
+    act(() => jest.advanceTimersByTime(400));
+    expect(mockSelectTokensInput.autoLoadInitialTokens).toBe(true);
+    expect(mockSelectTokensInput.waitInitialLoadBeforeRecommended).toBe(true);
+    expect(mockSelectTokensInput.enableRecommendedTokens).toBe(false);
+    expect(mockFetchUserTokenSettings).toHaveBeenCalledTimes(1);
+
+    // 预拉后再点开选币器，不再重复调用 fetchUserTokenSettings
     fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
+    expect(mockSelectTokensInput.enableRecommendedTokens).toBe(true);
     expect(mockFetchUserTokenSettings).toHaveBeenCalledTimes(1);
   });
 });

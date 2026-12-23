@@ -1664,6 +1664,7 @@ export const BridgeContent = ({
                   <>
                     <BridgeToken
                       type="to"
+                      sceneActive={sceneActive}
                       account={currentAccount}
                       chain={toChain}
                       token={toToken}

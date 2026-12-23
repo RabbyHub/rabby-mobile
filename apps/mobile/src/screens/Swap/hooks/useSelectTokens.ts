@@ -62,7 +62,8 @@ export const useSelectTokens = ({
   returnTokenObjects = false,
   skipEmptyChainInit = false,
   deferInitialRemoteLoad = false,
-  skipInitialRemoteLoad = false,
+  autoLoadInitialTokens = true,
+  waitInitialLoadBeforeRecommended = !autoLoadInitialTokens,
   enableRecommendedTokens = true,
 }: {
   currentAccount?: Account | null;
@@ -72,7 +73,10 @@ export const useSelectTokens = ({
   returnTokenObjects?: boolean;
   skipEmptyChainInit?: boolean;
   deferInitialRemoteLoad?: boolean;
-  skipInitialRemoteLoad?: boolean;
+  /** 是否在挂载/就绪时自动拉取当前地址的远程资产列表 */
+  autoLoadInitialTokens?: boolean;
+  /** 首次打开选币器时，等待当前 key 的用户资产请求完成后再决定是否拉推荐币 */
+  waitInitialLoadBeforeRecommended?: boolean;
   enableRecommendedTokens?: boolean;
 }) => {
   const currentAccount = useDebouncedValue(_currentAccount, 100);
@@ -135,7 +139,7 @@ export const useSelectTokens = ({
 
   const markLoaded = useCallback(
     (requestKey: string, request?: Promise<void>) => {
-      if (!skipInitialRemoteLoad) {
+      if (!waitInitialLoadBeforeRecommended) {
         return;
       }
       latestRequestKeyRef.current = requestKey;
@@ -150,7 +154,7 @@ export const useSelectTokens = ({
       }
       request.then(onSettled, onSettled);
     },
-    [skipInitialRemoteLoad],
+    [waitInitialLoadBeforeRecommended],
   );
 
   const loadToken = useCallback(
@@ -200,7 +204,7 @@ export const useSelectTokens = ({
   );
 
   useEffect(() => {
-    if (!currentAddress || skipRemoteLoad || skipInitialRemoteLoad) {
+    if (!currentAddress || skipRemoteLoad || !autoLoadInitialTokens) {
       return;
     }
 
@@ -218,10 +222,10 @@ export const useSelectTokens = ({
       task.cancel();
     };
   }, [
+    autoLoadInitialTokens,
     currentAddress,
     deferInitialRemoteLoad,
     ensureInitialTokenLoad,
-    skipInitialRemoteLoad,
     skipRemoteLoad,
   ]);
 
@@ -263,7 +267,7 @@ export const useSelectTokens = ({
   const tokenRows = tokenSelectIndexResult.rows;
 
   const isWaitingInitialLoad =
-    skipInitialRemoteLoad &&
+    waitInitialLoadBeforeRecommended &&
     enableRecommendedTokens &&
     Boolean(currentRequestKey) &&
     !trimmedKeyword &&
@@ -322,7 +326,7 @@ export const useSelectTokens = ({
       isLpTokenEnabled ||
       trimmedKeyword ||
       isWaitingInitialLoad ||
-      (skipInitialRemoteLoad && isLoadingToken) ||
+      (waitInitialLoadBeforeRecommended && isLoadingToken) ||
       (searchTokenResult && searchTokenResult.length > 0)
     ) {
       return false;
@@ -335,9 +339,9 @@ export const useSelectTokens = ({
     isLpTokenEnabled,
     isWaitingInitialLoad,
     searchTokenResult,
-    skipInitialRemoteLoad,
     tokenRows.length,
     trimmedKeyword,
+    waitInitialLoadBeforeRecommended,
   ]);
 
   const { value: recommendedTokens, loading: loadingRecommendedTokens } =

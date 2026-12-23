@@ -33,6 +33,7 @@ import {
 import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
 import { Text } from '@/components/Typography';
 import { useRegressionScenarioComponentAction } from '@/devtools/regressionScenarios/react';
+import { useDeferredSceneReady } from '@/screens/SwapBridge/hooks/useDeferredSceneReady';
 
 interface BridgeToTokenSelectProps {
   token?: TokenItem;
@@ -43,6 +44,7 @@ interface BridgeToTokenSelectProps {
   fromChainId?: string;
   fromTokenId?: string;
   address?: string;
+  sceneActive?: boolean;
 }
 const defaultExcludeTokens = [];
 const BridgeToTokenSelect = ({
@@ -54,6 +56,7 @@ const BridgeToTokenSelect = ({
   excludeTokens = defaultExcludeTokens,
   placeholder,
   address,
+  sceneActive = true,
 }: BridgeToTokenSelectProps) => {
   const [_queryConds, setQueryConds] = useState({
     keyword: '',
@@ -73,6 +76,8 @@ const BridgeToTokenSelect = ({
     tokenSelectorModalRef,
     setTokenSelectorVisible,
   } = useTokenSelectorModalVisible();
+  // 仅当前激活页避开入场动画后再静默预拉收币列表，后台预热页不拉取
+  const isDeferredPreloadReady = useDeferredSceneReady(sceneActive);
 
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
@@ -105,6 +110,8 @@ const BridgeToTokenSelect = ({
     [userTokenSettings.pinedQueue],
   );
 
+  const [retryNonce, setRetryNonce] = useState(0);
+
   useEffect(() => {
     if (tokenSelectorVisible && currentAccount?.address) {
       fetchUserTokenSettings();
@@ -119,8 +126,16 @@ const BridgeToTokenSelect = ({
         chainId,
         queryConds.keyword,
         address,
+        String(retryNonce),
       ]),
-    [address, chainId, fromChainId, fromTokenId, queryConds.keyword],
+    [
+      address,
+      chainId,
+      fromChainId,
+      fromTokenId,
+      queryConds.keyword,
+      retryNonce,
+    ],
   );
   const loadTokenList = useCallback(async () => {
     if (!fromChainId || !chainId) {
@@ -140,8 +155,13 @@ const BridgeToTokenSelect = ({
     data: tokenList,
     isLoading: tokenListLoading,
     isSettled: isTokenListSettled,
+    status: tokenListStatus,
   } = useTokenListAsyncResource({
-    enabled: Boolean(fromChainId && chainId && tokenSelectorVisible),
+    enabled: Boolean(
+      fromChainId &&
+        chainId &&
+        (tokenSelectorVisible || isDeferredPreloadReady),
+    ),
     requestKey: tokenListRequestKey,
     load: loadTokenList,
   });
@@ -204,8 +224,12 @@ const BridgeToTokenSelect = ({
   }, [setTokenSelectorVisible]);
 
   const handleSelectToken = useCallback(() => {
+    // 预加载失败时，用户再次点开主动触发一次重试；成功时直接复用缓存结果
+    if (tokenListStatus === 'error') {
+      setRetryNonce(prev => prev + 1);
+    }
     setTokenSelectorVisible(true);
-  }, [setTokenSelectorVisible]);
+  }, [setTokenSelectorVisible, tokenListStatus]);
 
   useRegressionScenarioComponentAction(
     'token-selector.bridgeTo.open',
