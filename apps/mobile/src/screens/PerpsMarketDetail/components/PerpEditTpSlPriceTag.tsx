@@ -690,9 +690,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   errorMsg: {
     fontFamily: 'SF Pro Rounded',
-    fontSize: 10,
-    lineHeight: 14,
-    fontWeight: '400',
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '500',
     color: colors2024['red-default'],
     textAlign: 'center',
   },

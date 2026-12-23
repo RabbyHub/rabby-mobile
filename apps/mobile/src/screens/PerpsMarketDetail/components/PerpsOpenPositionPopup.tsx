@@ -1243,9 +1243,9 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   errorMsg: {
     marginTop: 4,
     fontFamily: 'SF Pro Rounded',
-    fontSize: 10,
-    lineHeight: 14,
-    fontWeight: '400',
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '500',
     color: colors2024['red-default'],
   },
   lists: { marginTop: 24, gap: 12 },
