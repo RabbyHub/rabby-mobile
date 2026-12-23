@@ -1,4 +1,5 @@
 import { bindLedgerEvents } from '@/utils/ledger';
+import { addressUtils } from '@rabby-wallet/base-utils';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { getKeyring } from './keyring';
 import type { LedgerKeyring } from '@rabby-wallet/eth-keyring-ledger';
@@ -11,6 +12,8 @@ import { t } from 'i18next';
 import { ledgerErrorHandler, LEDGER_ERROR_CODES } from '@/hooks/ledger/error';
 import { UpdateFirmwareAlert } from '@/utils/bluetoothPermissions';
 
+const { isSameAddress } = addressUtils;
+
 let queue: PQueue;
 setTimeout(() => {
   queue = new (require('p-queue/dist').default)({ concurrency: 1 });
@@ -21,14 +24,25 @@ export async function initLedgerKeyring() {
   });
 }
 
-export async function importAddress(index: number) {
+/**
+ * @param expectedAddress the address the user picked. The index alone is
+ * derived with the keyring's current HD path, so nothing is imported when the
+ * device answers with another address.
+ */
+export async function importAddress(index: number, expectedAddress?: string) {
   const keyring = await getKeyring<LedgerKeyring>(KEYRING_TYPE.LedgerKeyring);
 
-  keyring.setAccountToUnlock(index);
   await queue.clear();
-  const result = await queue.add(() =>
-    keyringServiceApi.addNewAccount(keyring as any),
-  );
+  const result = await queue.add(async () => {
+    if (expectedAddress) {
+      const [account] = await keyring.getAddresses(index, index + 1);
+      if (!account || !isSameAddress(account.address, expectedAddress)) {
+        throw new Error(t('page.newAddress.ledger.error.address_mismatch'));
+      }
+    }
+    keyring.setAccountToUnlock(index);
+    return keyringServiceApi.addNewAccount(keyring as any);
+  });
   await preferenceServiceApi.initCurrentAccount();
   return result;
 }
@@ -100,8 +114,12 @@ export async function getCurrentUsedHDPathType() {
 
 export async function setCurrentUsedHDPathType(hdPathType: LedgerHDPathType) {
   const keyring = await getKeyring<LedgerKeyring>(KEYRING_TYPE.LedgerKeyring);
-  await keyring.setHDPathType(hdPathType);
-  return queue.add(() => keyring.setCurrentUsedHDPathType());
+  // Switch inside the queue: a running task reads the HD path between device
+  // calls, and getInitialAccounts restores the previous one when it finishes.
+  return queue.add(async () => {
+    await keyring.setHDPathType(hdPathType);
+    await keyring.setCurrentUsedHDPathType();
+  });
 }
 
 export async function setHDPathType(hdPathType: LedgerHDPathType) {

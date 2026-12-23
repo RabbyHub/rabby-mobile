@@ -1,11 +1,11 @@
 import { toast } from '@/components2024/Toast';
-import { useTranslation } from 'react-i18next';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { formatAssetUsdValue } from '@/utils/number';
 import { ellipsisAddress } from '@/utils/address';
 import { isNumber } from 'lodash';
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { WalletIcon } from '../WalletIcon/WalletIcon';
 import { Text } from '@/components/Typography';
@@ -28,11 +28,12 @@ export interface Props {
 }
 
 const ImportedBadge: React.FC = () => {
+  const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle });
 
   return (
     <View style={styles.badge}>
-      <Text style={styles.badgeText}>Imported</Text>
+      <Text style={styles.badgeText}>{t('page.newAddress.hd.imported')}</Text>
     </View>
   );
 };
