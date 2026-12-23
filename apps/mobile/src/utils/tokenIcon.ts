@@ -5,7 +5,7 @@ const TOKEN_ICON_MAP_PNG: Record<string, string> = {
   ETH: 'https://static.debank.com/image/coin/logo_url/eth/6443cdccced33e204d90cb723c632917.png',
   WBTC: 'https://static.debank.com/image/coin/logo_url/wbtc/6093319ef8f19931d7c2f94b817f53ea.png',
   USDT: 'https://static.debank.com/image/coin/logo_url/usdt/23af7472292cb41dc39b3f1146ead0fe.png',
-  EURC: 'https://static-assets.rabby.io/files/505bb4f2-8307-40a5-a6e8-ed6db4dcf042.png',
+  EURC: 'https://static.debank.com/image/eth_token/logo_url/0x1abaea1f7c830bd89acc67ec4af516284b1bc33c/790d0c3a6da87111b66255c0d57108fa.png',
   USDC: 'https://static.debank.com/image/coin/logo_url/usdc/e87790bfe0b3f2ea855dc29069b38818.png',
   AAVE: 'https://static.debank.com/image/eth_token/logo_url/0x7fc66500c84a76ad7e9c93437bfc5ac33e2ddae9/7baf403c819f679dc1c6571d9d978f21.png',
   LINK: 'https://static.debank.com/image/coin/logo_url/chainlink/ec9f53931b5e0ae59925b2cb3e593df5.png',
@@ -49,125 +49,135 @@ const TOKEN_ICON_MAP_PNG: Record<string, string> = {
     'https://static.debank.com/image/eth_token/logo_url/0xbe9895146f7af43049ca1c1ae358b0541ea49704/1f287272a7d8439af0f6b281ebf0143e.png',
   XAUT: 'https://static.debank.com/image/eth_token/logo_url/0x68749665ff8d2d112fa859aa293f07a622782f38/a100487c27e4e6e5557ef770230c7f8b.png',
   JAAA: 'https://static.debank.com/image/eth_token/logo_url/0x5a0f93d040de44e78f251b03c43be9cf317dcf64/6e8dbde004a07f7ac158c5c11de6e2dd.png',
-  USTB: 'https://static-assets.rabby.io/files/e4bd95bd-49b3-43f3-a6ee-08d70f568edc.png',
+  USTB: 'https://static.debank.com/image/eth_token/logo_url/0x43415eb6ff9db7e26a15b704e7a3edce97d31c4e/e8a4d40c295db75998a4dc97b935ad85.png',
   CRVUSD:
     'https://static.debank.com/image/eth_token/logo_url/0xf939e0a03fb07f59a73314e73794be0e57ac1b4e/0eb208f018ae08f504b2c201172b8eea.png',
   KNC: 'https://static.debank.com/image/eth_token/logo_url/0xdefa4e8a7bcba345f687a2f1456f5edd9ce97202/1d25e188deb06e642ea6f4f4f8eb0a0c.png',
 
   WETH: 'https://static.debank.com/image/eth_token/logo_url/0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2/61844453e63cf81301f845d7864236f6.png',
   GHO: 'https://static.debank.com/image/eth_token/logo_url/0x40d16fc0246ad3160ccc09b8d0d3a2cd28ae6c2f/1fd570eeab44b1c7afad2e55b5545c42.png',
-  STG: 'https://static-assets.rabby.io/files/83bc76ac-f290-4f3c-975a-acec90c793c7.png',
-  FXS: 'https://static-assets.rabby.io/files/fed43537-b696-4eaf-8c64-6e1957a1ab47.png',
+  STG: 'https://static.debank.com/image/eth_token/logo_url/0xaf5191b0de278c7286d6c7cc6ab6bb8a73ba2cd6/55886c6280173254776780fd8340cca7.png',
+  FXS: 'https://static.debank.com/image/coin/logo_url/frax/c9fc14504dda4d18f661628d56f73606.png',
   WSTETH:
-    'https://static-assets.rabby.io/files/35f0feed-fc73-410f-a791-09f1689ff0e5.png',
-  RETH: 'https://static-assets.rabby.io/files/5bc38419-1ebc-46f1-8ebc-522781294f41.png',
-  SDAI: 'https://static-assets.rabby.io/files/e2eee32f-702a-481a-9c9b-2378000c6487.png',
+    'https://static.debank.com/image/eth_token/logo_url/0x7f39c581f595b53c5cb19bd0b3f8da6c935e2ca0/d0405a0d11669d4e75286d8dd808e19b.png',
+  RETH: 'https://static.debank.com/image/eth_token/logo_url/0xae78736cd615f374d3085123a210448e74fc6393/0a56aa87c04449332f88702b2bd5f45c.png',
+  SDAI: 'https://static.debank.com/image/eth_token/logo_url/0x83f20f44975d03b1b09e64809b757c47f942beea/78e145e5bbff293bf3332ac746085b80.png',
   WEETH:
-    'https://static-assets.rabby.io/files/36d11fd4-07d7-4774-bced-9286a823b15e.png',
-  ETHX: 'https://static-assets.rabby.io/files/e745bb0f-e274-4b66-84fd-7fcacc3646a9.png',
+    'https://static.debank.com/image/eth_token/logo_url/0xcd5fe23c85820f7b72d0926fc9b05b43e359b7ee/44da129be16d522a3255d2c066f2049a.png',
+  ETHX: 'https://static.debank.com/image/eth_token/logo_url/0xa35b1b31ce002fbf2058d22f30f95d405200a15b/8858b381b2f2cd6336d5dfc9d9bc1e51.png',
   SUSDE:
-    'https://static-assets.rabby.io/files/a3dbad44-1c77-48ea-8bd2-bb53fb5409e2.png',
+    'https://static.debank.com/image/eth_token/logo_url/0x9d39a5de30e57443bff2a8307a4256c8797a3497/613e3c4b4b079a18bf8d7170d5b038bf.png',
   RSETH:
-    'https://static-assets.rabby.io/files/6b7e6690-4d18-4d09-9a49-af349024a219.png',
-  EBTC: 'https://static-assets.rabby.io/files/7c90711e-5b89-4640-ab44-e811573fe74b.png',
+    'https://static.debank.com/image/eth_token/logo_url/0xa1290d69c65a6fe4df752f95823fae25cb99e5a7/9b29efed86aff5a64f238d6d30032f40.png',
+  EBTC: 'https://static.debank.com/image/eth_token/logo_url/0x657e8c867d8b37dcc18fa4caead9c45eb088c642/71bde2eda82ede34c1cc72b32213948c.png',
+  // eUSDe has no logo of its own on the CDN; it shares the USDe artwork.
   EUSDE:
-    'https://static-assets.rabby.io/files/efac9228-4433-4540-96a7-ea5dc11e098e.png',
-  TETH: 'https://static-assets.rabby.io/files/a1f3f0a4-a006-4849-82b7-b4ae9a2b3caf.png',
+    'https://static.debank.com/image/eth_token/logo_url/0x4c9edd5852cd905f086c759e8383e09bff1e68b3/1228d6e73f70f37ec1f6fe02a3bbe6ff.png',
+  TETH: 'https://static.debank.com/image/eth_token/logo_url/0xd11c452fc99cf405034ee446803b6f6c1f6d5ed8/283ae72f8b05636fcdef41c9de300b26.png',
   EZETH:
-    'https://static-assets.rabby.io/files/75e716a2-aafe-4938-80a2-a4513431ddc1.png',
-  STS: 'https://static-assets.rabby.io/files/6bc31d76-804d-4336-8db8-e090f23008cf.png',
-  S: 'https://static-assets.rabby.io/files/b82096fc-bc8b-498d-a67e-5388b6f3c5b8.png',
-  WS: 'https://static-assets.rabby.io/files/b82096fc-bc8b-498d-a67e-5388b6f3c5b8.png',
+    'https://static.debank.com/image/eth_token/logo_url/0xbf5495efe5db9ce00f80364c8b423567e58d2110/e4cac3df2fe7caa7122de22911e72a41.png',
+  STS: 'https://static.debank.com/image/sonic_token/logo_url/0xe5da20f15420ad15de0fa650600afc998bbe3955/d339174dacd87c6ee0b3591c7b1b1b10.png',
+  S: 'https://static.debank.com/image/sonic_token/logo_url/sonic/17d88e82ee2f7243922c0f2d3de580ce.png',
+  WS: 'https://static.debank.com/image/sonic_token/logo_url/0x039e2fb66102314ce7b64ce5ce3e5183bc94ad38/c4faf4a1f3192ee5dc3184879182d7e3.png',
   USDBC:
-    'https://static-assets.rabby.io/files/c39dd104-fd43-4a2c-9936-a557d3d73350.png',
+    'https://static.debank.com/image/base_token/logo_url/0xd9aaec86b65d86f6a7b5b1b0c42ffa531710b6ca/02eafdd0ee21a4de9f19a6bc861f3024.png',
   WRSETH:
-    'https://static-assets.rabby.io/files/38e4a233-fc5e-48fb-b476-5925da82ad48.png',
-  'PT-EUSDE-29MAY2025': DEFAULT_TOKEN_ICON,
-  'PT-SUSDE-31JUL2025': DEFAULT_TOKEN_ICON,
-  'PT-USDE-31JUL2025': DEFAULT_TOKEN_ICON,
-  'PT-EUSDE-14AUG2025': DEFAULT_TOKEN_ICON,
-  'PT-SUSDE-25SEP2025': DEFAULT_TOKEN_ICON,
-  'PT-USDE-25SEP2025': DEFAULT_TOKEN_ICON,
-  'PT-SUSDE-27NOV2025': DEFAULT_TOKEN_ICON,
-  'PT-USDE-27NOV2025': DEFAULT_TOKEN_ICON,
+    'https://static.debank.com/image/blast_token/logo_url/0xe7903b1f75c534dd8159b313d92cdcfbc62cb3cd/570bd8c5a7c151124d71d35ccbfaaefb.png',
   'USD₮0':
-    'https://static-assets.rabby.io/files/5f83f08d-5790-4b74-96b8-5dcc09610fa4.png',
+    'https://static.debank.com/image/plasma_token/logo_url/0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb/8bba37fddc2774e06a94b8952e3e3ad7.png',
   USDT0:
-    'https://static-assets.rabby.io/files/5f83f08d-5790-4b74-96b8-5dcc09610fa4.png',
-  ARB: 'https://static-assets.rabby.io/files/049db229-35e7-4e9e-8612-f8ed048f8459.png',
-  WBNB: 'https://static-assets.rabby.io/files/b276260b-a977-457e-979a-def28dc2a930.png',
-  AVAX: 'https://static-assets.rabby.io/files/4aa19a1f-bd5f-4212-abd1-e59fbf9bc510.png',
+    'https://static.debank.com/image/plasma_token/logo_url/0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb/8bba37fddc2774e06a94b8952e3e3ad7.png',
+  ARB: 'https://static.debank.com/image/arb_token/logo_url/0x912ce59144191c1204e64559fe8253a0e49e6548/7623afc27299327fdb0b090fd67e8ff4.png',
+  WBNB: 'https://static.debank.com/image/bsc_token/logo_url/0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c/1177dec1b9b7f58a799c3f22d93b04e1.png',
+  AVAX: 'https://static.debank.com/image/project/logo_url/avax_wavax/e195cdd89f44bf3d0c65d38ce2c6c662.png',
   WAVAX:
-    'https://static-assets.rabby.io/files/40eca7ff-0fb0-42a0-9054-661e2f90af7a.png',
-  AUSD: 'https://static-assets.rabby.io/files/c7a1b7e0-20ec-4644-9b42-477411a3f85b.png',
-  BTC: 'https://static-assets.rabby.io/files/68c40b30-5a14-447f-8085-753b344ba405.png',
-  BTCB: 'https://static-assets.rabby.io/files/68c40b30-5a14-447f-8085-753b344ba405.png',
-  OP: 'https://static-assets.rabby.io/files/74896c15-b767-46e9-825d-832c3445a312.png',
+    'https://static.debank.com/image/avax_token/logo_url/0xb31f66aa3c1e785363f0875a1b74e27b85fd66c7/753d82f0137617110f8dec56309b4065.png',
+  AUSD: 'https://static.debank.com/image/mnt_token/logo_url/0x00000000efe302beaa2b3e6e1b18d08d69a9012a/c5d2361b611592a1b9981553c2788bf9.png',
+  BTC: 'https://static.debank.com/image/coin/logo_url/btcb/fe230e468272b84aba78d08bb4140456.png',
+  BTCB: 'https://static.debank.com/image/bsc_token/logo_url/0x7130d2a12b9bcbfae4f2634d864a1ee1ce3ead9c/6f9302fa889419e4ce8745931d2e19bf.png',
+  OP: 'https://static.debank.com/image/op_token/logo_url/0x4200000000000000000000000000000000000042/a53059c98915e0b20ce4938896a59788.png',
   VBILL:
-    'https://static-assets.rabby.io/files/24ed25cc-d329-460d-87b0-b431e337656a.png',
+    'https://static.debank.com/image/eth_token/logo_url/0x2255718832bc9fd3be1caf75084f4803da14ff01/3bafebd1658fc5e0ff4f0721808954bd.png',
   JTRSY:
-    'https://static-assets.rabby.io/files/4ec65031-c6a0-4372-899c-7ba1d36211a5.png',
-  USYC: 'https://static-assets.rabby.io/files/4e87a45b-b07a-4bbe-acc6-33821032f72a.png',
+    'https://static.debank.com/image/base_token/logo_url/0x8c213ee79581ff4984583c6a801e5263418c4b86/df46d2f49ff2097c72c070583efc92bf.png',
+  USYC: 'https://static.debank.com/image/eth_token/logo_url/0x136471a34f6ef19fe571effc1ca711fdb8e49f2b/7d4a234a0994a97bf862e7113d25af4a.png',
   XAUT0:
-    'https://static-assets.rabby.io/files/d2d6b3fa-3f6c-4d8c-842e-c8c435bbfad7.png',
+    'https://static.debank.com/image/hyper_token/logo_url/0xf4d9235269a96aadafc9adae454a0618ebe37949/b1a05e804b251bbd45fcc8f1ffe74a43.png',
   SAVAX:
-    'https://static-assets.rabby.io/files/b661d4e9-365b-4a35-b85c-c00eed048b12.png',
+    'https://static.debank.com/image/avax_token/logo_url/0x2b2c81e08f1af8835a78bb2a90ae924ace0ea4be/1c9f8f5ffdcd19e813f85159be7663a2.png',
   SYRUPUSDT:
-    'https://static-assets.rabby.io/files/21a2d068-400e-4e58-a7f1-0495511e85cd.png',
-  PTUSDE:
-    'https://static-assets.rabby.io/files/d71269b4-9e4e-42e1-84ed-f1ba23fcb732.png',
-  PTSUSDE:
-    'https://static-assets.rabby.io/files/2d03b296-daab-4e6c-93ed-4605ba7dc603.png',
-  PTEUSDE:
-    'https://static-assets.rabby.io/files/5a495b43-b19d-4885-95f9-b387fddab86e.png',
-  WPOL: 'https://static-assets.rabby.io/files/ba9bd2eb-9b58-4f0f-b695-5ad15da5c4e5.png',
+    'https://static.debank.com/image/eth_token/logo_url/0x356b8d89c1e1239cbbb9de4815c39a1474d5ba7d/7071fa8d94bc1c23139bb45af26f5af9.png',
+  WPOL: 'https://static.debank.com/image/matic_token/logo_url/0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270/8c043b86aa8131c15ecf578ce6bf2615.png',
   MATICX:
-    'https://static-assets.rabby.io/files/b8fd04a6-83a7-4758-b52c-99becb93e7d3.png',
+    'https://static.debank.com/image/matic_token/logo_url/0xfa68fb4628dff1028cfec22b4162fccd0d45efb6/49c8b7e2665db48c5cecdc06abe1787c.png',
   WXDAI:
-    'https://static-assets.rabby.io/files/7ebd98d6-581d-4b16-aede-c951ae47a6b8.png',
-  GNO: 'https://static-assets.rabby.io/files/44c9e6f8-3dfa-4c72-88e6-f123228cd89d.png',
-  EURE: 'https://static-assets.rabby.io/files/1b6fda16-3ae6-4c19-916b-b3aa0eea126f.png',
+    'https://static.debank.com/image/xdai_token/logo_url/0xe91d153e0b41518a2ce8dd3d7944fa863463a97d/517aa2ad7b72bcc682f1c953902aaf90.png',
+  GNO: 'https://static.debank.com/image/xdai_token/logo_url/0x9c58bacc331c9aa871afd802db6379a98e80cedb/69e5fedeca09913fe078a8dca5b7e48c.png',
+  EURE: 'https://static.debank.com/image/xdai_token/logo_url/0xcb444e90d8198415266c6a2724b7900fb12fc56e/2b7c77728757af62032284b30b1ffd9d.png',
   FDUSD:
-    'https://static-assets.rabby.io/files/7dc2e801-5a7e-417d-945c-ad7bb164fcb7.png',
-  CELO: 'https://static-assets.rabby.io/files/2c523482-ea14-4180-9e90-d3c6324a8f11.png',
-  CUSD: 'https://static-assets.rabby.io/files/b9d5a8d3-740b-4338-b0b8-ef4b164050a6.png',
-  CEUR: 'https://static-assets.rabby.io/files/e427d696-7095-46a0-9c36-d276fcd6b33c.png',
-  FRAX: 'https://static-assets.rabby.io/files/74b23562-f37e-4a18-93b7-9b3fb176184a.png',
-  SUSD: 'https://static-assets.rabby.io/files/f9e485f8-edb7-4375-96f9-a8491f2fb51d.png',
-  XPL: 'https://static-assets.rabby.io/files/dc6638bd-f688-4757-91df-9e27c6102ed0.png',
-  WXPL: 'https://static-assets.rabby.io/files/cf7a3f2b-1ebb-4fd1-b883-5cf72d093f24.png',
-  POL: 'https://static-assets.rabby.io/files/3cb5bbdd-ec74-408b-a95f-0a7b0c9973ca.png',
-  EURS: 'https://static-assets.rabby.io/files/d0465c41-ad12-465f-bbe3-5a7f42314645.png',
-  GHST: 'https://static-assets.rabby.io/files/8e685254-6b89-4bec-9b3c-9db19f521f3c.png',
-  KBTC: 'https://static-assets.rabby.io/files/0f30587f-7b31-4098-a679-73fa22b78709.png',
-  USDG: 'https://static-assets.rabby.io/files/9615e9e1-231f-4063-b1dd-84a755f7a1f5.png',
-  XDAI: 'https://static-assets.rabby.io/files/b82f75fe-514a-4926-9ab5-5c668f520aea.png',
-  CAKE: 'https://static-assets.rabby.io/files/71490946-25b2-4307-8e6a-5c7fbef518c7.png',
-  BNB: 'https://static-assets.rabby.io/files/02b6bbb1-65f4-444e-9439-033639720469.png',
-  SCR: 'https://static-assets.rabby.io/files/b69ed5d4-b667-4b69-b7d0-5bf08c8c3bae.png',
-  ZK: 'https://static-assets.rabby.io/files/b71635b6-dafb-41a0-b81c-448ed5a3acf0.png',
+    'https://static.debank.com/image/bsc_token/logo_url/0xc5f0f7b66764f6ec8c8dff7ba683102295e16409/9c61b134f82d8780005895d8fb6b19ab.png',
+  CELO: 'https://static.debank.com/image/celo_token/logo_url/0x471ece3750da237f93b8e339c536989b8978a438/faae2c36714d55db1d7a36aba5868f6a.png',
+  CUSD: 'https://static.debank.com/image/celo_token/logo_url/0x765de816845861e75a25fca122bb6898b8b1282a/17f6d58bd2a344a2098ef8123be88693.png',
+  CEUR: 'https://static.debank.com/image/celo_token/logo_url/0xd8763cba276a3738e6de85b4b3bf5fded6d6ca73/f00fcdbf2e75d1d5a8dbbe57653ecbb5.png',
+  FRAX: 'https://static.debank.com/image/coin/logo_url/frax/c9fc14504dda4d18f661628d56f73606.png',
+  SUSD: 'https://static.debank.com/image/op_token/logo_url/0x8c6f28f2f1a3c87f0f938b96d27520d9751ec8d9/c699f829018dea55b6b49da32bc9a90d.png',
+  XPL: 'https://static.debank.com/image/plasma_token/logo_url/plasma/baafefce3b9d43b12b0c016f30aff140.png',
+  WXPL: 'https://static.debank.com/image/plasma_token/logo_url/plasma/baafefce3b9d43b12b0c016f30aff140.png',
+  POL: 'https://static.debank.com/image/matic_token/logo_url/matic/6f5a6b6f0732a7a235131bd7804d357c.png',
+  EURS: 'https://static.debank.com/image/matic_token/logo_url/0xe111178a87a3bff0c8d18decba5798827539ae99/ca99ce0331512012de85398c44db928b.png',
+  GHST: 'https://static.debank.com/image/matic_token/logo_url/0x385eeac5cb85a38a9a07a70c73e0a3271cfb54a7/194b73f53ec0fedbb347851f5229f605.png',
+  KBTC: 'https://static.debank.com/image/ink_token/logo_url/0x73e0c0d45e048d25fc26fa3159b0aa04bfa4db98/3be926c0ab287724f3048d2e85f5a887.png',
+  USDG: 'https://static.debank.com/image/eth_token/logo_url/0xe343167631d89b6ffc58b88d6b7fb0228795491d/4cbeae5d28b9db12bcf655fae7a328bb.png',
+  XDAI: 'https://static.debank.com/image/xdai_token/logo_url/xdai/297890dc063e6dfb6cb4065cdf38382e.png',
+  CAKE: 'https://static.debank.com/image/bsc_token/logo_url/0x0e09fabb73bd3ade0a17ecc321fd13a19e81ce82/9003539eb61139bd494b7412b785d482.png',
+  BNB: 'https://static.debank.com/image/coin/logo_url/bnb/9784283a36f23a58982fc964574ea530.png',
+  SCR: 'https://static.debank.com/image/scrl_token/logo_url/0xd29687c813d741e2f938f4ac377128810e217b1b/0eabb4976c99ba1e66fdb9b3e5139dcf.png',
+  ZK: 'https://static.debank.com/image/era_token/logo_url/0x5a7d6b2f92c77fad6ccabd7ee0624e64907eaf3e/c9f43a1c9fcec603e6a8a5e92a58a77a.png',
   METIS:
-    'https://static-assets.rabby.io/files/caf96810-0b51-4304-9a44-72ab9c13028a.png',
-  USDM: 'https://static-assets.rabby.io/files/c0580b17-6a02-4e6f-b2b7-5880d39ff581.png',
-  WMNT: 'https://static-assets.rabby.io/files/228d1cae-811a-465f-b98a-c852e9c7ae0a.png',
+    'https://static.debank.com/image/metis_token/logo_url/0xdeaddeaddeaddeaddeaddeaddeaddeaddead0000/7485c0a61c1e05fdf707113b6b6ac917.png',
+  USDM: 'https://static.debank.com/image/celo_token/logo_url/0x765de816845861e75a25fca122bb6898b8b1282a/17f6d58bd2a344a2098ef8123be88693.png',
+  WMNT: 'https://static.debank.com/image/mnt_token/logo_url/0x78c1b0c915c4faa5fffa6cabf0219da63d7f4cb8/a443c78c33704d48f06e5686bb87f85e.png',
   XBETH:
-    'https://static-assets.rabby.io/files/02c5678d-7c1f-4ff7-8a9d-e6de70313c26.png',
-  XSOL: 'https://static-assets.rabby.io/files/209b00d8-62c1-4279-ac3e-4a2525a10f4a.png',
-  XBTC: 'https://static-assets.rabby.io/files/54e7b4ae-0500-4af1-98dd-39d05dd1c749.png',
-  WOKB: 'https://static-assets.rabby.io/files/d778b00a-cce5-4aff-923d-66c20be58a76.png',
-  OKB: 'https://static-assets.rabby.io/files/d778b00a-cce5-4aff-923d-66c20be58a76.png',
+    'https://static.debank.com/image/xlayer_token/logo_url/0xafeab3b85b6a56cf5f02317f0f7a23340eb983d7/dfead17e43d05edf27a583441e3bea7a.png',
+  XSOL: 'https://static.debank.com/image/xlayer_token/logo_url/0x505000008de8748dbd4422ff4687a4fc9beba15b/161479dc95f1b7bc8411fb6607e376d6.png',
+  XBTC: 'https://static.debank.com/image/xlayer_token/logo_url/0xb7c00000bcdeef966b20b3d884b98e64d2b06b4f/fc00faddc7beca3830dde38201e4df8f.png',
+  WOKB: 'https://static.debank.com/image/xlayer_token/logo_url/0xe538905cf8410324e03a5a23c1c177a474d59b2b/b58d6980429c56560d9241765bdf9c2b.png',
+  OKB: 'https://static.debank.com/image/xlayer_token/logo_url/xlayer/02e2fec5f8b2f5783ceb38d683557de3.png',
   XOKSOL:
-    'https://static-assets.rabby.io/files/7230471b-b061-4634-b89c-0d8d21295853.png',
-  XETH: 'https://static-assets.rabby.io/files/2314631a-f53b-4b34-8ac0-d99ec1feb1ee.png',
-  MUSD: 'https://static-assets.rabby.io/files/fac1ce82-e421-4a2e-8a80-b7e584ce8507.png',
+    'https://static.debank.com/image/xlayer_token/logo_url/0x14a686103854dab7b8801e31979caa595835b25d/2adbdb72b62262f59088ebe408d9e6aa.png',
+  XETH: 'https://static.debank.com/image/xlayer_token/logo_url/0xe7b000003a45145decf8a28fc755ad5ec5ea025a/87766bc25994907644fd286e319dad52.png',
+  MUSD: 'https://static.debank.com/image/eth_token/logo_url/0xaca92e438df0b2401ff60da7e4337b687a2435da/bde4033efbcf8dfc1bd592b9d0bbdf01.png',
   ACRED:
-    'https://static-assets.rabby.io/files/8ef500ce-45cb-473a-b471-859cf661cbd8.png',
+    'https://static.debank.com/image/eth_token/logo_url/0x17418038ecf73ba4026c4f428547bf099706f27b/9689e887002de5701b78e50c809a88a3.png',
   SOLVBTC:
-    'https://static-assets.rabby.io/files/6bb7c716-247e-4978-9aea-61d96cce0d6d.png',
-  EURM: 'https://static-assets.rabby.io/files/a41592dd-f2a6-4288-92b6-a8b934829a35.png',
-  MNT: 'https://static-assets.rabby.io/files/296c598e-dad4-47cf-b023-9f5047ac044b.png',
+    'https://static.debank.com/image/ink_token/logo_url/0xae4efbc7736f963982aacb17efa37fcbab924cb3/f2b98fef037f89d4c1e5f675a85da19c.png',
+  EURM: 'https://static.debank.com/image/celo_token/logo_url/0xd8763cba276a3738e6de85b4b3bf5fded6d6ca73/f00fcdbf2e75d1d5a8dbbe57653ecbb5.png',
+  MNT: 'https://static.debank.com/image/eth_token/logo_url/0x3c3a81e81dc49a522a592e7622a7e711c06bf354/a443c78c33704d48f06e5686bb87f85e.png',
   SYRUPUSDC:
-    'https://static-assets.rabby.io/files/3dc0efa9-1191-451b-84cc-098b88fdb0e9.png',
+    'https://static.debank.com/image/eth_token/logo_url/0x80ac24aa929eaf5013f6436cda2a7ba190f5cc0b/a7faacaded044f7d84a2b8e21ae7babd.png',
+  DPI: 'https://static.debank.com/image/eth_token/logo_url/0x1494ca1f11d487c2bbe4543e90080aeba4ba3c2b/feb43f922f3e344d42afbb598d0b2e7c.png',
+  EURA: 'https://static.debank.com/image/eth_token/logo_url/0x1a7e4e63778b4f12a199c062f3efdd288afcbce8/ee004294d4abb5d51d078fb8151579d1.png',
+  HINC: 'https://static.debank.com/image/eth_token/logo_url/0x015c477a4e2881c4b3bb8999f59ee4a04e812344/6fa60ea6b4f5bdfe91fecdffdb16e017.png',
+  MAI: 'https://static.debank.com/image/matic_token/logo_url/0xa3fa99a148fa48d14ed51d610c367c61876997f1/be77e8e47016b1e9d3f01b7edc9b8d4f.png',
+  SUSHI:
+    'https://static.debank.com/image/eth_token/logo_url/0x6b3595068778dd592e39a122f4f5a5cf09c90fe2/734db10c3f3823086eb4251ff07078cc.png',
+  USAT: 'https://static.debank.com/image/eth_token/logo_url/0x07041776f5007aca2a54844f50503a18a72a8b68/604ad1ed50b123ce3c1614734d0f5a74.png',
+  CIRBTC:
+    'https://static.debank.com/image/eth_token/logo_url/0x72dfb2e44f59c5ad2bafe84314e5b99a7cd5075e/ba6c0568a123610344a5aae4495ed64b.png',
+  JEUR: 'https://static.debank.com/image/matic_token/logo_url/0x4e3decbb3645551b8a19f0ea1678079fcb33fb4c/c3551ad2d3425983e66bff80d1818573.png',
+  KHYPE:
+    'https://static.debank.com/image/hyper_token/logo_url/0xfd739d4e423301ce9385c1fb8850539d657c296d/c80ab8cb672513f5d9831c6a538f4cf5.png',
+  MGLOBAL:
+    'https://static.debank.com/image/eth_token/logo_url/0x7433806912eae67919e66aea853d46fa0aef98a8/d782e7b428c523f94177297d7b773498.png',
+  MWIN: 'https://static.debank.com/image/eth_token/logo_url/0x4e72025984424e52838cf8953e2863eff036b67a/cc079b1ba83c8400c746aefc4971144b.png',
+  STMATIC:
+    'https://static.debank.com/image/matic_token/logo_url/0x3a58a54c066fdc0f2d55fc9c89f0415c92ebf3c4/2d5ff76341cf16ae829fcf7711dedd6d.png',
+  STCUSD:
+    'https://static.debank.com/image/eth_token/logo_url/0x88887be419578051ff9f4eb6c858a951921d8888/0eb356aa036a8fad3ad3dcf9aae712bf.png',
+  SRUSDE:
+    'https://static.debank.com/image/eth_token/logo_url/0x3d7d6fdf07ee548b939a80edbc9b2256d0cdc003/68df721294bc78e57fa0c4f8c05ab341.png',
+  GNOSISSDAI:
+    'https://static.debank.com/image/xdai_token/logo_url/0xaf204776c7245bf4147c2612bf6e5972ee483701/8230d73bf3b22b0b095a61c79f1815cb.png',
 };
 
 /**
@@ -209,17 +219,25 @@ export const SYMBOL_MAP: { [key: string]: string } = {
   'm.DAI': 'DAI',
   // celo
   'USD₮': 'USDT',
+  // pendle principal tokens, as named by `fetchIconSymbolAndName`
+  ptusde: 'USDE',
+  ptsusde: 'SUSDE',
+  pteusde: 'EUSDE',
 };
+
+/**
+ * Pendle principal tokens have a new symbol per maturity (`PT-sUSDE-7MAY2026`,
+ * or `PT sUSDe July` once renamed for display), so use the underlying's logo.
+ */
+const PT_SYMBOL_PATTERN = /^PT[\s-]+([^\s-]+)/i;
 
 export const getTokenIcon = (symbol: string): string => {
   if (!symbol) {
     return DEFAULT_TOKEN_ICON;
   }
-  const matchSymbol = SYMBOL_MAP[symbol] || symbol;
-  const lowerMatch = TOKEN_ICON_MAP_PNG[matchSymbol.toUpperCase()];
-  if (lowerMatch) {
-    return lowerMatch;
-  }
 
-  return DEFAULT_TOKEN_ICON;
+  const underlying = symbol.match(PT_SYMBOL_PATTERN)?.[1] || symbol;
+  const matchSymbol = SYMBOL_MAP[underlying] || underlying;
+
+  return TOKEN_ICON_MAP_PNG[matchSymbol.toUpperCase()] || DEFAULT_TOKEN_ICON;
 };
