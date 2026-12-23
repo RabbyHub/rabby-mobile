@@ -658,8 +658,11 @@ export default function AppNavigation() {
                     options={mergeScreenOptions2024([
                       {
                         headerShown: true,
-                        headerTitle: t(
-                          'screens.addressStackTitle.ImportMethods',
+                        header: () => (
+                          <AutoFitCenterHeader
+                            title={t('screens.addressStackTitle.ImportMethods')}
+                            titleKey="screens.addressStackTitle.ImportMethods"
+                          />
                         ),
                       },
                     ])}
