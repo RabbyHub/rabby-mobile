@@ -627,7 +627,7 @@ export const BridgeContent = ({
   const builtBridgeTxsKeyRef = useRef('');
   const prefetchedBridgeTxsKeyRef = useRef('');
 
-  const buildTxs = useMemoizedFn(async (expectedBuildKey?: string) => {
+  const buildTxs = useMemoizedFn(async (expectedBuildKey: string) => {
     if (
       !inSufficient &&
       fromToken &&
@@ -635,14 +635,12 @@ export const BridgeContent = ({
       selectedBridgeQuote?.bridge_id &&
       currentAccount?.address
     ) {
-      const buildKey =
-        expectedBuildKey || selectedBridgeQuoteBuildKeyRef.current;
+      const buildKey = expectedBuildKey;
       const requestId = quoteRequestIdRef.current;
       const buildIsStale = () =>
         isQuoteBlockedBySlider() ||
         requestId !== quoteRequestIdRef.current ||
-        (!!expectedBuildKey &&
-          buildKey !== selectedBridgeQuoteBuildKeyRef.current);
+        buildKey !== selectedBridgeQuoteBuildKeyRef.current;
       if (buildIsStale()) {
         return;
       }
@@ -718,10 +716,9 @@ export const BridgeContent = ({
             },
           },
         );
-        if (buildIsStale()) {
+        if (buildIsStale() || !result?.length) {
           return;
         }
-        builtBridgeTxsKeyRef.current = buildKey;
         return result;
       } catch (error) {
         reportBridgeSdkException(error);
@@ -763,7 +760,7 @@ export const BridgeContent = ({
       buildTxStore.setState({ txs: undefined, loading: false });
     }
   });
-  const runBuildTxs = useMemoizedFn(async (expectedBuildKey?: string) => {
+  const runBuildTxs = useMemoizedFn(async (expectedBuildKey: string) => {
     const runId = ++buildTxRunIdRef.current;
     if (!buildTxStore.getState().loading) {
       buildTxStore.setState({ loading: true });
@@ -772,12 +769,11 @@ export const BridgeContent = ({
       const result = await buildTxs(expectedBuildKey);
       const isBuildOutdated =
         !isActiveRef.current || runId !== buildTxRunIdRef.current;
-      if (isBuildOutdated) {
+      if (isBuildOutdated || !result?.length) {
         return undefined;
       }
-      if (result && result.length) {
-        buildTxStore.setState({ txs: result });
-      }
+      builtBridgeTxsKeyRef.current = expectedBuildKey;
+      buildTxStore.setState({ txs: result });
       return result;
     } finally {
       if (runId === buildTxRunIdRef.current) {

@@ -846,10 +846,9 @@ const Swap = ({
             },
           },
         );
-        if (buildIsStale()) {
+        if (buildIsStale() || !result?.length) {
           return;
         }
-        builtSwapTxsKeyRef.current = buildKey;
         return result;
       } catch (error) {
         console.error(error);
@@ -890,14 +889,14 @@ const Swap = ({
   }, [chain]);
   const clearTxs = useMemoizedFn(() => setTxsIfChanged(undefined));
   const runBuildSwapTxs = useMemoizedFn(async (expectedBuildKey?: string) => {
-    const result = await buildSwapTxs(expectedBuildKey);
+    const buildKey = expectedBuildKey || activeProviderBuildKeyRef.current;
+    const result = await buildSwapTxs(buildKey);
     const isSceneInactive = !isActiveRef.current;
-    if (isSceneInactive) {
+    if (isSceneInactive || !result?.length) {
       return undefined;
     }
-    if (result?.length) {
-      setTxsIfChanged(result);
-    }
+    builtSwapTxsKeyRef.current = buildKey;
+    setTxsIfChanged(result);
     return result;
   });
   const runBuildSwapTxsRef = useRef<
