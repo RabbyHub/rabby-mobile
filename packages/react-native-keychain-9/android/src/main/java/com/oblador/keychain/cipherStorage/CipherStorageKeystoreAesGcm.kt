@@ -9,9 +9,12 @@ import android.security.keystore.UserNotAuthenticatedException
 import android.util.Log
 import com.facebook.react.bridge.ReactApplicationContext
 import com.rabbywallet.keychain9.KeychainModule.KnownCiphers
+import com.rabbywallet.keychain9.AES_AUTH_WINDOW_SECONDS
 import com.rabbywallet.keychain9.SecurityLevel
 import com.rabbywallet.keychain9.KeyTarget
 import com.rabbywallet.keychain9.StrongBoxVerificationFailure
+import com.rabbywallet.keychain9.WriteAuthentication
+import com.rabbywallet.keychain9.authenticationAgeMs
 import com.rabbywallet.keychain9.isVerificationFailure
 import com.rabbywallet.keychain9.provisionCandidate
 import com.rabbywallet.keychain9.accepts
@@ -146,7 +149,8 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
         alias: String,
         key: Key,
         username: String,
-        password: String
+        password: String,
+        auth: WriteAuthentication? = null
     ) {
         try {
             handler.onEncrypt(
@@ -159,7 +163,7 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
             handler.askAccessPermissions(
                 CryptoContext(
                     alias, key, password.toByteArray(), username.toByteArray(), CryptoOperation.ENCRYPT
-                )
+                ).apply { writeAuthentication = auth }
             )
         } catch (fail: Throwable) {
             handler.onEncrypt(null, fail)
@@ -175,38 +179,56 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
      * round-trip decrypt rejects the fresh auth token (-26) or ciphertext
      * (-30) after the cipher began becomes [StrongBoxVerificationFailure].
      */
-    internal fun encryptVerified(
+    internal suspend fun encryptVerified(
         handler: ResultHandler,
         alias: String,
         username: String,
         password: String,
         level: SecurityLevel,
-        target: KeyTarget
+        target: KeyTarget,
+        auth: WriteAuthentication?
     ): CipherStorage.EncryptionResult {
         val safeAlias = getDefaultAliasIfEmpty(alias, getDefaultAliasServiceName())
         val key = provisionCandidate(
             target,
             onUnavailable = { Log.w(LOG_TAG, "StrongBox cannot hold this key, using the TEE", it) }
         ) {
-            generateCheckedKey(safeAlias, level, target)
+            generateCheckedKey(safeAlias, level, target, auth)
         }
+
+        fun verify(encrypted: CipherStorage.EncryptionResult, fresh: Boolean): CipherStorage.EncryptionResult {
+            val reloaded = extractKey(getKeyStoreAndLoad(), safeAlias, AtomicInteger(0), false)!!
+            // Preserve post-begin rejections so the original StrongBox policy can distinguish them.
+            fun decrypt(bytes: ByteArray): String = decryptBytes(
+                reloaded, bytes, IV.decrypt, keepSecureRejection = true,
+                cipher = if (fresh) Cipher.getInstance(ENCRYPTION_TRANSFORMATION) else getCachedInstance()
+            )
+            auth?.stage = "verify_first"
+            if (decrypt(encrypted.username) != username) throw CryptoFailedException("Keychain round trip failed")
+            auth?.stage = "verify_second"
+            if (decrypt(encrypted.password) != password) throw CryptoFailedException("Keychain round trip failed")
+            return encrypted
+        }
+
         try {
-            encryptWithKey(handler, safeAlias, key, username, password)
+            encryptWithKey(handler, safeAlias, key, username, password, auth)
             CryptoFailedException.reThrowOnError(handler.error)
             val encrypted = handler.encryptionResult ?: throw CryptoFailedException("No encrypted entry")
-            val reloaded = extractKey(getKeyStoreAndLoad(), safeAlias, AtomicInteger(0), false)!!
-            // Keep a rejection after the cipher began as it is: the read path
-            // reports it as an expired token, which never counts below.
-            if (decryptBytes(reloaded, encrypted.username, IV.decrypt, keepSecureRejection = true) != username ||
-                decryptBytes(reloaded, encrypted.password, IV.decrypt, keepSecureRejection = true) != password) {
-                throw CryptoFailedException("Keychain round trip failed")
-            }
-            return encrypted
+            return verify(encrypted, fresh = false)
         } catch (error: Exception) {
             if (target == KeyTarget.STRONGBOX && isVerificationFailure(error)) {
                 throw StrongBoxVerificationFailure(error)
             }
-            throw error
+            if (auth == null) throw error
+            return auth.retry(error, age = { authenticationAgeMs(applicationContext, it) }) {
+                // Never re-enter encryptWithKey here: it could launch another prompt.
+                fun encrypt(value: String) =
+                    encryptString(key, value, IV.encrypt, Cipher.getInstance(ENCRYPTION_TRANSFORMATION))
+                val encrypted = handler.encryptionResult ?: CipherStorage.EncryptionResult(
+                    encrypt(username), encrypt(password), this
+                )
+                verify(encrypted, fresh = true)
+            }
         }
     }
 
@@ -215,7 +237,9 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
      * same user authentication, at the required level and in the requested
      * secure component. The caller never publishes a key that fails this.
      */
-    private fun generateCheckedKey(alias: String, level: SecurityLevel, target: KeyTarget): Key {
+    private fun generateCheckedKey(
+        alias: String, level: SecurityLevel, target: KeyTarget, auth: WriteAuthentication?
+    ): Key {
         val key = when (target) {
             KeyTarget.STRONGBOX -> tryGenerateStrongBoxSecurityKey(alias)
             KeyTarget.TEE -> tryGenerateRegularSecurityKey(alias)
@@ -232,6 +256,7 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
             throw CryptoFailedException("Generated key does not meet authentication or security requirements")
         }
         val location = getKeyLocation(info)
+        auth?.keyLocation = location
         if (!target.accepts(location)) {
             throw CryptoFailedException("Unexpected key location for $target: $location")
         }
@@ -330,7 +355,7 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
 
         val purposes = KeyProperties.PURPOSE_DECRYPT or KeyProperties.PURPOSE_ENCRYPT
 
-        val validityDuration = 5
+        val validityDuration = AES_AUTH_WINDOW_SECONDS
         val keyGenParameterSpecBuilder =
             KeyGenParameterSpec.Builder(alias, purposes)
                 .setBlockModes(BLOCK_MODE_GCM)

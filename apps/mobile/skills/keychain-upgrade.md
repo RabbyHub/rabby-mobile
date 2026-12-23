@@ -128,8 +128,31 @@ StrongBox rejects the operation:
   `VERIFICATION_FAILED` (-30), on the write or on every later read.
 - Galaxy Z Flip7, Galaxy S26, Pixel and Solana Seeker report
   `KEY_USER_NOT_AUTHENTICATED` (-26) on the write's data step, although
-  Keystore accepted the token when the operation began. An expired token
-  fails earlier, as `UserNotAuthenticatedException`, and is not this signal.
+  Keystore accepted the token when the operation began. Missing, mismatched
+  or expired authorization at cipher initialization can instead surface as
+  `UserNotAuthenticatedException`.
+
+Limit silent retries to a new auth-bound AES-GCM entry. Check the current
+slot under the writer mutex. Existing entries, including legacy and partial
+entries, keep their original migration and replacement behavior.
+Only a successful system prompt followed
+by `UserNotAuthenticatedException` during encryption or verification allows
+one silent retry. Keep the same candidate key and the module mutex, suspend
+the writer for 200 ms, then use fresh ciphers. Reuse both ciphertexts if
+only verification failed. Verify both fields with the reloaded key before
+committing. Never prompt, provision a new key or downgrade the security
+level as part of this retry. A failed retry rethrows the original failure.
+Skip the retry if it would fall outside the five-second window. Only after
+a recovered write, the immediate setup verification read must reuse the
+session or fail without prompting. Keep its password check and leave
+ordinary reads, cancellations and the five-second key policy unchanged.
+
+Only the retry path queries Android's last authentication time (API 35+).
+Use the authenticator from the prompt and report bounded relative ages at
+failure and immediately before the retry. An age of -1 means no matching record and -2
+means unavailable. Keep raw timestamps, identifiers and credential data
+out of telemetry. Recovered writes use `android-keychain-write-recovered`
+after commit. Failures retain the existing error fingerprint.
 
 - Verify both encrypted fields with the reloaded candidate key. A -30 or a
   post-begin -26 on an independent second StrongBox candidate allows a TEE
