@@ -970,13 +970,7 @@ export const PerpsOpenPositionPopup: React.FC<{
                 <>
                   <View style={styles.listItem}>
                     <Text style={styles.label}>
-                      {direction === 'Long'
-                        ? t(
-                            'page.perpsDetail.PerpsOpenPositionPopup.takeProfitWhenPriceAbove',
-                          )
-                        : t(
-                            'page.perpsDetail.PerpsOpenPositionPopup.takeProfitWhenPriceBelow',
-                          )}
+                      {t('page.perpsDetail.PerpsAutoCloseModal.takeProfitWhen')}
                     </Text>
                     <PerpEditTpSlPriceTag
                       coin={displayName}
@@ -1002,13 +996,7 @@ export const PerpsOpenPositionPopup: React.FC<{
                   </View>
                   <View style={styles.listItem}>
                     <Text style={styles.label}>
-                      {direction === 'Long'
-                        ? t(
-                            'page.perpsDetail.PerpsOpenPositionPopup.stopLossWhenPriceBelow',
-                          )
-                        : t(
-                            'page.perpsDetail.PerpsOpenPositionPopup.stopLossWhenPriceAbove',
-                          )}
+                      {t('page.perpsDetail.PerpsAutoCloseModal.stopLossWhen')}
                     </Text>
                     <PerpEditTpSlPriceTag
                       coin={displayName}
