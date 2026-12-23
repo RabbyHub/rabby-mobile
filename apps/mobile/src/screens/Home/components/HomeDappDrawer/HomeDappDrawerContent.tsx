@@ -56,7 +56,6 @@ import {
   type HomeDrawerTab,
   type HomeDrawerTabBarAction,
 } from './HomeDrawerTabBar';
-import { homeDrawerLastPageApi } from './homeDrawerLastPage';
 import { HomeMoreFeatures } from './HomeMoreFeatures';
 import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
 import {
@@ -242,20 +241,16 @@ export const HomeDappDrawerContent: React.FC<{
     () => [MORE_TAB, ...tabs.map(tabItem => tabItem.id)],
     [tabs],
   );
-  // The floor opens on the page the user was last on, in this launch or an
-  // earlier one, and on "More Features" the first time.
-  const [initialTab] = useState<DrawerTabKey>(() => {
-    const lastPage = homeDrawerLastPageApi.get();
-    return drawerTabKeys.find(tab => tab === lastPage) ?? MORE_TAB;
-  });
-  const [currentTab, setCurrentTab] = useState<DrawerTabKey>(initialTab);
-  const currentTabRef = useRef<DrawerTabKey>(initialTab);
+  // The floor always opens on "More Features": it mounts there, and goes back
+  // there each time it is closed (`handleCollapsed`).
+  const [currentTab, setCurrentTab] = useState<DrawerTabKey>(MORE_TAB);
+  const currentTabRef = useRef<DrawerTabKey>(MORE_TAB);
   const isFeatureEditing = useIsHomeFeatureEditing();
   const hasMoreFeatures = useHasMoreHomeFeatures();
   /** The pager's own "go to this page" command, handed over by its tab bar. */
   const pagerJumpRef = useRef<((tab: string) => void) | null>(null);
   /** The last page the pager reported, whether or not it was acted on. */
-  const lastReportedTabRef = useRef<DrawerTabKey>(initialTab);
+  const lastReportedTabRef = useRef<DrawerTabKey>(MORE_TAB);
   // A commanded jump animates across every page in between and the pager
   // reports each one. Only the destination is the user's choice.
   const pendingJumpRef = useRef<{
@@ -292,7 +287,6 @@ export const HomeDappDrawerContent: React.FC<{
     (tab: DrawerTabKey) => {
       currentTabRef.current = tab;
       setCurrentTab(tab);
-      homeDrawerLastPageApi.set(tab);
 
       if (tab === MORE_TAB) {
         return;
@@ -414,6 +408,15 @@ export const HomeDappDrawerContent: React.FC<{
     setRemovedItems([]);
   }, []);
 
+  // The pager stays mounted while the floor is closed, so put it back on
+  // "More Features" then, out of sight, for the next time it opens.
+  const handleCollapsed = useCallback(() => {
+    resetEditing();
+    if (currentTabRef.current !== MORE_TAB) {
+      jumpToTab(MORE_TAB);
+    }
+  }, [jumpToTab, resetEditing]);
+
   // Subscribe on the UI thread instead of mirroring `isExpanded` into React
   // state: a React mirror re-rendered this whole dapp list on every
   // open/close transition (~150ms hitch on Android), only to reset an editing
@@ -422,7 +425,7 @@ export const HomeDappDrawerContent: React.FC<{
     () => isExpanded.value,
     (expanded, previousExpanded) => {
       if (previousExpanded === true && expanded === false) {
-        runOnJS(resetEditing)();
+        runOnJS(handleCollapsed)();
       }
     },
   );
@@ -586,7 +589,7 @@ export const HomeDappDrawerContent: React.FC<{
       {IS_ANDROID ? (
         <HomeDappDrawerAndroidTabs
           tabs={androidTabs}
-          initialTabName={initialTab}
+          initialTabName={MORE_TAB}
           swipeEnabled={!isFeatureEditing}
           renderTabBar={renderTabBar}
           onTabChange={handleTabChange}
@@ -599,7 +602,7 @@ export const HomeDappDrawerContent: React.FC<{
           lazy
           containerStyle={styles.tabContainer}
           headerContainerStyle={styles.tabBarWrap}
-          initialTabName={initialTab}
+          initialTabName={MORE_TAB}
           pagerProps={pagerProps}
           onTabChange={({ tabName }) => {
             handleTabChange(tabName as DrawerTabKey);
