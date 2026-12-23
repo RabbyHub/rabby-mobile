@@ -412,7 +412,7 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
           />
         ) : (
           <View style={disableEdit && styles.tagDisabled}>
-            <LimitEdit width={16} height={16} />
+            <LimitEdit width={15} height={15} />
           </View>
         )}
       </TouchableOpacity>
@@ -549,6 +549,7 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
 
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   positionTag: {
+    gap: 5,
     paddingVertical: 1,
     paddingLeft: 12,
     paddingRight: 6,
@@ -582,17 +583,17 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   positionGreen: { color: colors2024['green-default'] },
   positionRed: { color: colors2024['red-default'] },
+  // Figma 91343:81
   tagContainer: {
-    borderRadius: 100,
+    borderRadius: 11,
     borderCurve: 'continuous',
     backgroundColor: SIMPLE_ACCOUNT_COLORS.limitBackground,
-    minHeight: 20,
-    paddingVertical: 1,
-    paddingLeft: 12,
+    minHeight: 22,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingRight: 6,
+    gap: 6,
   },
   tagText: {
     fontSize: 14,

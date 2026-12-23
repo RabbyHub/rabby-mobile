@@ -170,7 +170,7 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
         <Text style={styles.tagText}>
           {initLimitPrice ? `@ $${splitNumberByStep(initLimitPrice)}` : '-'}
         </Text>
-        <LimitEdit />
+        <LimitEdit width={15} height={15} />
       </TouchableOpacity>
 
       <AppBottomSheetModal
@@ -251,17 +251,17 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
 };
 
 const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
+  // Figma 91343:68
   tagContainer: {
-    borderRadius: 100,
+    borderRadius: 11,
     borderCurve: 'continuous',
     backgroundColor: SIMPLE_ACCOUNT_COLORS.limitBackground,
-    minHeight: 20,
-    paddingVertical: 1,
-    paddingLeft: 12,
+    minHeight: 22,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingRight: 6,
+    gap: 6,
   },
   tagText: {
     fontSize: 14,
