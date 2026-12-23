@@ -3898,6 +3898,7 @@
     }
   },
   "notifications": {
+    "perpsAddressNotFound": "Diese Benachrichtigung betrifft eine Adresse, die sich nicht in Ihrem Wallet befindet.",
     "noTransactionDetail": "Transaktionsdetails nicht gefunden. Bitte überprüfen Sie die Transaktionshistorie später.",
     "loadingTransaction": "Transaktion wird geöffnet...",
     "unknownAddressFromTransaction": "Die Transaktion betrifft eine Adresse, die sich nicht in Ihrem Wallet befindet. Bitte überprüfen Sie die Transaktionshistorie später.",

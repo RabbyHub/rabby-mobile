@@ -3898,6 +3898,7 @@
     }
   },
   "notifications": {
+    "perpsAddressNotFound": "この通知は、ウォレット内にないアドレスに関するものです。",
     "loadingTransaction": "トランザクションを開いています...",
     "noTransactionOwnerAddress": "このトランザクションは、ウォレット内のどのアドレスにも属していません。後でトランザクション履歴を確認してください。",
     "unknownAddressFromTransaction": "トランザクションにウォレット内にないアドレスが含まれています。後でトランザクション履歴を確認してください。",

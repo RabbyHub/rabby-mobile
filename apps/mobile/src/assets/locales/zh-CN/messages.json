@@ -3898,6 +3898,7 @@
     }
   },
   "notifications": {
+    "perpsAddressNotFound": "该通知对应的地址不在您的钱包中。",
     "noTransactionDetail": "未找到交易详情。请稍后检查交易历史。",
     "noTransactionOwnerAddress": "该交易不属于您钱包中的任何地址。请稍后检查交易历史记录。",
     "loadingTransaction": "正在打开交易…",
