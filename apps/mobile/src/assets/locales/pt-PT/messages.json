@@ -1528,7 +1528,8 @@
           "lockedOrNoEthApp": "Mantenha o Ledger desbloqueado e a aplicação Ethereum aberta",
           "ethereum_app_not_installed_error": "Por favor, instale a aplicação Ethereum no seu dispositivo Ledger.",
           "ethereum_app_open_error": "Por favor, instale/aceite a aplicação Ethereum no seu dispositivo Ledger.",
-          "running_app_close_error": "Não foi possível fechar a aplicação em execução no seu dispositivo Ledger."
+          "running_app_close_error": "Não foi possível fechar a aplicação em execução no seu dispositivo Ledger.",
+          "address_mismatch": "O endereço no seu Ledger não corresponde ao selecionado. Tente novamente."
         },
         "openEthApp": {
           "title": "A ligar",
@@ -1621,6 +1622,8 @@
             "content": "Não é suportado importar múltiplos dispositivos {{0}}. Se mudar para um novo dispositivo {{0}}, a lista de endereços do dispositivo atual será removida antes de iniciar o processo de importação."
           }
         },
+        "addMoreWalletTitle": "Adicionar mais carteiras\na partir de {{brand}}",
+        "imported": "Importado",
         "customAddressHdPath": "HD Path da carteira personalizada",
         "selectIndexTip": "Selecione o número de série das carteiras para começar:",
         "manageAddressFrom": "Gerir carteiras de {{0}} a {{1}}",

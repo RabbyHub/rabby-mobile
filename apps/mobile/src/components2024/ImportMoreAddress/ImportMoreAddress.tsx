@@ -1,4 +1,4 @@
-import React, { startTransition, useEffect } from 'react';
+import React, { startTransition } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import { LedgerHDPathType } from '@rabby-wallet/eth-keyring-ledger/dist/utils';
 import { addressUtils } from '@rabby-wallet/base-utils';
@@ -22,7 +22,10 @@ import { useTheme2024 } from '@/hooks/theme';
 import { replace } from '@/utils/navigation';
 
 import { toast } from '@/components2024/Toast';
-import { settingAtom } from '@/components/HDSetting/MainContainer';
+import {
+  settingAtom,
+  type Setting,
+} from '@/components/HDSetting/MainContainer';
 import { getAccountBalance } from '@/components/HDSetting/util';
 import { ledgerErrorHandler, LEDGER_ERROR_CODES } from '@/hooks/ledger/error';
 import { activeAndPersistAccountsByMnemonics } from '@/core/apis/mnemonic';
@@ -138,6 +141,26 @@ const useHDConfig = (type: KEYRING_TYPE) =>
     }
   }, [type]);
 
+// The brand to show for a hardware wallet, undefined for a seed phrase.
+// `brandName` can't be shown: for some brands it holds the keyring type.
+const getHardwareBrand = (type: KEYRING_TYPE) =>
+  Object.values(HARDWARE_KEYRING_TYPES).find(item => item.type === type)
+    ?.brandName;
+
+// How many addresses to derive per request.
+const getStepCount = (type: KEYRING_TYPE, hdPath: LedgerHDPathType) => {
+  if (type === KEYRING_TYPE.HdKeyring) {
+    return MAX_STEP_COUNT;
+  }
+  if (
+    type === KEYRING_TYPE.TrezorKeyring &&
+    hdPath === LedgerHDPathType.LedgerLive
+  ) {
+    return MAX_ACCOUNT_COUNT;
+  }
+  return 1;
+};
+
 function yieldToRN(): Promise<void> {
   return new Promise(resolve => requestIdleCallback(() => resolve()));
 }
@@ -146,14 +169,17 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
   const { apiHD, hdType, hdBrandName, settingModalName } = useHDConfig(
     params.type,
   );
+  const hardwareBrand = getHardwareBrand(params.type);
   const [accounts, setAccounts] = React.useState<ViewAccount[]>([]);
   const { styles, colors2024 } = useTheme2024({ getStyle });
-  const [setting, setSetting] = useAtom(settingAtom);
+  const [, setSetting] = useAtom(settingAtom);
   const getAliasByAddress = useGetAliasByAddress();
 
   const abortLoadRef = React.useRef<(() => void) | null>(null);
   const exitRef = React.useRef(false);
-  const startNumberRef = React.useRef(0); // Default to index 0, updated when setting changes
+  const unmountedRef = React.useRef(false);
+  // Index of the first address to list, updated by applySetting
+  const startNumberRef = React.useRef(0);
   const [currentAccounts, setCurrentAccounts] = React.useState<ViewAccount[]>(
     [],
   );
@@ -168,17 +194,15 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
     params.type === KEYRING_TYPE.HdKeyring ? MAX_STEP_COUNT : 1,
   );
 
-  useEffect(() => {
-    const trezorOnLedgerLiveType =
-      params.type === KEYRING_TYPE.TrezorKeyring &&
-      setting.hdPath === LedgerHDPathType.LedgerLive;
-    stepCountRef.current =
-      params.type === KEYRING_TYPE.HdKeyring
-        ? MAX_STEP_COUNT
-        : trezorOnLedgerLiveType
-        ? MAX_ACCOUNT_COUNT
-        : 1;
-  }, [params.type, setting.hdPath]);
+  // The loader reads refs, so a confirmed setting must land here before the
+  // reload starts; waiting for the atom to re-render would load the old range.
+  const applySetting = React.useCallback(
+    (setting: Setting) => {
+      startNumberRef.current = (setting.startNumber || 1) - 1;
+      stepCountRef.current = getStepCount(params.type, setting.hdPath);
+    },
+    [params.type],
+  );
 
   const mnemonicsPayloadRef =
     React.useRef<SecretVault.MnemonicsVaultPayload | null>(null);
@@ -220,15 +244,11 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
   }, [params.type]);
 
   const loadAddress = React.useCallback(
-    async (index: number) => {
+    async (index: number, count: number) => {
       const res =
         params.type === KEYRING_TYPE.HdKeyring
-          ? await getMnemonicKeyring()?.getAddresses(
-              index,
-              index + stepCountRef.current,
-            )
-          : (await apiHD?.getAddresses(index, index + stepCountRef.current)) ||
-            [];
+          ? await getMnemonicKeyring()?.getAddresses(index, index + count)
+          : (await apiHD?.getAddresses(index, index + count)) || [];
 
       if (res.length) {
         const balances = await Promise.all(
@@ -253,64 +273,116 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
     [apiHD, getMnemonicKeyring, params.type, getAliasByAddress],
   );
 
-  const handleLoadAddress = React.useCallback(() => {
-    let isAborted = false;
-    const abort = () => {
-      isAborted = true;
-    };
+  const currentAccountsRequestRef = React.useRef(0);
+  const refreshCurrentAccounts = React.useCallback(async () => {
+    const requestId = ++currentAccountsRequestRef.current;
+    let nextAccounts: ViewAccount[] | undefined;
 
-    const run = async () => {
-      setLoading(true);
-      const start = startNumberRef.current;
-      let i = start;
+    if (params.type === KEYRING_TYPE.HdKeyring) {
+      const api = getMnemonicKeyring();
+      const res = await api?.getAccounts();
+      nextAccounts = res?.map((address, idx) => ({
+        address,
+        index: api?.getInfoByAddress(address)?.index ?? idx,
+        aliasName: getAliasByAddress(address),
+      }));
+    } else {
+      const res = await apiHD?.getCurrentAccounts();
+      nextAccounts = res?.map(a => ({
+        ...a,
+        aliasName: a.aliasName || getAliasByAddress(a.address),
+      }));
+    }
 
-      try {
-        await yieldToRN();
-        maxCountRef.current =
-          (await apiHD?.getMaxAccountLimit()) ?? MAX_ACCOUNT_COUNT;
+    if (nextAccounts && requestId === currentAccountsRequestRef.current) {
+      setCurrentAccounts(nextAccounts);
+    }
+  }, [apiHD, getMnemonicKeyring, params.type, getAliasByAddress]);
 
-        for (; i < start + maxCountRef.current && !isAborted; ) {
+  const handleLoadAddress = React.useCallback(
+    (options?: { resumeFrom?: number; refreshImported?: boolean }) => {
+      let isAborted = false;
+      let refreshImported = !!options?.refreshImported;
+      const abort = () => {
+        isAborted = true;
+      };
+
+      const run = async () => {
+        setLoading(true);
+        const start = startNumberRef.current;
+        const stepCount = stepCountRef.current;
+        let i = options?.resumeFrom ?? start;
+
+        try {
           await yieldToRN();
-          const nextAccounts = await loadAddress(i);
-          if (nextAccounts) {
-            startTransition(() => {
-              setAccounts(prev => {
-                return [...prev, ...nextAccounts];
+          maxCountRef.current =
+            (await apiHD?.getMaxAccountLimit()) ?? MAX_ACCOUNT_COUNT;
+
+          for (; i < start + maxCountRef.current && !isAborted; ) {
+            await yieldToRN();
+            const nextAccounts = await loadAddress(i, stepCount);
+            // The setting may have changed while the device was answering. This
+            // address belongs to the previous HD path, drop it.
+            if (isAborted) {
+              return;
+            }
+            if (nextAccounts) {
+              startTransition(() => {
+                setAccounts(prev => {
+                  return [...prev, ...nextAccounts];
+                });
               });
-            });
+            }
+            i += stepCount;
+
+            // After the first batch, so that Trezor reuses the public keys it
+            // just returned instead of prompting for them a second time.
+            if (refreshImported) {
+              refreshImported = false;
+              refreshCurrentAccounts().catch(err => {
+                console.warn('refresh imported addresses failed', err);
+              });
+            }
           }
-          i += stepCountRef.current;
+        } catch (err: any) {
+          if (isAborted) {
+            return;
+          }
+          const errorCode = ledgerErrorHandler(err);
+          let errMessage = err.message;
+          if (errorCode === LEDGER_ERROR_CODES.LOCKED_OR_NO_ETH_APP) {
+            errMessage = t('page.newAddress.ledger.error.lockedOrNoEthApp');
+          } else if (errorCode === LEDGER_ERROR_CODES.UNKNOWN) {
+            errMessage = t('page.newAddress.ledger.error.unknown');
+            if (__DEV__) exitRef.current = true;
+          }
+          if (errMessage) {
+            toast.show(errMessage);
+          }
         }
-      } catch (err: any) {
-        const errorCode = ledgerErrorHandler(err);
-        let errMessage = err.message;
-        if (errorCode === LEDGER_ERROR_CODES.LOCKED_OR_NO_ETH_APP) {
-          errMessage = t('page.newAddress.ledger.error.lockedOrNoEthApp');
-        } else if (errorCode === LEDGER_ERROR_CODES.UNKNOWN) {
-          errMessage = t('page.newAddress.ledger.error.unknown');
-          if (__DEV__) exitRef.current = true;
+
+        if (isAborted) return;
+
+        setLoading(false);
+
+        if (exitRef.current) {
+          return;
         }
-        if (errMessage) {
-          toast.show(errMessage);
+
+        if (i < start + maxCountRef.current) {
+          // Continue from the failed index: the list keeps the loaded rows.
+          abortLoadRef.current = handleLoadAddress({
+            resumeFrom: i,
+            refreshImported,
+          });
         }
-      }
+      };
 
-      if (isAborted) return;
-
-      setLoading(false);
-
-      if (exitRef.current) {
-        return;
-      }
-
-      if (i !== start + maxCountRef.current) {
-        handleLoadAddress();
-      }
-    };
-
-    run();
-    return abort;
-  }, [apiHD, loadAddress, t]);
+      run();
+      return abort;
+    },
+    [apiHD, loadAddress, refreshCurrentAccounts, t],
+  );
 
   const handleSelectIndex = React.useCallback(
     async (address, index) => {
@@ -334,14 +406,24 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
     [t],
   );
 
-  const handleSettingChange = React.useCallback(() => {
-    setAccounts([]);
-    setSelectedAccounts([]);
-    abortLoadRef.current?.();
-    abortLoadRef.current = handleLoadAddress();
-  }, [handleLoadAddress]);
+  const handleSettingChange = React.useCallback(
+    (nextSetting?: Setting) => {
+      // Applying a setting can wait for the device, the page may be gone by now
+      if (unmountedRef.current) {
+        return;
+      }
+      abortLoadRef.current?.();
+      if (nextSetting) {
+        applySetting(nextSetting);
+      }
+      setAccounts([]);
+      setSelectedAccounts([]);
+      abortLoadRef.current = handleLoadAddress({ refreshImported: true });
+    },
+    [applySetting, handleLoadAddress],
+  );
 
-  // Init HD path settings - must run BEFORE startNumberRef sync effect
+  // Init HD path settings - must run BEFORE the initial load effect
   React.useEffect(() => {
     const getDefaultPath = () => {
       // OneKey only supports BIP44
@@ -355,44 +437,16 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
       // Ledger, Trezor, Keystone default to LedgerLive (matches settingAtom default)
       return LedgerHDPathType.LedgerLive;
     };
-    // Reset startNumberRef to ensure it's in sync with atom (index 0 = address #1)
-    startNumberRef.current = 0;
-    setSetting({ hdPath: getDefaultPath(), startNumber: 1 });
-  }, [setSetting, params.type]);
-
-  // Sync startNumberRef when setting changes
-  React.useEffect(() => {
-    startNumberRef.current = (setting?.startNumber || 1) - 1;
-  }, [setting?.startNumber]);
+    const defaultSetting = { hdPath: getDefaultPath(), startNumber: 1 };
+    applySetting(defaultSetting);
+    setSetting(defaultSetting);
+  }, [applySetting, setSetting, params.type]);
 
   React.useEffect(() => {
-    if (params.type === KEYRING_TYPE.HdKeyring) {
-      const api = getMnemonicKeyring();
-      api?.getAccounts().then(res => {
-        if (res) {
-          const _accounts = res.map((address, idx) => {
-            return {
-              address,
-              index: api?.getInfoByAddress(address)?.index ?? idx,
-              aliasName: getAliasByAddress(address),
-            };
-          });
-          setCurrentAccounts(_accounts);
-        }
-      });
-    } else {
-      apiHD?.getCurrentAccounts().then(res => {
-        if (res) {
-          setCurrentAccounts(
-            res.map(a => ({
-              ...a,
-              aliasName: a.aliasName || getAliasByAddress(a.address),
-            })),
-          );
-        }
-      });
-    }
-  }, [apiHD, getMnemonicKeyring, params.type, getAliasByAddress]);
+    refreshCurrentAccounts().catch(err => {
+      console.warn('load imported addresses failed', err);
+    });
+  }, [refreshCurrentAccounts]);
 
   // initial load
   React.useEffect(() => {
@@ -402,7 +456,9 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
 
   // cleanup on unmount
   React.useEffect(() => {
+    unmountedRef.current = false;
     return () => {
+      unmountedRef.current = true;
       exitRef.current = true;
       abortLoadRef.current?.();
       setSetting(prev => ({ ...prev, startNumber: 1 }));
@@ -476,7 +532,7 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
     let imported = false;
     try {
       for (const acc of selectedAccounts) {
-        await apiHD?.importAddress(acc.index - 1);
+        await apiHD?.importAddress(acc.index - 1, acc.address);
       }
       imported = true;
     } catch (err: any) {
@@ -521,8 +577,8 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
     const id = createGlobalBottomSheetModal2024({
       name: settingModalName!,
       brand: params.brandName,
-      onDone: () => {
-        handleSettingChange();
+      onDone: (nextSetting?: Setting) => {
+        handleSettingChange(nextSetting);
         removeGlobalBottomSheetModal2024(id);
       },
       ...(params.type === KEYRING_TYPE.KeystoneKeyring
@@ -562,7 +618,11 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
       </TouchableOpacity>
       <View style={styles.info}>
         <Text style={styles.title}>
-          {t('page.newAddress.seedPhrase.addMoreWalletTitle')}
+          {hardwareBrand
+            ? t('page.newAddress.hd.addMoreWalletTitle', {
+                brand: hardwareBrand,
+              })
+            : t('page.newAddress.seedPhrase.addMoreWalletTitle')}
         </Text>
         <View style={styles.loading}>
           <Text style={styles.loadingText}>
@@ -576,6 +636,7 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
         <LoadingSkeleton />
       ) : (
         <AccountListView
+          title={hardwareBrand ?? t('page.manageAddress.seed-phrase')}
           accounts={accounts}
           currentAccounts={currentAccounts}
           selectedAccounts={selectedAccounts}

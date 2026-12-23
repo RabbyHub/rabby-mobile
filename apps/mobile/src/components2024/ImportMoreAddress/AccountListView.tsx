@@ -12,6 +12,8 @@ import { Text } from '@/components/Typography';
 const { isSameAddress } = addressUtils;
 
 export interface Props {
+  /** Where the listed addresses come from, e.g. the seed phrase or Ledger */
+  title: string;
   accounts: ViewAccount[];
   currentAccounts: ViewAccount[];
   selectedAccounts: ViewAccount[];
@@ -28,6 +30,7 @@ const LOADING_PLACEHOLDER_HEIGHT = 60;
 const FooterComponent = () => <View style={{ height: 84 }} />;
 
 export const AccountListView: React.FC<Props> = ({
+  title,
   accounts,
   currentAccounts,
   selectedAccounts,
@@ -41,9 +44,7 @@ export const AccountListView: React.FC<Props> = ({
   return (
     <View style={styles.root}>
       <View style={styles.header}>
-        <Text style={styles.headerText}>
-          {t('page.manageAddress.seed-phrase')}
-        </Text>
+        <Text style={styles.headerText}>{title}</Text>
       </View>
       <FlatList
         style={styles.list}
