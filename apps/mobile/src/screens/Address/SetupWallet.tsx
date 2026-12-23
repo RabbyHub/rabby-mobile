@@ -51,8 +51,60 @@ type ScreenProps = NativeStackScreenProps<RootStackParamsList, 'SetupWallet'>;
 
 const customEase = Easing.bezier(0.42, 0, 0.58, 1);
 
-// Form animation starts after WalletSuccessCard finishes its address animation
-const FORM_DELAY =
+type CreateWalletRevealStrategy = 'staged' | 'addressThenForm' | 'allAtOnce';
+
+// Create-wallet reveal choreography after the address is ready:
+// - staged: title -> address card -> form, three distinct beats
+// - addressThenForm: title + address card first, then the form follows
+// - allAtOnce: title + address card + form rise together as one block
+const CREATE_WALLET_REVEAL_STRATEGY: CreateWalletRevealStrategy = 'staged';
+
+const CREATE_WALLET_REVEAL_TIMINGS = {
+  // First play: keep the online title/address start points (100ms -> 600ms ->
+  // 800ms), then use our compressed address duration and post-address cadence.
+  staged: {
+    card: {
+      INITIAL_DELAY: 100,
+      DURATION: 500,
+      DELAY_AFTER_TEXT: 200,
+      ADDRESS_DURATION: 260,
+    },
+    form: {
+      delay: 1060,
+      duration: 260,
+    },
+  },
+  addressThenForm: {
+    card: {
+      INITIAL_DELAY: 0,
+      DURATION: 300,
+      DELAY_AFTER_TEXT: 0,
+      ADDRESS_DELAY: 0,
+    },
+    form: {
+      delay: 300,
+      duration: 300,
+    },
+  },
+  allAtOnce: {
+    card: {
+      INITIAL_DELAY: 0,
+      DURATION: 300,
+      DELAY_AFTER_TEXT: 0,
+      ADDRESS_DELAY: 0,
+    },
+    form: {
+      delay: 0,
+      duration: 300,
+    },
+  },
+} as const;
+
+const CREATE_WALLET_REVEAL_TIMING =
+  CREATE_WALLET_REVEAL_TIMINGS[CREATE_WALLET_REVEAL_STRATEGY];
+
+// Import mode keeps the pre-existing staged form entrance.
+const IMPORT_FORM_DELAY =
   DEFAULT_ANIMATION_CONFIG.INITIAL_DELAY +
   DEFAULT_ANIMATION_CONFIG.DURATION +
   DEFAULT_ANIMATION_CONFIG.DELAY_AFTER_TEXT +
@@ -216,7 +268,7 @@ export default function SetupWallet({ route }: ScreenProps) {
       formProgress.value = withSequence(
         withTiming(0, { duration: 0 }),
         withDelay(
-          FORM_DELAY,
+          IMPORT_FORM_DELAY,
           withTiming(1, {
             duration: DEFAULT_ANIMATION_CONFIG.DURATION,
             easing: customEase,
@@ -244,9 +296,9 @@ export default function SetupWallet({ route }: ScreenProps) {
       return;
     }
     formProgress.value = withDelay(
-      FORM_DELAY,
+      CREATE_WALLET_REVEAL_TIMING.form.delay,
       withTiming(1, {
-        duration: DEFAULT_ANIMATION_CONFIG.DURATION,
+        duration: CREATE_WALLET_REVEAL_TIMING.form.duration,
         easing: customEase,
       }),
     );
@@ -356,6 +408,11 @@ export default function SetupWallet({ route }: ScreenProps) {
                         showBalance: isImportMode,
                       },
                     ]}
+                    animationConfig={
+                      mode === 'create'
+                        ? CREATE_WALLET_REVEAL_TIMING.card
+                        : DEFAULT_ANIMATION_CONFIG
+                    }
                   />
                 ) : null}
                 {pendingMounted && (address || isCreatePreparing) ? (

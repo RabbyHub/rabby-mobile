@@ -36,6 +36,10 @@ export type WalletSuccessCardAnimationConfig = {
   INITIAL_DELAY: number;
   DURATION: number;
   DELAY_AFTER_TEXT: number;
+  /** Absolute start delay for the address card; overrides the title-based default. */
+  ADDRESS_DELAY?: number;
+  /** Duration of the address card entrance; defaults to DURATION. */
+  ADDRESS_DURATION?: number;
 };
 
 export const DEFAULT_ANIMATION_CONFIG: WalletSuccessCardAnimationConfig = {
@@ -145,9 +149,10 @@ export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
 
   const TEXT_START = animationConfig.INITIAL_DELAY;
   const ADDRESS_START =
+    animationConfig.ADDRESS_DELAY ??
     animationConfig.INITIAL_DELAY +
-    animationConfig.DURATION +
-    animationConfig.DELAY_AFTER_TEXT;
+      animationConfig.DURATION +
+      animationConfig.DELAY_AFTER_TEXT;
 
   React.useEffect(() => {
     if (!shouldAnimate || entranceSettled) {
@@ -179,7 +184,7 @@ export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
     addressProgress.value = withDelay(
       ADDRESS_START,
       withTiming(1, {
-        duration: animationConfig.DURATION,
+        duration: animationConfig.ADDRESS_DURATION ?? animationConfig.DURATION,
         easing: customEase,
       }),
     );
