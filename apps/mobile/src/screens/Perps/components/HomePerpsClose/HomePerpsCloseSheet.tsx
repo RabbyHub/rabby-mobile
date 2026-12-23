@@ -13,6 +13,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import { PerpsClosePositionPopup } from '@/screens/PerpsMarketDetail/components/PerpsClosePositionPopup';
 import { getPerpsProOrderErrorText } from '@/screens/PerpsPro/utils/orderError';
 import { ellipsisAddress } from '@/utils/address';
+import { track } from '@/utils/analytics';
 import { formatPerpsCoin, getFallbackCoinLogoUrl } from '@/utils/perps';
 import { createGetStyles2024 } from '@/utils/styles';
 import * as Sentry from '@sentry/react-native';
@@ -162,6 +163,13 @@ export const HomePerpsCloseSheet: React.FC<{
         });
         switch (outcome.kind) {
           case 'closed':
+            track('perps_close_order_placed', {
+              close_source: 'home_card',
+              close_scope: 'single',
+              order_type: 'market',
+              order_status: 'filled',
+              is_full_close: closePercent === 100,
+            });
             nextPhase = {
               closed: {
                 ...buildHomePerpsCloseResult(position, outcome.fill),
