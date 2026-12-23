@@ -42,7 +42,6 @@ import {
   HOME_SCENE_CONTENT_TOP,
   HOME_SCENE_HEADER_HEIGHT,
   HOME_SCENE_TAB_BAR_HEIGHT,
-  HOME_SCENE_TAB_BAR_TOP,
   HOME_SCENE_TABS,
 } from './homeSceneLayout';
 import {
@@ -69,10 +68,14 @@ export function HomeSceneContainer({
   header,
   chromeBackdrop,
   onTabSelected,
+  initialTabName = HomeTabName.overview,
+  swipeEnabled = true,
 }: {
-  pages: Record<HomeTabName, React.ReactNode>;
+  pages: Partial<Record<HomeTabName, React.ReactNode>>;
   tabBar: React.ReactNode;
   header: React.ReactNode;
+  initialTabName?: HomeTabName;
+  swipeEnabled?: boolean;
   /**
    * Painted behind the fixed chrome. List rows scroll underneath the header
    * and tab strip, so this has to stay opaque (screen gradient + top image).
@@ -174,8 +177,12 @@ export function HomeSceneContainer({
     [gestureActive, indicatorPosition],
   );
 
-  const [activeTab, setActiveTab] = useState<HomeTabName>(HomeTabName.overview);
-  const activeTabRef = useRef<HomeTabName>(HomeTabName.overview);
+  const initialSceneTab = HOME_SCENE_TABS.includes(initialTabName)
+    ? initialTabName
+    : HomeTabName.overview;
+  const [activeTab, setActiveTab] = useState<HomeTabName>(initialSceneTab);
+  const activeTabRef = useRef<HomeTabName>(initialSceneTab);
+  const [swipeEnabledState, setSwipeEnabled] = useState(true);
   const [viewportHeight, setViewportHeight] = useState(0);
   const [visited, setVisited] = useState<HomeTabName[]>([HomeTabName.overview]);
   const [eagerMount, setEagerMount] = useState(false);
@@ -185,17 +192,20 @@ export function HomeSceneContainer({
   // Expose the pager through the legacy home-tab API so navigation helpers,
   // deep links and regression actions keep working unchanged.
   useEffect(() => {
+    const setIndex = (index: number) => {
+      const next =
+        HOME_SCENE_TABS[
+          Math.min(Math.max(index, 0), HOME_SCENE_TABS.length - 1)
+        ];
+      if (next !== undefined) {
+        pagerRef.current?.jumpTab(next);
+      }
+    };
     const handle = {
       getCurrentIndex: () => tabIndex(activeTabRef.current),
-      setIndex: (index: number) => {
-        const next =
-          HOME_SCENE_TABS[
-            Math.min(Math.max(index, 0), HOME_SCENE_TABS.length - 1)
-          ];
-        if (next !== undefined) {
-          pagerRef.current?.jumpTab(next);
-        }
-      },
+      setIndex,
+      setIndexWithoutAnimation: setIndex,
+      setSwipeEnabled,
     };
     apisHomeTabIndex.homeTabScrollerRef.current = handle;
     return () => {
@@ -210,14 +220,26 @@ export function HomeSceneContainer({
   useAnimatedReaction(
     () => indicatorPosition.value,
     value => {
-      apisHomeTabIndex.svTabIndexDecimal.value = value;
       const settled = Math.round(value);
       const name = HOME_SCENE_TABS[settled];
       if (name === undefined) {
         return;
       }
-      if (apisHomeTabIndex.svTabName.value !== name) {
-        apisHomeTabIndex.svTabName.value = name;
+      apisHomeTabIndex.svTabIndexDecimal.value = value;
+      // A late scroll sample from the covered pager cannot dismiss Ongoing.
+      if (apisHomeTabIndex.svTabName.value !== HomeTabName.ongoing) {
+        const slot = Math.min(1, Math.max(0, value));
+        const selectedSlot = Math.round(slot);
+        const bar = apisHomeTabIndex.svBottomBar;
+        if (
+          bar.value.slot !== slot ||
+          bar.value.selectedSlot !== selectedSlot
+        ) {
+          bar.value = { slot, selectedSlot };
+        }
+        if (apisHomeTabIndex.svTabName.value !== name) {
+          apisHomeTabIndex.svTabName.value = name;
+        }
       }
     },
   );
@@ -343,6 +365,7 @@ export function HomeSceneContainer({
             ref={pagerRef}
             activePath={activePath}
             activityEnabled={isScreenFocused}
+            interactionEnabled={swipeEnabled && swipeEnabledState}
             contentTop={HOME_SCENE_CONTENT_TOP}
             fillViewport
             gestureActive={gestureActive}
@@ -505,10 +528,11 @@ const styles = StyleSheet.create({
     zIndex: 3,
   },
   tabBarLayer: {
+    bottom: 0,
     left: 0,
     position: 'absolute',
     right: 0,
-    top: HOME_SCENE_TAB_BAR_TOP,
+    top: 0,
     zIndex: 2,
   },
 });

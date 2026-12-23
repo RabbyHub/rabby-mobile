@@ -10,7 +10,10 @@ import {
 } from '@/components/RateModal/hooks';
 import { ScreenshotFeedbackHomeTip } from '@/components/Screenshot/SubmitFeedback/HomeTip';
 import { useViewedHomeTip } from '@/components/Screenshot/hooks';
+import { BackupReminderCard } from '@/components2024/BackupReminderCard';
 import { ITEM_LAYOUT_PADDING_HORIZONTAL } from '@/constant/home';
+import { useBackupReminder } from '@/hooks/account';
+import { useHomeEffectiveAddress } from '@/store/homeActiveAddress';
 import {
   OfflineChainNotify,
   useOfflineChain,
@@ -34,8 +37,12 @@ export function HomeCenterArea() {
     getStyle,
   });
 
+  const effectiveHome = useHomeEffectiveAddress();
+  const singleAccount = !effectiveHome.isUsingAllMode
+    ? effectiveHome.singleAccount
+    : null;
   const { accountToShowReceiveTip, isLoadingAccountToShowReceiveTip } =
-    useAccountHomeShowReceiveTip();
+    useAccountHomeShowReceiveTip(singleAccount);
   const { shouldShowRateGuideOnHome } = useExposureRateGuide();
   const offlineChainData = useOfflineChain();
   const txCount = rateGuideLastExposureState(state => state.txCount);
@@ -50,23 +57,16 @@ export function HomeCenterArea() {
     onConfirmSetPassword,
     onCloseSetPasswordSheet,
   } = useSetPasswordGuide();
+  const shouldShowBackupReminder = useBackupReminder(singleAccount);
   const homeCenterEntering =
     IS_ANDROID &&
     (global as typeof global & { RN$Bridgeless?: boolean }).RN$Bridgeless
       ? undefined
       : FadeInUp.duration(200);
 
-  const prevAccountToShowReceiveTipRef = useRef(accountToShowReceiveTip);
   const previousResolvedVisibilityRef = useRef<HomeCenterAreaVisibility | null>(
     null,
   );
-  if (!isLoadingAccountToShowReceiveTip) {
-    prevAccountToShowReceiveTipRef.current = accountToShowReceiveTip;
-  }
-
-  const displayAccount = isLoadingAccountToShowReceiveTip
-    ? prevAccountToShowReceiveTipRef.current
-    : accountToShowReceiveTip;
 
   const { viewedHomeTip: viewedScreenShotReportTip } = useViewedHomeTip();
 
@@ -76,8 +76,13 @@ export function HomeCenterArea() {
       offlineChainData.offlineChainInfo
     );
     const hasCompletedTransaction = txCount > 0;
+    const previous = previousResolvedVisibilityRef.current;
     const visibility = resolveHomeCenterAreaVisibility({
-      previousResolvedVisibility: previousResolvedVisibilityRef.current,
+      previousResolvedVisibility:
+        previous?.blocksVisibility.soloAccountToShowReceiveTip &&
+        !accountToShowReceiveTip
+          ? null
+          : previous,
       isLoadingAccountToShowReceiveTip,
       hasAccountToShowReceiveTip: !!accountToShowReceiveTip,
       forceShowDepositAssetsCard: !!forceShowDepositAssetsCard,
@@ -86,6 +91,7 @@ export function HomeCenterArea() {
       viewedScreenShotReportTip,
       shouldShowRateGuideOnHome,
       shouldShowSetPasswordGuide,
+      shouldShowBackupReminder,
     });
 
     if (!isLoadingAccountToShowReceiveTip) {
@@ -102,6 +108,7 @@ export function HomeCenterArea() {
     txCount,
     forceShowDepositAssetsCard,
     shouldShowSetPasswordGuide,
+    shouldShowBackupReminder,
   ]);
 
   return (
@@ -118,6 +125,16 @@ export function HomeCenterArea() {
         </Animated.View>
       )}
 
+      {blocksVisibility.backupReminder && singleAccount && (
+        <Animated.View entering={homeCenterEntering}>
+          <BackupReminderCard
+            visible
+            account={singleAccount}
+            style={styles.backupReminderCard}
+          />
+        </Animated.View>
+      )}
+
       {blocksVisibility.offlineChainData && (
         <Animated.View entering={homeCenterEntering}>
           <OfflineChainNotify data={offlineChainData} />
@@ -126,7 +143,7 @@ export function HomeCenterArea() {
 
       {blocksVisibility.soloAccountToShowReceiveTip && (
         <Animated.View entering={homeCenterEntering}>
-          <DepositAssetsCard account={displayAccount || null} />
+          <DepositAssetsCard account={accountToShowReceiveTip} />
         </Animated.View>
       )}
 
@@ -173,5 +190,8 @@ const getStyle = createGetStyles2024(() => ({
   },
   contentBetweenHeaderAndMatrixOnlyOne: {
     paddingTop: 0,
+  },
+  backupReminderCard: {
+    marginBottom: 0,
   },
 }));

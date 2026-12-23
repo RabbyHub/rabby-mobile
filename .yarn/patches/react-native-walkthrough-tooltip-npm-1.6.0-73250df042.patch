@@ -1,7 +1,7 @@
 diff --git a/src/geom.js b/src/geom.js
 --- a/src/geom.js
 +++ b/src/geom.js
-@@ -21,7 +21,56 @@
+@@ -21,7 +21,65 @@
    }
  }
  
@@ -9,7 +9,8 @@ diff --git a/src/geom.js b/src/geom.js
 +// Native headers can be close to any edge; fit the complete bubble, not just
 +// its anchor. Keep arrow bases attached when moving the bubble into view.
 +export const constrainGeometryToViewport = (geometry, options) => {
-+  const { windowDims, displayInsets, contentSize, arrowSize } = options;
++  const { windowDims, displayInsets, contentSize, arrowSize, childRect } =
++    options;
 +  const { placement } = geometry;
 +  const horizontal = placement === 'left' || placement === 'right';
 +  const arrowExtent = horizontal ? arrowSize.width : arrowSize.height;
@@ -27,7 +28,15 @@ diff --git a/src/geom.js b/src/geom.js
 +  const height = Math.max(0, Math.min(contentSize.height, bottom - top));
 +  const clamp = (value, min, max) =>
 +    Math.max(min, Math.min(Math.max(min, max), value));
-+  const x = clamp(geometry.tooltipOrigin.x, left, right - width);
++  // Stay attached to the anchor: the window bound alone lets the clamp push the
++  // bubble past its button and under whatever the surrounding padding protects.
++  // A bubble too wide to fit left of the anchor keeps the window bound.
++  const anchorBound =
++    !horizontal && placement !== 'center' && childRect
++      ? Math.min(right, childRect.x + childRect.width)
++      : right;
++  const rightEdge = anchorBound - width >= left ? anchorBound : right;
++  const x = clamp(geometry.tooltipOrigin.x, left, rightEdge - width);
 +  const y = clamp(geometry.tooltipOrigin.y, top, bottom - height);
 +  const anchorPoint = new Point(geometry.anchorPoint.x, geometry.anchorPoint.y);
 +  if (horizontal) {
@@ -175,7 +184,22 @@ diff --git a/src/tooltip.js b/src/tooltip.js
    switch (placement) {
      case 'top':
        return 'bottom';
-@@ -109,6 +110,7 @@
+@@ -50,6 +51,14 @@
+   }
+ };
+ 
++// A modal-hosted tooltip must not paint before `onShow`: the pre-show
++// measurement runs against the presenting window and flashes the bubble in the
++// wrong place. The timeout covers a host that never reports the show, so an
++// invisible overlay is never left behind.
++const MODAL_SHOW_FALLBACK_MS = 250;
++const shouldAwaitModalShow = (props) =>
++  !!props.measureAnchor && props.useReactNativeModal !== false;
++
+ class Tooltip extends Component {
+   static defaultProps = {
+     allowChildInteraction: true,
+@@ -109,6 +118,7 @@
      topAdjustment: PropTypes.number,
      horizontalAdjustment: PropTypes.number,
      accessible: PropTypes.bool,
@@ -183,8 +207,12 @@ diff --git a/src/tooltip.js b/src/tooltip.js
    };
  
    constructor(props) {
-@@ -121,6 +123,8 @@
+@@ -119,8 +129,12 @@
+     this.isMeasuringChild = false;
+     this.interactionPromise = null;
      this.dimensionsSubscription = null;
++    this.awaitingModalShow = shouldAwaitModalShow(props);
++    this.modalShowFallback = null;
  
      this.childWrapper = React.createRef();
 +    this.viewport = React.createRef();
@@ -192,26 +220,35 @@ diff --git a/src/tooltip.js b/src/tooltip.js
      this.state = {
        // no need to wait for interactions if not visible initially
        waitingForInteractions: isVisible && useInteractionManager,
-@@ -156,6 +160,10 @@
+@@ -156,6 +170,18 @@
      const placementChanged = prevProps.placement !== placement;
      const becameVisible = isVisible && !prevProps.isVisible;
      const insetsChanged = !rfcIsEqual(prevState.displayInsets, displayInsets);
 +    if (prevProps.isVisible !== isVisible) {
 +      this.measurementVersion += 1;
 +      this.isMeasuringChild = false;
++      this.awaitingModalShow = isVisible && shouldAwaitModalShow(this.props);
++      clearTimeout(this.modalShowFallback);
++      if (this.awaitingModalShow) {
++        this.modalShowFallback = setTimeout(() => {
++          this.awaitingModalShow = false;
++          this.measureChildRect();
++        }, MODAL_SHOW_FALLBACK_MS);
++      }
 +    }
  
      if (contentChanged || placementChanged || becameVisible || insetsChanged) {
        setTimeout(() => {
-@@ -165,6 +173,7 @@
+@@ -165,6 +191,8 @@
    }
  
    componentWillUnmount() {
 +    this.measurementVersion += 1;
++    clearTimeout(this.modalShowFallback);
      // removeEventListener deprecated
      // https://reactnative.dev/docs/dimensions#removeeventlistener
      if (this.dimensionsSubscription?.remove) {
-@@ -212,7 +221,7 @@
+@@ -212,7 +240,7 @@
      return null;
    }
  
@@ -220,7 +257,7 @@ diff --git a/src/tooltip.js b/src/tooltip.js
      this.setState(
        {
          windowDims: dims.window,
-@@ -241,7 +250,7 @@
+@@ -241,7 +269,7 @@
      );
    };
  
@@ -229,7 +266,7 @@ diff --git a/src/tooltip.js b/src/tooltip.js
      const { width, height } = e.nativeEvent.layout;
      const contentSize = new Size(width, height);
      this.setState({ contentSize }, () => {
-@@ -249,7 +258,7 @@
+@@ -249,7 +277,7 @@
      });
    };
  
@@ -238,7 +275,7 @@ diff --git a/src/tooltip.js b/src/tooltip.js
      this.setState(
        {
          childRect: rect,
-@@ -264,8 +273,78 @@
+@@ -264,8 +292,80 @@
      );
    };
  
@@ -246,6 +283,8 @@ diff --git a/src/tooltip.js b/src/tooltip.js
 +    if (!this.props.measureAnchor || !this.props.isVisible) return;
 +    // Layout may fire before the Modal has joined its native window. Replace
 +    // any pre-show measurement rather than leaving an invisible busy overlay.
++    this.awaitingModalShow = false;
++    clearTimeout(this.modalShowFallback);
 +    this.modalShownVersion = ++this.measurementVersion;
 +    this.isMeasuringChild = false;
 +    this.measureChildRect();
@@ -317,7 +356,7 @@ diff --git a/src/tooltip.js b/src/tooltip.js
        if (!this.isMeasuringChild) {
          this.isMeasuringChild = true;
          if (
-@@ -276,7 +355,7 @@
+@@ -276,7 +376,7 @@
              (x, y, width, height, pageX, pageY) => {
                const childRect = new Rect(pageX, pageY, width, height);
                if (
@@ -326,7 +365,7 @@ diff --git a/src/tooltip.js b/src/tooltip.js
                ) {
                  this.onChildMeasurementComplete(childRect);
                } else {
-@@ -304,13 +383,8 @@
+@@ -304,13 +404,8 @@
  
    computeGeometry = () => {
      const { arrowSize, childContentSpacing } = this.props;
@@ -342,7 +381,7 @@ diff --git a/src/tooltip.js b/src/tooltip.js
  
      const options = {
        displayInsets,
-@@ -349,7 +423,10 @@
+@@ -349,18 +444,24 @@
        }
      }
  
@@ -354,7 +393,14 @@ diff --git a/src/tooltip.js b/src/tooltip.js
  
      this.setState({
        tooltipOrigin,
-@@ -360,7 +437,7 @@
+       anchorPoint,
+       placement,
+-      measurementsFinished: childRect.width && contentSize.width,
++      // Stay hidden until `onShow`: a pre-show measurement lands the bubble in
++      // the wrong place for a frame (the top-left flash).
++      measurementsFinished:
++        childRect.width && contentSize.width && !this.awaitingModalShow,
+       adjustedContentSize,
      });
    };
  
@@ -363,7 +409,7 @@ diff --git a/src/tooltip.js b/src/tooltip.js
      let { height, width, x, y } = this.state.childRect;
  
      if (this.props.horizontalAdjustment) {
-@@ -389,6 +466,7 @@
+@@ -389,6 +490,7 @@
                justifyContent: 'center',
              },
              this.props.childrenWrapperStyle,
@@ -371,7 +417,7 @@ diff --git a/src/tooltip.js b/src/tooltip.js
            ]}
          >
            {this.props.children}
-@@ -429,7 +507,20 @@
+@@ -429,7 +531,20 @@
          onPress={onPressBackground}
          accessible={this.props.accessible}
        >
@@ -393,7 +439,7 @@ diff --git a/src/tooltip.js b/src/tooltip.js
            <View style={[generatedStyles.backgroundStyle]}>
              <View style={generatedStyles.tooltipStyle}>
                {hasChildren ? <View style={generatedStyles.arrowStyle} /> : null}
-@@ -447,7 +538,7 @@
+@@ -447,7 +562,7 @@
              </View>
            </View>
            {hasChildren && this.props.showChildInTooltip
@@ -402,7 +448,7 @@ diff --git a/src/tooltip.js b/src/tooltip.js
              : null}
          </View>
        </TouchableWithoutFeedback>
-@@ -455,12 +546,8 @@
+@@ -455,12 +570,8 @@
    };
  
    render() {
@@ -417,7 +463,7 @@ diff --git a/src/tooltip.js b/src/tooltip.js
  
      const hasChildren = React.Children.count(children) > 0;
      const showTooltip = isVisible && !this.state.waitingForInteractions;
-@@ -472,6 +559,7 @@
+@@ -472,6 +583,7 @@
            <ModalComponent
              transparent
              visible={showTooltip}
@@ -425,7 +471,7 @@ diff --git a/src/tooltip.js b/src/tooltip.js
              onRequestClose={this.props.onClose}
              supportedOrientations={this.props.supportedOrientations}
            >
-@@ -483,6 +571,7 @@
+@@ -483,6 +595,7 @@
          {hasChildren ? (
            <View
              ref={this.childWrapper}
@@ -450,7 +496,7 @@ diff --git a/src/tooltip.d.ts b/src/tooltip.d.ts
  
    type Orientation =
      | 'portrait'
-@@ -46,9 +51,19 @@
+@@ -46,10 +51,20 @@
      childrenWrapperStyle?: StyleProp<ViewStyle>;
  
      // Styles the view element that wraps the original children
@@ -471,3 +517,4 @@ diff --git a/src/tooltip.d.ts b/src/tooltip.d.ts
 +    }>;
      // When true (default), user can interact with child element
      allowChildInteraction?: boolean;
+ 

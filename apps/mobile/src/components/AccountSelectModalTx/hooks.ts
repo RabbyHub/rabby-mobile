@@ -8,8 +8,6 @@ import { getContactAliasSnapshot } from '@/core/serviceApi/contact';
 import { devLog } from '@/utils/logger';
 import { throttle } from 'lodash';
 import type { HistoryLocalDetailParams } from '@/screens/TransactionRecord/components/TransactionItem2025';
-import { atomByMMKV } from '@/core/storage/mmkv';
-import { useAtom } from 'jotai';
 import type { Account } from '@/core/startupServices/preference';
 import EventEmitter from 'events';
 
@@ -126,76 +124,8 @@ export const useAlertAddress = (address: string, onConfirm: () => void) => {
   }, [address, isAddrOnWhitelist, onConfirm, t]);
 };
 
-const newlyAddedWhitelistAtom = atomByMMKV<
-  Record<
-    string,
-    {
-      addTime: number;
-    }
-  >
->('@newlyAddedWhitelist', {});
-
-export function useRecordWhitelistAddTime() {
-  const [newlyAddedWhitelist, setNewlyAddedWhitelist] = useAtom(
-    newlyAddedWhitelistAtom,
-  );
-
-  const recordAddTime = React.useCallback(
-    (address: string) => {
-      setNewlyAddedWhitelist(prev => ({
-        ...prev,
-        [address]: { addTime: Date.now() },
-      }));
-    },
-    [setNewlyAddedWhitelist],
-  );
-
-  return {
-    recordAddTime,
-    newlyAddedWhitelist,
-  };
-}
-
-export function useSortWhitelistByAddTime<
-  T extends string | { address: string },
->(whitelist: T[]) {
-  const [newlyAddedWhitelist] = useAtom(newlyAddedWhitelistAtom);
-
-  const sortedList = React.useMemo(() => {
-    return [...whitelist].sort((a, b) => {
-      const addrA = typeof a === 'string' ? a : a.address;
-      const addrB = typeof b === 'string' ? b : b.address;
-
-      const timeA = newlyAddedWhitelist[addrA]?.addTime || 0;
-      const timeB = newlyAddedWhitelist[addrB]?.addTime || 0;
-
-      if (timeA && timeB) {
-        return timeB - timeA; // Both have addTime, sort by addTime descending
-      } else if (timeA) {
-        return -1; // Only A has addTime, A comes first
-      } else if (timeB) {
-        return 1; // Only B has addTime, B comes first
-      } else {
-        return 0; // Neither has addTime, maintain original order
-      }
-    });
-  }, [newlyAddedWhitelist, whitelist]);
-
-  return sortedList;
-}
-
 /** @deprecated */
 export const modalScannerEvents = new EventEmitter();
 export const enum ModalScannerEventType {
   scanned = 'scanned',
-}
-
-export function onModalScannerEvent(
-  type: ModalScannerEventType,
-  callback: (ctx: { data: string }) => void,
-) {
-  modalScannerEvents.addListener(type, callback);
-  return () => {
-    modalScannerEvents.removeListener(type, callback);
-  };
 }

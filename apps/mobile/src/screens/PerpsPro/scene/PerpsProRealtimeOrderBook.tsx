@@ -3,7 +3,6 @@ import {
   type PerpsBookPrecision,
 } from '@/hooks/perps/subscriptions/perpsBookTypes';
 import {
-  PERPS_FAST_L2_DISPLAY_CACHE_MS,
   prewarmPerpsFastL2HttpSnapshot,
   usePerpsFastL2,
   waitForPerpsFastL2HttpSnapshot,
@@ -29,9 +28,6 @@ import {
   processPerpsOrderBook,
   type PerpsTickOption,
 } from '../model/orderBook';
-
-export const PERPS_PRO_ORDER_BOOK_RECONNECT_GRACE_MS =
-  PERPS_FAST_L2_DISPLAY_CACHE_MS;
 
 export const PerpsProRealtimeOrderBook: React.FC<{
   amountUnit?: PerpsProTradeAmountUnit;

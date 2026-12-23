@@ -83,12 +83,37 @@ const isCorrelationPending = (item: AccountHistoryItem) =>
  */
 export const PERPS_FUNDING_PENDING_VISIBILITY_TTL_MS = 15 * 60 * 1000;
 
-export const isPerpsFundingPendingPresentationExpired = (
-  item: Pick<AccountHistoryItem, 'status' | 'time'>,
-  now: number,
+type PerpsFundingPendingPresentationItem = Pick<
+  AccountHistoryItem,
+  'status' | 'time' | 'type'
+>;
+
+/**
+ * When a pending operation stops being shown, or `null` if it never does.
+ *
+ * Withdrawals (Arbitrum and HyperEVM) and direct deposits settle through a
+ * ledger row carrying their exact nonce or source hash, and a direct deposit
+ * also fails through its source transaction; Hyperliquid writes an Arbitrum
+ * withdrawal's row only once the bridge has paid it out. They therefore stay
+ * pending until that happens. Only correlation-only operations, which may
+ * never be bound to a ledger row, expire from view.
+ */
+export const getPerpsFundingPendingPresentationExpiresAt = (
+  item: PerpsFundingPendingPresentationItem,
 ) =>
-  item.status === 'pending' &&
-  now - item.time >= PERPS_FUNDING_PENDING_VISIBILITY_TTL_MS;
+  item.status !== 'pending' ||
+  !Number.isFinite(item.time) ||
+  !isCorrelationOnlyOperation(item)
+    ? null
+    : item.time + PERPS_FUNDING_PENDING_VISIBILITY_TTL_MS;
+
+export const isPerpsFundingPendingPresentationExpired = (
+  item: PerpsFundingPendingPresentationItem,
+  now: number,
+) => {
+  const expiresAt = getPerpsFundingPendingPresentationExpiresAt(item);
+  return expiresAt !== null && now >= expiresAt;
+};
 
 const isExpiredPendingOperation = (item: AccountHistoryItem, now?: number) =>
   now !== undefined && isPerpsFundingPendingPresentationExpired(item, now);

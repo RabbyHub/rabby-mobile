@@ -10,6 +10,7 @@ type MockAccountState = {
     brandName: string;
   }>;
   hasFetchedAccounts: boolean;
+  isFetchingAccounts?: boolean;
   pinnedAddresses: Array<{
     address: string;
     brandName: string;
@@ -35,8 +36,12 @@ const flushPromises = () =>
 
 describe('account balance selection lifecycle', () => {
   const mockHydrateCachedBalancesForAccounts = jest.fn();
+  const mockBatchGetTotalBalance = jest.fn();
   const mockApplyAccountBalanceSelectionSnapshot = jest.fn();
-  const mockFilterMyAccounts = jest.fn((accounts: unknown[]) => accounts);
+  const mockReconcileHomeActiveAddress = jest.fn();
+  const mockFilterMyAccounts = jest.fn(
+    (accounts: MockAccountState['accounts']) => accounts,
+  );
   const mockFilterOutTop10Accounts = jest.fn(
     (accounts: Array<{ address: string }>) => ({
       top10Accounts: accounts.slice(0, 10),
@@ -87,15 +92,33 @@ describe('account balance selection lifecycle', () => {
 
   let accountSubscriber: ((state: MockAccountState) => void) | undefined;
   let accountState: MockAccountState;
+  let homeActiveAddressState: {
+    mode: 'all' | 'single';
+    singleAccount: {
+      address: string;
+      type: string;
+      brandName: string;
+    } | null;
+  };
+  let homeActiveAddressSubscriber: (() => void) | undefined;
   let homeAssetSelectionSettingsSubscriber:
     | ((settings: typeof homeAssetSelectionSettings) => void)
     | undefined;
   let committedAddresses: string[];
+  let mockKeyringUnlocked = true;
+  let mockUnlockSessionValid = false;
 
   beforeEach(() => {
     jest.resetModules();
     jest.clearAllMocks();
+    mockKeyringUnlocked = true;
+    mockUnlockSessionValid = false;
     accountSubscriber = undefined;
+    homeActiveAddressSubscriber = undefined;
+    homeActiveAddressState = {
+      mode: 'all',
+      singleAccount: null,
+    };
     committedAddresses = [];
     homeAssetSelectionSettings = {
       topN: 10,
@@ -121,15 +144,20 @@ describe('account balance selection lifecycle', () => {
     }));
     jest.doMock('@/hooks/appSettings', () => ({
       getHomeAssetSelectionSettings: () => homeAssetSelectionSettings,
+      getHomeAssetSelectionSettingsKey: () =>
+        `${homeAssetSelectionSettings.topN}:${homeAssetSelectionSettings.includeWatchAddresses}`,
       isHomeAssetSelectionExperimentEnabled: (
         settings = homeAssetSelectionSettings,
       ) => settings.topN !== 10 || settings.includeWatchAddresses,
       subscribeHomeAssetSelectionSettings:
         mockSubscribeHomeAssetSelectionSettings,
     }));
+    jest.doMock('@/core/apis/lock', () => ({
+      isUnlockSessionValid: () => mockUnlockSessionValid,
+    }));
     jest.doMock('@/core/serviceApi/keyring', () => ({
       bindKeyringEventAfterRegistration: jest.fn(),
-      isKeyringUnlockedSnapshot: () => true,
+      isKeyringUnlockedSnapshot: () => mockKeyringUnlocked,
     }));
     jest.doMock('@/core/utils/androidTrace', () => ({
       traceAndroidInstant: jest.fn(),
@@ -149,6 +177,8 @@ describe('account balance selection lifecycle', () => {
       default: {
         hydrateCachedBalancesForAccounts: (...args: unknown[]): Promise<void> =>
           mockHydrateCachedBalancesForAccounts(...args),
+        batchGetTotalBalance: (...args: unknown[]): Promise<void> =>
+          mockBatchGetTotalBalance(...args),
       },
       applyAccountBalanceSelectionSnapshot: async (
         snapshot: {
@@ -181,8 +211,62 @@ describe('account balance selection lifecycle', () => {
         });
         return {};
       },
+      setAccountBalanceSelectionScopeKeyGetter: jest.fn(),
       setAccountBalanceSelectionSnapshotGetter: jest.fn(),
       startProcessAddressBalanceEvents: jest.fn(),
+    }));
+    jest.doMock('./homeActiveAddress', () => ({
+      getHomeActiveStateKey: (state: typeof homeActiveAddressState) =>
+        state.mode === 'single' && state.singleAccount
+          ? `single:${state.singleAccount.type}:${
+              state.singleAccount.brandName
+            }:${state.singleAccount.address.toLowerCase()}`
+          : 'all',
+      homeActiveAddressStore: {
+        getState: () => homeActiveAddressState,
+        subscribe: (listener: () => void) => {
+          homeActiveAddressSubscriber = listener;
+          return jest.fn();
+        },
+      },
+      reconcileHomeActiveAddress: (...args: unknown[]) =>
+        mockReconcileHomeActiveAddress(...args),
+      resolveEffectiveHomeAddress: (
+        state: typeof homeActiveAddressState,
+        accounts: MockAccountState['accounts'],
+      ) => {
+        if (accounts.length === 1) {
+          return {
+            mode: 'single',
+            singleAccount: accounts[0],
+            canUseAllMode: false,
+            isUsingAllMode: false,
+          };
+        }
+        if (state.mode === 'single' && state.singleAccount) {
+          const matched = accounts.find(
+            acc =>
+              acc.address.toLowerCase() ===
+                state.singleAccount!.address.toLowerCase() &&
+              acc.type === state.singleAccount!.type &&
+              acc.brandName === state.singleAccount!.brandName,
+          );
+          if (matched) {
+            return {
+              mode: 'single',
+              singleAccount: matched,
+              canUseAllMode: true,
+              isUsingAllMode: false,
+            };
+          }
+        }
+        return {
+          mode: 'all',
+          singleAccount: null,
+          canUseAllMode: accounts.length > 1,
+          isUsingAllMode: true,
+        };
+      },
     }));
   });
 
@@ -407,5 +491,370 @@ describe('account balance selection lifecycle', () => {
     expect(mockSortAccountList).toHaveBeenLastCalledWith(accounts, {
       highlightedAddresses: [],
     });
+  });
+
+  it('scopes Home balance selection to a selected Watch/Safe single address and back to All', async () => {
+    const myAccount = {
+      address: '0xAAA',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    const watchAccount = {
+      address: '0xBBB',
+      type: 'WatchAddressKeyring',
+      brandName: 'Watch',
+    };
+    mockFilterMyAccounts.mockImplementation(list =>
+      list.filter(item => item.type !== 'WatchAddressKeyring'),
+    );
+    accountState = {
+      accounts: [myAccount, watchAccount],
+      hasFetchedAccounts: true,
+      pinnedAddresses: [],
+    };
+
+    const { ensureAccountBalanceSelectionLifecycle } =
+      require('./balanceAccountSelection') as typeof import('./balanceAccountSelection');
+
+    await ensureAccountBalanceSelectionLifecycle();
+    expect(committedAddresses).toEqual(['0xaaa']);
+    expect(mockReconcileHomeActiveAddress).toHaveBeenCalled();
+
+    homeActiveAddressState = {
+      mode: 'single',
+      singleAccount: watchAccount,
+    };
+    homeActiveAddressSubscriber?.();
+    await flushPromises();
+    await flushPromises();
+
+    expect(committedAddresses).toEqual(['0xbbb']);
+    expect(mockBatchGetTotalBalance).toHaveBeenCalledWith(
+      ['0xbbb'],
+      false,
+      expect.objectContaining({
+        scene: 'Home',
+        requester: 'homeActiveAddressSwitch',
+      }),
+    );
+
+    homeActiveAddressState = {
+      mode: 'all',
+      singleAccount: null,
+    };
+    homeActiveAddressSubscriber?.();
+    await flushPromises();
+    await flushPromises();
+
+    expect(committedAddresses).toEqual(['0xaaa']);
+  });
+
+  it('skips reconcile while fetching or on unrelated accountStore mutations, then reconciles and fetches balance when newly added single account arrives', async () => {
+    const accountA = {
+      address: '0xAAA',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    const accountB = {
+      address: '0xBBB',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    const newlyImportedC = {
+      address: '0xCCC',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    accountState = {
+      accounts: [accountA, accountB],
+      hasFetchedAccounts: true,
+      isFetchingAccounts: false,
+      pinnedAddresses: [],
+    };
+
+    const { ensureAccountBalanceSelectionLifecycle } =
+      require('./balanceAccountSelection') as typeof import('./balanceAccountSelection');
+
+    await ensureAccountBalanceSelectionLifecycle();
+    mockReconcileHomeActiveAddress.mockClear();
+    mockBatchGetTotalBalance.mockClear();
+
+    // 模拟新建/导入钱包：先切换首页目标为新账户 C，此时 fetchAccounts 正在拉取中
+    homeActiveAddressState = {
+      mode: 'single',
+      singleAccount: newlyImportedC,
+    };
+
+    accountState = {
+      accounts: [accountA, accountB],
+      hasFetchedAccounts: true,
+      isFetchingAccounts: true,
+      pinnedAddresses: [],
+    };
+    accountSubscriber?.(accountState);
+
+    // 账户列表未变但 pinnedAddresses 等其他字段更新也不应误触发对账
+    accountState = {
+      accounts: [accountA, accountB],
+      hasFetchedAccounts: true,
+      isFetchingAccounts: false,
+      pinnedAddresses: [{ address: '0xAAA', brandName: 'Rabby' }],
+    };
+    accountSubscriber?.(accountState);
+
+    expect(mockReconcileHomeActiveAddress).not.toHaveBeenCalled();
+
+    // fetchAccounts 完成并返回包含新账户 C 的账户列表
+    accountState = {
+      accounts: [accountA, accountB, newlyImportedC],
+      hasFetchedAccounts: true,
+      isFetchingAccounts: false,
+      pinnedAddresses: [{ address: '0xAAA', brandName: 'Rabby' }],
+    };
+    accountSubscriber?.(accountState);
+    await flushPromises();
+    await flushPromises();
+
+    expect(mockReconcileHomeActiveAddress).toHaveBeenCalledTimes(1);
+    expect(mockReconcileHomeActiveAddress).toHaveBeenCalledWith(
+      [accountA, accountB, newlyImportedC],
+      { hasFetchedAccounts: true },
+    );
+    expect(committedAddresses).toEqual(['0xccc']);
+    expect(mockBatchGetTotalBalance).toHaveBeenCalledWith(
+      ['0xccc'],
+      false,
+      expect.objectContaining({
+        scene: 'Home',
+        requester: 'homeActiveAddressSwitch',
+      }),
+    );
+  });
+
+  it('registers Home wallet switch subscription during post-unlock exempt session when keyring is still locked', async () => {
+    mockKeyringUnlocked = false;
+    mockUnlockSessionValid = true;
+    const accountA = {
+      address: '0xAAA',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    const accountB = {
+      address: '0xBBB',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    accountState = {
+      accounts: [accountA, accountB],
+      hasFetchedAccounts: true,
+      isFetchingAccounts: false,
+      pinnedAddresses: [],
+    };
+
+    const { ensureAccountBalanceSelectionLifecycle } =
+      require('./balanceAccountSelection') as typeof import('./balanceAccountSelection');
+
+    await ensureAccountBalanceSelectionLifecycle();
+    expect(committedAddresses).toEqual(['0xaaa', '0xbbb']);
+
+    homeActiveAddressState = {
+      mode: 'single',
+      singleAccount: accountB,
+    };
+    homeActiveAddressSubscriber?.();
+    await flushPromises();
+    await flushPromises();
+
+    expect(committedAddresses).toEqual(['0xbbb']);
+    expect(mockBatchGetTotalBalance).toHaveBeenCalledWith(
+      ['0xbbb'],
+      false,
+      expect.objectContaining({
+        scene: 'Home',
+        requester: 'homeActiveAddressSwitch',
+      }),
+    );
+  });
+
+  it('does not trigger a duplicate balance fetch when 0->1 creation persists the already-effective single address', async () => {
+    const newlyCreated = {
+      address: '0xAAA',
+      type: 'HdKeyring',
+      brandName: 'Mnemonic',
+    };
+    accountState = {
+      accounts: [],
+      hasFetchedAccounts: true,
+      isFetchingAccounts: false,
+      pinnedAddresses: [],
+    };
+    homeActiveAddressState = {
+      mode: 'all',
+      singleAccount: null,
+    };
+
+    const { ensureAccountBalanceSelectionLifecycle } =
+      require('./balanceAccountSelection') as typeof import('./balanceAccountSelection');
+
+    await ensureAccountBalanceSelectionLifecycle();
+    mockBatchGetTotalBalance.mockClear();
+
+    // 1. fetchAccounts 返回唯一新钱包，生效范围已切到 single:0xaaa 并触发一次余额拉取
+    accountState = {
+      accounts: [newlyCreated],
+      hasFetchedAccounts: true,
+      isFetchingAccounts: false,
+      pinnedAddresses: [],
+    };
+    accountSubscriber?.(accountState);
+    await flushPromises();
+    await flushPromises();
+    expect(mockBatchGetTotalBalance).toHaveBeenCalledTimes(1);
+
+    // 2. 紧接着 navigateToHomeWithAccount 持久化 setHomeActiveSingle(newlyCreated)，生效范围未变化，不再重复拉取
+    homeActiveAddressState = {
+      mode: 'single',
+      singleAccount: newlyCreated,
+    };
+    homeActiveAddressSubscriber?.();
+    await flushPromises();
+    await flushPromises();
+    expect(mockBatchGetTotalBalance).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks manual single-address selections non-persistent and hydrates missing balances before committing on Home switch', async () => {
+    const accountA = {
+      address: '0xAAA',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    const accountB = {
+      address: '0xBBB',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    accountState = {
+      accounts: [accountA, accountB],
+      hasFetchedAccounts: true,
+      isFetchingAccounts: false,
+      pinnedAddresses: [],
+    };
+
+    const { ensureAccountBalanceSelectionLifecycle } =
+      require('./balanceAccountSelection') as typeof import('./balanceAccountSelection');
+
+    await ensureAccountBalanceSelectionLifecycle();
+    expect(
+      mockApplyAccountBalanceSelectionSnapshot.mock.calls[0]?.[0],
+    ).toMatchObject({
+      selectedAddresses: ['0xaaa', '0xbbb'],
+      persistSelection: true,
+    });
+
+    mockApplyAccountBalanceSelectionSnapshot.mockClear();
+    const singleHydrate = createDeferred();
+    const events: string[] = [];
+    mockHydrateCachedBalancesForAccounts.mockImplementationOnce(async () => {
+      events.push('hydrate:start');
+      await singleHydrate.promise;
+      events.push('hydrate:end');
+    });
+    mockApplyAccountBalanceSelectionSnapshot.mockImplementationOnce(() => {
+      events.push('commit');
+    });
+
+    homeActiveAddressState = {
+      mode: 'single',
+      singleAccount: accountB,
+    };
+    homeActiveAddressSubscriber?.();
+    await flushPromises();
+
+    // Must wait for local cache hydration before committing the switched selection
+    expect(events).toEqual(['hydrate:start']);
+    expect(mockApplyAccountBalanceSelectionSnapshot).not.toHaveBeenCalled();
+
+    singleHydrate.resolve();
+    await flushPromises();
+    await flushPromises();
+
+    expect(events).toEqual(['hydrate:start', 'hydrate:end', 'commit']);
+    expect(
+      mockApplyAccountBalanceSelectionSnapshot.mock.calls[0]?.[0],
+    ).toMatchObject({
+      selectedAddresses: ['0xbbb'],
+      persistSelection: false,
+    });
+
+    // Switching back to All Wallets restores persistSelection: true
+    mockApplyAccountBalanceSelectionSnapshot.mockClear();
+    homeActiveAddressState = {
+      mode: 'all',
+      singleAccount: null,
+    };
+    homeActiveAddressSubscriber?.();
+    await flushPromises();
+    await flushPromises();
+
+    expect(
+      mockApplyAccountBalanceSelectionSnapshot.mock.calls[0]?.[0],
+    ).toMatchObject({
+      selectedAddresses: ['0xaaa', '0xbbb'],
+      persistSelection: true,
+    });
+  });
+
+  it('drops stale switch hydration if another Home address switch supersedes it', async () => {
+    const accountA = {
+      address: '0xAAA',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    const accountB = {
+      address: '0xBBB',
+      type: 'SimpleKeyring',
+      brandName: 'Rabby',
+    };
+    accountState = {
+      accounts: [accountA, accountB],
+      hasFetchedAccounts: true,
+      isFetchingAccounts: false,
+      pinnedAddresses: [],
+    };
+
+    const { ensureAccountBalanceSelectionLifecycle } =
+      require('./balanceAccountSelection') as typeof import('./balanceAccountSelection');
+
+    await ensureAccountBalanceSelectionLifecycle();
+    mockApplyAccountBalanceSelectionSnapshot.mockClear();
+
+    const firstHydrate = createDeferred();
+    const secondHydrate = createDeferred();
+    mockHydrateCachedBalancesForAccounts
+      .mockReturnValueOnce(firstHydrate.promise)
+      .mockReturnValueOnce(secondHydrate.promise);
+
+    homeActiveAddressState = {
+      mode: 'single',
+      singleAccount: accountB,
+    };
+    homeActiveAddressSubscriber?.();
+
+    homeActiveAddressState = {
+      mode: 'all',
+      singleAccount: null,
+    };
+    homeActiveAddressSubscriber?.();
+
+    secondHydrate.resolve();
+    await flushPromises();
+    await flushPromises();
+    expect(committedAddresses).toEqual(['0xaaa', '0xbbb']);
+
+    firstHydrate.resolve();
+    await flushPromises();
+    await flushPromises();
+    expect(committedAddresses).toEqual(['0xaaa', '0xbbb']);
+    expect(mockApplyAccountBalanceSelectionSnapshot).toHaveBeenCalledTimes(1);
   });
 });

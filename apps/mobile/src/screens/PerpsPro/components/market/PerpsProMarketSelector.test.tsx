@@ -42,6 +42,22 @@ jest.mock('react-native-reanimated', () => {
   return {
     __esModule: true,
     default: { Text: ReactNative.Text, View: ReactNative.View },
+    makeMutable: (initial: unknown) => {
+      const mutable = { value: initial } as {
+        value: unknown;
+        get: () => unknown;
+        set: (next: unknown) => void;
+        modify: (mutator: (current: unknown) => unknown) => void;
+      };
+      mutable.get = () => mutable.value;
+      mutable.set = next => {
+        mutable.value = next;
+      };
+      mutable.modify = mutator => {
+        mutable.value = mutator(mutable.value);
+      };
+      return mutable;
+    },
     Easing: { bezier: jest.fn(() => jest.fn()) },
     ReduceMotion: { System: 'system' },
     cancelAnimation: jest.fn(),
@@ -244,11 +260,7 @@ jest.mock('./usePerpsProMarketSelectorDismiss', () => {
     }: {
       children: React.ReactNode;
     }) => children,
-    PerpsProMarketSelectorGestureContainer: ({
-      children,
-    }: {
-      children: React.ReactNode;
-    }) => ReactModule.createElement(View, null, children),
+    PerpsProMarketSelectorEdgeDismiss: () => null,
     usePerpsProMarketSelectorDismiss: ({
       windowHeight,
     }: {

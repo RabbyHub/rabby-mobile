@@ -1,12 +1,11 @@
 import React, { useCallback, useEffect, useMemo } from 'react';
-import { Alert, AppState, Platform, StyleSheet } from 'react-native';
+import { Alert, AppState, Platform } from 'react-native';
 import { debounce, get, merge } from 'lodash';
-
 import type {
-  NativeStackHeaderLeftProps,
   NativeStackNavigationOptions,
   NativeStackScreenProps,
 } from '@react-navigation/native-stack';
+
 import { apisTheme, useGetBinaryMode } from '../hooks/theme';
 import {
   getReadyNavigationInstance,
@@ -15,6 +14,19 @@ import {
   naviReplace,
 } from '@/utils/navigation';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
+import {
+  HeaderBackPressable,
+  headerBackStyles,
+  navBack,
+} from '@/components/NavigationHeaderBack';
+export {
+  HeaderBackButton,
+  HeaderBackPressable,
+  navBack,
+} from '@/components/NavigationHeaderBack';
+import { renderFoldableStackHeader } from '@/components/FoldableStackHeader';
+import { isFoldableSideColumnPosture } from '@/core/utils/foldableDevice';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { default as RcIconHeaderBack } from '@/assets/icons/header/back-cc.svg';
 import type { AppRootName } from '@/constant/layout';
@@ -31,16 +43,13 @@ import {
   cleanSpecialSoloWeightFont,
   RoundedFontStyles,
 } from '@/core/utils/fonts';
-import type { BottomTabNavigationOptions } from '@react-navigation/bottom-tabs';
 import { zCreate } from '@/core/utils/reexports';
 import type { UpdaterOrPartials } from '@/core/utils/store';
 import {
   makeAvoidParallelAsyncFunc,
   resolveValFromUpdater,
 } from '@/core/utils/store';
-import { RefLikeObject } from '@/utils/type';
 import { perfEvents } from '@/core/utils/perf';
-import { logger } from '@/utils/logger';
 import { autoLockEvent } from '@/core/apis/autoLock';
 import { notificationEvents } from '@/core/notifications/data';
 import {
@@ -60,10 +69,15 @@ import { toast, toastLoading } from '@/components2024/Toast';
 import i18next from 'i18next';
 import { switchSceneCurrentAccount } from './accountsSwitcher';
 import { findMyAccountByOwnerAddress } from '@/core/notifications/utils';
-import { makeMutable, runOnJS } from 'react-native-reanimated';
+import { makeMutable } from 'react-native-reanimated';
 import PQueue from 'p-queue';
 import { resolveWalletEntryDestination } from '@/core/utils/walletEntryState';
 import { createAutoUnlockGate } from '@/utils/autoUnlockGate';
+import { logger } from '@/utils/logger';
+import {
+  getHomeBackTarget,
+  getHomeBottomBarSlot,
+} from '@/screens/Home/utils/homePager';
 
 type NavigationInstance =
   | NativeStackScreenProps<RootStackParamsList>['navigation']
@@ -110,103 +124,6 @@ export function useCurrentRouteName() {
   };
 }
 
-const hitSlop = {
-  top: 10,
-  bottom: 10,
-  left: 10,
-  right: 10,
-};
-
-export function navBack() {
-  const navigation = navigationRef.current;
-  if (navigation?.canGoBack()) {
-    navigation.goBack();
-  } else {
-    navigationRef.resetRoot({
-      index: 0,
-      routes: [{ name: RootNames.Home }],
-    });
-  }
-}
-
-/**
- * Header back control with no baked-in layout compensation.
- *
- * Renders a plain 24x24 icon box, so whoever renders the header row owns every
- * inset explicitly. Screens that draw their own header (`header: () => ...`)
- * must use this instead of the deprecated `HeaderBackPressable`, otherwise the
- * compensation margin below silently shrinks the leading slot and pulls centred
- * sibling content off the screen centre (QA 1344).
- *
- * Where the compensation came from: `HeaderBackPressable` was written for
- * controls hosted by a native header element, where iOS 26 +
- * react-native-screens stop applying the system bar-item inset (#1283). It
- * compensates from the inside (`marginLeft: -16` + `paddingLeft: 16`), which is
- * only correct while the host supplies that same 16pt leading inset. In a JS
- * header the negative margin has no such inset to cancel: the slot collapses
- * from 24pt to 8pt and everything after it shifts.
- *
- * If this control is ever dropped into a host that does (or does not) provide a
- * bar-item inset, compensate at the call site - pass `style` (a
- * `marginLeft`/`paddingLeft`) or wrap it in a sized slot - and never re-add the
- * inset inside the component itself.
- */
-export function HeaderBackButton({
-  tintColor,
-  style,
-  hitSlop: hitSlopProp,
-  ...touchableProps
-}: Pick<NativeStackHeaderLeftProps, 'tintColor'> &
-  RNViewProps & { hitSlop?: typeof hitSlop }) {
-  const themeMode = useGetBinaryMode();
-  const { colors2024 } = apisTheme.getColors2024(themeMode);
-  return (
-    <CustomTouchableOpacity
-      // Native-stack header controls need native gesture arbitration on Fabric.
-      as="RNGHTouchableOpacity"
-      {...touchableProps}
-      style={[styles.headerBackButtonStyle, style]}
-      hitSlop={hitSlopProp ?? hitSlop}
-      onPress={navBack}>
-      <RcIconHeaderBack
-        width={24}
-        height={24}
-        color={tintColor || colors2024['neutral-body']}
-      />
-    </CustomTouchableOpacity>
-  );
-}
-
-/**
- * @deprecated Bakes a native-bar-item inset compensation into the control
- * (`marginLeft: -16` + `paddingLeft: 16`). Kept only for controls hosted by a
- * native header element (Android `headerLeft`). Any screen that renders its own
- * header row must use `HeaderBackButton` and apply its own container/padding.
- */
-export function HeaderBackPressable({
-  tintColor,
-  style,
-  ...touchableProps
-}: Pick<NativeStackHeaderLeftProps, 'tintColor'> & RNViewProps) {
-  const themeMode = useGetBinaryMode();
-  const { colors2024 } = apisTheme.getColors2024(themeMode);
-  return (
-    <CustomTouchableOpacity
-      // Native-stack header controls need native gesture arbitration on Fabric.
-      as="RNGHTouchableOpacity"
-      {...touchableProps}
-      style={[styles.backButtonStyle, style]}
-      hitSlop={hitSlop}
-      onPress={navBack}>
-      <RcIconHeaderBack
-        width={24}
-        height={24}
-        color={tintColor || colors2024['neutral-body']}
-      />
-    </CustomTouchableOpacity>
-  );
-}
-
 type ScreenOptions = Omit<NativeStackNavigationOptions, 'headerTitleStyle'> & {
   headerTitleStyle: NativeStackNavigationOptions['headerTitleStyle'] & object;
 };
@@ -218,6 +135,17 @@ const IOS_LIQUID_GLASS_HEADER_OPTIONS = {
 
 export const useStackScreenConfig = () => {
   const appThemeMode = useGetBinaryMode();
+  const insets = useSafeAreaInsets();
+  /**
+   * On the Duo outer screen the app tree is full width so backgrounds run
+   * under the system column. react-native-screens cannot place a UIKit bar
+   * item on that wider view, so every stack header becomes the JS replica.
+   * Other devices/postures keep the native header untouched.
+   */
+  const foldableOuter = isFoldableSideColumnPosture({
+    top: insets.top,
+    right: insets.right,
+  });
 
   /** @deprecated for new screen use mergeScreenOptions2024 instead */
   const mergeScreenOptions = useCallback(
@@ -232,7 +160,10 @@ export const useStackScreenConfig = () => {
         ...headerPresets.onlyTitle,
         // Native bar button item: UIKit owns the layout (correct on every
         // device) and hidesSharedBackground keeps the iOS 26 glass capsule off.
-        unstable_headerLeftItems: IS_IOS ? renderNativeBackItems : undefined,
+        // The Duo outer posture needs the JS replica instead.
+        unstable_headerLeftItems:
+          IS_IOS && !foldableOuter ? renderNativeBackItems : undefined,
+        ...(foldableOuter ? { header: renderFoldableStackHeader } : {}),
         headerTitleStyle: {
           ...(headerPresets.onlyTitle.headerTitleStyle as object),
           color: colors['neutral-title-1'],
@@ -249,7 +180,7 @@ export const useStackScreenConfig = () => {
               headerLeft: ({ tintColor }: { tintColor?: string }) => (
                 <CustomTouchableOpacity
                   as="RNGHTouchableOpacity"
-                  style={styles.backButtonStyle}
+                  style={headerBackStyles.backButtonStyle}
                   hitSlop={24}
                   onPress={navBack}>
                   <RcIconHeaderBack
@@ -274,7 +205,7 @@ export const useStackScreenConfig = () => {
 
       return result;
     },
-    [appThemeMode],
+    [appThemeMode, foldableOuter],
   );
 
   const mergeScreenOptions2024 = useCallback(
@@ -287,7 +218,9 @@ export const useStackScreenConfig = () => {
         animationDuration: 200,
         ...IOS_LIQUID_GLASS_HEADER_OPTIONS,
         ...headerPresets.onlyTitle,
-        unstable_headerLeftItems: IS_IOS ? renderNativeBackItems : undefined,
+        unstable_headerLeftItems:
+          IS_IOS && !foldableOuter ? renderNativeBackItems : undefined,
+        ...(foldableOuter ? { header: renderFoldableStackHeader } : {}),
         headerTitleStyle: {
           ...(headerPresets.onlyTitle.headerTitleStyle as object),
           color: colors2024['neutral-title-1'],
@@ -318,55 +251,11 @@ export const useStackScreenConfig = () => {
 
       return result;
     },
-    [appThemeMode],
+    [appThemeMode, foldableOuter],
   );
 
   return { mergeScreenOptions, mergeScreenOptions2024 };
 };
-
-export function useBottomTabScreenConfig() {
-  const appThemeMode = useGetBinaryMode();
-
-  const mergeBottomTabOptions2024 = useCallback(
-    (optsList: Partial<BottomTabNavigationOptions>[] = [], options?: any) => {
-      const { colors, colors2024 } = apisTheme.getColors2024(appThemeMode);
-      const headerPresets = makeHeadersPresets({ colors, colors2024 });
-
-      const bottomTabOptions: BottomTabNavigationOptions = {
-        headerTitleAlign: 'center',
-        headerStyle: {
-          backgroundColor: 'transparent',
-        },
-        headerTransparent: true,
-        headerTitleStyle: {
-          ...(headerPresets.onlyTitle.headerTitleStyle as object),
-          color: colors2024['neutral-title-1'],
-          ...RoundedFontStyles.heavy,
-          fontSize: 20,
-        },
-        headerTintColor: colors2024['neutral-title-1'],
-        headerLeft: ({ tintColor }) => (
-          <HeaderBackPressable tintColor={tintColor} />
-        ),
-      };
-
-      const result = merge(
-        {},
-        bottomTabOptions,
-        ...optsList.map(x => ({ ...x })),
-      ) as BottomTabNavigationOptions;
-
-      result.headerTitleStyle =
-        cleanSpecialSoloWeightFont(result.headerTitleStyle as any) ||
-        result.headerTitleStyle;
-
-      return result;
-    },
-    [appThemeMode],
-  );
-
-  return { mergeBottomTabOptions2024 };
-}
 
 // NOTE: `unstable_headerLeftItems` is the native-stack bridge to RNScreens'
 // `headerLeftBarButtonItems`. It gives UIKit ownership of the bar item layout
@@ -412,24 +301,6 @@ const renderNativeBackItems: NonNullable<
   ];
 };
 
-const styles = StyleSheet.create({
-  // Plain icon box for JS-rendered custom headers; the caller aligns it.
-  headerBackButtonStyle: {
-    width: 24,
-    height: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  backButtonStyle: {
-    // width: 56,
-    // height: 56,
-    alignItems: 'center',
-    flexDirection: 'row',
-    marginLeft: -16,
-    paddingLeft: 16,
-  },
-});
-
 export function useRabbyAppNavigation<
   K extends NativeStackScreenProps<RootStackParamsList>['navigation'],
 >() {
@@ -446,15 +317,13 @@ export function useHomeTabIndex() {
   };
 }
 
-export function useIsHomeAssetTab() {
-  return tabIndexStore(s => s.tabIndex > 0);
-}
-
 export const enum HomeTabName {
   overview = 'overview',
   token = 'token',
   defi = 'defi',
   nft = 'nft',
+  /** Standalone Home destination, not a native pager page. */
+  ongoing = 'ongoing',
 }
 export const TabbarLabels: {
   [P in HomeTabName]: {
@@ -466,90 +335,191 @@ export const TabbarLabels: {
   [HomeTabName.token]: { index: 1, label: 'Token' },
   [HomeTabName.defi]: { index: 2, label: 'DeFi' },
   [HomeTabName.nft]: { index: 3, label: 'NFT' },
+  [HomeTabName.ongoing]: { index: 4, label: '' },
 };
+
+const homeTabNames = Object.keys(TabbarLabels) as HomeTabName[];
+
+export function resolveHomeTabName(name?: string) {
+  return homeTabNames.find(tab => tab === name) ?? HomeTabName.overview;
+}
+
+const ongoingIndex = TabbarLabels[HomeTabName.ongoing].index;
+const homeBottomBarSlot = (page: number) =>
+  getHomeBottomBarSlot(page, ongoingIndex);
+
+export function useIsHomeOngoing() {
+  return tabIndexStore(s => s.tabIndex === ongoingIndex);
+}
+
+export function useHomeBottomBarSlot() {
+  return tabIndexStore(s => homeBottomBarSlot(s.tabIndex));
+}
+
+export function useIsHomeAssetTab() {
+  return tabIndexStore(s => homeBottomBarSlot(s.tabIndex) === 1);
+}
+
+// Keep preloaded pages mounted until this Home unmounts, even after swiping back.
+export function useHomeEagerTabs() {
+  const [tabs, setTabs] = React.useState<HomeTabName[]>([]);
+  useEffect(() => {
+    const preload = ({ tabIndex }: { tabIndex: number }) => {
+      if (tabIndex > 0 && tabIndex !== ongoingIndex) {
+        setTabs(current => (current.length ? current : [HomeTabName.nft]));
+      }
+    };
+    preload(tabIndexStore.getState());
+    return tabIndexStore.subscribe(preload);
+  }, []);
+  return tabs;
+}
 /**
- * Imperative handle the home scene registers so existing call sites
- * (`setTabIndex`, deep links, regression actions) can jump between the
- * horizontally linked home tabs without knowing the pager implementation.
+ * The Home's tab container: the library's handle, plus a switch for swiping
+ * between its pages. Jumping to a page by its index or name is not affected.
  */
-export type HomeTabPagerHandle = {
+export type HomeTabScrollerRef = {
   getCurrentIndex: () => number;
-  setIndex: (index: number) => void;
+  setIndex: (page: number) => void;
+  setIndexWithoutAnimation: (page: number, scrollOnReselect?: boolean) => void;
+  setSwipeEnabled: (enabled: boolean) => void;
 };
-const homeTabScrollerRef: { current: HomeTabPagerHandle | null } = {
-  current: null,
+const homeTabScrollerRef = React.createRef<HomeTabScrollerRef>();
+const ongoingRef = React.createRef<{ scrollToTop: () => void }>();
+export type HomePagerChange = {
+  indexDecimal: number;
+  tabName: HomeTabName;
 };
-// const tabIndexRef: RefLikeObject<number> = { current: 0 };
+
 const tabIndexSvs = {
-  current: 0,
   svIndexDecimal: makeMutable(0),
   svTabName: makeMutable(HomeTabName.overview),
+  svBottomBar: makeMutable({ slot: 0, selectedSlot: 0 }),
 };
+
+function showHomeDestination(page: number, name: HomeTabName) {
+  const slot = homeBottomBarSlot(page);
+  tabIndexSvs.svBottomBar.value = { slot, selectedSlot: slot };
+  tabIndexSvs.svTabName.value = name;
+  if (tabIndexStore.getState().tabIndex !== page) {
+    tabIndexStore.setState({ tabIndex: page });
+  }
+}
+
+function selectHomeTab(page: number, animated: boolean) {
+  const current = tabIndexStore.getState().tabIndex;
+  if (page === ongoingIndex) {
+    if (current === ongoingIndex) {
+      ongoingRef.current?.scrollToTop();
+    } else {
+      showHomeDestination(page, HomeTabName.ongoing);
+    }
+    return;
+  }
+
+  const pager = homeTabScrollerRef.current;
+  const leavingOngoing = current === ongoingIndex;
+  // No native selection event when the pager is absent or already on the target.
+  const syncSelection =
+    leavingOngoing ||
+    !pager ||
+    (current !== page && pager.getCurrentIndex() === page);
+  if (animated && !leavingOngoing) {
+    pager?.setIndex(page);
+  } else {
+    pager?.setIndexWithoutAnimation(page, !leavingOngoing);
+  }
+  if (syncSelection) {
+    const name = homeTabNames.find(tab => TabbarLabels[tab].index === page);
+    if (name) {
+      showHomeDestination(page, name);
+    }
+  }
+}
+
 export const apisHomeTabIndex = {
+  ongoingRef,
   get homeTabScrollerRef() {
     return homeTabScrollerRef;
   },
-  // get tabIndex() {
-  //   return svTabIndexDecimal.value;
-  // },
+  selectBottomTab(page: number) {
+    selectHomeTab(page, false);
+  },
+  goBack() {
+    const page =
+      tabIndexStore.getState().tabIndex === ongoingIndex
+        ? ongoingIndex
+        : homeTabScrollerRef.current?.getCurrentIndex() ?? 0;
+    const target = getHomeBackTarget(page, ongoingIndex);
+    if (target !== null) {
+      selectHomeTab(target, true);
+    }
+  },
   get svTabIndexDecimal() {
     return tabIndexSvs.svIndexDecimal;
   },
   get svTabName() {
     return tabIndexSvs.svTabName;
   },
-  onTabSvsChange: (val: number, tabName?: HomeTabName) => {
+  get svBottomBar() {
+    return tabIndexSvs.svBottomBar;
+  },
+  onTabSvsChange: (ctx: HomePagerChange) => {
     'worklet';
-    tabIndexSvs.svIndexDecimal.value = val;
-    tabIndexSvs.current = Math.floor(val);
+    const { indexDecimal, tabName } = ctx;
+    tabIndexSvs.svIndexDecimal.value = indexDecimal;
+    // A late scroll sample from the covered pager cannot dismiss Ongoing.
+    if (tabIndexSvs.svTabName.value === HomeTabName.ongoing) {
+      return;
+    }
+    const slot = Math.min(1, Math.max(0, indexDecimal));
+    const selectedSlot = Math.round(slot);
+    const bar = tabIndexSvs.svBottomBar;
+    if (bar.value.slot !== slot || bar.value.selectedSlot !== selectedSlot) {
+      bar.value = { slot, selectedSlot };
+    }
     if (tabName) {
       tabIndexSvs.svTabName.value = tabName;
     }
   },
   isHomeAtFirstTab() {
-    return tabIndexSvs.svIndexDecimal.value === 0;
+    return (
+      tabIndexStore.getState().tabIndex !== ongoingIndex &&
+      tabIndexSvs.svIndexDecimal.value === 0
+    );
+  },
+  /**
+   * Command a tab change. The pager owns the visible index: `svIndexDecimal`
+   * must only be written by the pager's own UI-thread index callback, because a
+   * JS write that lands one frame late is exactly what makes the highlight
+   * flash back to the previous tab right after a settle.
+   */
+  setTabIndex(val: number) {
+    selectHomeTab(val, true);
   },
   /**
    * Reset the home tab while the pager is (re)mounting, e.g. right after a
    * `navigation.reset` from another screen. The pager cannot report a settle
-   * when it mounts already at `val`, so publish the shared index/name here.
+   * when it mounts already at `val`, so this also publishes the shared
+   * index/name — otherwise the highlight and `isHomeAtFirstTab()` keep the tab
+   * the user came from (QA: NFT detail -> send -> home showed overview content
+   * with the NFT tab still selected).
    */
-  resetTabIndex(val: number, tabName?: HomeTabName) {
-    tabIndexSvs.current = val;
-    tabIndexSvs.svIndexDecimal.value = val;
-    if (tabName) {
-      tabIndexSvs.svTabName.value = tabName;
+  resetTabIndex(val: number, tabName: HomeTabName) {
+    showHomeDestination(val, tabName);
+    if (val !== ongoingIndex) {
+      tabIndexSvs.svIndexDecimal.value = val;
+      homeTabScrollerRef.current?.setIndex(val);
     }
-    if (tabIndexStore.getState().tabIndex !== val) {
-      tabIndexStore.setState({ tabIndex: val });
-    }
-  },
-  setTabIndex(val: number, processJump = false, source = 'unknown') {
-    // Plain JS on purpose: taps must be able to flip the JS-owned header
-    // state synchronously, before the pager jump and the heavy page render.
-    tabIndexSvs.current = val;
-    if (tabIndexStore.getState().tabIndex !== val) {
-      tabIndexStore.setState({ tabIndex: val });
-    }
-    logger.debug(
-      `[home-pager] request index=${val} source=${source} jump=${processJump}`,
-    );
-    // The scene pager owns the visible page. Jumping to the page that is
-    // already settled is a no-op, so this stays safe for commit notifications.
-    homeTabScrollerRef.current?.setIndex(val);
   },
   /**
    * Report a page the pager already settled on. This must never command the
-   * pager: doing so from the pager's own commit callback re-enters the gesture
-   * track and can overwrite an in-flight settle or drag.
-   *
-   * It also must not write `svIndexDecimal` / `svTabName`: those are owned by
-   * the UI-thread track reaction. A JS write that lands one frame late is
-   * exactly what made the previous tab flash its highlight after a settle.
+   * pager: calling `setIndex` from the pager's own commit callback re-enters the
+   * gesture and can overwrite an in-flight settle.
    */
   publishSettledIndex(val: number) {
-    tabIndexSvs.current = val;
-    if (tabIndexStore.getState().tabIndex !== val) {
+    const current = tabIndexStore.getState().tabIndex;
+    if (current !== ongoingIndex && current !== val) {
       tabIndexStore.setState({ tabIndex: val });
     }
   },
@@ -558,10 +528,15 @@ export const apisHomeTabIndex = {
 export function resetNavigationTo(
   navigation: NavigationInstance,
   type: 'Home' | 'Unlock' | 'GetStarted' = 'Home',
+  homeParams?: {
+    initialTabName?: HomeTabName;
+  },
 ) {
   switch (type) {
     default:
     case 'Home': {
+      const initialTabName = resolveHomeTabName(homeParams?.initialTabName);
+      const initialTabIndex = TabbarLabels[initialTabName].index;
       navigation.reset({
         index: 0,
         routes: [
@@ -569,11 +544,12 @@ export function resetNavigationTo(
             name: RootNames.StackRoot,
             params: {
               screen: RootNames.Home,
+              ...(homeParams ? { params: homeParams } : undefined),
             },
           },
         ],
       });
-      apisHomeTabIndex.setTabIndex(0);
+      apisHomeTabIndex.resetTabIndex(initialTabIndex, initialTabName);
       break;
     }
     case 'Unlock': {
@@ -590,12 +566,6 @@ export function resetNavigationTo(
         ],
       });
       unlockUIState.finishedUnlockResetNav = false;
-      // if (
-      //   getLatestNavigationName() === RootNames.BrowserScreen ||
-      //   getLatestNavigationName() === RootNames.BrowserManageScreen
-      // ) {
-      //   navigation.dispatch(TabActions.jumpTo(RootNames.StackMain));
-      // }
 
       break;
     }
@@ -641,20 +611,6 @@ export const resetNavigationOnTopOfHome: typeof naviReplace = (
   apisHomeTabIndex.setTabIndex(0);
 };
 
-export const requestLockWallet = makeAvoidParallelAsyncFunc(async () => {
-  const lockInfo = await apisLock.getRabbyLockInfo();
-  const result = { canLockWallet: false };
-  if (!lockInfo.isUseCustomPwd) return result;
-
-  const isUnlocked = apisLock.isUnlocked();
-  if (isUnlocked) {
-    result.canLockWallet = true;
-    await apisLock.lockWallet();
-  }
-
-  return result;
-});
-
 export const requestLockWalletAndBackToUnlockScreen =
   makeAvoidParallelAsyncFunc(async () => {
     const lockInfo = await apisLock.getRabbyLockInfo();
@@ -696,25 +652,6 @@ export const requestExpireUnlockSessionAndBackToUnlockScreen =
     return result;
   });
 
-export const requestLockWalletAndBackToHomeScreen = makeAvoidParallelAsyncFunc(
-  async () => {
-    const result = await requestLockWallet();
-    if (!result.canLockWallet) return result;
-
-    console.debug('will back to home screen');
-    const navigation = getReadyNavigationInstance();
-    if (navigation) {
-      const hasAccountsInKeyring = await apisAccount.hasVisibleAccounts();
-      resetNavigationTo(
-        navigation,
-        hasAccountsInKeyring ? 'Home' : 'GetStarted',
-      );
-    }
-
-    return result;
-  },
-);
-
 type ResetNaviOnUIUnlockFn = (ctx: {
   navigation: NavigationInstance;
   hasUnlockOnce: boolean;
@@ -730,10 +667,17 @@ const unlockUIState = {
   finishedUnlockResetNav: false,
   resetNaviOnTopOfHomeWhenUnlockRef: null as null | ResetNaviOnUIUnlockFn,
 };
+const isAppInForeground = () => AppState.currentState !== 'background';
 const autoUnlockGate = createAutoUnlockGate({
   isAtUnlock: () =>
     navigationRouteStore.getState().currentRouteName === RootNames.Unlock,
+  isAppActive: isAppInForeground,
   dispatch: () => perfEvents.emit('AUTO_TRIGGER_UNLOCK'),
+});
+AppState.addEventListener('change', nextAppState => {
+  if (nextAppState === 'active') {
+    autoUnlockGate.dispatchIfReady();
+  }
 });
 perfEvents.addListener('EVENT_ROUTE_CHANGE', ({ currentRouteName }) => {
   if (currentRouteName === RootNames.Unlock) {
@@ -746,6 +690,11 @@ bindKeyringEventAfterRegistration('lock', () => {
 });
 export class UnlockUIManager {
   static triggerAutoUnlock(options?: { bypassPresentationReady?: boolean }) {
+    if (!isAppInForeground()) {
+      logger.info('[Unlock] auto unlock waits for the app to be active', {
+        appState: AppState.currentState,
+      });
+    }
     autoUnlockGate.request(options);
   }
 
@@ -896,6 +845,10 @@ export function startSubscribeRemoteNotification() {
         '[notifications] [startSubscribeRemoteNotification] onParsedReceivedData:: parsedData',
         parsedData,
       );
+
+      // Only transaction notifications have a detail page to open. Tapping any
+      // other notification just brings the app to the foreground.
+      if (parsedData.bizType !== 'transaction_created') return;
 
       notificationProcessQueue.add(async () => {
         console.debug(

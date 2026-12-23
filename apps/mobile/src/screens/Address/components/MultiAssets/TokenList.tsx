@@ -10,14 +10,17 @@ import { useTranslation } from 'react-i18next';
 import {
   type SectionListRenderItem,
   View,
-  Dimensions,
   ViewStyle,
   TextStyle,
 } from 'react-native';
 import { useCollapsibleScene } from '@rabby-wallet/rn-collapsible-scene-view';
 import { useShallow } from 'zustand/shallow';
 
-import { ASSETS_ITEM_HEIGHT_NEW, RootNames } from '@/constant/layout';
+import {
+  ASSETS_ITEM_HEIGHT_NEW,
+  getHomeBottomBarSpace,
+  RootNames,
+} from '@/constant/layout';
 import { useTheme2024 } from '@/hooks/theme';
 import {
   TokenRowSectionLpTokenHeader,
@@ -33,7 +36,10 @@ import {
   removeGlobalBottomSheetModal2024,
 } from '@/components2024/GlobalBottomSheetModal';
 import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
-import { isTabsSwiping, useHomeAssetAccountInfo } from './hooks';
+import { isTabsSwiping } from './hooks';
+import { useHomeAssetsScope } from './hooks/useHomeAssetsScope';
+import { prefetchTokenDetailInfo } from '@/store/tokenDetail';
+import { storeApiAccountsSwitcher } from '@/hooks/accountsSwitcher';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { EmptyAssets } from '@/screens/Home/components/AssetRenderItems/EmptyAssets';
 import { HomeTabName as TabName } from '@/hooks/navigation';
@@ -42,13 +48,11 @@ import useTokenList, {
   getMultiAssetsCacheKey,
   getTokenAssetsIndexRowKey,
   ITokenItem,
-  TokenAssetsIndexRow,
-  TokenGroupResourceValue,
+  type TokenEntityId,
   tokenEntityResourceStore,
-  tokenGroupResourceStore,
   useTokenAssetsIndexStore,
 } from '@/store/tokens';
-import { useFindAccountByAddress, useIsFocusedCurrentTab } from './hooks/share';
+import { useIsFocusedCurrentTab } from './hooks/share';
 import { useSelectedChainItem } from '@/screens/Home/useChainInfo';
 import {
   HOME_TOP_HEADER_SIZES,
@@ -76,13 +80,14 @@ import { AccountOverview } from '@/screens/Home/components/AccountOverview';
 import { useIsFocused } from '@react-navigation/native';
 import { apiCustomTestnet } from '@/core/apis';
 import { toast } from '@/components2024/Toast';
+import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import { TokenRowContextMenu } from '@/screens/Home/components/TokenRowContextMenu';
 import { createRemoveTokenConfirmPopup } from '@/components2024/RemoveTokenConfirmPopup';
 import { IS_ANDROID } from '@/core/native/utils';
 import { beginAssetDataLoadDiagnostic } from '@/core/utils/assetDataLoadDiagnostics';
-import { formatNetworth } from '@/utils/math';
+import { formatAssetNetworth } from '@/utils/math';
 import { useSceneScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
 import {
   TokenProjectionSectionList,
@@ -91,10 +96,6 @@ import {
   type TokenProjectionSectionSpec,
 } from '@/screens/Home/components/TokenProjectionSectionList';
 import { resolveAssetProjectionViewState } from '@/store/assetProjectionAvailability';
-
-const MemoizedTokenRow = React.memo(TokenRowV2);
-const MemoizedScamTokenHeader = React.memo(ScamTokenHeader);
-const MemoizedTokenRowSectionHeader = React.memo(TokenRowSectionLpTokenHeader);
 
 const MemoizedItemLoader = React.memo(ItemLoader);
 // SectionList counts its synthetic section cells against initialNumToRender.
@@ -105,71 +106,53 @@ const TOKEN_LIST_RENDER_BATCH_SIZE = 6;
 const TOKEN_LIST_WINDOW_SIZE = 7;
 const TOKEN_LIST_BATCHING_PERIOD_MS = 32;
 
+// 首页资产页不再读取或覆盖 tokenDisplayMode 缓存：多地址固定平铺按地址，单地址按单币展示
+const FIXED_TOKEN_PROJECTION_MODE = 'byAddress' as const;
+
 type TokenResourceRowProps = {
-  row: TokenAssetsIndexRow;
-  tokenDisplayMode: string;
+  tokenId: TokenEntityId;
+  showAccount: boolean;
   getAccountByAddress(address?: string): KeyringAccountWithAlias | undefined;
   onTokenPress(token: ITokenItem): void;
-  onGroupPress(group: TokenGroupResourceValue): void;
   style?: ViewStyle;
-  hideChainLogo?: boolean;
 };
 
 const TokenResourceRowContent = React.memo(
   ({
-    row,
-    tokenDisplayMode,
+    tokenId,
+    showAccount,
     getAccountByAddress,
     onTokenPress,
-    onGroupPress,
     style,
-    hideChainLogo,
-    hasContextMenu,
-  }: TokenResourceRowProps & { hasContextMenu: boolean }) => {
-    const tokenId = row.type === 'token' ? row.tokenId : undefined;
-    const groupId = row.type === 'group' ? row.groupId : undefined;
+  }: TokenResourceRowProps) => {
     const token = useActivityStore(
       tokenEntityResourceStore.useStore,
-      state => (tokenId ? state.valueMap[tokenId] : undefined),
+      state => state.valueMap[tokenId],
       Object.is,
       { storeLabel: 'home-multi-assets-token-entities' },
     );
-    const group = useActivityStore(
-      tokenGroupResourceStore.useStore,
-      state => (groupId ? state.valueMap[groupId] : undefined),
-      Object.is,
-      { storeLabel: 'home-multi-assets-token-groups' },
-    );
-    const data = row.type === 'group' ? group?.summary : token;
     const account =
-      tokenDisplayMode === 'byAddress' && data
-        ? getAccountByAddress(data.owner_addr)
-        : undefined;
+      showAccount && token ? getAccountByAddress(token.owner_addr) : undefined;
 
     const handlePress = useCallback(() => {
-      if (!data) {
+      if (!token) {
         return;
       }
-      if (row.type === 'group' && group) {
-        onGroupPress(group);
-        return;
-      }
-      onTokenPress(data);
-    }, [data, group, onGroupPress, onTokenPress, row]);
+      onTokenPress(token);
+    }, [onTokenPress, token]);
 
-    if (!data) {
+    if (!token) {
       return <MemoizedItemLoader />;
     }
 
     return (
-      <MemoizedTokenRow
-        data={data}
-        hasContextMenu={hasContextMenu}
+      <TokenRowV2
+        data={token}
+        hasContextMenu
         onTokenPress={handlePress}
         logoSize={40}
         style={style}
         chainLogoSize={18}
-        hideChainLogo={hideChainLogo}
         account={account}
         scene="portfolio"
       />
@@ -183,31 +166,14 @@ const TokenResourceRow = React.memo(
     ...rowProps
   }: TokenResourceRowProps & {
     onRemoveToken(token: ITokenItem): void;
-  }) => {
-    const hasContextMenu =
-      rowProps.tokenDisplayMode === 'byAddress' ||
-      rowProps.tokenDisplayMode === 'byAsset';
-    const content = (
-      <TokenResourceRowContent {...rowProps} hasContextMenu={hasContextMenu} />
-    );
-    if (!hasContextMenu) {
-      return content;
-    }
-    // The menu shell has no balance/group subscription; the child owns those updates.
-    return rowProps.row.type === 'group' ? (
-      <TokenRowContextMenu
-        groupId={rowProps.row.groupId}
-        onRemoveToken={onRemoveToken}>
-        {content}
-      </TokenRowContextMenu>
-    ) : (
-      <TokenRowContextMenu
-        tokenId={rowProps.row.tokenId}
-        onRemoveToken={onRemoveToken}>
-        {content}
-      </TokenRowContextMenu>
-    );
-  },
+  }) => (
+    // 菜单壳不订阅余额变化，由子组件独自承接单币实体刷新
+    <TokenRowContextMenu
+      tokenId={rowProps.tokenId}
+      onRemoveToken={onRemoveToken}>
+      <TokenResourceRowContent {...rowProps} />
+    </TokenRowContextMenu>
+  ),
 );
 
 type TokenListExtraItem =
@@ -240,6 +206,7 @@ type TokenListExtraItem =
 type TokenListItem = TokenProjectionSectionItem<TokenListExtraItem>;
 
 const { batchGetTokenList } = useTokenList.getState();
+const EMPTY_ADDRESSES: string[] = [];
 const EMPTY_CUSTOM_TESTNET_SECTIONS: CustomTestnetAssetSectionData[] = [];
 const ADDITIONAL_TOGGLE_ITEMS: TokenListExtraItem[] = [
   { type: 'additional_token_toggle' },
@@ -253,7 +220,7 @@ const LOADING_ITEMS: TokenListExtraItem[] = Array.from(
 );
 
 export const TokenList = () => {
-  const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
+  const { styles } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
   const regressionScenario = useRegressionScenario<'Home'>();
   const regressionScenarioActive = regressionScenario.active;
@@ -266,11 +233,15 @@ export const TokenList = () => {
   const regressionScenarioReport = regressionScenario.active
     ? regressionScenario.report
     : null;
-  const { myTop10Accounts, myTop10Addresses } = useHomeAssetAccountInfo();
+  const {
+    isSingleMode,
+    singleAccount,
+    scopedAddresses,
+    scopeKey,
+    getAccountByAddress,
+  } = useHomeAssetsScope();
   const selectedChainItem = useSelectedChainItem();
-  const chain = useMemo(() => {
-    return selectedChainItem?.chain;
-  }, [selectedChainItem?.chain]);
+  const chain = selectedChainItem?.chain;
 
   const [showAllTokens, setShowAllTokens] = useState(false);
   const [showLowValueTokens, setShowLowValueTokens] = useState(false);
@@ -280,21 +251,25 @@ export const TokenList = () => {
     typeof createGlobalBottomSheetModal2024
   > | null>(null);
 
-  const tokenDisplayMode = useActivityStore(
-    useTokenList,
-    state => state.tokenDisplayMode,
-    Object.is,
-    { storeLabel: 'home-multi-assets-token-preferences' },
-  );
-
-  const getAccountByAddress = useFindAccountByAddress(myTop10Accounts);
+  // Watch/Safe 单地址与空地址集不展示自定义测试网（与旧单地址首页及选择器口径一致，避免引入 @/utils/account 重依赖）
+  const isWatchOrSafeSingle =
+    isSingleMode &&
+    !!singleAccount &&
+    (singleAccount.type === KEYRING_CLASS.WATCH ||
+      singleAccount.type === KEYRING_CLASS.GNOSIS);
   const {
     sections: customTestnetSections,
     hydrationState: customTestnetHydrationState,
     loadTokens: loadCustomTestnetTokens,
     loadToken: loadCustomTestnetToken,
-  } = useCustomTestnetAssetSections(myTop10Addresses);
-  const shouldShowCustomTestnetSections = !chain && !isLpTokenEnabled;
+  } = useCustomTestnetAssetSections(
+    isWatchOrSafeSingle ? EMPTY_ADDRESSES : scopedAddresses,
+  );
+  const shouldShowCustomTestnetSections =
+    !chain &&
+    !isLpTokenEnabled &&
+    scopedAddresses.length > 0 &&
+    !isWatchOrSafeSingle;
   const isCustomTestnetSnapshotPending =
     shouldShowCustomTestnetSections &&
     customTestnetHydrationState !== 'ready' &&
@@ -302,13 +277,25 @@ export const TokenList = () => {
   const { triggerUpdate } = addressBalanceStore.useAccountsBalanceTrigger();
 
   const { isFocused, isFocusing } = useIsFocusedCurrentTab(TabName.token);
-
-  const suspendVisibleAnchor = useSceneScrollToTopOnChainChange({
-    chain,
-    isCurrentTab: isFocusing,
-  });
-
   const isScreenFocused = useIsFocused();
+
+  // 使用 React 推荐的渲染期状态对比复位展开态，避免并发重试时 ref 被提前改写
+  const [prevScopeKey, setPrevScopeKey] = useState(scopeKey);
+  if (prevScopeKey !== scopeKey) {
+    setPrevScopeKey(scopeKey);
+    if (showAllTokens) {
+      setShowAllTokens(false);
+    }
+    if (showLowValueTokens) {
+      setShowLowValueTokens(false);
+    }
+    if (isLpTokenEnabled) {
+      setIsLpTokenEnabled(false);
+    }
+    if (customTestnetSections.length > 0) {
+      setCustomTestnetCollapseKey(key => key + 1);
+    }
+  }
 
   const closeCustomTestnetAddTokenModal = useCallback(() => {
     const modalId = customTestnetAddTokenModalIdRef.current;
@@ -337,32 +324,37 @@ export const TokenList = () => {
 
   const multiAssetsKey = useMemo(
     () =>
-      getMultiAssetsCacheKey(myTop10Addresses, chain, false, tokenDisplayMode),
-    [myTop10Addresses, chain, tokenDisplayMode],
+      getMultiAssetsCacheKey(
+        scopedAddresses,
+        chain,
+        false,
+        FIXED_TOKEN_PROJECTION_MODE,
+      ),
+    [scopedAddresses, chain],
   );
 
   useLayoutEffect(() => {
     const trace = beginAssetDataLoadDiagnostic(
       'multi-address-token-projection',
-      myTop10Addresses.join('|'),
+      scopedAddresses.join('|'),
       {
-        addressCount: myTop10Addresses.length,
+        addressCount: scopedAddresses.length,
         chainServerId: chain || 'all',
-        tokenDisplayMode,
+        tokenDisplayMode: FIXED_TOKEN_PROJECTION_MODE,
       },
     );
     const projectionKey = useTokenAssetsIndexStore
       .getState()
       .ensureMultiAssetsResult({
-        addresses: myTop10Addresses,
+        addresses: scopedAddresses,
         chainServerId: chain,
         isLpTokenEnabled: false,
-        tokenDisplayMode,
+        tokenDisplayMode: FIXED_TOKEN_PROJECTION_MODE,
       });
     trace.finish({
       projectionKeyMatches: projectionKey === multiAssetsKey,
     });
-  }, [chain, multiAssetsKey, myTop10Addresses, tokenDisplayMode]);
+  }, [chain, multiAssetsKey, scopedAddresses]);
 
   const tokenProjectionMetadata = useActivityStore(
     useTokenAssetsIndexStore,
@@ -418,7 +410,7 @@ export const TokenList = () => {
     selectedAdditionalTokenCount +
     selectedLowValueTokenCount;
   const additionalTokenUsdValue = useMemo(
-    () => formatNetworth(additionalCoreUsdValue),
+    () => formatAssetNetworth(additionalCoreUsdValue),
     [additionalCoreUsdValue],
   );
 
@@ -428,13 +420,11 @@ export const TokenList = () => {
     Object.is,
     { storeLabel: 'home-multi-assets-token-loading' },
   );
-  // LP availability only controls the additional-token selector. Until the
-  // currently selected segments contain rows, the list still has no visible
-  // data and must remain in its loading/empty state.
-  const hasDefaultTokenData = projectedTokenCount > 0;
+  // 仅存在 LP token 时仍会展示折叠切换区，不应再把列表判为空状态或持续加载
+  const hasTokenData = projectedTokenCount > 0 || hasLpTokens;
   const tokenProjectionViewState = resolveAssetProjectionViewState({
     availability: tokenProjectionAvailability,
-    hasData: hasDefaultTokenData,
+    hasData: hasTokenData,
   });
   const shouldHideCustomTestnetSectionsWhileLoading =
     tokenProjectionViewState === 'loading';
@@ -446,32 +436,43 @@ export const TokenList = () => {
       : EMPTY_CUSTOM_TESTNET_SECTIONS;
   const isTokenListDisplayLoading =
     tokenProjectionViewState === 'loading' ||
-    (isCustomTestnetSnapshotPending && projectedTokenCount === 0);
+    (isCustomTestnetSnapshotPending && !hasTokenData);
+
+  const suspendVisibleAnchor = useSceneScrollToTopOnChainChange({
+    chain,
+    resetKey: `${scopeKey}:${isTokenListDisplayLoading ? 'loading' : 'ready'}`,
+    isCurrentTab: isFocusing && isScreenFocused,
+  });
 
   useEffect(() => {
-    batchGetTokenList(myTop10Addresses, false, {
+    if (!scopedAddresses.length) {
+      return;
+    }
+    batchGetTokenList(scopedAddresses, false, {
       preferredMultiAssetsProjectionKey: multiAssetsKey,
     });
-  }, [multiAssetsKey, myTop10Addresses]);
+  }, [multiAssetsKey, scopedAddresses]);
 
   const handleForeground = useCallback(() => {
-    if (isLoading || !isFocusing || !myTop10Addresses) {
+    if (isLoading || !isFocusing || !scopedAddresses.length) {
       return;
     }
     triggerUpdate(false);
-    batchGetTokenList(myTop10Addresses, false, {
+    batchGetTokenList(scopedAddresses, false, {
       preferredMultiAssetsProjectionKey: multiAssetsKey,
     });
-  }, [isFocusing, isLoading, multiAssetsKey, myTop10Addresses, triggerUpdate]);
+  }, [isFocusing, isLoading, multiAssetsKey, scopedAddresses, triggerUpdate]);
 
   useAppForeground({
     enabled: isFocusing,
     onForeground: handleForeground,
   });
 
+  const hasAdditionalSection = hasAdditionalTokens || isLpTokenEnabled;
   const hasNoAssets =
     tokenProjectionViewState === 'empty' &&
     !isTokenListDisplayLoading &&
+    !hasAdditionalSection &&
     isFocused;
 
   const lastScenarioViewStateKeyRef = useRef<string | null>(null);
@@ -569,16 +570,16 @@ export const TokenList = () => {
       assertion: 'home-assets-token-ready',
       passed: true,
       state:
-        tokenCount > 0 || customTestnetSectionCount > 0
+        tokenCount > 0 || hasLpTokens || customTestnetSectionCount > 0
           ? 'data'
           : hasNoAssets
           ? 'empty-assets'
           : 'empty-token',
-      accountCount: myTop10Addresses.length,
+      accountCount: scopedAddresses.length,
       tokenCount,
       customTestnetSectionCount,
       selectedChain: chain || null,
-      tokenDisplayMode,
+      tokenDisplayMode: FIXED_TOKEN_PROJECTION_MODE,
       isLpTokenEnabled,
     });
   }, [
@@ -589,13 +590,12 @@ export const TokenList = () => {
     isTokenListDisplayLoading,
     isLpTokenEnabled,
     multiAssetsKey,
-    myTop10Addresses.length,
+    scopedAddresses.length,
     regressionScenarioActive,
     regressionScenarioId,
     regressionScenarioReport,
     regressionScenarioRunId,
     scenarioReadyCheckTick,
-    tokenDisplayMode,
     projectedTokenCount,
     visibleCustomTestnetSections.length,
   ]);
@@ -611,6 +611,21 @@ export const TokenList = () => {
       if (isTabsSwiping.value) {
         return;
       }
+      const prefetchAddress =
+        account?.address ||
+        storeApiAccountsSwitcher.getSceneAccountInfo({
+          forScene: 'TokenDetail',
+        }).finalSceneCurrentAccount?.address ||
+        token.owner_addr;
+      if (prefetchAddress) {
+        void prefetchTokenDetailInfo({
+          address: prefetchAddress,
+          chain: token.chain,
+          tokenId: token.id,
+          isCustomTestnetToken: !!options?.isCustomTestnetToken,
+          baseToken: token,
+        });
+      }
       navigateDeprecated(RootNames.TokenDetail, {
         token: token,
         unHold: false,
@@ -624,107 +639,18 @@ export const TokenList = () => {
 
   const handleTokenPress = useCallback(
     (token: ITokenItem) => {
-      if (isTabsSwiping.value) {
-        return;
-      }
-
-      handleOpenTokenDetail(
-        token,
-        tokenDisplayMode === 'byAddress'
-          ? getAccountByAddress(token.owner_addr)
-          : undefined,
-      );
+      handleOpenTokenDetail(token, getAccountByAddress(token.owner_addr));
     },
-    [getAccountByAddress, handleOpenTokenDetail, tokenDisplayMode],
+    [getAccountByAddress, handleOpenTokenDetail],
   );
 
   const handleCustomTestnetTokenPress = useCallback(
     (token: ITokenItem) => {
-      if (isTabsSwiping.value) {
-        return;
-      }
-
       handleOpenTokenDetail(token, getAccountByAddress(token.owner_addr), {
         isCustomTestnetToken: true,
       });
     },
     [getAccountByAddress, handleOpenTokenDetail],
-  );
-
-  const handleOpenTokenGroupDetail = useCallback(
-    (
-      groupItems: ITokenItem[],
-      options?: {
-        amountOnly?: boolean;
-      },
-    ) => {
-      if (!groupItems.length) {
-        return;
-      }
-
-      const maxHeight = Dimensions.get('window').height - 160;
-      const listHeight = groupItems.length * (ASSETS_ITEM_HEIGHT_NEW + 8) + 28;
-      const snapPoint = Math.min(maxHeight, listHeight + 100);
-      const modalId = createGlobalBottomSheetModal2024({
-        name: MODAL_NAMES.TOKEN_GROUP_DETAIL,
-        tokens: groupItems,
-        amountOnly: options?.amountOnly,
-        isCustomTestnetToken: options?.amountOnly,
-        onCancel: () => {
-          removeGlobalBottomSheetModal2024(modalId);
-        },
-        bottomSheetModalProps: {
-          snapPoints: [snapPoint],
-          handleStyle: {
-            backgroundColor: colors2024['neutral-bg-0'],
-          },
-          enableContentPanningGesture: true,
-          enablePanDownToClose: true,
-          enableDismissOnClose: true,
-        },
-      });
-    },
-    [colors2024],
-  );
-
-  const handleGroupPress = useCallback(
-    (group: TokenGroupResourceValue) => {
-      if (isTabsSwiping.value) {
-        return;
-      }
-
-      const groupItems = group.memberTokenIds
-        .map(tokenId => tokenEntityResourceStore.getValue(tokenId))
-        .filter((token): token is ITokenItem => !!token);
-
-      if (!groupItems.length) {
-        handleOpenTokenDetail(group.summary);
-        return;
-      }
-      if (groupItems.length === 1) {
-        handleOpenTokenDetail(
-          groupItems[0]!,
-          getAccountByAddress(groupItems[0]!.owner_addr),
-        );
-        return;
-      }
-      handleOpenTokenGroupDetail(groupItems);
-    },
-    [getAccountByAddress, handleOpenTokenDetail, handleOpenTokenGroupDetail],
-  );
-
-  const handleCustomTestnetTokenGroupPress = useCallback(
-    (groupItems: ITokenItem[]) => {
-      if (isTabsSwiping.value) {
-        return;
-      }
-      if (groupItems.length === 1 && groupItems[0]) {
-        handleCustomTestnetTokenPress(groupItems[0]);
-        return;
-      }
-      handleOpenTokenGroupDetail(groupItems, { amountOnly: true });
-    },
-    [handleCustomTestnetTokenPress, handleOpenTokenGroupDetail],
   );
 
   const renderCustomTestnetAccount = useCallback(
@@ -773,17 +699,11 @@ export const TokenList = () => {
     [t],
   );
 
-  // const ListRenderFooter = useCallback(() => {
-  //   return hasMorePortfolios ? (
-  //     <MemoizedDefiItemLoader style={[styles.loadingMore]} />
-  //   ) : (
-  //     <ListRenderFooterComponent />
-  //   );
-  // }, [hasMorePortfolios, styles.loadingMore]);
-
   const onRefresh = useCallback(async () => {
     const balanceRefresh = triggerUpdate(true);
-    const tokenRefresh = batchGetTokenList(myTop10Addresses, true);
+    const tokenRefresh = scopedAddresses.length
+      ? batchGetTokenList(scopedAddresses, true)
+      : Promise.resolve();
 
     withAnimatedTickerRefreshNudge(() => balanceRefresh).catch(error => {
       console.error('Refresh balance failed:', error);
@@ -794,7 +714,7 @@ export const TokenList = () => {
     } catch (error) {
       console.error('Refresh failed:', error);
     }
-  }, [myTop10Addresses, triggerUpdate]);
+  }, [scopedAddresses, triggerUpdate]);
 
   const handleLpTokenEnabledChange = useCallback((nextEnabled: boolean) => {
     setIsLpTokenEnabled(nextEnabled);
@@ -849,13 +769,12 @@ export const TokenList = () => {
   const lowValueSegmentKey = isLpTokenEnabled
     ? ('lowValueLp' as const)
     : ('lowValueDefault' as const);
-  const hasAdditionalSection = hasAdditionalTokens || isLpTokenEnabled;
   const sectionSpecs = useMemo<
     TokenProjectionSectionSpec<TokenListExtraItem>[]
   >(() => {
     const specs: TokenProjectionSectionSpec<TokenListExtraItem>[] = [];
     const hasNoTokenItems =
-      projectedTokenCount + visibleCustomTestnetSections.length === 0;
+      !hasTokenData && visibleCustomTestnetSections.length === 0;
 
     if (isTokenListDisplayLoading && hasNoTokenItems) {
       return [{ key: 'loading', data: LOADING_ITEMS }];
@@ -892,11 +811,11 @@ export const TokenList = () => {
     customTestnetItems,
     emptyItems,
     hasAdditionalSection,
+    hasTokenData,
     isTokenListDisplayLoading,
     hasNoAssets,
     lowValueSegmentKey,
     lowValueSummaryItems,
-    projectedTokenCount,
     selectedLowValueTokenCount,
     showAllTokens,
     showLowValueTokens,
@@ -911,27 +830,24 @@ export const TokenList = () => {
   >(
     ({ item, index, section }) => {
       switch (item.type) {
-        case 'token':
-        case 'group': {
+        case 'token': {
           const isLast = index === section.data.length - 1;
           return (
             <View style={[styles.rowWrap, isLast ? styles.lastRowWrap : null]}>
               <TokenResourceRow
-                row={item}
-                tokenDisplayMode={tokenDisplayMode}
+                tokenId={item.tokenId}
+                showAccount={!isSingleMode}
                 getAccountByAddress={getAccountByAddress}
                 onTokenPress={handleTokenPress}
-                onGroupPress={handleGroupPress}
                 onRemoveToken={createRemoveTokenConfirmPopup}
                 style={styles.renderItemWrapper}
-                hideChainLogo={tokenDisplayMode === 'bySymbol'}
               />
             </View>
           );
         }
         case 'additional_token_toggle':
           return (
-            <MemoizedTokenRowSectionHeader
+            <TokenRowSectionLpTokenHeader
               style={styles.tokenSectionHeader}
               fold={!showAllTokens}
               str={additionalTokenUsdValue}
@@ -943,10 +859,10 @@ export const TokenList = () => {
         case 'low_value_tokens':
           return (
             <View style={styles.rowWrap}>
-              <MemoizedScamTokenHeader
+              <ScamTokenHeader
                 total={item.data.total}
                 logoUrls={item.data.logoUrls}
-                style={{ ...styles.renderItemWrapper, flexGrow: 0 }}
+                style={styles.scamTokenHeader}
                 onPress={() => setShowLowValueTokens(true)}
               />
             </View>
@@ -960,10 +876,10 @@ export const TokenList = () => {
               loadTokens={loadCustomTestnetTokens}
               loadToken={loadCustomTestnetToken}
               getAccountByAddress={getAccountByAddress}
-              tokenDisplayMode={tokenDisplayMode}
+              tokenDisplayMode={FIXED_TOKEN_PROJECTION_MODE}
+              hideAccount={isSingleMode}
               renderAccount={renderCustomTestnetAccount}
               onTokenPress={handleCustomTestnetTokenPress}
-              onTokenGroupPress={handleCustomTestnetTokenGroupPress}
               onTokenButtonPress={handleCustomTestnetTokenButtonPress}
               onTokenRemove={handleCustomTestnetTokenRemove}
               collapseKey={customTestnetCollapseKey}
@@ -986,14 +902,12 @@ export const TokenList = () => {
       }
     },
     [
-      tokenDisplayMode,
+      isSingleMode,
       customTestnetCollapseKey,
       getAccountByAddress,
-      handleGroupPress,
       handleCustomTestnetTokenPress,
       handleCustomTestnetTokenButtonPress,
       handleCustomTestnetTokenRemove,
-      handleCustomTestnetTokenGroupPress,
       renderCustomTestnetAccount,
       handleTokenPress,
       handleLpTokenEnabledChange,
@@ -1009,7 +923,7 @@ export const TokenList = () => {
   );
 
   const keyExtractor = useCallback((item: TokenListItem) => {
-    if (item.type === 'token' || item.type === 'group') {
+    if (item.type === 'token') {
       return `token-${getTokenAssetsIndexRowKey(item)}`;
     }
     if (item.type === 'custom_testnet_assets') {
@@ -1026,6 +940,8 @@ export const TokenList = () => {
     }
     return item.type;
   }, []);
+
+  const isEmptyPlaceholderOnly = hasNoAssets && customTestnetItems.length === 0;
 
   const { scrollY } = useCollapsibleScene();
   const {
@@ -1074,13 +990,14 @@ export const TokenList = () => {
         scene="multi-address"
         sectionSpecs={sectionSpecs}
         ListComponent={SceneSectionList}
-        storeLabel="home-multi-assets-token-section-list"
         sceneTabKey={TabName.token}
         sceneContentInsetTop={getHomeSceneContentInset(TabName.token)}
+        storeLabel="home-multi-assets-token-section-list"
         style={styles.container}
         contentContainerStyle={[
           styles.list,
           pulldownRefreshReturns.scrollableStyle.list,
+          isEmptyPlaceholderOnly && styles.emptyList,
         ]}
         ListHeaderComponent={
           <RefreshPlaceholderIOS
@@ -1090,13 +1007,14 @@ export const TokenList = () => {
           />
         }
         // ListFooterComponent={ListRenderFooter}
+        showsVerticalScrollIndicator={false}
         bounces={false}
         overScrollMode={'never'}
         simultaneousHandlers={[panGestureRef]}
         {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
           refreshControl: (
             <RNGHRefreshControl
-              style={{ paddingHorizontal: 16 }}
+              style={styles.refreshControl}
               refreshing={isRefreshing}
               onRefresh={onRefresh}
             />
@@ -1111,7 +1029,10 @@ export const TokenList = () => {
         updateCellsBatchingPeriod={TOKEN_LIST_BATCHING_PERIOD_MS}
         removeClippedSubviews={IS_ANDROID}
         maintainVisibleContentPosition={
-          suspendVisibleAnchor || isPullRefreshVisible
+          suspendVisibleAnchor ||
+          isPullRefreshVisible ||
+          isTokenListDisplayLoading ||
+          isEmptyPlaceholderOnly
             ? undefined
             : { minIndexForVisible: 0 }
         }
@@ -1120,13 +1041,18 @@ export const TokenList = () => {
   );
 };
 
-const getStyles = createGetStyles2024(() => ({
+const getStyles = createGetStyles2024(({ safeAreaInsets }) => ({
   container: {
     flex: 1,
   },
   list: {
     paddingHorizontal: 12,
-    paddingBottom: 48,
+    paddingBottom: getHomeBottomBarSpace(safeAreaInsets.bottom),
+  },
+  emptyList: {
+    flexGrow: 1,
+    minHeight: 0,
+    justifyContent: 'center',
   },
   tokenSectionHeader: {
     paddingLeft: 0,
@@ -1153,5 +1079,12 @@ const getStyles = createGetStyles2024(() => ({
   },
   renderItemWrapper: {
     height: ASSETS_ITEM_HEIGHT_NEW,
+  },
+  scamTokenHeader: {
+    height: ASSETS_ITEM_HEIGHT_NEW,
+    flexGrow: 0,
+  },
+  refreshControl: {
+    paddingHorizontal: 16,
   },
 }));

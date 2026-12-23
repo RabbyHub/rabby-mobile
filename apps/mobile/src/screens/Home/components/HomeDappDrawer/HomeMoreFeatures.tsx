@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { NativeGesture } from 'react-native-gesture-handler';
+import type { GestureType } from 'react-native-gesture-handler';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
   runOnUI,
@@ -38,13 +38,14 @@ import { HomeFeatureEmptyState } from '../HomeFeatures/HomeFeatureEmptyState';
 import { HomeFeatureGrid } from '../HomeFeatures/HomeFeatureGrid';
 import { HomeFeatureLongPressArea } from '../HomeFeatures/HomeFeatureLongPressArea';
 import {
-  DRAWER_MORE_CONTENT_GAP,
+  DRAWER_CONTENT_GAP,
   DRAWER_TOP_BAR_HEIGHT,
   getDrawerFooterHeight,
 } from './constants';
+import { useDrawerPageScrollGesture } from './drawerPageGesture';
 
 type HomeMoreFeaturesProps = {
-  drawerScrollableGesture: NativeGesture;
+  drawerGesture: GestureType;
   drawerScrollOffsetY: SharedValue<number>;
   scrollableStatus: SharedValue<SCROLLABLE_STATUS>;
   isActive: boolean;
@@ -59,24 +60,25 @@ type HomeMoreFeaturesProps = {
  * scroll view of its own leaves a vertical drag to the pager's recognizer on
  * iOS, and the drawer could then not be pulled down from it.
  *
- * The scroll view starts under the floating title row and indicator, like
- * the Home's own list under its header: cards scrolled up are clipped at
- * that edge instead of showing through the title.
+ * The scroll view starts under the floating tab strip, like the Home's own
+ * list under its header: cards scrolled up are clipped at that edge instead
+ * of showing through the tabs.
  */
 export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
-  drawerScrollableGesture,
+  drawerGesture,
   drawerScrollOffsetY,
   scrollableStatus,
   isActive,
 }: HomeMoreFeaturesProps) {
   const { styles } = useTheme2024({ getStyle });
+  const scrollableGesture = useDrawerPageScrollGesture(drawerGesture);
   const { t } = useTranslation();
   const hasFeatures = useHasMoreHomeFeatures();
   const isEditing = useIsHomeFeatureEditing();
   const { height: windowHeight } = useWindowDimensions();
   const { safeHeaderTop } = useSafeSizes();
-  // The design centres the empty state on the screen, not on what the title
-  // row leaves of this page. The scroll view starts at
+  // The design centres the empty state on the screen, not on what the tab
+  // strip leaves of this page. The scroll view starts at
   // `safeHeaderTop + DRAWER_TOP_BAR_HEIGHT` on the open second floor.
   const emptyPositionStyle = useMemo(
     () => ({
@@ -147,7 +149,7 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
 
   return (
     <View style={styles.page}>
-      <GestureDetector gesture={drawerScrollableGesture}>
+      <GestureDetector gesture={scrollableGesture}>
         <Animated.ScrollView
           ref={scrollableRef}
           style={styles.scroll}
@@ -192,7 +194,7 @@ const getStyle = createGetStyles2024(({ safeAreaInsets }) => ({
   // The paddings belong to the area, so a long press there starts editing too.
   area: {
     flexGrow: 1,
-    paddingTop: DRAWER_MORE_CONTENT_GAP,
+    paddingTop: DRAWER_CONTENT_GAP,
     paddingBottom: 24,
     paddingHorizontal: ITEM_LAYOUT_PADDING_HORIZONTAL,
   },

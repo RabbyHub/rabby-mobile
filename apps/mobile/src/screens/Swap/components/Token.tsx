@@ -14,7 +14,6 @@ import { GestureSlider as Slider } from '@/components/GestureSlider';
 import type { TokenSelectInst } from './TokenSelect';
 import TokenSelect from './TokenSelect';
 import SwapToTokenSelect from './SwapToTokenSelect';
-import LinearGradient from 'react-native-linear-gradient';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -22,7 +21,6 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import RcIconWalletCC from '@/assets2024/icons/swap/wallet-cc.svg';
 import { SliderBubblePortal } from './Slider';
 import type { Account } from '@/core/startupServices/preference';
-import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import {
   useAmountSliderPreview,
   type AmountSlider,
@@ -31,7 +29,6 @@ import {
   KeyboardAccessoryHost,
   useKeyboardAccessoryInput,
 } from '@/components/KeyboardAccessory';
-import usePrevious from 'react-use/lib/usePrevious';
 import { Text, type TextInput } from '@/components/Typography';
 import {
   AutoShrinkAmountText,
@@ -39,7 +36,7 @@ import {
 } from '@/components/AutoShrinkAmountTextInput';
 
 /** iOS accessory id prefix; `useKeyboardAccessoryInput` adds the per-input suffix. */
-export const SWAP_AMOUNT_ACCESSORY_ID = 'swap-amount-accessory';
+const SWAP_AMOUNT_ACCESSORY_ID = 'swap-amount-accessory';
 
 type SwapTokenItemProps = (
   | { type: 'from'; slider: AmountSlider }
@@ -51,12 +48,11 @@ type SwapTokenItemProps = (
   chainId: string;
   onTokenChange: (token: TokenItem) => void;
   onValueChange?: (s: string) => void;
-  label?: React.ReactNode;
-  excludeTokens?: string[];
   inSufficient?: boolean;
   valueLoading?: boolean;
   currentQuote?: QuoteProvider;
-  skeletonLoading?: boolean;
+  noQuote?: boolean;
+  impact?: string;
   disabled?: boolean;
   sceneActive?: boolean;
 };
@@ -73,7 +69,8 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
     inSufficient: committedInsufficient,
     valueLoading,
     currentQuote,
-    skeletonLoading,
+    noQuote,
+    impact,
     disabled,
     sceneActive = true,
   } = props;
@@ -130,17 +127,6 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
   );
 
   const sliderTrackRef = useRef<View>(null);
-  const Linear = useCallback(() => {
-    return (
-      <LinearGradient
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 0 }}
-        // eslint-disable-next-line react-native/no-inline-styles
-        style={{ height: '100%' }}
-        colors={[colors2024['neutral-line'], colors2024['neutral-bg-2']]}
-      />
-    );
-  }, [colors2024]);
 
   return (
     <Pressable style={styles.container} onPress={handleTokenModalOpen}>
@@ -221,13 +207,7 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
           <View style={styles.vecticalLine} />
         </View>
 
-        {valueLoading && skeletonLoading ? (
-          <CustomSkeleton
-            animation="wave"
-            LinearGradientComponent={Linear}
-            style={styles.skeleton}
-          />
-        ) : isFrom ? (
+        {isFrom ? (
           <>
             <AutoShrinkAmountTextInput
               ref={amountInputRef}
@@ -245,10 +225,7 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
               scrollEnabled={false}
               placeholderTextColor={colors2024['neutral-info']}
               onChangeText={onInputChange}
-              style={[
-                styles.input,
-                isFrom && inSufficient && styles.inSufficient,
-              ]}
+              style={[styles.input, inSufficient && styles.inSufficient]}
             />
             <KeyboardAccessoryHost
               nativeID={amountAccessoryID}
@@ -262,7 +239,7 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
               styles.input,
               valueLoading && styles.loadingOpacity,
             ])}>
-            {value || '0'}
+            {noQuote ? '—' : value || '0'}
           </AutoShrinkAmountText>
         )}
       </View>
@@ -286,21 +263,16 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
           </Text>
         </View>
         <View style={styles.usdValueContainer}>
-          {valueLoading && skeletonLoading ? (
-            <CustomSkeleton
-              animation="wave"
-              LinearGradientComponent={Linear}
-              style={styles.skeleton2}
-            />
-          ) : (
-            <Text
-              style={StyleSheet.flatten([
-                styles.usdValue,
-                valueLoading && styles.loadingOpacity,
-              ])}>
-              {usdValue}
-            </Text>
-          )}
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={StyleSheet.flatten([
+              styles.usdValue,
+              valueLoading && styles.loadingOpacity,
+            ])}>
+            {!noQuote && usdValue}
+            {!!impact && <Text style={styles.impact}> ({impact})</Text>}
+          </Text>
         </View>
       </View>
     </Pressable>
@@ -311,10 +283,15 @@ export const SwapTokenItem = React.memo(SwapTokenItemInner);
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   container: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    backgroundColor: 'transparent',
-    // height: 134,
+    paddingHorizontal: 18,
+    paddingVertical: 12,
+    minHeight: 108,
+  },
+  impact: {
+    color: colors2024['orange-default'],
+    fontSize: 13,
+    fontWeight: '700',
+    fontFamily: 'SF Pro Rounded',
   },
   top: {
     flexDirection: 'row',
@@ -324,7 +301,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   subTitle: {
     color: colors2024['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: '500',
     lineHeight: 20,
   },
@@ -354,8 +331,8 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   input: {
     fontFamily: 'SF Pro Rounded',
     color: colors2024['neutral-title-1'],
-    fontSize: 28,
-    fontWeight: '700',
+    fontSize: 29,
+    fontWeight: '800',
     paddingLeft: 0,
     borderWidth: 0,
     flex: 1,
@@ -377,7 +354,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     justifyContent: 'space-between',
     minWidth: 0,
-    marginTop: 9,
+    marginTop: 6,
     marginBottom: 6,
     height: 36,
   },
@@ -402,43 +379,33 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     justifyContent: 'space-between',
   },
   balanceContainer: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 4,
   },
   balance: {
-    fontSize: 12,
+    flexShrink: 1,
+    fontSize: 13,
     fontWeight: '400',
     maxWidth: 200,
     color: colors2024['neutral-foot'],
     fontFamily: 'SF Pro Rounded',
   },
   usdValueContainer: {
+    flexShrink: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 4,
   },
   usdValue: {
-    fontSize: 14,
+    flexShrink: 1,
+    fontSize: 13,
     color: colors2024['neutral-secondary'],
     fontWeight: '400',
     fontFamily: 'SF Pro Rounded',
-  },
-  skeleton: {
-    overflow: 'hidden',
-    backgroundColor: colors2024['neutral-line'],
-    height: 36,
-    width: 138,
-    borderRadius: 100,
-  },
-
-  skeleton2: {
-    backgroundColor: colors2024['neutral-line'],
-    height: 18,
-    width: 38,
-    borderRadius: 100,
   },
   outerThumb: {
     width: 14,
@@ -453,10 +420,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     height: 10,
     borderRadius: 10,
     backgroundColor: colors2024['brand-default'],
-  },
-
-  insufficient: {
-    color: colors2024['red-default'],
   },
 
   thumbStyle: {

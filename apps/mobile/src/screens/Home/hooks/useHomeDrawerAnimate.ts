@@ -1,9 +1,10 @@
 import { IS_ANDROID } from '@/core/native/utils';
+import { getAppHeight } from '@/core/dimensions';
 
 import { Platform } from 'react-native';
-import { svsLayout } from '@/hooks/useAppLayout';
 import { triggerImpact } from '@/utils/common';
 import {
+  cancelAnimation,
   makeMutable,
   runOnJS,
   useAnimatedStyle,
@@ -31,9 +32,7 @@ const PULL_THRESHOLD = 100;
 // export const THRESHOLD_PERCENT = (PULL_THRESHOLD / scrWinHeight) * 100;
 export const THRESHOLD_PERCENT = 8;
 
-export function getPullThreshold(
-  height: number = svsLayout.screenLayout.value.height,
-) {
+export function getPullThreshold(height: number = getAppHeight()) {
   'worklet';
   // return Math.min(height * 0.3, PULL_THRESHOLD);
   return Math.min(height * THRESHOLD_PERCENT * 0.01 + 16, PULL_THRESHOLD);
@@ -44,16 +43,6 @@ export const homeDrawerAnimateMutable = {
   pullPercent: makeMutable(0),
   isExpanded: makeMutable(false),
   translateY: makeMutable(0),
-  /**
-   * How far the drawer panel is "revealed" (0 -> 0.75 scale, 1 -> full size).
-   *
-   * It follows `pullPercent` while the drawer is opening, but it is latched
-   * while closing so the panel keeps its size and only translates down. The
-   * first floor only translates, so shrinking the panel during the close made
-   * the two layers move at different apparent speeds.
-   */
-  panelReveal: makeMutable(0),
-
   scrollViewContentHeight: makeMutable(0),
   scrollViewLayoutHeight: makeMutable(0),
   swipeUpHintHeight: makeMutable(0),
@@ -104,15 +93,35 @@ export const homeDrawerAnimateMutable = {
    * Whoever owns the list consumes the request and resets it.
    */
   secondFloorAutoOpen: makeMutable(false),
-
-  /**
-   * Page position of the second floor's own pager: 0 is "More Features",
-   * 1 and up are the website categories. Written by the drawer's tab bar,
-   * read by whatever sits outside that pager (the open-tab count in the
-   * drawer footer).
-   */
-  drawerTabPosition: makeMutable(0),
 };
+
+/**
+ * Reset second-floor drawer animation/gesture shared values back to the
+ * collapsed first-floor state. Pass `includeLayout: true` only when no Home
+ * screen remains mounted so stale measurements do not leak across a full
+ * remount (e.g. lock/unlock or Add Wallet reset-to-Home).
+ */
+export function resetHomeDrawerAnimateState(options?: {
+  includeLayout?: boolean;
+}) {
+  cancelAnimation(homeDrawerAnimateMutable.translateY);
+  homeDrawerAnimateMutable.tabsOpacity.value = 1;
+  homeDrawerAnimateMutable.pullPercent.value = 0;
+  homeDrawerAnimateMutable.isExpanded.value = false;
+  homeDrawerAnimateMutable.translateY.value = 0;
+  homeDrawerAnimateMutable.editingFloorTravel.value = 0;
+  homeDrawerAnimateMutable.firstFloorRevealY.value = -1;
+  homeDrawerAnimateMutable.firstFloorClearY.value = -1;
+  homeDrawerAnimateMutable.secondFloorAutoOpen.value = false;
+
+  if (options?.includeLayout) {
+    homeDrawerAnimateMutable.scrollViewContentHeight.value = 0;
+    homeDrawerAnimateMutable.scrollViewLayoutHeight.value = 0;
+    homeDrawerAnimateMutable.swipeUpHintHeight.value = 0;
+    homeDrawerAnimateMutable.firstFloorContentEnd.value = 0;
+    homeDrawerAnimateMutable.secondFloorSwipeEnabled.value = true;
+  }
+}
 
 /**
  * As a `firstFloorRevealY` request: a point below anything the list holds,
@@ -325,17 +334,38 @@ export function getScrollContainerPb(bottomInset: number) {
     : SWIPE_UP_HINT_BOTTOM_GAP;
 }
 
-export function useHomeDrawerOpacityStyle() {
+/** Re-park the drawer after a height change: open one screen up, closed at 0. */
+export function getDrawerTranslateYForHeight({
+  height,
+  isExpanded,
+}: {
+  height: number;
+  isExpanded: boolean;
+}) {
+  'worklet';
+  if (!height || height < 0) {
+    return 0;
+  }
+  return isExpanded ? -height : 0;
+}
+
+export function useHomeDrawerOpacityStyle(options?: {
+  preserveOpacity?: boolean;
+}) {
+  const preserveOpacity = options?.preserveOpacity ?? false;
   const tabsOpacity = homeDrawerAnimateMutable.tabsOpacity;
   const pullPercent = homeDrawerAnimateMutable.pullPercent;
-  // The header takes no touch while it is faded out under the drawer, nor
-  // while the feature cards are edited: none of its entries opens anything
-  // then.
-  const opacityStyle = useAnimatedStyle(() => ({
-    opacity: tabsOpacity.value,
-    pointerEvents:
-      tabsOpacity.value < 0.1 || editingFloorTravel.value > 0 ? 'none' : 'auto',
-  }));
+  // 二楼展开或卡片编辑时禁用顶栏点击；iOS 26 液态玻璃场景需保持 opacity 为 1，避免毛玻璃重建失效。
+  const opacityStyle = useAnimatedStyle(
+    () => ({
+      opacity: preserveOpacity ? 1 : tabsOpacity.value,
+      pointerEvents:
+        tabsOpacity.value < 0.1 || editingFloorTravel.value > 0
+          ? 'none'
+          : 'auto',
+    }),
+    [preserveOpacity],
+  );
 
   return { pullPercent, tabsOpacity, opacityStyle };
 }

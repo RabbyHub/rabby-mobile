@@ -35,7 +35,7 @@ import {
 import { executeOnUIRuntimeSync } from 'react-native-reanimated';
 import { pagerOffsetStrategy } from '@/screens/Home/pagerOffsetStrategy';
 import { debugHomeChromeBridge } from '@/screens/Home/debugHomeChromeBridge';
-import { apisSingleHome } from '@/screens/Home/hooks/singleHome';
+import { navigateToHomeWithAccount } from '@/hooks/homeNavigation';
 
 import type { DebugDeeplinkAction, DebugDeeplinkContext } from './types';
 
@@ -214,7 +214,7 @@ export function handleDebugActions(
           await accountStore.fetchAccounts({ force: true });
           const { toast } = await import('@/components2024/Toast');
           toast.success(`debug address created: ${prepared.address || ''}`);
-          apisHomeTabIndex.setTabIndex(1, true);
+          apisHomeTabIndex.setTabIndex(1);
           // The startup-KPI runner waits for this marker in logcat.
           console.log(
             `[debug-create-address] done address=${prepared.address || ''}`,
@@ -325,7 +325,7 @@ export function handleDebugActions(
           toggleDebugChainStatsForced(false);
         }
         if (target === 'homeAssets') {
-          apisHomeTabIndex.setTabIndex(1, true);
+          apisHomeTabIndex.setTabIndex(1);
           return;
         }
         if (target === 'singleHome') {
@@ -333,7 +333,7 @@ export function handleDebugActions(
           if (!account) {
             return;
           }
-          apisSingleHome.navigateToSingleHome(account as any);
+          navigateToHomeWithAccount(account as any);
           return;
         }
         if (target === 'chainLoading') {
@@ -357,7 +357,7 @@ export function handleDebugActions(
         }
         if (target === 'importSecret') {
           navigateDeprecated(RootNames.ImportSecret, {
-            initialTab: payload.debugOpenTargetTab,
+            entryType: payload.debugOpenTargetTab,
           } as any);
           return;
         }

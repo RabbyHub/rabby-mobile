@@ -1,5 +1,10 @@
 import type { Account, IPinAddress } from '@/core/startupServices/preference';
-import { storeApiAccounts, useAccounts, usePinAddresses } from './account';
+import {
+  storeApiAccounts,
+  useAccounts,
+  useIsPinnedAccount,
+  usePinAddresses,
+} from './account';
 import React, { useCallback, useMemo } from 'react';
 import type { KeyringAccount } from '@rabby-wallet/keyring-utils';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
@@ -12,12 +17,12 @@ import type {
   SceneAccountInfo,
 } from './sceneAccountInfoAtom';
 import {
-  makeSceneAccount,
   sceneAccountInfoStore,
   zResetSceneAccountInfo,
   zSetSceneAccountInfo,
 } from './sceneAccountInfoAtom';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import accountStore from '@/store/account';
 
 export { isSameAccount };
 
@@ -48,10 +53,6 @@ export function sceneKeyringAccountToAccount(
     balance: partials.balance,
   };
 }
-
-export const AccountSwitcherContext = React.createContext<SceneAccountInfo>(
-  makeSceneAccount(),
-);
 
 export function useResetSceneAccountInfo() {
   return {
@@ -233,6 +234,7 @@ const ScenesSupportAllAccounts: AccountSwitcherScene[] = [
 function computeSceneAccountInfo({
   forScene,
   accounts = [],
+  hasFetchedAccounts = true,
   pinAddresses,
 
   sceneCurrentAccount,
@@ -240,13 +242,17 @@ function computeSceneAccountInfo({
 }: {
   forScene: AccountSwitcherScene;
   accounts: Account[];
+  hasFetchedAccounts?: boolean;
   /** @description empty means not sort based on it */
   pinAddresses?: IPinAddress[];
 
   sceneCurrentAccount?: SceneAccountInfo['currentAccount'];
   isSceneUsingAllAccounts?: SceneAccountInfo['useAllAccounts'];
 }) {
-  const isSceneSupportAllAccounts = ScenesSupportAllAccounts.includes(forScene);
+  const isAllAccountsAvailable =
+    accounts.length > 1 || (!hasFetchedAccounts && accounts.length === 0);
+  const isSceneSupportAllAccounts =
+    ScenesSupportAllAccounts.includes(forScene) && isAllAccountsAvailable;
 
   const result = {
     isSceneSupportAllAccounts,
@@ -314,6 +320,12 @@ export function useSceneAccountInfo(options: {
   forScene: AccountSwitcherScene;
 }) {
   const { accounts } = useAccounts({ disableAutoFetch: true });
+  const hasFetchedAccounts = useActivityStore(
+    accountStore.useStore,
+    state => Boolean(state.hasFetchedAccounts),
+    Object.is,
+    { storeLabel: 'account-switcher-has-fetched-accounts' },
+  );
 
   const { forScene } = options || {};
   const sceneAccountInfo = useActivityStore(
@@ -326,21 +338,7 @@ export function useSceneAccountInfo(options: {
   const { pinAddresses } = usePinAddresses({
     disableAutoFetch: true,
   });
-
-  const pinAddressesDict = useMemo(() => {
-    type MapKey = `${IPinAddress['brandName']}-${IPinAddress['address']}}`;
-    return pinAddresses.reduce((acc, pinAddress) => {
-      acc[pinAddress.brandName + '-' + pinAddress.address] = true;
-      return acc;
-    }, {} as Record<MapKey, boolean>);
-  }, [pinAddresses]);
-
-  const isPinnedAccount = useCallback(
-    (account: Account) => {
-      return !!pinAddressesDict[account.brandName + '-' + account.address];
-    },
-    [pinAddressesDict],
-  );
+  const isPinnedAccount = useIsPinnedAccount(pinAddresses);
 
   const isHideToken = useMemo(() => {
     return ['History', 'MultiHistory', '@ActiveDappWebViewModal'].includes(
@@ -356,6 +354,7 @@ export function useSceneAccountInfo(options: {
           (account || sceneAccountInfo?.currentAccount) ?? null,
         isSceneUsingAllAccounts: !!sceneAccountInfo?.useAllAccounts,
         accounts,
+        hasFetchedAccounts,
         pinAddresses,
       });
 
@@ -364,6 +363,7 @@ export function useSceneAccountInfo(options: {
     [
       forScene,
       accounts,
+      hasFetchedAccounts,
       sceneAccountInfo?.currentAccount,
       sceneAccountInfo?.useAllAccounts,
       pinAddresses,
@@ -376,11 +376,13 @@ export function useSceneAccountInfo(options: {
       sceneCurrentAccount: sceneAccountInfo?.currentAccount ?? null,
       isSceneUsingAllAccounts: !!sceneAccountInfo?.useAllAccounts,
       accounts,
+      hasFetchedAccounts,
       pinAddresses,
     });
   }, [
     forScene,
     accounts,
+    hasFetchedAccounts,
     sceneAccountInfo?.currentAccount,
     sceneAccountInfo?.useAllAccounts,
     pinAddresses,
@@ -407,6 +409,9 @@ export function useSceneAccountInfo(options: {
 
 function getSceneAccountInfo(options: { forScene: AccountSwitcherScene }) {
   const accounts = storeApiAccounts.getAccounts();
+  const hasFetchedAccounts = Boolean(
+    accountStore.getState().hasFetchedAccounts,
+  );
   const pinAddresses = storeApiAccounts.getPinAddresses();
 
   const { forScene } = options || {};
@@ -417,6 +422,7 @@ function getSceneAccountInfo(options: { forScene: AccountSwitcherScene }) {
     sceneCurrentAccount: sceneAccountInfo?.currentAccount ?? null,
     isSceneUsingAllAccounts: !!sceneAccountInfo?.useAllAccounts,
     accounts,
+    hasFetchedAccounts,
     pinAddresses,
   });
 

@@ -28,20 +28,6 @@ function canUseAndroidBiometricsRegressionSwitch() {
   return Platform.OS === 'android' && isNonPublicProductionEnv;
 }
 
-export function getAllowWeakFaceBiometricsForRegression() {
-  return (
-    canUseAndroidBiometricsRegressionSwitch() &&
-    androidBiometricsRegressionStore.getState()
-      .allowWeakFaceBiometricsForRegression
-  );
-}
-
-export function getAndroidBiometricSecurityLevel(): AndroidBiometricSecurityLevel {
-  return getAllowWeakFaceBiometricsForRegression()
-    ? ANDROID_BIOMETRIC_SECURITY_LEVELS.WEAK
-    : ANDROID_BIOMETRIC_SECURITY_LEVELS.STRONG;
-}
-
 export function getAndroidBiometricSecurityLevelOptions():
   | { androidBiometricSecurityLevel: AndroidBiometricSecurityLevel }
   | Record<string, never> {
@@ -51,18 +37,6 @@ export function getAndroidBiometricSecurityLevelOptions():
 
   return {
     androidBiometricSecurityLevel: ANDROID_BIOMETRIC_SECURITY_LEVELS.STRONG,
-  };
-}
-
-export function getAndroidRegressionBiometricSecurityLevelOptions():
-  | { androidBiometricSecurityLevel: AndroidBiometricSecurityLevel }
-  | Record<string, never> {
-  if (Platform.OS !== 'android') {
-    return {};
-  }
-
-  return {
-    androidBiometricSecurityLevel: getAndroidBiometricSecurityLevel(),
   };
 }
 

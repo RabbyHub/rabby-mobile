@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -11,6 +12,7 @@ import { StyleSheet, View, type ViewStyle } from 'react-native';
 import {
   ASSETS_ITEM_HEIGHT_NEW,
   ASSETS_SECTION_HEADER,
+  getHomeBottomBarSpace,
   RootNames,
 } from '@/constant/layout';
 import { useTheme2024 } from '@/hooks/theme';
@@ -33,6 +35,7 @@ import {
 } from '@/components/customized/ScrollViewLike/RefreshPlaceholderIOS';
 import { RNGHRefreshControl } from '@/components/customized/reexports';
 import { NftItemWithCollection } from '@/screens/Home/hooks/nft';
+import { useIsFocused } from '@react-navigation/native';
 import { useCollapsibleScene } from '@rabby-wallet/rn-collapsible-scene-view';
 import { SceneFlatList } from '@/components/RetainedScenePagerList/SceneSurfaces';
 import { getHomeSceneContentInset } from '@/screens/Home/components/scene/homeSceneLayout';
@@ -44,12 +47,10 @@ import {
 } from '@/components2024/GlobalBottomSheetModal';
 import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import { navigateDeprecated } from '@/utils/navigation';
-import {
-  useCheckIsExpireAndUpdate,
-  useFindAccountByAddress,
-  useIsFocusedCurrentTab,
-} from './hooks/share';
-import { isTabsSwiping, useHomeAssetAccountInfo } from './hooks';
+import { useIsFocusedCurrentTab } from './hooks/share';
+import { isTabsSwiping } from './hooks';
+import { useHomeAssetsScope } from './hooks/useHomeAssetsScope';
+import addressBalanceStore from '@/store/balance';
 import nftListStore, {
   EMPTY_NFT_ASSETS_INDEX_RESULT,
   getMultiNftsCacheKey,
@@ -82,7 +83,7 @@ const NFT_LIST_BATCHING_PERIOD_MS = 32;
 export const MemoizedNFTItemLoader = React.memo((props: RNViewProps) => {
   const { styles } = useTheme2024({ getStyle: getStyles });
   return (
-    <View {...props} style={[{ paddingHorizontal: 12 }, props.style]}>
+    <View {...props} style={[styles.loaderContainer, props.style]}>
       <ItemLoader style={styles.removeLeft} />
     </View>
   );
@@ -103,13 +104,15 @@ const NftResourceRow = React.memo(
     row,
     rowStyle,
     loaderStyle,
+    showAccount,
     getAccountByAddress,
     onPress,
   }: {
     row: NftAssetsIndexRow;
     rowStyle: ViewStyle;
     loaderStyle: ViewStyle;
-    getAccountByAddress(address: string): KeyringAccountWithAlias | undefined;
+    showAccount: boolean;
+    getAccountByAddress(address?: string): KeyringAccountWithAlias | undefined;
     onPress: (item: NftItemWithCollection) => void;
   }) => {
     const nft = useActivityStore(
@@ -157,7 +160,9 @@ const NftResourceRow = React.memo(
         logoSize={40}
         chainLogoSize={16}
         item={item}
-        account={address ? getAccountByAddress(address) : undefined}
+        account={
+          showAccount && address ? getAccountByAddress(address) : undefined
+        }
         onPress={() => onPress(item)}
       />
     );
@@ -185,24 +190,26 @@ const NFTListInner = () => {
   const regressionScenarioReport = regressionScenario.active
     ? regressionScenario.report
     : null;
-  const { myTop10Accounts, myTop10Addresses } = useHomeAssetAccountInfo();
+  const { isSingleMode, scopedAddresses, scopeKey, getAccountByAddress } =
+    useHomeAssetsScope();
   const [showAllNfts, setShowAllNfts] = useState(false);
 
   const selectedChainItem = useSelectedChainItem();
   const chain = selectedChainItem?.chain;
 
-  const getAccountByAddress = useFindAccountByAddress(myTop10Accounts);
   const { isFocused, isFocusing } = useIsFocusedCurrentTab(TabName.nft);
+  const isScreenFocused = useIsFocused();
 
-  const suspendVisibleAnchor = useSceneScrollToTopOnChainChange({
-    chain,
-    isCurrentTab: isFocusing,
-  });
+  const { triggerUpdate } = addressBalanceStore.useAccountsBalanceTrigger();
 
-  const { triggerUpdate } = useCheckIsExpireAndUpdate({
-    isFocused,
-    isFocusing,
-  });
+  // 使用 React 渲染期状态对比复位展开态，避免并发重试时 ref 被提前改写
+  const [prevScopeKey, setPrevScopeKey] = useState(scopeKey);
+  if (prevScopeKey !== scopeKey) {
+    setPrevScopeKey(scopeKey);
+    if (showAllNfts) {
+      setShowAllNfts(false);
+    }
+  }
 
   const isLoading = useActivityStore(
     nftListStore,
@@ -213,8 +220,8 @@ const NFTListInner = () => {
   const batchGetNFTList = nftListStore.getState().batchGetNFTList;
 
   const multiNftsKey = useMemo(
-    () => getMultiNftsCacheKey(myTop10Addresses, chain),
-    [chain, myTop10Addresses],
+    () => getMultiNftsCacheKey(scopedAddresses, chain),
+    [chain, scopedAddresses],
   );
   const nftProjection = useActivityStore(
     useNftListComputedStore,
@@ -233,6 +240,12 @@ const NFTListInner = () => {
   const nftProjectionViewState = resolveAssetProjectionViewState({
     availability: nftProjection.availability,
     hasData: nftRowCount > 0,
+  });
+  const isNftDisplayLoading = nftProjectionViewState === 'loading';
+  const suspendVisibleAnchor = useSceneScrollToTopOnChainChange({
+    chain,
+    resetKey: `${scopeKey}:${isNftDisplayLoading ? 'loading' : 'ready'}`,
+    isCurrentTab: isFocusing && isScreenFocused,
   });
 
   const dataList = useMemo(() => {
@@ -275,10 +288,6 @@ const NFTListInner = () => {
       .flat();
   }, [nftIndex, nftProjectionViewState, showAllNfts, t]);
 
-  const hasNotAssets = useMemo(() => {
-    return nftProjectionViewState === 'empty' && isFocused;
-  }, [nftProjectionViewState, isFocused]);
-
   const [scenarioReadyCheckTick, setScenarioReadyCheckTick] = useState(0);
   useEffect(() => {
     if (
@@ -296,7 +305,7 @@ const NFTListInner = () => {
   }, [
     chain,
     isFocused,
-    myTop10Addresses,
+    scopedAddresses,
     regressionScenarioActive,
     regressionScenarioId,
     regressionScenarioRunId,
@@ -319,7 +328,7 @@ const NFTListInner = () => {
     const visibleCount = nftIndex.rows.length;
     const readyKey = [
       regressionScenarioRunId,
-      myTop10Addresses.join(','),
+      scopedAddresses.join(','),
       chain || 'all',
       visibleCount,
     ].join(':');
@@ -332,7 +341,7 @@ const NFTListInner = () => {
       assertion: 'home-assets-nft-ready',
       passed: true,
       state: visibleCount > 0 ? 'data' : 'empty-nft',
-      accountCount: myTop10Addresses.length,
+      accountCount: scopedAddresses.length,
       visibleCount,
       selectedChain: chain || null,
     });
@@ -340,7 +349,7 @@ const NFTListInner = () => {
     chain,
     isFocused,
     nftProjectionViewState,
-    myTop10Addresses,
+    scopedAddresses,
     regressionScenarioActive,
     regressionScenarioId,
     regressionScenarioReport,
@@ -349,11 +358,22 @@ const NFTListInner = () => {
     nftIndex.rows.length,
   ]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     useNftListComputedStore
       .getState()
-      .registerMultiNfts(myTop10Addresses, chain);
-  }, [chain, myTop10Addresses]);
+      .registerMultiNfts(scopedAddresses, chain);
+  }, [chain, scopedAddresses]);
+
+  useEffect(() => {
+    if (!isFocusing || !scopedAddresses.length) {
+      return;
+    }
+    // 作用域变更（含单地址 A -> 单地址 B）或重新切回 NFT Tab 时按真实地址集刷新（离开 Tab 不触发）；
+    // 不传 updateReturn: true，避免已有新鲜内存快照的地址每次切回 Tab 都强制重读 SQLite。
+    batchGetNFTList(false, {
+      realTimeAddresses: scopedAddresses,
+    });
+  }, [batchGetNFTList, isFocusing, scopedAddresses]);
 
   const handlePressNft = useCallback(
     (item: NftItemWithCollection) => {
@@ -363,7 +383,7 @@ const NFTListInner = () => {
       if (isTabsSwiping.value) {
         return;
       }
-      const currentAccount = getAccountByAddress(item.address || '');
+      const currentAccount = getAccountByAddress(item.address);
       if ('nft_list' in item && item.nft_list.length) {
         const id = createGlobalBottomSheetModal2024({
           name: MODAL_NAMES.COLLECTION_NFTS,
@@ -400,6 +420,19 @@ const NFTListInner = () => {
     [colors2024, getAccountByAddress],
   );
 
+  const nftRowStyle = useMemo(
+    () =>
+      StyleSheet.flatten([styles.renderItemWrapper, !isLight && styles.bg2]),
+    [isLight, styles.bg2, styles.renderItemWrapper],
+  );
+  const nftButtonHeaderStyle = useMemo(
+    () => StyleSheet.flatten([styles.buttonHeader, !isLight && styles.bg2]),
+    [isLight, styles.bg2, styles.buttonHeader],
+  );
+  const handleToggleAllNfts = useCallback(() => {
+    setShowAllNfts(visible => !visible);
+  }, []);
+
   const renderItem = useCallback(
     ({ item }) => {
       const { type } = item as NftListItem;
@@ -410,11 +443,9 @@ const NFTListInner = () => {
             <View style={styles.rowWrap}>
               <NftResourceRow
                 row={item as NftAssetsIndexRow}
-                rowStyle={StyleSheet.flatten([
-                  styles.renderItemWrapper,
-                  !isLight && styles.bg2,
-                ])}
+                rowStyle={nftRowStyle}
                 loaderStyle={styles.loadingItem}
+                showAccount={!isSingleMode}
                 getAccountByAddress={getAccountByAddress}
                 onPress={handlePressNft}
               />
@@ -428,11 +459,8 @@ const NFTListInner = () => {
               )}
               fold={!showAllNfts}
               style={styles.sectionHeader}
-              buttonStyle={StyleSheet.flatten([
-                styles.buttonHeader,
-                !isLight && styles.bg2,
-              ])}
-              onPressFold={() => setShowAllNfts(visible => !visible)}
+              buttonStyle={nftButtonHeaderStyle}
+              onPressFold={handleToggleAllNfts}
             />
           );
         case 'empty-nft':
@@ -452,17 +480,33 @@ const NFTListInner = () => {
     [
       getAccountByAddress,
       handlePressNft,
-      isLight,
+      handleToggleAllNfts,
+      isSingleMode,
+      nftButtonHeaderStyle,
       nftIndex,
+      nftRowStyle,
       showAllNfts,
       styles,
     ],
   );
 
+  const handleForeground = useCallback(() => {
+    if (isLoading || !isFocusing || !scopedAddresses.length) {
+      return;
+    }
+    triggerUpdate(false);
+    batchGetNFTList(false, { realTimeAddresses: scopedAddresses });
+  }, [isLoading, isFocusing, scopedAddresses, triggerUpdate, batchGetNFTList]);
+
+  useAppForeground({
+    enabled: isFocusing,
+    onForeground: handleForeground,
+  });
+
   const onRefresh = useCallback(async () => {
     const balanceRefresh = triggerUpdate(true);
     const nftListRefresh = batchGetNFTList(true, {
-      realTimeAddresses: myTop10Addresses,
+      realTimeAddresses: scopedAddresses,
     });
 
     withAnimatedTickerRefreshNudge(() => balanceRefresh).catch(error => {
@@ -474,20 +518,9 @@ const NFTListInner = () => {
     } catch (error) {
       console.error('Refresh failed:', error);
     }
-  }, [batchGetNFTList, myTop10Addresses, triggerUpdate]);
+  }, [batchGetNFTList, scopedAddresses, triggerUpdate]);
 
-  const handleForeground = useCallback(() => {
-    if (isLoading || !isFocusing || !myTop10Addresses) {
-      return;
-    }
-    triggerUpdate(false);
-    batchGetNFTList(false, { realTimeAddresses: myTop10Addresses });
-  }, [isLoading, isFocusing, myTop10Addresses, triggerUpdate, batchGetNFTList]);
-
-  useAppForeground({
-    enabled: isFocusing,
-    onForeground: handleForeground,
-  });
+  const isEmptyPlaceholderOnly = nftProjectionViewState === 'empty';
 
   const { scrollY } = useCollapsibleScene();
   const {
@@ -533,27 +566,18 @@ const NFTListInner = () => {
         tabKey={TabName.nft}
         contentInsetTop={getHomeSceneContentInset(TabName.nft)}
         keyExtractor={getNftListItemId}
-        data={
-          hasNotAssets
-            ? [
-                {
-                  type: 'empty-nft',
-                  data: t('page.singleHome.sectionHeader.NoData', {
-                    name: t('page.singleHome.sectionHeader.Nft'),
-                  }),
-                },
-              ]
-            : dataList
-        }
+        data={dataList}
         renderItem={renderItem}
         initialNumToRender={NFT_LIST_INITIAL_RENDER_COUNT}
         windowSize={NFT_LIST_WINDOW_SIZE}
-        key={isFocused ? 'nft-focused' : 'nft-unfocused'}
         maxToRenderPerBatch={NFT_LIST_RENDER_BATCH_SIZE}
         updateCellsBatchingPeriod={NFT_LIST_BATCHING_PERIOD_MS}
         removeClippedSubviews={IS_ANDROID}
         maintainVisibleContentPosition={
-          suspendVisibleAnchor || isPullRefreshVisible
+          suspendVisibleAnchor ||
+          isPullRefreshVisible ||
+          isNftDisplayLoading ||
+          isEmptyPlaceholderOnly
             ? undefined
             : { minIndexForVisible: 0 }
         }
@@ -572,6 +596,7 @@ const NFTListInner = () => {
         contentContainerStyle={[
           styles.list,
           pulldownRefreshReturns.scrollableStyle.list,
+          isEmptyPlaceholderOnly && styles.emptyList,
         ]}
         bounces={false}
         overScrollMode={'never'}
@@ -579,7 +604,7 @@ const NFTListInner = () => {
         {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
           refreshControl: (
             <RNGHRefreshControl
-              style={{ paddingHorizontal: 16 }}
+              style={styles.refreshControl}
               refreshing={isRefreshing}
               onRefresh={onRefresh}
             />
@@ -611,7 +636,12 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   list: {
     paddingHorizontal: 12,
-    paddingBottom: 48,
+    paddingBottom: getHomeBottomBarSpace(ctx.safeAreaInsets.bottom),
+  },
+  emptyList: {
+    flexGrow: 1,
+    minHeight: 0,
+    justifyContent: 'center',
   },
   sectionHeader: {
     height: ASSETS_SECTION_HEADER,
@@ -641,5 +671,11 @@ const getStyles = createGetStyles2024(ctx => ({
   },
   loadingItem: {
     paddingHorizontal: 0,
+  },
+  loaderContainer: {
+    paddingHorizontal: 12,
+  },
+  refreshControl: {
+    paddingHorizontal: 16,
   },
 }));

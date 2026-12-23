@@ -22,7 +22,6 @@ export const ShowMoreOnSend = React.memo(function ShowMoreOnSend() {
       <DirectSignGasInfo
         supportDirectSign={canDirectSign}
         loading={false}
-        openShowMore={() => void 0}
         chainServeId={chainServeId}
         onDepositPopupVisibleChange={setReloadTxRefreshPaused}
       />

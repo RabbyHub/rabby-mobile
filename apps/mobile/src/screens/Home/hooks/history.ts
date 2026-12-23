@@ -1,39 +1,49 @@
+import { AppState } from 'react-native';
 import { debounce } from 'lodash';
 
+import { sortAccountList } from '@/core/apis/account';
+import { isUnlockSessionValid } from '@/core/apis/lock';
 import {
-  getTransactionHistoryFailedCountSnapshot,
-  getTransactionHistorySucceedCountSnapshot,
-  transactionHistoryServiceApi,
-} from '@/core/serviceApi/transactionHistory';
+  bindKeyringEvent,
+  isKeyringUnlockedSnapshot,
+} from '@/core/serviceApi/keyring';
+import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
 import { makeAvoidParallelAsyncFunc } from '@/core/utils/concurrency';
+import {
+  getHomePostStartupReady,
+  runAfterHomePostStartupReady,
+} from '@/core/utils/homeStartupReady';
 import { HistoryItemEntity } from '@/databases/entities/historyItem';
 import { onAppOrmSyncEvents } from '@/databases/sync/_event';
 import { zCreate } from '@/core/utils/reexports';
-import type { UpdaterOrPartials } from '@/core/utils/store';
-import { resolveValFromUpdater } from '@/core/utils/store';
 import { runStartupTask } from '@/core/utils/startupScheduler';
 import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
+import {
+  getHomeAssetSelectionSettings,
+  isHomeAssetSelectionExperimentEnabled,
+} from '@/hooks/appSettings';
 import type { RefLikeObject } from '@/utils/type';
 import {
   balanceAccountsStore,
   getSelectedBalanceAddressesSnapshot,
 } from '@/store/balance';
+import accountStore from '@/store/account';
+import {
+  getHomeActiveStateKey,
+  getHomeEffectiveAddressSnapshot,
+  homeActiveAddressStore,
+} from '@/store/homeActiveAddress';
+import { pickHomeAccountSelectionFromSortedAccounts } from '@/store/homePortfolio/accountSelection';
+import { filterMyAccounts } from '@/utils/account';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 
 type HomeHistoryState = {
+  /** 首页 History 卡片角标 & 资产页顶部 Pending 图标共用：跟随首页当前选中视角（单地址查单地址，All 查 Top 10） */
   pendingTxCount: number;
-  historyCount: {
-    success: number;
-    fail: number;
-  };
 };
 
 const homeHistoryStore = zCreate<HomeHistoryState>(() => ({
   pendingTxCount: 0,
-  historyCount: {
-    success: 0,
-    fail: 0,
-  },
 }));
 
 export function useHomePendingTxCount() {
@@ -45,35 +55,12 @@ export function useHomePendingTxCount() {
   );
 }
 
-export function useHomeHistoryCount() {
-  return useActivityStore(
-    homeHistoryStore,
-    state => state.historyCount,
-    Object.is,
-    { storeLabel: 'home-history-badges' },
-  );
-}
-
-function setHistoryCount(
-  valOrFunc: UpdaterOrPartials<HomeHistoryState['historyCount']>,
-) {
-  homeHistoryStore.setState(prev => {
-    const { newVal, changed } = resolveValFromUpdater(
-      prev.historyCount,
-      valOrFunc,
-      { strict: true },
-    );
-
-    if (!changed) return prev;
-
-    return { ...prev, historyCount: newVal };
-  });
-}
-
 export const refreshSuccessAndFailList = makeAvoidParallelAsyncFunc(
   async () => {
     const top10Addresses = getSelectedBalanceAddressesSnapshot();
-    if (!top10Addresses.length) return;
+    if (!top10Addresses.length) {
+      return;
+    }
     const timestamp =
       await transactionHistoryServiceApi.getClearSuccessAndFailListTs();
     const list = await HistoryItemEntity.getUnreadHistoryCount(
@@ -90,48 +77,104 @@ export const refreshSuccessAndFailList = makeAvoidParallelAsyncFunc(
         return transactionHistoryServiceApi.setFailedList(id);
       }),
     );
-
-    const [count, success] = await Promise.all([
-      transactionHistoryServiceApi.getFailedCount(),
-      transactionHistoryServiceApi.getSucceedCount(),
-    ]);
-
-    setHistoryCount({ success, fail: count });
-
-    return {
-      success: success,
-      fail: count,
-    };
   },
 );
 
-function setPendingTxCount(count: number) {
+function setPendingTxCount(pendingTxCount: number) {
   homeHistoryStore.setState(prev => {
-    if (prev.pendingTxCount === count) {
+    if (prev.pendingTxCount === pendingTxCount) {
       return prev;
     }
-    return { ...prev, pendingTxCount: count };
+    return { pendingTxCount };
   });
 }
 
-const timeRef: RefLikeObject<ReturnType<typeof setInterval> | null> = {
+function resolveTop10PendingAddresses(): string[] {
+  const balanceState = balanceAccountsStore.getState();
+  const isAllBalanceScope =
+    !balanceState.selectionScopeKey ||
+    balanceState.selectionScopeKey.endsWith('::all');
+  if (isAllBalanceScope && balanceState.selectedAddresses.length) {
+    return balanceState.selectedAddresses;
+  }
+
+  const { accounts, pinnedAddresses } = accountStore.getState();
+  const myAccounts = filterMyAccounts(accounts);
+  if (!myAccounts.length) {
+    return [];
+  }
+  const sortedAccounts = sortAccountList(myAccounts, {
+    highlightedAddresses: pinnedAddresses,
+  });
+  const settings = getHomeAssetSelectionSettings();
+  const { selectedAddresses } = pickHomeAccountSelectionFromSortedAccounts(
+    sortedAccounts,
+    {
+      topN: settings.topN,
+      uniqueAddresses: isHomeAssetSelectionExperimentEnabled(settings),
+    },
+  );
+  return selectedAddresses.map(addr => addr.toLowerCase());
+}
+
+const timeRef: RefLikeObject<ReturnType<typeof setTimeout> | null> = {
   current: null,
 };
-export const resetFetchHistoryTxCount = makeAvoidParallelAsyncFunc(async () => {
-  timeRef.current && clearInterval(timeRef.current);
-  // TODO: 这里只需要 accounts，不需要 balance 相关信息
-  const balanceAccounts = balanceAccountsStore.getState().balance;
-  const addresses = Object.keys(balanceAccounts);
+let fetchVersion = 0;
+
+function clearPendingPollTimer() {
+  if (timeRef.current) {
+    clearTimeout(timeRef.current);
+    timeRef.current = null;
+  }
+}
+
+async function queryPendingsLength(addresses: string[]): Promise<number> {
   if (!addresses.length) {
+    return 0;
+  }
+  const res = await transactionHistoryServiceApi.getPendingsAddresses(
+    addresses,
+  );
+  return res.pendingsLength;
+}
+
+export const resetFetchHistoryTxCount = async () => {
+  const currentVersion = ++fetchVersion;
+  clearPendingPollTimer();
+
+  const effectiveHome = getHomeEffectiveAddressSnapshot();
+  const activeAddresses = effectiveHome.isUsingAllMode
+    ? resolveTop10PendingAddresses()
+    : effectiveHome.singleAccount?.address
+    ? [effectiveHome.singleAccount.address.toLowerCase()]
+    : [];
+
+  if (!activeAddresses.length) {
+    setPendingTxCount(0);
     return;
   }
-  const { pendingsLength } =
-    await transactionHistoryServiceApi.getPendingsAddresses(addresses);
-  setPendingTxCount(pendingsLength);
-  timeRef.current = pendingsLength
-    ? setInterval(resetFetchHistoryTxCount, 5000)
-    : null;
-});
+
+  let activePendings = 0;
+  try {
+    activePendings = await queryPendingsLength(activeAddresses);
+  } catch {
+    if (currentVersion === fetchVersion) {
+      setPendingTxCount(0);
+    }
+    return;
+  }
+  if (currentVersion !== fetchVersion) {
+    return;
+  }
+
+  setPendingTxCount(activePendings);
+  if (activePendings > 0 && AppState.currentState === 'active') {
+    timeRef.current = setTimeout(() => {
+      resetFetchHistoryTxCount().catch(() => {});
+    }, 5000);
+  }
+};
 
 const thorttleGetSuccessAndFailList = debounce(refreshSuccessAndFailList, 1000);
 
@@ -149,5 +192,60 @@ runStartupTask(() => {
     },
   });
 
-  resetFetchHistoryTxCount();
+  // 首页切换 All Wallets / 单地址或全量目标地址变化时，仅在 postStartupReady 后刷新，
+  // 避免单地址冷启动在 registration 阶段提前拉起延迟服务 TransactionHistoryService
+  let lastHomeAddressKey = getHomeActiveStateKey(
+    homeActiveAddressStore.getState(),
+  );
+  homeActiveAddressStore.subscribe(() => {
+    const nextKey = getHomeActiveStateKey(homeActiveAddressStore.getState());
+    if (nextKey === lastHomeAddressKey) {
+      return;
+    }
+    lastHomeAddressKey = nextKey;
+    if (!getHomePostStartupReady()) {
+      return;
+    }
+    resetFetchHistoryTxCount().catch(() => {});
+  });
+
+  let lastBalanceScopeKey = `${
+    balanceAccountsStore.getState().selectionScopeKey
+  }:${balanceAccountsStore.getState().selectedAddresses.join(',')}`;
+  balanceAccountsStore.subscribe(state => {
+    const nextKey = `${state.selectionScopeKey}:${state.selectedAddresses.join(
+      ',',
+    )}`;
+    if (nextKey === lastBalanceScopeKey) {
+      return;
+    }
+    lastBalanceScopeKey = nextKey;
+    if (!getHomePostStartupReady()) {
+      return;
+    }
+    resetFetchHistoryTxCount().catch(() => {});
+  });
+
+  runAfterHomePostStartupReady(
+    () => {
+      AppState.addEventListener('change', nextState => {
+        if (
+          nextState !== 'active' ||
+          (!isKeyringUnlockedSnapshot() && !isUnlockSessionValid()) ||
+          !getHomePostStartupReady()
+        ) {
+          clearPendingPollTimer();
+          return;
+        }
+        resetFetchHistoryTxCount().catch(() => {});
+      });
+      bindKeyringEvent('lock', () => {
+        ++fetchVersion;
+        clearPendingPollTimer();
+        setPendingTxCount(0);
+      }).catch(() => {});
+      resetFetchHistoryTxCount().catch(() => {});
+    },
+    { label: 'home_history_pending_count' },
+  );
 }, STARTUP_TASKS.homeHistorySyncListener);

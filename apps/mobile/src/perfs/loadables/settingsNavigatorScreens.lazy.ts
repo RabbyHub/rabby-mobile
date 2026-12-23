@@ -1,12 +1,18 @@
 import { RootNames } from '@/constant/layout';
 import { registerAppScreen } from '@/perfs/apis';
-import { PRELOAD_SCREENS } from '@/perfs/preloads';
 
 export const SettingsScreen = registerAppScreen<
   typeof import('@/screens/Settings/Settings').default
 >({
   loader: () => import('@/screens/Settings/Settings'),
-  name: PRELOAD_SCREENS[RootNames.Settings],
+  name: RootNames.Settings,
+});
+
+export const FeedbackChatScreen = registerAppScreen<
+  typeof import('@/screens/FeedbackChat').default
+>({
+  loader: () => import('@/screens/FeedbackChat'),
+  name: RootNames.FeedbackChat,
 });
 
 export const SetPasswordScreen = registerAppScreen<
@@ -29,4 +35,14 @@ export const ProviderControllerTester = registerAppScreen<
   loader: () =>
     import('@/screens/ProviderControllerTester/ProviderControllerTester'),
   name: RootNames.ProviderControllerTester,
+});
+
+export const CustomTestnetScreen = registerAppScreen<
+  typeof import('@/screens/CustomTestnet').CustomTestnetScreen
+>({
+  loader: () =>
+    import('@/screens/CustomTestnet').then(m => ({
+      default: m.CustomTestnetScreen,
+    })),
+  name: RootNames.CustomTestnet,
 });
