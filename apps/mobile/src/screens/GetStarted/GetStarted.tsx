@@ -45,6 +45,8 @@ import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
 import { promptLocalStorageArchiveShare } from '@/utils/promptLocalStorageArchive';
 import { openapi } from '@/core/request';
 import { useBootSplashEntryReadyOnMount } from '@/components/BootSplash/useBootSplashEntryReadyOnMount';
+import { useNewUserWalletCreationStore } from '@/hooks/address/useSetupWallet';
+import { preloadNamedComponent } from '@/perfs/preloadComponents';
 
 import StartScreenAnimation from '@/assets2024/animations/start-screen-animation.min.json';
 import StartScreenAnimationDark from '@/assets2024/animations/start-screen-animation-dark.min.json';
@@ -144,6 +146,10 @@ function NewUserGetStartedScreen() {
     useCallback(() => {
       resetCreateAddressProc();
       resetImportAddressProc();
+      useNewUserWalletCreationStore.getState().reset();
+      // Warm the lazy SetupWallet screen while the user is still on the
+      // welcome page, so the pending success card can paint on the first tap.
+      void preloadNamedComponent(RootNames.SetupWallet, { allowInDev: true });
     }, [resetCreateAddressProc, resetImportAddressProc]),
   );
 
@@ -163,6 +169,9 @@ function NewUserGetStartedScreen() {
     }
 
     startCreateAddressProc(ProcDataType.Seed, '');
+    // Start the wallet preparation before navigating so the setup screen can
+    // render the result instead of deriving the address on mount.
+    void useNewUserWalletCreationStore.getState().prepare();
     navigateDeprecated(RootNames.SetupWallet);
   }, [getStarted.processedInit, startCreateAddressProc, warmupOpenApiKey]);
 

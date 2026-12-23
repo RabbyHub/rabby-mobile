@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import useAsync from 'react-use/lib/useAsync';
 import HdKeyring from '@rabby-wallet/eth-hd-keyring';
 import { RABBY_MOBILE_KR_PWD } from '@/constant/encryptor';
@@ -31,6 +31,8 @@ import type { PasswordFormValues } from '@/components2024/PasswordForm';
 import i18n from '@/utils/i18n';
 import * as SecretVault from '@/core/utils/secretVault';
 import { recordAuthReadinessDiagnostic } from '@/core/utils/authReadinessDiagnostics';
+import { zCreate } from '@/core/utils/reexports';
+import { ensureWalletUnlocked } from '@/utils/walletUnlockGuard';
 
 // ============ Types ============
 
@@ -100,11 +102,21 @@ function generateRandomPassword(): string {
  * Creates a new wallet with generated seed phrase.
  */
 async function createNewWallet(): Promise<WalletCreationResult> {
-  const generatedSeedPhrase = await apiMnemonic.generatePreMnemonic();
+  await ensureWalletUnlocked();
+  // The setup screen consumes the plaintext seed phrase directly and never
+  // reads the keyring service's pre-mnemonic cache, so there is no need to
+  // run the expensive encrypt-and-store step (600k PBKDF2) for it.
+  const generatedSeedPhrase = apiMnemonic.generateMnemonic();
 
   const Keyring = (await keyringServiceApi.getKeyringClassForType(
     KEYRING_CLASS.MNEMONIC,
   )) as any;
+  // Give the navigation transition a frame to paint before the CPU-heavy HD
+  // derivation blocks the JS thread.
+  await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+  // Let React flush passive effects that start the pending skeleton/dots
+  // animations before the derivation takes over the JS thread.
+  await new Promise<void>(resolve => setTimeout(resolve, 32));
   const keyring = new Keyring({
     mnemonic: generatedSeedPhrase,
     passphrase: '',
@@ -686,6 +698,86 @@ function deriveMode(params?: CreateWalletParams): WalletCreationMode {
   return 'create';
 }
 
+// ============ Create-wallet preparation store ============
+
+export type NewUserWalletPrepStatus = 'idle' | 'preparing' | 'ready' | 'error';
+
+type NewUserWalletPrepState = {
+  status: NewUserWalletPrepStatus;
+  walletData: WalletCreationResult | null;
+  error: Error | null;
+  prepare: () => Promise<WalletCreationResult | null>;
+  reset: () => void;
+};
+
+let pendingPreparePromise: Promise<WalletCreationResult | null> | null = null;
+// Incremented on every reset so an in-flight preparation that belongs to an
+// abandoned flow can never write stale data back into the store.
+let prepareEpoch = 0;
+
+/**
+ * Data-driven preparation for the onboarding "create wallet" flow.
+ *
+ * The tap handler starts `prepare()` before navigating, so the generated
+ * address is already being prepared when the setup screen mounts; the screen
+ * only consumes this state instead of kicking off wallet derivation on mount.
+ */
+export const useNewUserWalletCreationStore = zCreate<NewUserWalletPrepState>(
+  (set, get) => ({
+    status: 'idle',
+    walletData: null,
+    error: null,
+
+    async prepare() {
+      const current = get();
+      if (current.status === 'ready' && current.walletData) {
+        return current.walletData;
+      }
+      if (pendingPreparePromise) {
+        return pendingPreparePromise;
+      }
+
+      prepareEpoch += 1;
+      const epoch = prepareEpoch;
+      set({
+        status: 'preparing',
+        walletData: null,
+        error: null,
+      });
+      const preparePromise = (async () => {
+        try {
+          const walletData = await prepareWalletCreation({ mode: 'create' });
+          if (epoch === prepareEpoch) {
+            set({ status: 'ready', walletData, error: null });
+          }
+          return walletData;
+        } catch (error) {
+          if (epoch === prepareEpoch) {
+            set({
+              status: 'error',
+              walletData: null,
+              error: error instanceof Error ? error : new Error(String(error)),
+            });
+          }
+          return null;
+        } finally {
+          if (epoch === prepareEpoch) {
+            pendingPreparePromise = null;
+          }
+        }
+      })();
+      pendingPreparePromise = preparePromise;
+      return preparePromise;
+    },
+
+    reset() {
+      prepareEpoch += 1;
+      pendingPreparePromise = null;
+      set({ status: 'idle', walletData: null, error: null });
+    },
+  }),
+);
+
 /**
  * Hook that handles wallet creation for all three modes:
  * - Create new wallet (no params)
@@ -702,9 +794,26 @@ export function useSetupWallet(
   // Derive mode from params
   const mode = deriveMode(params);
 
-  // Generate/derive address data based on mode (gateway logic in hook)
-  const { value: walletData, loading: isLoading } =
-    useAsync(async (): Promise<WalletCreationResult> => {
+  const createStatus = useNewUserWalletCreationStore(state => state.status);
+  const createWalletData = useNewUserWalletCreationStore(
+    state => state.walletData,
+  );
+  const prepareCreateWallet = useNewUserWalletCreationStore(
+    state => state.prepare,
+  );
+  const resetCreateWallet = useNewUserWalletCreationStore(state => state.reset);
+
+  // Direct entries (deep link / screen registry) have no tap handler to start
+  // the preparation, so keep the same data path alive here.
+  useEffect(() => {
+    if (mode === 'create' && createStatus === 'idle') {
+      void prepareCreateWallet();
+    }
+  }, [mode, createStatus, prepareCreateWallet]);
+
+  // Import modes derive their address from the vault params on mount.
+  const { value: importedWalletData, loading: importLoading } =
+    useAsync(async (): Promise<WalletCreationResult | undefined> => {
       if (mode === 'importSeedPhrase' && params?.seedPhraseVaultId) {
         const seedPhrase = SecretVault.retrieve(params.seedPhraseVaultId);
         if (!seedPhrase) {
@@ -729,8 +838,15 @@ export function useSetupWallet(
           secret: privateKey,
         });
       }
-      return prepareWalletCreation({ mode: 'create' });
+      return undefined;
     }, [mode, params?.seedPhraseVaultId, params?.privateKeyVaultId]);
+
+  const walletData =
+    mode === 'create' ? createWalletData ?? undefined : importedWalletData;
+  const isLoading =
+    mode === 'create'
+      ? createStatus === 'preparing' || createStatus === 'idle'
+      : importLoading;
 
   const handleSubmit = async (
     formValues: PasswordFormValues,
@@ -741,9 +857,13 @@ export function useSetupWallet(
 
     setIsSubmitting(true);
     try {
-      return await completeWalletCreation(walletData, formValues, {
+      const result = await completeWalletCreation(walletData, formValues, {
         toggleBiometrics,
       });
+      if (mode === 'create') {
+        resetCreateWallet();
+      }
+      return result;
     } catch (error) {
       if (!formValues.useAutoGeneratedPassword) {
         toast.show(i18n.t('page.newUserOnboarding.createWalletError'));
