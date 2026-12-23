@@ -23,6 +23,23 @@ jest.mock('@/hooks/perps/usePerpsStore', () => ({
   })),
 }));
 jest.mock('./useHomePositionAccounts', () => ({
+  useHomePositionAccountLookup: () => {
+    const ReactModule = require('react');
+    const account = ReactModule.useSyncExternalStore(
+      (listener: () => void) => {
+        mockAccountListeners.add(listener);
+        return () => mockAccountListeners.delete(listener);
+      },
+      () => mockAccount,
+      () => mockAccount,
+    );
+    return ReactModule.useMemo(() => {
+      const lookup = new Map<string, Account>();
+      lookup.set(account.address.toLowerCase(), account);
+      lookup.set(mockOtherAccount.address.toLowerCase(), mockOtherAccount);
+      return lookup;
+    }, [account]);
+  },
   useFindHomePositionAccount: () => {
     const ReactModule = require('react');
     const account = ReactModule.useSyncExternalStore(

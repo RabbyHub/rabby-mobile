@@ -1,6 +1,8 @@
 #import "RNFileHelpers.h"
 
 #import <Foundation/Foundation.h>
+#import <ImageIO/ImageIO.h>
+#import <math.h>
 #import <Photos/Photos.h>
 #import <PhotosUI/PHPhotoLibrary+PhotosUISupport.h>
 #import <React/RCTUtils.h>
@@ -389,6 +391,226 @@ static NSDictionary *RNFileCapabilityAccessibleVisualMediaList(NSDictionary *opt
     };
 }
 
+static NSString *RNFileHelpersResolveFilePath(NSString *uriOrPath) {
+    if (uriOrPath.length == 0) {
+        return @"";
+    }
+    if ([uriOrPath hasPrefix:@"file://"]) {
+        NSURL *url = [NSURL URLWithString:uriOrPath];
+        if (url.isFileURL && url.path.length > 0) {
+            return url.path;
+        }
+        NSString *path = [uriOrPath substringFromIndex:@"file://".length];
+        return path.stringByRemovingPercentEncoding ?: path;
+    }
+    return uriOrPath;
+}
+
+static double RNFileHelpersNumberOption(NSDictionary *options, NSString *key, double fallback) {
+    NSNumber *value = [options objectForKey:key];
+    return [value isKindOfClass:[NSNumber class]] ? value.doubleValue : fallback;
+}
+
+static NSString *RNFileHelpersCreateImageThumbnail(
+    NSDictionary *options,
+    NSError **error
+) {
+    id sourceUriValue = [options objectForKey:@"sourceUri"];
+    id outputPathValue = [options objectForKey:@"outputPath"];
+    if (
+        ![sourceUriValue isKindOfClass:[NSString class]] ||
+        ((NSString *)sourceUriValue).length == 0 ||
+        ![outputPathValue isKindOfClass:[NSString class]] ||
+        ((NSString *)outputPathValue).length == 0
+    ) {
+        if (error != NULL) {
+            *error = [NSError
+                errorWithDomain:@"RNFileHelpers"
+                           code:1
+                       userInfo:@{NSLocalizedDescriptionKey: @"sourceUri and outputPath are required"}];
+        }
+        return nil;
+    }
+
+    NSString *sourceUri = (NSString *)sourceUriValue;
+    NSString *outputPathValueString = (NSString *)outputPathValue;
+    NSString *sourcePath = RNFileHelpersResolveFilePath(sourceUri);
+    NSString *outputPath = RNFileHelpersResolveFilePath(outputPathValueString);
+    NSFileManager *fileManager = [NSFileManager defaultManager];
+
+    if (![fileManager fileExistsAtPath:sourcePath]) {
+        if (error != NULL) {
+            *error = [NSError
+                errorWithDomain:@"RNFileHelpers"
+                           code:2
+                       userInfo:@{NSLocalizedDescriptionKey: [NSString stringWithFormat:@"Source image not found: %@", sourceUri]}];
+        }
+        return nil;
+    }
+
+    if ([fileManager fileExistsAtPath:outputPath]) {
+        NSDictionary *attributes = [fileManager attributesOfItemAtPath:outputPath error:nil];
+        if ([attributes[NSFileSize] unsignedLongLongValue] > 0) {
+            return [NSURL fileURLWithPath:outputPath].absoluteString;
+        }
+    }
+
+    double maxWidth = MAX(1.0, RNFileHelpersNumberOption(options, @"maxWidth", 540.0));
+    double maxHeight = MAX(1.0, RNFileHelpersNumberOption(options, @"maxHeight", 1600.0));
+    double quality = MIN(1.0, MAX(0.01, RNFileHelpersNumberOption(options, @"quality", 0.68)));
+    id modeValue = [options objectForKey:@"mode"];
+    BOOL cover = [modeValue isKindOfClass:[NSString class]] && [modeValue isEqualToString:@"cover"];
+
+    NSURL *sourceURL = [NSURL fileURLWithPath:sourcePath];
+    CGImageSourceRef imageSource = CGImageSourceCreateWithURL((__bridge CFURLRef)sourceURL, NULL);
+    if (imageSource == NULL) {
+        if (error != NULL) {
+            *error = [NSError
+                errorWithDomain:@"RNFileHelpers"
+                           code:3
+                       userInfo:@{NSLocalizedDescriptionKey: [NSString stringWithFormat:@"Unable to open image: %@", sourceUri]}];
+        }
+        return nil;
+    }
+
+    NSDictionary *properties = CFBridgingRelease(CGImageSourceCopyPropertiesAtIndex(imageSource, 0, NULL));
+    double pixelWidth = [properties[(NSString *)kCGImagePropertyPixelWidth] doubleValue];
+    double pixelHeight = [properties[(NSString *)kCGImagePropertyPixelHeight] doubleValue];
+    if (pixelWidth <= 0 || pixelHeight <= 0) {
+        CFRelease(imageSource);
+        if (error != NULL) {
+            *error = [NSError
+                errorWithDomain:@"RNFileHelpers"
+                           code:4
+                       userInfo:@{NSLocalizedDescriptionKey: [NSString stringWithFormat:@"Invalid image: %@", sourceUri]}];
+        }
+        return nil;
+    }
+
+    double widthScale = maxWidth / pixelWidth;
+    double heightScale = maxHeight / pixelHeight;
+    double scale = MIN(1.0, cover ? MAX(widthScale, heightScale) : MIN(widthScale, heightScale));
+    size_t scaledWidth = (size_t)MAX(1L, lround(pixelWidth * scale));
+    size_t scaledHeight = (size_t)MAX(1L, lround(pixelHeight * scale));
+    size_t maxPixelSize = MAX(scaledWidth, scaledHeight);
+    NSDictionary *thumbnailOptions = @{
+        (id)kCGImageSourceCreateThumbnailFromImageAlways: @YES,
+        (id)kCGImageSourceCreateThumbnailWithTransform: @YES,
+        (id)kCGImageSourceShouldCacheImmediately: @YES,
+        (id)kCGImageSourceThumbnailMaxPixelSize: @(maxPixelSize),
+    };
+    CGImageRef thumbnail = CGImageSourceCreateThumbnailAtIndex(
+        imageSource,
+        0,
+        (__bridge CFDictionaryRef)thumbnailOptions
+    );
+    CFRelease(imageSource);
+
+    if (thumbnail == NULL) {
+        if (error != NULL) {
+            *error = [NSError
+                errorWithDomain:@"RNFileHelpers"
+                           code:5
+                       userInfo:@{NSLocalizedDescriptionKey: [NSString stringWithFormat:@"Unable to decode image: %@", sourceUri]}];
+        }
+        return nil;
+    }
+
+    CGImageRef outputImage = thumbnail;
+    CGImageRef croppedImage = NULL;
+    if (cover) {
+        size_t thumbnailWidth = CGImageGetWidth(thumbnail);
+        size_t thumbnailHeight = CGImageGetHeight(thumbnail);
+        size_t outputWidth = MIN(thumbnailWidth, (size_t)maxWidth);
+        size_t outputHeight = MIN(thumbnailHeight, (size_t)maxHeight);
+        if (outputWidth != thumbnailWidth || outputHeight != thumbnailHeight) {
+            CGRect cropRect = CGRectMake(
+                (CGFloat)(thumbnailWidth - outputWidth) / 2.0,
+                (CGFloat)(thumbnailHeight - outputHeight) / 2.0,
+                (CGFloat)outputWidth,
+                (CGFloat)outputHeight
+            );
+            croppedImage = CGImageCreateWithImageInRect(thumbnail, cropRect);
+            if (croppedImage != NULL) {
+                outputImage = croppedImage;
+            }
+        }
+    }
+
+    NSString *parentDirectory = [outputPath stringByDeletingLastPathComponent];
+    NSError *directoryError = nil;
+    if (
+        parentDirectory.length > 0 &&
+        ![fileManager fileExistsAtPath:parentDirectory] &&
+        ![fileManager
+            createDirectoryAtPath:parentDirectory
+      withIntermediateDirectories:YES
+                       attributes:nil
+                            error:&directoryError]
+    ) {
+        if (croppedImage != NULL) {
+            CGImageRelease(croppedImage);
+        }
+        CGImageRelease(thumbnail);
+        if (error != NULL) {
+            *error = directoryError ?: [NSError
+                errorWithDomain:@"RNFileHelpers"
+                           code:6
+                       userInfo:@{NSLocalizedDescriptionKey: @"Unable to create image directory"}];
+        }
+        return nil;
+    }
+
+    NSURL *outputURL = [NSURL fileURLWithPath:outputPath];
+    CGImageDestinationRef destination = CGImageDestinationCreateWithURL(
+        (__bridge CFURLRef)outputURL,
+        CFSTR("public.jpeg"),
+        1,
+        NULL
+    );
+    if (destination == NULL) {
+        if (croppedImage != NULL) {
+            CGImageRelease(croppedImage);
+        }
+        CGImageRelease(thumbnail);
+        if (error != NULL) {
+            *error = [NSError
+                errorWithDomain:@"RNFileHelpers"
+                           code:7
+                       userInfo:@{NSLocalizedDescriptionKey: @"Unable to create image destination"}];
+        }
+        return nil;
+    }
+
+    NSDictionary *destinationOptions = @{
+        (id)kCGImageDestinationLossyCompressionQuality: @(quality),
+    };
+    CGImageDestinationAddImage(
+        destination,
+        outputImage,
+        (__bridge CFDictionaryRef)destinationOptions
+    );
+    BOOL finalized = CGImageDestinationFinalize(destination);
+    CFRelease(destination);
+    if (croppedImage != NULL) {
+        CGImageRelease(croppedImage);
+    }
+    CGImageRelease(thumbnail);
+
+    if (!finalized) {
+        [fileManager removeItemAtPath:outputPath error:nil];
+        if (error != NULL) {
+            *error = [NSError
+                errorWithDomain:@"RNFileHelpers"
+                           code:8
+                       userInfo:@{NSLocalizedDescriptionKey: @"Unable to encode image thumbnail"}];
+        }
+        return nil;
+    }
+
+    return outputURL.absoluteString;
+}
+
 @implementation RNFileHelpers
 
 RCT_EXPORT_MODULE();
@@ -490,6 +712,26 @@ RCT_EXPORT_METHOD(listAccessibleVisualMedia:
 ) {
     (void)reject;
     resolve(RNFileCapabilityAccessibleVisualMediaList(options ?: @{}));
+}
+
+RCT_EXPORT_METHOD(createImageThumbnail:
+  (NSDictionary *)options
+  resolver:(RCTPromiseResolveBlock)resolve
+  rejecter:(RCTPromiseRejectBlock)reject
+) {
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        NSError *error = nil;
+        NSString *uri = RNFileHelpersCreateImageThumbnail(options ?: @{}, &error);
+        if (uri != nil) {
+            resolve(uri);
+            return;
+        }
+        reject(
+            @"E_IMAGE_THUMBNAIL",
+            error.localizedDescription ?: @"Unable to create image thumbnail",
+            error
+        );
+    });
 }
 
 + (BOOL)requiresMainQueueSetup {

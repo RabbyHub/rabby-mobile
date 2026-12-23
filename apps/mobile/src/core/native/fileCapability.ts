@@ -58,6 +58,15 @@ export type NativeAccessibleVisualMediaList = {
   items: NativeAccessibleVisualMediaItem[];
 };
 
+export type NativeImageThumbnailOptions = {
+  sourceUri: string;
+  outputPath: string;
+  maxWidth: number;
+  maxHeight: number;
+  quality?: number;
+  mode?: 'fit' | 'cover';
+};
+
 export type NativeFileCapabilitySnapshot = {
   platform: 'android' | 'ios';
   osVersion: string;
