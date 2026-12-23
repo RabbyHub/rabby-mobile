@@ -24,7 +24,6 @@ import {
   AaveV3MegaEth,
 } from '@aave-dao/aave-address-book';
 import { ReactNode } from 'react';
-import { Image } from 'react-native';
 
 export type MarketDataType = {
   v3?: boolean;
@@ -498,14 +497,14 @@ export const marketsData: {
 
 export const getMarketLogo = (market: CustomMarket) => {
   if (market === CustomMarket.proto_lido_v3) {
-    return Image.resolveAssetSource(
-      require('@/assets2024/images/lending/market-lido.png'),
-    );
+    return {
+      uri: 'https://static.debank.com/image/project/logo_url/lido/081388ebc44fa042561749bd5338d49e.png',
+    };
   }
   if (market === CustomMarket.proto_horizon_v3) {
-    return Image.resolveAssetSource(
-      require('@/assets2024/images/lending/market-horizon.png'),
-    );
+    return {
+      uri: 'https://static.debank.com/image/project/logo_url/aave3/54df7839ab09493ba7540ab832590255.png',
+    };
   }
   return undefined;
 };

@@ -3,6 +3,7 @@
     "category": "RWA",
     "name": "xStocks",
     "origin": "https://xstocks.fi",
+    "logo": "https://static.debank.com/image/project/logo_url/xstocks/739a4027d2568c4e2df29d1c10395394.png",
     "zh": "面向交易所、DEX 和钱包的代币化股票基础设施,把美股和 ETF 带上链。",
     "en": "Tokenized equities infrastructure for exchanges, DEXs, and wallets, bringing stocks and ETFs onchain."
   },
@@ -26,6 +27,7 @@
     "category": "RWA",
     "name": "Midas",
     "origin": "https://midas.app",
+    "logo": "https://static.debank.com/image/project/logo_url/midas/5fbd31c9e19224eda6b071fe96bc7963.png",
     "zh": "主打链上投资产品标准化发行与接入的RWA/投资平台。",
     "en": "An investment platform focused on standardized issuance and access for onchain investment products."
   },
@@ -49,6 +51,7 @@
     "category": "DeFi",
     "name": "Pendle",
     "origin": "https://app.pendle.finance",
+    "logo": "https://static.debank.com/image/project/logo_url/pendle2/d5cfacd3b8f7e0ec161c0de9977cabbd.png",
     "zh": "以收益拆分和收益率交易为核心的 DeFi 利率市场。",
     "en": "A DeFi rates market built around yield tokenization and yield trading."
   },
@@ -56,6 +59,7 @@
     "category": "DeFi",
     "name": "Curve",
     "origin": "https://www.curve.finance",
+    "logo": "https://static.debank.com/image/project/logo_url/curve/aa991be165e771cff87ae61e2a61ef68.png",
     "zh": "以稳定币和同类资产低滑点兑换见长的经典 AMM 协议。",
     "en": "A leading AMM protocol known for low-slippage swaps between stablecoins and similar assets."
   },
@@ -63,6 +67,7 @@
     "category": "DeFi",
     "name": "Spark",
     "origin": "https://spark.fi",
+    "logo": "https://static.debank.com/image/project/logo_url/spark/0b95814b57b65a74890992aa2ff915cf.png",
     "zh": "主打让稳定币生息的 DeFi 平台,聚焦稳定币收益入口。",
     "en": "A DeFi platform focused on putting stablecoins to work and providing accessible yield opportunities."
   },
@@ -86,6 +91,7 @@
     "category": "DeFi",
     "name": "Ethena",
     "origin": "https://ethena.fi",
+    "logo": "https://static.debank.com/image/project/logo_url/ethena/bb8bd15480078225e9eca0f9b52415d4.png",
     "zh": "面向互联网经济的数字美元协议,核心产品是 USDe 与 sUSDe。",
     "en": "A digital dollar protocol for the internet economy, centered on USDe and sUSDe."
   },
@@ -101,6 +107,7 @@
     "category": "DeFi",
     "name": "vfat",
     "origin": "https://vfat.io",
+    "logo": "https://static.debank.com/image/project/logo_url/vfatio/646eaa8335be8daf1fe5cfb43f149533.png",
     "zh": "集收益聚合、资产看板与 DeFi 工具于一体的多链收益管理平台。",
     "en": "A multi-chain yield management platform combining yield aggregation, portfolio dashboards, and DeFi tools."
   },
@@ -108,6 +115,7 @@
     "category": "DeFi",
     "name": "Stargate",
     "origin": "https://stargate.finance",
+    "logo": "https://static.debank.com/image/project/logo_url/stargate/3c6fbbbb1e62793ee34effb91d8769e7.png",
     "zh": "基于 LayerZero 的跨链流动性协议,可跨链转移多种主流资产。",
     "en": "A LayerZero-powered cross-chain liquidity protocol for moving major assets across chains."
   },
@@ -115,6 +123,7 @@
     "category": "DeFi",
     "name": "Relay",
     "origin": "https://relay.link",
+    "logo": "https://static.debank.com/image/project/logo_url/relaylink/d9492c5a195f60974e3823429b1cd690.png",
     "zh": "面向链上经济的跨链基础设施,主打资产跨链转移与执行能力。",
     "en": "Cross-chain infrastructure for the onchain economy, focused on asset transfer and execution across networks."
   },
@@ -122,6 +131,7 @@
     "category": "Predict",
     "name": "Polymarket",
     "origin": "https://polymarket.com",
+    "logo": "https://static.debank.com/image/project/logo_url/polymarket/a53e17849750bd0e15b536a06daea9af.png",
     "zh": "全球最大的预测市场,用真实资金交易事件结果与概率。",
     "en": "The world’s largest prediction market, where users trade real-money probabilities on event outcomes."
   },
@@ -137,6 +147,7 @@
     "category": "Predict",
     "name": "Kalshi",
     "origin": "https://kalshi.com",
+    "logo": "https://static.debank.com/image/dapp/logo_url/594d08b3f517ae17e00eb67134519b57/594d08b3f517ae17e00eb67134519b57.png",
     "zh": "合规事件交易平台,主打把现实世界事件做成可交易合约。",
     "en": "A regulated event trading platform that turns real-world outcomes into tradable contracts."
   },
@@ -144,6 +155,7 @@
     "category": "Predict",
     "name": "OPINION",
     "origin": "https://www.opinion.trade",
+    "logo": "https://static.debank.com/image/project/logo_url/bsc_opinion/03c1258a684791f0cc6042124f8ab1d4.png",
     "zh": "以观点交易为核心的预测型平台,偏向宏观与立场表达类市场。",
     "en": "A prediction-style platform centered on trading opinions, with a focus on macro and narrative-driven markets."
   },
@@ -198,6 +210,7 @@
     "category": "Perps",
     "name": "StandX",
     "origin": "https://standx.com",
+    "logo": "https://static.debank.com/image/project/logo_url/bsc_standx/64e7247a717729ee820401366abfa4da.png",
     "zh": "以可赚收益的 DUSD 保证金为特色的永续合约交易平台。",
     "en": "A perpetuals trading platform distinguished by its yield-bearing DUSD margin model."
   },
@@ -205,6 +218,7 @@
     "category": "DEX",
     "name": "Uniswap",
     "origin": "https://app.uniswap.org",
+    "logo": "https://static.debank.com/image/project/logo_url/uniswap3/87a541b3b83b041c8d12119e5a0d19f0.png",
     "zh": "最主流的链上交易入口之一,以 AMM 交易与多链代币兑换为核心。",
     "en": "One of the most widely used onchain trading venues, centered on AMM swaps and multi-chain token trading."
   },
@@ -244,6 +258,7 @@
     "category": "DEX",
     "name": "LFJ",
     "origin": "https://lfj.gg",
+    "logo": "https://static.debank.com/image/project/logo_url/avax_traderjoexyz/961dd8fbeac3d6ee62170c8db600ba25.png",
     "zh": "面向链上交易场景的 DEX 品牌,强调更完整的交易体验。",
     "en": "A DEX brand for onchain trading, positioned around a more com plete trading experience."
   },
@@ -259,6 +274,7 @@
     "category": "DEX",
     "name": "Matcha",
     "origin": "https://matcha.xyz",
+    "logo": "https://static.debank.com/image/project/logo_url/matcha/35fce9290caf372e1975cdf5edbafa17.png",
     "zh": "由 0x 支持的 DEX 聚合交易前端,强调简洁顺畅的兑换体验。",
     "en": "A 0x-powered DEX aggregation frontend focused on a sim ple and smooth trading experience."
   },
@@ -274,6 +290,7 @@
     "category": "DEX",
     "name": "Oku",
     "origin": "https://oku.trade",
+    "logo": "https://static.debank.com/image/project/logo_url/oku/26fa47c7e0f04cf5e86c6f43552d8e3d.png",
     "zh": "覆盖 swap、bridge、borrow、lend 的一站式非托管 DeFi 聚合平台。",
     "en": "A one-stop non-custodial DeFi aggregation platform covering swap, bridge, borrow, and lend."
   },
@@ -281,6 +298,7 @@
     "category": "DEX",
     "name": "OpenOcean",
     "origin": "https://app.openocean.finance",
+    "logo": "https://static.debank.com/image/project/logo_url/openocean/b4fcab0bb9ebc86e8ecebf45b381b8a5.png",
     "zh": "主打最佳兑换回报的加密资产聚合交易平台。",
     "en": "A crypto trading aggregator focused on delivering the best possible swap returns."
   },
@@ -296,6 +314,7 @@
     "category": "DEX",
     "name": "Fly",
     "origin": "https://app.fly.trade",
+    "logo": "https://static.debank.com/image/project/logo_url/base_magpie/3916cbe069144302ee2ae57cd350c7d6.png",
     "zh": "面向链上交易场景的聚合式交易产品。",
     "en": "An aggregated trading product designed for onchain trading use cases."
   },
@@ -311,6 +330,7 @@
     "category": "NFT",
     "name": "Blur",
     "origin": "https://blur.io",
+    "logo": "https://static.debank.com/image/project/logo_url/blur/36f14ae1fe633d1c58da060566bf695f.png",
     "zh": "面向专业交易者的 NFT Marketplace,突出高频与专业化交易体验。",
     "en": "An NFT marketplace for professional traders, built around speed and pro-grade trading workflows."
   },

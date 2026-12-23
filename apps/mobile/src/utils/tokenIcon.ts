@@ -1,21 +1,5 @@
-import { Image } from 'react-native';
-
 const DEFAULT_TOKEN_ICON =
   'https://assets.debank.com/static/media/default.99a115ad939329c9a25b45d3cdecf56f.svg';
-
-// Not available on the token CDN, so these are bundled with the app.
-const EUSDE_ICON = Image.resolveAssetSource(
-  require('@/assets2024/images/lending/token-eusde.png'),
-).uri;
-const PT_USDE_ICON = Image.resolveAssetSource(
-  require('@/assets2024/images/lending/token-pt-usde.png'),
-).uri;
-const PT_SUSDE_ICON = Image.resolveAssetSource(
-  require('@/assets2024/images/lending/token-pt-susde.png'),
-).uri;
-const PT_EUSDE_ICON = Image.resolveAssetSource(
-  require('@/assets2024/images/lending/token-pt-eusde.png'),
-).uri;
 
 const TOKEN_ICON_MAP_PNG: Record<string, string> = {
   ETH: 'https://static.debank.com/image/coin/logo_url/eth/6443cdccced33e204d90cb723c632917.png',
@@ -86,7 +70,9 @@ const TOKEN_ICON_MAP_PNG: Record<string, string> = {
   RSETH:
     'https://static.debank.com/image/eth_token/logo_url/0xa1290d69c65a6fe4df752f95823fae25cb99e5a7/9b29efed86aff5a64f238d6d30032f40.png',
   EBTC: 'https://static.debank.com/image/eth_token/logo_url/0x657e8c867d8b37dcc18fa4caead9c45eb088c642/71bde2eda82ede34c1cc72b32213948c.png',
-  EUSDE: EUSDE_ICON,
+  // eUSDe has no logo of its own on the CDN; it shares the USDe artwork.
+  EUSDE:
+    'https://static.debank.com/image/eth_token/logo_url/0x4c9edd5852cd905f086c759e8383e09bff1e68b3/1228d6e73f70f37ec1f6fe02a3bbe6ff.png',
   TETH: 'https://static.debank.com/image/eth_token/logo_url/0xd11c452fc99cf405034ee446803b6f6c1f6d5ed8/283ae72f8b05636fcdef41c9de300b26.png',
   EZETH:
     'https://static.debank.com/image/eth_token/logo_url/0xbf5495efe5db9ce00f80364c8b423567e58d2110/e4cac3df2fe7caa7122de22911e72a41.png',
@@ -121,9 +107,6 @@ const TOKEN_ICON_MAP_PNG: Record<string, string> = {
     'https://static.debank.com/image/avax_token/logo_url/0x2b2c81e08f1af8835a78bb2a90ae924ace0ea4be/1c9f8f5ffdcd19e813f85159be7663a2.png',
   SYRUPUSDT:
     'https://static.debank.com/image/eth_token/logo_url/0x356b8d89c1e1239cbbb9de4815c39a1474d5ba7d/7071fa8d94bc1c23139bb45af26f5af9.png',
-  PTUSDE: PT_USDE_ICON,
-  PTSUSDE: PT_SUSDE_ICON,
-  PTEUSDE: PT_EUSDE_ICON,
   WPOL: 'https://static.debank.com/image/matic_token/logo_url/0x0d500b1d8e8ef31e21c99d1db9a6444d3adf1270/8c043b86aa8131c15ecf578ce6bf2615.png',
   MATICX:
     'https://static.debank.com/image/matic_token/logo_url/0xfa68fb4628dff1028cfec22b4162fccd0d45efb6/49c8b7e2665db48c5cecdc06abe1787c.png',
@@ -236,26 +219,25 @@ export const SYMBOL_MAP: { [key: string]: string } = {
   'm.DAI': 'DAI',
   // celo
   'USD₮': 'USDT',
+  // pendle principal tokens, as named by `fetchIconSymbolAndName`
+  ptusde: 'USDE',
+  ptsusde: 'SUSDE',
+  pteusde: 'EUSDE',
 };
 
 /**
  * Pendle principal tokens have a new symbol per maturity (`PT-sUSDE-7MAY2026`,
- * or `PT sUSDe July` once renamed for display), so match on the underlying.
+ * or `PT sUSDe July` once renamed for display), so use the underlying's logo.
  */
 const PT_SYMBOL_PATTERN = /^PT[\s-]+([^\s-]+)/i;
-
-const findTokenIcon = (symbol: string): string | undefined =>
-  TOKEN_ICON_MAP_PNG[(SYMBOL_MAP[symbol] || symbol).toUpperCase()];
 
 export const getTokenIcon = (symbol: string): string => {
   if (!symbol) {
     return DEFAULT_TOKEN_ICON;
   }
 
-  const ptUnderlying = symbol.match(PT_SYMBOL_PATTERN)?.[1];
-  const icon = ptUnderlying
-    ? findTokenIcon(`PT${ptUnderlying}`) || findTokenIcon(ptUnderlying)
-    : findTokenIcon(symbol);
+  const underlying = symbol.match(PT_SYMBOL_PATTERN)?.[1] || symbol;
+  const matchSymbol = SYMBOL_MAP[underlying] || underlying;
 
-  return icon || DEFAULT_TOKEN_ICON;
+  return TOKEN_ICON_MAP_PNG[matchSymbol.toUpperCase()] || DEFAULT_TOKEN_ICON;
 };

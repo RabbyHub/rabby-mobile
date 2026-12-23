@@ -3,11 +3,15 @@ import type { GestureResponderEvent } from 'react-native';
 import { TouchableOpacity, View } from 'react-native';
 
 import { Text } from '@/components/Typography';
-import { getHotDappIcon } from '@/constant/hotDappIcon';
+import hotDappList from '@/constant/hot-dapp.json';
 import type { DappInfo } from '@/core/services/dappService';
 import { useTheme2024 } from '@/hooks/theme';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
 import { createGetStyles2024 } from '@/utils/styles';
+
+const hotDappIconMap = new Map(
+  hotDappList.map(item => [item.origin, item.logo] as const),
+);
 
 /** A press that travelled further than this was a scroll or a drawer drag. */
 const PRESS_MOVE_TOLERANCE = 10;
@@ -32,7 +36,7 @@ export const HomeDrawerDappCard = React.memo(function HomeDrawerDappCard({
 }: HomeDrawerDappCardProps) {
   const { styles } = useTheme2024({ getStyle });
   const pressStartRef = useRef({ x: 0, y: 0 });
-  const icon = getHotDappIcon(dapp.origin) || dapp.icon;
+  const icon = hotDappIconMap.get(dapp.origin) || dapp.icon;
 
   const handlePressIn = useCallback((event: GestureResponderEvent) => {
     pressStartRef.current = {
