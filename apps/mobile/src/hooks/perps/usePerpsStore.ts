@@ -2407,6 +2407,31 @@ export const fetchClearinghouseStateHttp = async (
   return result !== 'failed';
 };
 
+/**
+ * Seeds the current account's positions from the Home stream, which covers
+ * every dex, unless the account already holds a newer state.
+ */
+export const seedClearinghouseStateFromHome = (address: string) => {
+  setPerpsState(prev => {
+    const seed = prev.clearinghouseStateMap[address.toLowerCase()];
+    if (
+      !seed ||
+      !prev.currentPerpsAccount ||
+      !isSameAddress(prev.currentPerpsAccount.address, address) ||
+      (prev.currentClearinghouseState &&
+        (prev.currentClearinghouseState.time ?? 0) >= (seed.time ?? 0))
+    ) {
+      return prev;
+    }
+    return {
+      ...prev,
+      currentClearinghouseState: seed,
+      homePositionPnl: formatPositionPnl(seed),
+      isUserDataReady: true,
+    };
+  });
+};
+
 export const fetchSpotStateHttp = async (expectedAddress?: string) => {
   const account = perpsStore.getState().currentPerpsAccount;
   if (
@@ -2635,6 +2660,47 @@ export const fetchAllDexsClearinghouseStateHttp = async () => {
   if (results.some(result => result === 'updated')) {
     flushAggregatedClearinghouseState(address);
   }
+};
+
+/**
+ * Refreshes the current account over HTTP and hands the result to the Home
+ * cards too, which otherwise only follow the Home stream. The cards keep what
+ * they have unless every dex answered with something newer: a missing dex
+ * would drop its positions, an older one would bring closed ones back.
+ */
+export const refreshHomePositionsHttp = async (address: string) => {
+  if (!isCurrentPerpsAccountAddress(address)) {
+    return;
+  }
+  const dexes = perpDexsCache?.length ? collectAllDexes() : [];
+  const previous = new Map(
+    dexes.map(dex => [dex, dexClearinghouseStatesCache.get(dex)]),
+  );
+  await fetchAllDexsClearinghouseStateHttp();
+  if (!isCurrentPerpsAccountAddress(address)) {
+    return;
+  }
+
+  const entries: [string, ClearinghouseState][] = [];
+  for (const dex of dexes) {
+    const state = dexClearinghouseStatesCache.get(dex);
+    if (!state || state === previous.get(dex)) {
+      return;
+    }
+    entries.push([dex, state]);
+  }
+  const data = formatAllDexsClearinghouseState(entries);
+  const shown = getClearinghouseStateByMap(address);
+  const isDexMissing = Object.keys(shown?.perDexSummaries ?? {}).some(
+    dex => !dexes.includes(dex),
+  );
+  // The aggregate's own time is its newest dex; only the oldest one tells
+  // whether all of it is newer, and lets any later stream update through.
+  const time = Math.min(...entries.map(([, state]) => state.time ?? 0));
+  if (!data || isDexMissing || time <= (shown?.time ?? 0)) {
+    return;
+  }
+  setClearinghouseStateMap({ address, data: { ...data, time } });
 };
 
 // Readiness watchdog for the Perps screens. Both the Simple card and the Pro

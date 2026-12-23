@@ -4,18 +4,19 @@ import { isSamePerpsActionAccount } from '@/hooks/perps/actions/accountGuard';
 import { isPerpsActionUserCancelled } from '@/hooks/perps/actions/actionError';
 import {
   buildPerpsClosePositionCommand,
+  defaultClosePositionDependencies,
   executePerpsClosePosition,
   isPerpsCloseMinimumNotionalError,
 } from '@/hooks/perps/actions/closePosition';
 import type { PerpsConfirmedOrder } from '@/hooks/perps/actions/confirmedOrder';
 import { ensurePerpsActionApproval } from '@/hooks/perps/actions/perpsActionApproval';
 import {
-  fetchAllDexsClearinghouseStateHttp,
-  fetchClearinghouseStateHttp,
   fetchSpotStateHttp,
   fetchUserAbstraction,
   getDexByCoin,
   perpsStore,
+  refreshHomePositionsHttp,
+  seedClearinghouseStateFromHome,
   switchPerpsAccountBeforeNavigate,
 } from '@/hooks/perps/usePerpsStore';
 import { closeQuantitySummary } from '@/screens/PerpsMarketDetail/components/account/model';
@@ -38,12 +39,17 @@ const failed = (error: string): HomePerpsCloseOutcome => ({
   kind: 'failed',
 });
 
+const findSignedSize = (
+  assetPositions: AssetPosition[] | undefined,
+  coin: string,
+) =>
+  assetPositions?.find(item => item.position.coin === coin)?.position.szi ?? 0;
+
 const getCurrentSignedSize = (coin: string) =>
-  perpsStore
-    .getState()
-    .currentClearinghouseState?.assetPositions.find(
-      item => item.position.coin === coin,
-    )?.position.szi ?? 0;
+  findSignedSize(
+    perpsStore.getState().currentClearinghouseState?.assetPositions,
+    coin,
+  );
 
 /**
  * Market-closes a position of any of the wallet's accounts from the Home.
@@ -62,9 +68,8 @@ export const closeHomePosition = async ({
 }): Promise<HomePerpsCloseOutcome> => {
   const { coin } = position;
   const { address } = account;
-  const dex = getDexByCoin(coin);
-  const isUnchanged = () =>
-    new BigNumber(getCurrentSignedSize(coin)).eq(position.szi);
+  const isUnchanged = (signedSize: string | number) =>
+    new BigNumber(signedSize).eq(position.szi);
 
   try {
     if (
@@ -84,27 +89,31 @@ export const closeHomePosition = async ({
     // Only the account value on the result page depends on the account mode.
     void fetchUserAbstraction(account).catch(() => undefined);
 
-    // Every dex, so that the account is not left with this one's positions
-    // only; the position's own dex must succeed.
-    const [isFresh] = await Promise.all([
-      fetchClearinghouseStateHttp(dex, address),
-      fetchAllDexsClearinghouseStateHttp(),
-    ]);
-    if (!isFresh) {
-      return failed('');
-    }
-    if (!isUnchanged()) {
+    // The Home stream already keeps this position live; waiting for HTTP
+    // snapshots here would hold the order back by the slowest dex.
+    seedClearinghouseStateFromHome(address);
+    if (!isUnchanged(getCurrentSignedSize(coin))) {
       return { kind: 'changed' };
     }
 
     await ensurePerpsActionApproval(account);
 
     // Approving can take as long as the user needs to sign.
-    if (!(await fetchClearinghouseStateHttp(dex, address))) {
-      return failed('');
-    }
-    if (!isUnchanged()) {
+    if (!isUnchanged(getCurrentSignedSize(coin))) {
       return { kind: 'changed' };
+    }
+    if (!sdk.isWebSocketConnected) {
+      // Nothing keeps the position live. Compare without storing: this one dex
+      // must not replace the account's positions on the others.
+      const remote = await sdk.info
+        .getClearingHouseState(address, getDexByCoin(coin) || undefined)
+        .catch(() => null);
+      if (!remote) {
+        return failed('');
+      }
+      if (!isUnchanged(findSignedSize(remote.assetPositions, coin))) {
+        return { kind: 'changed' };
+      }
     }
 
     const market = perpsStore.getState().marketDataMap[coin];
@@ -135,6 +144,13 @@ export const closeHomePosition = async ({
         ).quantity,
         szDecimals: market.szDecimals,
       }),
+      {
+        ...defaultClosePositionDependencies,
+        // Every dex: switching accounts emptied the per-dex cache, and
+        // refreshing one alone would drop the positions on the others.
+        refreshClearinghouse: () => refreshHomePositionsHttp(address),
+      },
+      { refreshFillInBackground: true },
     );
 
     // A fill is final, even if the account changed while it was reported.

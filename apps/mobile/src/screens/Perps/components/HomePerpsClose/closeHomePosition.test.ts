@@ -11,31 +11,37 @@ const mockState: {
   marketDataMap: {},
 };
 const mockCalls: string[] = [];
-const mockSdk: { exchange?: object; initAccount: jest.Mock } = {
+const mockGetRemoteState = jest.fn();
+const mockSdk: {
+  exchange?: object;
+  info: object;
+  initAccount: jest.Mock;
+  isWebSocketConnected: boolean;
+} = {
+  info: { getClearingHouseState: mockGetRemoteState },
   initAccount: jest.fn(() => {
     mockSdk.exchange = {};
   }),
+  isWebSocketConnected: true,
 };
-/** The position the exchange reports on each refresh, last one repeated. */
-let mockRemoteSizes: string[] = [];
+const mockStateOf = (szi: string) => ({
+  assetPositions: szi ? [{ position: { coin: 'BTC', szi } }] : [],
+});
+/** The position the Home stream last reported. */
+let mockHomeSize = '';
 
 jest.mock('@/core/apis/perps', () => ({
   apisPerps: { getPerpsSDK: () => mockSdk },
 }));
 jest.mock('@/hooks/perps/usePerpsStore', () => ({
-  fetchAllDexsClearinghouseStateHttp: jest.fn(async () => undefined),
-  fetchClearinghouseStateHttp: jest.fn(async () => {
-    const szi =
-      mockRemoteSizes.length > 1 ? mockRemoteSizes.shift() : mockRemoteSizes[0];
-    mockState.currentClearinghouseState = {
-      assetPositions: szi ? [{ position: { coin: 'BTC', szi } }] : [],
-    };
-    return true;
-  }),
   fetchSpotStateHttp: jest.fn(async () => true),
   fetchUserAbstraction: jest.fn(async () => undefined),
   getDexByCoin: () => '',
   perpsStore: { getState: () => mockState },
+  refreshHomePositionsHttp: jest.fn(async () => undefined),
+  seedClearinghouseStateFromHome: jest.fn(() => {
+    mockState.currentClearinghouseState = mockStateOf(mockHomeSize);
+  }),
   switchPerpsAccountBeforeNavigate: jest.fn((account: unknown) => {
     mockCalls.push('switch');
     mockState.currentPerpsAccount = account;
@@ -48,6 +54,7 @@ jest.mock('@/hooks/perps/actions/perpsActionApproval', () => ({
 }));
 jest.mock('@/hooks/perps/actions/closePosition', () => ({
   buildPerpsClosePositionCommand: (command: object) => command,
+  defaultClosePositionDependencies: {},
   executePerpsClosePosition: jest.fn(async () => {
     mockCalls.push('order');
     return {
@@ -84,8 +91,9 @@ const mockExecute = jest.mocked(executePerpsClosePosition);
 beforeEach(() => {
   jest.clearAllMocks();
   mockCalls.length = 0;
-  mockRemoteSizes = ['-1'];
+  mockHomeSize = '-1';
   mockSdk.exchange = {};
+  mockSdk.isWebSocketConnected = true;
   mockState.currentClearinghouseState = null;
   mockState.currentPerpsAccount = other;
   mockState.marketDataMap = {
@@ -107,6 +115,8 @@ it("switches to the position's account before approving and ordering", async () 
       orderType: 'market',
       size: '0.5',
     }),
+    expect.anything(),
+    { refreshFillInBackground: true },
   );
 });
 
@@ -124,12 +134,32 @@ it('creates the exchange client when no Perps screen has opened yet', async () =
 });
 
 it('orders nothing once the position changed, before or during approval', async () => {
-  mockRemoteSizes = ['-2'];
+  mockHomeSize = '-2';
   await expect(close()).resolves.toEqual({ kind: 'changed' });
   expect(ensurePerpsActionApproval).not.toHaveBeenCalled();
 
-  mockRemoteSizes = ['-1', ''];
+  mockHomeSize = '-1';
+  jest.mocked(ensurePerpsActionApproval).mockImplementationOnce(async () => {
+    mockState.currentClearinghouseState = mockStateOf('');
+  });
   await expect(close()).resolves.toEqual({ kind: 'changed' });
+  expect(mockExecute).not.toHaveBeenCalled();
+});
+
+it('asks the exchange for the position only while the stream is down', async () => {
+  await close();
+  expect(mockGetRemoteState).not.toHaveBeenCalled();
+
+  mockSdk.isWebSocketConnected = false;
+  mockGetRemoteState.mockResolvedValueOnce(mockStateOf('-1'));
+  await expect(close()).resolves.toMatchObject({ kind: 'closed' });
+  expect(mockGetRemoteState).toHaveBeenCalledTimes(1);
+
+  mockExecute.mockClear();
+  mockGetRemoteState.mockResolvedValueOnce(mockStateOf('-2'));
+  await expect(close()).resolves.toEqual({ kind: 'changed' });
+  mockGetRemoteState.mockRejectedValueOnce(new Error('Request timeout'));
+  await expect(close()).resolves.toMatchObject({ kind: 'failed' });
   expect(mockExecute).not.toHaveBeenCalled();
 });
 
