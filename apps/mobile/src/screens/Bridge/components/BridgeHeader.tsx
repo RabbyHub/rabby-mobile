@@ -93,6 +93,22 @@ export const BridgeHeader = ({
   } = useSettingVisible();
   const setFeePopupVisible = useSetSettingVisible();
   const [historyVisible, setHistoryVisible] = useState(false);
+  const [hasOpenedHistory, setHasOpenedHistory] = useState(false);
+  const [hasOpenedFeePopup, setHasOpenedFeePopup] = useState(feePopupVisible);
+  const [hasOpenedCompareFee, setHasOpenedCompareFee] =
+    useState(compareVisible);
+
+  useEffect(() => {
+    if (feePopupVisible) {
+      setHasOpenedFeePopup(true);
+    }
+  }, [feePopupVisible]);
+
+  useEffect(() => {
+    if (compareVisible) {
+      setHasOpenedCompareFee(true);
+    }
+  }, [compareVisible]);
 
   const closeHistory = useCallback(() => {
     setHistoryVisible(false);
@@ -100,6 +116,7 @@ export const BridgeHeader = ({
 
   const openHistory = useCallback(async () => {
     Keyboard.dismiss();
+    setHasOpenedHistory(true);
     setHistoryVisible(true);
     await clearBridgeHistoryRedDot();
   }, [clearBridgeHistoryRedDot]);
@@ -134,22 +151,28 @@ export const BridgeHeader = ({
         </TouchableOpacity>
       </View>
 
-      <BridgeTxHistory
-        isForMultipleAddress={isForMultipleAddress}
-        visible={historyVisible}
-        onClose={closeHistory}
-      />
-      <RabbyFeePopup
-        type="bridge"
-        visible={feePopupVisible}
-        feeTier={feeTier}
-        onClose={closeFeePopup}
-      />
-      <CompareFee
-        type="bridge"
-        visible={compareVisible}
-        onClose={closeCompareFee}
-      />
+      {hasOpenedHistory || historyVisible ? (
+        <BridgeTxHistory
+          isForMultipleAddress={isForMultipleAddress}
+          visible={historyVisible}
+          onClose={closeHistory}
+        />
+      ) : null}
+      {hasOpenedFeePopup || feePopupVisible ? (
+        <RabbyFeePopup
+          type="bridge"
+          visible={feePopupVisible}
+          feeTier={feeTier}
+          onClose={closeFeePopup}
+        />
+      ) : null}
+      {hasOpenedCompareFee || compareVisible ? (
+        <CompareFee
+          type="bridge"
+          visible={compareVisible}
+          onClose={closeCompareFee}
+        />
+      ) : null}
     </>
   );
 };

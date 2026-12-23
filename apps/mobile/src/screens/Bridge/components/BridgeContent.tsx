@@ -71,6 +71,7 @@ import { isAccountSupportMiniApproval } from '@/utils/account';
 import { BridgePendingTxItem } from './PendingTxItem';
 import { last } from 'lodash';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
+import { invalidateLatestBridgeHistoryCache } from '../hooks/latestBridgeHistoryCache';
 import type { BridgeTxHistoryItem } from '@/core/services/transactionHistory';
 import type { DirectSignBtnMethods } from '@/components2024/DirectSignBtn';
 import { DirectSignBtn } from '@/components2024/DirectSignBtn';
@@ -1106,6 +1107,7 @@ export const BridgeContent = ({
             createdAt: Date.now(),
             estimatedDuration: selectedBridgeQuote?.duration || 0,
           });
+          invalidateLatestBridgeHistoryCache(currentAccount?.address);
         }
 
         builtBridgeTxsKeyRef.current = '';

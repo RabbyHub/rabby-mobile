@@ -12,6 +12,7 @@ import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHisto
 import type { BridgeTxHistoryItem } from '@/core/services/transactionHistory';
 import type { Account } from '@/core/startupServices/preference';
 import { buildBridgeToken } from '@/screens/Bridge/hooks/bridge';
+import { invalidateLatestBridgeHistoryCache } from '@/screens/Bridge/hooks/latestBridgeHistoryCache';
 import { ONE_HOUR_MS } from '@/screens/Bridge/constants';
 import type { SelectedBridgeQuote } from '@/screens/Bridge/types';
 import { getBridgeQuoteApproval } from '@/screens/Bridge/utils/bridgeApproval';
@@ -210,6 +211,7 @@ export const createBridgeRoute = ({ account }: { account: Account }) => {
           };
           submitted.set(txHash, local);
           await transactionHistoryServiceApi.addBridgeTxHistory(local);
+          invalidateLatestBridgeHistoryCache(account.address);
         },
       };
     },

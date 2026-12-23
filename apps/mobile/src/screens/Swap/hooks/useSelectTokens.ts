@@ -62,6 +62,8 @@ export const useSelectTokens = ({
   returnTokenObjects = false,
   skipEmptyChainInit = false,
   deferInitialRemoteLoad = false,
+  skipInitialRemoteLoad = false,
+  enableRecommendedTokens = true,
 }: {
   currentAccount?: Account | null;
   chain_server_id?: string;
@@ -70,6 +72,8 @@ export const useSelectTokens = ({
   returnTokenObjects?: boolean;
   skipEmptyChainInit?: boolean;
   deferInitialRemoteLoad?: boolean;
+  skipInitialRemoteLoad?: boolean;
+  enableRecommendedTokens?: boolean;
 }) => {
   const currentAccount = useDebouncedValue(_currentAccount, 100);
   const currentAddress = currentAccount?.address || _currentAccount?.address;
@@ -165,7 +169,7 @@ export const useSelectTokens = ({
   );
 
   useEffect(() => {
-    if (!currentAddress || skipRemoteLoad) {
+    if (!currentAddress || skipRemoteLoad || skipInitialRemoteLoad) {
       return;
     }
 
@@ -186,6 +190,7 @@ export const useSelectTokens = ({
     currentAddress,
     deferInitialRemoteLoad,
     ensureInitialTokenLoad,
+    skipInitialRemoteLoad,
     skipRemoteLoad,
   ]);
 
@@ -273,6 +278,7 @@ export const useSelectTokens = ({
 
   const shouldLoadRecommended = useMemo(() => {
     if (
+      !enableRecommendedTokens ||
       !currentAddress ||
       isLpTokenEnabled ||
       trimmedKeyword ||
@@ -283,6 +289,7 @@ export const useSelectTokens = ({
     return tokenRows.length === 0;
   }, [
     currentAddress,
+    enableRecommendedTokens,
     isLpTokenEnabled,
     trimmedKeyword,
     searchTokenResult,

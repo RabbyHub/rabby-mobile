@@ -1,4 +1,10 @@
-import React, { useState, useMemo, useRef, useCallback } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+  useCallback,
+} from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { uniqBy } from 'lodash';
 import { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
@@ -18,7 +24,6 @@ import { trigger } from 'react-native-haptic-feedback';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { FavoriteFilterType } from '@/components/Token/FavoriteFilterItem';
 import { useUserTokenSettings } from '@/hooks/useTokenSettings';
-import { useFocusEffect } from '@react-navigation/native';
 import { useTokenSelectorModalVisible } from '@/components/Token/TokenSelectorSheetModal';
 import { useFavoriteTokens } from '@/components/Token/hooks/favorite';
 import {
@@ -100,15 +105,11 @@ const BridgeToTokenSelect = ({
     [userTokenSettings.pinedQueue],
   );
 
-  useFocusEffect(
-    useCallback(() => {
-      (async () => {
-        if (currentAccount?.address) {
-          fetchUserTokenSettings();
-        }
-      })();
-    }, [currentAccount?.address, fetchUserTokenSettings]),
-  );
+  useEffect(() => {
+    if (tokenSelectorVisible && currentAccount?.address) {
+      fetchUserTokenSettings();
+    }
+  }, [currentAccount?.address, fetchUserTokenSettings, tokenSelectorVisible]);
 
   const tokenListRequestKey = useMemo(
     () =>
@@ -140,7 +141,7 @@ const BridgeToTokenSelect = ({
     isLoading: tokenListLoading,
     isSettled: isTokenListSettled,
   } = useTokenListAsyncResource({
-    enabled: Boolean(fromChainId && chainId),
+    enabled: Boolean(fromChainId && chainId && tokenSelectorVisible),
     requestKey: tokenListRequestKey,
     load: loadTokenList,
   });
