@@ -2975,9 +2975,12 @@
         "close": "決済",
         "account": "アカウント",
         "closing": "決済中…",
-        "positionClosed": "ポジションを決済しました！",
+        "positionClosed": "ポジションを決済しました",
         "positionPartiallyClosed": "ポジションを一部決済しました",
-        "viewInPerps": "Perpsで見る"
+        "tradeAgain": "もう一度取引",
+        "realizedPnl": "実現損益",
+        "returnedToBalance": "残高への返還額",
+        "returnedToYourBalance": "残高に返還された金額"
       },
       "invitePopup": {
         "activateNow": "今すぐ有効にする",

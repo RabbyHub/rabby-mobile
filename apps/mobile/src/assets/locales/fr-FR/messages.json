@@ -2935,9 +2935,12 @@
         "close": "Fermer",
         "account": "Compte",
         "closing": "Fermeture…",
-        "positionClosed": "Position fermée !",
+        "positionClosed": "Position fermée",
         "positionPartiallyClosed": "Position partiellement fermée",
-        "viewInPerps": "Voir dans Perps"
+        "tradeAgain": "Trader à nouveau",
+        "realizedPnl": "PnL réalisé",
+        "returnedToBalance": "Retourné au solde",
+        "returnedToYourBalance": "Retourné à votre solde"
       },
       "invitePopup": {
         "activateNow": "Activez maintenant",

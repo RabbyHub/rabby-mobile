@@ -286,7 +286,6 @@ it('locks the sheet while closing for the Home, then shows the result in it', as
     <PerpsClosePositionPopup
       {...homeProps}
       result={{
-        background: 'bg1',
         content: <View testID="result" />,
         height: 300,
       }}

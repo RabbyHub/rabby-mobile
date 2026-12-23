@@ -35,7 +35,6 @@ jest.mock('@/core/apis/perps', () => ({
 }));
 jest.mock('@/hooks/perps/usePerpsStore', () => ({
   fetchSpotStateHttp: jest.fn(async () => true),
-  fetchUserAbstraction: jest.fn(async () => undefined),
   getDexByCoin: () => '',
   perpsStore: { getState: () => mockState },
   refreshHomePositionsHttp: jest.fn(async () => undefined),

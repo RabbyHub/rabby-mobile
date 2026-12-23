@@ -12,7 +12,6 @@ import type { PerpsConfirmedOrder } from '@/hooks/perps/actions/confirmedOrder';
 import { ensurePerpsActionApproval } from '@/hooks/perps/actions/perpsActionApproval';
 import {
   fetchSpotStateHttp,
-  fetchUserAbstraction,
   getDexByCoin,
   perpsStore,
   refreshHomePositionsHttp,
@@ -86,9 +85,6 @@ export const closeHomePosition = async ({
     if (!sdk.exchange) {
       sdk.initAccount(address);
     }
-    // Only the account value on the result page depends on the account mode.
-    void fetchUserAbstraction(account).catch(() => undefined);
-
     // The Home stream already keeps this position live; waiting for HTTP
     // snapshots here would hold the order back by the slowest dex.
     seedClearinghouseStateFromHome(address);

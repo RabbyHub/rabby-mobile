@@ -3043,9 +3043,12 @@
         "close": "Đóng",
         "account": "Tài khoản",
         "closing": "Đang đóng…",
-        "positionClosed": "Đã đóng vị thế!",
+        "positionClosed": "Đã đóng vị thế",
         "positionPartiallyClosed": "Đã đóng một phần vị thế",
-        "viewInPerps": "Xem trong Perps"
+        "tradeAgain": "Giao dịch lại",
+        "realizedPnl": "PNL đã thực hiện",
+        "returnedToBalance": "Hoàn về số dư",
+        "returnedToYourBalance": "Đã hoàn về số dư của bạn"
       },
       "invitePopup": {
         "activateNow": "Kích hoạt ngay",

@@ -3116,9 +3116,12 @@
         "close": "Cerrar",
         "account": "Cuenta",
         "closing": "Cerrando…",
-        "positionClosed": "¡Posición cerrada!",
+        "positionClosed": "Posición cerrada",
         "positionPartiallyClosed": "Posición cerrada parcialmente",
-        "viewInPerps": "Ver en Perps"
+        "tradeAgain": "Operar de nuevo",
+        "realizedPnl": "PnL realizado",
+        "returnedToBalance": "Devuelto al saldo",
+        "returnedToYourBalance": "Devuelto a tu saldo"
       },
       "invitePopup": {
         "title": "Ahorra en las tarifas de Hyperliquid",

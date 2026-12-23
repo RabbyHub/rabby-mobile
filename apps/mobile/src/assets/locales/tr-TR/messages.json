@@ -2925,9 +2925,12 @@
         "close": "Kapat",
         "account": "Hesap",
         "closing": "Kapatılıyor…",
-        "positionClosed": "Pozisyon Kapatıldı!",
+        "positionClosed": "Pozisyon Kapatıldı",
         "positionPartiallyClosed": "Pozisyon Kısmen Kapatıldı",
-        "viewInPerps": "Perps'te Görüntüle"
+        "tradeAgain": "Tekrar İşlem Yap",
+        "realizedPnl": "Gerçekleşen PNL",
+        "returnedToBalance": "Bakiyeye iade edilen",
+        "returnedToYourBalance": "Bakiyenize iade edilen"
       },
       "invitePopup": {
         "title": "Hyperliquid Ücretlerinden Tasarruf Edin",

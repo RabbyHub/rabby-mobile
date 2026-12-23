@@ -3218,9 +3218,12 @@
         "close": "Schließen",
         "account": "Konto",
         "closing": "Wird geschlossen…",
-        "positionClosed": "Position geschlossen!",
+        "positionClosed": "Position geschlossen",
         "positionPartiallyClosed": "Position teilweise geschlossen",
-        "viewInPerps": "In Perps ansehen"
+        "tradeAgain": "Erneut handeln",
+        "realizedPnl": "Realisierter PnL",
+        "returnedToBalance": "Zurück ins Guthaben",
+        "returnedToYourBalance": "Zurück in Ihr Guthaben"
       },
       "invitePopup": {
         "activateNow": "Jetzt aktivieren",
