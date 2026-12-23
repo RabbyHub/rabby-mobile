@@ -20,32 +20,8 @@ const bridgeAggregatorsCache = createHostTtlCache<BridgeAggregator[]>({
   shouldCache: list => Array.isArray(list) && list.length > 0,
 });
 
-aggregatorsListAtom.onMount = setAtom => {
-  const host = bridgeAggregatorsCache.getHost();
-  const cached = bridgeAggregatorsCache.getFresh(host);
-  if (cached) {
-    setAtom(cached);
-    return;
-  }
-  let cancelled = false;
-  bridgeAggregatorsCache
-    .fetch(host)
-    .then(list => {
-      if (
-        !cancelled &&
-        Array.isArray(list) &&
-        bridgeAggregatorsCache.getHost() === host
-      ) {
-        setAtom(list);
-      }
-    })
-    .catch(() => {
-      // Keep existing empty list on transient failure so next mount can retry.
-    });
-  return () => {
-    cancelled = true;
-  };
-};
+aggregatorsListAtom.onMount = setAtom =>
+  bridgeAggregatorsCache.mount(setAtom, Array.isArray);
 
 export const resetBridgeAggregatorsCacheForTest = () => {
   bridgeAggregatorsCache.reset();

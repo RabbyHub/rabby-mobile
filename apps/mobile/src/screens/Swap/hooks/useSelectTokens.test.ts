@@ -7,6 +7,13 @@ const mockBatchGetTokenList = jest.fn();
 const mockGetSwapTokenList = jest.fn();
 const mockSearchToken = jest.fn();
 const mockSyncFromTokenListMap = jest.fn();
+const mockUseDebouncedValue = jest.fn((value: unknown) => value);
+
+let mockIndexRows: Array<{ type: 'token'; tokenId: string }> = [];
+let mockIsLoadingByAddress: Record<
+  string,
+  { loading: boolean; allLoading: boolean }
+> = {};
 
 jest.mock('@/screens/Home/utils/token', () => ({
   makeTokenSettingSets: () => ({}),
@@ -16,7 +23,7 @@ jest.mock('@/screens/Address/components/MultiAssets/hooks', () => ({
   useAccountInfo: () => ({ myTop10Addresses: [] }),
 }));
 jest.mock('@/hooks/common/delayLikeValue', () => ({
-  useDebouncedValue: <T>(value: T) => value,
+  useDebouncedValue: <T>(value: T) => mockUseDebouncedValue(value) as T,
 }));
 jest.mock('@/components/Token/hooks/selectToken', () => ({
   useSelectTokensThreadSafe: () => ({
@@ -46,7 +53,7 @@ jest.mock('@/store/tokens', () => {
     (selector: (state: any) => any) =>
       selector({
         isLoading: false,
-        isLoadingByAddress: {},
+        isLoadingByAddress: mockIsLoadingByAddress,
         batchGetTokenList: mockBatchGetTokenList,
         getTokenList: mockGetTokenList,
         tokenListMap: {},
@@ -64,8 +71,8 @@ jest.mock('@/store/tokens', () => {
     buildTokenEntityId: (token: { chain?: string; id?: string }) =>
       `${token.chain || ''}:${token.id || ''}`,
     selectTokenSelectIndexResult: () => ({
-      tokenIds: [],
-      rows: [],
+      tokenIds: mockIndexRows.map(row => row.tokenId),
+      rows: mockIndexRows,
     }),
     tokenEntityResourceStore: {
       useStore: (selector: (state: any) => any) => selector({ valueMap: {} }),
@@ -80,6 +87,9 @@ import { useSelectTokens } from './useSelectTokens';
 describe('useSelectTokens lazy remote load', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockUseDebouncedValue.mockImplementation(value => value);
+    mockIndexRows = [];
+    mockIsLoadingByAddress = {};
     mockGetTokenList.mockResolvedValue([]);
     mockGetSwapTokenList.mockResolvedValue([]);
   });
@@ -143,5 +153,263 @@ describe('useSelectTokens lazy remote load', () => {
 
     expect(mockGetSwapTokenList).toHaveBeenCalledTimes(1);
     expect(mockGetSwapTokenList).toHaveBeenCalledWith('0xabc', 'eth');
+  });
+
+  it('waits for cold-cache load to settle before fetching recommended tokens and skips them when wallet tokens arrive', async () => {
+    let resolveLoad: (() => void) | null = null;
+    mockGetTokenList.mockImplementation(
+      () =>
+        new Promise<void>(resolve => {
+          resolveLoad = resolve;
+        }),
+    );
+
+    let latestResult: ReturnType<typeof useSelectTokens> | null = null;
+    function TestHarness({
+      enableRecommendedTokens,
+    }: {
+      enableRecommendedTokens: boolean;
+    }) {
+      latestResult = useSelectTokens({
+        currentAccount: { address: '0xAbC', type: 'HD' } as any,
+        chain_server_id: 'eth',
+        skipInitialRemoteLoad: true,
+        enableRecommendedTokens,
+      });
+      return React.createElement(Text, null, latestResult.tokenRows.length);
+    }
+
+    const view = render(
+      React.createElement(TestHarness, { enableRecommendedTokens: true }),
+    );
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // Before onOpened starts ensureInitialTokenLoad: keep loading, no recommended fetch.
+    expect(latestResult?.isLoading).toBe(true);
+    expect(mockGetSwapTokenList).not.toHaveBeenCalled();
+
+    // During single-chain load even when store clears loading=false (allLoading=true).
+    mockIsLoadingByAddress = { '0xabc': { loading: false, allLoading: true } };
+    act(() => {
+      void latestResult?.ensureInitialTokenLoad('0xAbC');
+    });
+    view.rerender(
+      React.createElement(TestHarness, { enableRecommendedTokens: true }),
+    );
+    expect(latestResult?.isLoading).toBe(true);
+    expect(mockGetSwapTokenList).not.toHaveBeenCalled();
+
+    // Funded wallet tokens arrive: loading clears and recommended is never fetched.
+    mockIndexRows = [{ type: 'token', tokenId: '0xabc:eth:eth' }];
+    mockIsLoadingByAddress = { '0xabc': { loading: false, allLoading: false } };
+    await act(async () => {
+      resolveLoad?.();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    view.rerender(
+      React.createElement(TestHarness, { enableRecommendedTokens: true }),
+    );
+
+    expect(latestResult?.isLoading).toBe(false);
+    expect(latestResult?.tokenRows).toEqual([
+      { type: 'token', tokenId: '0xabc:eth:eth' },
+    ]);
+    expect(mockGetSwapTokenList).not.toHaveBeenCalled();
+  });
+
+  it('fetches recommended tokens after empty cold-cache load settles and waits again on uncached chain switch', async () => {
+    let resolveEth: (() => void) | null = null;
+    let resolveArb: (() => void) | null = null;
+    mockGetTokenList
+      .mockImplementationOnce(
+        () => new Promise<void>(resolve => (resolveEth = resolve)),
+      )
+      .mockImplementationOnce(
+        () => new Promise<void>(resolve => (resolveArb = resolve)),
+      );
+    mockGetSwapTokenList
+      .mockResolvedValueOnce([{ chain: 'eth', id: 'usdc', symbol: 'USDC' }])
+      .mockResolvedValueOnce([{ chain: 'arb', id: 'arb', symbol: 'ARB' }]);
+
+    let latestResult: ReturnType<typeof useSelectTokens> | null = null;
+    function TestHarness({ chainServerId }: { chainServerId: string }) {
+      latestResult = useSelectTokens({
+        currentAccount: { address: '0xabc', type: 'HD' } as any,
+        chain_server_id: chainServerId,
+        skipInitialRemoteLoad: true,
+        enableRecommendedTokens: true,
+      });
+      return React.createElement(Text, null, latestResult.tokenRows.length);
+    }
+
+    const view = render(
+      React.createElement(TestHarness, { chainServerId: 'eth' }),
+    );
+    act(() => {
+      void latestResult?.ensureInitialTokenLoad('0xabc');
+    });
+    expect(latestResult?.isLoading).toBe(true);
+    expect(mockGetSwapTokenList).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveEth?.();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(mockGetSwapTokenList).toHaveBeenCalledTimes(1);
+    expect(latestResult?.isLoading).toBe(false);
+    expect(latestResult?.tokenRows).toEqual([
+      { type: 'token', tokenId: 'eth:usdc' },
+    ]);
+
+    // Switch to uncached chain: clears stale eth recommended rows and waits for loadToken.
+    view.rerender(React.createElement(TestHarness, { chainServerId: 'arb' }));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(latestResult?.isLoading).toBe(true);
+    expect(latestResult?.tokenRows).toEqual([]);
+    expect(mockGetSwapTokenList).toHaveBeenCalledTimes(1);
+
+    act(() => {
+      void latestResult?.loadToken('0xabc');
+    });
+    await act(async () => {
+      resolveArb?.();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(mockGetSwapTokenList).toHaveBeenCalledTimes(2);
+    expect(mockGetSwapTokenList).toHaveBeenLastCalledWith('0xabc', 'arb');
+    expect(latestResult?.isLoading).toBe(false);
+    expect(latestResult?.tokenRows).toEqual([
+      { type: 'token', tokenId: 'arb:arb' },
+    ]);
+  });
+
+  it('ignores a slower previous-chain load settling after the new chain finishes', async () => {
+    let resolveEth: (() => void) | null = null;
+    let resolveArb: (() => void) | null = null;
+    mockGetTokenList
+      .mockImplementationOnce(
+        () => new Promise<void>(resolve => (resolveEth = resolve)),
+      )
+      .mockImplementationOnce(
+        () => new Promise<void>(resolve => (resolveArb = resolve)),
+      );
+    mockGetSwapTokenList.mockResolvedValueOnce([
+      { chain: 'arb', id: 'arb', symbol: 'ARB' },
+    ]);
+
+    let latestResult: ReturnType<typeof useSelectTokens> | null = null;
+    function TestHarness({ chainServerId }: { chainServerId: string }) {
+      latestResult = useSelectTokens({
+        currentAccount: { address: '0xabc', type: 'HD' } as any,
+        chain_server_id: chainServerId,
+        skipInitialRemoteLoad: true,
+        enableRecommendedTokens: true,
+      });
+      return React.createElement(Text, null, latestResult.tokenRows.length);
+    }
+
+    const view = render(
+      React.createElement(TestHarness, { chainServerId: 'eth' }),
+    );
+    act(() => {
+      void latestResult?.ensureInitialTokenLoad('0xabc');
+    });
+
+    // Switch to arb while eth load is still in flight, and finish arb first.
+    view.rerender(React.createElement(TestHarness, { chainServerId: 'arb' }));
+    act(() => {
+      void latestResult?.ensureInitialTokenLoad('0xabc');
+    });
+    await act(async () => {
+      resolveArb?.();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(latestResult?.isLoading).toBe(false);
+    expect(mockGetSwapTokenList).toHaveBeenCalledTimes(1);
+    expect(mockGetSwapTokenList).toHaveBeenLastCalledWith('0xabc', 'arb');
+    expect(latestResult?.tokenRows).toEqual([
+      { type: 'token', tokenId: 'arb:arb' },
+    ]);
+
+    // Stale eth response arrives later: must not regress arb back to loading.
+    await act(async () => {
+      resolveEth?.();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    expect(latestResult?.isLoading).toBe(false);
+    expect(latestResult?.tokenRows).toEqual([
+      { type: 'token', tokenId: 'arb:arb' },
+    ]);
+  });
+
+  it('keeps settlement when a switched account finishes loading before account debounce settles', async () => {
+    const accountA = { address: '0xaaa', type: 'HD' } as any;
+    const accountB = { address: '0xbbb', type: 'HD' } as any;
+    let debouncedAccount = accountA;
+    mockUseDebouncedValue.mockImplementation(() => debouncedAccount);
+
+    let resolveB: (() => void) | null = null;
+    mockGetTokenList.mockImplementationOnce(
+      () => new Promise<void>(resolve => (resolveB = resolve)),
+    );
+    mockGetSwapTokenList.mockResolvedValueOnce([
+      { chain: 'eth', id: 'usdc', symbol: 'USDC' },
+    ]);
+
+    let latestResult: ReturnType<typeof useSelectTokens> | null = null;
+    function TestHarness({ account }: { account: any }) {
+      latestResult = useSelectTokens({
+        currentAccount: account,
+        chain_server_id: 'eth',
+        skipInitialRemoteLoad: true,
+        enableRecommendedTokens: true,
+      });
+      return React.createElement(Text, null, latestResult.tokenRows.length);
+    }
+
+    const view = render(
+      React.createElement(TestHarness, { account: accountA }),
+    );
+    // Switch prop to accountB while useDebouncedValue still returns accountA.
+    view.rerender(React.createElement(TestHarness, { account: accountB }));
+    act(() => {
+      void latestResult?.ensureInitialTokenLoad('0xbbb');
+    });
+    // Account B load finishes before the 100ms debounce catches up.
+    await act(async () => {
+      resolveB?.();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    // Debounce settles to accountB: loading must clear and recommended must load for 0xbbb.
+    debouncedAccount = accountB;
+    view.rerender(React.createElement(TestHarness, { account: accountB }));
+    await act(async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(latestResult?.isLoading).toBe(false);
+    expect(mockGetSwapTokenList).toHaveBeenCalledTimes(1);
+    expect(mockGetSwapTokenList).toHaveBeenLastCalledWith('0xbbb', 'eth');
+    expect(latestResult?.tokenRows).toEqual([
+      { type: 'token', tokenId: 'eth:usdc' },
+    ]);
   });
 });

@@ -71,7 +71,6 @@ import { isAccountSupportMiniApproval } from '@/utils/account';
 import { BridgePendingTxItem } from './PendingTxItem';
 import { last } from 'lodash';
 import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
-import { invalidateLatestBridgeHistoryCache } from '../hooks/latestBridgeHistoryCache';
 import type { BridgeTxHistoryItem } from '@/core/services/transactionHistory';
 import type { DirectSignBtnMethods } from '@/components2024/DirectSignBtn';
 import { DirectSignBtn } from '@/components2024/DirectSignBtn';
@@ -113,7 +112,10 @@ import {
   reportBridgeSdkException,
   shouldStopBridgeBuildRetry,
 } from '@/core/bridgeSdkReport';
-import { getBridgeToTokenRawAmount } from '../utils/bridgeQuote';
+import {
+  getBridgeToTokenRawAmount,
+  isMatchingBridgeQuoteId,
+} from '../utils/bridgeQuote';
 import { useMiniSignerEffectPause } from '@/hooks/useMiniSignerEffectPause';
 import {
   hasQuotePollingPauseReason,
@@ -252,11 +254,10 @@ function BridgeQuoteStateScope({
   const bestQuoteId = useStore(store, state =>
     includeBestQuote ? state.bestQuoteId : undefined,
   );
-  const isBestQuote =
-    !!bestQuoteId &&
-    !!args.selectedBridgeQuote &&
-    bestQuoteId.aggregatorId === args.selectedBridgeQuote.aggregator.id &&
-    bestQuoteId.bridgeId === args.selectedBridgeQuote.bridge_id;
+  const isBestQuote = isMatchingBridgeQuoteId(
+    bestQuoteId,
+    args.selectedBridgeQuote,
+  );
   return <>{children({ quoteLoading, hasQuoteList, isBestQuote })}</>;
 }
 
@@ -914,10 +915,7 @@ export const BridgeContent = ({
       const bestQuoteId = quoteListStore.getState().bestQuoteId;
       const selectedBridgeQuoteCanAutoPreExec =
         !!selectedBridgeQuote?.manualClick ||
-        (!!bestQuoteId &&
-          !!selectedBridgeQuote &&
-          bestQuoteId.aggregatorId === selectedBridgeQuote.aggregator.id &&
-          bestQuoteId.bridgeId === selectedBridgeQuote.bridge_id);
+        isMatchingBridgeQuoteId(bestQuoteId, selectedBridgeQuote);
       const canPrefetchCurrentTxs =
         selectedBridgeQuoteCanAutoPreExec &&
         !!builtBridgeTxsKeyRef.current &&
@@ -1097,7 +1095,6 @@ export const BridgeContent = ({
             createdAt: Date.now(),
             estimatedDuration: selectedBridgeQuote?.duration || 0,
           });
-          invalidateLatestBridgeHistoryCache(currentAccount?.address);
         }
 
         builtBridgeTxsKeyRef.current = '';
@@ -1210,10 +1207,7 @@ export const BridgeContent = ({
     const bestQuoteId = state.bestQuoteId;
     const selectedBridgeQuoteCanAutoPreExec =
       selectedBridgeQuoteIsManualQuote ||
-      (!!bestQuoteId &&
-        !!selectedBridgeQuote &&
-        bestQuoteId.aggregatorId === selectedBridgeQuote.aggregator.id &&
-        bestQuoteId.bridgeId === selectedBridgeQuote.bridge_id);
+      isMatchingBridgeQuoteId(bestQuoteId, selectedBridgeQuote);
 
     if (
       !canUseMiniTx ||
@@ -1264,20 +1258,22 @@ export const BridgeContent = ({
     const scheduledBuildKey = selectedBridgeQuoteBuildKey;
     const scheduledQuoteRequestId = quoteRequestId;
     const scheduledIsManualQuote = selectedBridgeQuoteIsManualQuote;
-    const scheduledAggregatorId = selectedBridgeQuote?.aggregator.id;
-    const scheduledBridgeId = selectedBridgeQuote?.bridge_id;
+    const scheduledQuoteIdentity = {
+      aggregator: { id: selectedBridgeQuote?.aggregator.id },
+      bridge_id: selectedBridgeQuote?.bridge_id,
+    };
     buildBridgeTxsTimerRef.current = setTimeout(() => {
       buildBridgeTxsTimerRef.current = null;
       const latestState = quoteListStore.getState();
       const latestRequestFinished =
         !sliderPending && !latestState.pending && !latestState.quoteLoading;
       const latestTracker = bridgeAutoPreExecRef.current;
-      const latestBestQuoteId = latestState.bestQuoteId;
       const latestCanAutoPreExec =
         scheduledIsManualQuote ||
-        (!!latestBestQuoteId &&
-          latestBestQuoteId.aggregatorId === scheduledAggregatorId &&
-          latestBestQuoteId.bridgeId === scheduledBridgeId);
+        isMatchingBridgeQuoteId(
+          latestState.bestQuoteId,
+          scheduledQuoteIdentity,
+        );
       if (
         !latestCanAutoPreExec ||
         quoteRequestIdRef.current !== scheduledQuoteRequestId ||
@@ -1338,16 +1334,13 @@ export const BridgeContent = ({
 
   // The final build phase starts when the request settles, which no longer
   // re-renders the page.
-  const wasQuoteRequestBusyRef = useRef(
-    quoteListStore.getState().quoteLoading || quoteListStore.getState().pending,
-  );
   useEffect(() => {
-    return quoteListStore.subscribe(state => {
+    return quoteListStore.subscribe((state, prev) => {
+      const prevBusy = prev.quoteLoading || prev.pending;
       const busy = state.quoteLoading || state.pending;
-      if (wasQuoteRequestBusyRef.current && !busy) {
+      if (prevBusy && !busy) {
         scheduleAutoPreExec();
       }
-      wasQuoteRequestBusyRef.current = busy;
     });
   }, [scheduleAutoPreExec, quoteListStore]);
 

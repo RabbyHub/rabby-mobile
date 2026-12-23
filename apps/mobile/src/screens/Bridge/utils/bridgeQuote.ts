@@ -63,7 +63,16 @@ export const isSameBridgeQuote = (
   );
 };
 
-export const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
+export const isMatchingBridgeQuoteId = (
+  quoteId?: { aggregatorId: string; bridgeId: string },
+  quote?: { aggregator?: { id?: string }; bridge_id?: string },
+) =>
+  !!quoteId &&
+  !!quote &&
+  quoteId.aggregatorId === quote.aggregator?.id &&
+  quoteId.bridgeId === quote.bridge_id;
+
+const EARLY_QUOTE_DISPLAY_MIN_TO_FROM_USD_RATIO = 0.03;
 
 const getTokenUsdValue = ({
   token,

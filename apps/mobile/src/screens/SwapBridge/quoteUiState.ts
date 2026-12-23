@@ -38,7 +38,7 @@ export type BridgeQuoteUiBaseInput = {
   isSlippageHigh: boolean;
 };
 
-export type BridgeQuoteUiState = {
+type BridgeQuoteUiState = {
   noQuote: boolean;
   submitDisabled: boolean;
   showRiskConfirm: boolean;
@@ -146,7 +146,7 @@ export type SwapQuoteUiBaseInput = {
   rawImpact?: QuoteImpact;
 };
 
-export type SwapQuoteUiState = {
+type SwapQuoteUiState = {
   swapBtnDisabled: boolean;
   showRiskConfirm: boolean;
   quoteStatus?: QuoteStatus;
@@ -156,28 +156,12 @@ export type SwapQuoteUiState = {
   impact?: QuoteImpact;
 };
 
-export function deriveSwapReceiveTokenQuoteDisplay(input: {
-  swapBtnDisabled: boolean;
-  showRiskTips: boolean;
-  isPreviewVisible: boolean;
-  showClosedMarketTip: boolean;
-  hasPositivePayAmount: boolean;
-  isSubmitting: boolean;
-  miniSignLoading: boolean;
-  approveTxPending: boolean;
-  sliderPending: boolean;
-  inSufficient: boolean;
-  showLoss: boolean;
-  gasFeeTooHigh: boolean;
-  isSlippageLow: boolean;
-  isSlippageHigh: boolean;
-  rawImpact?: QuoteImpact;
+type SwapQuoteUiInput = SwapQuoteUiBaseInput & {
   quoteLoading: boolean;
   noQuote: boolean;
-}): {
-  noQuote: boolean;
-  impact?: string;
-} {
+};
+
+function deriveSwapQuoteCore(input: SwapQuoteUiInput) {
   const swapBtnDisabled = input.swapBtnDisabled || input.quoteLoading;
   const showRiskConfirm = input.showRiskTips && !swapBtnDisabled;
   const quoteStatus = getQuoteStatus({
@@ -204,33 +188,32 @@ export function deriveSwapReceiveTokenQuoteDisplay(input: {
   const impact = input.quoteLoading ? undefined : input.rawImpact;
 
   return {
+    swapBtnDisabled,
+    showRiskConfirm,
+    quoteStatus,
+    risk,
+    impact,
+  };
+}
+
+export function deriveSwapReceiveTokenQuoteDisplay(input: SwapQuoteUiInput): {
+  noQuote: boolean;
+  impact?: string;
+} {
+  const { quoteStatus, risk, impact } = deriveSwapQuoteCore(input);
+
+  return {
     noQuote: quoteStatus === 'noQuote',
     impact: risk === 'price' ? impact?.displayDiff : undefined,
   };
 }
 
 export function deriveSwapQuoteUiState(
-  input: SwapQuoteUiBaseInput & {
-    quoteLoading: boolean;
-    noQuote: boolean;
-  },
+  input: SwapQuoteUiInput,
 ): SwapQuoteUiState {
-  const swapBtnDisabled = input.swapBtnDisabled || input.quoteLoading;
-  const showRiskConfirm = input.showRiskTips && !swapBtnDisabled;
+  const { swapBtnDisabled, showRiskConfirm, quoteStatus, risk, impact } =
+    deriveSwapQuoteCore(input);
   const riskConfirmDisabled = showRiskConfirm && !input.riskChecked;
-  const quoteStatus = getQuoteStatus({
-    hasAmount:
-      input.isPreviewVisible &&
-      !input.showClosedMarketTip &&
-      input.hasPositivePayAmount &&
-      !input.isSubmitting &&
-      !input.miniSignLoading &&
-      !input.approveTxPending,
-    loading: input.quoteLoading || input.sliderPending,
-    insufficient: input.inSufficient,
-    noQuote: input.noQuote,
-    ready: !swapBtnDisabled,
-  });
   const confirmDisabled = input.canShowDirectSubmit
     ? swapBtnDisabled ||
       !input.canDirectSign ||
@@ -256,15 +239,6 @@ export function deriveSwapQuoteUiState(
     hasQuote: input.hasActiveProvider,
     signBlock: input.canShowDirectSubmit ? input.signBlock : undefined,
   });
-  const risk = showRiskConfirm
-    ? getQuoteRisk({
-        showLoss: input.showLoss,
-        gasFeeTooHigh: input.gasFeeTooHigh,
-        isSlippageLow: input.isSlippageLow,
-        isSlippageHigh: input.isSlippageHigh,
-      })
-    : undefined;
-  const impact = input.quoteLoading ? undefined : input.rawImpact;
 
   return {
     swapBtnDisabled,

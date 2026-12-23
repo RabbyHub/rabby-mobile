@@ -387,6 +387,7 @@ describe('token selection native close completion', () => {
 
       fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
       expect(mockSelectTokensInput.enableRecommendedTokens).toBe(true);
+      expect(mockSheetProps.isLoading).toBe(true);
 
       act(() => mockSheetProps.onOpened());
       expect(mockSheetProps.isLoading).toBe(true);

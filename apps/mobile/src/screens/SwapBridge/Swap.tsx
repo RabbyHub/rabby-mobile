@@ -184,13 +184,15 @@ function SwapQuoteRowsScope({
   return <>{children(quoteList)}</>;
 }
 
-function SwapPreviewScope({
+function SwapQuoteStateScope({
   store,
   noQuoteEnabled = false,
+  includeBestQuote = false,
   children,
 }: {
   store: SwapQuoteUiStore;
   noQuoteEnabled?: boolean;
+  includeBestQuote?: boolean;
   children: (state: {
     quoteLoading: boolean;
     bestQuoteDex: string;
@@ -198,7 +200,9 @@ function SwapPreviewScope({
   }) => React.ReactNode;
 }) {
   const quoteLoading = useStore(store, state => state.quoteLoading);
-  const bestQuoteDex = useStore(store, state => state.bestQuoteDex);
+  const bestQuoteDex = useStore(store, state =>
+    includeBestQuote ? state.bestQuoteDex : '',
+  );
   const noQuote = useDebouncedValue(noQuoteEnabled && !quoteLoading, 10);
   return <>{children({ quoteLoading, bestQuoteDex, noQuote })}</>;
 }
@@ -222,23 +226,6 @@ function SwapSwitchBtnWithCountdown({
       refreshCountdown={enabled ? countdown : null}
     />
   );
-}
-
-function SwapSubmitScope({
-  store,
-  noQuoteEnabled = false,
-  children,
-}: {
-  store: SwapQuoteUiStore;
-  noQuoteEnabled?: boolean;
-  children: (state: {
-    quoteLoading: boolean;
-    noQuote: boolean;
-  }) => React.ReactNode;
-}) {
-  const quoteLoading = useStore(store, state => state.quoteLoading);
-  const noQuote = useDebouncedValue(noQuoteEnabled && !quoteLoading, 10);
-  return <>{children({ quoteLoading, noQuote })}</>;
 }
 
 const Swap = ({
@@ -876,8 +863,6 @@ const Swap = ({
   // through multi-tx approvals (`twoStepChains`).
   const [twoStepTxs, setTwoStepTxs] = useState<Tx[] | undefined>(undefined);
   const txsRef = useRef<Tx[] | undefined>(undefined);
-  const chainRef = useRef(chain);
-  chainRef.current = chain;
   // 跟踪当前页面是否仍挂载且处于激活态，防止退出后迟到的构建结果继续进入签名
   const isActiveRef = useRef(sceneActive);
   isActiveRef.current = sceneActive;
@@ -891,7 +876,7 @@ const Swap = ({
       return;
     }
     txsRef.current = next;
-    if (twoStepChains.includes(chainRef.current)) {
+    if (twoStepChains.includes(chain)) {
       setTwoStepTxs(next);
     } else {
       setTwoStepTxs(prev => (prev === undefined ? prev : undefined));
@@ -979,10 +964,9 @@ const Swap = ({
       isAccountSupportMiniApproval(currentAccount?.type),
     type: 'approveSwap',
   });
-  const shouldTwoStepSwapRef = useRef(shouldTwoStepSwap);
-  shouldTwoStepSwapRef.current = shouldTwoStepSwap;
-  const currentTxsRef = useRef(currentTxs);
-  currentTxsRef.current = currentTxs;
+  const getActiveTxs = useMemoizedFn(() =>
+    shouldTwoStepSwap ? currentTxs : txsRef.current,
+  );
   const sliderDisabled = !userAddress || isSubmitting || miniSignLoading;
   const sliderInput = useAmountSliderInput(
     amountSlider,
@@ -1228,11 +1212,12 @@ const Swap = ({
           }
 
           const currentBuildKey = activeProviderBuildKeyRef.current;
+          const activeTxs = getActiveTxs();
           const canReuseCurrentTxs =
             !!currentBuildKey &&
             builtSwapTxsKeyRef.current === currentBuildKey &&
-            !!currentTxs?.length;
-          let txsForSigning = canReuseCurrentTxs ? currentTxs : undefined;
+            !!activeTxs?.length;
+          let txsForSigning = canReuseCurrentTxs ? activeTxs : undefined;
 
           if (!txsForSigning?.length && currentBuildKey) {
             const reusableBuildPromise =
@@ -1247,7 +1232,7 @@ const Swap = ({
             }
           }
 
-          if (isQuoteBlockedBySlider()) {
+          if (!isActiveRef.current || isQuoteBlockedBySlider()) {
             return;
           }
           if (!txsForSigning?.length) {
@@ -1307,6 +1292,9 @@ const Swap = ({
           }
         } catch (error: any) {
           console.log('swap mini sign error', error);
+          if (!isActiveRef.current) {
+            return;
+          }
           if (error === MINI_SIGN_ERROR.USER_CANCELLED) {
             refresh(e => e + 1);
             builtSwapTxsKeyRef.current = '';
@@ -1670,9 +1658,7 @@ const Swap = ({
       closeMiniSigner();
       return;
     }
-    const activeTxs = shouldTwoStepSwapRef.current
-      ? currentTxsRef.current
-      : txsRef.current;
+    const activeTxs = getActiveTxs();
     if (!activeTxs?.length) {
       closeMiniSigner({ preserveManualGasMethod: true });
       return;
@@ -1864,24 +1850,13 @@ const Swap = ({
     clearBuildTimer,
   ]);
 
-  const prevQuotePreExecStateRef = useRef({
-    quoteLoading: false,
-    quoteRequestFinished: true,
-    bestQuoteDex: '',
-  });
   useEffect(() => {
-    return quoteUiStore.subscribe(state => {
-      const prev = prevQuotePreExecStateRef.current;
+    return quoteUiStore.subscribe((state, prev) => {
       const loadingSettled = prev.quoteLoading && !state.quoteLoading;
       const requestSettled =
         !prev.quoteRequestFinished && state.quoteRequestFinished;
       const bestChanged =
         !!state.bestQuoteDex && prev.bestQuoteDex !== state.bestQuoteDex;
-      prevQuotePreExecStateRef.current = {
-        quoteLoading: state.quoteLoading,
-        quoteRequestFinished: state.quoteRequestFinished,
-        bestQuoteDex: state.bestQuoteDex,
-      };
       if (loadingSettled || requestSettled || bestChanged) {
         scheduleSwapAutoPreExec();
       }
@@ -1967,12 +1942,10 @@ const Swap = ({
   useDebounce(syncLatestQuoteBtnText, 300, [originBtnText, activeProvider]);
 
   useEffect(() => {
-    let wasLoading = quoteUiStore.getState().quoteLoading;
-    return quoteUiStore.subscribe(state => {
-      if (wasLoading && !state.quoteLoading) {
+    return quoteUiStore.subscribe((state, prev) => {
+      if (prev.quoteLoading && !state.quoteLoading) {
         syncLatestQuoteBtnText();
       }
-      wasLoading = state.quoteLoading;
     });
   }, [quoteUiStore, syncLatestQuoteBtnText]);
 
@@ -2046,7 +2019,9 @@ const Swap = ({
                 />
               </View>
 
-              <SwapSubmitScope store={quoteUiStore} noQuoteEnabled={noQuote}>
+              <SwapQuoteStateScope
+                store={quoteUiStore}
+                noQuoteEnabled={noQuote}>
                 {({ quoteLoading, noQuote: noQuoteNow }) => {
                   const receiveDisplay = deriveSwapReceiveTokenQuoteDisplay({
                     ...swapQuoteUiBaseInput,
@@ -2078,7 +2053,7 @@ const Swap = ({
                     </View>
                   );
                 }}
-              </SwapSubmitScope>
+              </SwapQuoteStateScope>
               <SwapSwitchBtnWithCountdown
                 store={quoteUiStore}
                 sceneActive={sceneActive}
@@ -2104,7 +2079,9 @@ const Swap = ({
             {showClosedMarketTip ? (
               <MarketClosedTip />
             ) : (
-              <SwapSubmitScope store={quoteUiStore} noQuoteEnabled={noQuote}>
+              <SwapQuoteStateScope
+                store={quoteUiStore}
+                noQuoteEnabled={noQuote}>
                 {({ quoteLoading, noQuote: noQuoteNow }) => {
                   const { quoteStatus, confirmReason, risk, impact } =
                     deriveSwapQuoteUiState({
@@ -2125,7 +2102,7 @@ const Swap = ({
                     />
                   );
                 }}
-              </SwapSubmitScope>
+              </SwapQuoteStateScope>
             )}
 
             <SwapPendingTransactionsController
@@ -2154,7 +2131,10 @@ const Swap = ({
           </View>
         </KeyboardAwareScrollView>
         <KeyboardAccessoryOverlay />
-        <SwapPreviewScope store={quoteUiStore} noQuoteEnabled={noQuote}>
+        <SwapQuoteStateScope
+          store={quoteUiStore}
+          noQuoteEnabled={noQuote}
+          includeBestQuote>
           {({ quoteLoading, bestQuoteDex, noQuote: noQuoteNow }) => {
             const {
               showRiskConfirm: showRiskConfirmNow,
@@ -2274,7 +2254,7 @@ const Swap = ({
               </QuoteDetailSheet>
             );
           }}
-        </SwapPreviewScope>
+        </SwapQuoteStateScope>
         <TwpStepApproveModal
           open={twoStepApproveModalVisible}
           onCancel={() => {

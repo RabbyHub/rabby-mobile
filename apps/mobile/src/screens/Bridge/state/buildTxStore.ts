@@ -9,9 +9,9 @@ import type { buildBridgeToken } from '../hooks/bridge';
  * page-level renders (loading start/end + data). It is leaf/effect data: only
  * the mini-sign prefetch and the submit path consume it.
  */
-export type BridgeBuiltTxs = Awaited<ReturnType<typeof buildBridgeToken>>;
+type BridgeBuiltTxs = Awaited<ReturnType<typeof buildBridgeToken>>;
 
-export type BridgeBuildTxState = {
+type BridgeBuildTxState = {
   txs: BridgeBuiltTxs | undefined;
   loading: boolean;
 };

@@ -1,6 +1,6 @@
 import { openapi } from '@/core/request';
 
-export const getOpenApiHost = () =>
+const getOpenApiHost = () =>
   typeof openapi.getHost === 'function'
     ? openapi.getHost() || 'default'
     : 'default';
@@ -39,11 +39,7 @@ export function createHostTtlCache<T>({
     return null;
   };
 
-  const fetch = (host = getOpenApiHost()): Promise<T> => {
-    const cached = getFresh(host);
-    if (cached !== null) {
-      return Promise.resolve(cached);
-    }
+  const fetchForHost = (host: string): Promise<T> => {
     if (!inFlight || inFlight.host !== host) {
       const promise = fetcher()
         .then(value => {
@@ -66,15 +62,38 @@ export function createHostTtlCache<T>({
     return inFlight.promise;
   };
 
+  const mount = (
+    apply: (value: T) => void,
+    shouldApply: (value: T) => boolean = () => true,
+  ) => {
+    const host = getOpenApiHost();
+    const cached = getFresh(host);
+    if (cached !== null) {
+      apply(cached);
+      return;
+    }
+    let cancelled = false;
+    fetchForHost(host)
+      .then(value => {
+        if (!cancelled && shouldApply(value) && getOpenApiHost() === host) {
+          apply(value);
+        }
+      })
+      .catch(() => {
+        // Keep existing state on transient error so next mount can retry.
+      });
+    return () => {
+      cancelled = true;
+    };
+  };
+
   const reset = () => {
     cachedEntry = null;
     inFlight = null;
   };
 
   return {
-    getHost: getOpenApiHost,
-    getFresh,
-    fetch,
+    mount,
     reset,
   };
 }

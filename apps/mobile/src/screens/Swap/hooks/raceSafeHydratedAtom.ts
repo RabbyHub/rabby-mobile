@@ -24,7 +24,7 @@ export function createRaceSafeHydratedAtom<Value, Update>({
       return;
     }
     const hydrationRevision = revision;
-    void hydrate()
+    hydrate()
       .then(value => {
         if (hydrationRevision === revision) {
           setValue(value);
@@ -52,7 +52,7 @@ export function createRaceSafeHydratedAtom<Value, Update>({
           if (optimisticUpdate) {
             set(valueAtom, previous);
           } else {
-            void hydrate()
+            hydrate()
               .then(value => {
                 if (updateRevision === revision) {
                   set(valueAtom, value);

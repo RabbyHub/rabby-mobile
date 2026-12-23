@@ -9,7 +9,7 @@ import type { TDexQuoteData } from './quote';
  * store avoids reconciling the whole page on every aggregator response or timer
  * tick while keeping leaf subscribers narrow.
  */
-export type SwapQuoteUiState = {
+type SwapQuoteUiState = {
   quoteList: TDexQuoteData[];
   quoteLoading: boolean;
   quoteRequestFinished: boolean;
