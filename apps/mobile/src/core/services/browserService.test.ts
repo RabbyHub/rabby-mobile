@@ -118,6 +118,8 @@ function loadBrowserServiceModule({
   jest.doMock('@/utils/browser', () => ({
     getViewShotFilePath: (...args: unknown[]) =>
       mockGetViewShotFilePath(...args),
+    getBrowserTabThumbnailFilePath: (fileName: string) =>
+      fileName ? `/doc/${fileName.replace(/\.jpg$/, '.thumb-cover.jpg')}` : '',
   }));
   jest.doMock('../storage/storeConstant', () => ({
     APP_STORE_NAMES: {
@@ -345,6 +347,40 @@ describe('core/services/browserService', () => {
         mode: 'copy',
         overwrite: true,
       },
+    );
+  });
+
+  it('deletes the derived thumbnail with the browser tab screenshot', async () => {
+    const { BrowserService, mocks, storageAdapter } = loadBrowserServiceModule({
+      initialStore: createBrowserStore({
+        browserTabs: {
+          activeTabId: 'tab-1',
+          tabs: [
+            {
+              id: 'tab-1',
+              initialUrl: 'https://tab.example',
+              openTime: 1,
+              url: 'https://tab.example',
+              viewShot: 'old-shot.jpg',
+            },
+          ],
+        },
+      }),
+    });
+    mocks.mockExists.mockResolvedValue(true);
+    mocks.mockUnlink.mockResolvedValue(undefined);
+    const service = new BrowserService({
+      storageAdapter: storageAdapter as never,
+    });
+
+    await expect(service.removeScreenshot({ tabId: 'tab-1' })).resolves.toBe(
+      true,
+    );
+
+    expect(mocks.mockUnlink).toHaveBeenCalledTimes(2);
+    expect(mocks.mockUnlink).toHaveBeenCalledWith('/doc/old-shot.jpg');
+    expect(mocks.mockUnlink).toHaveBeenCalledWith(
+      '/doc/old-shot.thumb-cover.jpg',
     );
   });
 });

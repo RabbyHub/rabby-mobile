@@ -79,6 +79,7 @@ import {
   getHomeBackTarget,
   getHomeBottomBarSlot,
 } from '@/screens/Home/utils/homePager';
+import { beginOngoingPerfRun } from '@/screens/Home/utils/ongoingPerf';
 
 type NavigationInstance =
   | NativeStackScreenProps<RootStackParamsList>['navigation']
@@ -411,6 +412,7 @@ function selectHomeTab(page: number, animated: boolean) {
     if (current === ongoingIndex) {
       ongoingRef.current?.scrollToTop();
     } else {
+      beginOngoingPerfRun('tab-press');
       showHomeDestination(page, HomeTabName.ongoing);
     }
     return;

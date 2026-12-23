@@ -5,6 +5,7 @@ import type {
   NativeAccessibleVisualMediaQueryOptions,
   NativeFileCapabilityRequestOptions,
   NativeFileCapabilitySnapshot,
+  NativeImageThumbnailOptions,
 } from './fileCapability';
 
 const { RNFileHelpers: nativeModule } = resolveNativeModule(
@@ -30,6 +31,12 @@ const RNFileHelpers = Object.freeze({
     ((_options?: NativeAccessibleVisualMediaQueryOptions) =>
       Promise.reject(
         new Error('RNFileHelpers.listAccessibleVisualMedia is not available'),
+      )),
+  createImageThumbnail:
+    nativeModule.createImageThumbnail ||
+    ((_options: NativeImageThumbnailOptions) =>
+      Promise.reject(
+        new Error('RNFileHelpers.createImageThumbnail is not available'),
       )),
 });
 

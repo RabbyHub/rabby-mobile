@@ -21,6 +21,7 @@ import {
   useHasHomePerpsPositions,
 } from '@/screens/Perps/components/PerpsMultiAssetPosition';
 import { createGetStyles2024 } from '@/utils/styles';
+import { markOngoingPerf } from '../utils/ongoingPerf';
 
 const tabKey = (tab: Tab) => tab.id;
 const openTab = (tab: Tab) => browserApis.switchToTab(tab.id);
@@ -93,6 +94,10 @@ export const OngoingPage = React.memo(function OngoingPage({
 }: {
   scrollY: SharedValue<number>;
 }) {
+  const mountStartedAtRef = React.useRef<number | null>(null);
+  if (mountStartedAtRef.current === null) {
+    mountStartedAtRef.current = performance.now();
+  }
   const listRef = React.useRef<FlatList<Tab>>(null);
   React.useImperativeHandle(
     apisHomeTabIndex.ongoingRef,
@@ -110,22 +115,80 @@ export const OngoingPage = React.memo(function OngoingPage({
   const hasPositions = useHasHomePerpsPositions();
   // Empty states show only when both positions and dapps are empty.
   const showEmptyStates = !hasPositions && !displayedTabs.length;
+  const didMarkMountRef = React.useRef(false);
+  const imageLoadEndedRef = React.useRef(new Set<string>());
+  const handleListLayout = React.useCallback(() => {
+    markOngoingPerf('list-layout');
+  }, []);
+  const handleImageLoadEnd = React.useCallback(
+    (tab: Tab, info: { isFallback: boolean }) => {
+      if (imageLoadEndedRef.current.has(tab.id)) {
+        return;
+      }
+      imageLoadEndedRef.current.add(tab.id);
+      markOngoingPerf('image-load-end', {
+        tabId: tab.id,
+        fallback: info.isFallback,
+      });
+    },
+    [],
+  );
+
+  React.useLayoutEffect(() => {
+    markOngoingPerf('page-committed', {
+      renderMs:
+        Math.round((performance.now() - mountStartedAtRef.current!) * 10) / 10,
+    });
+  }, []);
+
+  React.useEffect(() => {
+    if (didMarkMountRef.current) {
+      return;
+    }
+    didMarkMountRef.current = true;
+    markOngoingPerf('content-mounted', {
+      tabs: displayedTabs.length,
+      hasPositions,
+    });
+    requestAnimationFrame(() => {
+      markOngoingPerf('first-frame');
+    });
+  }, [displayedTabs.length, hasPositions]);
+
+  const listHeader = React.useMemo(
+    () => (
+      <OngoingHeader
+        hasPositions={hasPositions}
+        showEmptyPositions={showEmptyStates}
+      />
+    ),
+    [hasPositions, showEmptyStates],
+  );
+  const renderItem = React.useCallback(
+    ({ item, index }: { item: Tab; index: number }) => (
+      <View style={index % 2 === 0 ? styles.leftCard : styles.rightCard}>
+        <BrowserTabCard
+          tab={item}
+          onPress={openTab}
+          onPressClose={closeTab}
+          onImageLoadEnd={handleImageLoadEnd}
+        />
+      </View>
+    ),
+    [handleImageLoadEnd, styles.leftCard, styles.rightCard],
+  );
 
   return (
     <Animated.FlatList<Tab>
       ref={listRef}
       onScroll={onScroll}
+      onLayout={handleListLayout}
       scrollEventThrottle={16}
       contentInsetAdjustmentBehavior="never"
       data={displayedTabs}
       keyExtractor={tabKey}
       numColumns={2}
-      ListHeaderComponent={
-        <OngoingHeader
-          hasPositions={hasPositions}
-          showEmptyPositions={showEmptyStates}
-        />
-      }
+      ListHeaderComponent={listHeader}
       ListEmptyComponent={showEmptyStates ? EmptyDappWindows : null}
       initialNumToRender={3}
       windowSize={3}
@@ -134,15 +197,7 @@ export const OngoingPage = React.memo(function OngoingPage({
       showsVerticalScrollIndicator={false}
       style={styles.scroll}
       contentContainerStyle={styles.content}
-      renderItem={({ item, index }) => (
-        <View style={index % 2 === 0 ? styles.leftCard : styles.rightCard}>
-          <BrowserTabCard
-            tab={item}
-            onPress={openTab}
-            onPressClose={closeTab}
-          />
-        </View>
-      )}
+      renderItem={renderItem}
     />
   );
 });

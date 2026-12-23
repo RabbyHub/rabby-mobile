@@ -45,6 +45,10 @@ import {
 import nftListStore from '@/store/nfts';
 import useProtocolListStore from '@/store/protocols';
 import { getAccountIdentityKey } from '@/utils/isSameAccount';
+import {
+  ensureOngoingPerfRun,
+  markOngoingPerf,
+} from '@/screens/Home/utils/ongoingPerf';
 
 interface TabMultiAssetsProps {
   initialTabName?: HomeTabName;
@@ -286,6 +290,8 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
   useEffect(() => {
     if (isOngoing) {
       openedOngoing.current = true;
+      ensureOngoingPerfRun('mount');
+      markOngoingPerf('tab-active');
     }
   }, [isOngoing]);
 

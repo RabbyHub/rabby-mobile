@@ -89,6 +89,58 @@ public class RNFileHelpersModule extends SimplePackageSpec implements Permission
     }
   }
 
+  @ReactMethod
+  public void createImageThumbnail(ReadableMap options, Promise promise) {
+    if (options == null ||
+        !options.hasKey("sourceUri") ||
+        !options.hasKey("outputPath")) {
+      promise.reject(
+        "E_IMAGE_THUMBNAIL_OPTIONS",
+        "sourceUri and outputPath are required"
+      );
+      return;
+    }
+
+    final String sourceUri = options.getString("sourceUri");
+    final String outputPath = options.getString("outputPath");
+    final int maxWidth = options.hasKey("maxWidth")
+      ? (int) Math.round(options.getDouble("maxWidth"))
+      : 540;
+    final int maxHeight = options.hasKey("maxHeight")
+      ? (int) Math.round(options.getDouble("maxHeight"))
+      : 1600;
+    final float quality = options.hasKey("quality")
+      ? (float) options.getDouble("quality")
+      : 0.68f;
+    final String mode = options.hasKey("mode")
+      ? options.getString("mode")
+      : "fit";
+
+    if (sourceUri == null || outputPath == null) {
+      promise.reject(
+        "E_IMAGE_THUMBNAIL_OPTIONS",
+        "sourceUri and outputPath are required"
+      );
+      return;
+    }
+
+    ImageThumbnailer.executor().execute(() -> {
+      try {
+        final String uri = ImageThumbnailer.createThumbnail(
+          sourceUri,
+          outputPath,
+          maxWidth,
+          maxHeight,
+          quality,
+          mode
+        );
+        promise.resolve(uri);
+      } catch (Exception error) {
+        promise.reject("E_IMAGE_THUMBNAIL", error);
+      }
+    });
+  }
+
   @Override
   public boolean onRequestPermissionsResult(
     int requestCode,

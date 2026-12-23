@@ -37,6 +37,7 @@ jest.mock('@/utils/account', () => ({
 import { accountStore } from '@/store/account';
 import {
   useFindHomePositionAccount,
+  useHomePositionAccountLookup,
   useHomePositionAccounts,
 } from './useHomePositionAccounts';
 
@@ -150,5 +151,14 @@ describe('useHomePositionAccounts', () => {
 
     finishAccountFetch();
     expect(view.result.current('0xaaa')).toBe(fetchedAccounts[0]);
+  });
+
+  it('reuses one case-insensitive address lookup for the same account list', () => {
+    const first = renderHook(() => useHomePositionAccountLookup());
+    const second = renderHook(() => useHomePositionAccountLookup());
+
+    expect(second.result.current).toBe(first.result.current);
+    expect(first.result.current.get('0xaaa')?.address).toBe('0xAAA');
+    expect(first.result.current.get('0xbbb')).toBeUndefined();
   });
 });
