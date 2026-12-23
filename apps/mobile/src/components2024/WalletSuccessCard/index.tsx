@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleProp, ViewStyle, ScrollView } from 'react-native';
+import { Platform, View, StyleProp, ViewStyle, ScrollView } from 'react-native';
 import Animated, {
   useSharedValue,
   useAnimatedStyle,
@@ -18,6 +18,16 @@ import { AddressCard } from '../AddressCard';
 import DefaultAnimation from '@/assets2024/animations/animation-create-success.min.json';
 
 export const customEase = Easing.bezier(0.42, 0, 0.58, 1);
+
+// iOS-only: lottie-ios defaults to the CoreAnimation renderer, whose
+// `CoreAnimationLayer.display() -> setupAnimation` synchronously builds
+// CAAnimations/keyframes for this 97-asset / 400-frame vector animation on the
+// main thread (measured ≈1s on 17 Pro / ≈2.2s on 13 mini in Debug). That blocks
+// Reanimated's main-thread display link and freezes the loading/transition
+// animations. The SOFTWARE (main-thread) renderer avoids that setup stall.
+// Do not enable on Android: `renderMode` is cross-platform there and SOFTWARE
+// selects Lottie Android's software renderer.
+const IOS_LOTTIE_RENDER_MODE = Platform.OS === 'ios' ? 'SOFTWARE' : undefined;
 
 /** A double-mounted success screen must not replay the same entrance. */
 const SUCCESS_ANIMATION_DEDUPE_MS = 10_000;
@@ -216,6 +226,7 @@ export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
           speed={shouldAnimate ? 1 : 0}
           progress={shouldAnimate ? frameZeroProgressRef.current : 1}
           onLayout={shouldAnimate ? startLottie : undefined}
+          renderMode={IOS_LOTTIE_RENDER_MODE}
         />
       </View>
 

@@ -2,7 +2,6 @@ import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -46,7 +45,7 @@ import { toast } from '@/components2024/Toast';
 import { AnimatedDots } from '@/components2024/AnimatedDots';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { Text } from '@/components';
-import LinearGradient from 'react-native-linear-gradient';
+import Svg, { Circle } from 'react-native-svg';
 
 type ScreenProps = NativeStackScreenProps<RootStackParamsList, 'SetupWallet'>;
 
@@ -60,101 +59,69 @@ const FORM_DELAY =
   DEFAULT_ANIMATION_CONFIG.DURATION +
   350; // delay after address animation
 
-// Create flow: use a shorter success-card entrance so the skeleton can
-// cross-fade directly into the real address card.
-const CREATE_CARD_FADE_MS = 250;
+// The pending header cross-fades out while the success card enters.
 const CREATE_CARD_HEADER_FADE_MS = 200;
-const CREATE_SUCCESS_ANIMATION_CONFIG = {
-  INITIAL_DELAY: 0,
-  DURATION: CREATE_CARD_FADE_MS,
-  DELAY_AFTER_TEXT: 0,
-};
-const CREATE_ADDRESS_CROSSFADE_START_MS =
-  CREATE_SUCCESS_ANIMATION_CONFIG.INITIAL_DELAY +
-  CREATE_SUCCESS_ANIMATION_CONFIG.DURATION +
-  CREATE_SUCCESS_ANIMATION_CONFIG.DELAY_AFTER_TEXT;
 
-function PendingSkeleton({
-  circle,
-  width,
-  height,
-  style,
-}: {
-  circle?: boolean;
-  width: number;
-  height: number;
-  style?: StyleProp<ViewStyle>;
-}) {
-  const { styles, isLight } = useTheme2024({ getStyle });
-  const progress = useSharedValue(0);
+const PENDING_SPINNER_SIZE = 36;
+const PENDING_SPINNER_STROKE_WIDTH = 3.5;
+const PENDING_SPINNER_ARC_RATIO = 0.72;
+const PENDING_SPINNER_DURATION = 900;
+
+function PendingSpinner({ color }: { color: string }) {
+  const rotation = useSharedValue(0);
 
   React.useLayoutEffect(() => {
-    progress.value = 0;
-    progress.value = withRepeat(
-      withTiming(1, { duration: 1100, easing: Easing.linear }),
+    rotation.value = 0;
+    rotation.value = withRepeat(
+      withTiming(360, {
+        duration: PENDING_SPINNER_DURATION,
+        easing: Easing.linear,
+      }),
       -1,
       false,
     );
-    return () => {
-      cancelAnimation(progress);
-    };
-  }, [progress]);
+    return () => cancelAnimation(rotation);
+  }, [rotation]);
 
-  const highlightAnimatedStyle = useAnimatedStyle(() => {
+  const animatedStyle = useAnimatedStyle(() => {
     'worklet';
     return {
-      transform: [
-        {
-          translateX: interpolate(progress.value, [0, 1], [-width, width]),
-        },
-      ],
+      transform: [{ rotate: `${rotation.value}deg` }],
     };
   });
-  const borderRadius = circle ? height / 2 : 8;
+
+  const radius = (PENDING_SPINNER_SIZE - PENDING_SPINNER_STROKE_WIDTH) / 2;
+  const circumference = 2 * Math.PI * radius;
 
   return (
-    <View
+    <Animated.View
       style={[
-        styles.pendingSkeletonBlock,
-        { width, height, borderRadius },
-        style,
+        { width: PENDING_SPINNER_SIZE, height: PENDING_SPINNER_SIZE },
+        animatedStyle,
       ]}>
-      <Animated.View
-        style={[
-          styles.pendingSkeletonHighlight,
-          { width: width * 0.85 },
-          highlightAnimatedStyle,
-        ]}>
-        <LinearGradient
-          style={StyleSheet.absoluteFill}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 0 }}
-          colors={
-            isLight
-              ? [
-                  'rgba(255,255,255,0)',
-                  'rgba(255,255,255,0.95)',
-                  'rgba(255,255,255,0)',
-                ]
-              : [
-                  'rgba(255,255,255,0)',
-                  'rgba(255,255,255,0.32)',
-                  'rgba(255,255,255,0)',
-                ]
-          }
+      <Svg width={PENDING_SPINNER_SIZE} height={PENDING_SPINNER_SIZE}>
+        <Circle
+          cx={PENDING_SPINNER_SIZE / 2}
+          cy={PENDING_SPINNER_SIZE / 2}
+          r={radius}
+          stroke={color}
+          strokeWidth={PENDING_SPINNER_STROKE_WIDTH}
+          strokeLinecap="round"
+          strokeDasharray={`${
+            circumference * PENDING_SPINNER_ARC_RATIO
+          } ${circumference}`}
+          fill="none"
         />
-      </Animated.View>
-    </View>
+      </Svg>
+    </Animated.View>
   );
 }
 
 function WalletSuccessCardPending({
   headerStyle,
-  addressStyle,
 }: {
   headerStyle?: StyleProp<ViewStyle>;
-  addressStyle?: StyleProp<ViewStyle>;
-} = {}) {
+}) {
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const pendingLabel = React.useMemo(
@@ -166,10 +133,7 @@ function WalletSuccessCardPending({
     <View style={styles.pendingCardContainer}>
       <Animated.View style={[styles.pendingHeader, headerStyle]}>
         <View style={styles.pendingLottieContainer}>
-          <ActivityIndicator
-            size="large"
-            color={colors2024['neutral-secondary']}
-          />
+          <PendingSpinner color={colors2024['brand-light-4']} />
         </View>
         <View style={styles.pendingTitleContainer}>
           {/* Reserve the exact line box of the ready title so the address card
@@ -197,16 +161,6 @@ function WalletSuccessCardPending({
               />
             </View>
           </View>
-        </View>
-      </Animated.View>
-      <Animated.View style={[styles.pendingAddressWrapper, addressStyle]}>
-        <View style={styles.pendingAddressCard}>
-          <PendingSkeleton circle width={36} height={36} />
-          <PendingSkeleton
-            width={140}
-            height={16}
-            style={styles.pendingAddressBar}
-          />
         </View>
       </Animated.View>
     </View>
@@ -239,8 +193,16 @@ export default function SetupWallet({ route }: ScreenProps) {
   // is ready; import modes keep the original visible-by-default behavior.
   const formProgress = useSharedValue(mode === 'create' ? 0 : 1);
   const [pendingMounted, setPendingMounted] = React.useState(isCreatePreparing);
+  const pendingExitDoneRef = React.useRef(false);
   const pendingHeaderOpacity = useSharedValue(1);
-  const pendingAddressOpacity = useSharedValue(1);
+
+  const finishPendingExit = React.useCallback(() => {
+    if (pendingExitDoneRef.current) {
+      return;
+    }
+    pendingExitDoneRef.current = true;
+    setPendingMounted(false);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -282,7 +244,7 @@ export default function SetupWallet({ route }: ScreenProps) {
       return;
     }
     formProgress.value = withDelay(
-      DEFAULT_ANIMATION_CONFIG.INITIAL_DELAY,
+      FORM_DELAY,
       withTiming(1, {
         duration: DEFAULT_ANIMATION_CONFIG.DURATION,
         easing: customEase,
@@ -299,7 +261,7 @@ export default function SetupWallet({ route }: ScreenProps) {
   React.useEffect(() => {
     if (isCreatePreparing) {
       pendingHeaderOpacity.value = 1;
-      pendingAddressOpacity.value = 1;
+      pendingExitDoneRef.current = false;
       setPendingMounted(true);
       return;
     }
@@ -307,36 +269,43 @@ export default function SetupWallet({ route }: ScreenProps) {
       return;
     }
     if (!address) {
+      pendingExitDoneRef.current = true;
       setPendingMounted(false);
       return;
     }
-    pendingHeaderOpacity.value = withTiming(0, {
-      duration: CREATE_CARD_HEADER_FADE_MS,
-    });
-    pendingAddressOpacity.value = withDelay(
-      CREATE_ADDRESS_CROSSFADE_START_MS,
-      withTiming(0, { duration: CREATE_CARD_FADE_MS }, finished => {
+    if (pendingExitDoneRef.current) {
+      return;
+    }
+    pendingHeaderOpacity.value = withTiming(
+      0,
+      { duration: CREATE_CARD_HEADER_FADE_MS },
+      finished => {
+        'worklet';
         if (finished) {
-          runOnJS(setPendingMounted)(false);
+          runOnJS(finishPendingExit)();
         }
-      }),
+      },
     );
+    // Fallback: if the Reanimated finish callback is not dispatched, still
+    // proceed to the success phase instead of leaving the screen stuck.
+    const fallbackTimer = setTimeout(
+      () => finishPendingExit(),
+      CREATE_CARD_HEADER_FADE_MS + 150,
+    );
+    return () => {
+      clearTimeout(fallbackTimer);
+    };
   }, [
     address,
+    finishPendingExit,
     isCreatePreparing,
-    pendingMounted,
-    pendingAddressOpacity,
     pendingHeaderOpacity,
+    pendingMounted,
   ]);
 
   const pendingHeaderAnimatedStyle = useAnimatedStyle(() => {
     'worklet';
     return { opacity: pendingHeaderOpacity.value };
-  });
-
-  const pendingAddressAnimatedStyle = useAnimatedStyle(() => {
-    'worklet';
-    return { opacity: pendingAddressOpacity.value };
   });
 
   const formAnimatedStyle = useAnimatedStyle(() => {
@@ -380,11 +349,6 @@ export default function SetupWallet({ route }: ScreenProps) {
                 {address ? (
                   <WalletSuccessCard
                     title={t('page.newUserOnboarding.walletReady')}
-                    animationConfig={
-                      mode === 'create'
-                        ? CREATE_SUCCESS_ANIMATION_CONFIG
-                        : undefined
-                    }
                     addresses={[
                       {
                         address,
@@ -393,16 +357,15 @@ export default function SetupWallet({ route }: ScreenProps) {
                       },
                     ]}
                   />
-                ) : isCreatePreparing ? (
-                  <WalletSuccessCardPending />
                 ) : null}
-                {address && pendingMounted ? (
+                {pendingMounted && (address || isCreatePreparing) ? (
                   <Animated.View
                     pointerEvents="none"
-                    style={styles.pendingOverlay}>
+                    style={
+                      address ? styles.pendingOverlay : styles.pendingInFlow
+                    }>
                     <WalletSuccessCardPending
                       headerStyle={pendingHeaderAnimatedStyle}
-                      addressStyle={pendingAddressAnimatedStyle}
                     />
                   </Animated.View>
                 ) : null}
@@ -430,7 +393,7 @@ export default function SetupWallet({ route }: ScreenProps) {
   );
 }
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStyles2024(({ colors2024 }) => ({
   screen: {
     flex: 1,
     backgroundColor: colors2024['neutral-bg-1'],
@@ -463,6 +426,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   pendingOverlay: {
     ...StyleSheet.absoluteFillObject,
     zIndex: 1,
+  },
+  pendingInFlow: {
+    width: '100%',
   },
   pendingCardContainer: {
     alignItems: 'center',
@@ -513,42 +479,5 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   pendingDots: {
     marginLeft: 2,
-  },
-  pendingAddressWrapper: {
-    marginTop: 24,
-    width: '100%',
-    flex: 1,
-  },
-  pendingAddressCard: {
-    width: '100%',
-    minHeight: 70,
-    borderRadius: 20,
-    borderCurve: 'continuous',
-    backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
-    borderWidth: 1,
-    borderColor: colors2024['neutral-line'],
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    gap: 8,
-  },
-  pendingAddressBar: {
-    borderRadius: 8,
-    borderCurve: 'continuous',
-  },
-  pendingSkeletonBlock: {
-    overflow: 'hidden',
-    backgroundColor: isLight
-      ? 'rgba(23, 23, 30, 0.08)'
-      : 'rgba(255, 255, 255, 0.12)',
-  },
-  pendingSkeletonHighlight: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
   },
 }));
