@@ -1,5 +1,6 @@
 import { APP_FEATURE_SWITCH } from '@/constant';
 import { connectPushServerOnBootstrap } from '@/core/notifications';
+import { startSubscribeRemoteNotification } from '@/hooks/navigation';
 import { startSyncOnlineConfig } from '@/core/config/online';
 import { loadVersionInfoOnBootstrap } from '@/hooks/version';
 import { loadJavaScriptBeforeContentLoadedOnBoot } from '@/hooks/useBootstrap';
@@ -10,6 +11,9 @@ import { trimNoLongerSupportsOnUnlock } from '@/components2024/NoLongerSupports/
 
 export function startSetupRuntimeRemoteWarmups() {
   if (APP_FEATURE_SWITCH.transactionNotification) {
+    // Tap handling comes first: the push listeners report the tap that
+    // cold-started the app at once, and the event bus keeps nothing.
+    startSubscribeRemoteNotification();
     connectPushServerOnBootstrap();
   }
 
