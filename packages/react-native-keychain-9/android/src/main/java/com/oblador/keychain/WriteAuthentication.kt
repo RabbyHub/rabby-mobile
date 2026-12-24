@@ -13,8 +13,14 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
 internal const val AES_AUTH_WINDOW_SECONDS = 5
-private const val WINDOW_MS = AES_AUTH_WINDOW_SECONDS * 1000L
-private const val RETRY_DELAY_MS = 200L
+internal const val AUTH_WINDOW_MS = AES_AUTH_WINDOW_SECONDS * 1000L
+internal const val AUTH_RETRY_DELAY_MS = 200L
+
+internal fun authenticatorLabel(type: Int): String = when (type) {
+  BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC -> "biometric"
+  BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL -> "credential"
+  else -> "unknown"
+}
 
 /** Only bounded intervals and fixed labels cross the bridge, never a token or a timestamp. */
 internal data class AuthRetryReport(
@@ -42,11 +48,7 @@ internal class WriteAuthentication {
 
   fun succeeded(type: Int, now: Long) {
     succeededAt = now
-    authenticator = when (type) {
-      BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC -> "biometric"
-      BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL -> "credential"
-      else -> "unknown"
-    }
+    authenticator = authenticatorLabel(type)
   }
 
   /**
@@ -70,12 +72,12 @@ internal class WriteAuthentication {
     val firstAge = runCatching { age(authenticator) }.getOrDefault(UNAVAILABLE)
     // A suspended process must not resume this write in a later authentication session.
     // The time bound only restricts retries. Keystore still authorizes every cipher operation.
-    val canWait = now() - start in 0L until (WINDOW_MS - RETRY_DELAY_MS)
+    val canWait = now() - start in 0L until (AUTH_WINDOW_MS - AUTH_RETRY_DELAY_MS)
     val secondAge = if (canWait) {
-      wait(RETRY_DELAY_MS)
+      wait(AUTH_RETRY_DELAY_MS)
       runCatching { age(authenticator) }.getOrDefault(UNAVAILABLE)
     } else UNAVAILABLE
-    val expired = !canWait || now() - start !in 0L until WINDOW_MS
+    val expired = !canWait || now() - start !in 0L until AUTH_WINDOW_MS
     report = AuthRetryReport(stage, authenticator, elapsed, firstAge, secondAge, expired)
     if (expired) throw original
     try {

@@ -258,6 +258,7 @@ function shouldSwitchToPasswordAfterBiometricsError(error: unknown) {
 
   return (
     code === KEYCHAIN_ERROR_CODES.NIL_KEYCHAIN_OBJECT ||
+    code === KEYCHAIN_ERROR_CODES.BIOMETRICS_KEY_UNAVAILABLE ||
     message.includes('Failed to retrieve keychain object')
   );
 }
@@ -683,6 +684,7 @@ export default function UnlockScreen({
         }
         await apisKeychain.requestGenericPassword({
           purpose: RequestGenericPurpose.DECRYPT_PWD,
+          diagnosticFlow: 'unlock',
           shouldAttachTrustedVaultKeyString: !isAndroid,
           deferPostDecryptKeychainRewrite: isAndroid,
           onCredentialRead: () => {
@@ -801,9 +803,11 @@ export default function UnlockScreen({
           userSelectedPasswordForSessionRef.current = true;
           usingBiometricsRef.current = false;
           usingPasswordRef.current = true;
-          storeApisBiometrics.disableBiometricsForCurrentSession(
-            'unlock-biometrics-keychain-unavailable',
-          );
+          if (error?.code !== KEYCHAIN_ERROR_CODES.BIOMETRICS_KEY_UNAVAILABLE) {
+            storeApisBiometrics.disableBiometricsForCurrentSession(
+              'unlock-biometrics-keychain-unavailable',
+            );
+          }
           if (isBiometricsKeyInvalidatedError(error)) {
             // The next password unlock offers to turn biometrics back on
             // with a fresh key.

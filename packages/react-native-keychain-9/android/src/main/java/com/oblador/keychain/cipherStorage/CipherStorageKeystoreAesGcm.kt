@@ -12,6 +12,7 @@ import com.rabbywallet.keychain9.KeychainModule.KnownCiphers
 import com.rabbywallet.keychain9.AES_AUTH_WINDOW_SECONDS
 import com.rabbywallet.keychain9.SecurityLevel
 import com.rabbywallet.keychain9.KeyTarget
+import com.rabbywallet.keychain9.ReadKey
 import com.rabbywallet.keychain9.StrongBoxVerificationFailure
 import com.rabbywallet.keychain9.WriteAuthentication
 import com.rabbywallet.keychain9.authenticationAgeMs
@@ -21,6 +22,7 @@ import com.rabbywallet.keychain9.accepts
 import com.rabbywallet.keychain9.resultHandler.CryptoContext
 import com.rabbywallet.keychain9.resultHandler.CryptoOperation
 import com.rabbywallet.keychain9.resultHandler.ResultHandler
+import com.rabbywallet.keychain9.resultHandler.ResultHandlerNonInteractive
 import com.rabbywallet.keychain9.exceptions.CryptoFailedException
 import com.rabbywallet.keychain9.exceptions.KeyStoreAccessException
 import java.io.IOException
@@ -299,9 +301,13 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
             key = extractedKey
 
             if (allowAuthenticatedSessionReuse || !requiresBiometricAuth) {
+                val read = (handler as? ResultHandlerNonInteractive)?.readAuthentication
+                if (!requiresBiometricAuth) read?.startedWithoutAuth()
+                val first = decryptBytes(extractedKey, username)
+                read?.stage = "decrypt_second"
                 val results =
                     CipherStorage.DecryptionResult(
-                        decryptBytes(extractedKey, username),
+                        first,
                         decryptBytes(extractedKey, password)
                     )
 
@@ -320,16 +326,41 @@ class CipherStorageKeystoreAesGcm(reactContext: ReactApplicationContext, private
 
             handler.askAccessPermissions(context)
         } catch (ex: UserNotAuthenticatedException) {
+            // A missing key or a strictly non-interactive verification cannot ask for access.
+            // Preserve the actual reason instead of reporting a generic prompt failure.
+            if (key == null || handler is ResultHandlerNonInteractive) {
+                handler.onDecrypt(null, ex)
+                return
+            }
             Log.d(LOG_TAG, "Unlock of keystore is needed. Error: ${ex.message}", ex)
             // expected that KEY instance is extracted and we caught exception on decryptBytes operation
             val context =
-                CryptoContext(safeAlias, key!!, password, username, CryptoOperation.DECRYPT)
+                CryptoContext(safeAlias, key, password, username, CryptoOperation.DECRYPT)
 
             handler.askAccessPermissions(context)
         } catch (fail: Throwable) {
             // any other exception treated as a failure
             handler.onDecrypt(null, fail)
         }
+    }
+
+    /** The active slot must still contain a key with the expected authentication policy. */
+    internal fun reloadForRead(alias: String): ReadKey? {
+        val safeAlias = getDefaultAliasIfEmpty(alias, getDefaultAliasServiceName())
+        val key = extractKey(getKeyStoreAndLoad(), safeAlias, AtomicInteger(0), false) ?: return null
+        val info = getKeyInfo(key)
+        if (info.isUserAuthenticationRequired != requiresBiometricAuth) return null
+        return ReadKey(key, getKeyLocation(info),
+            if (requiresBiometricAuth) info.userAuthenticationValidityDurationSeconds else null)
+    }
+
+    /** Re-read both original fields. No prompt handler or key provisioning is reachable here. */
+    internal fun decryptFresh(key: Key, username: ByteArray, password: ByteArray): CipherStorage.DecryptionResult {
+        fun decrypt(bytes: ByteArray) = decryptBytes(
+            key, bytes, IV.decrypt, keepSecureRejection = true,
+            cipher = Cipher.getInstance(ENCRYPTION_TRANSFORMATION)
+        )
+        return CipherStorage.DecryptionResult(decrypt(username), decrypt(password))
     }
 
     // endregion

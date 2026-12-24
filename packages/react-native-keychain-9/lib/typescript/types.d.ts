@@ -124,6 +124,20 @@ export type Result = {
  * User credentials returned by keychain functions.
  */
 export type UserCredentials = {
+    /** Only set after both fields decrypted on a silent Android read retry. */
+    androidReadRecovered?: true;
+    keyLocation?: 'strongbox' | 'tee' | 'hardware' | 'software' | 'secure-unknown' | 'unknown';
+    readRetry?: {
+        stage: 'decrypt_first' | 'decrypt_second';
+    } & ({
+        reason: 'auth_required' | 'verification_failed' | 'unsupported';
+        authenticator: 'biometric' | 'credential' | 'unknown';
+        callbackToFailureMs: number;
+    } | {
+        reason: 'verification_failed' | 'unsupported';
+        authenticator: 'none';
+        callbackToFailureMs?: never;
+    });
     /** The username associated with the keychain item. */
     username: string;
     /** The password associated with the keychain item. */

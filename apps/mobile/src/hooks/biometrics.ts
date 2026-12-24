@@ -621,6 +621,7 @@ const toggleBiometrics = async <T extends boolean>(
       const writeResult = await apisKeychain.setGenericPassword(
         validatedPassword,
         nextAuthenticationType,
+        IS_ANDROID ? { diagnosticFlow: 'biometrics_setup' } : undefined,
       );
       const authBound = apisKeychain.usesAndroidAuthBoundKey(
         nextAuthenticationType,
@@ -639,10 +640,13 @@ const toggleBiometrics = async <T extends boolean>(
       });
       const shouldRequireBiometricProof =
         authenticationType !== KEYCHAIN_AUTH_TYPES.PASSCODE &&
-        !!(await fetchSystemAuthAvailability()).supportedBiometryType &&
-        apisKeychain.shouldRequireBiometricProofForSetup();
+        apisKeychain.shouldRequireBiometricProofForSetup() &&
+        !!(await fetchSystemAuthAvailability()).supportedBiometryType;
       const requestResult = await apisKeychain.requestGenericPassword({
         purpose: RequestGenericPurpose.VERIFY,
+        ...(IS_ANDROID
+          ? { diagnosticFlow: 'biometrics_setup' as const }
+          : null),
         androidRequireBiometricProof: shouldRequireBiometricProof,
         // The entry was just written with the type the caller chose. Wallet
         // setup persists the password-origin flag only afterwards, so a

@@ -8,6 +8,7 @@ import androidx.fragment.app.FragmentActivity
 import com.facebook.react.bridge.AssertionException
 import com.facebook.react.bridge.ReactApplicationContext
 import com.rabbywallet.keychain9.DeviceAvailability
+import com.rabbywallet.keychain9.ReadAuthentication
 import com.rabbywallet.keychain9.cipherStorage.CipherStorage
 import com.rabbywallet.keychain9.cipherStorage.CipherStorage.DecryptionResult
 import com.rabbywallet.keychain9.cipherStorage.CipherStorage.EncryptionResult
@@ -41,6 +42,7 @@ open class ResultHandlerInteractiveBiometric(
   override var decryptionResult: DecryptionResult? = null
   override var encryptionResult: EncryptionResult? = null
   override var error: Throwable? = null
+  internal var readAuthentication: ReadAuthentication? = null
   protected val storage: CipherStorageBase = storage as CipherStorageBase
   protected val executor: Executor = Executors.newSingleThreadExecutor()
   protected var context: CryptoContext? = null
@@ -144,8 +146,14 @@ open class ResultHandlerInteractiveBiometric(
         }
 
         CryptoOperation.DECRYPT -> {
+          val read = readAuthentication
+          if (read != null) runCatching {
+            read.succeeded(result.authenticationType, SystemClock.elapsedRealtime())
+          }
+          val username = storage.decryptBytes(context!!.key, context!!.username)
+          read?.stage = "decrypt_second"
           val decrypted = DecryptionResult(
-            storage.decryptBytes(context!!.key, context!!.username),
+            username,
             storage.decryptBytes(context!!.key, context!!.password)
           )
           onDecrypt(decrypted, null)
@@ -154,6 +162,7 @@ open class ResultHandlerInteractiveBiometric(
         null -> Log.e(LOG_TAG, "No operation context available")
       }
     } catch (fail: Throwable) {
+      readAuthentication?.failedAt = SystemClock.elapsedRealtime()
       failOperation(fail)
     }
   }

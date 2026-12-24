@@ -259,8 +259,10 @@ describe('hooks/biometrics', () => {
     expect(mockSetGenericPassword).toHaveBeenCalledWith(
       'plain-password',
       KEYCHAIN_AUTH_TYPES.BIOMETRICS_OR_PASSCODE,
+      { diagnosticFlow: 'biometrics_setup' },
     );
     expect(mockRequestGenericPassword).toHaveBeenCalledWith({
+      diagnosticFlow: 'biometrics_setup',
       purpose: RequestGenericPurpose.VERIFY,
       androidRequireBiometricProof: false,
       skipPostDecryptKeychainRewrite: true,
@@ -348,6 +350,7 @@ describe('hooks/biometrics', () => {
     });
 
     expect(mockRequestGenericPassword).toHaveBeenCalledWith({
+      diagnosticFlow: 'biometrics_setup',
       purpose: RequestGenericPurpose.VERIFY,
       androidRequireBiometricProof: false,
       skipPostDecryptKeychainRewrite: true,
@@ -369,8 +372,10 @@ describe('hooks/biometrics', () => {
     expect(mockSetGenericPassword).toHaveBeenCalledWith(
       'plain-password',
       KEYCHAIN_AUTH_TYPES.BIOMETRICS,
+      { diagnosticFlow: 'biometrics_setup' },
     );
     expect(mockRequestGenericPassword).toHaveBeenCalledWith({
+      diagnosticFlow: 'biometrics_setup',
       purpose: RequestGenericPurpose.VERIFY,
       androidRequireBiometricProof: false,
       skipPostDecryptKeychainRewrite: true,
@@ -398,6 +403,7 @@ describe('hooks/biometrics', () => {
     await expect(enable()).resolves.toBe(true);
     expect(mockResetGenericPassword).not.toHaveBeenCalled();
     expect(mockRequestGenericPassword).toHaveBeenCalledWith({
+      diagnosticFlow: 'biometrics_setup',
       purpose: RequestGenericPurpose.VERIFY,
       androidRequireBiometricProof: false,
       skipPostDecryptKeychainRewrite: true,
@@ -491,6 +497,7 @@ describe('hooks/biometrics', () => {
     });
 
     expect(mockRequestGenericPassword).toHaveBeenCalledWith({
+      diagnosticFlow: 'biometrics_setup',
       purpose: RequestGenericPurpose.VERIFY,
       androidRequireBiometricProof: true,
       skipPostDecryptKeychainRewrite: true,

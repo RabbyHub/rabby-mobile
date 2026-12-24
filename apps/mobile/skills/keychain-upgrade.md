@@ -132,7 +132,7 @@ StrongBox rejects the operation:
   or expired authorization at cipher initialization can instead surface as
   `UserNotAuthenticatedException`.
 
-Limit silent retries to a new auth-bound AES-GCM entry. Check the current
+Limit silent write retries to a new auth-bound AES-GCM entry. Check the current
 slot under the writer mutex. Existing entries, including legacy and partial
 entries, keep their original migration and replacement behavior.
 Only a successful system prompt followed
@@ -145,7 +145,7 @@ level as part of this retry. A failed retry rethrows the original failure.
 Skip the retry if it would fall outside the five-second window. Only after
 a recovered write, the immediate setup verification read must reuse the
 session or fail without prompting. Keep its password check and leave
-ordinary reads, cancellations and the five-second key policy unchanged.
+the usual prompt, cancellation and five-second key policies unchanged.
 
 Only the retry path queries Android's last authentication time (API 35+).
 Use the authenticator from the prompt and report bounded relative ages at
@@ -157,9 +157,9 @@ after commit. Failures retain the existing error fingerprint.
 - Verify both encrypted fields with the reloaded candidate key. A -30 or a
   post-begin -26 on an independent second StrongBox candidate allows a TEE
   attempt with the same authentication requirements. The candidate's
-  round-trip decrypt keeps a post-begin rejection as thrown; the read path
-  still reports it as `UserNotAuthenticatedException` so it can prompt
-  again. Nothing is remembered between writes: every write tries StrongBox
+  round-trip decrypt preserves the post-begin rejection. An interactive
+  read can still request its initial prompt on `UserNotAuthenticatedException`.
+  Each write tries StrongBox
   first.
 - Any failure while generating or checking a StrongBox candidate (generation
   error, wrong properties, unexpected key location) allows a one-off TEE
@@ -180,6 +180,34 @@ after commit. Failures retain the existing error fingerprint.
 - Test a fresh enrollment, a second interactive unlock after the five-second
   window, a process restart, and a cancelled replacement. Verify the actual
   key location on affected and unaffected hardware.
+
+### 8. Keep Android read recovery inside the original request
+
+Mirror this policy in the v9 fork and the v10 patch. After a failed AES-GCM
+decrypt, reload the live key under the existing mutex. Require the same
+authentication policy. Never generate a key, switch slots, fall back to
+another security level, or delete an entry during a read retry.
+
+- Auth-bound reads require a successful prompt on this request. Retry an
+  authorization refusal once after 200 ms. For a verification failure (-30)
+  or unsupported operation (-100), retry immediately only if KeyInfo confirms
+  StrongBox. Stay inside both the original key validity period and five seconds.
+- AES-GCM without Keystore authentication allows only the two StrongBox
+  cases. Keep the existing JS device prompt before returning any credential.
+- Exclude cancelled prompts, expired operations, permanently invalidated
+  keys, session reuse, legacy migration and silent post-write verification.
+  Re-decrypt both fields with fresh ciphers. Skip the automatic rewrite on
+  a recovered read so migration cannot trigger another prompt.
+- Keep the first error for failure grouping. Use the retry outcome and
+  second failure kind for diagnosis. Only explicit permanent invalidation
+  permits the invalidation flow. Only offer wallet password recovery when
+  the password is known to be user-set.
+- In Sentry, `android-keychain-read-recovered` means both fields decrypted.
+  Inspect `keychain_request_result` for the subsequent prompt, payload or
+  wallet check. `android-keychain-recovered-write-verification` is the
+  separate setup check. Use `android-set-password-guide-result` for the
+  Home submission outcome. These events describe different stages and
+  must never be added together to count failures.
 
 ## Current Repo Integration Notes
 
