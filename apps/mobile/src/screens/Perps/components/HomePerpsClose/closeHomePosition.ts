@@ -38,6 +38,13 @@ const failed = (error: string): HomePerpsCloseOutcome => ({
   kind: 'failed',
 });
 
+/**
+ * The approval sheet of a Trezor or Keystone reports a signature the user
+ * rejected as an EIP-1193 4001 error, not as a Perps cancel.
+ */
+const isApprovalSheetRejection = (error: unknown) =>
+  (error as { code?: unknown } | null)?.code === 4001;
+
 const findSignedSize = (
   assetPositions: AssetPosition[] | undefined,
   coin: string,
@@ -165,7 +172,7 @@ export const closeHomePosition = async ({
     }
     return { kind: 'unknown', refreshError: result.refreshError };
   } catch (error) {
-    if (isPerpsActionUserCancelled(error)) {
+    if (isPerpsActionUserCancelled(error) || isApprovalSheetRejection(error)) {
       return { kind: 'cancelled' };
     }
     return failed(error instanceof Error ? error.message : String(error));
