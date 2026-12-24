@@ -82,6 +82,7 @@ import {
 //   checkNativeLevelInsufficient,
 // } from './validation';
 import { TxTypeComponent } from './TxTypeComponent';
+import { RefreshProgressLine } from '../TxComponents/RefreshProgressLine';
 import { normalizeTxParams } from './util';
 import { isQueuedSafeTransaction, matchesSafeCalldata } from './safeProposal';
 import { prepareSignTxActions } from './prepareSignTxActions';
@@ -493,12 +494,34 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
     apiApprovalSecurityEngine,
     'transaction',
   );
-  const {
-    engineResults,
-    securityLevel,
-    hasUnProcessSecurityResult,
-    blocked: securityBlocked,
-  } = security;
+  const { blocked: securityBlocked } = security;
+  // Keep the last ready security evaluation on screen while the same approval
+  // re-explains, so the action body does not collapse into skeleton cards.
+  const securitySnapshotRef = useRef<{
+    engineResults: typeof security.engineResults;
+    resultList: typeof security.resultList;
+    securityScopes: typeof security.securityScopes;
+    securityLevel: typeof security.securityLevel;
+    hasUnProcessSecurityResult: boolean;
+  } | null>(null);
+  if (security.ready) {
+    securitySnapshotRef.current = {
+      engineResults: security.engineResults,
+      resultList: security.resultList,
+      securityScopes: security.securityScopes,
+      securityLevel: security.securityLevel,
+      hasUnProcessSecurityResult: security.hasUnProcessSecurityResult,
+    };
+  }
+  const displayedSecurity = securitySnapshotRef.current;
+  const displayEngineResults = displayedSecurity?.engineResults ?? [];
+  const displaySecurityResultList = displayedSecurity?.resultList ?? [];
+  const displaySecurityScopes = displayedSecurity?.securityScopes ?? [];
+  const displaySecurityLevel = displayedSecurity?.securityLevel;
+  const displayHasUnProcessSecurityResult =
+    displayedSecurity?.hasUnProcessSecurityResult ?? false;
+  const hasPreparedContent = !!preparedActions;
+  const isRefreshing = hasPreparedContent && !(isReady && security.ready);
   const isMultiActions = preparedActions?.type === 'multi';
   const multiActionList = useMemo(
     () => preparedActions?.actions.map(action => action.data) || [],
@@ -508,7 +531,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
     () => preparedActions?.actions.map(action => action.requireData) || [],
     [preparedActions],
   );
-  const multiActionEngineResultList = security.resultList;
+  const multiActionEngineResultList = displaySecurityResultList;
   const executeSecurityEngine = security.retry;
   // A confirmation opened for the failed simulation may still be awaiting biometrics.
   const canSubmit = () =>
@@ -519,7 +542,6 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
   const invalidateSecurity = () => {
     explainSequence.current += 1;
     security.invalidate();
-    setPreparedActions(null);
     setIsReady(false);
   };
   const [isShowBlockedTransactionDialog, setIsShowBlockedTransactionDialog] =
@@ -2060,8 +2082,11 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
   });
 
   return (
-    <SecurityEngineScopeProvider scope={security.securityScopes[0]}>
+    <SecurityEngineScopeProvider scope={displaySecurityScopes[0]}>
       <View style={styles.wrapper}>
+        <View style={styles.refreshProgress} pointerEvents="none">
+          <RefreshProgressLine visible={isRefreshing} />
+        </View>
         <BottomSheetScrollView style={styles.approvalTx}>
           {txDetail && (
             <View
@@ -2087,7 +2112,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
                   }
                   onChange={isViewGnosisSafe ? undefined : handleTxChange}
                   isSpeedUp={isSpeedUp}
-                  engineResults={engineResults}
+                  engineResults={displayEngineResults}
                   origin={origin}
                   originLogo={site?.icon}
                   multiAction={
@@ -2096,7 +2121,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
                           actionList: multiActionList,
                           requireDataList: multiActionRequireDataList,
                           engineResultList: multiActionEngineResultList,
-                          securityScopes: security.securityScopes,
+                          securityScopes: displaySecurityScopes,
                         }
                       : undefined
                   }
@@ -2121,7 +2146,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
               {!isGnosisAccount &&
               !isCoboArugsAccount &&
               swapPreferMEVGuarded &&
-              isReady ? (
+              (isReady || hasPreparedContent) ? (
                 <BroadcastMode
                   account={currentAccount}
                   chain={chain.enum}
@@ -2138,7 +2163,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
               {!isGnosisAccount &&
               !isCoboArugsAccount &&
               txDetail &&
-              isReady ? (
+              (isReady || hasPreparedContent) ? (
                 <SignAdvancedSettings
                   minimumGasLimit={gasLimitFloor(tx, recommendGasLimit)}
                   disabled={isGnosisAccount || isCoboArugsAccount}
@@ -2173,8 +2198,8 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
               gnosisAccount={currentGnosisAdmin}
               account={currentGnosisAdmin}
               onCancel={handleCancel}
-              securityLevel={securityLevel}
-              hasUnProcessSecurityResult={hasUnProcessSecurityResult}
+              securityLevel={displaySecurityLevel}
+              hasUnProcessSecurityResult={displayHasUnProcessSecurityResult}
               securityBlocked={!isReady || securityBlocked}
               onSubmit={runHandleGnosisSign}
               enableTooltip={
@@ -2247,7 +2272,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
                     isHardware={isHardware}
                     manuallyChangeGasLimit={manualGasLimit !== undefined}
                     errors={checkErrors}
-                    engineResults={engineResults}
+                    engineResults={displayEngineResults}
                     nativeTokenBalance={nativeTokenBalance}
                     nativeTokenInsufficient={isGasNotEnough}
                     gasToken={gasToken}
@@ -2305,8 +2330,8 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
             hasShadow={footerShowShadow}
             origin={origin}
             originLogo={site?.icon}
-            hasUnProcessSecurityResult={hasUnProcessSecurityResult}
-            securityLevel={securityLevel}
+            hasUnProcessSecurityResult={displayHasUnProcessSecurityResult}
+            securityLevel={displaySecurityLevel}
             securityBlocked={!isReady || securityBlocked}
             gnosisAccount={isGnosis ? params.account : undefined}
             account={currentAccount}
