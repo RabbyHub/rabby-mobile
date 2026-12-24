@@ -12,6 +12,8 @@ const mockGetTokenHistory = jest.fn();
 const mockListTxHistory = jest.fn();
 const mockHistoryList = jest.fn();
 const mockSyncSingleAddress = jest.fn();
+const mockGetHistoryItemType = jest.fn();
+let mockLocalTransactions: { hash: string; isGasDeposit?: boolean }[] = [];
 let mockIsFocused = true;
 let mockOnHistorySynced: (ctx: {
   owner_addr: string;
@@ -79,14 +81,14 @@ jest.mock('@/databases/entities/historyItem', () => ({
 }));
 jest.mock('@/utils/history', () => ({
   fetchHistoryTokenItem: (tokenId: string) => ({ id: tokenId }),
-  getHistoryItemType: () => 'remote-type',
+  getHistoryItemType: (...args: unknown[]) => mockGetHistoryItemType(...args),
 }));
 jest.mock('@/utils/historyDisplay', () => ({
   ensureHistoryListItemFromDb: (row: unknown) => row,
 }));
 jest.mock('@/core/serviceApi/transactionHistory', () => ({
   getTransactionHistorySucceedListSnapshot: () => [],
-  getTransactionHistoryTransactions: async () => [],
+  getTransactionHistoryTransactions: async () => mockLocalTransactions,
   transactionHistoryServiceApi: {
     clearSuccessAndFailList: jest.fn(async () => undefined),
   },
@@ -190,11 +192,19 @@ const account = {
 } as KeyringAccountWithAlias;
 const token = { id: 'token-a', chain: 'eth' } as ITokenItem;
 
+// background sync writes are read back once they have paused for a second
+const waitForRevalidation = () =>
+  act(async () => {
+    jest.advanceTimersByTime(1000);
+  });
+
 beforeEach(() => {
   jest.useFakeTimers();
   jest.clearAllMocks();
   mockGetTokenHistory.mockReset();
   mockListTxHistory.mockReset();
+  mockGetHistoryItemType.mockReset().mockReturnValue('remote-type');
+  mockLocalTransactions = [];
   // by default a refresh sync writes one batch of newer txs
   mockSyncSingleAddress.mockReset().mockImplementation(async address => {
     mockOnHistorySynced({ owner_addr: address, success: true });
@@ -237,12 +247,47 @@ it('keeps sync revalidation silent while preserving the displayed rows', async (
   render(<TokenDetailHistoryList finalAccount={account} token={token} />);
   await act(async () => undefined);
   act(() => mockOnHistorySynced({ owner_addr: '0xa', success: true }));
-  await act(async () => undefined);
+  await waitForRevalidation();
   expect(mockGetTokenHistory).toHaveBeenCalledTimes(2);
   expect(screen.getByText('initial-0')).toBeVisible();
   expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBeFalsy();
   await act(async () => synced.resolve(rows('synced')));
   expect(screen.getByText('synced-0')).toBeVisible();
+});
+
+it('reads a background sync back once after its writes pause', async () => {
+  mockGetTokenHistory
+    .mockResolvedValueOnce(rows('initial'))
+    .mockResolvedValueOnce(rows('synced'));
+  render(<TokenDetailHistoryList finalAccount={account} token={token} />);
+  await act(async () => undefined);
+  // batches keep arriving for longer than the one second pause
+  for (let batch = 0; batch < 5; batch++) {
+    await act(async () => {
+      mockOnHistorySynced({ owner_addr: '0xa', success: true });
+      jest.advanceTimersByTime(400);
+    });
+  }
+  expect(mockGetTokenHistory).toHaveBeenCalledTimes(1);
+  await waitForRevalidation();
+  expect(mockGetTokenHistory).toHaveBeenCalledTimes(2);
+  expect(screen.getByText('synced-0')).toBeVisible();
+});
+
+it('keeps the pull indicator until the sync settles when another read ends first', async () => {
+  const sync = deferredSync();
+  mockGetTokenHistory.mockResolvedValue(rows('initial'));
+  mockSyncSingleAddress.mockReturnValueOnce(sync.promise);
+  render(<TokenDetailHistoryList finalAccount={account} token={token} />);
+  await act(async () => undefined);
+  // a background write schedules a read that lands during the pulled sync
+  act(() => mockOnHistorySynced({ owner_addr: '0xa', success: true }));
+  fireEvent.press(screen.getByTestId('refresh'));
+  await waitForRevalidation();
+  expect(mockGetTokenHistory).toHaveBeenCalledTimes(2);
+  expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBe(true);
+  await act(async () => sync.resolve());
+  expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBeFalsy();
 });
 
 it.each(['succeeds', 'fails'] as const)(
@@ -781,6 +826,7 @@ it('refreshes an initially empty token history after its account sync commits', 
   await act(async () =>
     mockOnHistorySynced({ owner_addr: '0xA', success: true }),
   );
+  await waitForRevalidation();
   expect(screen.getByText('synced-0')).toBeVisible();
 });
 
@@ -792,7 +838,7 @@ it('ignores failed syncs and syncs belonging to other accounts', async () => {
     mockOnHistorySynced({ owner_addr: '0xb', success: true });
     mockOnHistorySynced({ owner_addr: '0xa', success: false });
   });
-  await act(async () => undefined);
+  await waitForRevalidation();
   expect(mockGetTokenHistory).toHaveBeenCalledTimes(1);
 });
 
@@ -812,7 +858,7 @@ it('catches up once on focus without revalidating inactive token history', async
   await act(async () =>
     mockOnHistorySynced({ owner_addr: '0xa', success: true }),
   );
-  await act(async () => undefined);
+  await waitForRevalidation();
   expect(mockGetTokenHistory).toHaveBeenCalledTimes(1);
   mockIsFocused = true;
   view.rerender(
@@ -843,6 +889,7 @@ it('preserves the loaded history window and keyset cursor during sync revalidati
   await act(async () =>
     mockOnHistorySynced({ owner_addr: '0xa', success: true }),
   );
+  await waitForRevalidation();
   expect(mockGetTokenHistory).toHaveBeenNthCalledWith(3, ['0xa'], {
     cursor: null,
     token: { id: 'token-a', chain: 'eth' },
@@ -918,6 +965,24 @@ it.each([KEYRING_CLASS.WATCH, KEYRING_CLASS.GNOSIS])(
   },
 );
 
+it('types a remote page against its gas deposits instead of every local tx', async () => {
+  const deposit = { hash: '0x1', isGasDeposit: true };
+  mockLocalTransactions = [deposit, { hash: '0x2' }, { hash: '0x3' }];
+  mockGetTokenHistory.mockResolvedValue([]);
+  mockListTxHistory.mockResolvedValueOnce(remotePage('remote', 2));
+  render(
+    <TokenDetailHistoryList
+      finalAccount={{ ...account, type: KEYRING_CLASS.WATCH }}
+      token={token}
+    />,
+  );
+  await act(async () => undefined);
+  expect(mockGetHistoryItemType.mock.calls.map(([, txs]) => txs)).toEqual([
+    [deposit],
+    [deposit],
+  ]);
+});
+
 it('hides scam txs from a remote page while paging by its full length', async () => {
   const page = remotePage('remote', 20);
   page.history_list[0].is_scam = true;
@@ -983,6 +1048,7 @@ it('moves a Safe from remote to local history once its sync writes rows', async 
   await act(async () =>
     mockOnHistorySynced({ owner_addr: '0xa', success: true }),
   );
+  await waitForRevalidation();
   expect(screen.getByText('local-0')).toBeVisible();
   expect(mockHistoryList.mock.calls.at(-1)![0].isNeedFetchFromApi).toBe(false);
   expect(mockListTxHistory).toHaveBeenCalledTimes(1);

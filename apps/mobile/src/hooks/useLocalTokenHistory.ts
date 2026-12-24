@@ -65,6 +65,9 @@ const fetchRemoteTokenHistoryPage = async (
     getTransactionHistoryTransactions(),
   ]);
   const { project_dict, token_dict, history_list } = res;
+  // Only gas deposits decide a row's type. Pick them once per page instead of
+  // scanning every local tx for each row.
+  const gasDeposits = transactions.filter(tx => tx.isGasDeposit);
   const rows = history_list
     .map(
       (item): HistoryDisplayItem => ({
@@ -90,7 +93,7 @@ const fetchRemoteTokenHistoryPage = async (
           ...e,
           token: fetchHistoryTokenItem(e.token_id, item.chain, token_dict),
         })),
-        historyType: getHistoryItemType(item, transactions),
+        historyType: getHistoryItemType(item, gasDeposits),
         account,
         isSmallUsdTx: false,
         isShowSuccess: false,
@@ -234,7 +237,10 @@ export function useLocalTokenHistory({
       },
       onFinally: () => {
         pending.current = false;
-        setRefreshing(false);
+        // a read finishing mid-sync does not end the pull
+        if (!manualSync.current) {
+          setRefreshing(false);
+        }
       },
     },
   );
@@ -259,10 +265,9 @@ export function useLocalTokenHistory({
       return;
     }
     reload(true);
-    const revalidate = debounce(() => reload(true), 1000, {
-      leading: true,
-      trailing: true,
-    });
+    // A sync emits one event per written batch, and each read covers the whole
+    // window: read once after the writes pause.
+    const revalidate = debounce(() => reload(true), 1000);
     const subscription = onAppOrmSyncEvents({
       taskFor: 'all-history',
       onRemoteDataUpserted: ctx => {
