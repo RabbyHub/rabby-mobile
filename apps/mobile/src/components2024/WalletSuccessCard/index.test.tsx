@@ -45,7 +45,7 @@ jest.mock('lottie-react-native', () =>
 );
 jest.mock('@/components', () => ({ Text: require('react-native').Text }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {} }),
+  useTheme2024: () => ({ styles: { settled: { opacity: 1 } } }),
 }));
 jest.mock('@/utils/styles', () => ({
   createGetStyles2024: (style: unknown) => style,
@@ -189,4 +189,39 @@ it('does not replay the entrance when the same success result mounts twice', () 
   expect(mockWithTiming).not.toHaveBeenCalled();
   expect(mockSharedValues.map(value => value.value)).toEqual([1, 1]);
   expect(second.getByTestId('success-lottie').props.progress).toBe(1);
+});
+
+it('switches to a settled opacity once the entrance finishes so a re-rendered native view stays visible', () => {
+  jest.useFakeTimers();
+  try {
+    const view = render(
+      <WalletSuccessCard
+        {...props}
+        addresses={[
+          {
+            address: '0x00000000000000000000000000000000000000d1',
+            brandName: 'test',
+          },
+        ]}
+      />,
+    );
+    const readOpacities = () =>
+      view
+        .UNSAFE_getAllByType(View)
+        .map(node => StyleSheet.flatten(node.props.style)?.opacity)
+        .filter(value => value !== undefined);
+
+    // While the entrance is running, visibility comes from the animated style.
+    expect(readOpacities()).toEqual([0, 0]);
+
+    act(() => {
+      jest.advanceTimersByTime(1500);
+    });
+
+    // After settling, the style no longer relies on the animated opacity, so a
+    // re-render cannot revive the initial (invisible) value (QA 1614).
+    expect(readOpacities()).toEqual([1, 1]);
+  } finally {
+    jest.useRealTimers();
+  }
 });

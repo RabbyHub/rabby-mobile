@@ -36,15 +36,33 @@ type MsgHandler = (message: WorkerDuplexReceive) => void;
 
 export const ThreadError = {
   Timeout: 'Timeout',
+  Unsupported: 'RNThreadUnsupported',
 };
+
+function isUnsupportedThreadError(error: any) {
+  if (!error) {
+    return false;
+  }
+  if (error.code === ThreadError.Unsupported) {
+    return true;
+  }
+  const message = typeof error === 'string' ? error : error.message || '';
+  return /RNThread is unavailable in the New Architecture/i.test(message);
+}
 
 export class Thread {
   #id: Promise<number> = waitNextThread();
 
   #running = false;
+  #unsupported = false;
 
   get isRunning() {
     return this.#running;
+  }
+
+  /** True once the native module rejected a start as unsupported on this platform. */
+  get isUnsupported() {
+    return this.#unsupported;
   }
 
   #jsPath: string;
@@ -163,6 +181,9 @@ export class Thread {
         return id;
       })
       .catch(err => {
+        if (isUnsupportedThreadError(err)) {
+          this.#unsupported = true;
+        }
         throw new Error(err);
       }));
   }

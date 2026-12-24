@@ -12,12 +12,18 @@ const { test } = require('node:test');
 
 const mobile = path.resolve(__dirname, '..');
 const helper = path.join(mobile, 'ios/patches/hermes_build_configuration.rb');
-const frameworkPath = path.join(
+const rn082FrameworkPath = path.join(
+  'hermes-engine/destroot/Library/Frameworks/universal/hermesvm.xcframework/ios-arm64/hermesvm.framework/hermesvm',
+);
+const rn081FrameworkPath = path.join(
   'hermes-engine/destroot/Library/Frameworks/universal/hermes.xcframework/ios-arm64/hermes.framework/hermes',
 );
 const hasRuby = spawnSync('ruby', ['-v'], { encoding: 'utf8' }).status === 0;
 
-function fixture(t, { framework, marker }) {
+function fixture(
+  t,
+  { framework, marker, frameworkLayout = rn082FrameworkPath },
+) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rabby-hermes-marker-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const podsRoot = path.join(root, 'Pods');
@@ -38,7 +44,7 @@ function fixture(t, { framework, marker }) {
     { mode: 0o755 },
   );
 
-  const frameworkFile = path.join(podsRoot, frameworkPath);
+  const frameworkFile = path.join(podsRoot, frameworkLayout);
   if (framework !== undefined) {
     fs.mkdirSync(path.dirname(frameworkFile), { recursive: true });
     fs.writeFileSync(frameworkFile, framework);
@@ -51,6 +57,7 @@ function fixture(t, { framework, marker }) {
 
   return {
     podsRoot,
+    frameworkFile,
     syncMarker() {
       const result = spawnSync(
         'ruby',
@@ -103,7 +110,7 @@ test(
     assert.equal(shouldReplaceHermes(f.readMarker(), 'Debug'), true);
 
     // Once the Debug build swaps the framework, the next install records it.
-    fs.writeFileSync(path.join(f.podsRoot, frameworkPath), 'DEBUG');
+    fs.writeFileSync(f.frameworkFile, 'DEBUG');
     f.syncMarker();
     assert.equal(f.readMarker(), 'Debug');
   },
@@ -138,5 +145,19 @@ test(
     const f = fixture(t, { framework: undefined, marker: 'Release' });
     f.syncMarker();
     assert.equal(f.readMarker(), 'Release');
+  },
+);
+
+test(
+  'legacy RN 0.81 hermes.xcframework layout still syncs the marker',
+  { skip: !hasRuby },
+  t => {
+    const f = fixture(t, {
+      framework: 'DEBUG',
+      marker: 'Release',
+      frameworkLayout: rn081FrameworkPath,
+    });
+    f.syncMarker();
+    assert.equal(f.readMarker(), 'Debug');
   },
 );

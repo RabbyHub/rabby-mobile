@@ -22,6 +22,7 @@ import { useBrowserBookmark } from '@/hooks/browser/useBrowserBookmark';
 import type { GestureType } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,
+  type SharedValue,
   useAnimatedReaction,
 } from 'react-native-reanimated';
 import type { SCROLLABLE_STATUS } from '../../hooks/useHomeDrawerAnimate';
@@ -223,8 +224,8 @@ const MoreFeaturesActivityBoundary = React.memo(
 export const HomeDappDrawerContent: React.FC<{
   ref?: React.Ref<HomeDappDrawerContentHandle>;
   drawerGesture: GestureType;
-  drawerScrollOffsetY: Animated.SharedValue<number>;
-  scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
+  drawerScrollOffsetY: SharedValue<number>;
+  scrollableStatus: SharedValue<SCROLLABLE_STATUS>;
 }> = ({ ref, drawerGesture, drawerScrollOffsetY, scrollableStatus }) => {
   const { styles } = useTheme2024({ getStyle });
 

@@ -418,7 +418,9 @@ export const useTokenPair = ({
     QuoteProvider | undefined
   >();
 
-  const expiredTimer = useRef<NodeJS.Timeout>(undefined);
+  const expiredTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   const autoQuoteRefreshDeadlineRef = useRef<number | null>(null);
   const [quoteRefreshCountdown, setQuoteRefreshCountdown] = useState<{
     startedAt: number;

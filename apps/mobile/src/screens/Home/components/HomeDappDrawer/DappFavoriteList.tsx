@@ -13,7 +13,6 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { stringUtils } from '@rabby-wallet/base-utils';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useMemo } from 'react';
-import type { FlatListProps } from 'react-native';
 import { FlatList as RNFlatList, TouchableOpacity, View } from 'react-native';
 import type { GestureType } from 'react-native-gesture-handler';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -25,6 +24,7 @@ import Animated, {
   useAnimatedRef,
   useAnimatedScrollHandler,
   useSharedValue,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 import {
@@ -39,13 +39,10 @@ import {
 import { useDrawerPageScrollGesture } from './drawerPageGesture';
 import { HomeDrawerDappCard } from './HomeDrawerDappCard';
 
-const AnimatedFlatList =
-  Animated.createAnimatedComponent<FlatListProps<DappInfo>>(RNFlatList);
-
 export const DappFavoriteList: React.FC<{
   drawerGesture: GestureType;
-  drawerScrollOffsetY: Animated.SharedValue<number>;
-  scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
+  drawerScrollOffsetY: SharedValue<number>;
+  scrollableStatus: SharedValue<SCROLLABLE_STATUS>;
   bookmarkList: DappInfo[];
   isEditing: boolean;
   isActive?: boolean;
@@ -78,7 +75,7 @@ export const DappFavoriteList: React.FC<{
     [safeHeaderTop, windowHeight],
   );
 
-  const scrollableRef = useAnimatedRef<Animated.FlatList<DappInfo>>();
+  const scrollableRef = useAnimatedRef<RNFlatList<DappInfo>>();
   const localScrollOffsetY = useSharedValue(0);
   const isActiveShared = useSharedValue(isActive);
 
@@ -130,7 +127,7 @@ export const DappFavoriteList: React.FC<{
 
   return (
     <GestureDetector gesture={scrollableGesture}>
-      <AnimatedFlatList
+      <Animated.FlatList<DappInfo>
         data={bookmarkList}
         style={styles.list}
         keyExtractor={item => item.url || item.origin}

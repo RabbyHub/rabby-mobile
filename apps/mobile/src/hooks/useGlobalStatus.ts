@@ -43,7 +43,7 @@ function setNetworkStatus(valOrFunc: UpdaterOrPartials<boolean>) {
   });
 }
 
-let timer: NodeJS.Timeout | null = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
 let started = false;
 
 export function startGlobalNetworkPolling() {

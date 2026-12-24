@@ -38,7 +38,7 @@ export function BackgroundSecureBlurView() {
   return (
     <BlurView
       style={styles.container}
-      blurType={appThemeMode ?? 'light'}
+      blurType={appThemeMode === 'dark' ? 'dark' : 'light'}
       blurAmount={10}>
       {/* <Text>Modal with blur background</Text> */}
     </BlurView>
@@ -59,7 +59,7 @@ export function SafeTipModalBlurView() {
   return (
     <BlurView
       style={styles.container}
-      blurType={appThemeMode ?? 'light'}
+      blurType={appThemeMode === 'dark' ? 'dark' : 'light'}
       blurAmount={10}>
       {/* <Text>Modal with blur background</Text> */}
     </BlurView>
