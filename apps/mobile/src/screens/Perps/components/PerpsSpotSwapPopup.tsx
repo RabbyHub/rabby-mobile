@@ -6,6 +6,8 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import type { PerpsQuoteAsset } from '@/constant/perps';
 import { usePerpsAccount } from '@/hooks/perps/usePerpsAccount';
+import { perpsStore } from '@/hooks/perps/usePerpsStore';
+import { getSpotBalanceKey } from '@/utils/perps';
 import { useUsdInput } from '@/hooks/useUsdInput';
 import { BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
 import { PerpsProInputAccessory } from '@/screens/PerpsPro/components/common/PerpsProInputAccessory';
@@ -57,6 +59,14 @@ type SpotStableCoin = 'USDT' | 'USDH' | 'USDE';
 
 const ALL_COINS = PERPS_SPOT_SWAP_COINS;
 const STABLECOIN_SLIPPAGE = 0.01;
+
+const getSpotBalanceFromMap = (
+  balancesMap: Record<string, { available?: string | number } | undefined>,
+  coin: PerpsQuoteAsset,
+) => {
+  const balance = balancesMap[getSpotBalanceKey(coin)];
+  return balance ? Number(balance.available) || 0 : 0;
+};
 
 const isSpotStableCoin = (coin: string): coin is SpotStableCoin =>
   coin === 'USDT' || coin === 'USDH' || coin === 'USDE';
@@ -163,10 +173,23 @@ export const PerpsSpotSwapPopup: React.FC<{
         setFromCoin(preset.fromCoin);
         setToCoin(preset.toCoin);
       } else {
+        // Read from the latest source snapshot so reopening after an inactive
+        // StoreActivityBoundary does not seed the pair from a stale retained
+        // snapshot before layout-effect catch-up commits.
+        const latestBalancesMap =
+          perpsStore.getState().spotState.balancesMap || {};
+        const latestSortedByBalance = [...ALL_COINS].sort((a, b) => {
+          const balA = getSpotBalanceFromMap(latestBalancesMap, a);
+          const balB = getSpotBalanceFromMap(latestBalancesMap, b);
+          return balB - balA;
+        });
+
         // USDC is the only hub — either from=USDC (buy) or to=USDC (sell).
-        const top1 = sortedByBalance[0];
-        const top2 = sortedByBalance[1];
-        const top1Balance = top1 ? getSpotBalance(top1) : 0;
+        const top1 = latestSortedByBalance[0];
+        const top2 = latestSortedByBalance[1];
+        const top1Balance = top1
+          ? getSpotBalanceFromMap(latestBalancesMap, top1)
+          : 0;
 
         if (top1 === 'USDC' && top1Balance > 0 && top2) {
           // USDC has highest balance → default to buying the 2nd-highest coin
@@ -372,17 +395,21 @@ export const PerpsSpotSwapPopup: React.FC<{
     coin: string,
     onPress: () => void,
     hasDropdown: boolean,
+    testID?: string,
   ) => {
     if (!hasDropdown) {
       return (
-        <View style={styles.tokenPill}>
+        <View style={styles.tokenPill} testID={testID}>
           {COIN_ICONS[coin]?.(26)}
           <Text style={styles.tokenPillText}>{coin}</Text>
         </View>
       );
     }
     return (
-      <TouchableOpacity style={styles.tokenPill} onPress={onPress}>
+      <TouchableOpacity
+        style={styles.tokenPill}
+        onPress={onPress}
+        testID={testID}>
         {COIN_ICONS[coin]?.(26)}
         <Text style={styles.tokenPillText}>{coin}</Text>
         <RcIconSwapBottomArrow />
@@ -466,6 +493,7 @@ export const PerpsSpotSwapPopup: React.FC<{
                   setShowFromDropdown(false);
                 },
                 !disableSwitch,
+                'perps-spot-swap-to-pill',
               )}
             </View>
             <View style={styles.dropdownAnchor}>
@@ -538,6 +566,7 @@ export const PerpsSpotSwapPopup: React.FC<{
                     setShowToDropdown(false);
                   },
                   !disableSwitch,
+                  'perps-spot-swap-from-pill',
                 )}
               </View>
             </View>
