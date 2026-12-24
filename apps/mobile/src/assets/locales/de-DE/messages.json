@@ -3370,7 +3370,7 @@
         "currentPrice": "Aktueller Preis",
         "insufficientBalance": "Unzureichendes Guthaben",
         "invalidNumber": "Bitte geben Sie eine gültige Zahl ein.",
-        "available": "verfügbar",
+        "available": "Verfügbar",
         "size": "Größe",
         "leverage": "Hebel",
         "maximumOrderSize": "Die maximale Ordergröße beträgt {{amount}}",

@@ -3373,7 +3373,7 @@
         "minimumOrderSize": "O tamanho mínimo da ordem é $10",
         "margin": "Margem",
         "maximumOrderSize": "O tamanho máximo da ordem é {{amount}}",
-        "available": "disponível",
+        "available": "Disponível",
         "invalidNumber": "Introduza um número válido",
         "leverage": "Alavancagem",
         "insufficientBalance": "Saldo insuficiente",

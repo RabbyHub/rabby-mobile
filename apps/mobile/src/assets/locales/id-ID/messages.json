@@ -3080,7 +3080,7 @@
         "invalidNumber": "Silakan masukkan angka yang valid",
         "maximumOrderSize": "Ukuran pesanan maksimum adalah {{amount}}",
         "margin": "Margin",
-        "available": "tersedia",
+        "available": "Tersedia",
         "size": "Ukuran",
         "sizeTips": "Total nilai atau kuantitas perdagangan Anda, ditentukan oleh margin dan leverage.",
         "leverage": "Leverage",

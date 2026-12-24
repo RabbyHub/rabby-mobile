@@ -3167,7 +3167,7 @@
         "maxMargin": "Maximum margin is {{amount}}",
         "maximumOrderSize": "The maximum order size is {{amount}}",
         "minimumOrderSize": "The minimum order size is $10",
-        "available": "available",
+        "available": "Available",
         "leverage": "Leverage",
         "size": "Size",
         "takeProfitWhenPriceAbove": "Take Profit When Price Above",

@@ -3274,7 +3274,7 @@
         "sizeTips": "El valor total o la cantidad de tu operación, establecido por el margen y el apalancamiento.",
         "minimumOrderSize": "El tamaño mínimo de la orden es $10.",
         "size": "Tamaño",
-        "available": "disponible",
+        "available": "Disponible",
         "stopLossWhen": "Stop loss cuando",
         "takeProfitWhenPriceBelow": "Take profit cuando el precio esté por debajo",
         "takeProfitWhenPriceAbove": "Take profit cuando el precio esté por encima",

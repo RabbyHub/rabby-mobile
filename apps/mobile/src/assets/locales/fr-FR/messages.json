@@ -3092,7 +3092,7 @@
         "leverage": "Effet de levier",
         "minimumOrderSize": "La taille minimale de commande est de 10 $.",
         "maximumOrderSize": "La taille maximum de l'ordre est {{amount}}",
-        "available": "disponible",
+        "available": "Disponible",
         "sizeTips": "La valeur totale ou la quantité de votre trade, déterminée par la marge et l'effet de levier.",
         "stopLossWhenPriceBelow": "Stop Loss Lorsque le prix est en dessous",
         "takeProfitWhenPriceAbove": "Prenez vos bénéfices lorsque le prix est supérieur à",

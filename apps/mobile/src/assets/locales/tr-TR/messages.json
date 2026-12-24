@@ -3077,7 +3077,7 @@
         "currentPrice": "Mevcut Fiyat",
         "maximumOrderSize": "Maksimum emir büyüklüğü {{amount}}'dir.",
         "sizeTips": "Ticaretinizin toplam değeri veya miktarı, marj ve kaldıraçla belirlenir.",
-        "available": "kullanılabilir",
+        "available": "Kullanılabilir",
         "margin": "Marj",
         "size": "Büyüklük",
         "leverage": "Kaldıraç",
