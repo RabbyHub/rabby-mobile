@@ -52,13 +52,13 @@ import {
   useHomeCurveProjection,
 } from '@/store/homePortfolio';
 import { HomeMiniCurveSlot } from './HomeMiniCurve';
+import {
+  HOME_CHANGE_FONT_SIZES,
+  resolveHomeChangeRowLayout,
+} from './homeBalanceCardLayout';
 
 const AnimatedSVG = Animated.createAnimatedComponent(Svg);
 const CHART_HORIZONTAL_INSET = 66;
-const CHANGE_NARROW_WIDTH_BREAKPOINT = 375;
-const CHANGE_NARROW_FONT_SIZE = 12;
-const CHANGE_ARROW_SIZE_DEFAULT = 16;
-const CHANGE_ARROW_SIZE_NARROW = 14;
 const CROSSHAIR_OUTER_SIZE = 12;
 // 左右留出半个手势外圈 + withSpring 弹出回弹余量（~1.16x），避免滑到首/尾数据点时圆点被外层 overflow:hidden 裁剪
 const CHART_CURSOR_INSET = 8;
@@ -487,10 +487,6 @@ const ChartHeader = React.memo(
       isHomeProjectionWaitingForValue(changeAvailability);
     const { styles, colors2024 } = useTheme2024({ getStyle });
     const { width: winWidth } = useWindowDimensions();
-    const isNarrowScreen = winWidth <= CHANGE_NARROW_WIDTH_BREAKPOINT;
-    const changeArrowSize = isNarrowScreen
-      ? CHANGE_ARROW_SIZE_NARROW
-      : CHANGE_ARROW_SIZE_DEFAULT;
     const { currentIndex } = LineChart.useChart();
     const { currency } = useCurrency();
     const changeDebounceSyncKey = `${changeSelectionGeneration}:${
@@ -519,6 +515,26 @@ const ChartHeader = React.memo(
         currency,
       }).text;
     }, [currency, debouncedRawChange]);
+    const changeRowLayout = useMemo(
+      () =>
+        resolveHomeChangeRowLayout({
+          winWidth,
+          changePercent,
+          change,
+          isLoss,
+          isHidden: hideType === 'HIDE',
+        }),
+      [change, changePercent, hideType, isLoss, winWidth],
+    );
+    const changeFontSizeStyle =
+      changeRowLayout.fontTier === 'extraCompact'
+        ? styles.changeTextExtraCompact
+        : changeRowLayout.fontTier === 'compact'
+        ? styles.changeTextCompact
+        : changeRowLayout.fontTier === 'long'
+        ? styles.changeTextLong
+        : undefined;
+    const changeArrowSize = changeRowLayout.arrowSize;
 
     const isExpanded = sceneCurve24hStore.useHomeCurveExpanded();
     const data = useMemo(() => {
@@ -696,17 +712,14 @@ const ChartHeader = React.memo(
                     ellipsizeMode="tail"
                     style={[
                       styles.changePercent,
-                      isNarrowScreen && styles.changePercentNarrow,
+                      changeFontSizeStyle,
                       lossColorStyle,
                     ]}
                     animatedProps={percentChangeAnimatedProps}
                   />
                   <AnimateableText
                     numberOfLines={1}
-                    style={[
-                      styles.changeTime,
-                      isNarrowScreen && styles.changeTimeNarrow,
-                    ]}
+                    style={[styles.changeTime, changeFontSizeStyle]}
                     animatedProps={dateTimeAnimatedProps}
                   />
                   <AnimatedSVG
@@ -805,9 +818,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     color: colors2024['green-default'],
     fontFamily: 'SF Pro Rounded',
   },
-  changePercentNarrow: {
-    fontSize: CHANGE_NARROW_FONT_SIZE,
-  },
   changeTime: {
     flexShrink: 0,
     fontSize: 14,
@@ -817,8 +827,14 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontFamily: 'SF Pro Rounded',
     marginLeft: 2,
   },
-  changeTimeNarrow: {
-    fontSize: CHANGE_NARROW_FONT_SIZE,
+  changeTextLong: {
+    fontSize: HOME_CHANGE_FONT_SIZES.long,
+  },
+  changeTextCompact: {
+    fontSize: HOME_CHANGE_FONT_SIZES.compact,
+  },
+  changeTextExtraCompact: {
+    fontSize: HOME_CHANGE_FONT_SIZES.extraCompact,
   },
   changeArrow: {
     flexShrink: 0,

@@ -1,7 +1,4 @@
-import {
-  buildMiniCurvePaths,
-  getHomeMiniCurveSlotWidth,
-} from './HomeMiniCurve';
+import { buildMiniCurvePaths } from './HomeMiniCurve';
 
 jest.mock('react-native-svg', () => ({
   __esModule: true,
@@ -116,25 +113,5 @@ describe('buildMiniCurvePaths', () => {
     expect(strokePath).not.toContain('Infinity');
     expect(areaPath).not.toContain('NaN');
     expect(strokePath.startsWith('M1,46')).toBe(true);
-  });
-});
-
-describe('getHomeMiniCurveSlotWidth', () => {
-  it('uses narrow widths on <= 375dp screens while preserving compact and default tiers', () => {
-    // Narrow tier (e.g. nova 12 活力版 360dp, iPhone SE/mini 375pt, zoomed 320dp)
-    expect(getHomeMiniCurveSlotWidth(320, true)).toBe(76);
-    expect(getHomeMiniCurveSlotWidth(360, true)).toBe(76);
-    expect(getHomeMiniCurveSlotWidth(375, true)).toBe(76);
-    expect(getHomeMiniCurveSlotWidth(360, false)).toBe(72);
-    expect(getHomeMiniCurveSlotWidth(375, false)).toBe(72);
-
-    // Compact tier (376..409, including iPhone Duo outer 382pt and iPhone 15 393pt)
-    expect(getHomeMiniCurveSlotWidth(382, true)).toBe(100);
-    expect(getHomeMiniCurveSlotWidth(393, true)).toBe(100);
-    expect(getHomeMiniCurveSlotWidth(382, false)).toBe(92);
-
-    // Default tier (>= 410)
-    expect(getHomeMiniCurveSlotWidth(410, true)).toBe(116);
-    expect(getHomeMiniCurveSlotWidth(430, false)).toBe(116);
   });
 });

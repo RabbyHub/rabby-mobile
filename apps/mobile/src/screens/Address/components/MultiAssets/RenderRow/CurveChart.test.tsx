@@ -1534,7 +1534,7 @@ describe('MultiChart balance presentation', () => {
         availability: 'ready',
         selectionGeneration: 1,
         value: {
-          rawChange: 0.00005052,
+          rawChange: 12.34,
           changePercent: '0.27%',
           isLoss: false,
         },
@@ -1586,13 +1586,123 @@ describe('MultiChart balance presentation', () => {
       );
       expect(triggerStyle.width).toBe(76);
 
-      // Wider screen (> 375dp) keeps default 14px font, 16px arrow, and 100dp compact slot
+      // Narrow screen + long 24h text (> 20 chars, e.g. BTC/ETH) drops one more tier to 11px
       view.unmount();
+      mockChangeStore.setState({
+        availability: 'ready',
+        selectionGeneration: 2,
+        value: {
+          rawChange: 123456789,
+          changePercent: '0.27%',
+          isLoss: false,
+        },
+      });
+      const narrowLongView = render(tree());
+      const narrowLongToggle = narrowLongView.getByTestId(
+        E2E_ID.home.portfolioCurveToggle,
+      );
+      const narrowLongPercentNode = narrowLongToggle.findAll(
+        node =>
+          typeof node.props.animatedProps?.text === 'string' &&
+          node.props.animatedProps.text.includes('0.27%'),
+      )[0];
+      const narrowLongTimeNode = narrowLongToggle.findAll(
+        node => node.props.animatedProps?.text === '24h',
+      )[0];
+      expect(
+        StyleSheet.flatten(narrowLongPercentNode?.props.style as never)
+          .fontSize,
+      ).toBe(11);
+      expect(
+        StyleSheet.flatten(narrowLongTimeNode?.props.style as never).fontSize,
+      ).toBe(11);
+
+      // Wider screen (> 375dp) with 21-22 chars drops to 13px/16px arrow
+      narrowLongView.unmount();
       spy.mockReturnValue({
         width: 390,
         height: 844,
         scale: 3,
         fontScale: 1,
+      });
+      mockChangeStore.setState({
+        availability: 'ready',
+        selectionGeneration: 3,
+        value: {
+          rawChange: 12345678,
+          changePercent: '0.27%',
+          isLoss: false,
+        },
+      });
+      const wideLongView = render(tree());
+      const wideLongToggle = wideLongView.getByTestId(
+        E2E_ID.home.portfolioCurveToggle,
+      );
+      const wideLongPercentNode = wideLongToggle.findAll(
+        node =>
+          typeof node.props.animatedProps?.text === 'string' &&
+          node.props.animatedProps.text.includes('0.27%'),
+      )[0];
+      const wideLongTimeNode = wideLongToggle.findAll(
+        node => node.props.animatedProps?.text === '24h',
+      )[0];
+      const wideLongArrowNode = wideLongToggle.find(
+        node => node.props.viewBox === '0 0 24 24',
+      );
+      expect(
+        StyleSheet.flatten(wideLongPercentNode?.props.style as never).fontSize,
+      ).toBe(13);
+      expect(
+        StyleSheet.flatten(wideLongTimeNode?.props.style as never).fontSize,
+      ).toBe(13);
+      expect(wideLongArrowNode.props.width).toBe(16);
+
+      // Wider screen (> 375dp) with > 22 chars drops to 12px/14px arrow
+      wideLongView.unmount();
+      mockChangeStore.setState({
+        availability: 'ready',
+        selectionGeneration: 4,
+        value: {
+          rawChange: 1234567890,
+          changePercent: '0.27%',
+          isLoss: false,
+        },
+      });
+      const wideExtraLongView = render(tree());
+      const wideExtraLongToggle = wideExtraLongView.getByTestId(
+        E2E_ID.home.portfolioCurveToggle,
+      );
+      const wideExtraLongPercentNode = wideExtraLongToggle.findAll(
+        node =>
+          typeof node.props.animatedProps?.text === 'string' &&
+          node.props.animatedProps.text.includes('0.27%'),
+      )[0];
+      const wideExtraLongTimeNode = wideExtraLongToggle.findAll(
+        node => node.props.animatedProps?.text === '24h',
+      )[0];
+      const wideExtraLongArrowNode = wideExtraLongToggle.find(
+        node => node.props.viewBox === '0 0 24 24',
+      );
+      expect(
+        StyleSheet.flatten(wideExtraLongPercentNode?.props.style as never)
+          .fontSize,
+      ).toBe(12);
+      expect(
+        StyleSheet.flatten(wideExtraLongTimeNode?.props.style as never)
+          .fontSize,
+      ).toBe(12);
+      expect(wideExtraLongArrowNode.props.width).toBe(14);
+
+      // Wider screen (> 375dp) with normal text keeps default 14px font, 16px arrow, and 100dp slot
+      wideExtraLongView.unmount();
+      mockChangeStore.setState({
+        availability: 'ready',
+        selectionGeneration: 5,
+        value: {
+          rawChange: 12.34,
+          changePercent: '0.27%',
+          isLoss: false,
+        },
       });
       const wideView = render(tree());
       const wideToggle = wideView.getByTestId(E2E_ID.home.portfolioCurveToggle);

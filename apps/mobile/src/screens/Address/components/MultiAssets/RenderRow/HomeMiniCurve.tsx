@@ -26,36 +26,11 @@ import {
   type HomeCurveProjection,
 } from '@/store/homePortfolio';
 import { createGetStyles2024 } from '@/utils/styles';
+import { getHomeMiniCurveSlotWidth } from './homeBalanceCardLayout';
 
 const MINI_CURVE_HEIGHT = 50;
-const MINI_CURVE_WIDTH_DEFAULT = 116;
-const MINI_CURVE_WIDTH_COMPACT = 92;
-const MINI_CURVE_WIDTH_NARROW = 72;
-const COMPACT_WIDTH_BREAKPOINT = 410;
-const NARROW_WIDTH_BREAKPOINT = 375;
 // 对齐 Figma 91000:197393：单地址曲线流内占宽（复用 charHeader 的 gap: 8 与左侧保持至少 8px 间距），
 // 视觉上向下/上延伸铺满 100px 卡片高度并向右延展 20px 至右箭头下方渐隐消散
-const SINGLE_SLOT_WIDTH_DEFAULT = 116;
-const SINGLE_SLOT_WIDTH_COMPACT = 100;
-const SINGLE_SLOT_WIDTH_NARROW = 76;
-
-export function getHomeMiniCurveSlotWidth(
-  winWidth: number,
-  isSingleAddress: boolean,
-): number {
-  const isNarrow = winWidth <= NARROW_WIDTH_BREAKPOINT;
-  const isCompact = winWidth < COMPACT_WIDTH_BREAKPOINT;
-  if (isSingleAddress) {
-    if (isNarrow) {
-      return SINGLE_SLOT_WIDTH_NARROW;
-    }
-    return isCompact ? SINGLE_SLOT_WIDTH_COMPACT : SINGLE_SLOT_WIDTH_DEFAULT;
-  }
-  if (isNarrow) {
-    return MINI_CURVE_WIDTH_NARROW;
-  }
-  return isCompact ? MINI_CURVE_WIDTH_COMPACT : MINI_CURVE_WIDTH_DEFAULT;
-}
 const SINGLE_SLOT_HEIGHT = 64;
 const SINGLE_BLEED_TOP = 16;
 const SINGLE_BLEED_BOTTOM = 20;
