@@ -5,6 +5,7 @@ import { useShallow } from 'zustand/react/shallow';
 
 import {
   hasPersistedKeyringPublicAccountSnapshot,
+  isKeyringBootedSnapshot,
   isKeyringUnlockedSnapshot,
   keyringServiceApi,
 } from '@/core/serviceApi/keyring';
@@ -154,7 +155,13 @@ export const loadBootstrapAppLockState = async () => {
     appUnlocked,
     isUnlockSessionValid,
     ...accountFlags,
-    pwdStatus: lockInfo.pwdStatus,
+    // Without a booted vault there is no custom password to verify. Keep the
+    // fresh empty-wallet state on the built-in password so action-time
+    // auto-unlock does not misclassify it as custom.
+    pwdStatus:
+      accountFlags.accountState === 'empty' && !isKeyringBootedSnapshot()
+        ? PasswordStatus.UseBuiltIn
+        : lockInfo.pwdStatus,
   };
 
   storeApiLock.setAppLock(nextState);

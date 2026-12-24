@@ -8,6 +8,7 @@ const mockIsUnlocked = jest.fn();
 const mockIsKeyringRuntimeReady = jest.fn();
 const mockEnsureKeyringRuntimeReady = jest.fn();
 const mockBoot = jest.fn();
+const mockHasVault = jest.fn();
 const mockSubmitPassword = jest.fn();
 const mockRestoreUnencryptedKeyrings = jest.fn();
 const mockSetLocked = jest.fn();
@@ -167,6 +168,7 @@ const loadLockModule = () => {
         mockEnsureKeyringRuntimeReady(...args),
       getCountOfAccountsInKeyring: (...args: unknown[]) =>
         mockGetCountOfAccountsInKeyring(...args),
+      hasVault: (...args: unknown[]) => mockHasVault(...args),
       resetPassword: (...args: unknown[]) => mockResetPassword(...args),
       restoreUnencryptedKeyrings: (...args: unknown[]) =>
         mockRestoreUnencryptedKeyrings(...args),
@@ -272,6 +274,7 @@ describe('core/apis/lock password and session utilities', () => {
     mockIsKeyringRuntimeReady.mockReturnValue(true);
     mockEnsureKeyringRuntimeReady.mockResolvedValue(undefined);
     mockBoot.mockResolvedValue(undefined);
+    mockHasVault.mockResolvedValue(false);
     mockSubmitPassword.mockResolvedValue(undefined);
     mockRestoreUnencryptedKeyrings.mockResolvedValue(undefined);
     mockSetLocked.mockResolvedValue(undefined);
@@ -673,5 +676,59 @@ describe('core/apis/lock password and session utilities', () => {
     await Promise.resolve();
 
     expect(mockRefreshMemStoreKeyrings).toHaveBeenCalledTimes(1);
+  });
+
+  it('boots an empty wallet once instead of re-verifying the built-in password', async () => {
+    const { ensureAccountlessWalletUnlocked } = loadLockModule();
+    jest.clearAllMocks();
+    mockIsUnlocked.mockReturnValue(false);
+    mockIsBooted.mockReturnValue(false);
+    mockBoot.mockImplementation(async () => {
+      mockIsUnlocked.mockReturnValue(true);
+    });
+
+    await expect(
+      ensureAccountlessWalletUnlocked({ pwdStatus: 1 as never }),
+    ).resolves.toEqual({ unlocked: true, pwdStatus: 1 });
+
+    expect(mockBoot).toHaveBeenCalledTimes(1);
+    expect(mockVerifyPassword).not.toHaveBeenCalled();
+    expect(mockSubmitPassword).not.toHaveBeenCalled();
+  });
+
+  it('re-boots an already booted built-in empty wallet without extra verification passes', async () => {
+    const { ensureAccountlessWalletUnlocked } = loadLockModule();
+    jest.clearAllMocks();
+    mockIsUnlocked.mockReturnValue(false);
+    mockIsBooted.mockReturnValue(true);
+    mockBoot.mockImplementation(async () => {
+      mockIsUnlocked.mockReturnValue(true);
+    });
+
+    await expect(
+      ensureAccountlessWalletUnlocked({ pwdStatus: 1 as never }),
+    ).resolves.toEqual({ unlocked: true, pwdStatus: 1 });
+
+    expect(mockBoot).toHaveBeenCalledTimes(1);
+    expect(mockVerifyPassword).not.toHaveBeenCalled();
+    expect(mockSubmitPassword).not.toHaveBeenCalled();
+  });
+
+  it('keeps the generic unlock path for an empty wallet with a custom password', async () => {
+    const { ensureAccountlessWalletUnlocked } = loadLockModule();
+    jest.clearAllMocks();
+    mockIsUnlocked.mockReturnValue(false);
+    mockIsBooted.mockReturnValue(true);
+    mockVerifyPassword.mockRejectedValue(new Error('built-in mismatch'));
+    mockRestoreUnencryptedKeyrings.mockResolvedValue(undefined);
+
+    await expect(
+      ensureAccountlessWalletUnlocked({ pwdStatus: 11 as never }),
+    ).resolves.toEqual({ unlocked: false, pwdStatus: 11 });
+
+    expect(mockBoot).not.toHaveBeenCalled();
+    expect(mockVerifyPassword).toHaveBeenCalled();
+    expect(mockSubmitPassword).not.toHaveBeenCalled();
+    expect(mockRestoreUnencryptedKeyrings).toHaveBeenCalled();
   });
 });

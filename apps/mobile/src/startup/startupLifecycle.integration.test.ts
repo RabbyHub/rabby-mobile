@@ -29,6 +29,10 @@ import {
   scheduleHomeStartupReady,
 } from '@/core/utils/homeStartupReady';
 import {
+  getAppEntryPostStartupReady,
+  resetAppEntryPostStartupReady,
+} from '@/core/utils/appEntryPostStartupReady';
+import {
   runStartupTask,
   type StartupTaskHandle,
 } from '@/core/utils/startupScheduler';
@@ -194,6 +198,7 @@ describe.each([
     jest.spyOn(console, 'info').mockImplementation(() => undefined);
     resetHomeStartupReady();
     resetHomeStartupMilestonesForTests();
+    resetAppEntryPostStartupReady();
   });
 
   afterEach(() => {
@@ -359,6 +364,7 @@ describe.each([
 
       expect(getHomeStartupReady()).toBe(true);
       expect(getHomePostStartupReady()).toBe(true);
+      expect(getAppEntryPostStartupReady()).toBe(true);
       expect(events).toContain('custom-testnet:snapshot-hydrated');
       expect(events).toEqual(
         expect.arrayContaining([
