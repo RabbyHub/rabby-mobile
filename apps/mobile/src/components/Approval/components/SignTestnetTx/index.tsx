@@ -28,6 +28,7 @@ import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useMount, useRequest } from 'ahooks';
 import { StyleSheet, View } from 'react-native';
 import { normalizeTxParams } from '../SignTx/util';
+import { isQueuedSafeTransaction } from '../SignTx/safeProposal';
 import type { GasSelectorResponse } from '../TxComponents/GasSelector/GasSelectorHeader';
 import { GasSelectorHeader } from '../TxComponents/GasSelector/GasSelectorHeader';
 import { FooterBar } from '../FooterBar/FooterBar';
@@ -230,11 +231,15 @@ export const SignTestnetTx = ({
     isSwap,
     isBridge,
     swapPreferMEVGuarded,
-    isViewGnosisSafe,
+    isViewGnosisSafe: requestedViewGnosisSafe,
     reqId,
     safeTxGas,
   } = normalizeTxParams(params.data[0]);
 
+  const isViewGnosisSafe = isQueuedSafeTransaction(
+    origin,
+    requestedViewGnosisSafe,
+  );
   const chainId = +params?.data?.[0]?.chainId;
   const chain = useFindChain({ id: chainId });
   const keyringSupports1559 = SUPPORT_1559_KEYRING_TYPE.includes(
@@ -721,7 +726,7 @@ export const SignTestnetTx = ({
             originLogo={site?.icon}
           />
 
-          {isReady && (
+          {isReady && !isViewGnosisSafe && (
             <SignAdvancedSettings
               isReady={isReady}
               gasLimit={gasLimit}
@@ -751,7 +756,7 @@ export const SignTestnetTx = ({
             <>
               <GasSelectorHeader
                 tx={tx}
-                disabled={false}
+                disabled={isViewGnosisSafe}
                 isReady={isReady}
                 gasLimit={gasLimit}
                 noUpdate={isCancel || isSpeedUp}

@@ -52,8 +52,10 @@ interface ApprovalParams {
   safeMessage?: {
     safeMessageHash: string;
     safeAddress: string;
-    message: string;
+    message: string | Record<string, any>;
     chainId: number;
+    version: string;
+    confirmations?: Array<{ owner: string; signature: string }>;
   };
 }
 
@@ -245,6 +247,8 @@ export const OneKeyHardwareWaiting = ({
                 await apisSafe.handleGnosisMessage({
                   signature: data.data,
                   signerAddress: params.account!.address!,
+                  safeMessage,
+                  account: params.account!,
                 });
               } else {
                 const sigs = await apisSafe.getGnosisTransactionSignatures();
