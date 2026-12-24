@@ -2,6 +2,23 @@ import { Gesture } from 'react-native-gesture-handler';
 
 import { toast } from '@/components2024/Toast';
 import { isNonPublicProductionEnv } from '@/constant';
+import {
+  recordSharedGestureResidue,
+  type SharedGestureDetails,
+} from './gestureResidueStore';
+
+export function reportRNGHSharedGesture(
+  message: string,
+  details?: SharedGestureDetails,
+) {
+  recordSharedGestureResidue(message, details);
+  console.error(message);
+  try {
+    toast.show(message);
+  } catch {
+    // Toast host may not be mounted yet.
+  }
+}
 
 /**
  * Verifies the Yarn patch for `react-native-gesture-handler` is active.
@@ -39,12 +56,6 @@ export function assertRNGHSharedGesturePatch() {
 
   // Regression-style builds do not throw on a shared Gesture object (the
   // DEBUG build throws inside the patch); surface the message to the tester.
-  (globalThis as any).__RABBY_ON_RNGH_SHARED_GESTURE__ = (message: string) => {
-    console.error(message);
-    try {
-      toast.show(message);
-    } catch {
-      // Toast host may not be mounted yet.
-    }
-  };
+  (globalThis as any).__RABBY_ON_RNGH_SHARED_GESTURE__ =
+    reportRNGHSharedGesture;
 }

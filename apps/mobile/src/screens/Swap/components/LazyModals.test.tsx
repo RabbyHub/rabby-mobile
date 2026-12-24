@@ -11,20 +11,30 @@ const mockTrackedModalMounts = jest.fn();
 const mockSwapModalMounts = jest.fn();
 
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: Function }) => ({
-    styles: getStyle({
-      colors2024: {
-        'neutral-line': '#ddd',
-        'neutral-title-1': '#111',
-        'neutral-bg-1': '#fff',
-        'neutral-bg-2': '#f8f8f8',
-        'neutral-bg-4': '#eee',
-      },
+  useTheme2024: ({ getStyle }: { getStyle: Function }) => {
+    const colors2024 = {
+      'neutral-line': '#ddd',
+      'neutral-title-1': '#111',
+      'neutral-bg-1': '#fff',
+      'neutral-bg-2': '#f8f8f8',
+      'neutral-bg-4': '#eee',
+    };
+    const classicalColors = {
+      'neutral-bg-1': '#fff',
+      'neutral-line': '#ddd',
+      'neutral-body': '#666',
+    };
+    return {
+      styles: getStyle({
+        colors2024,
+        classicalColors,
+        isLight: true,
+      }),
       isLight: true,
-    }),
-    isLight: true,
-    colors2024: { 'neutral-bg-4': '#eee' },
-  }),
+      colors2024,
+      classicalColors,
+    };
+  },
   useThemeColors: () => ({
     'neutral-bg-1': '#fff',
     'neutral-line': '#ddd',
