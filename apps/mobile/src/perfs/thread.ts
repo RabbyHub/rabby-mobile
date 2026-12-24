@@ -1,14 +1,9 @@
-import {
-  getLatestOnlineConfig,
-  isOnlineWorkerThreadEnabled,
-  subscribeOnlineConfig,
-} from '@/core/config/online';
+import { isOnlineWorkerThreadEnabled } from '@/core/config/online';
 import { Thread, ThreadError } from '@/core/native/RNThread';
 
 // relative path from the app bundle root
 export const workerThread = new Thread('worker-src/worker.thread.js');
 let workerThreadStartPromise: Promise<number> | null = null;
-let didSubscribeOnlineConfig = false;
 let workerThreadDeferredStartTimer: ReturnType<typeof setTimeout> | null = null;
 let workerThreadStartRequestPromise: Promise<void> | null = null;
 
@@ -73,31 +68,17 @@ async function startWorkerThreadIfEnabled(reason = 'unknown') {
   }
 }
 
-function subscribeWorkerThreadOnlineConfig() {
-  if (didSubscribeOnlineConfig) {
-    return;
-  }
-
-  didSubscribeOnlineConfig = true;
-  subscribeOnlineConfig(() => {
-    void startWorkerThreadIfEnabled('online_config_update');
-  });
-}
-
 export function requestComputationThreadStart(reason = 'manual') {
   if (workerThread.isUnsupported) {
     return;
   }
-  subscribeWorkerThreadOnlineConfig();
 
   if (workerThread.isRunning || workerThreadStartRequestPromise) {
     return;
   }
 
   workerThreadStartRequestPromise = Promise.resolve()
-    .then(() => startWorkerThreadIfEnabled(`${reason}:cached_config`))
-    .then(() => getLatestOnlineConfig())
-    .then(() => startWorkerThreadIfEnabled(`${reason}:latest_config`))
+    .then(() => startWorkerThreadIfEnabled(reason))
     .catch(error => {
       console.warn(
         'Failed to request computation worker thread',
@@ -114,10 +95,7 @@ export async function startComputationThread(reason = 'manual') {
   if (workerThread.isUnsupported) {
     return;
   }
-  subscribeWorkerThreadOnlineConfig();
-  await startWorkerThreadIfEnabled(`${reason}:cached_config`);
-  await getLatestOnlineConfig();
-  await startWorkerThreadIfEnabled(`${reason}:latest_config`);
+  await startWorkerThreadIfEnabled(reason);
 }
 
 type Context = {

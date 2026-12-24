@@ -2,7 +2,6 @@ import { APP_FEATURE_SWITCH } from '@/constant';
 import { connectPushServerOnBootstrap } from '@/core/notifications';
 import { startSubscribeRemoteNotification } from '@/hooks/navigation';
 import { startSubscribePerpsNotification } from '@/hooks/perps/navigation/subscribePerpsNotification';
-import { startSyncOnlineConfig } from '@/core/config/online';
 import { loadVersionInfoOnBootstrap } from '@/hooks/version';
 import { loadJavaScriptBeforeContentLoadedOnBoot } from '@/hooks/useBootstrap';
 import { autoGoogleSignIfPreviousSignedOnBoot } from '@/hooks/cloudStorage';
@@ -19,7 +18,6 @@ export function startSetupRuntimeRemoteWarmups() {
     connectPushServerOnBootstrap();
   }
 
-  startSyncOnlineConfig();
   loadVersionInfoOnBootstrap();
   loadJavaScriptBeforeContentLoadedOnBoot();
   autoGoogleSignIfPreviousSignedOnBoot();
