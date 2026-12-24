@@ -33,6 +33,7 @@ import { activeAndPersistAccountsByMnemonics } from '@/core/apis/mnemonic';
 import { createGetStyles2024 } from '@/utils/styles';
 import { KeyringAccountWithAlias, useAccounts } from '@/hooks/account';
 import { AccountListView, ViewAccount } from './AccountListView';
+import { LoadFailedSheet } from './LoadFailedSheet';
 import { LoadingSkeleton } from './LoadingSkeleton';
 import SettingSVG from '@/assets2024/icons/common/setting-cc.svg';
 import {
@@ -148,6 +149,19 @@ const getHardwareBrand = (type: KEYRING_TYPE) =>
   Object.values(HARDWARE_KEYRING_TYPES).find(item => item.type === type)
     ?.brandName;
 
+// These wallets need the user to unlock, reconnect or approve something, and a
+// read can open another app. A failed read must ask before it tries again.
+const asksBeforeRetry = (type: KEYRING_TYPE) =>
+  type === KEYRING_TYPE.LedgerKeyring ||
+  type === KEYRING_TYPE.TrezorKeyring ||
+  type === KEYRING_TYPE.OneKeyKeyring;
+
+const LEDGER_LOCKED_CODES = [
+  LEDGER_ERROR_CODES.LOCKED_OR_NO_ETH_APP,
+  LEDGER_ERROR_CODES.OFF_OR_LOCKED,
+  LEDGER_ERROR_CODES.DISCONNECTED,
+];
+
 // How many addresses to derive per request.
 const getStepCount = (type: KEYRING_TYPE, hdPath: LedgerHDPathType) => {
   if (type === KEYRING_TYPE.HdKeyring) {
@@ -190,6 +204,14 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
   const [importing, setImporting] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string>();
+  const [failedReason, setFailedReason] = React.useState<string>();
+  // Set while a failed load waits for the user to retry or cancel
+  const [answerFailure, setAnswerFailure] =
+    React.useState<(shouldRetry: boolean) => void>();
+  const settingModalIdRef =
+    React.useRef<ReturnType<typeof createGlobalBottomSheetModal2024>>(
+      undefined,
+    );
   const maxCountRef = React.useRef(MAX_ACCOUNT_COUNT);
   const stepCountRef = React.useRef(
     params.type === KEYRING_TYPE.HdKeyring ? MAX_STEP_COUNT : 1,
@@ -311,6 +333,7 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
       const run = async () => {
         setLoading(true);
         setLoadError(undefined);
+        setAnswerFailure(undefined);
         const start = startNumberRef.current;
         const stepCount = stepCountRef.current;
         let i = start;
@@ -354,21 +377,43 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
               return;
             }
             const errorCode = ledgerErrorHandler(err);
-            if (
-              errorCode === LEDGER_ERROR_CODES.LOCKED_OR_NO_ETH_APP ||
-              (params.type === KEYRING_TYPE.LedgerKeyring &&
-                (errorCode === LEDGER_ERROR_CODES.OFF_OR_LOCKED ||
-                  errorCode === LEDGER_ERROR_CODES.DISCONNECTED))
-            ) {
-              setLoadError(t('page.newAddress.ledger.error.lockedOrNoEthApp'));
-            } else if (errorCode === LEDGER_ERROR_CODES.UNKNOWN) {
-              setLoadError(t('page.newAddress.ledger.error.unknown'));
-            } else {
-              setLoadError(err.message);
+
+            if (asksBeforeRetry(params.type)) {
+              setFailedReason(
+                params.type === KEYRING_TYPE.LedgerKeyring &&
+                  LEDGER_LOCKED_CODES.includes(errorCode)
+                  ? t('page.newAddress.ledger.error.lockedOrNoEthApp')
+                  : err.message,
+              );
+              const shouldRetry = await new Promise<boolean>(resolve =>
+                setAnswerFailure(() => resolve),
+              );
+              if (isAborted) {
+                return;
+              }
+              setAnswerFailure(undefined);
+              if (shouldRetry) {
+                continue;
+              }
+              if (i === start) {
+                // Nothing to pick from
+                if (settingModalIdRef.current) {
+                  removeGlobalBottomSheetModal2024(settingModalIdRef.current);
+                }
+                onCancel();
+              } else {
+                setLoading(false);
+              }
+              return;
             }
-            // A locked or disconnected device keeps failing until the user
-            // acts. The error stays on the page while we retry from the failed
-            // index: the list keeps the loaded rows.
+
+            setLoadError(
+              errorCode === LEDGER_ERROR_CODES.UNKNOWN
+                ? t('page.newAddress.ledger.error.unknown')
+                : err.message,
+            );
+            // The error stays on the page while we retry from the failed index:
+            // the list keeps the loaded rows.
             await new Promise(resolve => setTimeout(resolve, LOAD_RETRY_DELAY));
           }
         }
@@ -381,7 +426,7 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
       run();
       return abort;
     },
-    [apiHD, loadAddress, params.type, refreshCurrentAccounts, t],
+    [apiHD, loadAddress, onCancel, params.type, refreshCurrentAccounts, t],
   );
 
   const handleSelectIndex = React.useCallback(
@@ -579,6 +624,7 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
       onDone: (nextSetting?: Setting) => {
         handleSettingChange(nextSetting);
         removeGlobalBottomSheetModal2024(id);
+        settingModalIdRef.current = undefined;
       },
       ...(params.type === KEYRING_TYPE.KeystoneKeyring
         ? {
@@ -598,6 +644,7 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
           }
         : {}),
     });
+    settingModalIdRef.current = id;
   }, [
     params.brandName,
     params.keyringId,
@@ -656,6 +703,13 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
           />
         </View>
       ) : null}
+      <LoadFailedSheet
+        visible={!!answerFailure}
+        type={params.type}
+        brand={hardwareBrand}
+        reason={failedReason}
+        onClosed={shouldRetry => answerFailure?.(shouldRetry)}
+      />
     </View>
   );
 };

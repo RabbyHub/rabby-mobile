@@ -16,6 +16,7 @@ let mockListProps: any;
 let mockSettingProps: any;
 let mockConfirmProps: any;
 let mockModalProps: any;
+let mockSheetProps: any;
 let mockListCleared = false;
 const mockToastShow = jest.fn((_message: string) => () => {});
 const mockResetNavigation = jest.fn();
@@ -131,6 +132,12 @@ jest.mock('@/components2024/GlobalBottomSheetModal/types', () => ({
 jest.mock('./AccountListView', () => ({
   AccountListView: (props: unknown) => {
     mockListProps = props;
+    return null;
+  },
+}));
+jest.mock('./LoadFailedSheet', () => ({
+  LoadFailedSheet: (props: unknown) => {
+    mockSheetProps = props;
     return null;
   },
 }));
@@ -331,16 +338,13 @@ describe('ImportMoreAddress with Ledger', () => {
     view = render(<Harness />);
     await waitForRows(3);
     failNextRead = true;
-    await waitFor(() => view.getByText('device error'));
+    await waitFor(() => expect(mockSheetProps.visible).toBe(true));
+    expect(mockSheetProps.reason).toBe('device error');
     const loadedRows = listedPaths().length;
-    // The retry waits before it asks the device again. Compare a boolean: a
-    // failed match on the element prints its whole tree on every poll.
-    await waitFor(
-      () => expect(!!view.queryByText('device error')).toBe(false),
-      { timeout: 4000 },
-    );
+    await act(async () => mockSheetProps.onClosed(true));
     await waitForRows(loadedRows + 3);
 
+    expect(mockSheetProps.visible).toBe(false);
     expect(mockToastShow).not.toHaveBeenCalled();
 
     const paths = listedPaths();

@@ -1,16 +1,26 @@
 import React from 'react';
+import { TouchableOpacity } from 'react-native';
 import { act, render, waitFor } from '@testing-library/react-native';
 import { LedgerKeyring } from '@rabby-wallet/eth-keyring-ledger';
-import { KEYRING_CLASS, KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
+import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import { keccak256 } from 'ethereumjs-util';
 
 /**
  * Runs the real list, the real Ledger API with its queue, the real Ledger
- * keyring and the real error mapping. Only the device is simulated.
+ * keyring and the real error mapping. Only the device is simulated. Trezor and
+ * OneKey reads are simulated at their API.
  */
 let mockKeyring: LedgerKeyring;
 let mockListProps: any;
+let mockSheetProps: any;
 const mockToastShow = jest.fn();
+const mockRemoveModal = jest.fn();
+let mockDeriveAddresses: (start: number) => Promise<unknown>;
+const mockHardwareApi = {
+  getAddresses: (start: number) => mockDeriveAddresses(start),
+  getCurrentAccounts: async () => [],
+  getMaxAccountLimit: () => undefined,
+};
 
 jest.mock(
   'p-queue/dist',
@@ -43,6 +53,15 @@ jest.mock('react-i18next', () => {
 });
 jest.mock('@/core/apis', () => ({
   apiLedger: jest.requireActual('@/core/apis/ledger'),
+  get apiTrezor() {
+    return mockHardwareApi;
+  },
+  get apiOneKey() {
+    return mockHardwareApi;
+  },
+  get apiKeystone() {
+    return mockHardwareApi;
+  },
 }));
 jest.mock('@/core/apis/mnemonic', () => ({}));
 jest.mock('@/core/utils/secretVault', () => ({}));
@@ -70,13 +89,22 @@ jest.mock('@/components/HDSetting/MainContainer', () => ({
     .requireActual('jotai')
     .atom({ hdPath: 'LedgerLive', startNumber: 1 }),
 }));
-jest.mock('@/components2024/GlobalBottomSheetModal', () => ({}));
+jest.mock('@/components2024/GlobalBottomSheetModal', () => ({
+  createGlobalBottomSheetModal2024: () => 'setting-modal',
+  removeGlobalBottomSheetModal2024: (id: string) => mockRemoveModal(id),
+}));
 jest.mock('@/components2024/GlobalBottomSheetModal/types', () => ({
   MODAL_NAMES: {},
 }));
 jest.mock('./AccountListView', () => ({
   AccountListView: (props: unknown) => {
     mockListProps = props;
+    return null;
+  },
+}));
+jest.mock('./LoadFailedSheet', () => ({
+  LoadFailedSheet: (props: unknown) => {
+    mockSheetProps = props;
     return null;
   },
 }));
@@ -130,10 +158,19 @@ const sleep = (ms: number) =>
   act(() => new Promise<void>(resolve => setTimeout(resolve, ms)));
 const listedIndexes = () =>
   (mockListProps?.accounts ?? []).map((a: { index: number }) => a.index);
-const UNLOCK_HINT = 'page.newAddress.ledger.error.lockedOrNoEthApp';
 
-describe('ImportMoreAddress when the Ledger locks itself', () => {
+const failureShown = () =>
+  waitFor(() => expect(mockSheetProps.visible).toBe(true));
+const answer = (shouldRetry: boolean) =>
+  act(async () => mockSheetProps.onClosed(shouldRetry));
+const expectNoGaps = () => {
+  const indexes = listedIndexes();
+  expect(indexes).toEqual(indexes.map((_: number, i: number) => i + 1));
+};
+
+describe('ImportMoreAddress when reading addresses fails', () => {
   const originalDev = (global as any).__DEV__;
+  const onCancel = jest.fn();
   let view: ReturnType<typeof render>;
 
   beforeAll(async () => {
@@ -147,8 +184,11 @@ describe('ImportMoreAddress when the Ledger locks itself', () => {
     // The published app
     (global as any).__DEV__ = false;
     jest.spyOn(console, 'error').mockImplementation(() => {});
+    onCancel.mockReset();
     mockToastShow.mockReset();
+    mockRemoveModal.mockReset();
     mockListProps = undefined;
+    mockSheetProps = undefined;
     deviceError = lockedError;
     locked = false;
     lockAfterReads = Infinity;
@@ -164,14 +204,11 @@ describe('ImportMoreAddress when the Ledger locks itself', () => {
     jest.restoreAllMocks();
   });
 
-  const open = () => {
+  const open = (type = KEYRING_TYPE.LedgerKeyring) => {
     view = render(
       <ImportMoreAddress
-        params={{
-          type: KEYRING_TYPE.LedgerKeyring,
-          brandName: KEYRING_CLASS.HARDWARE.LEDGER,
-        }}
-        onCancel={() => {}}
+        params={{ type, brandName: type }}
+        onCancel={onCancel}
       />,
     );
   };
@@ -179,52 +216,129 @@ describe('ImportMoreAddress when the Ledger locks itself', () => {
   it.each([
     ['locked', lockedError],
     ['disconnected', disconnectedError],
-  ])('keeps the unlock hint on the page while %s', async (_, error) => {
+  ])('asks to unlock a %s Ledger once and then waits', async (_, error) => {
     deviceError = error;
     locked = true;
     open();
-    await waitFor(() => view.getByText(UNLOCK_HINT));
-    // Long enough for a retry to fail again
+    await failureShown();
     await sleep(2500);
 
-    expect(lockedReads).toBeGreaterThan(1);
-    view.getByText(UNLOCK_HINT);
+    expect(mockSheetProps.brand).toBe('Ledger');
+    expect(mockSheetProps.reason).toBe(
+      'page.newAddress.ledger.error.lockedOrNoEthApp',
+    );
+    expect(lockedReads).toBe(1);
     expect(mockToastShow).not.toHaveBeenCalled();
   });
 
-  it('does not hammer the locked device', async () => {
+  it('asks again when the retry fails too', async () => {
     locked = true;
     open();
-    await sleep(1000);
+    await failureShown();
+    await answer(true);
+    await waitFor(() => expect(lockedReads).toBe(2));
 
+    await failureShown();
+    expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('continues without repeating rows after a retry', async () => {
+    lockAfterReads = 6;
+    open();
+    await failureShown();
+    const loadedRows = listedIndexes().length;
+    expect(loadedRows).toBeGreaterThan(0);
+    lockAfterReads = Infinity;
+    locked = false;
+    await answer(true);
+    await waitFor(() =>
+      expect(listedIndexes().length).toBeGreaterThan(loadedRows + 3),
+    );
+
+    expect(mockSheetProps.visible).toBe(false);
+    expectNoGaps();
+  });
+
+  it('keeps the loaded rows after a cancel', async () => {
+    lockAfterReads = 6;
+    open();
+    await failureShown();
+    const loadedRows = listedIndexes().length;
+    await answer(false);
+    await sleep(100);
+
+    expect(onCancel).not.toHaveBeenCalled();
+    expect(mockSheetProps.visible).toBe(false);
+    expect(mockListProps.loading).toBe(false);
+    expect(listedIndexes()).toHaveLength(loadedRows);
     expect(lockedReads).toBe(1);
   });
 
-  it('continues by itself, without repeating rows, once unlocked', async () => {
-    lockAfterReads = 6;
-    open();
-    await waitFor(() => expect(lockedReads).toBeGreaterThan(0));
-    await waitFor(() => view.getByText(UNLOCK_HINT));
-    lockAfterReads = Infinity;
-    locked = false;
-    await waitFor(() => expect(listedIndexes().length).toBeGreaterThan(10), {
-      timeout: 5000,
-    });
-
-    expect(view.queryByText(UNLOCK_HINT)).toBeNull();
-    const indexes = listedIndexes();
-    expect(indexes).toEqual(indexes.map((_: number, i: number) => i + 1));
-  }, 10000);
-
-  it('stops asking the device after the page is closed', async () => {
+  it('closes the page after a cancel when nothing was loaded', async () => {
     locked = true;
     open();
-    await waitFor(() => expect(lockedReads).toBeGreaterThan(0));
-    view.unmount();
-    await sleep(100);
-    const readsAfterClose = lockedReads;
+    await failureShown();
+    await answer(false);
+
+    expect(onCancel).toHaveBeenCalledTimes(1);
+    expect(mockRemoveModal).not.toHaveBeenCalled();
+  });
+
+  it('closes the HD path settings together with the page', async () => {
+    locked = true;
+    open();
+    await act(async () => {
+      view.UNSAFE_getAllByType(TouchableOpacity)[0].props.onPress();
+    });
+    await failureShown();
+    await answer(false);
+
+    expect(mockRemoveModal).toHaveBeenCalledWith('setting-modal');
+    expect(onCancel).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    [KEYRING_TYPE.TrezorKeyring, 'Trezor'],
+    [KEYRING_TYPE.OneKeyKeyring, 'OneKey'],
+  ])('does not prompt the user of %s again unasked', async (type, brand) => {
+    const derive = jest.fn(async () => {
+      throw new Error('Cancelled');
+    });
+    mockDeriveAddresses = derive;
+    open(type);
+    await failureShown();
     await sleep(2500);
 
-    expect(lockedReads).toBe(readsAfterClose);
-  }, 10000);
+    expect(mockSheetProps.brand).toBe(brand);
+    expect(mockSheetProps.reason).toBe('Cancelled');
+    expect(derive).toHaveBeenCalledTimes(1);
+
+    await answer(true);
+    await waitFor(() => expect(derive).toHaveBeenCalledTimes(2));
+    await failureShown();
+  });
+
+  it('retries other wallets by itself with the error on the page', async () => {
+    let failed = false;
+    mockDeriveAddresses = async start => {
+      if (start === 2 && !failed) {
+        failed = true;
+        throw new Error('Cancelled');
+      }
+      return [
+        { address: `0x${String(start).padStart(40, '0')}`, index: start + 1 },
+      ];
+    };
+    open(KEYRING_TYPE.KeystoneKeyring);
+    await waitFor(() => view.getByText('page.newAddress.ledger.error.unknown'));
+    expect(mockSheetProps.visible).toBe(false);
+    await waitFor(() => expect(listedIndexes().length).toBeGreaterThan(5), {
+      timeout: 4000,
+    });
+
+    expect(!!view.queryByText('page.newAddress.ledger.error.unknown')).toBe(
+      false,
+    );
+    expectNoGaps();
+  });
 });

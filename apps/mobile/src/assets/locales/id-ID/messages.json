@@ -1378,6 +1378,7 @@
         },
         "balance": "Saldo",
         "addMoreWalletTitle": "Tambahkan lebih banyak dompet\ndari {{brand}}",
+        "loadFailed": "Tidak dapat membaca alamat dari {{brand}}",
         "imported": "Diimpor",
         "customAddressHdPath": "HD Path Dompet Kustom",
         "manageAddressFrom": "Kelola dompet dari {{0}} ke {{1}}",
