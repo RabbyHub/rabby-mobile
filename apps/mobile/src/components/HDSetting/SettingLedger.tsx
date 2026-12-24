@@ -51,15 +51,13 @@ export const SettingLedger: React.FC<{
   const [setting, setSetting] = useAtom(settingAtom);
   const [isLoaded, setIsLoaded] = useAtom(isLoadedAtom);
   const handleConfirm = React.useCallback(
-    async (value: Setting) => {
-      try {
-        // Reload only once the keyring derives with the confirmed HD path
-        await apiLedger.setCurrentUsedHDPathType(value.hdPath);
-      } catch (e) {
-        // The path itself is applied, only remembering it needs the device.
-        // The reload reports the device error.
+    (value: Setting) => {
+      // Joins the device queue ahead of the reload, so the reload derives with
+      // the confirmed HD path. Don't wait for it: a locked Ledger may not
+      // answer, and the reload reports that.
+      apiLedger.setCurrentUsedHDPathType(value.hdPath).catch(e => {
         console.warn('remember Ledger HD path failed', e);
-      }
+      });
       setSetting(value);
       onDone?.(value);
     },
@@ -75,6 +73,9 @@ export const SettingLedger: React.FC<{
     apiLedger
       .getInitialAccounts()
       .then(res => setInitAccounts(res as InitAccounts))
+      .catch(e => {
+        console.warn('load Ledger HD path accounts failed', e);
+      })
       .finally(() => setLoading(false));
     setIsLoaded(true);
   }, [isLoaded, setInitAccounts, setIsLoaded, setSetting]);

@@ -274,6 +274,7 @@ describe('ImportMoreAddress with Ledger', () => {
 
   afterEach(() => {
     view?.unmount();
+    jest.useRealTimers();
   });
 
   it('drops the address still loading for the previous HD path', async () => {
@@ -298,6 +299,31 @@ describe('ImportMoreAddress with Ledger', () => {
       "44'/60'/0'/0/3",
     ]);
     expect(listedPaths()).not.toContain("44'/60'/2'/0/0");
+  });
+
+  it('applies the setting while the Ledger gives no answer', async () => {
+    jest.useFakeTimers();
+    heldPath = "44'/60'/2'/0/0";
+    view = render(<Harness />);
+    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    expect(releaseHeldRead).toBeTruthy();
+
+    // Never released: the settings close anyway and the page asks to retry
+    await confirmSetting(view, {
+      hdPath: LedgerHDPathType.BIP44,
+      startNumber: 1,
+    });
+    expect(listedPaths()).toEqual([]);
+    await act(() => jest.advanceTimersByTimeAsync(13_000));
+    expect(mockSheetProps.visible).toBe(true);
+
+    await act(async () => mockSheetProps.onClosed(true));
+    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    expect(listedPaths().slice(0, 3)).toEqual([
+      "44'/60'/0'/0/0",
+      "44'/60'/0'/0/1",
+      "44'/60'/0'/0/2",
+    ]);
   });
 
   it('starts from the confirmed serial number', async () => {

@@ -381,6 +381,8 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
               }
               setAnswerFailure(undefined);
               if (shouldRetry) {
+                // Reading these may have failed as well
+                refreshImported = true;
                 continue;
               }
               if (i === start) {
