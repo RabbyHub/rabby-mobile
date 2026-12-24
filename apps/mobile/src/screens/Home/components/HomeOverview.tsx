@@ -31,24 +31,25 @@ import { currencyServiceApi } from '@/core/serviceApi/currency';
 import { storeApiAccounts } from '@/hooks/account';
 import {
   apisHomeTabIndex,
-  HomeTabName,
-  TabbarLabels,
-  useHomeTabIndex,
+  // HomeTabName,
+  // TabbarLabels,
+  // useHomeTabIndex,
 } from '@/hooks/navigation';
-import accountStore from '@/store/account';
+// import accountStore from '@/store/account';
 import addressBalanceStore, {
   balanceAccountsStore,
   getSelectedBalanceAddressesSnapshot,
 } from '@/store/balance';
 import { useTranslation } from 'react-i18next';
-import {
-  forceUpdateApprovalAlertCounts,
-  triggerApprovalAlertCounts,
-} from '../hooks/approvals';
+// 后端 /v1/user/approval_status 已置空返回 []，暂停触发
+// import {
+//   forceUpdateApprovalAlertCounts,
+//   triggerApprovalAlertCounts,
+// } from '../hooks/approvals';
 
 import { useRendererDetect } from '@/components/Perf/PerfDetector';
 import {
-  HOME_REFRESH_INTERVAL,
+  // HOME_REFRESH_INTERVAL,
   ITEM_GRID_GAP,
   ITEM_LAYOUT_PADDING_HORIZONTAL,
 } from '@/constant/home';
@@ -1236,32 +1237,33 @@ function HomeOverviewPostStartupEffects({
   triggerUpdate: HomeOverviewTriggerUpdate;
 }) {
   const isFirstTriggerRef = useRef(true);
-  const { tabIndex } = useHomeTabIndex();
-  const isAtFirstTab = tabIndex === TabbarLabels[HomeTabName.overview].index;
-  const prevIsAtFirstTabRef = useRef(isAtFirstTab);
+  // 后端 /v1/user/approval_status 已置空返回 []，暂停触发
+  // const { tabIndex } = useHomeTabIndex();
+  // const isAtFirstTab = tabIndex === TabbarLabels[HomeTabName.overview].index;
+  // const prevIsAtFirstTabRef = useRef(isAtFirstTab);
 
   useFetchCexInfo();
 
-  useEffect(() => {
-    const wasAtFirstTab = prevIsAtFirstTabRef.current;
-    prevIsAtFirstTabRef.current = isAtFirstTab;
-    if (!isAtFirstTab) {
-      return;
-    }
-
-    // 在非首页 Tab（如资产 Tab）删改钱包后切回首页第一 Tab 时，useFocusEffect 不会重触发，
-    // 需补一次带 TTL + 地址集合变化检测的授权告警同步（未变化且未过期时内部直接命中缓存早退）。
-    if (!wasAtFirstTab) {
-      triggerApprovalAlertCounts(HOME_REFRESH_INTERVAL);
-    }
-
-    // 停留在首页第一 Tab 期间通过弹窗删除/新增钱包时，也同步刷新告警红点。
-    return accountStore.subscribe((state, prevState) => {
-      if (state.accounts !== prevState.accounts) {
-        triggerApprovalAlertCounts(HOME_REFRESH_INTERVAL);
-      }
-    });
-  }, [isAtFirstTab]);
+  // useEffect(() => {
+  //   const wasAtFirstTab = prevIsAtFirstTabRef.current;
+  //   prevIsAtFirstTabRef.current = isAtFirstTab;
+  //   if (!isAtFirstTab) {
+  //     return;
+  //   }
+  //
+  //   // 在非首页 Tab（如资产 Tab）删改钱包后切回首页第一 Tab 时，useFocusEffect 不会重触发，
+  //   // 需补一次带 TTL + 地址集合变化检测的授权告警同步（未变化且未过期时内部直接命中缓存早退）。
+  //   if (!wasAtFirstTab) {
+  //     triggerApprovalAlertCounts(HOME_REFRESH_INTERVAL);
+  //   }
+  //
+  //   // 停留在首页第一 Tab 期间通过弹窗删除/新增钱包时，也同步刷新告警红点。
+  //   return accountStore.subscribe((state, prevState) => {
+  //     if (state.accounts !== prevState.accounts) {
+  //       triggerApprovalAlertCounts(HOME_REFRESH_INTERVAL);
+  //     }
+  //   });
+  // }, [isAtFirstTab]);
 
   useEffect(() => {
     const historyWarmupHandle = scheduleStartupTask(
@@ -1319,11 +1321,12 @@ function HomeOverviewPostStartupEffects({
         });
       });
 
-      if (!canRefreshOverview) {
-        return;
-      }
-
-      triggerApprovalAlertCounts(HOME_REFRESH_INTERVAL);
+      // 后端 /v1/user/approval_status 已置空返回 []，暂停触发
+      // if (!canRefreshOverview) {
+      //   return;
+      // }
+      //
+      // triggerApprovalAlertCounts(HOME_REFRESH_INTERVAL);
       // // leave here to measure perf impact
       // isNonPublicProductionEnv && apisLending.fetchLendingData({ persistOnly: true });
     }, [triggerUpdate]),
@@ -1570,7 +1573,8 @@ export const HomeOverview = React.memo(() => {
 
   const refreshManualHomeBackgroundData = useCallback(async () => {
     // update at background
-    forceUpdateApprovalAlertCounts();
+    // 后端 /v1/user/approval_status 已置空返回 []，暂停触发
+    // forceUpdateApprovalAlertCounts();
     apisLending.fetchLendingData();
     const forceRefresh = true;
     void currencyServiceApi.syncCurrencyList(forceRefresh).catch(error => {

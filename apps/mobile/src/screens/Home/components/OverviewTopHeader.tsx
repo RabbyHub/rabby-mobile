@@ -293,12 +293,15 @@ export function TabsTopHeader(): JSX.Element {
   const { currency } = useCurrency();
 
   const netWorth = useMemo(() => {
+    if (balanceAvailability === 'error') {
+      return '--';
+    }
     return formatSmallCurrencyValueParts(totalBalance, {
       currency,
       formatMillion: false,
       decimalOverMillion: 0,
     }).text;
-  }, [currency, totalBalance]);
+  }, [balanceAvailability, currency, totalBalance]);
   const netWorthValue = useSharedValue(netWorth);
   useEffect(() => {
     netWorthValue.value = netWorth;

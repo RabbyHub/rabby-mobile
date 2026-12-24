@@ -13,7 +13,6 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { stringUtils } from '@rabby-wallet/base-utils';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useMemo } from 'react';
-import type { FlatListProps } from 'react-native';
 import { TouchableOpacity, View } from 'react-native';
 import { FlatList as RNGHFlatList } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
@@ -36,10 +35,7 @@ import {
   DRAWER_TOP_BAR_HEIGHT,
 } from './constants';
 import { HomeDrawerDappCard } from './HomeDrawerDappCard';
-import {
-  DrawerPagerGestureContext,
-  type DrawerGestureRef,
-} from './gestureContext';
+import type { DrawerGestureRef } from './drawerGestureRef';
 
 const AnimatedFlatList: any = Animated.createAnimatedComponent(RNGHFlatList);
 
@@ -63,13 +59,9 @@ export const DappFavoriteList: React.FC<{
   onDappPress,
 }) => {
   const { styles, isLight } = useTheme2024({ getStyle });
-  const pagerGesture = React.useContext(DrawerPagerGestureContext);
   const simultaneousHandlers = useMemo(
-    () => [
-      drawerGestureRef,
-      ...(pagerGesture ? [{ current: pagerGesture }] : []),
-    ],
-    [drawerGestureRef, pagerGesture],
+    () => [drawerGestureRef],
+    [drawerGestureRef],
   );
   const { t } = useTranslation();
   const { openTab, setPartialBrowserState } = useBrowser();
@@ -139,6 +131,7 @@ export const DappFavoriteList: React.FC<{
   return (
     <AnimatedFlatList
       simultaneousHandlers={simultaneousHandlers}
+      disallowInterruption={false}
       data={bookmarkList}
       style={styles.list}
       keyExtractor={item => item.url || item.origin}

@@ -181,11 +181,20 @@ function FooterButtonGroup({
                 />
               )
             }
-            title={confirmButtonText || t('global.Confirm')}
+            title={ctx => (
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+                style={[ctx.titleStyle, footerStyles.confirmButtonTitle]}>
+                {confirmButtonText || t('global.Confirm')}
+              </Text>
+            )}
             containerStyle={StyleSheet.flatten([
               footerStyles.btnContainer,
               hideCancelButton && footerStyles.fullWidthBtnContainer,
             ])}
+            buttonStyle={footerStyles.confirmButton}
             height={48}
             titleStyle={{ fontSize: 18 }}
             onPress={onConfirm}
@@ -215,6 +224,14 @@ const getFooterStyle = createGetStyles2024(() => {
     btnContainer: {
       flex: 1,
       height: 48,
+    },
+
+    confirmButton: {
+      paddingHorizontal: 16,
+    },
+
+    confirmButtonTitle: {
+      flexShrink: 1,
     },
 
     fullWidthBtnContainer: {
