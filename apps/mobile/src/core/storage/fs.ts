@@ -4,6 +4,7 @@ import * as Sentry from '@sentry/react-native';
 import { APP_IDS, INITIAL_OPENAPI_URL } from '@/constant';
 import { stringUtils } from '@rabby-wallet/base-utils';
 import { IS_ANDROID, IS_IOS } from '../native/utils';
+import { openApiStore } from './openapiStore';
 
 const TMPDIR = RNFS.TemporaryDirectoryPath || RNFS.CachesDirectoryPath;
 
@@ -232,7 +233,12 @@ export class AppScreenshotFS {
 
   static async uploadFile<T extends any>(
     input: string,
-    url: string = `${INITIAL_OPENAPI_URL}/v1/client_feedback/upload`,
+    // Upload to the same host as `openapi` so the submit request (which goes
+    // through `openapi`) reaches the same backend. The server only accepts
+    // attachment URLs that were uploaded to its own storage.
+    url: string = `${stringUtils.unSuffix(
+      openApiStore.host || INITIAL_OPENAPI_URL,
+    )}/v1/client_feedback/upload`,
   ): Promise<T | null> {
     const pathInfo = await AppScreenshotFS.uriToPath(input, {
       fallbackAsBase64: true,

@@ -33,6 +33,7 @@ import { deleteLongTime24hBalanceCache } from '@/utils/24hBalanceCache';
 import { setIsFoldMultiChart } from '../Address/components/MultiAssets/RenderRow/CurveChart';
 import { TabsMultiAssets } from '../Address/components/MultiAssets/TabsMultiAssets';
 import { useSortAddressList } from '../Address/useSortAddressList';
+import { HomePerpsCloseHost } from '../Perps/components/HomePerpsClose';
 import { useHomePositionAccounts } from '../Perps/components/PerpsMultiAssetPosition/useHomePositionAccounts';
 import { useInitDetectDBAssets } from '../Search/useAssets';
 import { storeApiAccounts } from '@/hooks/account';
@@ -407,6 +408,7 @@ function MultiAddressHome(): JSX.Element {
       </View>
 
       <HomePerpsPositionSubscription />
+      <HomePerpsCloseHost />
       <HomeStartupReadyScheduler />
       <HomeContentReadyScheduler />
       <HomeReadableAccountStoresBootstrap />

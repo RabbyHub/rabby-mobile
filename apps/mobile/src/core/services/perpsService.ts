@@ -1570,8 +1570,10 @@ export class PerpsService extends StoreServiceBase<
     });
   };
 
-  // only test use
   resetStore = async () => {
+    // A previous decrypt must not repopulate memory after a password change,
+    // even if clearing the persisted agent data fails.
+    this.lockAgentWallets();
     this.mutateStore(draft => {
       draft.agentVaults = '';
       draft.agentPreferences = {};
@@ -1580,6 +1582,5 @@ export class PerpsService extends StoreServiceBase<
       draft.hasClosedLearnMoreCard = false;
       draft.hasDoneNewUserProcess = false;
     });
-    this.memoryState.agentWallets = {};
   };
 }

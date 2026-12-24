@@ -9,7 +9,8 @@ import { useTheme2024 } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import {
   FILTER_ACCOUNT_TYPES,
-  useApprovalAlertCounts,
+  // 后端 /v1/user/approval_status 已置空返回 []，暂停触发
+  // useApprovalAlertCounts,
   useApprovalsCount,
 } from '@/screens/Home/hooks/approvals';
 import type { Account } from '@/types/account';
@@ -34,7 +35,8 @@ export function ApprovalAddressListSheet({
   const { safeOffBottom } = useSafeSizes();
   const { accounts } = useAccounts({ disableAutoFetch: true });
   const { address2Count, getAllApprovalCount } = useApprovalsCount();
-  const { alertInfo } = useApprovalAlertCounts(10 * 60 * 1000);
+  // 后端 /v1/user/approval_status 已置空返回 []，暂停触发
+  // const { alertInfo } = useApprovalAlertCounts(10 * 60 * 1000);
 
   const displayAccounts = useMemo<AccountWithApprovalInfoItem[]>(() => {
     return accounts
@@ -45,17 +47,17 @@ export function ApprovalAddressListSheet({
           ...item,
           approvalCount:
             address2Count?.[item.address] ?? address2Count?.[lowerAddress],
-          alertCount:
-            alertInfo.address2count?.[lowerAddress] ??
-            alertInfo.address2count?.[item.address],
+          // alertCount:
+          //   alertInfo.address2count?.[lowerAddress] ??
+          //   alertInfo.address2count?.[item.address],
         };
       })
       .sort(
         (a, b) =>
-          (b.alertCount ?? -1) - (a.alertCount ?? -1) ||
+          // (b.alertCount ?? -1) - (a.alertCount ?? -1) ||
           (b.approvalCount ?? -1) - (a.approvalCount ?? -1),
       );
-  }, [accounts, address2Count, alertInfo.address2count]);
+  }, [accounts, address2Count]);
 
   const hasLoadedCountsRef = useRef(false);
   useEffect(() => {

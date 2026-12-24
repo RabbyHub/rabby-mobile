@@ -6,9 +6,6 @@ import './devtools/e2eBridge';
 import '@/devtools/regressionScenarios/entry';
 import './databases/register';
 import './core/utils/devServerSettings';
-import { bootstrapOnlineConfig } from './core/config/online';
-
-void bootstrapOnlineConfig();
 
 setJSExceptionHandler((error, isFatal) => {
   logger.error('setJSExceptionHandler::error', {

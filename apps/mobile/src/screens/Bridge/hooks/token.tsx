@@ -19,7 +19,11 @@ import { openapi } from '@/core/request';
 import { recordRenderActivityAuditCycle } from '@/core/state/renderActivityAudit';
 import { useRefreshId, useSetQuoteVisible, useSetRefreshId } from './context';
 import { getChainDefaultToken } from '@/constant/swap';
-import { tokenAmountBn } from '@/screens/Swap/utils';
+import {
+  getSwapGasReserveFallbackGasLimit,
+  getSwapGasReserveGasLimit,
+  tokenAmountBn,
+} from '@/screens/Swap/utils';
 import {
   bridgeQuoteScore,
   canDisplayBridgeQuoteBeforeAllQuotesLoaded,
@@ -535,11 +539,6 @@ export const useBridge = ({
     [fromChain],
   );
 
-  const gasLimit = useMemo(
-    () => (fromChain === CHAINS_ENUM.ETH ? 1000000 : 2000000),
-    [fromChain],
-  );
-
   const payTokenIsNativeToken = useMemo(() => {
     if (fromToken) {
       return isSameAddress(fromToken.id, chainInfo.nativeTokenAddress);
@@ -558,6 +557,21 @@ export const useBridge = ({
 
     return isSameAddress(fromToken.id, tempoGasTokenInfo.token.tokenId);
   }, [fromToken?.id, isTempoBridgeChain, tempoGasTokenInfo?.token.tokenId]);
+
+  const gasLimit = useMemo(
+    () =>
+      getSwapGasReserveGasLimit(fromChain, {
+        isTempoFeeToken: fromTokenIsTempoFeeToken,
+      }),
+    [fromChain, fromTokenIsTempoFeeToken],
+  );
+  const fallbackGasLimit = useMemo(
+    () =>
+      getSwapGasReserveFallbackGasLimit(fromChain, {
+        isTempoFeeToken: fromTokenIsTempoFeeToken,
+      }),
+    [fromChain, fromTokenIsTempoFeeToken],
+  );
 
   const gasTokenDecimals = useMemo(() => {
     if (payTokenIsNativeToken) {
@@ -607,6 +621,7 @@ export const useBridge = ({
     gasReserve: {
       decimals: gasTokenDecimals,
       limit: gasLimit,
+      fallbackLimit: fallbackGasLimit,
       normalPrice: normalGasPrice,
       ready:
         !isGasMarketLoading &&

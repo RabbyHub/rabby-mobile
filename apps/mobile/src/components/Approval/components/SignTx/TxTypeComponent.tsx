@@ -35,7 +35,7 @@ export const TxTypeComponent = ({
   isReady: boolean;
   txDetail: ExplainTxResponse;
   raw: Record<string, string | number>;
-  onChange(data: Record<string, any>): void;
+  onChange?(data: Record<string, any>): void;
   isSpeedUp: boolean;
   engineResults: Result[];
   origin?: string;

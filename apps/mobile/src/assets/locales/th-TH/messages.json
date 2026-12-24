@@ -537,8 +537,8 @@
       "protocolTitle": "โปรโตคอล",
       "viewRaw": "ดู Raw",
       "popularity": "ความนิยม",
-      "gasLimitTitle": "ขีดจำกัด Gas",
-      "gasLimitNotEnough": "ขีดจำกัด Gas ต่ำกว่า 21000 จึงไม่สามารถส่งธุรกรรมได้",
+      "gasLimitTitle": "Gas Limit",
+      "gasLimitNotEnough": "ต้องกำหนด Gas Limit อย่างน้อย {{min}}",
       "addressTypeTitle": "ประเภทที่อยู่",
       "unknownAction": "ไม่ทราบประเภทลายเซ็น",
       "noMark": "ไม่มีเครื่องหมาย",
@@ -579,7 +579,7 @@
       "markRemoved": "ลบเครื่องหมายแล้ว",
       "interacted": "เคยมีการโต้ตอบก่อนหน้านี้",
       "nftCollection": "คอลเลกชัน NFT",
-      "gasLimitEmptyAlert": "โปรดใส่ gas limit",
+      "gasLimitEmptyAlert": "โปรดใส่ Gas Limit",
       "nftCollectionApprove": {
         "title": "การอนุมัติ NFT Collection",
         "approveCollection": "อนุมัติคอลเลกชัน"
@@ -618,9 +618,9 @@
         "multisigAddress": "ที่อยู่ Multisig",
         "title": "ส่งธุรกรรม Multisig"
       },
-      "manuallySetGasLimitAlert": "คุณตั้งขีดจำกัด Gas ด้วยตนเองเป็น",
+      "manuallySetGasLimitAlert": "คุณตั้ง Gas Limit ด้วยตนเองเป็น",
       "nativeTokenNotEngouthForGas": "ยอดคงเหลือ Gas ไม่เพียงพอ",
-      "gasLimitMinValueAlert": "ขีดจำกัด Gas ต้องมากกว่า 21000",
+      "gasLimitMinValueAlert": "ต้องกำหนด Gas Limit อย่างน้อย {{min}}",
       "firstOnChain": "แรกบนเชน",
       "transferOwner": {
         "description": "คำอธิบาย",
@@ -656,7 +656,7 @@
       "swapAndCross": {
         "title": "แลกเปลี่ยน Token และข้าม Chain"
       },
-      "gasLimitLessThanGasUsed": "ขีดจำกัด Gas ต่ำเกินไป มีโอกาส 95% ที่ธุรกรรมอาจล้มเหลว",
+      "gasLimitLessThanGasUsed": "Gas Limit ต่ำกว่าปริมาณการใช้ที่คาดไว้ ธุรกรรมอาจล้มเหลว",
       "revokeNFTCollectionApprove": {
         "title": "เพิกถอนคอลเลกชัน NFT",
         "revokeCollection": "เพิกถอนคอลเลกชัน"
@@ -713,7 +713,7 @@
         "receiveToken": "รับ",
         "notPaymentAddress": "ไม่ใช่กระเป๋าชำระเงิน"
       },
-      "gasLimitLessThanExpect": "ขีดจำกัด Gas ต่ำ มีโอกาส 1% ที่ธุรกรรมอาจล้มเหลว",
+      "gasLimitLessThanExpect": "Gas Limit ต่ำกว่าค่าที่แนะนำ",
       "coboSafeModificationDelegatedAddress": {
         "safeWalletTitle": "Safe{Wallet}",
         "title": "ส่งการแก้ไขที่อยู่ที่มอบหมาย",
@@ -808,9 +808,9 @@
       },
       "errorRetry": {
         "InvalidTx": "ธุรกรรมไม่ถูกต้อง.",
-        "gasLimitTooLow": "ขีดจำกัด Gas ต่ำเกินไป",
+        "gasLimitTooLow": "Gas Limit ต่ำเกินไป",
         "alreadySubmitted": "รายการถูกส่งแล้ว พบการทำรายการซ้ำ",
-        "gasExceedsBlockGasLimit": "ค่า Gas เกินขีดจำกัด Gas ต่อบล็อก โปรดปรับค่าแล้วลองอีกครั้ง",
+        "gasExceedsBlockGasLimit": "ค่า Gas เกิน Gas Limit ของบล็อก โปรดปรับค่าแล้วลองอีกครั้ง",
         "nonceTooHigh": "Nonce สูงเกินไป กรุณาปรับ nonce และลองอีกครั้ง.",
         "defaultTips": "มีบางอย่างผิดปกติ กรุณาลองอีกครั้งในภายหลัง.",
         "nonceTooLow": "Nonce ต่ำเกินไป เราจะอัปเดตเป็น {{nonce}} คลิก “ลองอีกครั้ง” เพื่อยืนยันและลองอีกครั้ง",
@@ -1488,6 +1488,7 @@
           "ethereum_app_not_installed_error": "โปรดติดตั้งแอป Ethereum บนอุปกรณ์ Ledger ของคุณ",
           "lockedOrNoEthApp": "โปรดปลดล็อก Ledger และเปิดแอป Ethereum ค้างไว้",
           "running_app_close_error": "ไม่สามารถปิดแอปที่กำลังทำงานบนอุปกรณ์ Ledger ของคุณได้",
+          "address_mismatch": "ที่อยู่บน Ledger ของคุณไม่ตรงกับที่เลือกไว้ โปรดลองอีกครั้ง",
           "ethereum_app_open_error": "โปรดติดตั้ง/ยอมรับแอป Ethereum บนอุปกรณ์ Ledger ของคุณ",
           "unknown": "การเชื่อมต่อล้มเหลว โปรดย้อนกลับและลองใหม่อีกครั้ง"
         },
@@ -1655,6 +1656,9 @@
             "content": "ไม่รองรับการนำเข้าอุปกรณ์ {{0}} หลายเครื่อง หากคุณเปลี่ยนไปใช้อุปกรณ์ {{0}} ใหม่ รายการที่อยู่ของอุปกรณ์ปัจจุบันจะถูกลบก่อนเริ่มกระบวนการนำเข้า"
           }
         },
+        "addMoreWalletTitle": "เพิ่มกระเป๋าเงินเพิ่มเติม\nจาก {{brand}}",
+        "loadFailed": "ไม่สามารถอ่านที่อยู่จาก {{brand}} ได้",
+        "imported": "นำเข้าแล้ว",
         "customAddressHdPath": "HD Path ของกระเป๋าเงินแบบกำหนดเอง",
         "selectIndexTip": "เลือกหมายเลขลำดับของกระเป๋าเงินที่จะเริ่มต้น:",
         "manageAddressFrom": "จัดการกระเป๋าเงินจาก {{0}} ถึง {{1}}",
@@ -3097,7 +3101,15 @@
       "closeAll": "ปิดโพซิชันทั้งหมด",
       "closeAllConfirmMessage": "โพซิชันที่เปิดอยู่ทั้งหมดของคุณจะถูกปิดที่ราคาตลาด",
       "assetPage": {
-        "hyperliquidPosition": "โพซิชัน Hyperliquid"
+        "close": "ปิด",
+        "account": "บัญชี",
+        "closing": "กำลังปิด…",
+        "positionClosed": "ปิดโพซิชันแล้ว",
+        "positionPartiallyClosed": "ปิดโพซิชันบางส่วนแล้ว",
+        "tradeAgain": "เทรดอีกครั้ง",
+        "realizedPnl": "PNL ที่รับรู้แล้ว",
+        "returnedToBalance": "คืนเข้ายอดคงเหลือ",
+        "returnedToYourBalance": "คืนเข้ายอดคงเหลือของคุณ"
       },
       "invitePopup": {
         "description": "ใช้รหัสของ Rabby เพื่อเปิดใช้งาน",
@@ -3658,7 +3670,7 @@
       "receiveSummary": {
         "progress": "ความคืบหน้าในการแปลง",
         "priceImpact": "เพดานผลกระทบต่อราคา",
-        "gasLimit": "ขีดจำกัด Gas ต่อธุรกรรม",
+        "gasLimit": "Gas Limit ต่อธุรกรรม",
         "estimateReceive": "รับโดยประมาณ:",
         "actualReceive": "รับ"
       },

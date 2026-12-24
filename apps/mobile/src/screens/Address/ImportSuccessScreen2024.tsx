@@ -357,6 +357,7 @@ export const ImportSuccessScreen2024 = () => {
         <WalletSuccessCard
           style={{ flex: 1 }}
           autoPlay={!state.skipSuccessAnimation}
+          disableAutoFetchBalance
           title={
             onlyFirstAccount
               ? t(

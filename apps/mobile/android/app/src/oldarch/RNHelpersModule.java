@@ -111,6 +111,20 @@ public class RNHelpersModule extends SimplePackageSpec {
   }
 
   @ReactMethod
+  public void setGestureResidueProbeEnabled(boolean enabled) {
+    GestureResidueDiagnostics.setProbeEnabled(enabled);
+  }
+
+  @ReactMethod
+  public void getGestureResidueSnapshot(Promise promise) {
+    try {
+      promise.resolve(GestureResidueDiagnostics.getSnapshot(reactContext));
+    } catch (Throwable throwable) {
+      promise.reject("E_GESTURE_RESIDUE", throwable);
+    }
+  }
+
+  @ReactMethod
   public void measureViewRelativeTo(double anchorTag, double viewportTag, Promise promise) {
     NativeViewGeometry.measureRelativeTo(reactContext, (int) anchorTag, (int) viewportTag, promise);
   }
