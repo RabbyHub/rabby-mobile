@@ -1675,6 +1675,7 @@
           }
         },
         "addMoreWalletTitle": "Weitere Wallets\nvon {{brand}} hinzufügen",
+        "loadFailed": "Adressen konnten nicht von {{brand}} gelesen werden",
         "imported": "Importiert",
         "customAddressHdPath": "Benutzerdefinierter Wallet HD Path",
         "selectIndexTip": "Wählen Sie die Seriennummer der Wallets aus, mit denen Sie beginnen möchten:",

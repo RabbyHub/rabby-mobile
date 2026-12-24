@@ -1657,6 +1657,7 @@
           }
         },
         "addMoreWalletTitle": "เพิ่มกระเป๋าเงินเพิ่มเติม\nจาก {{brand}}",
+        "loadFailed": "ไม่สามารถอ่านที่อยู่จาก {{brand}} ได้",
         "imported": "นำเข้าแล้ว",
         "customAddressHdPath": "HD Path ของกระเป๋าเงินแบบกำหนดเอง",
         "selectIndexTip": "เลือกหมายเลขลำดับของกระเป๋าเงินที่จะเริ่มต้น:",

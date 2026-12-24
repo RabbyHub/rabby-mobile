@@ -16,6 +16,7 @@ let mockListProps: any;
 let mockSettingProps: any;
 let mockConfirmProps: any;
 let mockModalProps: any;
+let mockSheetProps: any;
 let mockListCleared = false;
 const mockToastShow = jest.fn((_message: string) => () => {});
 const mockResetNavigation = jest.fn();
@@ -121,6 +122,12 @@ jest.mock('@/components2024/GlobalBottomSheetModal/types', () => ({
 jest.mock('./AccountListView', () => ({
   AccountListView: (props: unknown) => {
     mockListProps = props;
+    return null;
+  },
+}));
+jest.mock('./LoadFailedSheet', () => ({
+  LoadFailedSheet: (props: unknown) => {
+    mockSheetProps = props;
     return null;
   },
 }));
@@ -333,10 +340,14 @@ describe('ImportMoreAddress with Ledger', () => {
     view = render(<Harness />);
     await waitForRows(3);
     failNextRead = true;
-    await waitFor(() =>
-      expect(mockToastShow).toHaveBeenCalledWith('device error'),
-    );
-    await waitForRows(20);
+    await waitFor(() => expect(mockSheetProps.visible).toBe(true));
+    expect(mockSheetProps.reason).toBe('device error');
+    const loadedRows = listedPaths().length;
+    await act(async () => mockSheetProps.onClosed(true));
+    await waitForRows(loadedRows + 3);
+
+    expect(mockSheetProps.visible).toBe(false);
+    expect(mockToastShow).not.toHaveBeenCalled();
 
     const paths = listedPaths();
     expect(paths).toEqual(paths.map((_, i) => `44'/60'/${i}'/0/0`));

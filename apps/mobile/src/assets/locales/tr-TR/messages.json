@@ -1378,6 +1378,7 @@
         },
         "balance": "Bakiye",
         "addMoreWalletTitle": "{{brand}} üzerinden\ndaha fazla cüzdan ekle",
+        "loadFailed": "{{brand}} cihazından adresler okunamadı",
         "imported": "İçe aktarıldı",
         "customAddressHdPath": "Özel Cüzdan HD Path",
         "manageAddressFrom": "{{0}}'dan {{1}}'e cüzdanı yönet",
