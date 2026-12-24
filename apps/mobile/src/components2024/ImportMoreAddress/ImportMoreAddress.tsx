@@ -26,7 +26,6 @@ import {
   settingAtom,
   type Setting,
 } from '@/components/HDSetting/MainContainer';
-import { getAccountBalance } from '@/components/HDSetting/util';
 import { ledgerErrorHandler, LEDGER_ERROR_CODES } from '@/hooks/ledger/error';
 import { activeAndPersistAccountsByMnemonics } from '@/core/apis/mnemonic';
 
@@ -270,27 +269,16 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
     async (index: number, count: number) => {
       const res =
         params.type === KEYRING_TYPE.HdKeyring
-          ? await getMnemonicKeyring()?.getAddresses(index, index + count)
+          ? (await getMnemonicKeyring()?.getAddresses(index, index + count)) ||
+            []
           : (await apiHD?.getAddresses(index, index + count)) || [];
 
       if (res.length) {
-        const balances = await Promise.all(
-          res.map(async a => {
-            return {
-              address: a.address,
-              balance: await getAccountBalance(a.address),
-            };
-          }),
-        );
-
-        return balances.map((b, idx) => {
-          return {
-            address: b.address,
-            index: res[idx].index,
-            balance: b.balance,
-            aliasName: getAliasByAddress(b.address),
-          };
-        });
+        return res.map(a => ({
+          address: a.address,
+          index: a.index,
+          aliasName: getAliasByAddress(a.address),
+        }));
       }
     },
     [apiHD, getMnemonicKeyring, params.type, getAliasByAddress],

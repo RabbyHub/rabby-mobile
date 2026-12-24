@@ -111,15 +111,21 @@ function formatUsdInputValueFromTokenAmount(
 
 const SyncSelectedGasLevel = React.memo(function SyncSelectedGasLevel() {
   const gasList = useSendTokenScreenStateSelector(state => state.gasList);
+  const hasReservation = useSendTokenScreenStateSelector(
+    state => state.showGasReserved || state.isEstimatingGas,
+  );
+  const estimatedGas = useSendTokenScreenStateSelector(
+    state => state.estimatedGas,
+  );
   const { currentToken } = useSendTokenInternalShallowSelector(ctx => ({
     currentToken: ctx.computed.currentToken,
   }));
 
   useEffect(() => {
-    if (currentToken && gasList) {
+    if (currentToken && gasList && !hasReservation) {
       const result = checkIfTokenBalanceEnough(currentToken, {
         gasList,
-        gasLimit: MINIMUM_GAS_LIMIT,
+        gasLimit: estimatedGas || MINIMUM_GAS_LIMIT,
       });
 
       if (result.isNormalEnough && result.normalLevel) {
@@ -130,7 +136,7 @@ const SyncSelectedGasLevel = React.memo(function SyncSelectedGasLevel() {
         apiSendToken.putScreenState({ selectedGasLevel: result.customLevel });
       }
     }
-  }, [currentToken, gasList]);
+  }, [currentToken, gasList, hasReservation, estimatedGas]);
 
   return null;
 });

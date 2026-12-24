@@ -13,6 +13,7 @@ type TickerProps = React.ComponentProps<
 
 const mockTickerRender = jest.fn<void, [TickerProps]>();
 const mockPillRender = jest.fn<void, [Record<string, unknown>]>();
+let mockBalanceAvailability = 'ready';
 let mockTotalBalance = 100;
 let mockCurrency = 'USD';
 let mockRefreshing = false;
@@ -262,7 +263,7 @@ jest.mock('@/hooks/navigation', () => ({
 jest.mock('@/store/homePortfolio', () => ({
   isHomeProjectionWaitingForValue: () => false,
   useHomeBalanceProjection: () => ({
-    balanceAvailability: 'ready',
+    balanceAvailability: mockBalanceAvailability,
     totalBalance: mockTotalBalance,
   }),
   useHome24hProjection: () => ({
@@ -333,6 +334,7 @@ beforeEach(() => {
   mockPullPercent = 0;
   mockLastPreserveOpacity = undefined;
   mockPendingTxCount = 0;
+  mockBalanceAvailability = 'ready';
   mockTotalBalance = 100;
   mockCurrency = 'USD';
   mockRefreshing = false;
@@ -798,5 +800,15 @@ describe('Home header pending entry (tabs 2-4)', () => {
         decimalOverMillion: 0,
       }),
     );
+  });
+
+  it('renders -- instead of $0 in the asset tab header when balance fetch fails', () => {
+    mockBalanceAvailability = 'error';
+    mockTotalBalance = 0;
+
+    render(<TabsTopHeader />);
+
+    expect(mockTickerRender.mock.lastCall?.[0].value.value).toBe('--');
+    expect(screen.queryByTestId('header-loading')).toBeNull();
   });
 });

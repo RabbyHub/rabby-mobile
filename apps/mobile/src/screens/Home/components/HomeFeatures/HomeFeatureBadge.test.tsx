@@ -95,12 +95,10 @@ describe('HomeFeatureBadge & SupportTitleUnreadDot', () => {
     ).toBe('2');
   });
 
-  it('renders Approvals badge from active scope approvalAlertCount', () => {
+  it('does not render Approvals badge while approval_status entry is disabled', () => {
     mockApprovalAlertCount = 3;
     render(<HomeFeatureBadge featureKey={MultiHomeFeatTitle.Approvals} />);
-    expect(screen.getByTestId('home-feature-badge-text').props.children).toBe(
-      '3',
-    );
+    expect(screen.queryByTestId('home-feature-badge-text')).toBeNull();
   });
 
   it('does not render card top-right count badge on Support or Settings cards', () => {
