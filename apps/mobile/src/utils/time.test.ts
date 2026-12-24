@@ -85,6 +85,17 @@ describe('time utils', () => {
     expect(formatTimestamp(Date.UTC(2020, 0, 1), t)).toBe('Jan 1, 2020');
   });
 
+  it('computes UTC start-of-day unix timestamp regardless of timezone offset', () => {
+    const { getUtcStartOfDayUnix } = loadTimeModule();
+
+    expect(getUtcStartOfDayUnix('2026-12-24T15:30:00Z')).toBe(
+      Date.UTC(2026, 11, 24) / 1000,
+    );
+    expect(getUtcStartOfDayUnix('2026-12-24T02:00:00+08:00')).toBe(
+      Date.UTC(2026, 11, 23) / 1000,
+    );
+  });
+
   it('computes lottie duration from frames and fallbacks', () => {
     const { getLottieAnimationDurationInMS } = loadTimeModule();
 
