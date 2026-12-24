@@ -1,8 +1,18 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { StyleSheet, TouchableOpacity, View } from 'react-native';
+import {
+  AppState,
+  type AppStateStatus,
+  StyleSheet,
+  TouchableOpacity,
+  View,
+} from 'react-native';
 
 import { Text } from '@/components/Typography';
 import { isNonPublicProductionEnv } from '@/constant';
+import {
+  getSharedGestureResidueRecords,
+  mergeGestureResidueRecords,
+} from '@/devtools/gestureResidueStore';
 import RNHelpers from '@/core/native/RNHelpers';
 import type {
   GestureResidueRecord,
@@ -19,7 +29,7 @@ const floatingGestureResiduePanelStore = zustandByMMKV<{
   enabled: isNonPublicProductionEnv,
 });
 
-const toggleShowGestureResiduePanel = (nextEnabled?: boolean) => {
+export const toggleShowGestureResiduePanel = (nextEnabled?: boolean) => {
   if (!isNonPublicProductionEnv) {
     return false;
   }
@@ -44,17 +54,43 @@ export function useToggleShowGestureResiduePanel() {
 }
 
 function formatResidue(record: GestureResidueRecord) {
-  const tag = record.reactTag ? `#${record.reactTag}` : '';
+  const tag =
+    record.reactTag && record.reactTag > 0 ? `#${record.reactTag}` : '';
   const stale = record.staleHandlerTags?.length
     ? ` stale=#${record.staleHandlerTags.join(',#')}`
     : '';
   const leaked = record.leakedHandlerTags?.length
     ? ` leaked=#${record.leakedHandlerTags.join(',#')}`
     : '';
-  const newTag = record.newHandlerTag ? ` new=#${record.newHandlerTag}` : '';
+  const newTag =
+    record.newHandlerTag && record.newHandlerTag > 0
+      ? ` new=#${record.newHandlerTag}`
+      : '';
   return `${record.event} ${
     record.viewClass || 'view'
   }${tag}${stale}${leaked}${newTag}`;
+}
+
+function isAppActive(state?: AppStateStatus) {
+  return state !== 'background' && state !== 'inactive';
+}
+
+function residuesSignature(records: GestureResidueRecord[]) {
+  return records
+    .map(record =>
+      [
+        record.id,
+        record.event,
+        record.viewClass ?? '',
+        record.reactTag ?? 0,
+        record.newHandlerTag ?? 0,
+        record.at ?? 0,
+        record.message ?? '',
+        record.staleHandlerTags.join(','),
+        record.leakedHandlerTags.join(','),
+      ].join('|'),
+    )
+    .join(';');
 }
 
 export function FloatingGestureResiduePanel() {
@@ -62,13 +98,26 @@ export function FloatingGestureResiduePanel() {
     state => isNonPublicProductionEnv && state.enabled,
   );
   const [residues, setResidues] = useState<GestureResidueRecord[]>([]);
-  const [dismissedId, setDismissedId] = useState(0);
+  const [appActive, setAppActive] = useState(() =>
+    isAppActive(AppState.currentState),
+  );
   const pollingRef = useRef(false);
+  const lastSignatureRef = useRef('');
 
   useEffect(() => {
-    if (!enabled) {
-      RNHelpers.setGestureResidueProbeEnabled(false);
-      setResidues([]);
+    const subscription = AppState.addEventListener('change', nextState => {
+      setAppActive(isAppActive(nextState));
+    });
+    return () => subscription.remove();
+  }, []);
+
+  useEffect(() => {
+    if (!enabled || !appActive) {
+      if (!enabled) {
+        RNHelpers.setGestureResidueProbeEnabled(false);
+        lastSignatureRef.current = '';
+        setResidues([]);
+      }
       return;
     }
     RNHelpers.setGestureResidueProbeEnabled(true);
@@ -79,13 +128,27 @@ export function FloatingGestureResiduePanel() {
       }
       pollingRef.current = true;
       try {
-        const snapshot: GestureResidueSnapshot =
-          await RNHelpers.getGestureResidueSnapshot();
-        if (!cancelled) {
-          setResidues(snapshot?.residues || []);
+        let nativeResidues: readonly GestureResidueRecord[] | undefined;
+        try {
+          const snapshot: GestureResidueSnapshot =
+            await RNHelpers.getGestureResidueSnapshot();
+          nativeResidues = snapshot?.residues;
+        } catch {
+          // Probe unavailable (e.g. native module not rebuilt yet). Guard
+          // records are still available from the JS store.
         }
-      } catch {
-        // Probe unavailable (e.g. native module not rebuilt yet).
+        if (cancelled) {
+          return;
+        }
+        const nextResidues = mergeGestureResidueRecords(
+          nativeResidues,
+          getSharedGestureResidueRecords(),
+        );
+        const signature = residuesSignature(nextResidues);
+        if (signature !== lastSignatureRef.current) {
+          lastSignatureRef.current = signature;
+          setResidues(nextResidues);
+        }
       } finally {
         pollingRef.current = false;
       }
@@ -97,15 +160,14 @@ export function FloatingGestureResiduePanel() {
       clearInterval(timer);
       RNHelpers.setGestureResidueProbeEnabled(false);
     };
-  }, [enabled]);
+  }, [appActive, enabled]);
 
   const latest = residues.length ? residues[residues.length - 1] : null;
-  const visible = !!latest && latest.id > dismissedId;
   const dismiss = useCallback(() => {
-    setDismissedId(latest?.id ?? 0);
-  }, [latest]);
+    toggleShowGestureResiduePanel(false);
+  }, []);
 
-  if (!enabled || !visible || !latest) {
+  if (!enabled || !latest) {
     return null;
   }
 
