@@ -20,10 +20,18 @@ jest.mock('@/hooks/theme', () => ({
         'neutral-bg-2': '#f8f8f8',
         'neutral-bg-4': '#eee',
       },
+      classicalColors: {
+        'neutral-bg-1': '#fff',
+        'neutral-line': '#ddd',
+      },
       isLight: true,
     }),
     isLight: true,
     colors2024: { 'neutral-bg-4': '#eee' },
+    classicalColors: {
+      'neutral-bg-1': '#fff',
+      'neutral-line': '#ddd',
+    },
   }),
   useThemeColors: () => ({
     'neutral-bg-1': '#fff',

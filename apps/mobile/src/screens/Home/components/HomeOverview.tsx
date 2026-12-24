@@ -1396,6 +1396,7 @@ function HomePerpsPositions() {
 
   return (
     <PerpsMultiAssetPosition
+      place="home"
       style={hasHomeFeatures ? styles.perpsPositionsUnderCards : undefined}
     />
   );
