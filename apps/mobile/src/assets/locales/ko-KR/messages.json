@@ -73,7 +73,10 @@
       "dstLater": "미국 서머타임 종료 · 1시간 늦게 개장",
       "reopens": "{{time}} 재개장",
       "allDay": "종일 휴장",
-      "pendingHours": "거래 시간 확인 중"
+      "pendingHours": "거래 시간 확인 중",
+      "sortName": "이름",
+      "sortMarketCap": "시가총액",
+      "sortChange": "등락률"
     },
     "transactions": {
       "explain": {

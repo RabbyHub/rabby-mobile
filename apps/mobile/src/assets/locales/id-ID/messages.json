@@ -73,7 +73,10 @@
       "dstLater": "Waktu musim panas AS berakhir · buka 1 jam lebih lambat",
       "reopens": "buka kembali {{time}}",
       "allDay": "Tutup sepanjang hari",
-      "pendingHours": "Jadwal perdagangan belum tersedia"
+      "pendingHours": "Jadwal perdagangan belum tersedia",
+      "sortName": "Nama",
+      "sortMarketCap": "Kap. Pasar",
+      "sortChange": "Perubahan"
     },
     "getStart": {
       "goToHome": "Pergi ke Beranda",

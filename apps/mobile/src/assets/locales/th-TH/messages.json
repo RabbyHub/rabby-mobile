@@ -248,7 +248,10 @@
       "dstLater": "สหรัฐฯ สิ้นสุดเวลาออมแสง · เปิดช้าลง 1 ชั่วโมง",
       "reopens": "เปิดอีกครั้ง {{time}}",
       "allDay": "ปิดตลอดวัน",
-      "pendingHours": "รออัปเดตเวลาซื้อขาย"
+      "pendingHours": "รออัปเดตเวลาซื้อขาย",
+      "sortName": "ชื่อ",
+      "sortMarketCap": "มูลค่าตลาด",
+      "sortChange": "เปลี่ยนแปลง"
     },
     "getStart": {
       "goToHome": "ไปที่หน้าแรก",
