@@ -1,11 +1,11 @@
 import { useMemo, useRef } from 'react';
-import { useFocusedTab } from 'react-native-collapsible-tab-view';
+import { useCollapsibleScene } from '@rabby-wallet/rn-collapsible-scene-view';
 
 import type { HomeTabName as TabName } from '@/hooks/navigation';
 
 export const useIsFocusedCurrentTab = (tabName: TabName) => {
   const hasBeenFocusedRef = useRef(false);
-  const focusedTab = useFocusedTab();
+  const { activeTab: focusedTab } = useCollapsibleScene();
 
   const isFocused = useMemo(() => {
     const currentFocused = focusedTab === tabName;

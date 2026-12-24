@@ -91,8 +91,9 @@ import {
 import { canSwipeToSecondFloor } from '../utils/homeFeatureLayout';
 import { MultiAddressHomeHeader } from '../components/MultiAddressHomeHeader';
 import { refreshSuccessAndFailList } from '../hooks/history';
-import type { TabsScrollViewProps } from '@/components/customized/react-native-collapsible-tab-view/ScrollView';
-import { TabsScrollView } from '@/components/customized/react-native-collapsible-tab-view/ScrollView';
+import { SceneScrollViewSurface } from '@/components/RetainedScenePagerList/SceneSurfaces';
+import { getHomeSceneContentInset } from './scene/homeSceneLayout';
+import { useCollapsibleScene } from '@rabby-wallet/rn-collapsible-scene-view';
 import type { RNGHScrollView } from '@/components/customized/reexports';
 import { RNGHRefreshControl } from '@/components/customized/reexports';
 import {
@@ -114,7 +115,6 @@ import {
 } from '../hooks/useHomeDrawerAnimate';
 import { getAppHeight } from '@/core/dimensions';
 import { svsLayout } from '@/hooks/useAppLayout';
-import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 
 import { getHomeBottomBarTravel } from '@/constant/layout';
 import type { ScrollHandlerProps } from '@/components/customized/react-native-collapsible-tab-view/hooks';
@@ -300,12 +300,16 @@ function hasOverThreshold(velocityY = 0) {
 }
 
 const tabsScrollHandlers = {
-  onContentSizeChange: ((_, height) => {
+  onContentSizeChange: ((_: unknown, height: number) => {
     scrollViewContentHeight.value = height;
-  }) as TabsScrollViewProps['onContentSizeChange'] & object,
-  onLayout: (event => {
+  }) as NonNullable<
+    React.ComponentProps<typeof SceneScrollViewSurface>['onContentSizeChange']
+  >,
+  onLayout: ((event: { nativeEvent: { layout: { height: number } } }) => {
     scrollViewLayoutHeight.value = event.nativeEvent.layout.height;
-  }) as TabsScrollViewProps['onLayout'] & object,
+  }) as NonNullable<
+    React.ComponentProps<typeof SceneScrollViewSurface>['onLayout']
+  >,
 };
 
 const scrollViewInnerHandlers = {
@@ -336,7 +340,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
   onJsPulldownRefresh?: OnRefreshOnJs;
 } = {}) => {
   const scrollableRef = useAnimatedRef<T>();
-  const scrollY = useCurrentTabScrollY();
+  const { scrollY } = useCollapsibleScene();
 
   const scrollableStatus = useSharedValue<SCROLLABLE_STATUS>(
     SCROLLABLE_STATUS.UNLOCKED,
@@ -828,32 +832,6 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     [scrollToEnd],
   );
 
-  const onScrollHandlers = {
-    onAnimatedScrollBeginDrag: useCallback<
-      ScrollHandlerProps['onAnimatedScrollBeginDrag'] & object
-    >(() => {
-      // // leave here for debug on some android devices
-      // console.debug(
-      //   '[onScrollHandlers] onAnimatedScrollBeginDrag:: event.nativeEvent',
-      //   event.nativeEvent,
-      // );
-    }, []),
-    onScroll: useCallback<ScrollHandlerProps['onScroll'] & object>(() => {
-      // console.debug(
-      //   '[onScrollHandlers] onScroll:: event.nativeEvent',
-      //   event.nativeEvent,
-      // );
-    }, []),
-    onAnimatedScrollEndDrag: useCallback<
-      ScrollHandlerProps['onAnimatedScrollEndDrag'] & object
-    >(() => {
-      // console.debug(
-      //   '[onScrollHandlers] onAnimatedScrollEndDrag:: event.nativeEvent',
-      //   event.nativeEvent,
-      // );
-    }, []),
-  };
-
   const startValues = useSharedValue({
     startedAtTop: scrollY.value <= 5,
     /**
@@ -1051,7 +1029,6 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
   return {
     panGestureRef,
 
-    onScrollHandlers,
     uiOnScrollBack,
     scrollableRef,
 
@@ -1361,13 +1338,20 @@ function HomeFeatureEditTouchLock({ children }: { children: React.ReactNode }) {
 }
 
 /** Keep the footer inset local so editing need not repaint the overview. */
-function HomeTabsScrollView(props: TabsScrollViewProps) {
+function HomeTabsScrollView(
+  props: Omit<
+    React.ComponentProps<typeof SceneScrollViewSurface>,
+    'tabKey' | 'contentInsetTop'
+  >,
+) {
   const { styles } = useTheme2024({ getStyle });
   const isEditing = useIsHomeFeatureEditing();
 
   return (
-    <TabsScrollView
+    <SceneScrollViewSurface
       {...props}
+      tabKey={HomeTabName.overview}
+      contentInsetTop={getHomeSceneContentInset(HomeTabName.overview)}
       contentContainerStyle={[
         styles.scrollContainer,
         !isEditing && styles.scrollContainerBottomInset,
@@ -1410,7 +1394,7 @@ function HomeSwipeUpHint() {
   const isEditing = useIsHomeFeatureEditing();
   const hasMoreFeatures = useHasMoreHomeFeatures();
   const { safeHeaderTop, safeOffBottom } = useSafeSizes();
-  const scrollY = useCurrentTabScrollY();
+  const { scrollY } = useCollapsibleScene();
 
   // While editing, the hint points at the cards kept on the second floor.
   // With every card on the Home there is nothing up there to edit, so it is
@@ -1644,7 +1628,6 @@ export const HomeOverview = React.memo(() => {
   );
 
   const {
-    onScrollHandlers,
     uiOnScrollBack,
     scrollableRef,
     panGestureRef,
@@ -1694,21 +1677,15 @@ export const HomeOverview = React.memo(() => {
       <Animated.View style={[styles.main, mainStyle]}>
         <GestureDetector gesture={panGestureRef.current}>
           <HomeTabsScrollView
-            ref={scrollableRef}
+            nativeRef={scrollableRef}
             showsVerticalScrollIndicator={false}
-            style={[styles.scroll, { flex: undefined }]}
+            style={styles.scroll}
             bounces={false}
             overScrollMode={'never'}
-            scrollEventThrottle={16}
             onContentSizeChange={tabsScrollHandlers.onContentSizeChange}
             onLayout={tabsScrollHandlers.onLayout}
-            onAnimatedScrollBeginDrag={
-              onScrollHandlers.onAnimatedScrollBeginDrag
-            }
-            onAnimatedScrollEndDrag={onScrollHandlers.onAnimatedScrollEndDrag}
-            onScroll={onScrollHandlers.onScroll}
-            // scrollableEnabled={scrollableEnabled}
             simultaneousHandlers={[panGestureRef]}
+            waitFor={[panGestureRef]}
             {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
               refreshControl: (
                 <RNGHRefreshControl

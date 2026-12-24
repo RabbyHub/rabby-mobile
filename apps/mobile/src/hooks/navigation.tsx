@@ -50,7 +50,6 @@ import {
   resolveValFromUpdater,
 } from '@/core/utils/store';
 import { perfEvents } from '@/core/utils/perf';
-import type { CollapsibleRef } from 'react-native-collapsible-tab-view';
 import { autoLockEvent } from '@/core/apis/autoLock';
 import { notificationEvents } from '@/core/notifications/data';
 import {
@@ -379,7 +378,9 @@ export function useHomeEagerTabs() {
  * The Home's tab container: the library's handle, plus a switch for swiping
  * between its pages. Jumping to a page by its index or name is not affected.
  */
-export type HomeTabScrollerRef = CollapsibleRef<string> & {
+export type HomeTabScrollerRef = {
+  getCurrentIndex: () => number;
+  setIndex: (page: number) => void;
   setIndexWithoutAnimation: (page: number, scrollOnReselect?: boolean) => void;
   setSwipeEnabled: (enabled: boolean) => void;
 };

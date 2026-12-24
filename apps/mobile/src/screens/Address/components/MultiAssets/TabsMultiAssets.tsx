@@ -14,18 +14,15 @@ import {
   apisHomeTabIndex,
   HomeTabName,
   TabbarLabels,
-  useHomeEagerTabs,
   useIsHomeAssetTab,
   useIsHomeOngoing,
 } from '@/hooks/navigation';
 import { HomeCustomMaterialTabBar } from '@/screens/Home/components/CustomTabBar';
 import { TabsTopHeader } from '@/screens/Home/components/OverviewTopHeader';
-import { Tabs, useFocusedTab } from 'react-native-collapsible-tab-view';
-import { isTabsSwiping } from './hooks';
+import { useCollapsibleScene } from '@rabby-wallet/rn-collapsible-scene-view';
 import { NFTList } from './NFTList';
 import { ProtocolList } from './ProtocolList';
 import { TokenList } from './TokenList';
-import { IS_IOS } from '@/core/native/utils';
 import { HomeOverview } from '@/screens/Home/components/HomeOverview';
 import { OngoingPage } from '@/screens/Home/components/OngoingPage';
 import { useIsHomeFeatureEditing } from '@/screens/Home/hooks/homeFeatureLayout';
@@ -35,7 +32,6 @@ import {
   useAnimatedReaction,
   useSharedValue,
 } from 'react-native-reanimated';
-import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
 import { RenderActivityBoundary } from '@/hooks/storeActivity/RenderActivityBoundary';
 import { useRegressionScenario } from '@/devtools/regressionScenarios/react';
 import {
@@ -48,8 +44,9 @@ import { getAccountIdentityKey } from '@/utils/isSameAccount';
 
 interface TabMultiAssetsProps {
   initialTabName?: HomeTabName;
+  chromeBackdrop?: React.ReactNode;
 }
-import { MultiAssetsContainer } from '@/components/customized/react-native-collapsible-tab-view/MultiAssetsContainer';
+import { HomeSceneContainer } from '@/screens/Home/components/scene/HomeSceneContainer';
 export { HomeTabName as TabName };
 
 const homeTabScrollerRef = apisHomeTabIndex.homeTabScrollerRef;
@@ -100,12 +97,6 @@ function scheduleReadableAccountStoreWarmupForTab(idx: number) {
   });
 }
 
-const onIndexChange = (idx: number) => {
-  // `onIndexChange` fires for every page the pager rounds through, so it is not
-  // a settle. The settled page is published from `onPageSelected` instead.
-  scheduleReadableAccountStoreWarmupForTab(idx);
-};
-
 const HomeTabActivityBoundary = ({
   children,
   name,
@@ -114,7 +105,7 @@ const HomeTabActivityBoundary = ({
   name: HomeTabName;
 }) => {
   const { styles } = useTheme2024({ getStyle: getStyles });
-  const focusedTab = useFocusedTab();
+  const { activeTab: focusedTab } = useCollapsibleScene();
   const isScreenFocused = useIsFocused();
   const regressionScenario = useRegressionScenario<'Home'>();
   const active = isScreenFocused && focusedTab === name;
@@ -192,11 +183,8 @@ function HomeAssetTabContent({
   name: HomeTabName.token | HomeTabName.defi | HomeTabName.nft;
   children: ReactNode;
 }) {
-  const { styles } = useTheme2024({ getStyle: getStyles });
   return (
-    <HomeTabActivityBoundary name={name}>
-      <View style={styles.pageUnderChrome}>{children}</View>
-    </HomeTabActivityBoundary>
+    <HomeTabActivityBoundary name={name}>{children}</HomeTabActivityBoundary>
   );
 }
 
@@ -243,41 +231,12 @@ const HomeSingleAssetPrefetcher = React.memo(
   },
 );
 
-/**
- * The asset pages are a swipe away from the first floor only. There is no
- * swiping to them while the Home's cards are edited (on the overview page),
- * nor while the second floor is up or on its way: a drag there that the floor
- * reads as vertical reaches no gesture of the floor's, and the native pager
- * then took its sideways part, sliding the whole floor over to the asset
- * list. It is its own component so that these switches render this and
- * nothing else of the Home's tabs.
- */
-function HomeTabsSwipeLock() {
-  const isEditing = useIsHomeFeatureEditing();
-  const [isSecondFloorUp, setIsSecondFloorUp] = useState(false);
-
-  useAnimatedReaction(
-    () => homeDrawerAnimateMutable.translateY.value < 0,
-    (up, wasUp) => {
-      if (up !== wasUp) {
-        runOnJS(setIsSecondFloorUp)(up);
-      }
-    },
-  );
-
-  useEffect(() => {
-    homeTabScrollerRef.current?.setSwipeEnabled(!isEditing && !isSecondFloorUp);
-  }, [isEditing, isSecondFloorUp]);
-
-  return null;
-}
-
 export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
   initialTabName = HomeTabName.overview,
+  chromeBackdrop,
 }) => {
   const { styles } = useTheme2024({ getStyle: getStyles });
   const isScreenFocused = useIsFocused();
-  const eagerTabNames = useHomeEagerTabs();
   const { safeHeaderTop } = useSafeSizes();
 
   const isOngoing = useIsHomeOngoing();
@@ -299,6 +258,45 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
       scheduleReadableAccountStoreWarmupForTab(initialIndex);
     }
   }, [initialIndex]);
+  const isEditing = useIsHomeFeatureEditing();
+  const [isSecondFloorUp, setIsSecondFloorUp] = useState(false);
+
+  useAnimatedReaction(
+    () => homeDrawerAnimateMutable.translateY.value < 0,
+    (up, wasUp) => {
+      if (up !== wasUp) {
+        runOnJS(setIsSecondFloorUp)(up);
+      }
+    },
+  );
+  const swipeEnabled = !isEditing && !isSecondFloorUp;
+
+  const pages = React.useMemo(
+    () => ({
+      [HomeTabName.overview]: (
+        <HomeTabActivityBoundary name={HomeTabName.overview}>
+          <HomeOverview />
+        </HomeTabActivityBoundary>
+      ),
+      [HomeTabName.token]: (
+        <HomeAssetTabContent name={HomeTabName.token}>
+          <TokenList />
+        </HomeAssetTabContent>
+      ),
+      [HomeTabName.defi]: (
+        <HomeAssetTabContent name={HomeTabName.defi}>
+          <ProtocolList />
+        </HomeAssetTabContent>
+      ),
+      [HomeTabName.nft]: (
+        <HomeAssetTabContent name={HomeTabName.nft}>
+          <NFTList />
+        </HomeAssetTabContent>
+      ),
+    }),
+    [],
+  );
+
   useRendererDetect({ name: 'TabsMultiAssets' });
 
   return (
@@ -308,76 +306,16 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
         pointerEvents={isOngoing ? 'none' : 'auto'}
         accessibilityElementsHidden={isOngoing}
         importantForAccessibility={isOngoing ? 'no-hide-descendants' : 'auto'}>
-        <View style={styles.headerOverlay} pointerEvents="box-none">
-          <RenderActivityBoundary
-            active={isScreenFocused && !isOngoing}
-            label="home-multi-assets-header">
-            <TabsTopHeader />
-            <HomeCustomMaterialTabBar />
-          </RenderActivityBoundary>
-        </View>
-        <HomeTabsSwipeLock />
-        <HomeSingleAssetPrefetcher />
-        <MultiAssetsContainer
-          ref={homeTabScrollerRef}
-          ongoingScrollY={isOngoing ? ongoingScrollY : undefined}
+        <HomeSceneContainer
+          chromeBackdrop={chromeBackdrop}
+          header={<TabsTopHeader />}
           initialTabName={pagerTab}
-          onIndexChange={onIndexChange}
-          workletOnIndexDecimalChange={apisHomeTabIndex.onTabSvsChange}
-          renderHeader={() => null}
-          renderTabBar={() => null}
-          headerHeight={0}
-          minHeaderHeight={0}
-          tabBarHeight={0}
-          allowHeaderOverscroll={IS_IOS}
-          lazy
-          cancelLazyFadeIn
-          pagerProps={{
-            onPageScrollStateChanged: event => {
-              isTabsSwiping.value =
-                event.nativeEvent.pageScrollState !== 'idle';
-            },
-            onPageSelected: event => {
-              apisHomeTabIndex.publishSettledIndex(event.nativeEvent.position);
-            },
-          }}
-          eagerTabNames={eagerTabNames}
-          containerStyle={styles.tabsContainer}
-          headerContainerStyle={styles.headerContainer}>
-          <Tabs.Tab
-            key={HomeTabName.overview}
-            name={HomeTabName.overview}
-            label={() => null}>
-            <HomeTabActivityBoundary name={HomeTabName.overview}>
-              <HomeOverview />
-            </HomeTabActivityBoundary>
-          </Tabs.Tab>
-
-          <Tabs.Tab
-            key={HomeTabName.token}
-            name={HomeTabName.token}
-            label={() => null}>
-            <HomeAssetTabContent name={HomeTabName.token}>
-              <TokenList />
-            </HomeAssetTabContent>
-          </Tabs.Tab>
-          <Tabs.Tab
-            key={HomeTabName.defi}
-            name={HomeTabName.defi}
-            label={() => null}>
-            <HomeAssetTabContent name={HomeTabName.defi}>
-              <ProtocolList />
-            </HomeAssetTabContent>
-          </Tabs.Tab>
-          <Tabs.Tab
-            key={HomeTabName.nft}
-            name={HomeTabName.nft}
-            label={() => null}>
-            <HomeAssetTabContent name={HomeTabName.nft}>
-              <NFTList />
-            </HomeAssetTabContent>
-          </Tabs.Tab>
-        </MultiAssetsContainer>
+          onTabSelected={scheduleReadableAccountStoreWarmupForTab}
+          pages={pages}
+          swipeEnabled={swipeEnabled}
+          tabBar={<HomeCustomMaterialTabBar />}
+        />
+        <HomeSingleAssetPrefetcher />
       </View>
       {/* Cover the pager without changing the opacity of its iOS glass header. */}
       {(isOngoing || openedOngoing.current) && (
@@ -407,28 +345,6 @@ const getStyles = createGetStyles2024(({ colors2024, isLight }) => ({
   container: {
     position: 'relative',
     flex: 1,
-  },
-  tabsContainer: {
-    flex: 1,
-  },
-  headerContainer: {
-    backgroundColor: 'transparent',
-    shadowColor: 'transparent',
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  // Asset lists already reserve the tab row via scrollableListTopOffset.
-  headerOverlay: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: HOME_TOP_HEADER_SIZES.topHeaderHeight,
-    zIndex: 2,
-  },
-  pageUnderChrome: {
-    flex: 1,
-    paddingTop: HOME_TOP_HEADER_SIZES.topHeaderHeight,
   },
   ongoing: {
     ...StyleSheet.absoluteFillObject,

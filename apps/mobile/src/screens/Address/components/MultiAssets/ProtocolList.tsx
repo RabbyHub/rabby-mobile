@@ -14,7 +14,7 @@ import {
   type ViewToken,
 } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
-import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
+import { useCollapsibleScene } from '@rabby-wallet/rn-collapsible-scene-view';
 
 import { useTheme2024 } from '@/hooks/theme';
 import {
@@ -46,7 +46,8 @@ import {
 } from '@/constant/home';
 import { getHomeBottomBarSpace } from '@/constant/layout';
 import { IS_ANDROID } from '@/core/native/utils';
-import { TabsFlatList } from '@/components/customized/react-native-collapsible-tab-view/FlatList';
+import { SceneFlatList } from '@/components/RetainedScenePagerList/SceneSurfaces';
+import { getHomeSceneContentInset } from '@/screens/Home/components/scene/homeSceneLayout';
 import {
   pulldownRefreshSizes,
   RefreshPlaceholderIOS,
@@ -63,7 +64,7 @@ import {
   useRegressionScenarioAssertion,
 } from '@/devtools/regressionScenarios/react';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
-import { useScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
+import { useSceneScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
 import { resolveAssetProjectionViewState } from '@/store/assetProjectionAvailability';
 
 const MemoizedFullDefiRenderItem = React.memo(FullDefiRenderItem);
@@ -205,7 +206,7 @@ export const ProtocolList = () => {
     hasData: protocolIndex.protocolIds.length > 0,
   });
   const isProtocolDisplayLoading = protocolProjectionViewState === 'loading';
-  const suspendVisibleAnchor = useScrollToTopOnChainChange({
+  const suspendVisibleAnchor = useSceneScrollToTopOnChainChange({
     chain,
     resetKey: `${scopeKey}:${isProtocolDisplayLoading ? 'loading' : 'ready'}`,
     isCurrentTab: isFocusing && isScreenFocused,
@@ -697,7 +698,7 @@ export const ProtocolList = () => {
 
   const isEmptyPlaceholderOnly = protocolProjectionViewState === 'empty';
 
-  const scrollY = useCurrentTabScrollY();
+  const { scrollY } = useCollapsibleScene();
   const {
     panGestureRef,
     isRefreshing,
@@ -740,7 +741,9 @@ export const ProtocolList = () => {
 
   return (
     <GestureDetector gesture={panGestureRef.current}>
-      <TabsFlatList
+      <SceneFlatList
+        tabKey={TabName.defi}
+        contentInsetTop={getHomeSceneContentInset(TabName.defi)}
         keyExtractor={getProtocolListItemId}
         data={portfolioListData}
         key={isFocused ? 'defi-focused' : 'defi-unfocused'}
@@ -770,10 +773,7 @@ export const ProtocolList = () => {
         }
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
-        style={[
-          styles.container,
-          pulldownRefreshReturns.scrollableStyle.container,
-        ]}
+        style={styles.container}
         contentContainerStyle={[
           styles.list,
           pulldownRefreshReturns.scrollableStyle.list,
@@ -781,7 +781,6 @@ export const ProtocolList = () => {
         ]}
         bounces={false}
         overScrollMode={'never'}
-        scrollEventThrottle={16}
         simultaneousHandlers={[panGestureRef]}
         {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
           refreshControl: (

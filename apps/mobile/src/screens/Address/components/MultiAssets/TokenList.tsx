@@ -13,7 +13,7 @@ import {
   ViewStyle,
   TextStyle,
 } from 'react-native';
-import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
+import { useCollapsibleScene } from '@rabby-wallet/rn-collapsible-scene-view';
 import { useShallow } from 'zustand/shallow';
 
 import {
@@ -58,7 +58,8 @@ import {
   HOME_TOP_HEADER_SIZES,
   SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING,
 } from '@/constant/home';
-import { TabsSectionList } from '@/components/customized/react-native-collapsible-tab-view/SectionList';
+import { SceneSectionList } from '@/components/RetainedScenePagerList/SceneSurfaces';
+import { getHomeSceneContentInset } from '@/screens/Home/components/scene/homeSceneLayout';
 import {
   pulldownRefreshSizes,
   RefreshPlaceholderIOS,
@@ -87,7 +88,7 @@ import { createRemoveTokenConfirmPopup } from '@/components2024/RemoveTokenConfi
 import { IS_ANDROID } from '@/core/native/utils';
 import { beginAssetDataLoadDiagnostic } from '@/core/utils/assetDataLoadDiagnostics';
 import { formatAssetNetworth } from '@/utils/math';
-import { useScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
+import { useSceneScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
 import {
   TokenProjectionSectionList,
   type TokenProjectionSection,
@@ -437,7 +438,7 @@ export const TokenList = () => {
     tokenProjectionViewState === 'loading' ||
     (isCustomTestnetSnapshotPending && !hasTokenData);
 
-  const suspendVisibleAnchor = useScrollToTopOnChainChange({
+  const suspendVisibleAnchor = useSceneScrollToTopOnChainChange({
     chain,
     resetKey: `${scopeKey}:${isTokenListDisplayLoading ? 'loading' : 'ready'}`,
     isCurrentTab: isFocusing && isScreenFocused,
@@ -942,7 +943,7 @@ export const TokenList = () => {
 
   const isEmptyPlaceholderOnly = hasNoAssets && customTestnetItems.length === 0;
 
-  const scrollY = useCurrentTabScrollY();
+  const { scrollY } = useCollapsibleScene();
   const {
     panGestureRef,
     isRefreshing,
@@ -988,12 +989,11 @@ export const TokenList = () => {
         projectionKey={multiAssetsKey}
         scene="multi-address"
         sectionSpecs={sectionSpecs}
-        ListComponent={TabsSectionList}
+        ListComponent={SceneSectionList}
+        sceneTabKey={TabName.token}
+        sceneContentInsetTop={getHomeSceneContentInset(TabName.token)}
         storeLabel="home-multi-assets-token-section-list"
-        style={[
-          styles.container,
-          pulldownRefreshReturns.scrollableStyle.container,
-        ]}
+        style={styles.container}
         contentContainerStyle={[
           styles.list,
           pulldownRefreshReturns.scrollableStyle.list,
@@ -1010,7 +1010,6 @@ export const TokenList = () => {
         showsVerticalScrollIndicator={false}
         bounces={false}
         overScrollMode={'never'}
-        scrollEventThrottle={16}
         simultaneousHandlers={[panGestureRef]}
         {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
           refreshControl: (

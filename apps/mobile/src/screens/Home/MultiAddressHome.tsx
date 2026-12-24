@@ -32,6 +32,8 @@ import { deleteLongTimeCurveCache } from '@/utils/24balanceCurveCache';
 import { deleteLongTime24hBalanceCache } from '@/utils/24hBalanceCache';
 import { setIsFoldMultiChart } from '../Address/components/MultiAssets/RenderRow/CurveChart';
 import { TabsMultiAssets } from '../Address/components/MultiAssets/TabsMultiAssets';
+import { HomeChromeBackdrop } from './components/scene/HomeChromeBackdrop';
+import { HomePagerDebugPanel } from './components/scene/HomePagerDebugPanel';
 import { useSortAddressList } from '../Address/useSortAddressList';
 import { useHomePositionAccounts } from '../Perps/components/PerpsMultiAssetPosition/useHomePositionAccounts';
 import { useInitDetectDBAssets } from '../Search/useAssets';
@@ -356,11 +358,16 @@ function HomePostStartupEffects({
 
 function MultiAddressHome(): JSX.Element {
   useBootSplashEntryReadyOnMount();
-  const { styles, isLight } = useTheme2024({
+  const { styles, colors2024, isLight } = useTheme2024({
     getStyle,
   });
   const route =
     useRoute<GetNestedScreenRouteProp<'HomeNavigatorParamsList', 'Home'>>();
+  const chromeBackdrop = (
+    <HomeChromeBackdrop
+      backgroundColor={colors2024[isLight ? 'neutral-bg-2' : 'neutral-bg-1']}
+    />
+  );
   const initialTabName = resolveHomeTabName(route.params?.initialTabName);
   const initialTabIndex = TabbarLabels[initialTabName].index;
   useRendererDetect({ name: 'MultiAddressHome' });
@@ -403,7 +410,10 @@ function MultiAddressHome(): JSX.Element {
         onTouchStart={() => {
           setIsFoldMultiChart(true);
         }}>
-        <TabsMultiAssets initialTabName={initialTabName} />
+        <TabsMultiAssets
+          chromeBackdrop={chromeBackdrop}
+          initialTabName={initialTabName}
+        />
       </View>
 
       <HomePerpsPositionSubscription />
@@ -411,6 +421,7 @@ function MultiAddressHome(): JSX.Element {
       <HomeContentReadyScheduler />
       <HomeReadableAccountStoresBootstrap />
       <HomePostStartupEffects initialTabName={initialTabName} />
+      <HomePagerDebugPanel />
     </NormalScreenContainer2024>
   );
 }

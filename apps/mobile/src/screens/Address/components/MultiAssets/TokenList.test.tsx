@@ -85,7 +85,21 @@ jest.mock('react-native-collapsible-tab-view', () => ({
 
 jest.mock('react-native-gesture-handler', () => ({
   GestureDetector: ({ children }: { children: React.ReactNode }) => children,
+  ScrollView: require('react-native').ScrollView,
 }));
+
+jest.mock('@rabby-wallet/rn-collapsible-scene-view', () => ({
+  useCollapsibleScene: () => ({
+    activeTab: 'token',
+    scrollY: { value: 0 },
+    scrollToTab: jest.fn(),
+  }),
+}));
+
+jest.mock('@/components/RetainedScenePagerList/SceneSurfaces', () => {
+  const { SectionList } = require('react-native');
+  return { SceneSectionList: SectionList };
+});
 
 jest.mock('@/hooks/navigation', () => ({
   HomeTabName: {
@@ -129,6 +143,8 @@ jest.mock('@/screens/Home/useChainInfo', () => ({
 
 jest.mock('@/hooks/useScrollToTopOnChainChange', () => ({
   useScrollToTopOnChainChange: (args: unknown) =>
+    mockUseScrollToTopOnChainChange(args),
+  useSceneScrollToTopOnChainChange: (args: unknown) =>
     mockUseScrollToTopOnChainChange(args),
 }));
 
