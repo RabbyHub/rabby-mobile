@@ -5,7 +5,7 @@ import {
 } from '@/components/customized/BottomSheet';
 import { FooterButton } from '@/components/FooterButton/FooterButton';
 import { MINIMUM_GAS_LIMIT } from '@/constant/gas';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
 import BigNumber from 'bignumber.js';
 import React from 'react';
@@ -19,7 +19,8 @@ import {
 } from 'react-native';
 import { Card } from './Actions/components/Card';
 import DescItem from './Actions/components/DescItem';
-import { getStyles } from './TxComponents/GasSelector/styles';
+import { getStyle } from './TxComponents/GasSelector/styles';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { Text } from '@/components/Typography';
 
 export interface AdvancedSettingsChange {
@@ -61,8 +62,7 @@ export const SignAdvancedSettings = ({
   const validGasLimit =
     Number.isSafeInteger(Number(afterGasLimit)) &&
     Number(afterGasLimit) >= minimumGasLimit;
-  const colors = useThemeColors();
-  const styles = React.useMemo(() => getStyles(colors), [colors]);
+  const { colors2024, classicalColors, styles } = useTheme2024({ getStyle });
   const [nonceDraft, setNonceDraft] = React.useState<number>();
   const customNonce = nonceDraft ?? Number(nonce);
   const [isFirstTimeLoad, setIsFirstTimeLoad] = React.useState(true);
@@ -202,9 +202,15 @@ export const SignAdvancedSettings = ({
         keyboardBlurBehavior="restore"
         onDismiss={() => setVisible(false)}
         ref={modalRef}
-        handleStyle={styles.cardModal}>
+        {...makeBottomSheetProps({
+          colors: colors2024,
+          linearGradientType: 'bg2',
+        })}>
         <BottomSheetView style={styles.cardModal}>
-          <AppBottomSheetModalTitle title={t('page.signTx.advancedSettings')} />
+          <AppBottomSheetModalTitle
+            style={{ paddingTop: 8 }}
+            title={t('page.signTx.advancedSettings')}
+          />
 
           <View style={styles.cardMain}>
             <View>
@@ -238,7 +244,7 @@ export const SignAdvancedSettings = ({
                     style={StyleSheet.flatten([
                       styles.tip,
                       {
-                        color: colors['red-default'],
+                        color: classicalColors['red-default'],
                       },
                     ])}>
                     {validateStatus.gasLimit.message}
@@ -305,7 +311,7 @@ export const SignAdvancedSettings = ({
                   style={StyleSheet.flatten([
                     styles.tip,
                     {
-                      color: colors['red-default'],
+                      color: classicalColors['red-default'],
                     },
                   ])}>
                   {validateStatus.nonce.message}

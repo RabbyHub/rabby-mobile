@@ -8,8 +8,8 @@ import { BottomSheetModalConfirmContainer } from '@/components/customized/Bottom
 
 import { useWhitelist } from '@/hooks/whitelist';
 import { useSheetModal } from '@/hooks/useSheetModal';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
 import { RcIconCheckedFilledCC, RcIconUnCheckCC } from '@/assets/icons/send';
 import TouchableView from '@/components/Touchable/TouchableView';
 import ThemeIcon from '@/components/ThemeMode/ThemeIcon';
@@ -71,7 +71,11 @@ export function ModalConfirmAllowTransfer({
 }) {
   const { t } = useTranslation();
 
-  const { colors, styles } = useThemeStyles(getStyles);
+  const {
+    colors2024,
+    classicalColors: colors,
+    styles,
+  } = useTheme2024({ getStyle: getStyles });
 
   const { sheetModalRef, toggleShowSheetModal } = useSheetModal();
   const [confirmToAddToWhitelist, setConfirmToAddToWhitelist] = useState(false);
@@ -260,7 +264,7 @@ export function ModalConfirmAllowTransfer({
                   placeholder: t(
                     'page.sendToken.allowTransferModal.placeholder',
                   ),
-                  placeholderTextColor: colors['neutral-foot'],
+                  placeholderTextColor: colors2024['neutral-foot'],
                   secureTextEntry: true,
                 }}
               />
@@ -282,7 +286,7 @@ export function ModalConfirmAllowTransfer({
                 color={
                   confirmToAddToWhitelist
                     ? colors['blue-default']
-                    : colors['neutral-title1']
+                    : colors2024['neutral-title-1']
                 }
               />
               <Text style={styles.checkTitle}>
@@ -296,92 +300,94 @@ export function ModalConfirmAllowTransfer({
   );
 }
 
-const getStyles = createGetStyles(colors => {
-  return {
-    mainContainer: {
-      height: '100%',
-      width: '100%',
-      alignItems: 'center',
-    },
-    contentContainer: {
-      width: '100%',
-      height: '100%',
-      flexShrink: 1,
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 20,
-      paddingVertical: 12,
-      // ...makeDebugBorder()
-    },
-    formInputContainer: {
-      width: '100%',
-      flexDirection: 'column',
-      justifyContent: 'flex-start',
-      alignItems: 'flex-start',
-    },
-    inputContainer: {
-      borderRadius: 8,
-      borderCurve: 'continuous',
-      backgroundColor: colors['neutral-card2'],
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      mainContainer: {
+        height: '100%',
+        width: '100%',
+        alignItems: 'center',
+      },
+      contentContainer: {
+        width: '100%',
+        height: '100%',
+        flexShrink: 1,
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        paddingHorizontal: 20,
+        paddingVertical: 12,
+        // ...makeDebugBorder()
+      },
+      formInputContainer: {
+        width: '100%',
+        flexDirection: 'column',
+        justifyContent: 'flex-start',
+        alignItems: 'flex-start',
+      },
+      inputContainer: {
+        borderRadius: 8,
+        borderCurve: 'continuous',
+        backgroundColor: colors['neutral-card2'],
 
-      height: 52,
-    },
-    input: {
-      fontSize: 14,
-    },
-    fieldErrorContainerStyle: {
-      marginTop: 8,
-    },
-    title: {
-      color: colors['neutral-title1'],
-      textAlign: 'center',
-      fontSize: 24,
-      fontStyle: 'normal',
-      fontWeight: '500',
-    },
-    confirmTextBtn: {
-      // marginTop: 24,
-      flexDirection: 'row',
-      position: 'relative',
-      alignItems: 'center',
-      paddingLeft: 20,
-      paddingVertical: 4,
+        height: 52,
+      },
+      input: {
+        fontSize: 14,
+      },
+      fieldErrorContainerStyle: {
+        marginTop: 8,
+      },
+      title: {
+        color: colors2024['neutral-title-1'],
+        textAlign: 'center',
+        fontSize: 24,
+        fontStyle: 'normal',
+        fontWeight: '500',
+      },
+      confirmTextBtn: {
+        // marginTop: 24,
+        flexDirection: 'row',
+        position: 'relative',
+        alignItems: 'center',
+        paddingLeft: 20,
+        paddingVertical: 4,
 
-      marginHorizontal: 'auto',
-    },
-    checkboxIcon: {
-      position: 'absolute',
-      top: 6,
-      width: 16,
-      height: 16,
-    },
-    checkTitle: {
-      color: colors['neutral-title1'],
-    },
-    confirmModalContainerStyle: {
-      // ...(IS_IOS && {
-      //   ...makeDebugBorder('red'),
-      //   // width: '100%',
-      //   // paddingHorizontal: 0,
-      // }),
-    },
-    confirmModalButtonStyle: {
-      // ...(IS_IOS && {
-      //   ...makeDebugBorder('yellow'),
-      //   // width: '100%',
-      //   // flex: 1,
-      // }),
-    },
-    confirmModalButtonTitleViewStyle: {
-      flex: 0,
-      width: '100%',
-      justifyContent: 'center',
-      alignItems: 'center',
-      flexDirection: 'row',
-    },
-    confirmModalButtonTextStyle: {
-      flex: 0,
-    },
-  };
-});
+        marginHorizontal: 'auto',
+      },
+      checkboxIcon: {
+        position: 'absolute',
+        top: 6,
+        width: 16,
+        height: 16,
+      },
+      checkTitle: {
+        color: colors2024['neutral-title-1'],
+      },
+      confirmModalContainerStyle: {
+        // ...(IS_IOS && {
+        //   ...makeDebugBorder('red'),
+        //   // width: '100%',
+        //   // paddingHorizontal: 0,
+        // }),
+      },
+      confirmModalButtonStyle: {
+        // ...(IS_IOS && {
+        //   ...makeDebugBorder('yellow'),
+        //   // width: '100%',
+        //   // flex: 1,
+        // }),
+      },
+      confirmModalButtonTitleViewStyle: {
+        flex: 0,
+        width: '100%',
+        justifyContent: 'center',
+        alignItems: 'center',
+        flexDirection: 'row',
+      },
+      confirmModalButtonTextStyle: {
+        flex: 0,
+      },
+    };
+  },
+);

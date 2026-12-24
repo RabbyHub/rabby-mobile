@@ -107,15 +107,25 @@ export function consumeBizMockCapability({
 }
 
 async function readBizMockSession() {
-  try {
-    const raw = await RNFS.readFile(
-      `${bizMockBaseDir()}/biz-mock/session.json`,
-      'utf8',
-    );
-    return parseBizMockSession(raw);
-  } catch {
-    return null;
+  const base = bizMockBaseDir();
+  // Device automation may push the session file directly into Documents via
+  // devicectl, which flattens directories. Accept both the canonical
+  // `biz-mock/session.json` and the Documents-root fallback.
+  for (const path of [
+    `${base}/biz-mock/session.json`,
+    `${base}/session.json`,
+  ]) {
+    try {
+      const raw = await RNFS.readFile(path, 'utf8');
+      const session = parseBizMockSession(raw);
+      if (session) {
+        return session;
+      }
+    } catch {
+      // Try the next candidate location.
+    }
   }
+  return null;
 }
 
 function nonceStorePath() {

@@ -3,8 +3,8 @@ import { Keyboard, Platform, Pressable, View } from 'react-native';
 import { getVersion } from 'react-native-device-info';
 import semver from 'semver';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { useUnmountedRef } from '@/hooks/common/useMount';
 import { SELF_HOST_BASE, SELF_HOST_BASE_PROD } from '@/utils/version';
@@ -29,10 +29,13 @@ import {
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
 import {
-  createGlobalBottomSheetModal,
-  removeGlobalBottomSheetModal,
-} from '@/components/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModal2024,
+  removeGlobalBottomSheetModal2024,
+} from '@/components2024/GlobalBottomSheetModal';
+import {
+  MODAL_NAMES,
+  type MODAL_ID,
+} from '@/components2024/GlobalBottomSheetModal/types';
 import AutoLockView from '@/components/AutoLockView';
 import { Text } from '@/components/Typography';
 import upgradePromptFixture from './fixtures/upgrade-prompt.json';
@@ -94,15 +97,13 @@ function buildPromptChecks(input: {
 }
 
 export function useShowMarkdownInWebVIewTester() {
-  const openedModalIdRef = useRef<string>('');
+  const openedModalIdRef = useRef<MODAL_ID | undefined>(undefined);
   const viewMarkdownInWebView = useCallback(() => {
-    openedModalIdRef.current = createGlobalBottomSheetModal({
+    openedModalIdRef.current = createGlobalBottomSheetModal2024({
       name: MODAL_NAMES.__TEST_MARKDOWN_IN_WEBVIEW,
-      title: '',
       bottomSheetModalProps: {
         onDismiss: () => {
-          removeGlobalBottomSheetModal(openedModalIdRef.current);
-          openedModalIdRef.current = '';
+          removeGlobalBottomSheetModal2024(openedModalIdRef.current);
         },
       },
     });
@@ -112,7 +113,7 @@ export function useShowMarkdownInWebVIewTester() {
 }
 
 export function MarkdownInWebViewInner() {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useTheme2024({ getStyle: getStyles });
   const { safeOffBottom } = useSafeSizes();
   const [version, setVersion] = useState(() => getVersion());
   const [loading, setLoading] = useState(false);
@@ -351,56 +352,58 @@ export function MarkdownInWebViewInner() {
   );
 }
 
-const getStyles = createGetStyles(colors => ({
-  container: {
-    height: '100%',
-    paddingHorizontal: 20,
-    paddingTop: 20,
-  },
-  title: {
-    color: colors['neutral-title1'],
-    textAlign: 'center',
-    fontSize: 24,
-    fontWeight: '500',
-    marginBottom: 24,
-  },
-  label: {
-    color: colors['neutral-body'],
-    fontSize: 14,
-    marginBottom: 8,
-  },
-  result: {
-    color: colors['neutral-title1'],
-    fontSize: 16,
-    fontWeight: '500',
-    marginTop: 16,
-    marginBottom: 8,
-  },
-  check: {
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 4,
-  },
-  checkPass: {
-    color: colors['green-default'],
-  },
-  checkFail: {
-    color: colors['red-default'],
-  },
-  fixtures: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 16,
-  },
-  fixture: {
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderRadius: 8,
-    borderCurve: 'continuous',
-    backgroundColor: colors['neutral-card1'],
-  },
-  fixtureText: { color: colors['neutral-title1'], fontSize: 14 },
-  input: { height: 52 },
-  footer: { paddingTop: BOTTOM_BUTTON_TOP_OFFSET },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    container: {
+      height: '100%',
+      paddingHorizontal: 20,
+      paddingTop: 20,
+    },
+    title: {
+      color: colors2024['neutral-title-1'],
+      textAlign: 'center',
+      fontSize: 24,
+      fontWeight: '500',
+      marginBottom: 24,
+    },
+    label: {
+      color: colors2024['neutral-body'],
+      fontSize: 14,
+      marginBottom: 8,
+    },
+    result: {
+      color: colors2024['neutral-title-1'],
+      fontSize: 16,
+      fontWeight: '500',
+      marginTop: 16,
+      marginBottom: 8,
+    },
+    check: {
+      fontSize: 14,
+      lineHeight: 20,
+      marginBottom: 4,
+    },
+    checkPass: {
+      color: colors['green-default'],
+    },
+    checkFail: {
+      color: colors['red-default'],
+    },
+    fixtures: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginBottom: 16,
+    },
+    fixture: {
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      borderRadius: 8,
+      borderCurve: 'continuous',
+      backgroundColor: colors2024['neutral-card-1'],
+    },
+    fixtureText: { color: colors2024['neutral-title-1'], fontSize: 14 },
+    input: { height: 52 },
+    footer: { paddingTop: BOTTOM_BUTTON_TOP_OFFSET },
+  }),
+);

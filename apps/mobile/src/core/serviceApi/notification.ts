@@ -77,6 +77,12 @@ export function unlockNotificationSync() {
   requireNotificationService().unLock();
 }
 
+export function retireNotificationWindowSync(
+  windowId?: NotificationService['notifyWindowId'],
+) {
+  requireNotificationService().retireNotificationWindow(windowId);
+}
+
 export function rejectAllNotificationApprovalsSync() {
   requireNotificationService().rejectAllApprovals();
 }

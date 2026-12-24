@@ -15,7 +15,7 @@ import { ProtocolListItem } from './components/ProtocolListItem';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { useApprovalSecurityEngine } from '../../hooks/useApprovalSecurityEngine';
 import useCommonStyle from '../../hooks/useCommonStyle';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { SubTable, SubCol, SubRow } from './components/SubTable';
 import { Text } from '@/components/Typography';
 
@@ -45,7 +45,7 @@ const Swap = ({
 
   const { t } = useTranslation();
 
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const commonStyle = useCommonStyle();
 
   const { currentTx, userData, rules, openRuleDrawer, init } =

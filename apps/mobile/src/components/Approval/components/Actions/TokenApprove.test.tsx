@@ -11,7 +11,10 @@ jest.mock('@/assets/icons/token/default.svg', () => () => null);
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-jest.mock('@/hooks/theme', () => ({ useThemeColors: () => ({}) }));
+jest.mock('@/hooks/theme', () => ({
+  useThemeColors: () => ({}),
+  useTheme2024: () => ({ classicalColors: {}, colors2024: {} }),
+}));
 jest.mock('../../hooks/useCommonStyle', () => () => ({ subRowText: {} }));
 jest.mock('../../hooks/useApprovalSecurityEngine', () => ({
   useApprovalSecurityEngine: () => ({ init: jest.fn() }),

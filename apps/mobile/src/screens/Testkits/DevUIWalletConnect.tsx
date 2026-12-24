@@ -36,7 +36,7 @@ import type {
   WalletConnectProposalViewModel,
   WalletConnectSessionViewModel,
 } from '@/core/walletconnect/types';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { ellipsisAddress } from '@/utils/address';
 
 const MAX_VISIBLE_LOGS = 40;
@@ -475,7 +475,7 @@ function RecentLogSection({ log }: { log: WalletConnectDebugLogEntry[] }) {
 }
 
 export default function WalletConnectLogScreen() {
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const insets = useSafeAreaInsets();
   const [disconnectingTopic, setDisconnectingTopic] = useState<
     string | 'all' | null

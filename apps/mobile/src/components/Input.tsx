@@ -6,9 +6,9 @@ import {
   TextInputProps,
 } from 'react-native';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
-import { ReactNode } from 'react';
+import React, { type ReactNode } from 'react';
+import { useTheme2024 } from '@/hooks/theme';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface InputProps extends TextInputProps {
   addonAfter?: ReactNode;
@@ -62,8 +62,8 @@ export const BottomSheetInput = ({
   addonWrapperStyle,
   ...props
 }: InputProps) => {
-  const colors = useThemeColors();
-  const styles = getStyle(colors);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyle(colors), [colors]);
 
   if (addonAfter || addonBefore) {
     return (

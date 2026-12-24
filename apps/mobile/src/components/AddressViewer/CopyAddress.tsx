@@ -12,8 +12,8 @@ import RNHelpers from '@/core/native/RNHelpers';
 import { SvgProps } from 'react-native-svg';
 
 import RcIconCopyCC from '@/assets2024/icons/address/mcopy.svg';
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import { toast } from '@/components2024/Toast';
 import i18next from 'i18next';
 import { Text } from '@/components/Typography';
@@ -55,7 +55,9 @@ export const CopyAddressIcon = ({
   titleStyle,
   icon,
 }: Props & { ref?: Ref<CopyAddressIconType> }) => {
-  const { colors } = useThemeStyles(getStyles);
+  const { colors2024, classicalColors: colors } = useTheme2024({
+    getStyle: getStyles,
+  });
 
   const onToastSuccess = useCallback<Props['onToastSuccess'] & object>(
     ({ address }) => {
@@ -93,7 +95,7 @@ export const CopyAddressIcon = ({
   }));
 
   const iconNode = useMemo(() => {
-    const iconColor = color || colors['neutral-foot'];
+    const iconColor = color || colors2024['neutral-foot'];
     const defaultNode = <RcIconCopyCC color={iconColor} style={style} />;
 
     if (!icon) return defaultNode;
@@ -105,7 +107,7 @@ export const CopyAddressIcon = ({
         iconColor: iconColor,
       });
     }
-  }, [icon, color, colors, style]);
+  }, [icon, color, style, colors2024]);
 
   return (
     <TouchableOpacity
@@ -158,8 +160,10 @@ export function toastCopyAddressSuccess(
   });
 }
 
-const getStyles = createGetStyles(colors => {
-  return {
-    container: {},
-  };
-});
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      container: {},
+    };
+  },
+);

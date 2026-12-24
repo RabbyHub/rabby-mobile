@@ -1,4 +1,4 @@
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import type {
   NativeSyntheticEvent,
@@ -23,13 +23,13 @@ export const AddressInput: React.FC<Props> = ({
   aliasName,
   onChange,
 }) => {
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(
     () =>
       StyleSheet.create({
         container: {
           height: 'auto',
-          backgroundColor: colors['neutral-card-1'],
+          backgroundColor: colors2024['neutral-card-1'],
           borderRadius: 8,
           borderCurve: 'continuous',
           paddingHorizontal: 10,
@@ -43,13 +43,13 @@ export const AddressInput: React.FC<Props> = ({
           borderCurve: 'continuous',
           paddingHorizontal: 6,
           minHeight: 48,
-          color: colors['neutral-title-1'],
+          color: colors2024['neutral-title-1'],
           fontSize: 16,
           fontWeight: '500',
           paddingRight: 38,
         },
         address: {
-          color: colors['neutral-body'],
+          color: colors2024['neutral-body'],
           fontSize: Platform.OS === 'ios' ? 15 : 14,
           fontWeight: '400',
         },
@@ -68,7 +68,7 @@ export const AddressInput: React.FC<Props> = ({
         icon: {
           width: 14,
           height: 14,
-          color: colors['neutral-foot'],
+          color: colors2024['neutral-foot'],
           position: 'absolute',
           left: 4,
           top: 2,
@@ -97,7 +97,7 @@ export const AddressInput: React.FC<Props> = ({
         },
       }),
 
-    [colors],
+    [colors, colors2024],
   );
 
   const onCopy = React.useCallback(() => {
@@ -158,7 +158,7 @@ export const AddressInput: React.FC<Props> = ({
           {address}
           <View style={styles.iconWrapper}>
             <RcIconCopyCC
-              color={colors['neutral-foot']}
+              color={colors2024['neutral-foot']}
               height={14}
               width={14}
               style={styles.icon}

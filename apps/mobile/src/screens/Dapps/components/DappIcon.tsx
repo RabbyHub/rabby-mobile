@@ -1,6 +1,6 @@
-import { useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { getOriginName, hashCode } from '@/utils/common';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { Image } from '@rneui/themed';
 import { set } from 'lodash';
 import React, { useMemo } from 'react';
@@ -39,7 +39,7 @@ export const DappIcon = ({
   origin: string;
   source?: Exclude<FastImageProps['source'], number>;
 }) => {
-  const { colors, styles, isLight } = useThemeStyles(getStyles);
+  const { colors, styles, isLight } = useTheme2024({ getStyle: getStyles });
   const [bgColor, originName] = useMemo(() => {
     const bgIndex = Math.abs(hashCode(origin) % 12);
 
@@ -96,31 +96,35 @@ export const DappIcon = ({
   return Placeholder;
 };
 
-const getStyles = createGetStyles((colors, ctx) => ({
-  dappIcon: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dappIconText: {
-    fontSize: 15,
-    fontWeight: '500',
-    color: ctx?.isLight ? colors['neutral-card-1'] : colors['neutral-title2'],
-  },
-  image: {
-    width: '100%',
-    height: '100%',
-  },
-  placeholderStyle: {
-    backgroundColor: 'transparent',
-  },
-  placeholderContainer: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors, isLight }) => ({
+    dappIcon: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    dappIconText: {
+      fontSize: 15,
+      fontWeight: '500',
+      color: isLight
+        ? colors2024['neutral-card-1']
+        : colors2024['neutral-title-2'],
+    },
+    image: {
+      width: '100%',
+      height: '100%',
+    },
+    placeholderStyle: {
+      backgroundColor: 'transparent',
+    },
+    placeholderContainer: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+  }),
+);

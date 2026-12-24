@@ -1,13 +1,16 @@
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Radio } from '@/components/Radio';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/Typography';
+import { RoundedFontStyles } from '@/core/utils/fonts';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
@@ -17,11 +20,11 @@ const getStyles = (colors: AppColorsVariants) =>
       height: '100%',
     },
     title: {
+      ...RoundedFontStyles.bold,
       color: colors['neutral-title-1'],
-      fontWeight: '700',
       fontSize: 15,
       marginBottom: 20,
-      marginTop: 20,
+      marginTop: 4,
       lineHeight: 18,
     },
     origin: {
@@ -41,7 +44,7 @@ const getStyles = (colors: AppColorsVariants) =>
     text: {
       flex: 1,
       overflow: 'hidden',
-      fontWeight: '500',
+      ...RoundedFontStyles.medium,
       fontSize: 22,
       lineHeight: 26,
       color: colors['neutral-title-1'],
@@ -56,8 +59,8 @@ const getStyles = (colors: AppColorsVariants) =>
       position: 'relative',
     },
     radioText: {
+      ...RoundedFontStyles.medium,
       flex: 1,
-      fontWeight: '500',
       fontSize: 15,
       lineHeight: 15,
       marginLeft: 0,
@@ -106,7 +109,7 @@ const UserListDrawer = ({
 }: Props) => {
   const { t } = useTranslation();
   const modalRef = React.useRef<AppBottomSheetModal>(null);
-  const colors = useThemeColors();
+  const { classicalColors: colors, colors2024 } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   React.useEffect(() => {
@@ -118,7 +121,14 @@ const UserListDrawer = ({
   }, [visible]);
 
   return (
-    <AppBottomSheetModal ref={modalRef} onDismiss={onClose} snapPoints={[320]}>
+    <AppBottomSheetModal
+      ref={modalRef}
+      onDismiss={onClose}
+      snapPoints={[320]}
+      {...makeBottomSheetProps({
+        colors: colors2024,
+        linearGradientType: 'bg1',
+      })}>
       <BottomSheetView style={styles.mainView}>
         <Text style={styles.title}>
           {t('page.connect.manageWhiteBlackList')}

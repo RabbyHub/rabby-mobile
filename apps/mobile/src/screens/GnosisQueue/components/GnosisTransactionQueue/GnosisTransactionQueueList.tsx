@@ -7,10 +7,10 @@ import type { CHAINS_ENUM } from '@/constant/chains';
 import { apisSafe } from '@/core/apis/safe';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { useGnosisSafeInfo } from '@/hooks/gnosis/useGnosisSafeInfo';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { findChain } from '@/utils/chain';
 import { validateEOASign, validateETHSign } from '@/utils/gnosis';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import type { SafeTransactionDataPartial } from '@safe-global/types-kit';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import type { BasicSafeInfo } from '@rabby-wallet/gnosis-sdk';
@@ -96,8 +96,11 @@ const Item = React.memo(
     reload?: () => void;
     account: Account;
   }) => {
-    const themeColors = useThemeColors();
-    const styles = useMemo(() => getStyles(themeColors), [themeColors]);
+    const {
+      styles,
+      colors2024,
+      classicalColors: themeColors,
+    } = useTheme2024({ getStyle: getStyles });
     const { t } = useTranslation();
     if (!safeInfo) {
       return null;
@@ -161,8 +164,11 @@ export const GnosisTransactionQueueList = (props: {
   onRefresh?(): void;
   account: Account;
 }) => {
-  const themeColors = useThemeColors();
-  const styles = useMemo(() => getStyles(themeColors), [themeColors]);
+  const {
+    styles,
+    colors2024,
+    classicalColors: themeColors,
+  } = useTheme2024({ getStyle: getStyles });
   const {
     usefulChain: chain,
     pendingTxs,
@@ -417,85 +423,87 @@ export const GnosisTransactionQueueList = (props: {
   );
 };
 
-const getStyles = createGetStyles(colors => ({
-  container: {
-    flex: 1,
-    // paddingVertical: 20,
-    paddingTop: 20,
-  },
-  queueList: {
-    paddingHorizontal: 20,
-  },
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    container: {
+      flex: 1,
+      // paddingVertical: 20,
+      paddingTop: 20,
+    },
+    queueList: {
+      paddingHorizontal: 20,
+    },
 
-  queueGroup: {
-    backgroundColor: colors['neutral-card-1'],
-    borderWidth: 1,
-    borderColor: colors['blue-default'],
-    borderRadius: 6,
-    borderCurve: 'continuous',
-    marginBottom: 20,
-  },
-  queueGroupHeader: {
-    flexDirection: 'row',
-    borderBottomWidth: 1,
-    borderBottomColor: colors['blue-default'],
-    paddingVertical: 14,
-    paddingHorizontal: 12,
-    gap: 5,
-  },
-  queueGroupHeaderText: {
-    fontWeight: '500',
-    fontSize: 12,
-    lineHeight: 16,
-    color: colors['blue-default'],
-    minWidth: 0,
-    flex: 1,
-  },
-  iconInformation: {
-    width: 12,
-    height: 12,
-    marginTop: 2,
-  },
-  queueItem: {
-    borderBottomWidth: 1,
-    borderBottomColor: colors['blue-default'],
-    borderRadius: 0,
-    marginBottom: 0,
-    backgroundColor: 'transparent',
-  },
-  queueItemLastChild: {
-    borderBottomWidth: 0,
-    marginBottom: 0,
-  },
-  txHistoryEmpty: {
-    paddingTop: 200,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  loadingText: {
-    fontSize: 13,
-    marginTop: 10,
-    lineHeight: 16,
-    color: colors['neutral-body'],
-  },
-  loadFailed: {
-    alignItems: 'center',
-  },
-  loadFailedImage: {
-    width: 32,
-    height: 32,
-  },
-  loadFailedDesc: {
-    fontSize: 13,
-    color: colors['neutral-body'],
-    marginTop: 12,
-  },
-  empty: {
-    alignItems: 'center',
-  },
-  noDataText: {
-    fontSize: 13,
-    color: colors['neutral-body'],
-    marginTop: 12,
-  },
-}));
+    queueGroup: {
+      backgroundColor: colors2024['neutral-card-1'],
+      borderWidth: 1,
+      borderColor: colors['blue-default'],
+      borderRadius: 6,
+      borderCurve: 'continuous',
+      marginBottom: 20,
+    },
+    queueGroupHeader: {
+      flexDirection: 'row',
+      borderBottomWidth: 1,
+      borderBottomColor: colors['blue-default'],
+      paddingVertical: 14,
+      paddingHorizontal: 12,
+      gap: 5,
+    },
+    queueGroupHeaderText: {
+      fontWeight: '500',
+      fontSize: 12,
+      lineHeight: 16,
+      color: colors['blue-default'],
+      minWidth: 0,
+      flex: 1,
+    },
+    iconInformation: {
+      width: 12,
+      height: 12,
+      marginTop: 2,
+    },
+    queueItem: {
+      borderBottomWidth: 1,
+      borderBottomColor: colors['blue-default'],
+      borderRadius: 0,
+      marginBottom: 0,
+      backgroundColor: 'transparent',
+    },
+    queueItemLastChild: {
+      borderBottomWidth: 0,
+      marginBottom: 0,
+    },
+    txHistoryEmpty: {
+      paddingTop: 200,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    loadingText: {
+      fontSize: 13,
+      marginTop: 10,
+      lineHeight: 16,
+      color: colors2024['neutral-body'],
+    },
+    loadFailed: {
+      alignItems: 'center',
+    },
+    loadFailedImage: {
+      width: 32,
+      height: 32,
+    },
+    loadFailedDesc: {
+      fontSize: 13,
+      color: colors2024['neutral-body'],
+      marginTop: 12,
+    },
+    empty: {
+      alignItems: 'center',
+    },
+    noDataText: {
+      fontSize: 13,
+      color: colors2024['neutral-body'],
+      marginTop: 12,
+    },
+  }),
+);
