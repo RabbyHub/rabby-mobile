@@ -3909,6 +3909,7 @@
     }
   },
   "notifications": {
+    "perpsAddressNotFound": "Bu bildirim, cüzdanınızda bulunmayan bir adresle ilgilidir.",
     "loadingTransaction": "İşlem Açılıyor...",
     "unknownAddressFromTransaction": "İşlem, cüzdanınızda bulunmayan bir adresle ilgilidir. Lütfen işlem geçmişini daha sonra kontrol edin.",
     "noTransactionDetail": "İşlem detayları bulunamadı. Lütfen işlem geçmişini daha sonra kontrol edin.",

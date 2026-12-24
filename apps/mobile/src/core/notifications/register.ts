@@ -145,46 +145,65 @@ export const registerForPushNotifications = async () => {
   };
 };
 
+const IOS_LAUNCH_TAP_REPEAT_MS = 5000;
+
 export const startSubscribePushNotifications = async () => {
   if (!APP_FEATURE_SWITCH.transactionNotification) {
     return;
   }
 
   if (IS_IOS) {
-    const intialNotificationPromise =
-      PushNotificationIOS.getInitialNotification();
-    const intialNotificationRef = {
-      consumed: false,
-      instance: null as Awaited<typeof intialNotificationPromise>,
+    type IosNotification = Awaited<
+      ReturnType<typeof PushNotificationIOS.getInitialNotification>
+    >;
+    const readTap = (notification: IosNotification) => {
+      const data = notification?.getData();
+      return data?.userInteraction === 1 ? data : null;
     };
+    const tapKey = (notification: IosNotification) => {
+      const data = readTap(notification);
+      return data ? `${data.bizType}|${data.bizJson}|${data._jsonTime}` : null;
+    };
+    const publishTap = (notification: IosNotification) => {
+      const data = readTap(notification);
+      if (!data) return;
+
+      const parsed = parseRemoteData(data);
+      parsed._parseSuccess &&
+        notificationEvents.emit('onParsedReceivedData', {
+          parsedData: parsed,
+        });
+      console.debug('[notifications][local] parsed:', parsed);
+    };
+
+    // A tap that cold-starts the app is only readable as the launch
+    // notification: its native event fires before this listener exists.
+    const subscribedAt = Date.now();
+    const launchTapKey = PushNotificationIOS.getInitialNotification()
+      .then(notification => {
+        publishTap(notification);
+        return tapKey(notification);
+      })
+      .catch(error => {
+        console.error('[notifications] launch notification failed', error);
+        return null;
+      });
+    let launchTapMayRepeat = true;
+
     PushNotificationIOS.addEventListener(
       'localNotification',
-      async evtNotifi => {
-        // const intialNotification = await PushNotificationIOS.getInitialNotification();
-        const initialNotificationConsumed = intialNotificationRef.consumed;
-        if (!intialNotificationRef.consumed) {
-          intialNotificationRef.instance = await intialNotificationPromise;
-          intialNotificationRef.consumed = true;
+      async notification => {
+        // Should that launch tap still arrive as an event, it is the first
+        // one, right after subscribing. It was published above already.
+        if (launchTapMayRepeat) {
+          launchTapMayRepeat = false;
+          const key = tapKey(notification);
+          const justSubscribed =
+            Date.now() - subscribedAt < IOS_LAUNCH_TAP_REPEAT_MS;
+          if (key && justSubscribed && key === (await launchTapKey)) return;
         }
-        const notification = !initialNotificationConsumed
-          ? intialNotificationRef.instance || evtNotifi
-          : evtNotifi;
-        const isUserTapped = notification?.getData().userInteraction === 1;
-        console.debug(
-          '[notifications][local] Received notification:',
-          notification,
-          intialNotificationRef,
-          isUserTapped,
-        );
-        if (!notification) return;
-        if (!isUserTapped) return;
 
-        const parsed = parseRemoteData(notification.getData());
-        parsed._parseSuccess &&
-          notificationEvents.emit('onParsedReceivedData', {
-            parsedData: parsed,
-          });
-        console.debug('[notifications][local] parsed:', parsed);
+        publishTap(notification);
       },
     );
 

@@ -3909,6 +3909,7 @@
     }
   },
   "notifications": {
+    "perpsAddressNotFound": "Notifikasi ini terkait dengan alamat yang tidak ada di dompet Anda.",
     "loadingTransaction": "Membuka Transaksi...",
     "noTransactionDetail": "Detail transaksi tidak ditemukan. Silakan periksa riwayat transaksi nanti.",
     "noTransactionOwnerAddress": "Transaksi ini tidak terkait dengan alamat manapun di dompet Anda. Silakan periksa riwayat transaksi nanti.",

@@ -3909,6 +3909,7 @@
     }
   },
   "notifications": {
+    "perpsAddressNotFound": "此通知對應的地址不在您的錢包中。",
     "loadingTransaction": "開啟交易…",
     "noTransactionDetail": "找不到交易詳細資料。請稍後查看交易歷史。",
     "noTransactionOwnerAddress": "該交易不屬於您錢包中的任何地址。請稍後檢查交易歷史。",
