@@ -1,4 +1,8 @@
-import { gasLimitFloor, canKeepGasLimit } from '@/utils/transferGas';
+import {
+  gasLimitFloor,
+  canKeepGasLimit,
+  prepareTransferGas,
+} from '@/utils/transferGas';
 import type { Account, ChainGas } from '@/core/startupServices/preference';
 import { useTheme2024 } from '@/hooks/theme';
 import { useApproval } from '@/hooks/useApproval';
@@ -856,17 +860,13 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
     async (
       simulation: ExplainTxResponse,
       simulationTx: Tx,
+      transferGas: Promise<number>,
       preparedBlock?: Promise<BlockInfo | null>,
     ) => {
       // A limit derived from a failed simulation must not become the dapp's floor.
       const gasTx = { ...simulationTx, gas: dappGasLimitRef.current };
       const { gas, needRatio, gasUsed } = await getRecommendGas({
-        estimateTransfer: data =>
-          apiProvider.requestETHRpc<string>(
-            data,
-            chain.serverId,
-            currentAccount,
-          ),
+        transferGas: await transferGas,
         gasUsed: simulation.gas.gas_used,
         gas: simulation.gas.success
           ? simulation.gas.gas_limit || simulation.gas.gas_used
@@ -1014,6 +1014,11 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
             )
             .catch(() => null);
 
+    const loadTransferGas = (transfer: Tx) =>
+      prepareTransferGas(transfer, data =>
+        apiProvider.requestETHRpc<string>(data, chain.serverId, currentAccount),
+      );
+    const transferGas = loadTransferGas(tx);
     const simulate = async () => {
       const request: PreExecTxRequest = {
         tx: {
@@ -1049,7 +1054,12 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
         previous,
       });
     const [estimate, prepared] = await Promise.all([
-      estimatePreExecGas(simulation, preExecRequest.tx, blockPromise),
+      estimatePreExecGas(
+        simulation,
+        preExecRequest.tx,
+        transferGas,
+        blockPromise,
+      ),
       prepareActions(simulation, preExecRequest),
     ]);
     if (!isCurrent()) return;
@@ -1106,7 +1116,8 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
       onSuccess: async (result, request, isActive) => {
         if (!matchesCurrentTx(request)) return false;
         const [nextEstimate, nextPrepared] = await Promise.all([
-          estimatePreExecGas(result, request.tx),
+          // A failed retry should not start another RPC on every timer tick.
+          estimatePreExecGas(result, request.tx, loadTransferGas(request.tx)),
           prepareActions(
             result,
             request,
