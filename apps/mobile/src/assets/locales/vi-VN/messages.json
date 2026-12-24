@@ -1375,6 +1375,7 @@
           "unknown": "Kết nối thất bại, vui lòng quay lại và thử lại",
           "lockedOrNoEthApp": "Vui lòng mở khóa Ledger và giữ ứng dụng Ethereum luôn mở",
           "running_app_close_error": "Không thể đóng ứng dụng đang chạy trên thiết bị Ledger của bạn.",
+          "address_mismatch": "Địa chỉ trên Ledger của bạn không khớp với địa chỉ đã chọn. Vui lòng thử lại.",
           "ethereum_app_unconfirmed_error": "Bạn đã từ chối yêu cầu mở ứng dụng Ethereum.",
           "ethereum_app_open_error": "Vui lòng cài đặt/chấp nhận ứng dụng Ethereum trên thiết bị Ledger của bạn.",
           "ethereum_app_not_installed_error": "Vui lòng cài đặt ứng dụng Ethereum trên thiết bị Ledger của bạn."
@@ -1443,6 +1444,9 @@
           }
         },
         "manageAddressFrom": "Quản lý ví từ {{0}} đến {{1}}",
+        "addMoreWalletTitle": "Thêm ví khác\ntừ {{brand}}",
+        "loadFailed": "Không thể đọc địa chỉ từ {{brand}}",
+        "imported": "Đã nhập",
         "customAddressHdPath": "HD Path ví tùy chỉnh",
         "selectIndexTip": "Chọn số thứ tự của ví để bắt đầu:",
         "trezor": {
@@ -3040,7 +3044,15 @@
       "closeAllConfirmTitle": "Xác nhận đóng tất cả vị thế",
       "closeAllConfirmMessage": "Tất cả vị thế đang mở của bạn sẽ được đóng theo giá thị trường.",
       "assetPage": {
-        "hyperliquidPosition": "Vị thế Hyperliquid"
+        "close": "Đóng",
+        "account": "Tài khoản",
+        "closing": "Đang đóng…",
+        "positionClosed": "Đã đóng vị thế",
+        "positionPartiallyClosed": "Đã đóng một phần vị thế",
+        "tradeAgain": "Giao dịch lại",
+        "realizedPnl": "PNL đã thực hiện",
+        "returnedToBalance": "Hoàn về số dư",
+        "returnedToYourBalance": "Đã hoàn về số dư của bạn"
       },
       "invitePopup": {
         "activateNow": "Kích hoạt ngay",
@@ -3191,7 +3203,7 @@
         "minimumOrderSize": "Giá trị lệnh tối thiểu là $10",
         "insufficientBalance": "Số dư không đủ",
         "margin": "Ký quỹ",
-        "available": "có sẵn",
+        "available": "Có sẵn",
         "sizeTips": "Tổng giá trị hoặc số lượng giao dịch, được xác định bởi ký quỹ và đòn bẩy.",
         "invalidNumber": "Vui lòng nhập một số hợp lệ",
         "takeProfitWhenPriceBelow": "Chốt lời khi giá dưới",

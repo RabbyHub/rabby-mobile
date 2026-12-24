@@ -6,7 +6,7 @@ import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { Button } from '@/components2024/Button';
 import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { useTheme2024 } from '@/hooks/theme';
-import { splitNumberByStep } from '@/utils/number';
+import { formatPerpsNumber } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { BottomSheetView, BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import { useMemoizedFn } from 'ahooks';
@@ -41,6 +41,8 @@ import {
 // (limit price or market slippage) + minimum footer gap. Shorter states leave
 // the spare space BELOW the cards; translations/font scaling can scroll.
 const CLOSE_CONTENT_HEIGHT = 421;
+const HANDLE_HEIGHT = 36;
+const ACCOUNT_ROW_HEIGHT = 42;
 
 export const PerpsClosePositionPopup: React.FC<{
   visible?: boolean;
@@ -62,6 +64,18 @@ export const PerpsClosePositionPopup: React.FC<{
     orderType: PerpsOpenOrderType;
     limitPx?: string;
   }) => Promise<void>;
+  /** The account being closed for, where the sheet's screen does not say it. */
+  accountRow?: { label: string; value: React.ReactNode };
+  /** Market close only: the order type is shown but cannot be switched. */
+  marketOnly?: boolean;
+  /** Shown on the button while closing, which also locks the sheet. */
+  closingText?: string;
+  /** Replaces the form in the same sheet once the position is closed. */
+  result?: {
+    content: React.ReactNode;
+    /** Height of `content`, footer included. */
+    height: number;
+  };
 }> = ({
   visible,
   coin,
@@ -76,6 +90,10 @@ export const PerpsClosePositionPopup: React.FC<{
   onCancel,
   onConfirm,
   handleClosePosition,
+  accountRow,
+  marketOnly = false,
+  closingText,
+  result,
 }) => {
   const modalRef = useRef<AppBottomSheetModal>(null);
 
@@ -91,6 +109,11 @@ export const PerpsClosePositionPopup: React.FC<{
   );
 
   const [loading, setLoading] = useState<boolean>(false);
+  const locked = loading && !!closingText;
+  const backdropProps = useMemo(
+    () => (locked ? { pressBehavior: 'none' as const } : undefined),
+    [locked],
+  );
   const [closePercent, setClosePercent] = useState<number>(100);
   const [orderType, setOrderType] = useState<PerpsOpenOrderType>('market');
   const [limitPx, setLimitPx] = useState<string>('');
@@ -231,32 +254,55 @@ export const PerpsClosePositionPopup: React.FC<{
     BOTTOM_BUTTON_SINGLE_HEIGHT +
     BOTTOM_BUTTON_TOP_OFFSET +
     getBottomButtonBottomOffset(insets.bottom);
+  const contentHeight =
+    result?.height ??
+    CLOSE_CONTENT_HEIGHT + (accountRow ? ACCOUNT_ROW_HEIGHT : 0) + footerHeight;
   const snapPoints = useMemo(
-    () => [
-      Math.min(
-        windowHeight - insets.top,
-        36 + CLOSE_CONTENT_HEIGHT + footerHeight,
-      ),
-    ],
-    [windowHeight, insets.top, footerHeight],
+    () => [Math.min(windowHeight - insets.top, HANDLE_HEIGHT + contentHeight)],
+    [windowHeight, insets.top, contentHeight],
   );
 
   const confirmClose = useMemoizedFn(() => {
     if (!disabled && !loading) return closePosition();
   });
 
+  const orderTypeText =
+    orderType === 'market'
+      ? t('page.perpsDetail.PerpsOpenPositionPopup.orderTypeMarket')
+      : t('page.perpsDetail.PerpsOpenPositionPopup.orderTypeLimit');
+
+  const handleIndicatorStyle = [
+    styles.handle,
+    {
+      backgroundColor: isLight
+        ? SIMPLE_ACCOUNT_COLORS.handle
+        : colors2024['neutral-line'],
+    },
+  ];
+
+  // The same sheet instance as the form below, resized to the result.
+  if (result) {
+    return (
+      <AppBottomSheetModal
+        ref={modalRef}
+        {...bottomSheetProps}
+        handleIndicatorStyle={handleIndicatorStyle}
+        onDismiss={onCancel}
+        snapPoints={snapPoints}>
+        <BottomSheetView style={styles.sheetView}>
+          <AutoLockView style={styles.container}>{result.content}</AutoLockView>
+        </BottomSheetView>
+      </AppBottomSheetModal>
+    );
+  }
+
   return (
     <AppBottomSheetModal
       ref={modalRef}
       {...bottomSheetProps}
-      handleIndicatorStyle={[
-        styles.handle,
-        {
-          backgroundColor: isLight
-            ? SIMPLE_ACCOUNT_COLORS.handle
-            : colors2024['neutral-line'],
-        },
-      ]}
+      backdropProps={backdropProps}
+      enablePanDownToClose={!locked}
+      handleIndicatorStyle={handleIndicatorStyle}
       onDismiss={onCancel}
       snapPoints={snapPoints}>
       <BottomSheetView style={styles.sheetView}>
@@ -279,7 +325,7 @@ export const PerpsClosePositionPopup: React.FC<{
                 </View>
                 <Text style={styles.percentageText}>{closePercent}%</Text>
                 <Text style={styles.quantity}>
-                  {splitNumberByStep(quantity.notional)} {quoteAsset} ={' '}
+                  {formatPerpsNumber(quantity.notional)} {quoteAsset} ={' '}
                   {quantity.quantity} {displayName}
                 </Text>
                 {!isValidClosePercent && (
@@ -294,34 +340,39 @@ export const PerpsClosePositionPopup: React.FC<{
                 )}
                 <View style={styles.slider}>
                   <PerpsSlider
-                    variant="close"
-                    step={1}
+                    showNodes
                     value={closePercent}
                     onValueChange={setClosePercent}
-                    showPercentage={false}
+                    disabled={locked}
                   />
                 </View>
               </View>
               <View style={styles.orderTypeCard}>
                 <View pointerEvents="none" style={styles.cardBorder} />
+                {accountRow ? (
+                  <View style={styles.orderTypeItem}>
+                    <Text style={styles.pnlLabel}>{accountRow.label}</Text>
+                    {accountRow.value}
+                  </View>
+                ) : null}
                 <View style={styles.orderTypeItem}>
                   <Text style={styles.pnlLabel}>
                     {t('page.perpsDetail.PerpsOpenPositionPopup.orderType')}
                   </Text>
-                  <TouchableOpacity
-                    style={styles.orderTypeToggle}
-                    onPress={toggleOrderType}>
+                  {marketOnly ? (
                     <Text style={styles.orderTypeToggleText}>
-                      {orderType === 'market'
-                        ? t(
-                            'page.perpsDetail.PerpsOpenPositionPopup.orderTypeMarket',
-                          )
-                        : t(
-                            'page.perpsDetail.PerpsOpenPositionPopup.orderTypeLimit',
-                          )}
+                      {orderTypeText}
                     </Text>
-                    <IconOrderTypeSwitch width={14} height={14} />
-                  </TouchableOpacity>
+                  ) : (
+                    <TouchableOpacity
+                      style={styles.orderTypeToggle}
+                      onPress={toggleOrderType}>
+                      <Text style={styles.orderTypeToggleText}>
+                        {orderTypeText}
+                      </Text>
+                      <IconOrderTypeSwitch width={14} height={14} />
+                    </TouchableOpacity>
+                  )}
                 </View>
                 {orderType === 'limit' ? (
                   <View style={[styles.orderTypeItem, styles.limitRow]}>
@@ -329,7 +380,6 @@ export const PerpsClosePositionPopup: React.FC<{
                       {t('page.perpsDetail.PerpsOpenPositionPopup.limitPrice')}
                     </Text>
                     <PerpEditLimitPriceTag
-                      variant="close"
                       coin={coin}
                       quoteAsset={quoteAsset}
                       markPrice={markPrice}
@@ -353,7 +403,7 @@ export const PerpsClosePositionPopup: React.FC<{
                       closedPnl >= 0 ? styles.green : styles.red,
                     ]}>
                     {closedPnl >= 0 ? '+' : '-'}$
-                    {splitNumberByStep(Math.abs(closedPnl).toFixed(2))}
+                    {formatPerpsNumber(Math.abs(closedPnl).toFixed(2))}
                   </Text>
                 </View>
                 <MarketSlippage
@@ -376,7 +426,11 @@ export const PerpsClosePositionPopup: React.FC<{
               style={!disabled && !loading ? styles.confirmShadow : undefined}>
               <Button
                 type="hyperliquid"
-                title={t('page.perpsDetail.PerpsClosePositionPopup.confirm')}
+                title={
+                  locked
+                    ? closingText
+                    : t('page.perpsDetail.PerpsClosePositionPopup.confirm')
+                }
                 height={BOTTOM_BUTTON_SINGLE_HEIGHT}
                 titleStyle={StyleSheet.flatten([
                   BOTTOM_BUTTON_TITLE_STYLE,
@@ -394,6 +448,8 @@ export const PerpsClosePositionPopup: React.FC<{
                   !disabled && !loading ? styles.confirmButton : undefined
                 }
                 loading={loading}
+                showTextOnLoading={locked}
+                loadingStyle={locked ? styles.closingSpinner : undefined}
                 disabled={disabled}
                 onPress={confirmClose}
               />
@@ -481,7 +537,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       color: colors2024['neutral-foot'],
       marginTop: 4,
     },
-    slider: { marginTop: 16, height: 20 },
+    slider: { marginTop: 16, height: 20, justifyContent: 'center' },
     minimumWarning: {
       ...text,
       fontWeight: '500',
@@ -541,6 +597,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       fontWeight: '700',
     },
     confirmTitleActive: { color: SIMPLE_ACCOUNT_COLORS.buttonText },
+    closingSpinner: { marginRight: 8 },
     confirmButton: {
       backgroundColor: SIMPLE_ACCOUNT_COLORS.accent,
       borderRadius: 12,

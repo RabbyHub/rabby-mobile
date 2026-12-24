@@ -1637,6 +1637,9 @@
             "bip44": "BIP44 표준: BIP44 프로토콜에 의해 정의된 HD 경로."
           }
         },
+        "addMoreWalletTitle": "{{brand}}에서\n지갑 더 추가",
+        "loadFailed": "{{brand}}에서 주소를 읽을 수 없습니다",
+        "imported": "가져옴",
         "customAddressHdPath": "사용자 정의 지갑 HD 경로",
         "selectIndexTip": "지갑의 일련번호를 선택하여 시작하세요:",
         "manageAddressFrom": "{{0}}에서 {{1}}까지 지갑 관리",
@@ -1724,6 +1727,7 @@
           "ethereum_app_open_error": "Ledger 기기에 Ethereum 앱을 설치하거나 수락하세요.",
           "lockedOrNoEthApp": "Ledger의 잠금을 해제하고 Ethereum 앱을 열어 두세요.",
           "running_app_close_error": "Ledger 기기에서 실행 중인 앱을 닫는 데 실패했습니다.",
+          "address_mismatch": "Ledger의 주소가 선택한 주소와 일치하지 않습니다. 다시 시도해 주세요.",
           "unknown": "연결 실패, 뒤로 가서 다시 시도하세요",
           "ethereum_app_unconfirmed_error": "Ethereum 앱 열기 요청을 거부했습니다."
         },
@@ -2922,7 +2926,15 @@
       "closeAllConfirmMessage": "모든 열린 포지션이 시장가로 닫힙니다.",
       "closeAllConfirmTitle": "모든 포지션 닫기 확인",
       "assetPage": {
-        "hyperliquidPosition": "하이퍼리퀴드 포지션"
+        "close": "종료",
+        "account": "계정",
+        "closing": "종료 중…",
+        "positionClosed": "포지션이 종료되었습니다",
+        "positionPartiallyClosed": "포지션이 일부 종료되었습니다",
+        "tradeAgain": "다시 거래하기",
+        "realizedPnl": "실현 PNL",
+        "returnedToBalance": "잔액으로 반환",
+        "returnedToYourBalance": "잔액으로 반환된 금액"
       },
       "invitePopup": {
         "title": "Hyperliquid 수수료 절약하기",

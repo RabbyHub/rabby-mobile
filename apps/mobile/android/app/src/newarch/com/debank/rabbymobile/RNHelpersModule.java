@@ -115,6 +115,22 @@ public class RNHelpersModule extends NativeRNHelpersSpec {
 
   @ReactMethod
   @Override
+  public void setGestureResidueProbeEnabled(boolean enabled) {
+    GestureResidueDiagnostics.setProbeEnabled(enabled);
+  }
+
+  @ReactMethod
+  @Override
+  public void getGestureResidueSnapshot(Promise promise) {
+    try {
+      promise.resolve(GestureResidueDiagnostics.getSnapshot(reactContext));
+    } catch (Throwable throwable) {
+      promise.reject("E_GESTURE_RESIDUE", throwable);
+    }
+  }
+
+  @ReactMethod
+  @Override
   public void measureViewRelativeTo(double anchorTag, double viewportTag, Promise promise) {
     NativeViewGeometry.measureRelativeTo(reactContext, (int) anchorTag, (int) viewportTag, promise);
   }

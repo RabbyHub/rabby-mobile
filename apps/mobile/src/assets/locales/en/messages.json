@@ -1315,7 +1315,8 @@
           "ethereum_app_not_installed_error": "Please install the Ethereum app on your Ledger device.",
           "ethereum_app_unconfirmed_error": "You have denied the request to open the Ethereum app.",
           "ethereum_app_open_error": "Please install/accept Ethereum app on your Ledger device.",
-          "running_app_close_error": "Failed to close the running app on your Ledger device."
+          "running_app_close_error": "Failed to close the running app on your Ledger device.",
+          "address_mismatch": "The address on your Ledger doesn't match the selected one. Please try again."
         },
         "openEthApp": {
           "title": "Connecting",
@@ -1427,6 +1428,9 @@
         },
         "selectIndexTip": "Select the serial number of wallets to start from:",
         "manageAddressFrom": "Manage wallet from {{0}} to {{1}}",
+        "addMoreWalletTitle": "Add more wallets\nfrom {{brand}}",
+        "loadFailed": "Couldn't read addresses from {{brand}}",
+        "imported": "Imported",
         "customAddressHdPath": "Custom Wallet HD Path",
         "qrCode": {
           "switch": {
@@ -2794,7 +2798,15 @@
         }
       },
       "assetPage": {
-        "hyperliquidPosition": "Hyperliquid Position"
+        "close": "Close",
+        "account": "Account",
+        "closing": "Closing…",
+        "positionClosed": "Position closed",
+        "positionPartiallyClosed": "Position Partially Closed",
+        "tradeAgain": "Trade Again",
+        "realizedPnl": "Realized PnL",
+        "returnedToBalance": "Returned to balance",
+        "returnedToYourBalance": "Returned to your balance"
       },
       "PerpsRiskPopup": {
         "liqDistanceTipsShort": "Going up <1>{{distance}}</1> will trigger liquidation.",
@@ -3159,7 +3171,7 @@
         "maxMargin": "Maximum margin is {{amount}}",
         "maximumOrderSize": "The maximum order size is {{amount}}",
         "minimumOrderSize": "The minimum order size is $10",
-        "available": "available",
+        "available": "Available",
         "leverage": "Leverage",
         "size": "Size",
         "takeProfitWhenPriceAbove": "Take Profit When Price Above",

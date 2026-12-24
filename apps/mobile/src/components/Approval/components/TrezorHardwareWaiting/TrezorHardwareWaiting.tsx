@@ -5,6 +5,7 @@ import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHisto
 import type { Account } from '@/core/startupServices/preference';
 import { useApproval } from '@/hooks/useApproval';
 import { APPROVAL_STATUS_MAP, eventBus, EVENTS } from '@/utils/events';
+import { useUnmount } from 'ahooks';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Props as ApprovalPopupContainerProps } from '../Popup/ApprovalPopupContainer';
@@ -115,6 +116,14 @@ export const TrezorHardwareWaiting = ({
     cancelRef.current = true;
     rejectApproval('user cancel');
   };
+
+  // Waiting offers no Cancel, so the popup can only be swiped away; that must
+  // not leave the approval pending behind it.
+  useUnmount(() => {
+    if (!cancelRef.current) {
+      rejectApproval('user cancel');
+    }
+  });
 
   const { markRetryStarted, afterMinPending } = useRetryMinPending();
 

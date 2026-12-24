@@ -1268,6 +1268,7 @@
         "error": {
           "ethereum_app_not_installed_error": "Lütfen Ledger cihazınıza Ethereum uygulamasını kurun.",
           "running_app_close_error": "Ledger cihazınızdaki çalışan uygulamayı kapatmayı başaramadık.",
+          "address_mismatch": "Ledger'ınızdaki adres seçilen adresle eşleşmiyor. Lütfen tekrar deneyin.",
           "unknown": "Bağlantı başarısız, lütfen geri dönün ve tekrar deneyin.",
           "lockedOrNoEthApp": "Lütfen Ledger'ın kilidini açık ve Ethereum uygulamasını çalışır durumda tutun.",
           "ethereum_app_open_error": "Lütfen Ledger cihazınızda Ethereum uygulamasını yükleyin/kabul edin.",
@@ -1376,6 +1377,9 @@
           }
         },
         "balance": "Bakiye",
+        "addMoreWalletTitle": "{{brand}} üzerinden\ndaha fazla cüzdan ekle",
+        "loadFailed": "{{brand}} cihazından adresler okunamadı",
+        "imported": "İçe aktarıldı",
         "customAddressHdPath": "Özel Cüzdan HD Path",
         "manageAddressFrom": "{{0}}'dan {{1}}'e cüzdanı yönet",
         "selectIndexTip": "Cüzdanların başlangıç seri numarasını seçin:",
@@ -2922,7 +2926,15 @@
       "closeAllConfirmMessage": "Tüm açık pozisyonlarınız piyasa fiyatından kapatılacak.",
       "closeAllConfirmTitle": "Tüm pozisyonları kapatmayı onayla",
       "assetPage": {
-        "hyperliquidPosition": "Hyperliquid Pozisyonu"
+        "close": "Kapat",
+        "account": "Hesap",
+        "closing": "Kapatılıyor…",
+        "positionClosed": "Pozisyon Kapatıldı",
+        "positionPartiallyClosed": "Pozisyon Kısmen Kapatıldı",
+        "tradeAgain": "Tekrar İşlem Yap",
+        "realizedPnl": "Gerçekleşen PNL",
+        "returnedToBalance": "Bakiyeye iade edilen",
+        "returnedToYourBalance": "Bakiyenize iade edilen"
       },
       "invitePopup": {
         "title": "Hyperliquid Ücretlerinden Tasarruf Edin",
@@ -3069,7 +3081,7 @@
         "currentPrice": "Mevcut Fiyat",
         "maximumOrderSize": "Maksimum emir büyüklüğü {{amount}}'dir.",
         "sizeTips": "Ticaretinizin toplam değeri veya miktarı, marj ve kaldıraçla belirlenir.",
-        "available": "kullanılabilir",
+        "available": "Kullanılabilir",
         "margin": "Marj",
         "size": "Büyüklük",
         "leverage": "Kaldıraç",

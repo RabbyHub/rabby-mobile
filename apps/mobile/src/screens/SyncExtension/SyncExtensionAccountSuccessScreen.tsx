@@ -105,25 +105,49 @@ export const SyncExtensionAccountSuccessfulScreen = () => {
     });
   }, [accounts, balanceSnapshots]);
 
-  useEffect(() => {
-    if (accounts.length) {
-      addressBalanceStore.batchGetTotalBalance(
-        accounts.map(account => account.address),
-        true,
-        {
-          scene: 'SyncExtension',
-          requester: 'SyncExtensionAccountSuccessfulScreen',
-          endpoint: 'openapi.getTotalBalanceV2',
-        },
-      );
-      syncMultiAddressesHistory(accounts.slice(0, 5).map(e => e.address));
+  const initialSyncKey = useMemo(() => {
+    return Array.from(
+      new Set(
+        fallbackAccounts.map(
+          account =>
+            `${account.address.toLowerCase()}::${
+              account.type || account.brandName || ''
+            }`,
+        ),
+      ),
+    )
+      .sort()
+      .join('|');
+  }, [fallbackAccounts]);
+  const syncedKeyRef = useRef('');
 
-      accountEvents.emit('ACCOUNT_ADDED', {
-        accounts: accounts,
-        scene: 'syncExtension',
-      });
+  useEffect(() => {
+    if (!initialSyncKey || syncedKeyRef.current === initialSyncKey) {
+      return;
     }
-  }, [accounts]);
+    syncedKeyRef.current = initialSyncKey;
+
+    const syncTargets =
+      matchedAccounts.length >= fallbackAccounts.length
+        ? matchedAccounts
+        : fallbackAccounts;
+
+    addressBalanceStore.batchGetTotalBalance(
+      syncTargets.map(account => account.address),
+      true,
+      {
+        scene: 'SyncExtension',
+        requester: 'SyncExtensionAccountSuccessfulScreen',
+        endpoint: 'openapi.getTotalBalanceV2',
+      },
+    );
+    syncMultiAddressesHistory(syncTargets.slice(0, 5).map(e => e.address));
+
+    accountEvents.emit('ACCOUNT_ADDED', {
+      accounts: syncTargets,
+      scene: 'syncExtension',
+    });
+  }, [fallbackAccounts, initialSyncKey, matchedAccounts]);
 
   const sortedList = useSortAddressList(
     balanceAccounts?.length ? balanceAccounts : accounts,
@@ -170,6 +194,7 @@ export const SyncExtensionAccountSuccessfulScreen = () => {
         {addressItems.length > 0 && (
           <WalletSuccessCard
             style={styles.card}
+            disableAutoFetchBalance
             title={
               singleAccount
                 ? t('page.importSuccess.titleImported')

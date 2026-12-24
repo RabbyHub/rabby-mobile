@@ -1575,6 +1575,7 @@
         "imported": "Bereits importiert",
         "error": {
           "running_app_close_error": "Fehler beim Schließen der laufenden App auf Ihrem Ledger-Gerät.",
+          "address_mismatch": "Die Adresse auf deinem Ledger stimmt nicht mit der ausgewählten überein. Bitte versuche es erneut.",
           "lockedOrNoEthApp": "Bitte halten Sie Ledger entsperrt und die Ethereum-App geöffnet",
           "ethereum_app_not_installed_error": "Bitte installieren Sie die Ethereum-App auf Ihrem Ledger-Gerät.",
           "ethereum_app_unconfirmed_error": "Sie haben die Anfrage zum Öffnen der Ethereum-App abgelehnt.",
@@ -1673,6 +1674,9 @@
             "content": "Es wird nicht unterstützt, mehrere {{0}}-Geräte zu importieren. Wenn Sie zu einem neuen {{0}}-Gerät wechseln, wird die Adressliste des aktuellen Geräts entfernt, bevor der Importvorgang startet."
           }
         },
+        "addMoreWalletTitle": "Weitere Wallets\nvon {{brand}} hinzufügen",
+        "loadFailed": "Adressen konnten nicht von {{brand}} gelesen werden",
+        "imported": "Importiert",
         "customAddressHdPath": "Benutzerdefinierter Wallet HD Path",
         "selectIndexTip": "Wählen Sie die Seriennummer der Wallets aus, mit denen Sie beginnen möchten:",
         "manageAddressFrom": "Wallets von {{0}} bis {{1}} verwalten",
@@ -3215,7 +3219,15 @@
       "closeAll": "Alle Positionen schließen",
       "closeAllConfirmMessage": "Alle offenen Positionen werden zum Marktpreis geschlossen.",
       "assetPage": {
-        "hyperliquidPosition": "Hyperliquid-Position"
+        "close": "Schließen",
+        "account": "Konto",
+        "closing": "Wird geschlossen…",
+        "positionClosed": "Position geschlossen",
+        "positionPartiallyClosed": "Position teilweise geschlossen",
+        "tradeAgain": "Erneut handeln",
+        "realizedPnl": "Realisierter PnL",
+        "returnedToBalance": "Zurück ins Guthaben",
+        "returnedToYourBalance": "Zurück in Ihr Guthaben"
       },
       "invitePopup": {
         "activateNow": "Jetzt aktivieren",
@@ -3362,7 +3374,7 @@
         "currentPrice": "Aktueller Preis",
         "insufficientBalance": "Unzureichendes Guthaben",
         "invalidNumber": "Bitte geben Sie eine gültige Zahl ein.",
-        "available": "verfügbar",
+        "available": "Verfügbar",
         "size": "Größe",
         "leverage": "Hebel",
         "maximumOrderSize": "Die maximale Ordergröße beträgt {{amount}}",

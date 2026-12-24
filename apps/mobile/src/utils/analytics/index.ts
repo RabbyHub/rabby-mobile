@@ -38,6 +38,7 @@ export type HomeEntryId =
   | 'settings'
   | 'support'
   | 'perps_card'
+  | 'perps_card_close'
   | 'bottom_home'
   | 'search_website';
 
@@ -59,12 +60,25 @@ export type HomeEntryClickedProperties = {
   balance_change_24h_after?: 'expanded' | 'collapsed';
 };
 
+/** Only the Home reports so far; widen a type when another entry starts to. */
+export type PerpsCloseOrderPlacedProperties = {
+  close_source: 'home_card';
+  /** One position, as opposed to a close-all. */
+  close_scope: 'single';
+  order_type: 'market';
+  order_status: 'filled';
+  /** Whether the user asked to close 100% of the position. */
+  is_full_close: boolean;
+};
+
 // Every event track() accepts, with the properties it must carry. Add new
 // events here; a missing, misspelled or extra property fails to compile. Put
 // what varies in a property, not the event name.
 export type AnalyticsEvents = EventMap<{
   /** A tap on a Home control or feature card (`src/screens/Home/utils/homeEntryAnalytics.ts`). */
   home_entry_clicked: HomeEntryClickedProperties;
+  /** The exchange accepted an order closing a Perps position. */
+  perps_close_order_placed: PerpsCloseOrderPlacedProperties;
 }>;
 
 export type AnalyticsEvent = keyof AnalyticsEvents;

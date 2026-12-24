@@ -130,6 +130,7 @@ jest.mock('../WalletIcon/WalletIcon', () => ({
 jest.mock('../Button', () => ({
   Button: () => null,
 }));
+jest.mock('./LoadFailedSheet', () => ({ LoadFailedSheet: () => null }));
 jest.mock('./LoadingSkeleton', () => {
   const ReactLib = require('react');
   const { View: RNView } = require('react-native');

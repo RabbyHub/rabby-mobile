@@ -1502,6 +1502,7 @@
           "ethereum_app_not_installed_error": "請在你的 Ledger 裝置上安裝 Ethereum 應用。",
           "ethereum_app_unconfirmed_error": "你已拒絕開啟 Ethereum 應用的請求。",
           "running_app_close_error": "無法關閉 Ledger 裝置上正在執行的應用程式。",
+          "address_mismatch": "Ledger 上的地址與所選地址不一致，請重試",
           "lockedOrNoEthApp": "請保持 Ledger 解鎖並開啟 Ethereum 應用程式。",
           "ethereum_app_open_error": "請在您的 Ledger 裝置上安裝/接受以太坊應用。"
         }
@@ -1649,6 +1650,9 @@
             "content": "不支援匯入多個 {{0}} 裝置。如果切換到新的 {{0}} 裝置，開始匯入前會先移除目前裝置的地址清單。"
           }
         },
+        "addMoreWalletTitle": "從 {{brand}}\n新增更多錢包",
+        "loadFailed": "無法從 {{brand}} 讀取地址",
+        "imported": "已匯入",
         "customAddressHdPath": "自訂錢包 HD Path",
         "selectIndexTip": "選擇要開始的錢包序號：",
         "manageAddressFrom": "管理第 {{0}} 至 {{1}} 個錢包",
@@ -3095,7 +3099,15 @@
       "closeAllConfirmTitle": "確認全部平倉",
       "closeAllConfirmMessage": "所有未平倉倉位都將按市價平倉。",
       "assetPage": {
-        "hyperliquidPosition": "Hyperliquid 倉位"
+        "close": "平倉",
+        "account": "帳戶",
+        "closing": "平倉中…",
+        "positionClosed": "倉位已平倉",
+        "positionPartiallyClosed": "倉位已部分平倉",
+        "tradeAgain": "再次交易",
+        "realizedPnl": "已實現盈虧",
+        "returnedToBalance": "返還至餘額",
+        "returnedToYourBalance": "已返還至您的餘額"
       },
       "invitePopup": {
         "hyperliquidFee": "Hyperliquid 交易費用。",

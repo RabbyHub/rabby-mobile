@@ -128,15 +128,38 @@ StrongBox rejects the operation:
   `VERIFICATION_FAILED` (-30), on the write or on every later read.
 - Galaxy Z Flip7, Galaxy S26, Pixel and Solana Seeker report
   `KEY_USER_NOT_AUTHENTICATED` (-26) on the write's data step, although
-  Keystore accepted the token when the operation began. An expired token
-  fails earlier, as `UserNotAuthenticatedException`, and is not this signal.
+  Keystore accepted the token when the operation began. Missing, mismatched
+  or expired authorization at cipher initialization can instead surface as
+  `UserNotAuthenticatedException`.
+
+Limit silent write retries to a new auth-bound AES-GCM entry. Check the current
+slot under the writer mutex. Existing entries, including legacy and partial
+entries, keep their original migration and replacement behavior.
+Only a successful system prompt followed
+by `UserNotAuthenticatedException` during encryption or verification allows
+one silent retry. Keep the same candidate key and the module mutex, suspend
+the writer for 200 ms, then use fresh ciphers. Reuse both ciphertexts if
+only verification failed. Verify both fields with the reloaded key before
+committing. Never prompt, provision a new key or downgrade the security
+level as part of this retry. A failed retry rethrows the original failure.
+Skip the retry if it would fall outside the five-second window. Only after
+a recovered write, the immediate setup verification read must reuse the
+session or fail without prompting. Keep its password check and leave
+the usual prompt, cancellation and five-second key policies unchanged.
+
+Only the retry path queries Android's last authentication time (API 35+).
+Use the authenticator from the prompt and report bounded relative ages at
+failure and immediately before the retry. An age of -1 means no matching record and -2
+means unavailable. Keep raw timestamps, identifiers and credential data
+out of telemetry. Recovered writes use `android-keychain-write-recovered`
+after commit. Failures retain the existing error fingerprint.
 
 - Verify both encrypted fields with the reloaded candidate key. A -30 or a
   post-begin -26 on an independent second StrongBox candidate allows a TEE
   attempt with the same authentication requirements. The candidate's
-  round-trip decrypt keeps a post-begin rejection as thrown; the read path
-  still reports it as `UserNotAuthenticatedException` so it can prompt
-  again. Nothing is remembered between writes: every write tries StrongBox
+  round-trip decrypt preserves the post-begin rejection. An interactive
+  read can still request its initial prompt on `UserNotAuthenticatedException`.
+  Each write tries StrongBox
   first.
 - Any failure while generating or checking a StrongBox candidate (generation
   error, wrong properties, unexpected key location) allows a one-off TEE
@@ -157,6 +180,44 @@ StrongBox rejects the operation:
 - Test a fresh enrollment, a second interactive unlock after the five-second
   window, a process restart, and a cancelled replacement. Verify the actual
   key location on affected and unaffected hardware.
+
+### 8. Keep Android read recovery inside the original request
+
+Mirror this policy in the v9 fork and the v10 patch. After a failed AES-GCM
+decrypt, reload the live key under the existing mutex. Require the same
+authentication policy. Never generate a key, switch slots, fall back to
+another security level, or delete an entry during a read retry.
+
+- Auth-bound reads require a successful prompt on this request. Retry an
+  authorization refusal once after 200 ms. For a verification failure (-30)
+  or unsupported operation (-100), retry immediately only if KeyInfo confirms
+  StrongBox. Stay inside both the original key validity period and five seconds.
+- AES-GCM without Keystore authentication allows only the two StrongBox
+  cases. Keep the existing JS device prompt before returning any credential.
+- Exclude cancelled prompts, expired operations, permanently invalidated
+  keys, session reuse, legacy migration and silent post-write verification.
+  Re-decrypt both fields with fresh ciphers. Skip the automatic rewrite on
+  a recovered read so migration cannot trigger another prompt.
+- Keep the first error for failure grouping. Use the retry outcome and
+  second failure kind for diagnosis. Only explicit permanent invalidation
+  permits the invalidation flow. Only offer wallet password recovery when
+  the password is known to be user-set.
+- If both attempts on an auth-bound key report `auth_required`, offer the
+  existing optional setup after the user chooses password unlock. Never reset
+  the entry or start enrollment without consent and password verification.
+- Stop a superseded read before a JS prompt, migration or callback. Never
+  renew the session for a cancelled read that did not submit credentials.
+  A successful unlock can unmount its screen and already renews the session
+  in the lock API.
+- In Sentry, `android-keychain-read-recovered` means both fields decrypted.
+  Inspect `keychain_request_result` for the subsequent prompt, payload or
+  wallet check. A result of `cancelled` includes dismissed or superseded
+  requests. `android-keychain-recovered-write-verification` is the
+  separate setup check. Use `android-set-password-guide-result` for the
+  Home submission outcome. After a confirmed password change, inspect
+  `guide_cleanup_failure` for a failed preference update, Perps reset or
+  both, even when credential refresh also failed. These events describe
+  different stages and must never be added together to count failures.
 
 ## Current Repo Integration Notes
 

@@ -138,3 +138,9 @@ Known cases:
   allowlist-based lint rule once coverage grows.
 - Do not disable the status-bar gesture app-wide: it is a standard iOS
   affordance. Only pages whose top strip is fake empty space opt out.
+
+## Related: RNGH gestures
+
+When a page-level list is wired to a Pan gesture (list scroll ↔ pan handoff,
+`simultaneousHandlers`, `Gesture.Native`), also follow
+[`rngh-gestures.md`](./rngh-gestures.md).

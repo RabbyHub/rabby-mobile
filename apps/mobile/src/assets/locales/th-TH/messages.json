@@ -1488,6 +1488,7 @@
           "ethereum_app_not_installed_error": "โปรดติดตั้งแอป Ethereum บนอุปกรณ์ Ledger ของคุณ",
           "lockedOrNoEthApp": "โปรดปลดล็อก Ledger และเปิดแอป Ethereum ค้างไว้",
           "running_app_close_error": "ไม่สามารถปิดแอปที่กำลังทำงานบนอุปกรณ์ Ledger ของคุณได้",
+          "address_mismatch": "ที่อยู่บน Ledger ของคุณไม่ตรงกับที่เลือกไว้ โปรดลองอีกครั้ง",
           "ethereum_app_open_error": "โปรดติดตั้ง/ยอมรับแอป Ethereum บนอุปกรณ์ Ledger ของคุณ",
           "unknown": "การเชื่อมต่อล้มเหลว โปรดย้อนกลับและลองใหม่อีกครั้ง"
         },
@@ -1655,6 +1656,9 @@
             "content": "ไม่รองรับการนำเข้าอุปกรณ์ {{0}} หลายเครื่อง หากคุณเปลี่ยนไปใช้อุปกรณ์ {{0}} ใหม่ รายการที่อยู่ของอุปกรณ์ปัจจุบันจะถูกลบก่อนเริ่มกระบวนการนำเข้า"
           }
         },
+        "addMoreWalletTitle": "เพิ่มกระเป๋าเงินเพิ่มเติม\nจาก {{brand}}",
+        "loadFailed": "ไม่สามารถอ่านที่อยู่จาก {{brand}} ได้",
+        "imported": "นำเข้าแล้ว",
         "customAddressHdPath": "HD Path ของกระเป๋าเงินแบบกำหนดเอง",
         "selectIndexTip": "เลือกหมายเลขลำดับของกระเป๋าเงินที่จะเริ่มต้น:",
         "manageAddressFrom": "จัดการกระเป๋าเงินจาก {{0}} ถึง {{1}}",
@@ -3097,7 +3101,15 @@
       "closeAll": "ปิดโพซิชันทั้งหมด",
       "closeAllConfirmMessage": "โพซิชันที่เปิดอยู่ทั้งหมดของคุณจะถูกปิดที่ราคาตลาด",
       "assetPage": {
-        "hyperliquidPosition": "โพซิชัน Hyperliquid"
+        "close": "ปิด",
+        "account": "บัญชี",
+        "closing": "กำลังปิด…",
+        "positionClosed": "ปิดโพซิชันแล้ว",
+        "positionPartiallyClosed": "ปิดโพซิชันบางส่วนแล้ว",
+        "tradeAgain": "เทรดอีกครั้ง",
+        "realizedPnl": "PNL ที่รับรู้แล้ว",
+        "returnedToBalance": "คืนเข้ายอดคงเหลือ",
+        "returnedToYourBalance": "คืนเข้ายอดคงเหลือของคุณ"
       },
       "invitePopup": {
         "description": "ใช้รหัสของ Rabby เพื่อเปิดใช้งาน",
