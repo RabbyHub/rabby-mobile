@@ -573,6 +573,8 @@ export const AuthenticationModal2024 = ({
 AuthenticationModal2024.show = async (
   showConfig: AuthenticationModalProps & {
     closeDuration?: number;
+    allowMultipleInstances?: boolean;
+    singletonKey?: string;
   },
 ) => {
   const {
