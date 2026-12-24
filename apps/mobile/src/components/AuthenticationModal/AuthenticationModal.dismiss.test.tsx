@@ -12,9 +12,14 @@ import { bindKeyringEventAfterRegistration } from '@/core/serviceApi/keyring';
 // deliberately separates close() from onDismiss, so a resolved mock promise
 // cannot hide premature business work or removal of the React sheet owner.
 const mockClose = jest.fn();
+const mockDismiss = jest.fn();
 const mockPresent = jest.fn();
 const mockGetApproval = jest.fn(async () => undefined);
 const mockNativeDismiss = new Map<string, () => void>();
+const mockNativeAnimate = new Map<
+  string,
+  (fromIndex: number, toIndex: number, fromPos: number, toPos: number) => void
+>();
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -120,8 +125,10 @@ jest.mock('../customized/BottomSheet', () => {
       ReactModule.useImperativeHandle(ref, () => ({
         present: mockPresent,
         close: mockClose,
+        dismiss: mockDismiss,
       }));
       mockNativeDismiss.set(props.name, props.onDismiss);
+      mockNativeAnimate.set(props.name, props.onAnimate);
       return (
         <Native.View testID="native-sheet-owner">{props.children}</Native.View>
       );
@@ -133,15 +140,17 @@ describe('legacy authentication native-dismiss handoff', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     mockClose.mockClear();
+    mockDismiss.mockClear();
     mockPresent.mockClear();
     mockNativeDismiss.clear();
+    mockNativeAnimate.clear();
   });
   afterEach(() => {
     jest.clearAllTimers();
     jest.useRealTimers();
   });
 
-  async function openFlow() {
+  async function openFlow({ confirmOpen = true } = {}) {
     const view = render(<GlobalBottomSheetModal />);
     const onFinished = jest.fn();
     const onDismiss = jest.fn();
@@ -167,6 +176,11 @@ describe('legacy authentication native-dismiss handoff', () => {
     }
     act(() => jest.advanceTimersByTime(100));
     expect(mockPresent).toHaveBeenCalledTimes(1);
+    if (confirmOpen) {
+      // Simulate the sheet committing its mount and starting the open
+      // animation, which is the host's confirmed-opening signal.
+      act(() => mockNativeAnimate.get(id)!(-1, 0, 0, 300));
+    }
     const dismiss = mockNativeDismiss.get(id)!;
     return { view, controls, id, dismiss, onFinished, onDismiss, onCancel };
   }
@@ -177,13 +191,13 @@ describe('legacy authentication native-dismiss handoff', () => {
     globalSheetModalEvents.on(EVENT_NAMES.CLOSED, closed);
     try {
       fireEvent.press(flow.view.getByText('global.Confirm'));
-      expect(mockClose).toHaveBeenCalledWith({ duration: 300 });
+      expect(mockDismiss).toHaveBeenCalledWith({ duration: 300 });
       expect(flow.onFinished).not.toHaveBeenCalled();
       expect(closed).not.toHaveBeenCalled();
       expect(flow.view.getByTestId('native-sheet-owner')).toBeTruthy();
 
       fireEvent.press(flow.view.getByText('global.Confirm'));
-      expect(mockClose).toHaveBeenCalledTimes(1);
+      expect(mockDismiss).toHaveBeenCalledTimes(1);
       act(flow.dismiss);
       expect(flow.view.queryByTestId('native-sheet-owner')).toBeNull();
       expect(closed).toHaveBeenCalledWith(flow.id);
@@ -212,7 +226,7 @@ describe('legacy authentication native-dismiss handoff', () => {
           .then(settled);
       });
       expect(flow.view.getByTestId('native-sheet-owner')).toBeTruthy();
-      expect(mockClose).toHaveBeenCalledWith({ duration: 300 });
+      expect(mockDismiss).toHaveBeenCalledWith({ duration: 300 });
       await act(async () => {});
       expect(settled).not.toHaveBeenCalled();
       await act(async () => flow.dismiss());
@@ -221,6 +235,32 @@ describe('legacy authentication native-dismiss handoff', () => {
       expect(flow.onFinished).not.toHaveBeenCalled();
     } finally {
       flow.view.unmount();
+    }
+  });
+
+  it('removes a sheet cancelled after present() but before it opens', async () => {
+    const flow = await openFlow({ confirmOpen: false });
+    const closed = jest.fn();
+    const settled = jest.fn();
+    globalSheetModalEvents.on(EVENT_NAMES.CLOSED, closed);
+    try {
+      act(() => {
+        void apisAppWin
+          .removeGlobalBottomSheetModal(flow.id, {
+            duration: 300,
+            waitForDismiss: true,
+          })
+          .then(settled);
+      });
+      expect(mockDismiss).not.toHaveBeenCalled();
+      expect(flow.view.queryByTestId('native-sheet-owner')).toBeNull();
+      expect(closed).toHaveBeenCalledWith(flow.id);
+      await act(async () => {});
+      expect(settled).toHaveBeenCalledWith(flow.id);
+      expect(flow.onFinished).not.toHaveBeenCalled();
+    } finally {
+      flow.view.unmount();
+      globalSheetModalEvents.off(EVENT_NAMES.CLOSED, closed);
     }
   });
 
@@ -237,7 +277,6 @@ describe('legacy authentication native-dismiss handoff', () => {
       fireEvent.press(flow.view.getByText('global.Confirm'));
       expect(flow.onFinished).not.toHaveBeenCalled();
       expect(flow.view.getByTestId('native-sheet-owner')).toBeTruthy();
-      mockClose.mockImplementationOnce(flow.dismiss);
       act(() => {
         // Also exercise a zero-duration/native-immediate completion *inside*
         // close(): cancellation must run before the host calls that method.
