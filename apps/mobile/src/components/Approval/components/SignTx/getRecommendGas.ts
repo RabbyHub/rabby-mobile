@@ -1,4 +1,4 @@
-import { getTransferEstimate, isEthTransfer } from '@/utils/transferGas';
+import { resolveTransferGas, isEthTransfer } from '@/utils/transferGas';
 import BigNumber from 'bignumber.js';
 
 import { openapi } from '@/core/request';
@@ -9,19 +9,19 @@ export const getRecommendGas = async ({
   tx,
   gasUsed,
   preparedHistoryGasUsed,
-  estimateTransfer,
+  transferGas,
 }: {
   gasUsed: number;
   gas: number;
   tx: Tx;
   chainId: number;
-  estimateTransfer: Parameters<typeof getTransferEstimate>[2];
+  transferGas: number;
   preparedHistoryGasUsed?:
     | ReturnType<typeof openapi.historyGasUsed>
     | Awaited<ReturnType<typeof openapi.historyGasUsed>>;
 }) => {
   if (isEthTransfer(tx)) {
-    const estimate = await getTransferEstimate(tx, gas, estimateTransfer);
+    const estimate = resolveTransferGas(tx, gas, transferGas);
     // Do not use the old tx.gas or historical gas for a different recipient state.
     return {
       needRatio: true,

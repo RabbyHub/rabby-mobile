@@ -3,6 +3,7 @@ import {
   canKeepGasLimit,
   isEthTransfer,
   getTransferEstimate,
+  prepareTransferGas,
 } from '@/utils/transferGas';
 import {
   calcMaxPriorityFee,
@@ -214,6 +215,9 @@ export const sendTransaction = async ({
   const signingTxId = await transactionHistoryServiceApi.addSigningTx(tx);
 
   // pre exec tx
+  const transferGas = prepareTransferGas(tx, data =>
+    apiProvider.requestETHRpc<string>(data, chain.serverId, account),
+  );
   const preExecResult =
     extra?.preExecResult ||
     (await openapi.preExecTx({
@@ -262,8 +266,7 @@ export const sendTransaction = async ({
     needRatio,
     gasUsed,
   } = await getRecommendGas({
-    estimateTransfer: data =>
-      apiProvider.requestETHRpc<string>(data, chain.serverId, account),
+    transferGas: await transferGas,
     gasUsed: preExecResult.gas.gas_used,
     gas: estimateGas,
     tx,

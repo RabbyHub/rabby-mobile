@@ -1903,15 +1903,18 @@ export function useSendTokenForm({
             return;
           }
           const tx = getParams(formSnapshot);
-          const code = await apiProvider.requestETHRpc<string>(
-            { method: 'eth_getCode', params: [to, 'latest'] },
-            chainItem.serverId,
-            currentAccount,
-          );
           const result = await estimateMaxTransfer({
             balance: currentToken.raw_amount_hex_str || '0',
             gasPrice: gasLevel.price,
-            buffer: !!tx.data || (code !== '0x' && code !== '0x0'),
+            shouldBuffer: async () => {
+              if (tx.data) return true;
+              const code = await apiProvider.requestETHRpc<string>(
+                { method: 'eth_getCode', params: [to, 'latest'] },
+                chainItem.serverId,
+                currentAccount,
+              );
+              return code !== '0x' && code !== '0x0';
+            },
             estimate: value =>
               apiProvider.requestETHRpc<string>(
                 {

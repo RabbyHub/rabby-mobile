@@ -1,3 +1,4 @@
+import { prepareTransferGas } from '@/utils/transferGas';
 import { getRecommendGas } from '@/components/Approval/components/SignTx/getRecommendGas';
 import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
 
@@ -22,7 +23,7 @@ describe('Send native transfer gas integration', () => {
     expect(presetGas).toBeUndefined();
 
     const recommended = await getRecommendGas({
-      estimateTransfer: async () => '0x5208',
+      transferGas: await prepareTransferGas(tx, async () => '0x5208'),
       gas: 21000,
       gasUsed: 21000,
       tx,
@@ -50,7 +51,7 @@ describe('Send native transfer gas integration', () => {
       gas: 0,
       gasUsed: 21000,
       chainId: 1,
-      estimateTransfer,
+      transferGas: await prepareTransferGas(tx, estimateTransfer),
     });
     expect(estimateTransfer.mock.calls[0][0].params[0]).not.toHaveProperty(
       'gas',

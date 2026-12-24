@@ -1,4 +1,8 @@
-import { canKeepGasLimit, isEthTransfer } from '@/utils/transferGas';
+import {
+  canKeepGasLimit,
+  isEthTransfer,
+  prepareTransferGas,
+} from '@/utils/transferGas';
 import { AppBottomSheetModal } from '@/components';
 import { toast } from '@/components2024/Toast';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
@@ -980,6 +984,13 @@ export const MiniSignTx = ({
                 : intToHex(Math.round(maxPriorityFee));
           }
 
+          const transferGas = prepareTransferGas(tx, data =>
+            apiProvider.requestETHRpc<string>(
+              data,
+              chain.serverId,
+              currentAccount,
+            ),
+          );
           const preExecResult = await openapi.preExecTx({
             tx: tx,
             origin: INTERNAL_REQUEST_SESSION.origin,
@@ -1015,12 +1026,7 @@ export const MiniSignTx = ({
             needRatio,
             gasUsed,
           } = await getRecommendGas({
-            estimateTransfer: data =>
-              apiProvider.requestETHRpc<string>(
-                data,
-                chain.serverId,
-                currentAccount,
-              ),
+            transferGas: await transferGas,
             gasUsed: preExecResult.gas.gas_used,
             gas: estimateGas,
             tx: tx,

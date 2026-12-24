@@ -1,4 +1,8 @@
-import { canKeepGasLimit, isEthTransfer } from '@/utils/transferGas';
+import {
+  canKeepGasLimit,
+  isEthTransfer,
+  prepareTransferGas,
+} from '@/utils/transferGas';
 import BigNumber from 'bignumber.js';
 import { findChain, isTestnet } from '@/utils/chain';
 import {
@@ -642,6 +646,9 @@ export class SignatureSteps {
             user_addr: buildTx.from,
           });
 
+      const transferGas = prepareTransferGas(buildTx, data =>
+        apiProvider.requestETHRpc<string>(data, chain.serverId, account),
+      );
       const preExecResult = await openapi.preExecTx({
         tx: buildTx,
         origin: INTERNAL_REQUEST_ORIGIN,
@@ -663,8 +670,7 @@ export class SignatureSteps {
         needRatio,
         gasUsed,
       } = await getRecommendGas({
-        estimateTransfer: data =>
-          apiProvider.requestETHRpc<string>(data, chain.serverId, account),
+        transferGas: await transferGas,
         gasUsed: preExecResult.gas.gas_used,
         gas: estimateGas,
         tx: buildTx,
