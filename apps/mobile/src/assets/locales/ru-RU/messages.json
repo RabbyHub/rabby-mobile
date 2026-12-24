@@ -1450,8 +1450,6 @@
         "manageAddressFrom": "Управление кошельком от {{0}} до {{1}}",
         "selectIndexTip": "Выберите серийный номер кошельков, с которых начинать:",
         "addMoreWalletTitle": "Добавить ещё кошельков\nиз {{brand}}",
-        "loadFailed": "Не удалось прочитать адреса из {{brand}}",
-        "retry": "Повторить",
         "imported": "Импортирован",
         "customAddressHdPath": "Пользовательский путь HD кошелька",
         "trezor": {

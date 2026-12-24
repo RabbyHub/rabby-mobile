@@ -1479,8 +1479,6 @@
         },
         "manageAddressFrom": "Gérer le portefeuille de {{0}} à {{1}}",
         "addMoreWalletTitle": "Ajouter d’autres portefeuilles\nà partir de {{brand}}",
-        "loadFailed": "Impossible de lire les adresses depuis {{brand}}",
-        "retry": "Réessayer",
         "imported": "Importé",
         "customAddressHdPath": "HD Path de portefeuille personnalisé",
         "selectIndexTip": "Sélectionnez le numéro de série des portefeuilles à partir duquel commencer :",

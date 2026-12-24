@@ -1468,8 +1468,6 @@
           }
         },
         "addMoreWalletTitle": "{{brand}} から\nさらにウォレットを追加",
-        "loadFailed": "{{brand}} からアドレスを読み取れませんでした",
-        "retry": "再試行",
         "imported": "インポート済み",
         "customAddressHdPath": "カスタムウォレット HD パス",
         "selectIndexTip": "ウォレットのシリアル番号を選択して開始してください:",

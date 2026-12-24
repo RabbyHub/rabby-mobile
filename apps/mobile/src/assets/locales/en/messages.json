@@ -1429,8 +1429,6 @@
         "selectIndexTip": "Select the serial number of wallets to start from:",
         "manageAddressFrom": "Manage wallet from {{0}} to {{1}}",
         "addMoreWalletTitle": "Add more wallets\nfrom {{brand}}",
-        "loadFailed": "Couldn't read addresses from {{brand}}",
-        "retry": "Retry",
         "imported": "Imported",
         "customAddressHdPath": "Custom Wallet HD Path",
         "qrCode": {
