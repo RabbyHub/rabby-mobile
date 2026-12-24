@@ -1375,6 +1375,7 @@
           "unknown": "Kết nối thất bại, vui lòng quay lại và thử lại",
           "lockedOrNoEthApp": "Vui lòng mở khóa Ledger và giữ ứng dụng Ethereum luôn mở",
           "running_app_close_error": "Không thể đóng ứng dụng đang chạy trên thiết bị Ledger của bạn.",
+          "address_mismatch": "Địa chỉ trên Ledger của bạn không khớp với địa chỉ đã chọn. Vui lòng thử lại.",
           "ethereum_app_unconfirmed_error": "Bạn đã từ chối yêu cầu mở ứng dụng Ethereum.",
           "ethereum_app_open_error": "Vui lòng cài đặt/chấp nhận ứng dụng Ethereum trên thiết bị Ledger của bạn.",
           "ethereum_app_not_installed_error": "Vui lòng cài đặt ứng dụng Ethereum trên thiết bị Ledger của bạn."
@@ -1443,6 +1444,9 @@
           }
         },
         "manageAddressFrom": "Quản lý ví từ {{0}} đến {{1}}",
+        "addMoreWalletTitle": "Thêm ví khác\ntừ {{brand}}",
+        "loadFailed": "Không thể đọc địa chỉ từ {{brand}}",
+        "imported": "Đã nhập",
         "customAddressHdPath": "HD Path ví tùy chỉnh",
         "selectIndexTip": "Chọn số thứ tự của ví để bắt đầu:",
         "trezor": {

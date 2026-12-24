@@ -1354,6 +1354,7 @@
         "error": {
           "lockedOrNoEthApp": "Пожалуйста, держите Ledger разблокированным и приложение Ethereum открытым.",
           "running_app_close_error": "Не удалось закрыть запущенное приложение на вашем устройстве Ledger.",
+          "address_mismatch": "Адрес на вашем Ledger не совпадает с выбранным. Попробуйте ещё раз.",
           "ethereum_app_unconfirmed_error": "Вы отклонили запрос на открытие приложения Ethereum.",
           "ethereum_app_open_error": "Пожалуйста, установите/примите приложение Ethereum на вашем устройстве Ledger.",
           "ethereum_app_not_installed_error": "Пожалуйста, установите приложение Ethereum на вашем устройстве Ledger.",
@@ -1448,6 +1449,9 @@
         },
         "manageAddressFrom": "Управление кошельком от {{0}} до {{1}}",
         "selectIndexTip": "Выберите серийный номер кошельков, с которых начинать:",
+        "addMoreWalletTitle": "Добавить ещё кошельков\nиз {{brand}}",
+        "loadFailed": "Не удалось прочитать адреса из {{brand}}",
+        "imported": "Импортирован",
         "customAddressHdPath": "Пользовательский путь HD кошелька",
         "trezor": {
           "hdPathType": {

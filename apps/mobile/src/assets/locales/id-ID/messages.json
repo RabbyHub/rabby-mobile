@@ -1271,6 +1271,7 @@
           "ethereum_app_unconfirmed_error": "Anda telah menolak permintaan untuk membuka aplikasi Ethereum.",
           "ethereum_app_not_installed_error": "Silakan instal aplikasi Ethereum di perangkat Ledger Anda.",
           "running_app_close_error": "Gagal menutup aplikasi yang berjalan di perangkat Ledger Anda.",
+          "address_mismatch": "Alamat di Ledger Anda tidak cocok dengan yang dipilih. Silakan coba lagi.",
           "ethereum_app_open_error": "Silakan instal/terima aplikasi Ethereum di perangkat Ledger Anda."
         },
         "openEthApp": {
@@ -1376,6 +1377,9 @@
           }
         },
         "balance": "Saldo",
+        "addMoreWalletTitle": "Tambahkan lebih banyak dompet\ndari {{brand}}",
+        "loadFailed": "Tidak dapat membaca alamat dari {{brand}}",
+        "imported": "Diimpor",
         "customAddressHdPath": "HD Path Dompet Kustom",
         "manageAddressFrom": "Kelola dompet dari {{0}} ke {{1}}",
         "selectIndexTip": "Pilih nomor seri dompet untuk memulai:",

@@ -1415,6 +1415,7 @@
         },
         "error": {
           "running_app_close_error": "Ledgerデバイスで実行中のアプリを閉じることができませんでした。",
+          "address_mismatch": "Ledger のアドレスが選択したアドレスと一致しません。もう一度お試しください。",
           "ethereum_app_not_installed_error": "LedgerデバイスにEthereumアプリをインストールしてください。",
           "ethereum_app_unconfirmed_error": "Ethereumアプリを開くリクエストを拒否しました。",
           "lockedOrNoEthApp": "Ledgerのロックを解除し、Ethereumアプリを開いたままにしてください。",
@@ -1466,6 +1467,9 @@
             "legacy": "レガシー: MEW / Mycryptoによって使用されるHDパス。"
           }
         },
+        "addMoreWalletTitle": "{{brand}} から\nさらにウォレットを追加",
+        "loadFailed": "{{brand}} からアドレスを読み取れませんでした",
+        "imported": "インポート済み",
         "customAddressHdPath": "カスタムウォレット HD パス",
         "selectIndexTip": "ウォレットのシリアル番号を選択して開始してください:",
         "manageAddressFrom": "{{0}} から {{1}} までのウォレットを管理する",

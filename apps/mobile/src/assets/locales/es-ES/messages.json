@@ -1353,6 +1353,7 @@
           "ethereum_app_not_installed_error": "Por favor, instala la aplicación de Ethereum en tu dispositivo Ledger.",
           "ethereum_app_open_error": "Instala/acepta la aplicación Ethereum en tu dispositivo Ledger.",
           "running_app_close_error": "No se pudo cerrar la aplicación en ejecución en tu dispositivo Ledger.",
+          "address_mismatch": "La dirección de tu Ledger no coincide con la seleccionada. Inténtalo de nuevo.",
           "ethereum_app_unconfirmed_error": "Has denegado la solicitud para abrir la aplicación Ethereum.",
           "lockedOrNoEthApp": "Por favor, mantén Ledger desbloqueado y la aplicación Ethereum abierta",
           "unknown": "Conexión fallida, por favor vuelve y vuelve a intentarlo"
@@ -1472,6 +1473,9 @@
             "content": "No se admite la importación de múltiples dispositivos {{0}}. Si cambias a un nuevo dispositivo {{0}}, la lista de direcciones del dispositivo actual se eliminará antes de comenzar el proceso de importación."
           }
         },
+        "addMoreWalletTitle": "Añadir más carteras\ndesde {{brand}}",
+        "loadFailed": "No se pudieron leer las direcciones de {{brand}}",
+        "imported": "Importado",
         "customAddressHdPath": "HD Path de cartera personalizada",
         "manageAddressFrom": "Gestionar cartera de {{0}} a {{1}}",
         "selectIndexTip": "Selecciona los números de serie de las carteras con las que quieres empezar:",

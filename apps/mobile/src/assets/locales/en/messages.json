@@ -1315,7 +1315,8 @@
           "ethereum_app_not_installed_error": "Please install the Ethereum app on your Ledger device.",
           "ethereum_app_unconfirmed_error": "You have denied the request to open the Ethereum app.",
           "ethereum_app_open_error": "Please install/accept Ethereum app on your Ledger device.",
-          "running_app_close_error": "Failed to close the running app on your Ledger device."
+          "running_app_close_error": "Failed to close the running app on your Ledger device.",
+          "address_mismatch": "The address on your Ledger doesn't match the selected one. Please try again."
         },
         "openEthApp": {
           "title": "Connecting",
@@ -1427,6 +1428,9 @@
         },
         "selectIndexTip": "Select the serial number of wallets to start from:",
         "manageAddressFrom": "Manage wallet from {{0}} to {{1}}",
+        "addMoreWalletTitle": "Add more wallets\nfrom {{brand}}",
+        "loadFailed": "Couldn't read addresses from {{brand}}",
+        "imported": "Imported",
         "customAddressHdPath": "Custom Wallet HD Path",
         "qrCode": {
           "switch": {

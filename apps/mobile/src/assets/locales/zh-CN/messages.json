@@ -1342,6 +1342,7 @@
         },
         "error": {
           "running_app_close_error": "未能关闭 Ledger 设备上运行的应用程序。",
+          "address_mismatch": "Ledger 上的地址与所选地址不一致，请重试",
           "ethereum_app_not_installed_error": "请在您的 Ledger 设备上安装 Ethereum 应用。",
           "unknown": "连接失败，请返回并重试。",
           "ethereum_app_unconfirmed_error": "你已拒绝打开 Ethereum 应用的请求。",
@@ -1515,6 +1516,9 @@
           }
         },
         "manageAddressFrom": "管理第 {{0}} 至 {{1}} 个钱包",
+        "addMoreWalletTitle": "从 {{brand}}\n添加更多钱包",
+        "loadFailed": "无法从 {{brand}} 读取地址",
+        "imported": "已导入",
         "customAddressHdPath": "自定义钱包 HD Path",
         "selectIndexTip": "选择要开始的钱包序列号：",
         "trezor": {
