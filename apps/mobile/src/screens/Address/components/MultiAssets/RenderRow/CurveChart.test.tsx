@@ -1507,4 +1507,120 @@ describe('MultiChart balance presentation', () => {
       ),
     ).toBe(true);
   });
+
+  it('shrinks 24h change typography, arrow, and mini curve slot on narrow (<= 375dp) screens while protecting 24h suffix from clipping', () => {
+    const dimensionsMod = require('@/core/dimensions');
+    const spy = jest
+      .spyOn(dimensionsMod, 'useWindowDimensions')
+      .mockReturnValue({
+        width: 360,
+        height: 804,
+        scale: 3,
+        fontScale: 1,
+      });
+
+    try {
+      mockEffectiveHomeStore.setState({
+        mode: 'single',
+        singleAccount: {
+          address: '0x1111111111111111111111111111111111111111',
+          type: 'Simple Key Pair',
+          brandName: 'Private Key',
+        },
+        canUseAllMode: true,
+        isUsingAllMode: false,
+      });
+      mockChangeStore.setState({
+        availability: 'ready',
+        selectionGeneration: 1,
+        value: {
+          rawChange: 0.00005052,
+          changePercent: '0.27%',
+          isLoss: false,
+        },
+      });
+
+      const view = render(tree());
+      const toggle = view.getByTestId(E2E_ID.home.portfolioCurveToggle);
+      const rowContent = toggle.find(
+        node => node.props.pointerEvents === 'none',
+      );
+      const percentNode = toggle.findAll(
+        node =>
+          typeof node.props.animatedProps?.text === 'string' &&
+          node.props.animatedProps.text.includes('0.27%'),
+      )[0];
+      const timeNode = toggle.findAll(
+        node => node.props.animatedProps?.text === '24h',
+      )[0];
+      const arrowNode = toggle.find(node => node.props.viewBox === '0 0 24 24');
+
+      expect(StyleSheet.flatten(rowContent.props.style)).toMatchObject({
+        flexShrink: 1,
+        minWidth: 0,
+      });
+      expect(percentNode?.props.numberOfLines).toBe(1);
+      expect(percentNode?.props.ellipsizeMode).toBe('tail');
+      expect(
+        StyleSheet.flatten(percentNode?.props.style as never),
+      ).toMatchObject({
+        fontSize: 12,
+        lineHeight: 18,
+        flexShrink: 1,
+        minWidth: 0,
+      });
+      expect(timeNode?.props.numberOfLines).toBe(1);
+      expect(StyleSheet.flatten(timeNode?.props.style as never)).toMatchObject({
+        fontSize: 12,
+        lineHeight: 18,
+        flexShrink: 0,
+      });
+      expect(arrowNode.props.width).toBe(14);
+      expect(arrowNode.props.height).toBe(14);
+      expect(StyleSheet.flatten(arrowNode.props.style)).toMatchObject({
+        flexShrink: 0,
+      });
+
+      const triggerStyle = StyleSheet.flatten(
+        view.getByTestId('home-mini-curve-trigger').props.style,
+      );
+      expect(triggerStyle.width).toBe(76);
+
+      // Wider screen (> 375dp) keeps default 14px font, 16px arrow, and 100dp compact slot
+      view.unmount();
+      spy.mockReturnValue({
+        width: 390,
+        height: 844,
+        scale: 3,
+        fontScale: 1,
+      });
+      const wideView = render(tree());
+      const wideToggle = wideView.getByTestId(E2E_ID.home.portfolioCurveToggle);
+      const widePercentNode = wideToggle.findAll(
+        node =>
+          typeof node.props.animatedProps?.text === 'string' &&
+          node.props.animatedProps.text.includes('0.27%'),
+      )[0];
+      const wideTimeNode = wideToggle.findAll(
+        node => node.props.animatedProps?.text === '24h',
+      )[0];
+      const wideArrowNode = wideToggle.find(
+        node => node.props.viewBox === '0 0 24 24',
+      );
+      expect(
+        StyleSheet.flatten(widePercentNode?.props.style as never).fontSize,
+      ).toBe(14);
+      expect(
+        StyleSheet.flatten(wideTimeNode?.props.style as never).fontSize,
+      ).toBe(14);
+      expect(wideArrowNode.props.width).toBe(16);
+      expect(
+        StyleSheet.flatten(
+          wideView.getByTestId('home-mini-curve-trigger').props.style,
+        ).width,
+      ).toBe(100);
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
