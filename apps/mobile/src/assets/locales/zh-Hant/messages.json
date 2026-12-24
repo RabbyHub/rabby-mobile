@@ -246,7 +246,10 @@
       "dstLater": "美國夏令時間結束 · 延後 1 小時開盤",
       "reopens": "{{time}} 重新開盤",
       "allDay": "全日休市",
-      "pendingHours": "交易時間待更新"
+      "pendingHours": "交易時間待更新",
+      "sortName": "名稱",
+      "sortMarketCap": "市值",
+      "sortChange": "漲跌幅"
     },
     "importSuccess": {
       "success": "{{type}} 成功！",
