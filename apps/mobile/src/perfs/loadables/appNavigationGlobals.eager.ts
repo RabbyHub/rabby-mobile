@@ -17,6 +17,7 @@ export { UpgradePromptModal } from '@/components/Upgrade/UpgradePromptModal';
 export { BackgroundSecureBlurView } from '@/components/customized/BlurViews';
 export { FloatingDiagnosticsPanel } from '@/screens/Settings/components/FloatingDiagnosticsPanel';
 export { FloatingDbSyncSummaryPanel } from '@/screens/Settings/components/FloatingDbSyncSummaryPanel';
+export { FloatingGestureResiduePanel } from '@/screens/Settings/components/FloatingGestureResiduePanel';
 export { FloatingKeyringRuntimePanel } from '@/screens/Settings/components/FloatingKeyringRuntimePanel';
 export { FloatingOpenApiSummaryPanel } from '@/screens/Settings/components/FloatingOpenApiSummaryPanel';
 export { FloatingStartupTaskSummaryPanel } from '@/screens/Settings/components/FloatingStartupTaskSummaryPanel';

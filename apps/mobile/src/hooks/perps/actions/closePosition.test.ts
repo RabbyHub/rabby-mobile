@@ -74,6 +74,18 @@ describe('Perps close position action', () => {
     );
   });
 
+  it('reports a fill without waiting for a background refresh', async () => {
+    const deps = dependencies({
+      refreshClearinghouse: jest.fn(() => new Promise(() => undefined)),
+    });
+    await expect(
+      executePerpsClosePosition(command(), deps, {
+        refreshFillInBackground: true,
+      }),
+    ).resolves.toMatchObject({ kind: 'filled' });
+    expect(deps.refreshClearinghouse).toHaveBeenCalledTimes(1);
+  });
+
   it('late-binds the latest Mid without changing the frozen close size', async () => {
     const deps = dependencies({ getLiveMidPrice: () => '90' });
     const frozen = command();

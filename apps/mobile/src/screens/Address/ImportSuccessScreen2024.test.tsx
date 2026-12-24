@@ -120,6 +120,7 @@ it.each([
     try {
       render(<ImportSuccessScreen2024 />);
       expect(mockCard.mock.calls[0][0].addresses).toHaveLength(count);
+      expect(mockCard.mock.calls[0][0].disableAutoFetchBalance).toBe(true);
       expect(mockCard.mock.calls[0][0].title).toBe(
         count === 1
           ? 'page.importSuccess.titleImported'

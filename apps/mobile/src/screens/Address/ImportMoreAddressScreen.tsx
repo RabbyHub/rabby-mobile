@@ -432,7 +432,7 @@ export const ImportMoreAddressScreen = () => {
 
     try {
       for (const acc of selectedAccounts) {
-        await apiHD?.importAddress(acc.index - 1);
+        await apiHD?.importAddress(acc.index - 1, acc.address);
       }
 
       navigateDeprecated(RootNames.StackAddress, {
