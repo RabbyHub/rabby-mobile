@@ -317,12 +317,12 @@ describe('keyringService support eth-keyring-watch', () => {
       const atomicEncryptor = {
         encrypt: async (currentPassword: string, value: unknown) =>
           JSON.stringify({ password: currentPassword, value }),
-        decrypt: async (currentPassword: string, payload: string) => {
+        decryptWithDetail: async (currentPassword: string, payload: string) => {
           const parsed = JSON.parse(payload);
           if (parsed.password !== currentPassword) {
             throw new Error('incorrect password');
           }
-          return parsed.value;
+          return { vault: parsed.value };
         },
       };
       const service = new KeyringService({

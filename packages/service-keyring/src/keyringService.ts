@@ -164,9 +164,9 @@ export type KeyringServiceOptions = {
   onCreateKeyring?: OnCreateKeyring;
   perfLogger?: KeyringPerfLogger;
   /**
-   * Synchronously persist and verify an upgraded state before it is published
-   * to the ObservableStore. Throw on failure; never return a Promise. Without
-   * this durable boundary, automatic vault upgrades remain disabled.
+   * Synchronously persist and verify password changes and vault upgrades
+   * before publication. Throw on failure and never return a Promise. Mobile
+   * supplies this boundary. In-memory consumers can omit it (no upgrades).
    */
   onPersistVaultUpgrade?: (nextState: KeyringState) => true;
 };
@@ -432,25 +432,46 @@ export class KeyringService extends RNEventEmitter {
     newPassword: string,
     options: KeyringPasswordUpdateOptions = {},
   ) {
+    const { store, unlockSessionId } = this;
+    const { booted } = store.getState();
     await this.verifyPassword(oldPassword);
+    if (
+      this.unlockSessionId !== unlockSessionId ||
+      store.getState().booted !== booted
+    ) {
+      throw new Error('Wallet changed during password verification');
+    }
     this.unlockSessionId += 1;
+    const session = this.unlockSessionId;
     const wasUnlocked = this.isUnlocked();
 
     this.emit('beforeUpdatePassword', {
       keyringState: this.store.getState(),
     });
 
-    const restoredVaultIntoRuntime =
-      await this.ensureVaultLoadedForPasswordUpdate(oldPassword);
+    let restoredVaultIntoRuntime = false;
+    try {
+      restoredVaultIntoRuntime = await this.ensureVaultLoadedForPasswordUpdate(
+        oldPassword,
+      );
+      if (
+        this.unlockSessionId !== session ||
+        store.getState().booted !== booted
+      ) {
+        throw new Error('Wallet changed during password update');
+      }
+      await this.persistPasswordAndAllKeyrings(
+        newPassword,
+        options.passwordState,
+      );
+    } finally {
+      // A failed commit must also discard secrets loaded just for this change.
+      if (!wasUnlocked && this.unlockSessionId === session) {
+        await this.restoreLockedRuntimeAfterPasswordUpdate();
+      }
+    }
 
-    await this.persistPasswordAndAllKeyrings(
-      newPassword,
-      options.passwordState,
-    );
-
-    if (!wasUnlocked) {
-      await this.restoreLockedRuntimeAfterPasswordUpdate();
-    } else if (restoredVaultIntoRuntime) {
+    if (wasUnlocked && restoredVaultIntoRuntime) {
       await this._updateMemStoreKeyrings();
     }
   }
@@ -2676,6 +2697,7 @@ export class KeyringService extends RNEventEmitter {
   }
   private async restoreLockedRuntimeAfterPasswordUpdate() {
     this.#password = null;
+    this.resetKeyringRuntimeState();
     this.memStore.updateState({ isUnlocked: false });
     this.keyrings = [];
     await this.restoreUnencryptedKeyrings();
@@ -2684,10 +2706,12 @@ export class KeyringService extends RNEventEmitter {
     password: string,
     passwordState?: KeyringPasswordState,
   ) {
+    const { store, unlockSessionId } = this;
     if (this.isUnlocked() && !this.isKeyringRuntimeReady()) {
       await this.ensureKeyringRuntimeReady('persist_password_and_keyrings');
     }
 
+    const state = store.getState();
     const serializedKeyrings = await this.serializeKeyrings();
     const hasEncryptedKeyringData =
       this.hasEncryptedKeyrings(serializedKeyrings);
@@ -2695,7 +2719,6 @@ export class KeyringService extends RNEventEmitter {
       this.getUnencryptedKeyringData(serializedKeyrings);
     const publicAccountSnapshot =
       await this.buildPublicAccountSnapshotFromRuntime();
-    const state = this.store.getState();
     const [booted, vault] = await Promise.all([
       this.encryptKeyringState(password, 'true', state.booted || state.vault),
       this.encryptKeyringState(
@@ -2705,15 +2728,37 @@ export class KeyringService extends RNEventEmitter {
       ),
     ]);
 
-    this.#password = password;
-    this.store.updateState({
+    const nextState = {
+      ...state,
       booted,
       vault,
       unencryptedKeyringData,
       publicAccountSnapshot,
       hasEncryptedKeyringData,
       ...(passwordState ? { passwordState } : null),
-    });
+    };
+    const assertCurrent = () => {
+      if (
+        this.store !== store ||
+        this.unlockSessionId !== unlockSessionId ||
+        store.getState() !== state
+      ) {
+        throw new Error('Wallet changed during password update');
+      }
+    };
+    assertCurrent();
+    // Store listeners cannot signal a blocked write or readback failure to
+    // the caller. Verify first, then publish the exact object once so the
+    // persistence listener keeps the previous password's checkpoint.
+    if (this.onPersistVaultUpgrade) {
+      const persisted: unknown = this.onPersistVaultUpgrade(nextState);
+      if (persisted !== true) {
+        throw new Error('Password persistence was not confirmed');
+      }
+      assertCurrent();
+    }
+    this.#password = password;
+    store.putState(nextState);
   }
 
   private async persistPublicKeyringState() {
@@ -2775,6 +2820,9 @@ export class KeyringService extends RNEventEmitter {
       );
     }
 
+    const { store } = this;
+    const state = store.getState();
+    const password = this.#password;
     const serializedKeyrings = await this.serializeKeyrings();
     const hasEncryptedKeyringData =
       this.hasEncryptedKeyrings(serializedKeyrings);
@@ -2783,14 +2831,21 @@ export class KeyringService extends RNEventEmitter {
     const publicAccountSnapshot =
       await this.buildPublicAccountSnapshotFromRuntime();
 
-    const state = this.store.getState();
     const encryptedString = await this.encryptKeyringState(
-      this.#password as string,
+      password,
       serializedKeyrings as unknown as Buffer,
       state.vault || state.booted,
     );
 
-    this.store.updateState({
+    // An older save must not pair an old-password vault with a new booted
+    // credential after a concurrent password change.
+    if (
+      this.store !== store ||
+      (this.#password !== password && store.getState().booted !== state.booted)
+    ) {
+      throw new Error('Wallet changed during vault encryption');
+    }
+    store.updateState({
       vault: encryptedString,
       unencryptedKeyringData,
       publicAccountSnapshot,

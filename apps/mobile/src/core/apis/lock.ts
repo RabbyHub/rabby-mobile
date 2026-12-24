@@ -279,13 +279,15 @@ export async function resetPasswordOnUI(
     if (hasAccountsInKeyring) {
       const lockInfo = await getRabbyLockInfo();
       if (!lockInfo.isUseCustomPwd) {
-        await setupWalletPassword(newPassword, options);
+        const setup = await setupWalletPassword(newPassword, options);
+        if (setup.error) {
+          result.error = 'Failed to reset password';
+        }
       } else {
         throw new Error(
           'Cannot reset password when using custom password and have rest accounts',
         );
       }
-      // await updateWalletPassword(RABBY_MOBILE_KR_PWD, newPassword);
     } else {
       await keyringServiceApi.resetPassword(
         newPassword,
