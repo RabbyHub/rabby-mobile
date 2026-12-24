@@ -1,3 +1,8 @@
+import {
+  gasLimitFloor,
+  canKeepGasLimit,
+  prepareTransferGas,
+} from '@/utils/transferGas';
 import type { Account, ChainGas } from '@/core/startupServices/preference';
 import { useTheme2024 } from '@/hooks/theme';
 import { useApproval } from '@/hooks/useApproval';
@@ -78,6 +83,7 @@ import {
 // } from './validation';
 import { TxTypeComponent } from './TxTypeComponent';
 import { normalizeTxParams } from './util';
+import { isQueuedSafeTransaction, matchesSafeCalldata } from './safeProposal';
 import { prepareSignTxActions } from './prepareSignTxActions';
 import { buildPreExecRetryParams, createPreExecRetry } from './preExecRetry';
 import { getStyles } from './style';
@@ -375,9 +381,10 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
 
   const gnosisOperation = Number(params.data[0]?.operation) === 1 ? 1 : 0;
 
-  // Only the internal Safe queue has already built a transaction to sign.
-  const isViewGnosisSafe =
-    origin === INTERNAL_REQUEST_ORIGIN && requestedViewGnosisSafe === true;
+  const isViewGnosisSafe = isQueuedSafeTransaction(
+    origin,
+    requestedViewGnosisSafe,
+  );
 
   const is7702 = is7702Tx({ authorizationList } as any);
 
@@ -853,11 +860,13 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
     async (
       simulation: ExplainTxResponse,
       simulationTx: Tx,
+      transferGas: Promise<number>,
       preparedBlock?: Promise<BlockInfo | null>,
     ) => {
       // A limit derived from a failed simulation must not become the dapp's floor.
       const gasTx = { ...simulationTx, gas: dappGasLimitRef.current };
       const { gas, needRatio, gasUsed } = await getRecommendGas({
+        transferGas: await transferGas,
         gasUsed: simulation.gas.gas_used,
         gas: simulation.gas.success
           ? simulation.gas.gas_limit || simulation.gas.gas_used
@@ -866,7 +875,9 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
         chainId,
       });
       const estimate =
-        gasTx.gas && origin === INTERNAL_REQUEST_ORIGIN
+        gasTx.gas &&
+        origin === INTERNAL_REQUEST_ORIGIN &&
+        canKeepGasLimit(gasTx, gasTx.gas, gas)
           ? { gasLimit: intToHex(Number(gasTx.gas)), recommendGasLimitRatio: 1 }
           : await calcGasLimit({
               chain,
@@ -1003,6 +1014,11 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
             )
             .catch(() => null);
 
+    const loadTransferGas = (transfer: Tx) =>
+      prepareTransferGas(transfer, data =>
+        apiProvider.requestETHRpc<string>(data, chain.serverId, currentAccount),
+      );
+    const transferGas = loadTransferGas(tx);
     const simulate = async () => {
       const request: PreExecTxRequest = {
         tx: {
@@ -1038,7 +1054,12 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
         previous,
       });
     const [estimate, prepared] = await Promise.all([
-      estimatePreExecGas(simulation, preExecRequest.tx, blockPromise),
+      estimatePreExecGas(
+        simulation,
+        preExecRequest.tx,
+        transferGas,
+        blockPromise,
+      ),
       prepareActions(simulation, preExecRequest),
     ]);
     if (!isCurrent()) return;
@@ -1095,7 +1116,8 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
       onSuccess: async (result, request, isActive) => {
         if (!matchesCurrentTx(request)) return false;
         const [nextEstimate, nextPrepared] = await Promise.all([
-          estimatePreExecGas(result, request.tx),
+          // A failed retry should not start another RPC on every timer tick.
+          estimatePreExecGas(result, request.tx, loadTransferGas(request.tx)),
           prepareActions(
             result,
             request,
@@ -1170,8 +1192,14 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
       );
     }
     const typedData = await apisSafe.gnosisGenerateTypedData();
-    if (!typedData) {
-      throw new Error('Failed to generate typed data');
+    // Queued proposals sign the stored transaction, independently of the preview.
+    if (
+      !typedData ||
+      (isViewGnosisSafe &&
+        !matchesSafeCalldata(tx.data, typedData.message?.data))
+    ) {
+      toast.show(t('page.signTx.errorRetry.InvalidTx'));
+      return;
     }
 
     if (!canSubmit()) return;
@@ -2057,7 +2085,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
                       gas: gasLimit!,
                     } as any
                   }
-                  onChange={handleTxChange}
+                  onChange={isViewGnosisSafe ? undefined : handleTxChange}
                   isSpeedUp={isSpeedUp}
                   engineResults={engineResults}
                   origin={origin}
@@ -2112,6 +2140,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
               txDetail &&
               isReady ? (
                 <SignAdvancedSettings
+                  minimumGasLimit={gasLimitFloor(tx, recommendGasLimit)}
                   disabled={isGnosisAccount || isCoboArugsAccount}
                   isReady={isReady}
                   gasLimit={gasLimit}

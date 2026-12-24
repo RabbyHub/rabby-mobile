@@ -8,12 +8,14 @@ export type HomeProjectionAvailability =
   | 'loading'
   | 'partial'
   | 'ready'
-  | 'empty';
+  | 'empty'
+  | 'error';
 
 export type HomeProjectionResourceFlow = {
   isHydrating?: boolean;
   isFetchingRemote?: boolean;
   isComputing?: boolean;
+  hasError?: boolean;
 };
 
 export type HomeProjectionActivity = {
@@ -182,12 +184,27 @@ export function buildHomeProjectionActivity(
   };
 }
 
+function isProjectionFailed(
+  addresses: string[],
+  flowMaps: Array<
+    Record<string, HomeProjectionResourceFlow | undefined> | undefined
+  >,
+  activity: HomeProjectionActivity,
+) {
+  return (
+    !activity.isActive &&
+    addresses.length > 0 &&
+    addresses.every(addr => flowMaps.some(flowMap => flowMap?.[addr]?.hasError))
+  );
+}
+
 function getProjectionAvailability(input: {
   account: HomeAccountProjection;
   sourceCount: number;
   missingCount: number;
+  isFailed?: boolean;
 }): HomeProjectionAvailability {
-  const { account, sourceCount, missingCount } = input;
+  const { account, sourceCount, missingCount, isFailed } = input;
 
   if (account.availability === 'unresolved') {
     return 'unresolved';
@@ -196,7 +213,7 @@ function getProjectionAvailability(input: {
     return 'empty';
   }
   if (!sourceCount) {
-    return 'loading';
+    return isFailed ? 'error' : 'loading';
   }
   if (account.availability === 'partial' || missingCount > 0) {
     return 'partial';
@@ -326,18 +343,22 @@ export function buildHomeBalanceProjection(
       )
     : undefined;
 
+  const flowMaps = [input.flowMap];
+  const activity = buildHomeProjectionActivity(account.addresses, flowMaps);
+
   return {
     availability: getProjectionAvailability({
       account,
       sourceCount: sourceAddresses.length,
       missingCount: missingAddresses.length,
+      isFailed: isProjectionFailed(account.addresses, flowMaps, activity),
     }),
     selectionSignature: account.selectionSignature,
     selectionGeneration: account.selectionGeneration,
     sourceAddresses,
     missingAddresses,
     value,
-    activity: buildHomeProjectionActivity(account.addresses, [input.flowMap]),
+    activity,
   };
 }
 
@@ -361,23 +382,26 @@ export function buildHome24hProjection(
   const value: Home24hChangeValue | undefined = buildPortfolioAggregateChange(
     sourceAddresses.map(address => addressChanges[address]),
   );
+  const flowMaps = [input.currentFlowMap, input.previousFlowMap];
+  const activity = buildHomeProjectionActivity(
+    account.addresses,
+    flowMaps,
+    input.isComputing,
+  );
 
   return {
     availability: getProjectionAvailability({
       account,
       sourceCount: sourceAddresses.length,
       missingCount: missingAddresses.length,
+      isFailed: isProjectionFailed(account.addresses, flowMaps, activity),
     }),
     selectionSignature: account.selectionSignature,
     selectionGeneration: account.selectionGeneration,
     sourceAddresses,
     missingAddresses,
     value,
-    activity: buildHomeProjectionActivity(
-      account.addresses,
-      [input.currentFlowMap, input.previousFlowMap],
-      input.isComputing,
-    ),
+    activity,
   };
 }
 

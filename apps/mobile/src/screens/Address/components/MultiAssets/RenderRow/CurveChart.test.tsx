@@ -638,7 +638,7 @@ describe('MultiChart balance presentation', () => {
     expect(mockTickerUnmount).not.toHaveBeenCalled();
   });
 
-  it.each<HomeProjectionAvailability>(['ready', 'partial', 'empty'])(
+  it.each<HomeProjectionAvailability>(['ready', 'partial', 'empty', 'error'])(
     'does not retain a hidden balance Skeleton for %s data',
     availability => {
       act(() => mockBalanceStore.setState({ availability: availability }));
@@ -658,7 +658,7 @@ describe('MultiChart balance presentation', () => {
       ).toBeUndefined();
       expect(
         view.getByTestId('balance-ticker', includingHidden).props.value.value,
-      ).toBe('$1234');
+      ).toBe(availability === 'error' ? '--' : '$1234');
     },
   );
 
