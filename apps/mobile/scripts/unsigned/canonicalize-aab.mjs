@@ -19,8 +19,10 @@
  * Usage: node canonicalize-aab.mjs <input.aab> [output.aab]
  */
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import zlib from 'node:zlib';
+import { execFileSync } from 'node:child_process';
 
 const DOS_TIME = 0;
 const DOS_DATE = 0x0021; // 1980-01-01
@@ -369,6 +371,115 @@ function crc32(buffer) {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
+function isElf(buffer) {
+  return buffer.length >= 4 && buffer.readUInt32BE(0) === 0x7f454c46;
+}
+
+function findLlvmObjcopy() {
+  const pinnedNdkVersion = (() => {
+    for (const file of ['android/build.gradle', 'android/app/build.gradle']) {
+      if (!fs.existsSync(file)) continue;
+      for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
+        if (/^\s*(\/\/|#)/.test(line)) continue;
+        const match = line.match(/ndkVersion\s*[=:]\s*["']([^"']+)["']/);
+        if (match) return match[1];
+      }
+    }
+    return null;
+  })();
+  const sdkRoots = [
+    process.env.ANDROID_SDK_ROOT,
+    process.env.ANDROID_HOME,
+    path.join(os.homedir(), 'Library', 'Android', 'sdk'),
+    '/usr/local/lib/android/sdk',
+  ].filter(Boolean);
+  for (const sdkRoot of sdkRoots) {
+    const ndkRoot = path.join(sdkRoot, 'ndk');
+    if (!fs.existsSync(ndkRoot)) continue;
+    const versions = fs.readdirSync(ndkRoot).sort();
+    const ordered =
+      pinnedNdkVersion && versions.includes(pinnedNdkVersion)
+        ? [
+            pinnedNdkVersion,
+            ...versions
+              .filter(version => version !== pinnedNdkVersion)
+              .reverse(),
+          ]
+        : versions.reverse();
+    for (const version of ordered) {
+      const prebuiltRoot = path.join(
+        ndkRoot,
+        version,
+        'toolchains/llvm/prebuilt',
+      );
+      if (!fs.existsSync(prebuiltRoot)) continue;
+      for (const host of fs.readdirSync(prebuiltRoot)) {
+        const candidate = path.join(prebuiltRoot, host, 'bin/llvm-objcopy');
+        if (fs.existsSync(candidate)) return candidate;
+      }
+    }
+  }
+  for (const ndkRoot of [
+    process.env.ANDROID_NDK_HOME,
+    process.env.ANDROID_NDK_ROOT,
+  ].filter(Boolean)) {
+    const prebuiltRoot = path.join(ndkRoot, 'toolchains/llvm/prebuilt');
+    if (!fs.existsSync(prebuiltRoot)) continue;
+    for (const host of fs.readdirSync(prebuiltRoot)) {
+      const candidate = path.join(prebuiltRoot, host, 'bin/llvm-objcopy');
+      if (fs.existsSync(candidate)) return candidate;
+    }
+  }
+  try {
+    return (
+      execFileSync('which', ['llvm-objcopy'], { encoding: 'utf8' }).trim() ||
+      null
+    );
+  } catch {
+    return null;
+  }
+}
+
+function stripElfComment(entry, llvmObjcopy) {
+  if (!isElf(entry.data)) return false;
+  const input = path.join(
+    os.tmpdir(),
+    `rabby-objcopy-${process.pid}-${Math.random().toString(16).slice(2)}.in`,
+  );
+  const output = `${input}.out`;
+  try {
+    fs.writeFileSync(input, entry.data);
+    execFileSync(llvmObjcopy, ['--remove-section=.comment', input, output], {
+      stdio: 'ignore',
+    });
+    const stripped = fs.readFileSync(output);
+    if (stripped.length === 0) {
+      throw new Error(`llvm-objcopy produced an empty file for ${entry.name}`);
+    }
+    if (stripped.equals(entry.data)) return false;
+    entry.data = stripped;
+    entry.crc = crc32(stripped);
+    if (entry.method === 0) {
+      entry.raw = stripped;
+    } else if (entry.method === 8) {
+      entry.raw = zlib.deflateRawSync(stripped, { level: 9 });
+    } else {
+      throw new Error(
+        `entry ${entry.name}: unsupported compression method ${entry.method}`,
+      );
+    }
+    return true;
+  } finally {
+    for (const file of [input, output]) {
+      try {
+        fs.unlinkSync(file);
+      } catch {
+        // Best-effort temp cleanup.
+      }
+    }
+  }
+}
+
 const input = process.argv[2];
 if (!input) {
   console.error('usage: canonicalize-aab.mjs <input.aab> [output.aab]');
@@ -377,6 +488,21 @@ if (!input) {
 const output = process.argv[3] || input;
 const source = fs.readFileSync(input);
 const entries = readEntries(source);
+const nativeEntries = entries.filter(
+  entry =>
+    (entry.name.startsWith('base/lib/') && entry.name.endsWith('.so')) ||
+    (entry.name.includes('debugsymbols/') && entry.name.endsWith('.sym')),
+);
+const llvmObjcopy = nativeEntries.length > 0 ? findLlvmObjcopy() : null;
+if (nativeEntries.length > 0 && !llvmObjcopy) {
+  throw new Error(
+    'llvm-objcopy is required to strip the ELF .comment section from native libraries',
+  );
+}
+let strippedComments = 0;
+for (const entry of nativeEntries) {
+  if (stripElfComment(entry, llvmObjcopy)) strippedComments += 1;
+}
 let normalizedResourcesPb = 0;
 for (const entry of entries) {
   if (!/(^|\/)resources\.pb$/.test(entry.name)) continue;
@@ -422,5 +548,10 @@ console.log(
 if (normalizedResourcesPb > 0) {
   console.log(
     `[canonicalize-aab] normalized resources.pb source pool (${normalizedResourcesPb} entries)`,
+  );
+}
+if (strippedComments > 0) {
+  console.log(
+    `[canonicalize-aab] stripped .comment from ${strippedComments} native ELF entries`,
   );
 }

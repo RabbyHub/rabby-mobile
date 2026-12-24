@@ -1,5 +1,7 @@
 package com.rnfs;
 
+import android.os.Process;
+
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
@@ -37,6 +39,10 @@ final class SafeSvgDownloader {
       int timeoutMs,
       Completion completion) {
     EXECUTOR.execute(() -> {
+      // Render/encode for SVG runs on this same worker thread via the JNI
+      // completion callback; keep it below the UI thread's priority so a burst
+      // of SVG rasterization cannot preempt touch/UI work on low-end devices.
+      Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND);
       Result result = run(source, destination, maxBytes, timeoutMs);
       completion.complete(result.code, result.httpStatus, result.bytesWritten);
     });

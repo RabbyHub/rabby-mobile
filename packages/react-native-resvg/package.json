@@ -1,0 +1,37 @@
+{
+  "name": "@rabby-wallet/react-native-resvg",
+  "version": "0.1.0-experiment.0",
+  "private": true,
+  "description": "Experimental React Native resvg bridge backed by the C++ resvgcpp port",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "react-native": "src/index.ts",
+  "types": "src/index.ts",
+  "files": [
+    "src",
+    "cpp",
+    "android",
+    "ios",
+    "scripts",
+    "third_party",
+    "*.podspec",
+    "react-native.config.js"
+  ],
+  "scripts": {
+    "build:host-smoke": "bash scripts/build-host-smoke.sh",
+    "fetch:third-party": "bash scripts/fetch-third-party.sh",
+    "postinstall": "bash scripts/fetch-third-party.sh"
+  },
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*"
+  },
+  "codegenConfig": {
+    "name": "ResvgSpec",
+    "type": "modules",
+    "jsSrcsDir": "src",
+    "android": {
+      "javaPackageName": "com.resvg"
+    }
+  }
+}
