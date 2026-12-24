@@ -1,5 +1,4 @@
 import { useCallback, useMemo } from 'react';
-import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 
 import { filterMyAccounts } from '@/core/apis/account';
 import { getContactAliasSnapshot } from '@/core/serviceApi/contact';
@@ -66,15 +65,58 @@ export function useHomePositionAccounts(): KeyringAccountWithAlias[] {
   return hasFetchedAccounts ? accounts : accountsBeforeFetch;
 }
 
+export type HomePositionAccountLookup = ReadonlyMap<
+  string,
+  KeyringAccountWithAlias
+>;
+
+let lastLookupAccounts: KeyringAccountWithAlias[] | null = null;
+let lastAccountLookup: HomePositionAccountLookup = new Map();
+
+function getHomePositionAccountLookup(
+  accounts: KeyringAccountWithAlias[],
+): HomePositionAccountLookup {
+  if (lastLookupAccounts === accounts) {
+    return lastAccountLookup;
+  }
+
+  const grouped = new Map<string, KeyringAccountWithAlias[]>();
+  accounts.forEach(account => {
+    const key = account.address.toLowerCase();
+    const existing = grouped.get(key);
+    if (existing) {
+      existing.push(account);
+    } else {
+      grouped.set(key, [account]);
+    }
+  });
+
+  const lookup = new Map<string, KeyringAccountWithAlias>();
+  grouped.forEach((group, address) => {
+    const account = findAccountByPriority(group);
+    if (account) {
+      lookup.set(address, account);
+    }
+  });
+
+  lastLookupAccounts = accounts;
+  lastAccountLookup = lookup;
+  return lookup;
+}
+
+export function useHomePositionAccountLookup(): HomePositionAccountLookup {
+  const accounts = useHomePositionAccounts();
+
+  return useMemo(() => getHomePositionAccountLookup(accounts), [accounts]);
+}
+
 /** The account a Home position card belongs to, if it is one of the wallet's. */
 export function useFindHomePositionAccount() {
-  const accounts = useHomePositionAccounts();
+  const accountLookup = useHomePositionAccountLookup();
 
   return useCallback(
     (address: string): KeyringAccountWithAlias | undefined =>
-      findAccountByPriority(
-        accounts.filter(account => isSameAddress(account.address, address)),
-      ),
-    [accounts],
+      accountLookup.get(address.toLowerCase()),
+    [accountLookup],
   );
 }
