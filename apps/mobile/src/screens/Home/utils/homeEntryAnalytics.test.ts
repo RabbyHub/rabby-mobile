@@ -4,6 +4,7 @@ import {
   trackHomeBottomBarClick,
   trackHomeControlClick,
   trackHomeFeatureClick,
+  trackPerpsCardClick,
 } from './homeEntryAnalytics';
 
 jest.mock('@/utils/analytics', () => ({ track: jest.fn() }));
@@ -25,8 +26,6 @@ describe('controls', () => {
     ['portfolio_expand', 'home', 'balance_card', 'Portfolio Expand'],
     ['wallet_selector', 'home', 'balance_card', 'Wallet Selector'],
     ['deposit_assets_card', 'home', 'balance_card', 'Deposit Assets Card'],
-    ['perps_card', 'home', 'perps_card', 'Perps Card'],
-    ['perps_card_close', 'home', 'perps_card', 'Perps Card Close'],
     ['bottom_home', 'home_more_features', 'bottom_bar', 'Bottom Home'],
     ['search_website', 'home_more_features', 'bottom_bar', 'Search Website'],
   ] as const)('%s', (entryId, screenId, section, name) => {
@@ -76,6 +75,28 @@ describe('controls', () => {
       });
     };
     expect(typeChecks).toBeInstanceOf(Function);
+  });
+});
+
+describe('Perps position cards', () => {
+  it.each([
+    ['perps_card', 'home', 'Perps Card'],
+    ['perps_card', 'ongoing', 'Perps Card'],
+    ['perps_card_close', 'home', 'Perps Card Close'],
+    ['perps_card_close', 'ongoing', 'Perps Card Close'],
+  ] as const)('%s on %s', (entryId, place, name) => {
+    trackPerpsCardClick(entryId, place);
+    expect(mockTrack.mock.calls).toEqual([
+      [
+        'home_entry_clicked',
+        {
+          screen_id: place,
+          entry_section: 'perps_card',
+          entry_id: entryId,
+          entry_name: name,
+        },
+      ],
+    ]);
   });
 });
 
