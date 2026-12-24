@@ -50,7 +50,10 @@ jest.mock('@/hooks/theme', () => ({
 jest.mock('@/utils/styles', () => ({
   createGetStyles2024: (style: unknown) => style,
 }));
-jest.mock('../AddressCard', () => ({ AddressCard: () => null }));
+const mockAddressCard = jest.fn((_props: any) => null);
+jest.mock('../AddressCard', () => ({
+  AddressCard: (props: any) => mockAddressCard(props),
+}));
 
 const props = {
   title: 'Wallets added',
@@ -189,4 +192,17 @@ it('does not replay the entrance when the same success result mounts twice', () 
   expect(mockWithTiming).not.toHaveBeenCalled();
   expect(mockSharedValues.map(value => value.value)).toEqual([1, 1]);
   expect(second.getByTestId('success-lottie').props.progress).toBe(1);
+});
+
+it('forwards disableAutoFetchBalance to AddressCard', () => {
+  render(
+    <WalletSuccessCard {...props} autoPlay={false} disableAutoFetchBalance />,
+  );
+
+  expect(mockAddressCard).toHaveBeenCalledWith(
+    expect.objectContaining({
+      address: props.addresses[0].address,
+      disableAutoFetchBalance: true,
+    }),
+  );
 });
