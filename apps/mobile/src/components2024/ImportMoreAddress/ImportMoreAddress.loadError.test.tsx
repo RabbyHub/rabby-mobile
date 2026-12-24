@@ -127,6 +127,8 @@ let deviceError: () => Error = lockedError;
 let locked = false;
 let lockAfterReads = Infinity;
 let lockedReads = 0;
+// A locked Ledger may also leave a read without any answer
+let silent = false;
 
 function createLedger() {
   const keyring = new LedgerKeyring({
@@ -139,6 +141,9 @@ function createLedger() {
         await new Promise(resolve => setTimeout(resolve, 1));
         if (lockAfterReads-- <= 0) {
           locked = true;
+        }
+        if (silent) {
+          await new Promise(() => {});
         }
         if (locked) {
           lockedReads++;
@@ -193,6 +198,7 @@ describe('ImportMoreAddress when reading addresses fails', () => {
     locked = false;
     lockAfterReads = Infinity;
     lockedReads = 0;
+    silent = false;
     mockKeyring = createLedger();
     // The header list of imported addresses is not under test
     mockKeyring.getCurrentAccounts = async () => [];
@@ -200,6 +206,7 @@ describe('ImportMoreAddress when reading addresses fails', () => {
 
   afterEach(() => {
     view?.unmount();
+    jest.useRealTimers();
     (global as any).__DEV__ = originalDev;
     jest.restoreAllMocks();
   });
@@ -240,6 +247,28 @@ describe('ImportMoreAddress when reading addresses fails', () => {
 
     await failureShown();
     expect(onCancel).not.toHaveBeenCalled();
+  });
+
+  it('asks again when a Ledger that is still locked gives no answer', async () => {
+    locked = true;
+    open();
+    await failureShown();
+    jest.useFakeTimers();
+    silent = true;
+    await answer(true);
+    expect(mockSheetProps.visible).toBe(false);
+    await act(() => jest.advanceTimersByTimeAsync(13_000));
+    expect(mockSheetProps.visible).toBe(true);
+    expect(mockSheetProps.reason).toBe(
+      'page.newAddress.ledger.error.lockedOrNoEthApp',
+    );
+
+    silent = false;
+    locked = false;
+    await answer(true);
+    await act(() => jest.advanceTimersByTimeAsync(1_000));
+    expect(listedIndexes().length).toBeGreaterThan(3);
+    expectNoGaps();
   });
 
   it('continues without repeating rows after a retry', async () => {
