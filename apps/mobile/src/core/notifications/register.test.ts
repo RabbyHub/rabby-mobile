@@ -2,17 +2,20 @@ function loadRegisterModule({
   unlocked = false,
   apnsToken = null,
   notificationEnabled = true,
+  launchNotification = null,
 }: {
   unlocked?: boolean;
   apnsToken?: string | null;
   notificationEnabled?: boolean;
+  launchNotification?: { getData: () => Record<string, unknown> } | null;
 } = {}) {
   jest.resetModules();
 
   const mockBindDevice = jest.fn(async (_params: unknown) => ({}));
   const mockSetDeviceActiveStatus = jest.fn(async (_params: unknown) => ({}));
+  const mockPublishTap = jest.fn();
   const notificationSwitch = { enabled: notificationEnabled };
-  const iosListeners: Record<string, (payload: string) => void> = {};
+  const iosListeners: Record<string, (payload: unknown) => unknown> = {};
 
   jest.doMock('react-native', () => ({
     Platform: { OS: 'ios' },
@@ -25,10 +28,14 @@ function loadRegisterModule({
   jest.doMock('@react-native-community/push-notification-ios', () => ({
     __esModule: true,
     default: {
-      addEventListener: (type: string, handler: (payload: string) => void) => {
+      addEventListener: (
+        type: string,
+        handler: (payload: unknown) => unknown,
+      ) => {
         iosListeners[type] = handler;
       },
       removeEventListener: jest.fn(),
+      getInitialNotification: async () => launchNotification,
     },
   }));
   jest.doMock('@/constant', () => ({
@@ -62,8 +69,8 @@ function loadRegisterModule({
     iosCheckPermission: async () => ({ alert: true }),
   }));
   jest.doMock('./data', () => ({
-    notificationEvents: { emit: jest.fn() },
-    parseRemoteData: jest.fn(),
+    notificationEvents: { emit: mockPublishTap },
+    parseRemoteData: () => ({ _parseSuccess: true }),
   }));
   jest.doMock('./utils', () => ({
     getTopMyAccountsOnNotifications: async () => ({
@@ -81,6 +88,7 @@ function loadRegisterModule({
     iosListeners,
     mockBindDevice,
     mockSetDeviceActiveStatus,
+    mockPublishTap,
     notificationSwitch,
   };
 }
@@ -174,5 +182,28 @@ describe('core/notifications/register', () => {
     iosListeners.register('cd34');
 
     await expect(pending).resolves.toEqual({ pushToken: 'cd34' });
+  });
+
+  it('publishes the tap that cold-started the app exactly once', async () => {
+    const tapped = {
+      getData: () => ({
+        userInteraction: 1,
+        bizType: 'perps_market',
+        bizJson: '{"coin":"BTC"}',
+      }),
+    };
+    const { startSubscribePushNotifications, iosListeners, mockPublishTap } =
+      loadRegisterModule({ launchNotification: tapped });
+
+    await startSubscribePushNotifications();
+    await flushPromises();
+    expect(mockPublishTap).toHaveBeenCalledTimes(1);
+
+    // The same tap arriving as an event is not a second tap...
+    await iosListeners.localNotification(tapped);
+    expect(mockPublishTap).toHaveBeenCalledTimes(1);
+    // ...while every later one is.
+    await iosListeners.localNotification(tapped);
+    expect(mockPublishTap).toHaveBeenCalledTimes(2);
   });
 });
