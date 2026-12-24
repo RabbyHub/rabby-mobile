@@ -1,6 +1,7 @@
 import RcIconCloseCC from '@/assets2024/icons/common/close-cc.svg';
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
+import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   BOTTOM_BUTTON_TITLE_STYLE,
@@ -166,9 +167,17 @@ export const HomePerpsCloseResultView: React.FC<{
           <Text style={styles.rowLabel}>
             {t('page.perps.assetPage.account')}
           </Text>
-          <Text style={styles.rowValue} numberOfLines={1}>
-            {account.aliasName || ellipsisAddress(account.address)}
-          </Text>
+          <View style={styles.account}>
+            <WalletIcon
+              width={16}
+              height={16}
+              type={account.brandName}
+              address={account.address}
+            />
+            <Text style={styles.rowValue} numberOfLines={1}>
+              {account.aliasName || ellipsisAddress(account.address)}
+            </Text>
+          </View>
         </View>
       </View>
 
@@ -307,6 +316,13 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
       flexShrink: 1,
       textAlign: 'right',
       color: colors2024['neutral-title-1'],
+    },
+    // The same avatar and spacing as the account row of the form before it.
+    account: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      flexShrink: 1,
     },
 
     done: { marginTop: DONE_TOP },
