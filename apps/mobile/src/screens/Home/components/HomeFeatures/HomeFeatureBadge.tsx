@@ -7,9 +7,10 @@ import { useHomePostStartupReady } from '@/core/utils/homeStartupReady';
 import { useTheme2024 } from '@/hooks/theme';
 import { useCouldUpgrade } from '@/hooks/version';
 import { createGetStyles2024 } from '@/utils/styles';
-import { useHomeApprovalAlertCount } from '../../hooks/approvals';
+// 后端 /v1/user/approval_status 已置空返回 []，暂停触发
+// import { useHomeApprovalAlertCount } from '../../hooks/approvals';
 import { useHomePendingTxCount } from '../../hooks/history';
-import { BadgeText } from '../BadgeText';
+// import { BadgeText } from '../BadgeText';
 import { HomePendingBadge } from '../HomePending';
 import { LendingHF } from '../LendingHF';
 import { PerpsPnl } from '../PerpsPnl';
@@ -23,9 +24,11 @@ function HistoryBadge() {
 }
 
 function ApprovalBadge() {
-  const approvalTotal = useHomeApprovalAlertCount();
-
-  return approvalTotal > 0 ? <BadgeText count={approvalTotal} /> : null;
+  // 后端 /v1/user/approval_status 已置空返回 []，暂停触发
+  // const approvalTotal = useHomeApprovalAlertCount();
+  //
+  // return approvalTotal > 0 ? <BadgeText count={approvalTotal} /> : null;
+  return null;
 }
 
 function SupportUnreadDotInner() {

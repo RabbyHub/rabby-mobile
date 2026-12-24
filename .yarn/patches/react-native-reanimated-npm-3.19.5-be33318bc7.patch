@@ -162,3 +162,23 @@ index 14d252c9dc2b5b5dfda42c8c224377a48c9b0b09..0ff649aeab047e9e8c437917d2f93298
    /*package*/
    public NodesManager getNodesManager() {
      if (mNodesManager == null) {
+diff --git a/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp b/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp
+index b7c63e16648e41ae38b27dd0d4fe549192e6a99b..3f5befa4bd23a6fe7f101609af5ef6a8882ec73f 100644
+--- a/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp
++++ b/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp
+@@ -55,6 +55,15 @@ void ReanimatedMountHook::shadowTreeDidMount(
+         shadowTree.commit(
+             [&](RootShadowNode const &oldRootShadowNode)
+                 -> RootShadowNode::Unshared {
++              if (propsRegistry_->shouldReanimatedSkipCommit()) {
++                // React Native committed a new tree after we unpaused above.
++                // That commit already includes the props from PropsRegistry.
++                // Committing on top of it would make its mount look like a
++                // Reanimated mount, so commits would stay paused and running
++                // animations would freeze.
++                return nullptr;
++              }
++
+               PropsMap propsMap;
+ 
+               RootShadowNode::Unshared rootNode =
