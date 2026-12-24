@@ -21,10 +21,7 @@ import {
 } from '../../hooks/useHomeDrawerAnimate';
 import { DRAWER_CONTENT_GAP, DRAWER_DAPP_CARD_GAP } from './constants';
 import { HomeDrawerDappCard } from './HomeDrawerDappCard';
-import {
-  DrawerPagerGestureContext,
-  type DrawerGestureRef,
-} from './gestureContext';
+import type { DrawerGestureRef } from './drawerGestureRef';
 
 type HotDappListItem = (typeof dappList)[number];
 
@@ -80,13 +77,9 @@ export const DappList: React.FC<{
   onDappPress,
 }) => {
   const { styles } = useTheme2024({ getStyle });
-  const pagerGesture = React.useContext(DrawerPagerGestureContext);
   const simultaneousHandlers = useMemo(
-    () => [
-      drawerGestureRef,
-      ...(pagerGesture ? [{ current: pagerGesture }] : []),
-    ],
-    [drawerGestureRef, pagerGesture],
+    () => [drawerGestureRef],
+    [drawerGestureRef],
   );
   const lang = useTranslation().i18n.language;
   const { dapps } = useDapps();
@@ -146,6 +139,7 @@ export const DappList: React.FC<{
   return (
     <AnimatedFlatList
       simultaneousHandlers={simultaneousHandlers}
+      disallowInterruption={false}
       data={list}
       style={styles.list}
       keyExtractor={item => item.url || item.origin}

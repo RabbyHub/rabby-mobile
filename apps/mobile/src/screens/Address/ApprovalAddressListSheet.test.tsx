@@ -118,7 +118,7 @@ describe('ApprovalAddressListSheet', () => {
     };
   });
 
-  it('filters out Watch/Safe, sorts by alertCount then approvalCount, and notifies selection', () => {
+  it('filters out Watch/Safe, sorts by approvalCount while alert entry is disabled, and notifies selection', () => {
     const onSelectAccount = jest.fn();
     const { getAllByTestId, getByTestId, getByText, queryByTestId } = render(
       <ApprovalAddressListSheet onSelectAccount={onSelectAccount} />,
@@ -138,7 +138,7 @@ describe('ApprovalAddressListSheet', () => {
     const labels = getAllByTestId('approval-row-label').map(
       node => node.props.children,
     );
-    expect(labels).toEqual(['Wallet 4:3:2', 'Wallet 1:0:8']);
+    expect(labels).toEqual(['Wallet 1:-:8', 'Wallet 4:-:2']);
     expect(mockGetAllApprovalCount).toHaveBeenCalledTimes(1);
 
     fireEvent.press(

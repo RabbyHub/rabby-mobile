@@ -52,7 +52,9 @@ jest.mock('@/hooks/useAppLayout', () => ({
 jest.mock('@/components2024/Button', () => ({
   Button: ({ title, onPress }: any) => {
     const Native = require('react-native');
-    return <Native.Text onPress={onPress}>{title}</Native.Text>;
+    const content =
+      typeof title === 'function' ? title({ titleStyle: {} }) : title;
+    return <Native.Text onPress={onPress}>{content}</Native.Text>;
   },
 }));
 jest.mock('./hooks', () => ({

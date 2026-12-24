@@ -36,10 +36,7 @@ import {
 import { HomeFeatureEmptyState } from '../HomeFeatures/HomeFeatureEmptyState';
 import { HomeFeatureGrid } from '../HomeFeatures/HomeFeatureGrid';
 import { HomeFeatureLongPressArea } from '../HomeFeatures/HomeFeatureLongPressArea';
-import {
-  DrawerPagerGestureContext,
-  type DrawerGestureRef,
-} from './gestureContext';
+import type { DrawerGestureRef } from './drawerGestureRef';
 import {
   DRAWER_CONTENT_GAP,
   DRAWER_TOP_BAR_HEIGHT,
@@ -75,13 +72,9 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
   isActive,
 }: HomeMoreFeaturesProps) {
   const { styles } = useTheme2024({ getStyle });
-  const pagerGesture = React.useContext(DrawerPagerGestureContext);
   const simultaneousHandlers = useMemo(
-    () => [
-      drawerGestureRef,
-      ...(pagerGesture ? [{ current: pagerGesture }] : []),
-    ],
-    [drawerGestureRef, pagerGesture],
+    () => [drawerGestureRef],
+    [drawerGestureRef],
   );
   const { t } = useTranslation();
   const hasFeatures = useHasMoreHomeFeatures();
@@ -162,6 +155,7 @@ export const HomeMoreFeatures = React.memo(function HomeMoreFeatures({
     <View style={styles.page}>
       <AnimatedRNGHScrollView
         simultaneousHandlers={simultaneousHandlers}
+        disallowInterruption={false}
         ref={scrollableRef}
         style={styles.scroll}
         contentContainerStyle={styles.content}

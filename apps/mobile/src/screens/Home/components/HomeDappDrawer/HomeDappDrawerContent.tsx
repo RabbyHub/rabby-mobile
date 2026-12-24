@@ -19,7 +19,6 @@ import type { TabBarProps } from 'react-native-collapsible-tab-view';
 
 import type { DappInfo } from '@/core/services/dappService';
 import { useBrowserBookmark } from '@/hooks/browser/useBrowserBookmark';
-import type { GestureType } from 'react-native-gesture-handler';
 import Animated, {
   runOnJS,
   useAnimatedReaction,
@@ -39,6 +38,7 @@ import {
 import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 import { triggerImpact } from '@/utils/common';
 import { DappFavoriteList } from './DappFavoriteList';
+import type { DrawerGestureRef } from './drawerGestureRef';
 import { IS_ANDROID } from '@/core/native/utils';
 import {
   HomeDappDrawerAndroidTabs,
@@ -227,9 +227,6 @@ export const HomeDappDrawerContent: React.FC<{
   scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
 }> = ({ ref, drawerGestureRef, drawerScrollOffsetY, scrollableStatus }) => {
   const { styles } = useTheme2024({ getStyle });
-  const [pagerGesture, setPagerGesture] = React.useState<GestureType | null>(
-    null,
-  );
 
   const { isExpanded } = homeDrawerAnimateMutable;
   const { t } = useTranslation();
@@ -597,42 +594,39 @@ export const HomeDappDrawerContent: React.FC<{
   });
 
   return (
-    <DrawerPagerGestureContext.Provider value={pagerGesture}>
-      <View style={styles.container}>
-        {IS_ANDROID ? (
-          <HomeDappDrawerAndroidTabs
-            tabs={androidTabs}
-            initialTabName={MORE_TAB}
-            swipeEnabled={!isFeatureEditing}
-            isShown={isExpanded}
-            onPagerGesture={setPagerGesture}
-            renderTabBar={renderTabBar}
-            onTabChange={handleTabChange}
-            renderTabContent={renderTabContent}
-          />
-        ) : (
-          <Tabs.Container
-            renderTabBar={renderTabBar}
-            tabBarHeight={DRAWER_TOP_BAR_HEIGHT}
-            lazy
-            containerStyle={styles.tabContainer}
-            headerContainerStyle={styles.tabBarWrap}
-            initialTabName={MORE_TAB}
-            pagerProps={pagerProps}
-            onTabChange={({ tabName }) => {
-              handleTabChange(tabName as DrawerTabKey);
-            }}>
-            {
-              drawerTabKeys.map(tabKey => (
-                <Tabs.Tab key={tabKey} name={tabKey}>
-                  {renderTabContent(tabKey)}
-                </Tabs.Tab>
-              )) as unknown as React.ReactElement<any>
-            }
-          </Tabs.Container>
-        )}
-      </View>
-    </DrawerPagerGestureContext.Provider>
+    <View style={styles.container}>
+      {IS_ANDROID ? (
+        <HomeDappDrawerAndroidTabs
+          tabs={androidTabs}
+          initialTabName={MORE_TAB}
+          swipeEnabled={!isFeatureEditing}
+          isShown={isExpanded}
+          renderTabBar={renderTabBar}
+          onTabChange={handleTabChange}
+          renderTabContent={renderTabContent}
+        />
+      ) : (
+        <Tabs.Container
+          renderTabBar={renderTabBar}
+          tabBarHeight={DRAWER_TOP_BAR_HEIGHT}
+          lazy
+          containerStyle={styles.tabContainer}
+          headerContainerStyle={styles.tabBarWrap}
+          initialTabName={MORE_TAB}
+          pagerProps={pagerProps}
+          onTabChange={({ tabName }) => {
+            handleTabChange(tabName as DrawerTabKey);
+          }}>
+          {
+            drawerTabKeys.map(tabKey => (
+              <Tabs.Tab key={tabKey} name={tabKey}>
+                {renderTabContent(tabKey)}
+              </Tabs.Tab>
+            )) as unknown as React.ReactElement<any>
+          }
+        </Tabs.Container>
+      )}
+    </View>
   );
 };
 
@@ -765,7 +759,3 @@ const getStyle = createGetStyles2024(({ colors2024 }) => {
     },
   };
 });
-import {
-  DrawerPagerGestureContext,
-  type DrawerGestureRef,
-} from './gestureContext';
