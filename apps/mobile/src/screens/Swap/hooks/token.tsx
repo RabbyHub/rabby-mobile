@@ -31,12 +31,12 @@ import { getSwapAutoSlippageValue, useSlippageStore } from './slippage';
 import { useLowCreditState } from '../components/LowCreditModal';
 import { apiProvider } from '@/core/apis';
 import { getGasTokenBalance } from '@/core/apis/transactions';
+import { createSwapQuoteUiStore, updateQuoteList } from './quoteUiStore';
 import {
   getSwapGasReserveFallbackGasLimit,
   getSwapGasReserveGasLimit,
   isSwapWrapToken,
 } from '../utils';
-import { createSwapQuoteUiStore, updateQuoteList } from './quoteUiStore';
 import { useFocusEffect } from '@react-navigation/native';
 import { eventBus, EVENTS } from '@/utils/events';
 import type { Account } from '@/core/startupServices/preference';

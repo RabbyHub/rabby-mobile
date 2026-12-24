@@ -1,11 +1,4 @@
-import React, {
-  FC,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { FC, useEffect, useMemo, useRef } from 'react';
 import {
   Animated,
   Easing,
@@ -18,6 +11,13 @@ import RcIconSwitchBtn from '@/assets2024/icons/bridge/IconSwitchBtnNew.svg';
 import RcIconSwitchBtnDark from '@/assets2024/icons/bridge/IconSwitchBtnNewDark.svg';
 import RcIconQuoteLoading from '@/assets2024/icons/swap/quote-loading.svg';
 import { useTheme2024 } from '@/hooks/theme';
+import Reanimated, {
+  cancelAnimation,
+  Easing as ReanimatedEasing,
+  useAnimatedProps,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import Svg, { Circle, G } from 'react-native-svg';
 
 const BUTTON_SIZE = 36;
@@ -25,6 +25,7 @@ const PROGRESS_STROKE_WIDTH = 3;
 const PROGRESS_RADIUS = (BUTTON_SIZE - PROGRESS_STROKE_WIDTH) / 2;
 const PROGRESS_CIRCUMFERENCE = 2 * Math.PI * PROGRESS_RADIUS;
 const SWAP_LOADING_COLOR = '#7084FF';
+const AnimatedCircle = Reanimated.createAnimatedComponent(Circle);
 
 interface BridgeSwitchBtnProps extends TouchableOpacityProps {
   onPress?: (event?: GestureResponderEvent) => void;
@@ -84,29 +85,31 @@ function QuoteRefreshProgress({
   startedAt: number;
   deadline: number;
 }) {
-  const computeProgress = useCallback(() => {
-    const duration = deadline - startedAt;
-    const remaining = Math.max(deadline - Date.now(), 0);
-    return duration > 0
-      ? Math.min(Math.max(1 - remaining / duration, 0), 1)
-      : 0;
-  }, [deadline, startedAt]);
-  const [progress, setProgress] = useState(computeProgress);
+  const progress = useSharedValue(0);
+  const animatedProps = useAnimatedProps(() => ({
+    strokeDashoffset: -PROGRESS_CIRCUMFERENCE * progress.value,
+  }));
 
   useEffect(() => {
-    setProgress(computeProgress());
-    if (deadline <= Date.now()) {
-      return;
+    cancelAnimation(progress);
+
+    const duration = deadline - startedAt;
+    const remaining = Math.max(deadline - Date.now(), 0);
+    progress.value =
+      duration > 0 ? Math.min(Math.max(1 - remaining / duration, 0), 1) : 0;
+
+    if (remaining > 0) {
+      progress.value = withTiming(1, {
+        duration: remaining,
+        easing: ReanimatedEasing.linear,
+      });
     }
-    const timer = setInterval(() => {
-      const nextProgress = computeProgress();
-      setProgress(nextProgress);
-      if (nextProgress >= 1) {
-        clearInterval(timer);
-      }
-    }, 100);
-    return () => clearInterval(timer);
-  }, [computeProgress, deadline]);
+
+    return () => {
+      cancelAnimation(progress);
+      progress.value = 0;
+    };
+  }, [deadline, progress, startedAt]);
 
   return (
     <Svg
@@ -115,7 +118,8 @@ function QuoteRefreshProgress({
       height={BUTTON_SIZE}
       style={styles.progressRing}>
       <G rotation="-90" origin={`${BUTTON_SIZE / 2}, ${BUTTON_SIZE / 2}`}>
-        <Circle
+        <AnimatedCircle
+          animatedProps={animatedProps}
           cx={BUTTON_SIZE / 2}
           cy={BUTTON_SIZE / 2}
           r={PROGRESS_RADIUS}
@@ -123,8 +127,7 @@ function QuoteRefreshProgress({
           stroke={SWAP_LOADING_COLOR}
           strokeWidth={PROGRESS_STROKE_WIDTH}
           strokeLinecap="round"
-          strokeDasharray={[PROGRESS_CIRCUMFERENCE, PROGRESS_CIRCUMFERENCE]}
-          strokeDashoffset={-PROGRESS_CIRCUMFERENCE * progress}
+          strokeDasharray={PROGRESS_CIRCUMFERENCE}
         />
       </G>
     </Svg>

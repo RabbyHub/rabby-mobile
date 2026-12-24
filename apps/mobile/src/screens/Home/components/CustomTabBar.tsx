@@ -16,7 +16,6 @@ import Animated, {
   useFrameCallback,
   useAnimatedStyle,
   useSharedValue,
-  type SharedValue,
   runOnJS,
   withTiming,
   interpolate,
@@ -70,7 +69,7 @@ import { useLegacyHomeChromeBridge } from '../debugHomeChromeBridge';
 const { editingFloorTravel } = homeDrawerAnimateMutable;
 
 type IndicatorProps = {
-  indexDecimal: SharedValue<number>;
+  indexDecimal: Animated.SharedValue<number>;
   fadeIn?: boolean;
   onLeftPress?: () => void;
   onRightPress?: () => void;
@@ -484,7 +483,7 @@ const HOME_TAB_PAGE_COUNT = TabbarLabels[HomeTabName.nft].index + 1;
  * the shared value is already fresh when Reanimated's frame callbacks run.
  */
 function applyNativePagerOffset(
-  target: SharedValue<number>,
+  target: Animated.SharedValue<number>,
   offset: number,
   pageCount: number,
 ) {
@@ -496,7 +495,7 @@ function applyNativePagerOffset(
 }
 
 /** Installs the push setter. Returns whether the native binder is available. */
-function bindNativePagerOffset(target: SharedValue<number>): boolean {
+function bindNativePagerOffset(target: Animated.SharedValue<number>): boolean {
   'worklet';
   const bind = (global as any).__pagerOffsetBind;
   if (typeof bind !== 'function') {
@@ -528,7 +527,11 @@ function AssetsTabBarRightControl() {
   return <SideChainSelector />;
 }
 
-function AssetsTabBar({ indexDecimal }: { indexDecimal: SharedValue<number> }) {
+function AssetsTabBar({
+  indexDecimal,
+}: {
+  indexDecimal: Animated.SharedValue<number>;
+}) {
   const { styles } = useTheme2024({ getStyle: getStyles });
   const { width: winWidth } = useWindowDimensions();
 
