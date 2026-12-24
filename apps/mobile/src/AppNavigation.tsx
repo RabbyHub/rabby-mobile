@@ -77,6 +77,7 @@ import {
   EntryFreezeSlowToastHost,
   FloatingDbSyncSummaryPanel,
   FloatingDiagnosticsPanel,
+  FloatingGestureResiduePanel,
   FloatingKeyringRuntimePanel,
   FloatingOpenApiSummaryPanel,
   FloatingStartupTaskSummaryPanel,
@@ -402,6 +403,7 @@ function AppNavigationOverlayGlobals({
       {postUnlockGlobalsEnabled && <UpgradePromptModal />}
       {showDiagnostics && <FloatingDiagnosticsPanel />}
       {showDiagnostics && <FloatingDbSyncSummaryPanel />}
+      {showDiagnostics && <FloatingGestureResiduePanel />}
       {showDiagnostics && <FloatingKeyringRuntimePanel />}
       {showDiagnostics && <FloatingOpenApiSummaryPanel />}
       {showDiagnostics && <FloatingStartupTaskSummaryPanel />}
