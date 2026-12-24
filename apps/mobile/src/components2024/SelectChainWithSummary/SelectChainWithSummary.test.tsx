@@ -1,7 +1,8 @@
 import React from 'react';
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import type { CHAINS_ENUM, Chain } from '@/constant/chains';
 import type { Account } from '@/core/startupServices/preference';
+import { tokenEntityResourceStore } from '@/store/tokens';
 
 const mockUseLoadMatteredChainBalances = jest.fn(() => ({
   testnetMatteredChainBalances: {},
@@ -144,9 +145,14 @@ jest.mock('@/components/Chain/RPCStatusBadge', () => ({
 jest.mock('@/components/Chain/TestnetChainLogo', () => ({
   TestnetChainLogo: () => null,
 }));
-jest.mock('@/components/AssetAvatar', () => ({
-  AssetAvatar: () => null,
-}));
+jest.mock('@/components/AssetAvatar', () => {
+  const ReactActual = require('react');
+  const { Text } = require('react-native');
+  return {
+    AssetAvatar: ({ logo }: { logo?: string }) =>
+      ReactActual.createElement(Text, null, logo),
+  };
+});
 jest.mock('@/components/Typography', () => {
   const { Text } = require('react-native');
   return { Text };
@@ -243,6 +249,87 @@ describe('SelectChainWithSummary hideBalance path', () => {
     expect(mockSyncFromTokenListMap).toHaveBeenCalled();
     expect(mockUseTokenIndexStore).toHaveBeenCalled();
     expect(mockUseTokenEntityStore).toHaveBeenCalled();
+  });
+
+  it('keeps an explicitly empty supportChains list disabled', () => {
+    const onChange = jest.fn();
+    const { getAllByText, queryByText } = render(
+      <SelectChainWithSummary
+        hideBalance
+        hideTestnetTab
+        supportChains={[]}
+        disabledTips="Not supported"
+        onChange={onChange}
+      />,
+    );
+
+    expect(queryByText('No Chains')).toBeNull();
+    expect(
+      getAllByText(/BNB Chain|Ethereum/).map(n => n.props.children),
+    ).toEqual(['Ethereum', 'BNB Chain']);
+
+    fireEvent.press(getAllByText('BNB Chain')[0]);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it('hides every chain when supportChains is empty in hidden mode', () => {
+    const { queryByText, getByText } = render(
+      <SelectChainWithSummary
+        hideBalance
+        hideTestnetTab
+        unsupportedChainMode="hidden"
+        supportChains={[]}
+      />,
+    );
+
+    expect(queryByText(/BNB Chain|Ethereum/)).toBeNull();
+    expect(getByText('No Chains')).toBeTruthy();
+  });
+
+  it('refreshes a token logo when the same token ID changes', () => {
+    const account = {
+      address: '0x00000000000000000000000000000000000000aa',
+    } as Account;
+    const tokenId = 'eth:0x00000000000000000000000000000000000000bb';
+    mockUseTokenIndexStore.mockReturnValue([[tokenId]]);
+    mockUseTokenEntityStore.mockReturnValue([1]);
+    mockUseLoadMatteredChainBalances.mockReturnValue({
+      matteredChainBalances: { eth: { usd_value: 100 } },
+      testnetMatteredChainBalances: {},
+      fetchMatteredChainBalance: jest.fn(),
+      fetchAllAddressesChainBalance: jest.fn(),
+    });
+
+    const oldToken = {
+      id: '0x00000000000000000000000000000000000000bb',
+      chain: 'eth',
+      is_core: true,
+      price: 1,
+      amount: 100,
+      logo_url: 'https://example.com/old.png',
+    };
+    const newToken = { ...oldToken, logo_url: 'https://example.com/new.png' };
+    const getValue = jest
+      .spyOn(tokenEntityResourceStore, 'getValue')
+      .mockReturnValue(oldToken as any);
+
+    const renderTree = () => (
+      <SelectChainWithSummary
+        hideTestnetTab
+        account={account}
+        supportChains={['ETH' as CHAINS_ENUM]}
+      />
+    );
+    const { queryByText, rerender } = render(renderTree());
+    expect(queryByText(oldToken.logo_url)).toBeTruthy();
+
+    getValue.mockReturnValue(newToken as any);
+    mockUseTokenEntityStore.mockReturnValue([2]);
+    rerender(renderTree());
+
+    expect(queryByText(oldToken.logo_url)).toBeNull();
+    expect(queryByText(newToken.logo_url)).toBeTruthy();
+    getValue.mockRestore();
   });
 
   it('mounts account and all-address balance hooks only in the all-address path', () => {

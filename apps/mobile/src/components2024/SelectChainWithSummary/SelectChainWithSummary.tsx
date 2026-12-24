@@ -264,7 +264,7 @@ function SelectChainWithSummaryView({
     [excludeChains],
   );
   const supportChainSet = useMemo(
-    () => (supportChains?.length ? new Set(supportChains) : undefined),
+    () => (supportChains ? new Set(supportChains) : undefined),
     [supportChains],
   );
   const [matteredList, unmatteredList] = useMemo(() => {

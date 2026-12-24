@@ -157,7 +157,7 @@ function MixedFlatChainListView({
     getStyle: getChainItemStyle,
   });
   const supportChainSet = useMemo(
-    () => (supportChains?.length ? new Set(supportChains) : undefined),
+    () => (supportChains ? new Set(supportChains) : undefined),
     [supportChains],
   );
 
@@ -328,8 +328,16 @@ function MixedFlatChainListWithBalances({
     return result;
   }, [chainBalanceMap, tokenIds, selectedAddressVersions]);
 
+  const previousTokensByChainRef = useRef<Record<string, ITokenItem[]>>({});
   const tokensByChain = useMemo(() => {
-    const map: Record<string, ITokenItem[]> = {};
+    // Token entity updates (for example a logo refresh) can keep the same
+    // token IDs while replacing the resolved token objects, so re-read the
+    // store whenever the selected address revisions change. Chains whose
+    // resolved tokens are unchanged keep their previous array identity.
+    void selectedAddressVersions;
+    const previousMap = previousTokensByChainRef.current;
+    const nextMap: Record<string, ITokenItem[]> = {};
+    let hasChangedChain = false;
     Object.keys(chainTokenIdsByChain).forEach(chainServerId => {
       const chainTokenIds = chainTokenIdsByChain[chainServerId];
       if (!chainTokenIds?.length) {
@@ -338,12 +346,30 @@ function MixedFlatChainListWithBalances({
       const tokens = chainTokenIds
         .map(tokenId => tokenEntityResourceStore.getValue(tokenId))
         .filter((token): token is ITokenItem => !!token);
-      if (tokens.length) {
-        map[chainServerId] = tokens;
+      if (!tokens.length) {
+        return;
+      }
+      const previousTokens = previousMap[chainServerId];
+      if (
+        previousTokens &&
+        previousTokens.length === tokens.length &&
+        previousTokens.every((token, index) => token === tokens[index])
+      ) {
+        nextMap[chainServerId] = previousTokens;
+      } else {
+        nextMap[chainServerId] = tokens;
+        hasChangedChain = true;
       }
     });
-    return map;
-  }, [chainTokenIdsByChain]);
+    if (
+      !hasChangedChain &&
+      Object.keys(previousMap).length === Object.keys(nextMap).length
+    ) {
+      return previousMap;
+    }
+    previousTokensByChainRef.current = nextMap;
+    return nextMap;
+  }, [chainTokenIdsByChain, selectedAddressVersions]);
   const getChainTokens = useCallback(
     (chainServerId: string) => tokensByChain[chainServerId] || EMPTY_TOKEN_LIST,
     [tokensByChain],
