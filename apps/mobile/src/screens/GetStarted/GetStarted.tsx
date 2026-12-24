@@ -48,7 +48,7 @@ import { openapi } from '@/core/request';
 import { useNewUserWalletCreationStore } from '@/hooks/address/useSetupWallet';
 import { preloadNamedComponent } from '@/perfs/preloadComponents';
 import {
-  runAfterAppEntryPostStartupReady,
+  runAppEntryPostStartupOnce,
   useScheduleAppEntryPostStartupReady,
 } from '@/core/utils/appEntryPostStartupReady';
 
@@ -123,7 +123,8 @@ function NewUserGetStartedScreen() {
   useScheduleAppEntryPostStartupReady('get-started');
 
   useEffect(() => {
-    return runAfterAppEntryPostStartupReady(
+    return runAppEntryPostStartupOnce(
+      'get-started-accountless-unlock-warmup',
       () => {
         void warmupAccountlessWalletUnlock('get_started_post_startup');
       },
