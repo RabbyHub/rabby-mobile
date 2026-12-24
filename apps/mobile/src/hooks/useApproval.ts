@@ -3,6 +3,7 @@ import {
   getNotificationApprovalCountSnapshot,
   getNotificationWindowIdSnapshot,
   notificationServiceApi,
+  retireNotificationWindowSync,
 } from '@/core/serviceApi/notification';
 import { eventBus, EVENT_ACTIVE_WINDOW } from '@/utils/events';
 import { removeGlobalBottomSheetModal2024 } from '@/components2024/GlobalBottomSheetModal';
@@ -82,6 +83,11 @@ export const useApproval = (security?: { canResolve: () => boolean }) => {
           activeWindowId === currentNotificationId &&
           getNotificationApprovalCountSnapshot() === 0
         ) {
+          // Retire the owner before starting the animated teardown. The host
+          // keeps the sheet and its native DISMISS alive until onDismiss; a
+          // request arriving during that animation must create a fresh window,
+          // and the old sheet's DISMISS must not reject it.
+          retireNotificationWindowSync(currentNotificationId);
           await removeGlobalBottomSheetModal2024(currentNotificationId, {
             waitForDismiss: true,
           });

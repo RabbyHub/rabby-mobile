@@ -335,6 +335,12 @@ export class NotificationService extends Events {
     }
   };
 
+  retireNotificationWindow = (windowId?: MODAL_ID | null) => {
+    if (!windowId || this.notifyWindowId === windowId) {
+      this.notifyWindowId = null;
+    }
+  };
+
   rejectAllApprovals = () => {
     this.addLastRejectDapp();
     this.approvals.forEach(approval => {

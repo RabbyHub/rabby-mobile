@@ -1,6 +1,9 @@
 import React from 'react';
 import { act, renderHook } from '@testing-library/react-native';
-import { notificationServiceApi } from '@/core/serviceApi/notification';
+import {
+  notificationServiceApi,
+  retireNotificationWindowSync,
+} from '@/core/serviceApi/notification';
 import { removeGlobalBottomSheetModal2024 } from '@/components2024/GlobalBottomSheetModal';
 import { eventBus, EVENT_ACTIVE_WINDOW } from '@/utils/events';
 import { useApproval } from './useApproval';
@@ -17,6 +20,11 @@ jest.mock('@/core/serviceApi/notification', () => ({
   },
   getNotificationWindowIdSnapshot: () => mockWindowId,
   getNotificationApprovalCountSnapshot: () => mockApprovalCount,
+  retireNotificationWindowSync: jest.fn((windowId?: string | null) => {
+    if (!windowId || mockWindowId === windowId) {
+      mockWindowId = null;
+    }
+  }),
 }));
 jest.mock('./useApprovalPopup', () => ({
   useApprovalPopup: () => ({
@@ -48,6 +56,9 @@ const flushTimers = async () => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockCloseAllPopups.mockReset();
+  mockCloseAllPopups.mockResolvedValue(undefined);
+  jest.mocked(removeGlobalBottomSheetModal2024).mockReset();
   mockApprovalCount = 0;
   mockWindowId = 'approval-window';
   jest
@@ -104,4 +115,42 @@ test('keeps the window when a new approval arrives while popups are dismissing',
     EVENT_ACTIVE_WINDOW,
     'approval-window',
   );
+});
+
+test('retires the window before animated dismissal so a new request cannot be rejected', async () => {
+  let finishDismiss!: () => void;
+  jest.mocked(removeGlobalBottomSheetModal2024).mockImplementation(
+    () =>
+      new Promise<void>(resolve => {
+        finishDismiss = resolve;
+      }),
+  );
+  const { result } = renderHook(() => useApproval());
+
+  await act(async () => {
+    await result.current[1]({}, false);
+  });
+  await flushTimers();
+
+  // The owner is cleared before the native dismissal starts, so a request
+  // arriving during the close animation creates a fresh window.
+  expect(retireNotificationWindowSync).toHaveBeenCalledWith('approval-window');
+  expect(mockWindowId).toBeNull();
+  expect(removeGlobalBottomSheetModal2024).toHaveBeenCalledWith(
+    'approval-window',
+    { waitForDismiss: true },
+  );
+
+  // A new approval arrives after dismissal starts, before native onDismiss.
+  mockWindowId = 'next-approval-window';
+  mockApprovalCount = 1;
+  await act(async () => {
+    finishDismiss();
+    await Promise.resolve();
+    await Promise.resolve();
+  });
+
+  // The old sheet's DISMISS must not refresh/reject the request that now owns
+  // the fresh window.
+  expect(eventBus.emit).not.toHaveBeenCalled();
 });

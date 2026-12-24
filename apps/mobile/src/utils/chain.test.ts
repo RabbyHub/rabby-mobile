@@ -253,6 +253,21 @@ describe('chain utils', () => {
     expect(varied.unmatteredList).toEqual([]);
   });
 
+  it('does not mutate the provided chain list while sorting', () => {
+    const { varyAndSortChainItems } = loadChainModule();
+    const list = [...mainnetChains] as any;
+    const before = list.map((item: any) => item.enum);
+
+    varyAndSortChainItems({
+      pinned: [],
+      matteredChainBalances: {},
+      mainnetList: list,
+      testnetList: [],
+    });
+
+    expect(list.map((item: any) => item.enum)).toEqual(before);
+  });
+
   it('orders chains by a given list and puts the unlisted ones last', () => {
     const { sortChainsByOrder } = loadChainModule();
     const list = [...mainnetChains, ...testnetChains] as any;

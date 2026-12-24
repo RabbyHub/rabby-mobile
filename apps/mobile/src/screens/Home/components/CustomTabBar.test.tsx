@@ -218,8 +218,7 @@ jest.mock('./Tabs/CustomLabel', () => {
   return ({ text }: { text: string }) =>
     ReactModule.createElement(Text, {}, text);
 });
-// Avoid loading `core/config/online` at import time (its module-level bootstrap
-// fetch can reject after this suite tears down and fail Jest with a late log).
+// Keep the chrome test on a fixed pager-offset strategy.
 jest.mock('../pagerOffsetStrategy', () => ({
   usePagerOffsetStrategy: () => 'pull',
 }));

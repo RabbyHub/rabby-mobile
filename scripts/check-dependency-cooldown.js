@@ -194,6 +194,24 @@ function parseYarnLock(text) {
 }
 
 /**
+ * @param {string} line
+ * @returns {boolean}
+ */
+function isLocalPodSource(line) {
+  if (line.startsWith('    :path:')) {
+    return true;
+  }
+  const prefix = '    :podspec:';
+  if (!line.startsWith(prefix)) {
+    return false;
+  }
+  // A podspec can also be a URL. Exclude URI schemes and network paths.
+  const value = line.slice(prefix.length).trim();
+  const match = value.match(/^(["']?)([^:"'\\]+\.podspec(?:\.json)?)\1$/u);
+  return Boolean(match && !match[2].trimStart().startsWith('//'));
+}
+
+/**
  * @param {string} text
  * @returns {Map<string, { ecosystem: string, name: string, version: string, local: boolean }>}
  */
@@ -208,7 +226,7 @@ function parsePodLock(text) {
       const nameMatch = line.match(/^ {2}([^:]+):$/u);
       if (nameMatch) {
         currentName = nameMatch[1];
-      } else if (currentName && line.startsWith('    :path:')) {
+      } else if (currentName && isLocalPodSource(line)) {
         localNames.add(currentName);
       }
     }
@@ -388,9 +406,10 @@ async function analyzeFiles({ files, loadText, baseSha, headSha }) {
       record.oldVersions.add(oldVersion);
     }
   };
-  const compare = (baseVersions, headVersions, source, skipLocal = false) => {
+  const compare = (baseVersions, headVersions, source) => {
     for (const [key, change] of headVersions) {
-      if (!baseVersions.has(key) && (!skipLocal || !change.local)) {
+      const existing = baseVersions.get(key);
+      if (!change.local && (!existing || existing.local)) {
         const previous = [...baseVersions.values()].find(
           candidate => candidate.name === change.name,
         );
@@ -440,7 +459,7 @@ async function analyzeFiles({ files, loadText, baseSha, headSha }) {
       } else if (basename === 'yarn.lock') {
         compare(parseYarnLock(baseText), parseYarnLock(headText), filename);
       } else if (basename === 'Podfile.lock') {
-        compare(parsePodLock(baseText), parsePodLock(headText), filename, true);
+        compare(parsePodLock(baseText), parsePodLock(headText), filename);
       } else if (basename === 'Gemfile.lock') {
         compare(parseGemLock(baseText), parseGemLock(headText), filename);
       } else if (basename.endsWith('.lockfile')) {

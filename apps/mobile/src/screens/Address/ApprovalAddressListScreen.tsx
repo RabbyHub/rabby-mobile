@@ -14,7 +14,8 @@ import { RootNames } from '@/constant/layout';
 import {
   FILTER_ACCOUNT_TYPES,
   useApprovalsCount,
-  useApprovalAlertCounts,
+  // 后端 /v1/user/approval_status 已置空返回 []，暂停触发
+  // useApprovalAlertCounts,
 } from '@/screens/Home/hooks/approvals';
 import { AddressItemContextMenu } from './components/AddressItemContextMenu';
 
@@ -32,7 +33,8 @@ export function ApprovalAddressListScreen(): JSX.Element {
     disableAutoFetch: true,
   });
   const { address2Count, getAllApprovalCount } = useApprovalsCount();
-  const { alertInfo } = useApprovalAlertCounts(10 * 60 * 1000);
+  // 后端 /v1/user/approval_status 已置空返回 []，暂停触发
+  // const { alertInfo } = useApprovalAlertCounts(10 * 60 * 1000);
   const { styles } = useTheme2024({ getStyle });
 
   const displayAccounts: AccountWithApprovalInofItem[] = accounts
@@ -40,10 +42,10 @@ export function ApprovalAddressListScreen(): JSX.Element {
     .map(item => ({
       ...item,
       approvalCount: address2Count?.[item.address],
-      alertCount: alertInfo.address2count?.[item.address],
+      // alertCount: alertInfo.address2count?.[item.address],
     }))
-    .sort((a, b) => b.approvalCount - a.approvalCount)
-    .sort((a, b) => b.alertCount - a.alertCount);
+    .sort((a, b) => (b.approvalCount ?? 0) - (a.approvalCount ?? 0));
+  // .sort((a, b) => b.alertCount - a.alertCount);
 
   const navigation = useNavigation<CurrentAddressProps['navigation']>();
 
@@ -108,7 +110,7 @@ export function ApprovalAddressListScreen(): JSX.Element {
             <AddressItemContextMenu account={item} actions={['copy', 'edit']}>
               <AddressItemEntry
                 account={item}
-                alertCount={alertInfo.address2count?.[item.address]}
+                // alertCount={alertInfo.address2count?.[item.address]}
                 approvalCount={address2Count?.[item.address]}
                 onSelect={() => handleSelect(item)}
               />

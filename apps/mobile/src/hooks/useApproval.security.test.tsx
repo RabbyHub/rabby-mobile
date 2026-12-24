@@ -11,6 +11,7 @@ jest.mock('@/core/serviceApi/notification', () => ({
     rejectApproval: jest.fn(),
   },
   getNotificationWindowIdSnapshot: jest.fn(),
+  retireNotificationWindowSync: jest.fn(),
 }));
 jest.mock('./useApprovalPopup', () => ({
   useApprovalPopup: () => ({

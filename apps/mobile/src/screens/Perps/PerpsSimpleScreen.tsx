@@ -1,7 +1,7 @@
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AppState,
@@ -15,8 +15,10 @@ import { useIsFocused } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components2024/Button';
 import { PerpsAccountCard } from './components/PerpsAccountCard';
-import { useRabbyAppNavigation } from '@/hooks/navigation';
-import { usePerpsState } from '@/hooks/perps/usePerpsState';
+import {
+  usePerpsPositionAndOpenOrders,
+  usePerpsStateActions,
+} from '@/hooks/perps/usePerpsState';
 import { usePerpsPopupState } from './hooks/usePerpsPopupState';
 import { useMemoizedFn, useRequest } from 'ahooks';
 import type { Account } from '@/core/startupServices/preference';
@@ -37,7 +39,6 @@ import {
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
 import { naviPush } from '@/utils/navigation';
-import { calculateDistanceToLiquidation } from './components/PerpsPositionSection/utils';
 import { PerpsSkeletonLoader } from './components/PerpsSkeletonLoader';
 import { usePerpsPosition } from '../PerpsMarketDetail/hooks/usePerpsPosition';
 import { checkPerpsReference } from '@/utils/perps';
@@ -49,6 +50,9 @@ import { usePerpsRuntimeStatus } from '@/hooks/perps/runtime/usePerpsRuntimeStat
 import { PerpsProKeyboardAccessory } from '@/screens/PerpsPro/components/common/PerpsProKeyboardAccessory';
 import { SCROLL_TO_TOP_POLICY } from '@/constant/scrollToTopPolicy';
 import { PerpsAnnouncement } from '../PerpsShared/components/PerpsAnnouncementBanner';
+import { ScreenStoreActivityProvider } from '@/hooks/storeActivity/ScreenStoreActivityProvider';
+import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import { useShallow } from 'zustand/react/shallow';
 
 /** Side inset of the page content: the cards, and the banners above them. */
 const CONTENT_HORIZONTAL_PADDING = 12;
@@ -61,7 +65,66 @@ export type PerpsSimpleScreenProps = {
   onSwitchToPro: () => void;
 };
 
-export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
+const PerpsSimpleFundingHistoryCoordinator = React.memo(
+  function PerpsSimpleFundingHistoryCoordinator() {
+    // Settles the pending deposit/withdraw pill on the account card: marks
+    // items failed once their source tx fails, and polls the ledger until they
+    // clear. Gated exactly like Pro (usePerpsProScene's `fundingHistoryEnabled`)
+    // — the ledger poll has no AppState guard of its own, so without this it
+    // would keep firing in the background and while the screen is covered.
+    const isFocused = useIsFocused();
+    const runtime = usePerpsRuntimeStatus();
+    const [appState, setAppState] = useState<AppStateStatus>(
+      AppState.currentState,
+    );
+
+    useEffect(() => {
+      const subscription = AppState.addEventListener('change', setAppState);
+      return () => subscription.remove();
+    }, []);
+
+    usePerpsFundingHistoryJournal({
+      enabled: runtime.status === 'ready' && isFocused && appState === 'active',
+    });
+
+    return null;
+  },
+);
+
+const PerpsSimplePositionsAndOrdersSection = React.memo(
+  function PerpsSimplePositionsAndOrdersSection({
+    handleShowRiskPopup,
+    handleCloseRiskPopup,
+    handleActionApproveStatus,
+    onCloseAllPositions,
+  }: {
+    handleShowRiskPopup: (coin: string) => void;
+    handleCloseRiskPopup: () => void;
+    handleActionApproveStatus: () => Promise<void>;
+    onCloseAllPositions: () => Promise<void>;
+  }) {
+    const positionAndOpenOrders = usePerpsPositionAndOpenOrders();
+
+    return (
+      <>
+        <PerpsPositionSection
+          handleShowRiskPopup={handleShowRiskPopup}
+          handleCloseRiskPopup={handleCloseRiskPopup}
+          positionAndOpenOrders={positionAndOpenOrders}
+          handleActionApproveStatus={handleActionApproveStatus}
+          onCloseAllPositions={onCloseAllPositions}
+        />
+        <PerpsLimitOrdersSection
+          isHome={true}
+          positionAndOpenOrders={positionAndOpenOrders}
+          handleActionApproveStatus={handleActionApproveStatus}
+        />
+      </>
+    );
+  },
+);
+
+const PerpsSimpleScreenContent: React.FC<PerpsSimpleScreenProps> = ({
   isModeSwitching,
   onPressInPro,
   onPressOutPro,
@@ -73,45 +136,27 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
   const { styles, isLight } = useTheme2024({ getStyle: getStyles });
   const { bottom } = useSafeAreaInsets();
 
-  const navigation = useRabbyAppNavigation();
-
   const {
-    positionAndOpenOrders,
     currentPerpsAccount,
-    isLogin,
-    isInitialized,
-    userFills,
     logout,
     login,
     handleWithdraw,
     handleDeleteAgent,
-    hasPermission,
     refreshData,
-    fetchMarketData,
-    perpFee,
-
     handleActionApproveStatus,
     handleSafeSetReference,
-    setInitialized,
-  } = usePerpsState();
+  } = usePerpsStateActions();
 
-  // Settles the pending deposit/withdraw pill on the account card: marks items
-  // failed once their source tx fails, and polls the ledger until they clear.
-  // Gated exactly like Pro (usePerpsProScene's `fundingHistoryEnabled`) — the
-  // ledger poll has no AppState guard of its own, so without this it would keep
-  // firing in the background and while the screen is covered.
-  const isFocused = useIsFocused();
-  const runtime = usePerpsRuntimeStatus();
-  const [appState, setAppState] = useState<AppStateStatus>(
-    AppState.currentState,
+  const { isInitialized, isLogin, hasPermission } = useActivityStore(
+    perpsStore,
+    useShallow(s => ({
+      isInitialized: s.isInitialized,
+      isLogin: s.isLogin,
+      hasPermission: s.hasPermission,
+    })),
+    Object.is,
+    { storeLabel: 'perps-simple-screen' },
   );
-  useEffect(() => {
-    const subscription = AppState.addEventListener('change', setAppState);
-    return () => subscription.remove();
-  }, []);
-  usePerpsFundingHistoryJournal({
-    enabled: runtime.status === 'ready' && isFocused && appState === 'active',
-  });
 
   useEffect(() => {
     traceStartupDiagnostic('perps', 'screen_mounted');
@@ -223,43 +268,13 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
     },
   );
 
-  const selectedCoinMarketData = perpsStore(s =>
-    selectedCoin ? s.marketDataMap[selectedCoin] : undefined,
-  );
-
-  const riskPopupData = useMemo(() => {
-    if (!selectedCoin) {
-      return null;
+  const onCloseAllPositions = useMemoizedFn(async () => {
+    const clearinghouseState = perpsStore.getState().currentClearinghouseState;
+    if (!clearinghouseState) {
+      return;
     }
-
-    const selectedPosition = positionAndOpenOrders?.find(
-      item => item.position.coin === selectedCoin,
-    );
-    if (!selectedPosition) {
-      return null;
-    }
-
-    const markPrice = Number(selectedCoinMarketData?.markPx || 0);
-    const liquidationPrice = Number(
-      selectedPosition.position.liquidationPx || 0,
-    );
-
-    const distanceLiquidation = calculateDistanceToLiquidation(
-      selectedPosition.position.liquidationPx,
-      selectedCoinMarketData?.markPx,
-    );
-    return {
-      distanceLiquidation,
-      isCross: selectedPosition.position.leverage.type === 'cross',
-      direction:
-        Number(selectedPosition.position.szi || 0) > 0
-          ? 'Long'
-          : ('Short' as 'Long' | 'Short'),
-      currentPrice: markPrice,
-      pxDecimals: selectedCoinMarketData?.pxDecimals || 2,
-      liquidationPrice,
-    };
-  }, [selectedCoin, positionAndOpenOrders, selectedCoinMarketData]);
+    await handleCloseAllPositions(clearinghouseState);
+  });
 
   const regionAlert = !hasPermission ? (
     <PerpsRegionAlert
@@ -271,6 +286,7 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
 
   return (
     <>
+      <PerpsSimpleFundingHistoryCoordinator />
       <NormalScreenContainer2024 noHeader type={isLight ? 'bg0' : 'bg1'}>
         {/* Owns the Done bar of the funding popups' amount inputs. */}
         <PerpsProKeyboardAccessory />
@@ -312,24 +328,11 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
                 }
               />
               <PerpsAccountCard />
-              <PerpsPositionSection
+              <PerpsSimplePositionsAndOrdersSection
                 handleShowRiskPopup={handleShowRiskPopup}
                 handleCloseRiskPopup={handleCloseRiskPopup}
-                positionAndOpenOrders={positionAndOpenOrders}
                 handleActionApproveStatus={handleActionApproveStatus}
-                onCloseAllPositions={async () => {
-                  const clearinghouseState =
-                    perpsStore.getState().currentClearinghouseState;
-                  if (!clearinghouseState) {
-                    return;
-                  }
-                  await handleCloseAllPositions(clearinghouseState);
-                }}
-              />
-              <PerpsLimitOrdersSection
-                isHome={true}
-                positionAndOpenOrders={positionAndOpenOrders}
-                handleActionApproveStatus={handleActionApproveStatus}
+                onCloseAllPositions={onCloseAllPositions}
               />
 
               <PerpsMarketHomeList onItemPress={handleHomeItemPress} />
@@ -360,12 +363,20 @@ export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = ({
         onSpotOrder={handleStableCoinOrder}
         onApproveStatus={handleActionApproveStatus}
         onSafeSetReference={handleSafeSetReference}
-        riskPopupData={riskPopupData}
+        selectedRiskCoin={selectedCoin}
         onCloseRiskPopup={handleCloseRiskPopup}
         isShowInvite={isShowInvite}
         setIsShowInvite={setIsShowInvite}
       />
     </>
+  );
+};
+
+export const PerpsSimpleScreen: React.FC<PerpsSimpleScreenProps> = props => {
+  return (
+    <ScreenStoreActivityProvider label="perps-simple-screen">
+      <PerpsSimpleScreenContent {...props} />
+    </ScreenStoreActivityProvider>
   );
 };
 
