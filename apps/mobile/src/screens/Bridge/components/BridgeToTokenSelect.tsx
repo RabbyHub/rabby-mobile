@@ -1,4 +1,10 @@
-import React, { useState, useMemo, useRef, useCallback } from 'react';
+import React, {
+  useState,
+  useEffect,
+  useMemo,
+  useRef,
+  useCallback,
+} from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { uniqBy } from 'lodash';
 import { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
@@ -18,7 +24,6 @@ import { trigger } from 'react-native-haptic-feedback';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { FavoriteFilterType } from '@/components/Token/FavoriteFilterItem';
 import { useUserTokenSettings } from '@/hooks/useTokenSettings';
-import { useFocusEffect } from '@react-navigation/native';
 import { useTokenSelectorModalVisible } from '@/components/Token/TokenSelectorSheetModal';
 import { useFavoriteTokens } from '@/components/Token/hooks/favorite';
 import {
@@ -28,12 +33,10 @@ import {
 import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
 import { Text } from '@/components/Typography';
 import { useRegressionScenarioComponentAction } from '@/devtools/regressionScenarios/react';
+import { useDeferredSceneReady } from '@/screens/SwapBridge/hooks/useDeferredSceneReady';
 
 interface BridgeToTokenSelectProps {
-  // allowClearAccountFilter?: boolean;
-  // account?: Account | null;
   token?: TokenItem;
-  onChange?(amount: string): void;
   onTokenChange(token: TokenItem): void;
   chainId: string;
   excludeTokens?: TokenItem['id'][];
@@ -41,19 +44,19 @@ interface BridgeToTokenSelectProps {
   fromChainId?: string;
   fromTokenId?: string;
   address?: string;
+  sceneActive?: boolean;
 }
 const defaultExcludeTokens = [];
 const BridgeToTokenSelect = ({
   fromChainId,
   fromTokenId,
-  // account,
   token,
-  onChange,
   onTokenChange,
   chainId,
   excludeTokens = defaultExcludeTokens,
   placeholder,
   address,
+  sceneActive = true,
 }: BridgeToTokenSelectProps) => {
   const [_queryConds, setQueryConds] = useState({
     keyword: '',
@@ -73,6 +76,8 @@ const BridgeToTokenSelect = ({
     tokenSelectorModalRef,
     setTokenSelectorVisible,
   } = useTokenSelectorModalVisible();
+  // 仅当前激活页避开入场动画后再静默预拉收币列表，后台预热页不拉取
+  const isDeferredPreloadReady = useDeferredSceneReady(sceneActive);
 
   const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
     forScene: 'MakeTransactionAbout',
@@ -91,9 +96,8 @@ const BridgeToTokenSelect = ({
     return _favoriteFilterValue;
   }, [_favoriteFilterValue, hasSearchKeyword]);
 
-  const handleCurrentTokenChange = (token: TokenItem) => {
-    onChange && onChange('');
-    onTokenChange(token);
+  const handleCurrentTokenChange = (nextToken: TokenItem) => {
+    onTokenChange(nextToken);
     // Close the modal without triggering state update
     // The state update will be handled by handleTokenSelectorClose (via onCancel)
     // when the modal finishes closing, which avoids a race condition
@@ -106,15 +110,13 @@ const BridgeToTokenSelect = ({
     [userTokenSettings.pinedQueue],
   );
 
-  useFocusEffect(
-    useCallback(() => {
-      (async () => {
-        if (currentAccount?.address) {
-          fetchUserTokenSettings();
-        }
-      })();
-    }, [currentAccount?.address, fetchUserTokenSettings]),
-  );
+  const [retryNonce, setRetryNonce] = useState(0);
+
+  useEffect(() => {
+    if (tokenSelectorVisible && currentAccount?.address) {
+      fetchUserTokenSettings();
+    }
+  }, [currentAccount?.address, fetchUserTokenSettings, tokenSelectorVisible]);
 
   const tokenListRequestKey = useMemo(
     () =>
@@ -124,8 +126,16 @@ const BridgeToTokenSelect = ({
         chainId,
         queryConds.keyword,
         address,
+        String(retryNonce),
       ]),
-    [address, chainId, fromChainId, fromTokenId, queryConds.keyword],
+    [
+      address,
+      chainId,
+      fromChainId,
+      fromTokenId,
+      queryConds.keyword,
+      retryNonce,
+    ],
   );
   const loadTokenList = useCallback(async () => {
     if (!fromChainId || !chainId) {
@@ -145,8 +155,13 @@ const BridgeToTokenSelect = ({
     data: tokenList,
     isLoading: tokenListLoading,
     isSettled: isTokenListSettled,
+    status: tokenListStatus,
   } = useTokenListAsyncResource({
-    enabled: Boolean(fromChainId && chainId),
+    enabled: Boolean(
+      fromChainId &&
+        chainId &&
+        (tokenSelectorVisible || isDeferredPreloadReady),
+    ),
     requestKey: tokenListRequestKey,
     load: loadTokenList,
   });
@@ -209,8 +224,12 @@ const BridgeToTokenSelect = ({
   }, [setTokenSelectorVisible]);
 
   const handleSelectToken = useCallback(() => {
+    // 预加载失败时，用户再次点开主动触发一次重试；成功时直接复用缓存结果
+    if (tokenListStatus === 'error') {
+      setRetryNonce(prev => prev + 1);
+    }
     setTokenSelectorVisible(true);
-  }, [setTokenSelectorVisible]);
+  }, [setTokenSelectorVisible, tokenListStatus]);
 
   useRegressionScenarioComponentAction(
     'token-selector.bridgeTo.open',
@@ -223,7 +242,7 @@ const BridgeToTokenSelect = ({
 
   const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle });
-  const [_, setLongPressToken] = useLongPressTokenAtom();
+  const [, setLongPressToken] = useLongPressTokenAtom();
 
   const handleTokenChange = useMemoizedFn(async (tokenItem?: TokenItem) => {
     if (!tokenItem || !tokenItem.id) {
@@ -326,7 +345,7 @@ const BridgeToTokenSelect = ({
     </>
   );
 };
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStyles2024(({ colors2024 }) => ({
   wrapper: {
     borderRadius: 100,
     borderCurve: 'continuous',
@@ -336,28 +355,6 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-  },
-  liquidityBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  headerBox: {
-    height: 48,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    backgroundColor: isLight
-      ? colors2024['neutral-bg-0']
-      : colors2024['neutral-bg-1'],
-
-    paddingHorizontal: 24,
-  },
-  headerBoxText: {
-    fontSize: 17,
-    marginRight: 2,
-    fontWeight: '400',
-    fontFamily: 'SF Pro Rounded',
-    color: colors2024['neutral-secondary'],
   },
   token: {
     flexDirection: 'row',

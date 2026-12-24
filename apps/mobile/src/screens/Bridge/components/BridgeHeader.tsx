@@ -24,6 +24,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useBridgeHistoryPendingStore } from '../hooks/historyPending';
+import { useLazyMounted } from '@/screens/SwapBridge/hooks/useLazyMounted';
 
 const getStyle = createGetStyles2024(() => ({
   container: {
@@ -93,6 +94,9 @@ export const BridgeHeader = ({
   } = useSettingVisible();
   const setFeePopupVisible = useSetSettingVisible();
   const [historyVisible, setHistoryVisible] = useState(false);
+  const hasOpenedHistory = useLazyMounted(historyVisible);
+  const hasOpenedFeePopup = useLazyMounted(feePopupVisible);
+  const hasOpenedCompareFee = useLazyMounted(compareVisible);
 
   const closeHistory = useCallback(() => {
     setHistoryVisible(false);
@@ -134,22 +138,28 @@ export const BridgeHeader = ({
         </TouchableOpacity>
       </View>
 
-      <BridgeTxHistory
-        isForMultipleAddress={isForMultipleAddress}
-        visible={historyVisible}
-        onClose={closeHistory}
-      />
-      <RabbyFeePopup
-        type="bridge"
-        visible={feePopupVisible}
-        feeTier={feeTier}
-        onClose={closeFeePopup}
-      />
-      <CompareFee
-        type="bridge"
-        visible={compareVisible}
-        onClose={closeCompareFee}
-      />
+      {hasOpenedHistory ? (
+        <BridgeTxHistory
+          isForMultipleAddress={isForMultipleAddress}
+          visible={historyVisible}
+          onClose={closeHistory}
+        />
+      ) : null}
+      {hasOpenedFeePopup ? (
+        <RabbyFeePopup
+          type="bridge"
+          visible={feePopupVisible}
+          feeTier={feeTier}
+          onClose={closeFeePopup}
+        />
+      ) : null}
+      {hasOpenedCompareFee ? (
+        <CompareFee
+          type="bridge"
+          visible={compareVisible}
+          onClose={closeCompareFee}
+        />
+      ) : null}
     </>
   );
 };
