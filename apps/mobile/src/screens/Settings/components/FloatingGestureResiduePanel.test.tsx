@@ -132,6 +132,9 @@ test('does not republish unchanged snapshots and pauses polling in background', 
     mockAppStateListeners.forEach(listener => listener('background'));
   });
   await flushPromises();
+  expect(RNHelpers.setGestureResidueProbeEnabled).toHaveBeenLastCalledWith(
+    false,
+  );
   const callsWhenBackgrounded = getSnapshot.mock.calls.length;
 
   await advance(2100);
@@ -143,6 +146,10 @@ test('does not republish unchanged snapshots and pauses polling in background', 
   });
   await flushPromises();
   expect(getSnapshot.mock.calls.length).toBe(callsWhenBackgrounded + 1);
+  expect(RNHelpers.setGestureResidueProbeEnabled).toHaveBeenLastCalledWith(
+    true,
+  );
+  expect(view.getByText(/native-residue/)).toBeTruthy();
 });
 
 test('shows shared-gesture guard records merged with the native snapshot', async () => {
