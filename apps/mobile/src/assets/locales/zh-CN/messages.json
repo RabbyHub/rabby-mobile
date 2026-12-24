@@ -1517,6 +1517,8 @@
         },
         "manageAddressFrom": "管理第 {{0}} 至 {{1}} 个钱包",
         "addMoreWalletTitle": "从 {{brand}}\n添加更多钱包",
+        "loadFailed": "无法从 {{brand}} 读取地址",
+        "retry": "重试",
         "imported": "已导入",
         "customAddressHdPath": "自定义钱包 HD Path",
         "selectIndexTip": "选择要开始的钱包序列号：",

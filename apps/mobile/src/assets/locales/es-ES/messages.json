@@ -1474,6 +1474,8 @@
           }
         },
         "addMoreWalletTitle": "Añadir más carteras\ndesde {{brand}}",
+        "loadFailed": "No se pudieron leer las direcciones de {{brand}}",
+        "retry": "Reintentar",
         "imported": "Importado",
         "customAddressHdPath": "HD Path de cartera personalizada",
         "manageAddressFrom": "Gestionar cartera de {{0}} a {{1}}",

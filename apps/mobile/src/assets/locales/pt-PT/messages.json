@@ -1623,6 +1623,8 @@
           }
         },
         "addMoreWalletTitle": "Adicionar mais carteiras\na partir de {{brand}}",
+        "loadFailed": "Não foi possível ler os endereços de {{brand}}",
+        "retry": "Tentar novamente",
         "imported": "Importado",
         "customAddressHdPath": "HD Path da carteira personalizada",
         "selectIndexTip": "Selecione o número de série das carteiras para começar:",

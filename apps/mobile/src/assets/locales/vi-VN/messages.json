@@ -1445,6 +1445,8 @@
         },
         "manageAddressFrom": "Quản lý ví từ {{0}} đến {{1}}",
         "addMoreWalletTitle": "Thêm ví khác\ntừ {{brand}}",
+        "loadFailed": "Không thể đọc địa chỉ từ {{brand}}",
+        "retry": "Thử lại",
         "imported": "Đã nhập",
         "customAddressHdPath": "HD Path ví tùy chỉnh",
         "selectIndexTip": "Chọn số thứ tự của ví để bắt đầu:",

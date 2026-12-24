@@ -1651,6 +1651,8 @@
           }
         },
         "addMoreWalletTitle": "從 {{brand}}\n新增更多錢包",
+        "loadFailed": "無法從 {{brand}} 讀取地址",
+        "retry": "重試",
         "imported": "已匯入",
         "customAddressHdPath": "自訂錢包 HD Path",
         "selectIndexTip": "選擇要開始的錢包序號：",

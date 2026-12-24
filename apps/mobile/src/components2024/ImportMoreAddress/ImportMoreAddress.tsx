@@ -148,6 +148,11 @@ const getHardwareBrand = (type: KEYRING_TYPE) =>
   Object.values(HARDWARE_KEYRING_TYPES).find(item => item.type === type)
     ?.brandName;
 
+// Reading from these wallets can open another app or a prompt, so a failed read
+// must wait for the user instead of interrupting them again.
+const needsManualRetry = (type: KEYRING_TYPE) =>
+  type === KEYRING_TYPE.TrezorKeyring || type === KEYRING_TYPE.OneKeyKeyring;
+
 // How many addresses to derive per request.
 const getStepCount = (type: KEYRING_TYPE, hdPath: LedgerHDPathType) => {
   if (type === KEYRING_TYPE.HdKeyring) {
@@ -190,6 +195,8 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
   const [importing, setImporting] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
   const [loadError, setLoadError] = React.useState<string>();
+  // Set while a failed load waits for the user to retry
+  const [retryLoad, setRetryLoad] = React.useState<() => void>();
   const maxCountRef = React.useRef(MAX_ACCOUNT_COUNT);
   const stepCountRef = React.useRef(
     params.type === KEYRING_TYPE.HdKeyring ? MAX_STEP_COUNT : 1,
@@ -311,8 +318,10 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
       const run = async () => {
         setLoading(true);
         setLoadError(undefined);
+        setRetryLoad(undefined);
         const start = startNumberRef.current;
         const stepCount = stepCountRef.current;
+        const manualRetry = needsManualRetry(params.type);
         let i = start;
 
         while (!isAborted) {
@@ -362,10 +371,24 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
             ) {
               setLoadError(t('page.newAddress.ledger.error.lockedOrNoEthApp'));
             } else if (errorCode === LEDGER_ERROR_CODES.UNKNOWN) {
-              setLoadError(t('page.newAddress.ledger.error.unknown'));
+              setLoadError(
+                manualRetry
+                  ? t('page.newAddress.hd.loadFailed', { brand: hardwareBrand })
+                  : t('page.newAddress.ledger.error.unknown'),
+              );
             } else {
               setLoadError(err.message);
             }
+
+            if (manualRetry) {
+              setLoading(false);
+              await new Promise<void>(resolve => setRetryLoad(() => resolve));
+              setRetryLoad(undefined);
+              setLoadError(undefined);
+              setLoading(true);
+              continue;
+            }
+
             // A locked or disconnected device keeps failing until the user
             // acts. The error stays on the page while we retry from the failed
             // index: the list keeps the loaded rows.
@@ -381,7 +404,7 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
       run();
       return abort;
     },
-    [apiHD, loadAddress, params.type, refreshCurrentAccounts, t],
+    [apiHD, hardwareBrand, loadAddress, params.type, refreshCurrentAccounts, t],
   );
 
   const handleSelectIndex = React.useCallback(
@@ -630,11 +653,20 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
                 ? t('page.newAddress.generatingWallets')
                 : t('page.newAddress.selectAddressesToAdd'))}
           </Text>
+          {retryLoad ? (
+            <Button
+              type="ghost"
+              height={40}
+              containerStyle={styles.retryButton}
+              title={t('page.newAddress.hd.retry')}
+              onPress={retryLoad}
+            />
+          ) : null}
         </View>
       </View>
       {!accounts.length && loading ? (
         <LoadingSkeleton />
-      ) : (
+      ) : !accounts.length && retryLoad ? null : (
         <AccountListView
           title={hardwareBrand ?? t('page.manageAddress.seed-phrase')}
           accounts={accounts}
@@ -700,6 +732,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   loadErrorText: {
     color: colors2024['red-default'],
+  },
+  retryButton: {
+    marginTop: 16,
+    minWidth: 120,
   },
   settingButton: {
     position: 'absolute',

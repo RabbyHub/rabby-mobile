@@ -1638,6 +1638,8 @@
           }
         },
         "addMoreWalletTitle": "{{brand}}에서\n지갑 더 추가",
+        "loadFailed": "{{brand}}에서 주소를 읽을 수 없습니다",
+        "retry": "다시 시도",
         "imported": "가져옴",
         "customAddressHdPath": "사용자 정의 지갑 HD 경로",
         "selectIndexTip": "지갑의 일련번호를 선택하여 시작하세요:",
