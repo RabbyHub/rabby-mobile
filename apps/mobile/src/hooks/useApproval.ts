@@ -69,8 +69,9 @@ export const useApproval = (security?: { canResolve: () => boolean }) => {
         currentNotificationId &&
         getNotificationApprovalCountSnapshot() === 0
       ) {
-        // Close any stacked approval popups (newest first, each bounded),
-        // then the approval window below them.
+        // Start every stacked approval popup dismissing. `closeAllPopups`
+        // initiates all native dismissals and returns immediately, so the
+        // approval window below starts closing in the same frame.
         await closeAllPopups();
         await removeGlobalBottomSheetModal2024(currentNotificationId, {
           waitForDismiss: true,
