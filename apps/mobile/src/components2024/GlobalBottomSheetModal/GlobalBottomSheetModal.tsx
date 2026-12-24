@@ -50,6 +50,7 @@ export const GlobalBottomSheetModal2024 = () => {
   const presentRetryTimersRef = React.useRef(
     new Map<MODAL_ID, ReturnType<typeof setTimeout>>(),
   );
+  const hostMountedRef = React.useRef(true);
   const [modals, setModals] = React.useState<ModalData[]>([]);
 
   const clearPresentRetry = React.useCallback((key: MODAL_ID) => {
@@ -115,7 +116,7 @@ export const GlobalBottomSheetModal2024 = () => {
         if (!presentRetryTimersRef.current.has(key)) {
           const timer = setTimeout(() => {
             presentRetryTimersRef.current.delete(key);
-            if (!presentedIdsRef.current.has(key)) {
+            if (hostMountedRef.current && !presentedIdsRef.current.has(key)) {
               handlePresent(key);
             }
           }, 100);
@@ -351,7 +352,12 @@ export const GlobalBottomSheetModal2024 = () => {
 
   React.useEffect(() => {
     const waitForDismissIds = waitForDismissIdsRef.current;
+    const presentRetryTimers = presentRetryTimersRef.current;
+    const pendingPresentIds = pendingPresentIdsRef.current;
+    const presentedIds = presentedIdsRef.current;
+    hostMountedRef.current = true;
     return () => {
+      hostMountedRef.current = false;
       // A destroyed host cannot promise a later native onDismiss. Cancel
       // queued results synchronously and settle waiters it still owns.
       for (const id of waitForDismissIds) {
@@ -359,6 +365,13 @@ export const GlobalBottomSheetModal2024 = () => {
         globalSheetModalEvents.emit(EVENT_NAMES.CLOSED, id);
       }
       waitForDismissIds.clear();
+      // Drop any late-ref presentation retries and the refs they would keep
+      // alive; a detached host must not reschedule every 100 ms forever.
+      presentRetryTimers.forEach(timer => clearTimeout(timer));
+      presentRetryTimers.clear();
+      pendingPresentIds.clear();
+      presentedIds.clear();
+      modalRefs.current = {};
     };
   }, []);
 

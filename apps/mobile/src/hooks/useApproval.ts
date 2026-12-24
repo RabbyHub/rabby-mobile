@@ -72,9 +72,24 @@ export const useApproval = (security?: { canResolve: () => boolean }) => {
         // Close any stacked approval popups (newest first, each bounded),
         // then the approval window below them.
         await closeAllPopups();
-        await removeGlobalBottomSheetModal2024(currentNotificationId, {
-          waitForDismiss: true,
-        });
+        // A new approval can arrive while the popups are dismissing, and the
+        // notification service reuses the current window id. Only tear down
+        // the window when it still owns an empty queue; otherwise refresh the
+        // sheet for the newly queued request instead of rejecting it.
+        const activeWindowId = getNotificationWindowIdSnapshot();
+        if (
+          activeWindowId === currentNotificationId &&
+          getNotificationApprovalCountSnapshot() === 0
+        ) {
+          await removeGlobalBottomSheetModal2024(currentNotificationId, {
+            waitForDismiss: true,
+          });
+          return;
+        }
+        closePopup();
+        if (activeWindowId) {
+          eventBus.emit(EVENT_ACTIVE_WINDOW, activeWindowId);
+        }
         return;
       }
       closePopup();

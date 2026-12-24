@@ -9,6 +9,7 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { Text } from '@/components/Typography';
+import { RoundedFontStyles } from '@/core/utils/fonts';
 import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
@@ -19,9 +20,8 @@ const getStyles = (colors: AppColorsVariants) =>
       height: '100%',
     },
     title: {
-      fontFamily: 'SF Pro Rounded',
+      ...RoundedFontStyles.bold,
       color: colors['neutral-title-1'],
-      fontWeight: '700',
       fontSize: 15,
       marginBottom: 20,
       marginTop: 4,
@@ -44,11 +44,10 @@ const getStyles = (colors: AppColorsVariants) =>
     text: {
       flex: 1,
       overflow: 'hidden',
-      fontWeight: '500',
+      ...RoundedFontStyles.medium,
       fontSize: 22,
       lineHeight: 26,
       color: colors['neutral-title-1'],
-      fontFamily: 'SF Pro Rounded',
     },
     footer: {
       backgroundColor: colors['neutral-card-2'],
@@ -60,9 +59,8 @@ const getStyles = (colors: AppColorsVariants) =>
       position: 'relative',
     },
     radioText: {
-      fontFamily: 'SF Pro Rounded',
+      ...RoundedFontStyles.medium,
       flex: 1,
-      fontWeight: '500',
       fontSize: 15,
       lineHeight: 15,
       marginLeft: 0,
