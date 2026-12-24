@@ -33,11 +33,14 @@ type OnlineConfig = {
 };
 
 /**
- * Static snapshot of the production config:
+ * Local snapshot of the online config.
+ *
+ * Values mirror the production config file:
  * https://download.rabby.io/downloads/wallet-mobile-config/rabby-mobile.json
  *
- * The app does not fetch or cache this config at runtime. When the production
- * file changes, update the values here instead.
+ * The app does not fetch or cache this config at runtime; it acts as a
+ * code-local behaviour switch. The `OnlineConfig` shape and `getOnlineConfig()`
+ * accessor stay in place so a future hosted source can populate it again.
  */
 const ONLINE_CONFIG: OnlineConfig = (() => ({
   switches: {
@@ -52,7 +55,7 @@ const ONLINE_CONFIG: OnlineConfig = (() => ({
   },
   strategies: {
     // Pull tracks the pager best on device; `off` falls back to the JS-bridged
-    // sample stream. Kept static here instead of remote-controlled.
+    // sample stream.
     [ONLINE_STRATEGY_PAGER_OFFSET]: 'pull',
   },
 }))();
