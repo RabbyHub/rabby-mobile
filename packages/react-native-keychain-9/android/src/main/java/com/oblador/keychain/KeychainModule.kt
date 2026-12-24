@@ -22,6 +22,8 @@ import com.rabbywallet.keychain9.cipherStorage.CipherStorageKeystoreAesCbc
 import com.rabbywallet.keychain9.cipherStorage.CipherStorageKeystoreAesGcm
 import com.rabbywallet.keychain9.cipherStorage.CipherStorageKeystoreRsaEcb
 import com.rabbywallet.keychain9.resultHandler.ResultHandler
+import com.rabbywallet.keychain9.resultHandler.ResultHandlerInteractiveBiometric
+import com.rabbywallet.keychain9.resultHandler.ResultHandlerNonInteractive
 import com.rabbywallet.keychain9.resultHandler.ResultHandlerProvider
 import com.rabbywallet.keychain9.exceptions.CryptoFailedException
 import com.rabbywallet.keychain9.exceptions.EmptyParameterException
@@ -80,6 +82,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       const val ACCESSIBLE = "accessible"
       const val ANDROID_ALLOW_AUTHENTICATED_SESSION_REUSE =
         "androidAllowAuthenticatedSessionReuse"
+      const val ANDROID_VERIFY_RECOVERED_WRITE = "androidVerifyRecoveredWrite"
       const val ANDROID_ALLOW_KEY_STORE_RECOVERY = "androidAllowKeyStoreRecovery"
       const val AUTH_PROMPT = "authenticationPrompt"
       const val AUTH_TYPE = "authenticationType"
@@ -228,7 +231,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
     coroutineScope.launch {
       mutex.withLock {
         var selectedStorage: CipherStorage? = null
-        var failedLocation: String? = null
+        val diagnostics = WriteDiagnostics()
         try {
           throwIfEmptyLoginPassword(username, password)
           val level = getSecurityLevelOrDefault(options)
@@ -236,22 +239,65 @@ class KeychainModule(reactContext: ReactApplicationContext) :
           selectedStorage = storage
           throwIfInsufficientLevel(storage, level)
           val promptInfo = getPromptInfo(options, reactApplicationContext)
-          writeCredentials(alias, storage, username, password, level, promptInfo) {
-            failedLocation = it
-          }
+          writeCredentials(alias, storage, username, password, level, promptInfo, diagnostics)
           val results = Arguments.createMap()
           results.putString(Maps.SERVICE, alias)
           results.putString(Maps.STORAGE, storage.getCipherStorageName())
+          if (diagnostics.auth?.report != null) {
+            results.putBoolean("androidWriteRecovered", true)
+            diagnostics.auth?.let { results.putAuthRetry(it) }
+          }
           promise.resolve(results)
         } catch (e: EmptyParameterException) {
           Log.e(KEYCHAIN_MODULE, e.message, e)
           promise.reject(Errors.E_EMPTY_PARAMETERS, CryptoFailedException.messageForJs(e), e)
         } catch (e: CryptoFailedException) {
-          rejectWithKeyLocation(promise, Errors.E_CRYPTO_FAILED, e, selectedStorage, alias, failedLocation)
+          rejectWithKeyLocation(promise, Errors.E_CRYPTO_FAILED, e, selectedStorage, alias,
+            diagnostics.failedLocation, diagnostics.auth)
         } catch (fail: Throwable) {
-          rejectWithKeyLocation(promise, Errors.E_UNKNOWN_ERROR, fail, selectedStorage, alias, failedLocation)
+          rejectWithKeyLocation(promise, Errors.E_UNKNOWN_ERROR, fail, selectedStorage, alias,
+            diagnostics.failedLocation, diagnostics.auth)
         }
       }
+    }
+  }
+
+  private class WriteDiagnostics {
+    var failedLocation: String? = null
+    var auth: WriteAuthentication? = null
+  }
+
+  /** A diagnostic bridge failure must not change the result of a committed write. */
+  private fun WritableMap.putAuthRetry(auth: WriteAuthentication) {
+    val report = auth.report ?: return
+    runCatching {
+      val details = Arguments.createMap().apply {
+        putString("stage", report.stage)
+        putString("authenticator", report.authenticator)
+        putInt("callbackToFailureMs", report.callbackToFailureMs)
+        putInt("authAgeMs", report.authAgeMs)
+        putInt("retryAuthAgeMs", report.retryAuthAgeMs)
+        if (report.skippedExpired) putBoolean("skippedExpired", true)
+      }
+      auth.keyLocation?.let { putString(Maps.KEY_LOCATION, it) }
+      putMap("authRetry", details)
+    }
+  }
+
+  private fun WritableMap.putReadRetry(read: ReadAuthentication, recovered: Boolean) {
+    val report = read.report ?: return
+    runCatching {
+      val details = Arguments.createMap().apply {
+        putString("reason", report.reason.label)
+        putString("stage", report.stage)
+        putString("authenticator", report.authenticator)
+        report.callbackToFailureMs?.let { putInt("callbackToFailureMs", it) }
+        if (report.skippedExpired) putBoolean("skippedExpired", true)
+        report.retryFailure?.let { putString("retryFailure", it) }
+      }
+      putString(Maps.KEY_LOCATION, report.keyLocation)
+      putMap("readRetry", details)
+      if (recovered) putBoolean("androidReadRecovered", true)
     }
   }
 
@@ -263,7 +309,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
     password: String,
     level: SecurityLevel,
     promptInfo: PromptInfo,
-    onFailedLocation: (String?) -> Unit
+    diagnostics: WriteDiagnostics
   ) {
     val existing = prefsStorage.getWriteState(service)
     val primary = KeySlot(service)
@@ -275,7 +321,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
         val result = encryptToResult(service, storage, username, password, level, promptInfo)
         prefsStorage.storeEncryptedEntry(service, result)
       } catch (error: Exception) {
-        onFailedLocation((storage as? CipherStorageBase)?.getKeyLocation(service))
+        diagnostics.failedLocation = (storage as? CipherStorageBase)?.getKeyLocation(service)
         throw error
       }
       return
@@ -286,7 +332,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
         existing.cipher?.let(::getCipherStorageByName)
       } else {
         // Record the actual failed location before removing the candidate.
-        onFailedLocation((storage as? CipherStorageBase)?.getKeyLocation(slot.alias))
+        diagnostics.failedLocation = (storage as? CipherStorageBase)?.getKeyLocation(slot.alias)
         storage
       }
       try {
@@ -303,9 +349,10 @@ class KeychainModule(reactContext: ReactApplicationContext) :
         verifiedAuthBoundWrite(
           strongBoxAvailable = authBound && storage.supportsStrongBox,
           attempt = { target ->
+            diagnostics.auth = newEnrollmentAuthentication(authBound, previous)
             storage.encryptVerified(
               getInteractiveHandler(storage, promptInfo), candidate.alias,
-              username, password, level, target
+              username, password, level, target, diagnostics.auth
             )
           },
           commit = { encrypted ->
@@ -329,12 +376,22 @@ class KeychainModule(reactContext: ReactApplicationContext) :
     fail: Throwable,
     storage: CipherStorage?,
     alias: String,
-    location: String? = (storage as? CipherStorageBase)?.getKeyLocation(alias)
+    location: String? = (storage as? CipherStorageBase)?.getKeyLocation(alias),
+    auth: WriteAuthentication? = null,
+    read: ReadAuthentication? = null
   ) {
     Log.e(KEYCHAIN_MODULE, fail.message, fail)
-    val userInfo = location?.let { value ->
-      Arguments.createMap().apply { putString(Maps.KEY_LOCATION, value) }
-    }
+    val userInfo = runCatching {
+      val failure = keychainFailure(fail)
+      if (location == null && auth?.report == null && read == null && failure == null) null
+      else Arguments.createMap().apply {
+        location?.let { putString(Maps.KEY_LOCATION, it) }
+        failure?.let { putString("androidKeychainFailure", it.label) }
+        auth?.let { putAuthRetry(it) }
+        read?.storageName?.let { putString("keychainStorage", it) }
+        read?.let { putReadRetry(it, recovered = false) }
+      }
+    }.getOrNull()
     promise.reject(code, CryptoFailedException.messageForJs(fail), fail, userInfo)
   }
 
@@ -372,6 +429,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
       mutex.withLock {
         var cipher: CipherStorage? = null
         var keyAlias = alias
+        val read = ReadAuthentication()
         try {
           val resultSet = prefsStorage.getEncryptedEntry(alias)
           if (resultSet == null) {
@@ -381,6 +439,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
           }
           keyAlias = KeySlot(alias, resultSet.alternate).alias
           val storageName = resultSet.cipherStorageName
+          read.storageName = getCipherStorageByName(storageName)?.getCipherStorageName()
           val rules = getSecurityRulesOrDefault(options)
 
           // Only check for upgradable ciphers for FacebookConseal as that
@@ -402,19 +461,20 @@ class KeychainModule(reactContext: ReactApplicationContext) :
                 (cipher as? CipherStorageKeystoreAesGcm)?.keyRejectsDeviceCredential(keyAlias) == true
             )
           val decryptionResult =
-            decryptCredentials(keyAlias, cipher!!, resultSet, rules, promptInfo, options)
+            decryptCredentials(keyAlias, cipher!!, resultSet, rules, promptInfo, options, read)
           val credentials = Arguments.createMap()
           credentials.putString(Maps.SERVICE, alias)
           credentials.putString(Maps.USERNAME, decryptionResult.username)
           credentials.putString(Maps.PASSWORD, decryptionResult.password)
           credentials.putString(Maps.STORAGE, cipher?.getCipherStorageName())
+          credentials.putReadRetry(read, recovered = true)
           promise.resolve(credentials)
         } catch (e: KeyStoreAccessException) {
-          rejectWithKeyLocation(promise, Errors.E_KEYSTORE_ACCESS_ERROR, e, cipher, keyAlias)
+          rejectWithKeyLocation(promise, Errors.E_KEYSTORE_ACCESS_ERROR, e, cipher, keyAlias, read = read)
         } catch (e: CryptoFailedException) {
-          rejectWithKeyLocation(promise, Errors.E_CRYPTO_FAILED, e, cipher, keyAlias)
+          rejectWithKeyLocation(promise, Errors.E_CRYPTO_FAILED, e, cipher, keyAlias, read = read)
         } catch (fail: Throwable) {
-          rejectWithKeyLocation(promise, Errors.E_UNKNOWN_ERROR, fail, cipher, keyAlias)
+          rejectWithKeyLocation(promise, Errors.E_UNKNOWN_ERROR, fail, cipher, keyAlias, read = read)
         }
       }
     }
@@ -921,14 +981,15 @@ class KeychainModule(reactContext: ReactApplicationContext) :
     resultSet: PrefsStorageBase.ResultSet,
     @Rules rules: String,
     promptInfo: PromptInfo,
-    options: ReadableMap?
+    options: ReadableMap?,
+    read: ReadAuthentication
   ): DecryptionResult {
     val storageName = resultSet.cipherStorageName
 
     // The encrypted data is encrypted using the current CipherStorage, so we just decrypt and
     // return
     if (storageName == current.getCipherStorageName()) {
-      return decryptToResult(alias, current, resultSet, promptInfo, options)
+      return decryptToResult(alias, current, resultSet, promptInfo, options, read)
     }
 
     // The encrypted data is encrypted using an older CipherStorage, so we need to decrypt the data
@@ -962,19 +1023,39 @@ class KeychainModule(reactContext: ReactApplicationContext) :
     storage: CipherStorage,
     resultSet: PrefsStorageBase.ResultSet,
     promptInfo: PromptInfo,
-    options: ReadableMap?
+    options: ReadableMap?,
+    read: ReadAuthentication? = null
   ): DecryptionResult {
-    val handler = getInteractiveHandler(storage, promptInfo)
+    val reuse = getAndroidAllowAuthenticatedSessionReuseOrDefault(options)
+    val verifyRecoveredWrite = options?.hasKey(Maps.ANDROID_VERIFY_RECOVERED_WRITE) == true &&
+      options.getBoolean(Maps.ANDROID_VERIFY_RECOVERED_WRITE)
+    val handler = readHandler(verifyRecoveredWrite, reuse, storage.getCipherStorageName()) {
+      getInteractiveHandler(storage, promptInfo)
+    }
+    // Never extend setup verification, session reuse or legacy migration with another attempt.
+    if (read != null && !reuse && !verifyRecoveredWrite && storage is CipherStorageKeystoreAesGcm) {
+      when (handler) {
+        is ResultHandlerInteractiveBiometric -> handler.readAuthentication = read
+        is ResultHandlerNonInteractive -> handler.readAuthentication = read
+      }
+    }
     storage.decryptWithPromptPolicy(
       handler,
       alias,
       resultSet.username!!,
       resultSet.password!!,
       SecurityLevel.ANY,
-      getAndroidAllowAuthenticatedSessionReuseOrDefault(options),
+      reuse,
       getAndroidAllowKeyStoreRecoveryOrDefault(options)
     )
-    CryptoFailedException.reThrowOnError(handler.error)
+    try {
+      CryptoFailedException.reThrowOnError(handler.error)
+    } catch (first: CryptoFailedException) {
+      if (read == null || storage !is CipherStorageKeystoreAesGcm) throw first
+      return read.retry(first, reload = { storage.reloadForRead(alias) }) { key ->
+        storage.decryptFresh(key, resultSet.username!!, resultSet.password!!)
+      }
+    }
     if (null == handler.decryptionResult) {
       throw CryptoFailedException("No decryption results and no error. Something deeply wrong!")
     }
