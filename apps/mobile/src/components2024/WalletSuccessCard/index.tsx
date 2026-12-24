@@ -41,6 +41,7 @@ export interface WalletSuccessCardProps {
   style?: StyleProp<ViewStyle>;
   addressCardStyle?: StyleProp<ViewStyle>;
   autoPlay?: boolean;
+  disableAutoFetchBalance?: boolean;
   animationConfig?: typeof DEFAULT_ANIMATION_CONFIG;
 }
 
@@ -51,6 +52,7 @@ export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
   style,
   addressCardStyle,
   autoPlay = true,
+  disableAutoFetchBalance = false,
   animationConfig = DEFAULT_ANIMATION_CONFIG,
 }) => {
   const { styles } = useTheme2024({ getStyle });
@@ -218,6 +220,7 @@ export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
                 address={item.address}
                 brandName={item.brandName}
                 showBalance={item.showBalance}
+                disableAutoFetchBalance={disableAutoFetchBalance}
                 style={addressCardStyle}
               />
             </View>
