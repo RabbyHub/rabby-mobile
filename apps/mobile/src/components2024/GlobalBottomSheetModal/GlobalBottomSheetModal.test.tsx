@@ -11,7 +11,9 @@ import { storeApiScreenshotReport } from '@/components/Screenshot/hooks';
 
 const mockPresent = jest.fn();
 const mockClose = jest.fn();
+const mockDismiss = jest.fn();
 const mockLastBottomSheetProps: { current: any } = { current: null };
+const mockRefAttach = { current: true };
 const mockGetApproval = jest.fn(async () => undefined);
 jest.mock('@/hooks/useApproval', () => ({
   useApproval: () => [mockGetApproval],
@@ -21,10 +23,15 @@ jest.mock('@/components/customized/BottomSheet', () => {
   return {
     AppBottomSheetModal: ReactModule.forwardRef((props: any, ref: any) => {
       mockLastBottomSheetProps.current = props;
-      ReactModule.useImperativeHandle(ref, () => ({
-        present: mockPresent,
-        close: mockClose,
-      }));
+      ReactModule.useImperativeHandle(ref, () =>
+        mockRefAttach.current
+          ? {
+              present: mockPresent,
+              close: mockClose,
+              dismiss: mockDismiss,
+            }
+          : null,
+      );
       return props.children;
     }),
   };
@@ -260,3 +267,65 @@ it.each([false, true])(
     }
   },
 );
+
+it('cancels a pending presentation removed before the sheet opens', async () => {
+  mockPresent.mockClear();
+  mockClose.mockClear();
+  mockDismiss.mockClear();
+  const closed = jest.fn();
+  const id: MODAL_ID = 'WALLETCONNECT_PAIRING_pending-present';
+  globalSheetModalEvents.on(EVENT_NAMES.CLOSED, closed);
+  const view = render(<GlobalBottomSheetModal2024 />);
+  try {
+    await act(async () => {
+      globalSheetModalEvents.emit(EVENT_NAMES.CREATE, id, {
+        name: MODAL_NAMES.WALLETCONNECT_PAIRING,
+      });
+      await Promise.resolve();
+    });
+    expect(mockPresent).toHaveBeenCalledTimes(1);
+    // The sheet has not reported a confirmed opening yet (its mount frame is
+    // still queued), so removal must cancel the presentation instead of
+    // calling dismiss() on a sheet gorhom has not mounted.
+    act(() => {
+      globalSheetModalEvents.emit(EVENT_NAMES.REMOVE, id, {
+        waitForDismiss: true,
+      });
+    });
+    expect(mockDismiss).not.toHaveBeenCalled();
+    expect(closed).toHaveBeenCalledWith(id);
+    act(() => globalSheetModalEvents.emit(EVENT_NAMES.PRESENT, id));
+    expect(mockPresent).toHaveBeenCalledTimes(1);
+  } finally {
+    view.unmount();
+    globalSheetModalEvents.off(EVENT_NAMES.CLOSED, closed);
+  }
+});
+
+it('clears pending present retry timers when the host unmounts with a null ref', async () => {
+  jest.useFakeTimers();
+  mockPresent.mockClear();
+  mockRefAttach.current = false;
+  const id: MODAL_ID = 'WALLETCONNECT_PAIRING_null-ref-unmount';
+  const view = render(<GlobalBottomSheetModal2024 />);
+  try {
+    await act(async () => {
+      globalSheetModalEvents.emit(EVENT_NAMES.CREATE, id, {
+        name: MODAL_NAMES.WALLETCONNECT_PAIRING,
+      });
+      await Promise.resolve();
+    });
+    act(() => jest.advanceTimersByTime(100));
+    expect(mockPresent).not.toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBeGreaterThan(0);
+
+    view.unmount();
+    expect(jest.getTimerCount()).toBe(0);
+    act(() => jest.advanceTimersByTime(1000));
+    expect(mockPresent).not.toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBe(0);
+  } finally {
+    mockRefAttach.current = true;
+    jest.useRealTimers();
+  }
+});

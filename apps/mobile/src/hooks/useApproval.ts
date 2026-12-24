@@ -1,9 +1,11 @@
 import type { Approval } from '@/core/services/notification';
 import {
+  getNotificationApprovalCountSnapshot,
   getNotificationWindowIdSnapshot,
   notificationServiceApi,
 } from '@/core/serviceApi/notification';
 import { eventBus, EVENT_ACTIVE_WINDOW } from '@/utils/events';
+import { removeGlobalBottomSheetModal } from '@/components/GlobalBottomSheetModal';
 import React, { useCallback } from 'react';
 import { useApprovalPopup } from './useApprovalPopup';
 import { useDeviceConnect } from './useDeviceConnect';
@@ -20,7 +22,8 @@ export const useApproval = (security?: { canResolve: () => boolean }) => {
     if (bound && !matchesApprovalIdentity(approval, identity)) return null;
     return approval;
   }, [bound, identity]);
-  const { showPopup, enablePopup, closePopup } = useApprovalPopup();
+  const { showPopup, enablePopup, closePopup, closeAllPopups } =
+    useApprovalPopup();
   const deviceConnect = useDeviceConnect();
 
   const resolveApproval = async (
@@ -57,11 +60,38 @@ export const useApproval = (security?: { canResolve: () => boolean }) => {
 
     let currentNotificationId = getNotificationWindowIdSnapshot();
 
-    setTimeout(() => {
+    setTimeout(async () => {
       if (data && enablePopup(data.type)) {
         return showPopup(data.uiRequestComponent);
       }
 
+      if (
+        currentNotificationId &&
+        getNotificationApprovalCountSnapshot() === 0
+      ) {
+        // Close any stacked approval popups (newest first, each bounded),
+        // then the approval window below them.
+        await closeAllPopups();
+        // A new approval can arrive while the popups are dismissing, and the
+        // notification service reuses the current window id. Only tear down
+        // the window when it still owns an empty queue; otherwise refresh the
+        // sheet for the newly queued request instead of rejecting it.
+        const activeWindowId = getNotificationWindowIdSnapshot();
+        if (
+          activeWindowId === currentNotificationId &&
+          getNotificationApprovalCountSnapshot() === 0
+        ) {
+          await removeGlobalBottomSheetModal(currentNotificationId, {
+            waitForDismiss: true,
+          });
+          return;
+        }
+        closePopup();
+        if (activeWindowId) {
+          eventBus.emit(EVENT_ACTIVE_WINDOW, activeWindowId);
+        }
+        return;
+      }
       closePopup();
       eventBus.emit(EVENT_ACTIVE_WINDOW, currentNotificationId);
     }, 0);

@@ -38,6 +38,8 @@ export const GlobalBottomSheetModal = () => {
   const modalRefs = React.useRef<Record<string, ModalData['ref']>>({});
   const [modals, setModals] = React.useState<ModalData[]>([]);
   const waitForDismissIdsRef = React.useRef(new Set<string>());
+  const requestedPresentIdsRef = React.useRef(new Set<string>());
+  const presentedIdsRef = React.useRef(new Set<string>());
 
   const { colors, colors2024, isLight } = useTheme2024();
 
@@ -63,6 +65,7 @@ export const GlobalBottomSheetModal = () => {
     }
 
     currentModal.current?.present();
+    requestedPresentIdsRef.current.add(key);
     globalSheetModalEvents.emit(EVENT_NAMES.PRESENTED, key);
   }, []);
 
@@ -130,6 +133,8 @@ export const GlobalBottomSheetModal = () => {
 
   const finalizeRemove = React.useCallback((key: string) => {
     waitForDismissIdsRef.current.delete(key);
+    requestedPresentIdsRef.current.delete(key);
+    presentedIdsRef.current.delete(key);
     delete modalRefs.current[key];
     setModals(prev => prev.filter(modal => modal.id !== key));
     globalSheetModalEvents.emit(EVENT_NAMES.CLOSED, key);
@@ -142,9 +147,9 @@ export const GlobalBottomSheetModal = () => {
     (key, params) => {
       const { waitForDismiss, ...animationParams } = params || {};
       const currentModal = modalRefs.current[key]?.current;
-      if (waitForDismiss && currentModal) {
+      if (waitForDismiss && currentModal && presentedIdsRef.current.has(key)) {
         waitForDismissIdsRef.current.add(key);
-        currentModal.close(
+        currentModal.dismiss(
           Object.keys(animationParams).length ? animationParams : undefined,
         );
         return;
@@ -202,6 +207,8 @@ export const GlobalBottomSheetModal = () => {
 
   React.useEffect(() => {
     const waitForDismissIds = waitForDismissIdsRef.current;
+    const requestedPresentIds = requestedPresentIdsRef.current;
+    const presentedIds = presentedIdsRef.current;
     return () => {
       // A destroyed host cannot promise a later native onDismiss. Cancel queued
       // results synchronously and settle only the close waiters it still owns.
@@ -211,6 +218,9 @@ export const GlobalBottomSheetModal = () => {
         globalSheetModalEvents.emit(EVENT_NAMES.CLOSED, id);
       }
       waitForDismissIds.clear();
+      requestedPresentIds.clear();
+      presentedIds.clear();
+      modalRefs.current = {};
     };
   }, [handleRemove]);
 
@@ -257,6 +267,23 @@ export const GlobalBottomSheetModal = () => {
             keyboardBlurBehavior="restore"
             snapPoints={modal.snapPoints}
             {...bottomSheetModalProps}
+            onChange={(index, position, type) => {
+              if (index >= 0) {
+                presentedIdsRef.current.add(modal.id);
+              }
+              bottomSheetModalProps?.onChange?.(index, position, type);
+            }}
+            onAnimate={(fromIndex, toIndex, fromPosition, toPosition) => {
+              if (fromIndex < 0 && toIndex >= 0) {
+                presentedIdsRef.current.add(modal.id);
+              }
+              bottomSheetModalProps?.onAnimate?.(
+                fromIndex,
+                toIndex,
+                fromPosition,
+                toPosition,
+              );
+            }}
             onDismiss={() => {
               handleDismiss(modal.id);
               bottomSheetModalProps?.onDismiss?.();

@@ -17,6 +17,7 @@ jest.mock('./useApprovalPopup', () => ({
     enablePopup: () => false,
     showPopup: jest.fn(),
     closePopup: jest.fn(),
+    closeAllPopups: jest.fn(),
   }),
 }));
 jest.mock('./useDeviceConnect', () => ({ useDeviceConnect: () => () => true }));

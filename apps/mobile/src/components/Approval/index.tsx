@@ -60,7 +60,7 @@ const ApprovalContent = () => {
       setApproval(null);
       const _approval = await getApproval();
       if (!_approval) {
-        removeGlobalBottomSheetModal(winId);
+        removeGlobalBottomSheetModal(winId, { waitForDismiss: true });
         return null;
       }
       setApproval(_approval);

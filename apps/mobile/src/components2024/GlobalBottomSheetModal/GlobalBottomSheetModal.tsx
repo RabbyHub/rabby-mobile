@@ -39,18 +39,38 @@ type ModalData = {
 
 let globalRemoveAllModals: ((params?: RemoveParams) => void) | null = null;
 
+const MAX_PRESENT_RETRIES = 20;
+
 export const GlobalBottomSheetModal2024 = () => {
   const modalRefs = React.useRef<Record<string, ModalData['ref']>>({});
   const waitForDismissIdsRef = React.useRef(new Set<MODAL_ID>());
   const pendingCreateTokensRef = React.useRef(new Map<MODAL_ID, symbol>());
   const pendingPresentIdsRef = React.useRef(new Set<MODAL_ID>());
+  const requestedPresentIdsRef = React.useRef(new Set<MODAL_ID>());
   const presentedIdsRef = React.useRef(new Set<MODAL_ID>());
+  const presentRetryTimersRef = React.useRef(
+    new Map<MODAL_ID, ReturnType<typeof setTimeout>>(),
+  );
+  const presentRetryAttemptsRef = React.useRef(new Map<MODAL_ID, number>());
+  const hostMountedRef = React.useRef(true);
   const [modals, setModals] = React.useState<ModalData[]>([]);
+
+  const clearPresentRetry = React.useCallback((key: MODAL_ID) => {
+    const timer = presentRetryTimersRef.current.get(key);
+    if (timer) {
+      clearTimeout(timer);
+      presentRetryTimersRef.current.delete(key);
+    }
+  }, []);
 
   const removeAllModals = React.useCallback((params?: RemoveParams) => {
     pendingCreateTokensRef.current.clear();
     pendingPresentIdsRef.current.clear();
+    requestedPresentIdsRef.current.clear();
     presentedIdsRef.current.clear();
+    presentRetryTimersRef.current.forEach(timer => clearTimeout(timer));
+    presentRetryTimersRef.current.clear();
+    presentRetryAttemptsRef.current.clear();
     // Close all current modals
     Object.values(modalRefs.current).forEach(modalRef => {
       modalRef.current?.close(
@@ -67,43 +87,84 @@ export const GlobalBottomSheetModal2024 = () => {
 
   React.useEffect(() => {
     const pendingCreates = pendingCreateTokensRef.current;
+    const presentRetryTimers = presentRetryTimersRef.current;
+    const presentRetryAttempts = presentRetryAttemptsRef.current;
+    const pendingPresents = pendingPresentIdsRef.current;
+    const requestedPresents = requestedPresentIdsRef.current;
+    const presentedIds = presentedIdsRef.current;
+    hostMountedRef.current = true;
     globalRemoveAllModals = removeAllModals;
     return () => {
+      hostMountedRef.current = false;
       pendingCreates.clear();
+      pendingPresents.clear();
+      requestedPresents.clear();
+      presentedIds.clear();
+      presentRetryTimers.forEach(timer => clearTimeout(timer));
+      presentRetryTimers.clear();
+      presentRetryAttempts.clear();
+      modalRefs.current = {};
       globalRemoveAllModals = null;
     };
   }, [removeAllModals]);
 
-  React.useEffect(() => {
-    modalRefs.current = modals.reduce((acc, modal) => {
-      acc[modal.id] = modal.ref;
-      return acc;
-    }, {} as Record<string, ModalData['ref']>);
-  }, [modals]);
-
   const handlePresent = React.useCallback<
     GlobalSheetModalListeners[EVENT_NAMES.PRESENT]
-  >(key => {
-    if (presentedIdsRef.current.has(key)) {
-      return;
-    }
-    const modalRef = modalRefs.current[key];
-    if (!modalRef) {
-      return;
-    }
-    if (!modalRef.current) {
-      pendingPresentIdsRef.current.add(key);
-      return;
-    }
-    pendingPresentIdsRef.current.delete(key);
-    presentedIdsRef.current.add(key);
-    modalRef.current.present();
-    globalSheetModalEvents.emit(EVENT_NAMES.PRESENTED, key);
-  }, []);
+  >(
+    key => {
+      if (
+        presentedIdsRef.current.has(key) ||
+        requestedPresentIdsRef.current.has(key)
+      ) {
+        return;
+      }
+      const modalRef = modalRefs.current[key];
+      if (!modalRef) {
+        return;
+      }
+      if (!modalRef.current) {
+        pendingPresentIdsRef.current.add(key);
+        // Fabric can attach the modal ref after the layout effect already ran.
+        // Retry briefly instead of leaving the sheet pending forever.
+        if (!presentRetryTimersRef.current.has(key)) {
+          const attempts = presentRetryAttemptsRef.current.get(key) || 0;
+          if (attempts >= MAX_PRESENT_RETRIES) {
+            pendingPresentIdsRef.current.delete(key);
+            presentRetryAttemptsRef.current.delete(key);
+            return;
+          }
+          presentRetryAttemptsRef.current.set(key, attempts + 1);
+          const timer = setTimeout(() => {
+            presentRetryTimersRef.current.delete(key);
+            if (
+              hostMountedRef.current &&
+              !presentedIdsRef.current.has(key) &&
+              !requestedPresentIdsRef.current.has(key)
+            ) {
+              handlePresent(key);
+            }
+          }, 100);
+          presentRetryTimersRef.current.set(key, timer);
+        }
+        return;
+      }
+      clearPresentRetry(key);
+      presentRetryAttemptsRef.current.delete(key);
+      pendingPresentIdsRef.current.delete(key);
+      requestedPresentIdsRef.current.add(key);
+      modalRef.current.present();
+      globalSheetModalEvents.emit(EVENT_NAMES.PRESENTED, key);
+    },
+    [clearPresentRetry],
+  );
 
   // Fabric may commit the ref after a zero-delay timer has already run.
   // Present from the committed tree; never report PRESENTED for a null ref.
   React.useLayoutEffect(() => {
+    modalRefs.current = modals.reduce((acc, modal) => {
+      acc[modal.id] = modal.ref;
+      return acc;
+    }, {} as Record<string, ModalData['ref']>);
     modals.forEach(modal => {
       if (pendingPresentIdsRef.current.has(modal.id)) {
         handlePresent(modal.id);
@@ -193,19 +254,25 @@ export const GlobalBottomSheetModal2024 = () => {
     [getApproval],
   );
 
-  const finalizeRemove = React.useCallback((key: MODAL_ID) => {
-    pendingCreateTokensRef.current.delete(key);
-    pendingPresentIdsRef.current.delete(key);
-    presentedIdsRef.current.delete(key);
-    delete modalRefs.current[key];
+  const finalizeRemove = React.useCallback(
+    (key: MODAL_ID) => {
+      clearPresentRetry(key);
+      presentRetryAttemptsRef.current.delete(key);
+      pendingCreateTokensRef.current.delete(key);
+      pendingPresentIdsRef.current.delete(key);
+      requestedPresentIdsRef.current.delete(key);
+      presentedIdsRef.current.delete(key);
+      delete modalRefs.current[key];
 
-    setModals(prev => {
-      return prev.filter(modal => modal.id !== key);
-    });
+      setModals(prev => {
+        return prev.filter(modal => modal.id !== key);
+      });
 
-    globalSheetModalEvents.emit(EVENT_NAMES.CLOSED, key);
-    globalSheetModalEvents.emit(EVENT_NAMES.DISMISS, key);
-  }, []);
+      globalSheetModalEvents.emit(EVENT_NAMES.CLOSED, key);
+      globalSheetModalEvents.emit(EVENT_NAMES.DISMISS, key);
+    },
+    [clearPresentRetry],
+  );
 
   const handleRemove = React.useCallback<
     GlobalSheetModalListeners[EVENT_NAMES.REMOVE]
@@ -214,9 +281,9 @@ export const GlobalBottomSheetModal2024 = () => {
       const { waitForDismiss, ...animationParams } = params || {};
       const currentModal = modalRefs.current[key]?.current;
 
-      if (waitForDismiss && currentModal) {
+      if (waitForDismiss && currentModal && presentedIdsRef.current.has(key)) {
         waitForDismissIdsRef.current.add(key);
-        currentModal.close(
+        currentModal.dismiss(
           Object.keys(animationParams).length
             ? { ...animationParams }
             : undefined,
@@ -390,6 +457,13 @@ export const GlobalBottomSheetModal2024 = () => {
             snapPoints={modal.snapPoints}
             {...finalBottomSheetModalProps}
             onAnimate={(fromIndex, toIndex, fromPosition, toPosition) => {
+              // The opening animation starts only after gorhom has committed
+              // the sheet, so this is the confirmed-opening signal; removal
+              // that arrives earlier ends the pending presentation instead of
+              // calling dismiss() on an unmounted sheet.
+              if (fromIndex < 0 && toIndex >= 0) {
+                presentedIdsRef.current.add(modal.id);
+              }
               // Free the singleton at the start of the close animation. The
               // native onDismiss only arrives after the sheet is visually
               // gone, so waiting for it lets a follow-up tap reuse this
@@ -403,6 +477,12 @@ export const GlobalBottomSheetModal2024 = () => {
                 fromPosition,
                 toPosition,
               );
+            }}
+            onChange={(index, position, type) => {
+              if (index >= 0) {
+                presentedIdsRef.current.add(modal.id);
+              }
+              finalBottomSheetModalProps?.onChange?.(index, position, type);
             }}
             onDismiss={() => {
               handleDismiss(modal.id);
