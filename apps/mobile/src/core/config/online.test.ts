@@ -70,8 +70,18 @@ describe('online config bootstrap', () => {
     mockAxiosGet.mockRejectedValue(new Error('offline'));
     const online = loadOnlineConfig();
 
+    // Fallback defaults mirror the production rabby-mobile.json switches so a
+    // cold start before the config fetch resolves behaves like production.
     await expect(online.getLatestOnlineConfig()).resolves.toMatchObject({
-      switches: { '20251226.enable_worker_thread': false },
+      switches: {
+        '20250820.reportSentry_slowQuery': false,
+        '20250924.android_webview_always_treat_as_reload': true,
+        '20251226.enable_worker_thread': true,
+        '20260105.disable_db_prepared_upsert': true,
+        '20260116.allow_short_auto_lock_time_on_bootstrap': false,
+        '20260122.enable_db_prepared_upsert': true,
+        '20260903.disable_db_prepared_upsert_v2': false,
+      },
       strategies: { '20261119.pager_offset_strategy': 'pull' },
     });
     expect(warn).toHaveBeenCalledWith('Failed to fetch online config');

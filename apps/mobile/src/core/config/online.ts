@@ -55,10 +55,10 @@ function getDefaultOnlineConfig(): OnlineConfig {
     switches: {
       '20250820.reportSentry_slowQuery': false,
       '20250924.android_webview_always_treat_as_reload': true,
-      [ONLINE_SWITCH_ENABLE_WORKER_THREAD]: false,
-      '20260105.disable_db_prepared_upsert': false,
+      [ONLINE_SWITCH_ENABLE_WORKER_THREAD]: true,
+      '20260105.disable_db_prepared_upsert': true,
       '20260116.allow_short_auto_lock_time_on_bootstrap': false,
-      '20260122.enable_db_prepared_upsert': false,
+      '20260122.enable_db_prepared_upsert': true,
       [ONLINE_SWITCH_DISABLE_DB_PREPARED_UPSERT_V2]: false,
       [APP_FILE_LOGGING_ONLINE_SWITCH]: false,
     },
