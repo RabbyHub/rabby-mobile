@@ -2,7 +2,6 @@ import { zCreate } from '@/core/utils/reexports';
 import { IS_ANDROID } from '@/core/native/utils';
 import {
   getOnlineConfig,
-  subscribeOnlineConfig,
   ONLINE_STRATEGY_PAGER_OFFSET,
   type PagerOffsetStrategy,
 } from '@/core/config/online';
@@ -17,10 +16,10 @@ export type { PagerOffsetStrategy };
  * - `push` : native calls a bound setter on every sample, so the shared value
  *            is already fresh when Reanimated's frame callbacks run.
  *
- * The startup value comes from the online config strategy
+ * The startup value comes from the static online config strategy
  * `20261119.pager_offset_strategy` (`off` | `pull` | `push`), resolved once when
  * this module loads. The native sampler is Android-only, so iOS always resolves
- * to `off`. When the strategy is absent or unreachable, the fallback is `pull`.
+ * to `off`. When the strategy is absent or invalid, the fallback is `pull`.
  *
  * A debug deep link can still override the value for the current session:
  *   ...&_cmd=toggle-pager-offset-sampling            (off <-> pull)
@@ -45,22 +44,6 @@ const pagerOffsetStrategyStore = zCreate<{ mode: PagerOffsetStrategy }>(() => ({
   mode: resolveInitialPagerOffsetStrategy(),
 }));
 
-/**
- * The online configuration resolves asynchronously after the module loads.
- * Follow it so the first fetched strategy and later changes apply without an
- * app restart; an explicit debug override still wins for this session.
- */
-let debugOverride = false;
-subscribeOnlineConfig(() => {
-  if (debugOverride) {
-    return;
-  }
-  const next = resolveInitialPagerOffsetStrategy();
-  if (pagerOffsetStrategyStore.getState().mode !== next) {
-    pagerOffsetStrategyStore.setState({ mode: next });
-  }
-});
-
 /** Reactive read for the chrome that consumes the sampled offset. */
 export function usePagerOffsetStrategy() {
   return pagerOffsetStrategyStore(s => s.mode);
@@ -74,7 +57,6 @@ export const pagerOffsetStrategy = {
     return this.mode !== 'off';
   },
   set(mode: PagerOffsetStrategy) {
-    debugOverride = true;
     if (pagerOffsetStrategyStore.getState().mode === mode) {
       return;
     }
