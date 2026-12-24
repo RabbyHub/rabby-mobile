@@ -73,7 +73,10 @@
       "dstLater": "U.S. DST ends · opens 1h later",
       "reopens": "reopens {{time}}",
       "allDay": "Market closed all day",
-      "pendingHours": "Trading hours pending"
+      "pendingHours": "Trading hours pending",
+      "sortName": "Name",
+      "sortMarketCap": "Market Cap",
+      "sortChange": "Change"
     },
     "getStart": {
       "createNewAddress": "Create a new wallet",
@@ -3966,6 +3969,7 @@
     }
   },
   "notifications": {
+    "perpsAddressNotFound": "This notification is for an address that is not in your wallet.",
     "loadingTransaction": "Opening Transaction...",
     "unknownAddressFromTransaction": "The transaction involves an address that is not in your wallet. Please check the transaction history later.",
     "noTransactionOwnerAddress": "The transaction does not belong to any address in your wallet. Please check the transaction history later.",

@@ -17,8 +17,19 @@ type RemoteBizCommonBase = {
   notificationId?: string;
   remote?: boolean;
 };
+/** Both open the market of `coin`; `perps_position` also names its account. */
+export type PerpsNotificationBizType = 'perps_position' | 'perps_market';
+
+export type PerpsNotificationTarget = {
+  bizType: PerpsNotificationBizType;
+  /** `perps_position` only: the address the order or position belongs to. */
+  ownerAddress?: string;
+  /** Full Hyperliquid market name, e.g. `BTC` or `xyz:NVDA`. */
+  coin?: string;
+};
+
 export type NotificationBizData = RemoteBizCommonBase & {
-  bizType?: 'transaction_created';
+  bizType?: 'transaction_created' | PerpsNotificationBizType;
 };
 
 export type ParsedBizData = {
@@ -26,12 +37,13 @@ export type ParsedBizData = {
   bizVersion: RemoteBizCommonBase['bizVersion'];
   sendTime?: number;
 } & {
-  bizType?: 'transaction_created';
+  bizType?: 'transaction_created' | PerpsNotificationBizType;
   txInfo?: {
     ownerAddress?: string;
     chainServerId?: string;
     txHash?: string;
   };
+  perpsInfo?: Omit<PerpsNotificationTarget, 'bizType'>;
 };
 
 export type NotificationEventBusListeners = {
@@ -80,6 +92,20 @@ export function parseRemoteData(input?: Partial<NotificationBizData> | null) {
     if (bizJson?.txHash) {
       result.txInfo.txHash = bizJson.txHash;
     }
+  }
+
+  if (input.bizType === 'perps_position' || input.bizType === 'perps_market') {
+    const bizJson = stringUtils.safeParseJSON<{
+      ownerAddress?: unknown;
+      coin?: unknown;
+    }>(input?.bizJson || '{}');
+    const readText = (value: unknown) =>
+      (typeof value === 'string' && value.trim()) || undefined;
+    result.bizType = input.bizType;
+    result.perpsInfo = {
+      ownerAddress: readText(bizJson?.ownerAddress),
+      coin: readText(bizJson?.coin),
+    };
   }
 
   result._parseSuccess = true;

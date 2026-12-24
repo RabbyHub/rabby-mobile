@@ -1,6 +1,8 @@
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import React, { ComponentProps } from 'react';
+import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { FooterBar } from '../FooterBar/FooterBar';
 
 interface GnosisDrawerProps extends ComponentProps<typeof FooterBar> {
@@ -13,6 +15,7 @@ export const GnosisAdminFooterBarPopup = ({
   ...rest
 }: GnosisDrawerProps) => {
   const modalRef = React.useRef<AppBottomSheetModal>(null);
+  const { colors2024 } = useTheme2024();
 
   React.useEffect(() => {
     if (!visible) {
@@ -26,9 +29,13 @@ export const GnosisAdminFooterBarPopup = ({
     <AppBottomSheetModal
       ref={modalRef}
       onDismiss={() => onCancel?.()}
-      enableDynamicSizing>
+      enableDynamicSizing
+      {...makeBottomSheetProps({
+        colors: colors2024,
+        linearGradientType: 'bg1',
+      })}>
       <BottomSheetView>
-        <FooterBar onCancel={onCancel} {...rest} />
+        <FooterBar onCancel={onCancel} {...rest} topPadding={0} />
       </BottomSheetView>
     </AppBottomSheetModal>
   );

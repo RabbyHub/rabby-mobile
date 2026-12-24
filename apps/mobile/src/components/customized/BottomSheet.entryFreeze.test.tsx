@@ -48,6 +48,15 @@ jest.mock('@gorhom/bottom-sheet', () => {
 });
 
 jest.mock('@/hooks/theme', () => ({
+  useTheme2024: () => ({
+    colors2024: {},
+    classicalColors: {
+      'neutral-bg-1': '#fff',
+      'neutral-line': '#ccc',
+      'neutral-title-1': '#000',
+    },
+    styles: {},
+  }),
   useThemeColors: () => ({
     'neutral-bg-1': '#fff',
     'neutral-line': '#ccc',
@@ -74,6 +83,7 @@ jest.mock('@/core/utils/perf', () => ({
 }));
 jest.mock('@/utils/styles', () => ({
   createGetStyles: (factory: unknown) => factory,
+  createGetStyles2024: (factory: unknown) => factory,
   makeDebugBorder: () => ({}),
 }));
 jest.mock('@/components/Typography', () => ({

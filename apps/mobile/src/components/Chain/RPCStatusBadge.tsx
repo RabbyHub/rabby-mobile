@@ -1,8 +1,8 @@
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useCustomRPCStatus } from '@/hooks/useCustomRPC';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { CHAINS_ENUM } from '@/types/chain';
-import React, { useMemo } from 'react';
+import React from 'react';
 import { View, ViewStyle } from 'react-native';
 
 export interface RPCStatusBadgeProps {
@@ -46,8 +46,7 @@ const RPCStatusBadgeView = ({
 }: RPCStatusBadgeProps & {
   rpcStatus: 'success' | 'error';
 }) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const { styles } = useTheme2024({ getStyle: getStyles });
 
   return (
     <View
@@ -94,25 +93,27 @@ const STATIC_CONTAINER_STYLE: ViewStyle = {
   position: 'relative',
 };
 
-const getStyles = createGetStyles(colors => {
-  return {
-    container: {
-      position: 'relative',
-    },
-    badge: {
-      position: 'absolute',
-      top: -4,
-      right: -4,
-      borderRadius: 1000,
-      borderCurve: 'continuous',
-      width: 12,
-      height: 12,
-      backgroundColor: colors['green-default'],
-      borderWidth: 1,
-      borderColor: colors['neutral-title-2'],
-    },
-    badgeError: {
-      backgroundColor: colors['red-default'],
-    },
-  };
-});
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      container: {
+        position: 'relative',
+      },
+      badge: {
+        position: 'absolute',
+        top: -4,
+        right: -4,
+        borderRadius: 1000,
+        borderCurve: 'continuous',
+        width: 12,
+        height: 12,
+        backgroundColor: colors['green-default'],
+        borderWidth: 1,
+        borderColor: colors2024['neutral-title-2'],
+      },
+      badgeError: {
+        backgroundColor: colors['red-default'],
+      },
+    };
+  },
+);

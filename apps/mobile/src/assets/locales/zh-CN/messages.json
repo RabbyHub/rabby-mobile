@@ -200,7 +200,10 @@
       "dstLater": "美国夏令时结束 · 推迟 1 小时开盘",
       "reopens": "{{time}} 重新开盘",
       "allDay": "全天休市",
-      "pendingHours": "交易时间待更新"
+      "pendingHours": "交易时间待更新",
+      "sortName": "名称",
+      "sortMarketCap": "市值",
+      "sortChange": "涨跌幅"
     },
     "transactions": {
       "explain": {
@@ -3910,6 +3913,7 @@
     }
   },
   "notifications": {
+    "perpsAddressNotFound": "该通知对应的地址不在您的钱包中。",
     "noTransactionDetail": "未找到交易详情。请稍后检查交易历史。",
     "noTransactionOwnerAddress": "该交易不属于您钱包中的任何地址。请稍后检查交易历史记录。",
     "loadingTransaction": "正在打开交易…",

@@ -123,7 +123,10 @@
       "dstLater": "米国夏時間終了 · 取引開始が1時間遅くなります",
       "reopens": "{{time}} に再開",
       "allDay": "終日休場",
-      "pendingHours": "取引時間は更新待ち"
+      "pendingHours": "取引時間は更新待ち",
+      "sortName": "名前",
+      "sortMarketCap": "時価総額",
+      "sortChange": "前日比"
     },
     "getStart": {
       "goToHome": "ホームに移動",
@@ -3910,6 +3913,7 @@
     }
   },
   "notifications": {
+    "perpsAddressNotFound": "この通知は、ウォレット内にないアドレスに関するものです。",
     "loadingTransaction": "トランザクションを開いています...",
     "noTransactionOwnerAddress": "このトランザクションは、ウォレット内のどのアドレスにも属していません。後でトランザクション履歴を確認してください。",
     "unknownAddressFromTransaction": "トランザクションにウォレット内にないアドレスが含まれています。後でトランザクション履歴を確認してください。",

@@ -82,7 +82,10 @@
       "dstLater": "Fin de l’heure d’été aux États-Unis · ouverture 1 h plus tard",
       "reopens": "réouverture {{time}}",
       "allDay": "Fermé toute la journée",
-      "pendingHours": "Horaires à confirmer"
+      "pendingHours": "Horaires à confirmer",
+      "sortName": "Nom",
+      "sortMarketCap": "Cap. boursière",
+      "sortChange": "Variation"
     },
     "getStart": {
       "goToHome": "Accéder à l'accueil",
@@ -3911,6 +3914,7 @@
     }
   },
   "notifications": {
+    "perpsAddressNotFound": "Cette notification concerne une adresse qui ne figure pas dans votre portefeuille.",
     "loadingTransaction": "Ouverture de la transaction...",
     "noTransactionOwnerAddress": "La transaction n'appartient à aucune adresse de votre porte-monnaie. Veuillez vérifier l'historique des transactions plus tard.",
     "noTransactionDetail": "Détails de la transaction non trouvés. Veuillez vérifier l'historique des transactions plus tard.",

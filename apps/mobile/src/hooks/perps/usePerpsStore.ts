@@ -1319,7 +1319,7 @@ const runFetchMarketData = async () => {
   }
 };
 
-const fetchMarketData = (): Promise<void> => {
+export const fetchMarketData = (): Promise<void> => {
   if (marketDataPromise) {
     traceStartupDiagnostic('perps', 'market_fetch_reused');
     return marketDataPromise;

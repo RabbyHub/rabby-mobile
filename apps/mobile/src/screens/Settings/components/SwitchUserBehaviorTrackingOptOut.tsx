@@ -9,7 +9,7 @@ import type { SwitchToggleType } from '@/components/customized/Switch2024';
 import { AppSwitch2024 } from '@/components/customized/Switch2024';
 import { setUserBehaviorTrackingOptOutSync } from '@/core/serviceApi/preference';
 import { perfEvents } from '@/core/utils/perf';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import {
   getUserBehaviorTrackingOptOut,
   USER_BEHAVIOR_TRACKING_OPT_OUT_KEY,
@@ -42,7 +42,7 @@ export const SwitchUserBehaviorTrackingOptOut = ({
     getUserBehaviorTrackingOptOutSnapshot,
     getUserBehaviorTrackingOptOutSnapshot,
   );
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   const setOptOut = useCallback((enabled?: boolean) => {
     setUserBehaviorTrackingOptOutSync(

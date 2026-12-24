@@ -7,10 +7,12 @@ import { getFallbackAccountSnapshot } from '@/core/serviceApi/preference';
 import { navigationRef } from '@/utils/navigation';
 import { makeOpenHomeRootState } from '@/utils/universalLinkOpenHome';
 import {
+  getNotificationWindowIdSnapshot,
   notificationServiceApi,
   rejectAllNotificationApprovalsSync,
   unlockNotificationSync,
 } from '@/core/serviceApi/notification';
+import { apisAppWin2024 } from '@/core/serviceApi/appWin';
 
 import {
   clearInjectedStorePins,
@@ -92,14 +94,53 @@ function bizMockBaseDir() {
 
 async function readMockFixture(file: string) {
   const name = safeName(file.replace(/\.json$/i, ''), 'fixture');
-  const path = `${bizMockBaseDir()}/biz-mock-fixtures/${name}.json`;
-  const raw = await RNFS.readFile(path, 'utf8');
+  const base = bizMockBaseDir();
+  // devicectl copies directory contents flat into Documents, so accept a
+  // fixture pushed directly there as well as the canonical subdirectory.
+  const candidates = [
+    `${base}/biz-mock-fixtures/${name}.json`,
+    `${base}/${name}.json`,
+  ];
+  let raw: string | undefined;
+  let lastError: unknown;
+  for (const path of candidates) {
+    try {
+      raw = await RNFS.readFile(path, 'utf8');
+      break;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  if (raw == null) {
+    throw lastError ?? new Error(`fixture "${file}" not found`);
+  }
   const parsed = JSON.parse(raw);
   const params = parsed?.params ?? parsed;
   if (!params || typeof params !== 'object' || Array.isArray(params)) {
     throw new Error(`fixture "${file}" has no params object`);
   }
   return params as Record<string, unknown>;
+}
+
+/**
+ * The 2024 modal host normally presents on commit, but an injected approval
+ * can be created before that path observes the committed ref. Present the
+ * notification window once it exists; repeated calls are ignored by the host.
+ */
+function ensureInjectedApprovalPresented() {
+  let attempts = 0;
+  const timer = setInterval(() => {
+    attempts += 1;
+    const id = getNotificationWindowIdSnapshot();
+    if (id) {
+      clearInterval(timer);
+      apisAppWin2024.presentGlobalBottomSheetModal(id);
+      return;
+    }
+    if (attempts >= 20) {
+      clearInterval(timer);
+    }
+  }, 50);
 }
 
 async function importAccountsFromFile(file?: string): Promise<BizMockResult> {
@@ -383,6 +424,8 @@ async function injectApprovalFromFile(
       message: (error as Error)?.message || String(error),
     };
   }
+
+  ensureInjectedApprovalPresented();
 
   void Promise.resolve(pending)
     .then(() => unlockNotificationSync())

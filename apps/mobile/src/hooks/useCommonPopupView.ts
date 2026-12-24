@@ -1,8 +1,11 @@
-import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
 import {
-  createGlobalBottomSheetModal,
-  removeGlobalBottomSheetModal,
-} from '@/components/GlobalBottomSheetModal';
+  MODAL_NAMES,
+  type MODAL_ID,
+} from '@/components2024/GlobalBottomSheetModal/types';
+import {
+  createGlobalBottomSheetModal2024,
+  removeGlobalBottomSheetModal2024,
+} from '@/components2024/GlobalBottomSheetModal';
 import { atom, useAtom } from 'jotai';
 
 export type CommonPopupComponentName = keyof typeof MODAL_NAMES;
@@ -23,7 +26,7 @@ const visibleAtom = atom<boolean>(false);
 const componentNameAtom = atom<CommonPopupComponentName | undefined | false>(
   false,
 );
-const idAtom = atom<string | undefined>(undefined);
+const idAtom = atom<MODAL_ID | undefined>(undefined);
 
 export const useCommonPopupView = () => {
   const [componentName, setComponentName] = useAtom(componentNameAtom);
@@ -39,7 +42,7 @@ export const useCommonPopupView = () => {
     setVisible(true);
 
     setId(
-      createGlobalBottomSheetModal({
+      createGlobalBottomSheetModal2024({
         name: MODAL_NAMES[name],
         ...(name === 'CANCEL_APPROVAL'
           ? {
@@ -56,7 +59,7 @@ export const useCommonPopupView = () => {
     setVisible(false);
 
     if (componentName) {
-      removeGlobalBottomSheetModal(id);
+      removeGlobalBottomSheetModal2024(id);
     }
 
     setComponentName(undefined);

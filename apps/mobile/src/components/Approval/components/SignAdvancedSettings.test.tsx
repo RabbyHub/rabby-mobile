@@ -14,10 +14,18 @@ jest.mock('@/components', () => ({ Tip: require('react-native').View }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
-jest.mock('@/hooks/theme', () => ({ useThemeColors: () => ({}) }));
+jest.mock('@/hooks/theme', () => ({
+  useTheme2024: () => ({
+    colors2024: {},
+    classicalColors: {},
+    styles: {},
+  }),
+}));
 jest.mock('./TxComponents/GasSelector/styles', () => ({
+  getStyle: () => ({}),
   getStyles: () => ({}),
 }));
+jest.mock('react-native-linear-gradient', () => 'LinearGradient');
 jest.mock('@/components/customized/BottomSheet', () => ({
   AppBottomSheetModal: ({
     children,

@@ -191,7 +191,10 @@
       "dstLater": "Mỹ kết thúc giờ mùa hè · mở cửa muộn hơn 1 giờ",
       "reopens": "mở lại {{time}}",
       "allDay": "Đóng cửa cả ngày",
-      "pendingHours": "Chờ cập nhật giờ giao dịch"
+      "pendingHours": "Chờ cập nhật giờ giao dịch",
+      "sortName": "Tên",
+      "sortMarketCap": "Vốn hoá",
+      "sortChange": "Biến động"
     },
     "transactions": {
       "explain": {
@@ -3910,6 +3913,7 @@
     }
   },
   "notifications": {
+    "perpsAddressNotFound": "Thông báo này liên quan đến một địa chỉ không có trong ví của bạn.",
     "loadingTransaction": "Đang mở giao dịch...",
     "noTransactionDetail": "Không tìm thấy chi tiết giao dịch. Vui lòng kiểm tra lịch sử giao dịch sau.",
     "noTransactionOwnerAddress": "Giao dịch không thuộc về bất kỳ địa chỉ nào trong ví của bạn. Vui lòng kiểm tra lịch sử giao dịch sau.",

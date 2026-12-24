@@ -73,7 +73,10 @@
       "dstLater": "ABD yaz saati bitiyor · 1 saat geç açılır",
       "reopens": "yeniden açılış {{time}}",
       "allDay": "Tüm gün kapalı",
-      "pendingHours": "İşlem saatleri bekleniyor"
+      "pendingHours": "İşlem saatleri bekleniyor",
+      "sortName": "Ad",
+      "sortMarketCap": "Piyasa Değeri",
+      "sortChange": "Değişim"
     },
     "getStart": {
       "goToHome": "Ana Sayfaya Git",
@@ -3910,6 +3913,7 @@
     }
   },
   "notifications": {
+    "perpsAddressNotFound": "Bu bildirim, cüzdanınızda bulunmayan bir adresle ilgilidir.",
     "loadingTransaction": "İşlem Açılıyor...",
     "unknownAddressFromTransaction": "İşlem, cüzdanınızda bulunmayan bir adresle ilgilidir. Lütfen işlem geçmişini daha sonra kontrol edin.",
     "noTransactionDetail": "İşlem detayları bulunamadı. Lütfen işlem geçmişini daha sonra kontrol edin.",

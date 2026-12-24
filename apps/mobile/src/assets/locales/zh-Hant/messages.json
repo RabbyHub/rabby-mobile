@@ -246,7 +246,10 @@
       "dstLater": "美國夏令時間結束 · 延後 1 小時開盤",
       "reopens": "{{time}} 重新開盤",
       "allDay": "全日休市",
-      "pendingHours": "交易時間待更新"
+      "pendingHours": "交易時間待更新",
+      "sortName": "名稱",
+      "sortMarketCap": "市值",
+      "sortChange": "漲跌幅"
     },
     "importSuccess": {
       "success": "{{type}} 成功！",
@@ -3910,6 +3913,7 @@
     }
   },
   "notifications": {
+    "perpsAddressNotFound": "此通知對應的地址不在您的錢包中。",
     "loadingTransaction": "開啟交易…",
     "noTransactionDetail": "找不到交易詳細資料。請稍後查看交易歷史。",
     "noTransactionOwnerAddress": "該交易不屬於您錢包中的任何地址。請稍後檢查交易歷史。",

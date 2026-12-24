@@ -1,9 +1,12 @@
 import type { Approval } from '@/core/services/notification';
 import {
+  getNotificationApprovalCountSnapshot,
   getNotificationWindowIdSnapshot,
   notificationServiceApi,
+  retireNotificationWindowSync,
 } from '@/core/serviceApi/notification';
 import { eventBus, EVENT_ACTIVE_WINDOW } from '@/utils/events';
+import { removeGlobalBottomSheetModal2024 } from '@/components2024/GlobalBottomSheetModal';
 import React, { useCallback } from 'react';
 import { useApprovalPopup } from './useApprovalPopup';
 import { useDeviceConnect } from './useDeviceConnect';
@@ -20,7 +23,8 @@ export const useApproval = (security?: { canResolve: () => boolean }) => {
     if (bound && !matchesApprovalIdentity(approval, identity)) return null;
     return approval;
   }, [bound, identity]);
-  const { showPopup, enablePopup, closePopup } = useApprovalPopup();
+  const { showPopup, enablePopup, closePopup, closeAllPopups } =
+    useApprovalPopup();
   const deviceConnect = useDeviceConnect();
 
   const resolveApproval = async (
@@ -57,11 +61,44 @@ export const useApproval = (security?: { canResolve: () => boolean }) => {
 
     let currentNotificationId = getNotificationWindowIdSnapshot();
 
-    setTimeout(() => {
+    setTimeout(async () => {
       if (data && enablePopup(data.type)) {
         return showPopup(data.uiRequestComponent);
       }
 
+      if (
+        currentNotificationId &&
+        getNotificationApprovalCountSnapshot() === 0
+      ) {
+        // Start every stacked approval popup dismissing. `closeAllPopups`
+        // initiates all native dismissals and returns immediately, so the
+        // approval window below starts closing in the same frame.
+        await closeAllPopups();
+        // A new approval can arrive while the popups are dismissing, and the
+        // notification service reuses the current window id. Only tear down
+        // the window when it still owns an empty queue; otherwise refresh the
+        // sheet for the newly queued request instead of rejecting it.
+        const activeWindowId = getNotificationWindowIdSnapshot();
+        if (
+          activeWindowId === currentNotificationId &&
+          getNotificationApprovalCountSnapshot() === 0
+        ) {
+          // Retire the owner before starting the animated teardown. The host
+          // keeps the sheet and its native DISMISS alive until onDismiss; a
+          // request arriving during that animation must create a fresh window,
+          // and the old sheet's DISMISS must not reject it.
+          retireNotificationWindowSync(currentNotificationId);
+          await removeGlobalBottomSheetModal2024(currentNotificationId, {
+            waitForDismiss: true,
+          });
+          return;
+        }
+        closePopup();
+        if (activeWindowId) {
+          eventBus.emit(EVENT_ACTIVE_WINDOW, activeWindowId);
+        }
+        return;
+      }
       closePopup();
       eventBus.emit(EVENT_ACTIVE_WINDOW, currentNotificationId);
     }, 0);

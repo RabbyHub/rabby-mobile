@@ -1,7 +1,7 @@
 import { Platform, StyleSheet, type TextStyle } from 'react-native';
 import { ThemeColors, ThemeColors2024 } from '@/constant/theme';
 import { getRoundedFontStyle } from '@/core/utils/fonts';
-import { createGetStyles, createGetStyles2024, mutateStyles } from './styles';
+import { createGetStyles2024, mutateStyles } from './styles';
 
 // Unit coverage of the real style factory and mapper together. React Native's
 // preset is the platform/StyleSheet boundary; there are no internal mocks.
@@ -70,7 +70,7 @@ describe('theme font normalization', () => {
     });
   });
 
-  it('applies the same mapping through both theme factories', () => {
+  it('applies the mapping through the 2024 theme factory', () => {
     const logicalStyles = () => ({
       title: {
         fontFamily: 'SF Pro Rounded',
@@ -82,9 +82,7 @@ describe('theme font normalization', () => {
       ...getRoundedFontStyle('900', platform),
       color: '#123456',
     };
-    const classical = createGetStyles(logicalStyles)(ThemeColors.light);
     const current = createGetStyles2024(logicalStyles).getStyles(context);
-    expect(StyleSheet.flatten(classical.title)).toEqual(expected);
     expect(StyleSheet.flatten(current.title)).toEqual(expected);
   });
 

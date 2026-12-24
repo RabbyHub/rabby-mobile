@@ -366,7 +366,10 @@
       "dstLater": "US-Sommerzeit endet · Öffnung 1 Std. später",
       "reopens": "öffnet wieder {{time}}",
       "allDay": "Ganztägig geschlossen",
-      "pendingHours": "Handelszeiten stehen aus"
+      "pendingHours": "Handelszeiten stehen aus",
+      "sortName": "Name",
+      "sortMarketCap": "Marktkap.",
+      "sortChange": "Änderung"
     },
     "transactions": {
       "explain": {
@@ -3910,6 +3913,7 @@
     }
   },
   "notifications": {
+    "perpsAddressNotFound": "Diese Benachrichtigung betrifft eine Adresse, die sich nicht in Ihrem Wallet befindet.",
     "noTransactionDetail": "Transaktionsdetails nicht gefunden. Bitte überprüfen Sie die Transaktionshistorie später.",
     "loadingTransaction": "Transaktion wird geöffnet...",
     "unknownAddressFromTransaction": "Die Transaktion betrifft eine Adresse, die sich nicht in Ihrem Wallet befindet. Bitte überprüfen Sie die Transaktionshistorie später.",

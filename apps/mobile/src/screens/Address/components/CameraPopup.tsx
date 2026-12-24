@@ -5,8 +5,8 @@ import {
   QRCodeScanner,
   QRCodeScannerProps,
 } from '@/components/QRCodeScanner/QRCodeScanner';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import { BottomSheetModal, BottomSheetView } from '@gorhom/bottom-sheet';
 import { BottomSheetModalMethods } from '@gorhom/bottom-sheet/lib/typescript/types';
 import React, { type Ref } from 'react';
@@ -20,7 +20,11 @@ export const CameraPopup = ({
   tip?: string;
   ref?: Ref<BottomSheetModal>;
 }) => {
-  const { colors, styles } = useThemeStyles(getStyle);
+  const {
+    colors2024,
+    classicalColors: colors,
+    styles,
+  } = useTheme2024({ getStyle: getStyle });
   const { t } = useTranslation();
 
   return (
@@ -41,21 +45,23 @@ export const CameraPopup = ({
   );
 };
 
-const getStyle = createGetStyles(colors => ({
-  container: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  title: {
-    marginTop: 20,
-    fontSize: 15,
-    fontWeight: '500',
-    color: colors['neutral-title1'],
-  },
-  icon: {
-    marginTop: 20,
-    marginBottom: 16,
-    width: 28,
-    height: 28,
-  },
-}));
+const getStyle = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    container: {
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    title: {
+      marginTop: 20,
+      fontSize: 15,
+      fontWeight: '500',
+      color: colors2024['neutral-title-1'],
+    },
+    icon: {
+      marginTop: 20,
+      marginBottom: 16,
+      width: 28,
+      height: 28,
+    },
+  }),
+);
