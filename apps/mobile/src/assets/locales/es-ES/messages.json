@@ -263,7 +263,10 @@
       "dstLater": "Termina el horario de verano de EE. UU. · abre 1 h después",
       "reopens": "reabre {{time}}",
       "allDay": "Cerrado todo el día",
-      "pendingHours": "Horario pendiente"
+      "pendingHours": "Horario pendiente",
+      "sortName": "Nombre",
+      "sortMarketCap": "Cap. de mercado",
+      "sortChange": "Cambio"
     },
     "getStart": {
       "goToHome": "Ir al inicio",

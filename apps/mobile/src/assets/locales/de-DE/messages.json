@@ -366,7 +366,10 @@
       "dstLater": "US-Sommerzeit endet · Öffnung 1 Std. später",
       "reopens": "öffnet wieder {{time}}",
       "allDay": "Ganztägig geschlossen",
-      "pendingHours": "Handelszeiten stehen aus"
+      "pendingHours": "Handelszeiten stehen aus",
+      "sortName": "Name",
+      "sortMarketCap": "Marktkap.",
+      "sortChange": "Änderung"
     },
     "transactions": {
       "explain": {

@@ -17,7 +17,10 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { useActiveStockScreen } from './useStockMarketData';
 import { SessionIcon, StockText } from './visual';
 import type { Session } from './types';
-import { stockListLayout as layout } from './stockListLayout';
+import {
+  STOCK_SORT_BAR_HEIGHT,
+  stockListLayout as layout,
+} from './stockListLayout';
 
 // Shared by the lazy fallback and the loaded screen, without importing data
 // resources, charts, sheets or Perps into the fallback's dependency graph.
@@ -143,12 +146,22 @@ export function StockListSkeleton({
       onLayout={e => {
         const height = e.nativeEvent.layout.height;
         // Only the visible rows, including the partially clipped final row.
-        setRowCount(Math.max(1, Math.ceil((height - 42 - 8) / 76)));
+        setRowCount(
+          Math.max(1, Math.ceil((height - 42 - STOCK_SORT_BAR_HEIGHT) / 76)),
+        );
       }}>
       <View style={styles.tabs}>
         {[63, 79, 88, 89].map(width => (
           <Block key={width} width={width} height={30} {...blockProps} />
         ))}
+      </View>
+      {/* Reserves the sort bar so the rows do not move once the list loads. */}
+      <View style={layout.sortBar}>
+        <Block width={32} height={12} {...blockProps} />
+        <View style={styles.sortLabels}>
+          <Block width={56} height={12} {...blockProps} />
+          <Block width={60} height={12} {...blockProps} />
+        </View>
       </View>
       <View style={styles.rows}>
         {Array.from({ length: rowCount }, (_, index) => (
@@ -224,9 +237,9 @@ const getStyle = createGetStyles2024(({ colors2024: c, isLight }) => ({
     gap: 8,
     overflow: 'hidden',
   },
+  sortLabels: { flexDirection: 'row', gap: 8 },
   rows: {
     flex: 1,
-    marginTop: 8,
     marginHorizontal: 12,
     borderRadius: 14,
     overflow: 'hidden',

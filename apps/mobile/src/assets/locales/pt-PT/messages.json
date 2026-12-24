@@ -366,7 +366,10 @@
       "dstLater": "Fim da hora de verão nos EUA · abre 1 h mais tarde",
       "reopens": "reabre {{time}}",
       "allDay": "Fechado todo o dia",
-      "pendingHours": "Horário por confirmar"
+      "pendingHours": "Horário por confirmar",
+      "sortName": "Nome",
+      "sortMarketCap": "Cap. de mercado",
+      "sortChange": "Variação"
     },
     "getStart": {
       "goToHome": "Ir para o início",

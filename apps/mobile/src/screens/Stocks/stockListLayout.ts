@@ -1,7 +1,18 @@
 import { StyleSheet } from 'react-native';
 
+export const STOCK_SORT_BAR_HEIGHT = 32;
+
 // Shared geometry only: the lazy skeleton must not import the chart or row.
 export const stockListLayout = StyleSheet.create({
+  // Column labels share the rows' content edges: 12 card inset + 12 padding.
+  sortBar: {
+    height: STOCK_SORT_BAR_HEIGHT,
+    paddingHorizontal: 24,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
   row: {
     height: 76,
     padding: 12,

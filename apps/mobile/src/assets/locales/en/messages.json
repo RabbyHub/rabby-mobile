@@ -73,7 +73,10 @@
       "dstLater": "U.S. DST ends · opens 1h later",
       "reopens": "reopens {{time}}",
       "allDay": "Market closed all day",
-      "pendingHours": "Trading hours pending"
+      "pendingHours": "Trading hours pending",
+      "sortName": "Name",
+      "sortMarketCap": "Market Cap",
+      "sortChange": "Change"
     },
     "getStart": {
       "createNewAddress": "Create a new wallet",

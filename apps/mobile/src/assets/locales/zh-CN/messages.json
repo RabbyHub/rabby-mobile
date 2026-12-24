@@ -200,7 +200,10 @@
       "dstLater": "美国夏令时结束 · 推迟 1 小时开盘",
       "reopens": "{{time}} 重新开盘",
       "allDay": "全天休市",
-      "pendingHours": "交易时间待更新"
+      "pendingHours": "交易时间待更新",
+      "sortName": "名称",
+      "sortMarketCap": "市值",
+      "sortChange": "涨跌幅"
     },
     "transactions": {
       "explain": {
