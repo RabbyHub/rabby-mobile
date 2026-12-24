@@ -52,6 +52,10 @@ import {
   useHomeCurveProjection,
 } from '@/store/homePortfolio';
 import { HomeMiniCurveSlot } from './HomeMiniCurve';
+import {
+  HOME_CHANGE_FONT_SIZES,
+  resolveHomeChangeRowLayout,
+} from './homeBalanceCardLayout';
 
 const AnimatedSVG = Animated.createAnimatedComponent(Svg);
 const CHART_HORIZONTAL_INSET = 66;
@@ -482,6 +486,7 @@ const ChartHeader = React.memo(
       showNetWorthLoading ||
       isHomeProjectionWaitingForValue(changeAvailability);
     const { styles, colors2024 } = useTheme2024({ getStyle });
+    const { width: winWidth } = useWindowDimensions();
     const { currentIndex } = LineChart.useChart();
     const { currency } = useCurrency();
     const changeDebounceSyncKey = `${changeSelectionGeneration}:${
@@ -513,6 +518,26 @@ const ChartHeader = React.memo(
         currency,
       }).text;
     }, [currency, debouncedRawChange]);
+    const changeRowLayout = useMemo(
+      () =>
+        resolveHomeChangeRowLayout({
+          winWidth,
+          changePercent,
+          change,
+          isLoss,
+          isHidden: hideType === 'HIDE',
+        }),
+      [change, changePercent, hideType, isLoss, winWidth],
+    );
+    const changeFontSizeStyle =
+      changeRowLayout.fontTier === 'extraCompact'
+        ? styles.changeTextExtraCompact
+        : changeRowLayout.fontTier === 'compact'
+        ? styles.changeTextCompact
+        : changeRowLayout.fontTier === 'long'
+        ? styles.changeTextLong
+        : undefined;
+    const changeArrowSize = changeRowLayout.arrowSize;
 
     const isExpanded = sceneCurve24hStore.useHomeCurveExpanded();
     const data = useMemo(() => {
@@ -580,17 +605,15 @@ const ChartHeader = React.memo(
       return data?.[currentIndex?.value]?.netWorth || netWorth;
     }, [data, currentIndex, netWorth, hideType]);
 
-    const lossStyleProps = useAnimatedStyle(() => {
+    const lossColorStyle = useAnimatedStyle(() => {
       if (hideType === 'HIDE') {
         return {
-          ...styles.changePercent,
           display: 'flex',
           color: colors2024['neutral-body'],
         };
       }
       if (!svIsFoldMultiChart.value && data?.[currentIndex?.value]) {
         return {
-          ...styles.changePercent,
           display: 'flex',
           color: data?.[currentIndex?.value]?.isLoss
             ? colors2024['red-default']
@@ -598,11 +621,10 @@ const ChartHeader = React.memo(
         };
       }
       return {
-        ...styles.changePercent,
         display: 'flex',
         color: isLoss ? colors2024['red-default'] : colors2024['green-default'],
       };
-    }, [isLoss, data, currentIndex, colors2024, styles, hideType]);
+    }, [isLoss, data, currentIndex, colors2024, hideType]);
 
     const percentChangeAnimatedProps = useAnimatedProps(() => {
       return {
@@ -689,17 +711,24 @@ const ChartHeader = React.memo(
               ) : (
                 <>
                   <AnimateableText
-                    style={lossStyleProps}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                    style={[
+                      styles.changePercent,
+                      changeFontSizeStyle,
+                      lossColorStyle,
+                    ]}
                     animatedProps={percentChangeAnimatedProps}
                   />
                   <AnimateableText
-                    style={styles.changeTime}
+                    numberOfLines={1}
+                    style={[styles.changeTime, changeFontSizeStyle]}
                     animatedProps={dateTimeAnimatedProps}
                   />
                   <AnimatedSVG
-                    style={animatedSvgStyle}
-                    width={16}
-                    height={16}
+                    style={[styles.changeArrow, animatedSvgStyle]}
+                    width={changeArrowSize}
+                    height={changeArrowSize}
                     viewBox="0 0 24 24"
                     fill="none">
                     <Path
@@ -769,6 +798,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'flex-start',
   },
   changeRowContent: {
+    flexShrink: 1,
+    minWidth: 0,
     maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
@@ -782,6 +813,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     color: colors2024['neutral-title-1'],
   },
   changePercent: {
+    flexShrink: 1,
+    minWidth: 0,
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
@@ -789,12 +822,25 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontFamily: 'SF Pro Rounded',
   },
   changeTime: {
+    flexShrink: 0,
     fontSize: 14,
     fontWeight: '500',
     lineHeight: 18,
     color: colors2024['neutral-secondary'],
     fontFamily: 'SF Pro Rounded',
     marginLeft: 2,
+  },
+  changeTextLong: {
+    fontSize: HOME_CHANGE_FONT_SIZES.long,
+  },
+  changeTextCompact: {
+    fontSize: HOME_CHANGE_FONT_SIZES.compact,
+  },
+  changeTextExtraCompact: {
+    fontSize: HOME_CHANGE_FONT_SIZES.extraCompact,
+  },
+  changeArrow: {
+    flexShrink: 0,
   },
   container: {
     position: 'relative',
