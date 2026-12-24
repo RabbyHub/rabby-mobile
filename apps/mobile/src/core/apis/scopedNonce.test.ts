@@ -1,9 +1,8 @@
-const mockGetTransactionGroups = jest.fn();
+const mockGetNonceGroups = jest.fn();
 
 jest.mock('@/core/serviceApi/transactionHistory', () => ({
   transactionHistoryServiceApi: {
-    getTransactionGroups: (...args: unknown[]) =>
-      mockGetTransactionGroups(...args),
+    getNonceGroups: (...args: unknown[]) => mockGetNonceGroups(...args),
   },
 }));
 
@@ -45,7 +44,7 @@ const next = (
   groups: ReturnType<typeof group>[],
   scope: PreExecScope | null = null,
 ) => {
-  mockGetTransactionGroups.mockResolvedValue(groups);
+  mockGetNonceGroups.mockResolvedValue(groups);
   return getNextLocalNonce({
     address: '0xabc',
     chainId: 1,
@@ -56,7 +55,7 @@ const next = (
 
 describe('core/apis/scopedNonce', () => {
   beforeEach(() => {
-    mockGetTransactionGroups.mockReset();
+    mockGetNonceGroups.mockReset();
     jest.spyOn(Date, 'now').mockReturnValue(NOW);
   });
 
@@ -67,7 +66,7 @@ describe('core/apis/scopedNonce', () => {
   it('keeps the chain nonce without newer local txs', async () => {
     expect(await next([])).toBe(5);
     expect(await next([group(3), group(4, { isCompleted: true })])).toBe(5);
-    expect(mockGetTransactionGroups).toHaveBeenCalledWith({
+    expect(mockGetNonceGroups).toHaveBeenCalledWith({
       address: '0xabc',
       chainId: 1,
     });

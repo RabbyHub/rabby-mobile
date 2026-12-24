@@ -40,7 +40,8 @@ const isRecentTxGroup = (group: TransactionGroup, now: number) =>
  *   that has none (missing, or its tx is not recent): that nonce is used, as
  *   queueing behind a gap or a dropped tx would leave the new one stuck too.
  *
- * Txs that never went out (submit failed, withdrawn) are ignored.
+ * Txs that never went out (submit failed, withdrawn) are ignored, and so are
+ * Tempo txs with a nonce key, which keep a nonce sequence of their own.
  */
 export const getNextLocalNonce = async ({
   address,
@@ -54,7 +55,7 @@ export const getNextLocalNonce = async ({
   /** The feature sending the tx; leave it out for dapp txs. */
   scope?: PreExecScope | null;
 }): Promise<number> => {
-  const groups = await transactionHistoryServiceApi.getTransactionGroups({
+  const groups = await transactionHistoryServiceApi.getNonceGroups({
     address,
     chainId,
   });

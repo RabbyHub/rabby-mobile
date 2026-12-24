@@ -9,7 +9,7 @@ description: Rabby 内置功能发起交易时必须声明交易所属模块（s
 
 一笔内置交易属于哪个模块，决定了两件事：
 
-1. **推荐 nonce**：从链上 nonce 开始，排在所有已完成的本地交易和同模块的全部 pending 交易之后（`core/apis/scopedNonce.ts`）。其他模块和 dapp 的 pending 交易只在发出后 10 分钟内（`RECENT_PENDING_TX_MS`）计入，且 nonce 必须连续；超时的不会再拖住它。
+1. **推荐 nonce**：从链上 nonce 开始，排在所有已完成的本地交易和同模块的全部 pending 交易之后（`core/apis/scopedNonce.ts`）。其他模块和 dapp 的 pending 交易只在发出后 10 分钟内（`RECENT_PENDING_TX_MS`）计入，且 nonce 必须连续；超时的不会再拖住它。Tempo 链上带 `nonceKey` 的交易另有独立的 nonce 序列，不计入。
 2. **预执行回放**：签名页预执行时只回放同模块的 pending 交易（`apisTransactionHistory.getPendingTxs`）。例如 Swap 会回放排在它前面的 approve，但不会回放一笔 pending 的 Send。
 
 没有 scope 的交易只能按“其他来源”计入，超过 10 分钟就不会被同模块的后续交易认出来，预执行也不会回放它。该模块再发一笔时，就会和还在 pending 的前一笔用同一个 nonce，导致第二笔失败或把第一笔替换掉（QA 1515：Swap pending 时取报价，第一笔上链后提交报 invalid nonce）。
