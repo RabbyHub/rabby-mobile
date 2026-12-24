@@ -13,10 +13,8 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { stringUtils } from '@rabby-wallet/base-utils';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useMemo } from 'react';
-import type { FlatListProps } from 'react-native';
-import { FlatList as RNFlatList, TouchableOpacity, View } from 'react-native';
-import type { GestureType } from 'react-native-gesture-handler';
-import { GestureDetector } from 'react-native-gesture-handler';
+import { TouchableOpacity, View } from 'react-native';
+import { FlatList as RNGHFlatList } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
 import Animated, {
   runOnUI,
@@ -36,14 +34,13 @@ import {
   DRAWER_DAPP_CARD_GAP,
   DRAWER_TOP_BAR_HEIGHT,
 } from './constants';
-import { useDrawerPageScrollGesture } from './drawerPageGesture';
 import { HomeDrawerDappCard } from './HomeDrawerDappCard';
+import type { DrawerGestureRef } from './drawerGestureRef';
 
-const AnimatedFlatList =
-  Animated.createAnimatedComponent<FlatListProps<DappInfo>>(RNFlatList);
+const AnimatedFlatList: any = Animated.createAnimatedComponent(RNGHFlatList);
 
 export const DappFavoriteList: React.FC<{
-  drawerGesture: GestureType;
+  drawerGestureRef: DrawerGestureRef;
   drawerScrollOffsetY: Animated.SharedValue<number>;
   scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
   bookmarkList: DappInfo[];
@@ -52,7 +49,7 @@ export const DappFavoriteList: React.FC<{
   onRemoveLocal?: (url: string) => void;
   onDappPress?: (dapp: DappInfo) => void;
 }> = ({
-  drawerGesture,
+  drawerGestureRef,
   drawerScrollOffsetY,
   scrollableStatus,
   bookmarkList,
@@ -62,7 +59,10 @@ export const DappFavoriteList: React.FC<{
   onDappPress,
 }) => {
   const { styles, isLight } = useTheme2024({ getStyle });
-  const scrollableGesture = useDrawerPageScrollGesture(drawerGesture);
+  const simultaneousHandlers = useMemo(
+    () => [drawerGestureRef],
+    [drawerGestureRef],
+  );
   const { t } = useTranslation();
   const { openTab, setPartialBrowserState } = useBrowser();
   const { height: windowHeight } = useWindowDimensions();
@@ -129,74 +129,74 @@ export const DappFavoriteList: React.FC<{
   });
 
   return (
-    <GestureDetector gesture={scrollableGesture}>
-      <AnimatedFlatList
-        data={bookmarkList}
-        style={styles.list}
-        keyExtractor={item => item.url || item.origin}
-        showsVerticalScrollIndicator={false}
-        nestedScrollEnabled
-        contentContainerStyle={styles.listContentContainer}
-        ref={scrollableRef}
-        onScroll={scrollHandler}
-        scrollEventThrottle={16}
-        animatedProps={animatedProps}
-        renderItem={({ item }) => {
-          return (
-            <View style={styles.listItem}>
-              {isEditing ? (
-                <TouchableOpacity
-                  onPress={() => {
-                    onRemoveLocal?.(item.origin);
-                  }}>
-                  <RcIconDelete width={20} height={20} />
-                </TouchableOpacity>
-              ) : null}
-              <View style={styles.listItemContent}>
-                <HomeDrawerDappCard
-                  dapp={item}
-                  title={item.name}
-                  description={stringUtils.unPrefix(item.origin, 'https://')}
-                  onPress={handleDappPress}
-                />
-              </View>
+    <AnimatedFlatList
+      simultaneousHandlers={simultaneousHandlers}
+      disallowInterruption={false}
+      data={bookmarkList}
+      style={styles.list}
+      keyExtractor={item => item.url || item.origin}
+      showsVerticalScrollIndicator={false}
+      nestedScrollEnabled
+      contentContainerStyle={styles.listContentContainer}
+      ref={scrollableRef}
+      onScroll={scrollHandler}
+      scrollEventThrottle={16}
+      animatedProps={animatedProps}
+      renderItem={({ item }) => {
+        return (
+          <View style={styles.listItem}>
+            {isEditing ? (
+              <TouchableOpacity
+                onPress={() => {
+                  onRemoveLocal?.(item.origin);
+                }}>
+                <RcIconDelete width={20} height={20} />
+              </TouchableOpacity>
+            ) : null}
+            <View style={styles.listItemContent}>
+              <HomeDrawerDappCard
+                dapp={item}
+                title={item.name}
+                description={stringUtils.unPrefix(item.origin, 'https://')}
+                onPress={handleDappPress}
+              />
             </View>
-          );
-        }}
-        ListEmptyComponent={
-          <View
-            style={[styles.empty, emptyPositionStyle]}
-            pointerEvents="box-none">
-            {isLight ? (
-              <RcIconEmpty style={styles.emptyIcon} />
-            ) : (
-              <RcIconEmptyDark style={styles.emptyIcon} />
-            )}
-            <Text style={styles.emptyText}>
-              {IS_ANDROID
-                ? t('page.home.DappDrawer.emptyAndroid')
-                : t('page.home.DappDrawer.empty')}
-            </Text>
-            <Button
-              title={t('page.home.DappDrawer.search')}
-              noShadow
-              containerStyle={styles.searchButtonContainer}
-              buttonStyle={styles.searchButton}
-              titleStyle={styles.searchButtonText}
-              onPress={() => {
-                setPartialBrowserState({
-                  isShowBrowser: true,
-                  isShowSearch: true,
-                  searchText: '',
-                  searchTabId: '',
-                  trigger: 'home',
-                });
-              }}
-            />
           </View>
-        }
-      />
-    </GestureDetector>
+        );
+      }}
+      ListEmptyComponent={
+        <View
+          style={[styles.empty, emptyPositionStyle]}
+          pointerEvents="box-none">
+          {isLight ? (
+            <RcIconEmpty style={styles.emptyIcon} />
+          ) : (
+            <RcIconEmptyDark style={styles.emptyIcon} />
+          )}
+          <Text style={styles.emptyText}>
+            {IS_ANDROID
+              ? t('page.home.DappDrawer.emptyAndroid')
+              : t('page.home.DappDrawer.empty')}
+          </Text>
+          <Button
+            title={t('page.home.DappDrawer.search')}
+            noShadow
+            containerStyle={styles.searchButtonContainer}
+            buttonStyle={styles.searchButton}
+            titleStyle={styles.searchButtonText}
+            onPress={() => {
+              setPartialBrowserState({
+                isShowBrowser: true,
+                isShowSearch: true,
+                searchText: '',
+                searchTabId: '',
+                trigger: 'home',
+              });
+            }}
+          />
+        </View>
+      }
+    />
   );
 };
 

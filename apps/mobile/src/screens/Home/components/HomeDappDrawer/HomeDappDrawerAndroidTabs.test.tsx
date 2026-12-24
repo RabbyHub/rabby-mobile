@@ -24,6 +24,7 @@ const drag = (path: [dx: number, dy: number][]) => {
   render(
     <HomeDappDrawerAndroidTabs
       tabs={[{ id: 'all' }, { id: 'defi' }]}
+      isShown={{ value: true } as any}
       renderTabContent={() => <View />}
     />,
   );
