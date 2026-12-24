@@ -358,6 +358,52 @@ it('does not read local history again when the refresh sync finds no newer txs',
   expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBeFalsy();
 });
 
+it('retries a failed first read on refresh even when the sync finds no newer txs', async () => {
+  mockSyncSingleAddress.mockResolvedValue(undefined);
+  mockGetTokenHistory
+    .mockRejectedValueOnce(new Error('DB temporarily unavailable'))
+    .mockRejectedValueOnce(new Error('DB still unavailable'))
+    .mockResolvedValueOnce(rows('retried'));
+  render(<TokenDetailHistoryList finalAccount={account} token={token} />);
+  await act(async () => undefined);
+  fireEvent.press(screen.getByTestId('refresh'));
+  await act(async () => undefined);
+  expect(mockGetTokenHistory).toHaveBeenCalledTimes(2);
+  expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBeFalsy();
+  fireEvent.press(screen.getByTestId('refresh'));
+  await act(async () => undefined);
+  expect(screen.getByText('retried-0')).toBeVisible();
+  expect(mockHistoryList.mock.calls.at(-1)![0].refreshLoading).toBeFalsy();
+
+  // the window is current again, so a pull with no newer txs reads nothing
+  fireEvent.press(screen.getByTestId('refresh'));
+  await act(async () => undefined);
+  expect(mockGetTokenHistory).toHaveBeenCalledTimes(3);
+});
+
+it('retries a failed read-back on the next refresh even after a page was appended', async () => {
+  mockGetTokenHistory
+    .mockResolvedValueOnce(rows('initial', 20))
+    .mockRejectedValueOnce(new Error('DB temporarily unavailable'))
+    .mockResolvedValueOnce(rows('next'))
+    .mockResolvedValueOnce(rows('synced'));
+  render(<TokenDetailHistoryList finalAccount={account} token={token} />);
+  await act(async () => undefined);
+  // the sync writes newer txs, but reading them back fails
+  fireEvent.press(screen.getByTestId('refresh'));
+  await act(async () => undefined);
+  expect(screen.getByText('initial-0')).toBeVisible();
+  fireEvent.press(screen.getByTestId('load-more'));
+  await act(async () => undefined);
+  expect(screen.getByText('next-0')).toBeVisible();
+
+  mockSyncSingleAddress.mockResolvedValueOnce(undefined);
+  fireEvent.press(screen.getByTestId('refresh'));
+  await act(async () => undefined);
+  expect(mockGetTokenHistory).toHaveBeenCalledTimes(4);
+  expect(screen.getByText('synced-0')).toBeVisible();
+});
+
 it('stops the pull indicator without a read when the refresh sync rejects', async () => {
   const consoleError = jest
     .spyOn(console, 'error')

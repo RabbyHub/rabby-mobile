@@ -138,6 +138,9 @@ export function useLocalTokenHistory({
   // The pull-to-refresh sync in flight. Its writes are read back once, after
   // it settles, instead of on every written batch.
   const manualSync = useRef<ManualSync | null>(null);
+  // Whether the latest first-page read failed or never finished: the window is
+  // then missing or stale, and a pull must read it even with no newer txs.
+  const needsRead = useRef(true);
   const [refreshing, setRefreshing] = useState(false);
   // useRequest commits the rows and cursor together, only for the latest
   // successful request. A failed refresh leaves the previous window usable.
@@ -217,11 +220,22 @@ export function useLocalTokenHistory({
       onBefore: () => {
         pending.current = true;
       },
+      onSuccess: (_, [previous]) => {
+        // an appended page does not make up for a failed first page
+        if (!previous) {
+          needsRead.current = false;
+        }
+      },
+      onError: (error, [previous]) => {
+        if (!previous) {
+          needsRead.current = true;
+        }
+        onError(error);
+      },
       onFinally: () => {
         pending.current = false;
         setRefreshing(false);
       },
-      onError,
     },
   );
   const currentPage = data?.scope === scope ? data : undefined;
@@ -293,7 +307,7 @@ export function useLocalTokenHistory({
           return;
         }
         manualSync.current = null;
-        if (sync.wrote) {
+        if (sync.wrote || needsRead.current) {
           reload();
         } else if (!pending.current) {
           setRefreshing(false);
