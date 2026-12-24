@@ -97,6 +97,7 @@
         "privateKeyPlaceholder": "Enter your private key"
       },
       "createWalletError": "Failed to create wallet",
+      "createWalletRetry": "Try again",
       "walletReady": "Your wallet is ready 🚀",
       "setPasswordTip": "Set a password to secure your wallet"
     },
