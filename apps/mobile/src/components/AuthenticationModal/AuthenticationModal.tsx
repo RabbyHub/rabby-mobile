@@ -265,12 +265,13 @@ export const AuthenticationModal = ({
   authReadinessDiagnosticId = 0,
   confirmButtonType = 'primary',
   $onUnmount,
+  $isAcceptingResult,
   // disableValidation: propNoValidation = !validationHandler,
   authType: authTypes = DEFAULT_AUTH_TYPES,
 }: GlobalModalViewProps<
   MODAL_NAMES.AUTHENTICATION,
   AuthenticationModalProps
-> & { $onUnmount?: () => void }) => {
+> & { $onUnmount?: () => void; $isAcceptingResult?: () => boolean }) => {
   const { t } = useTranslation();
   const { styles } = useThemeStyles(getStyle);
   const { safeSizes } = useSafeAndroidBottomSizes({
@@ -420,11 +421,15 @@ export const AuthenticationModal = ({
 
     try {
       if (!disableValidation) {
+        const isRequestActive = () =>
+          mountedRef.current && $isAcceptingResult?.() !== false;
         await apisKeychain.requestGenericPassword({
           purpose: apisKeychain.RequestGenericPurpose.DECRYPT_PWD,
+          isRequestActive,
           onPlainPassword: async password => {
+            if (!isRequestActive()) return 'cancelled' as const;
             await validationHandler?.(password);
-            if (!mountedRef.current) return;
+            if (!isRequestActive()) return 'cancelled' as const;
             onFinished?.({
               ...onFinishedReturnBase,
               authType: 'biometrics',
@@ -447,6 +452,7 @@ export const AuthenticationModal = ({
   }, [
     hasCheckFailed,
     bioAuthRef,
+    $isAcceptingResult,
     setBioAuth,
     disableValidation,
     validationHandler,
@@ -744,6 +750,7 @@ AuthenticationModal.show = async (
     },
     ...props,
     authReadinessDiagnosticId,
+    $isAcceptingResult: () => acceptingResult,
     $onUnmount: () => {
       pendingResult = undefined;
       stopListeningForRemoval();

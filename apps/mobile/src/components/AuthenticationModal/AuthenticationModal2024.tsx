@@ -242,6 +242,7 @@ export const AuthenticationModal2024 = ({
   placeholder,
   $createParams,
   $onUnmount,
+  $isAcceptingResult,
   checklist,
   // disableValidation: propNoValidation = !validationHandler,
   authType: authTypes = /* propNoValidation ? ['none'] :  */ [
@@ -251,7 +252,7 @@ export const AuthenticationModal2024 = ({
 }: GlobalModalViewProps<
   MODAL_NAMES.AUTHENTICATION,
   AuthenticationModalProps
-> & { $onUnmount?: () => void }) => {
+> & { $onUnmount?: () => void; $isAcceptingResult?: () => boolean }) => {
   const { t } = useTranslation();
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const { safeSizes } = useSafeAndroidBottomSizes({
@@ -397,13 +398,15 @@ export const AuthenticationModal2024 = ({
     setBioAuth(prev => ({ ...prev, stage: BioAuthStage['authenticating'] }));
     try {
       if (!disableValidation) {
+        const isRequestActive = () =>
+          mountedRef.current && $isAcceptingResult?.() !== false;
         await apisKeychain.requestGenericPassword({
           purpose: apisKeychain.RequestGenericPurpose.DECRYPT_PWD,
+          isRequestActive,
           onPlainPassword: async password => {
+            if (!isRequestActive()) return 'cancelled' as const;
             await validationHandler?.(password);
-            if (!mountedRef.current) {
-              return;
-            }
+            if (!isRequestActive()) return 'cancelled' as const;
             onFinished?.({
               ...onFinishedReturnBase,
               authType: 'biometrics',
@@ -426,6 +429,7 @@ export const AuthenticationModal2024 = ({
   }, [
     hasCheckFailed,
     bioAuthRef,
+    $isAcceptingResult,
     setBioAuth,
     disableValidation,
     validationHandler,
@@ -631,6 +635,7 @@ AuthenticationModal2024.show = async (
     ...props,
     confirmText,
     hideCancelButton,
+    $isAcceptingResult: () => acceptingResult,
     $onUnmount: () => {
       pendingResult = undefined;
     },

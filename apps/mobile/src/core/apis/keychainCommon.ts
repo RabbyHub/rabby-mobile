@@ -1473,8 +1473,8 @@ export function createBusinessKeychainApi({
     const storage = getReadStorage(info);
     // The first error remains the Sentry fingerprint. A second attempt may
     // be the first time Keystore explicitly confirms permanent invalidation.
-    const retryFailure = getReadRetryReport(info, false, storage)?.tags
-      .keychain_retry_failure;
+    const retry = getReadRetryReport(info, false, storage)?.tags;
+    const retryFailure = retry?.keychain_retry_failure;
     const kind =
       retryFailure === 'permanently_invalidated'
         ? retryFailure
@@ -1502,6 +1502,14 @@ export function createBusinessKeychainApi({
         return makeKeyChainError(
           KEYCHAIN_ERROR_CODES.BIOMETRICS_KEY_UNAVAILABLE,
           i18n.t('page.unlock.biometrics.usePassword'),
+          // Some legacy keys keep rejecting a valid biometric after an
+          // enrollment change. Offer repair only after both attempts failed.
+          isAuthBound &&
+            kind === 'auth_required' &&
+            retry?.keychain_retry_reason === 'auth_required' &&
+            retryFailure === 'auth_required'
+            ? { offerBiometricRepair: true }
+            : undefined,
         );
       }
 
@@ -1619,6 +1627,7 @@ export function createBusinessKeychainApi({
     walletUnlockDiagnosticsAttemptId?: string,
     androidRequireBiometricProof = false,
     androidPreferBiometricOnly = false,
+    isRequestActive?: () => boolean,
   ) {
     const api29FingerprintPromptPreparation =
       isAndroid &&
@@ -1651,6 +1660,7 @@ export function createBusinessKeychainApi({
       }
     }
     const credentials = result as DefaultRet;
+    if (isRequestActive?.() === false) return false;
     if (
       options.androidVerifyRecoveredWrite &&
       (!credentials || credentials.storage !== KEYCHAIN_STORAGE_TYPES.AES_GCM)
@@ -1730,6 +1740,7 @@ export function createBusinessKeychainApi({
           ]);
       }
       let passcodeAvailable = keychainPasscodeAvailable || keyguardSecure;
+      if (isRequestActive?.() === false) return false;
 
       // This read is followed by the move behind the strong-biometric key, and
       // only a fresh biometric lets that write skip a prompt of its own.
@@ -1831,6 +1842,7 @@ export function createBusinessKeychainApi({
               : null),
           } as RNBiometricsSimplePromptOptions);
         } catch (biometricError) {
+          if (isRequestActive?.() === false) return false;
           const canTryDeviceCredentialFallback =
             isApi29 &&
             !!supportedBiometry &&
@@ -1871,6 +1883,7 @@ export function createBusinessKeychainApi({
           );
           try {
             await sleep(API29_PROMPT_HANDOFF_DELAY_MS);
+            if (isRequestActive?.() === false) return false;
             promptResult = await getRNBiometrics().simplePrompt({
               promptMessage,
               allowDeviceCredentials: true,
@@ -1921,6 +1934,7 @@ export function createBusinessKeychainApi({
             );
             try {
               await sleep(API29_PROMPT_HANDOFF_DELAY_MS);
+              if (isRequestActive?.() === false) return false;
               promptResult = await getRNBiometrics().simplePrompt({
                 promptMessage,
                 allowDeviceCredentials: true,
@@ -2299,6 +2313,7 @@ export function createBusinessKeychainApi({
   async function requestGenericPassword<T extends RequestGenericPurpose>({
     purpose = RequestGenericPurpose.VERIFY as T,
     diagnosticFlow,
+    isRequestActive,
     onCredentialRead,
     onPlainPassword,
     androidAuthPromptPolicy = DEFAULT_ANDROID_AUTH_PROMPT_POLICY,
@@ -2314,12 +2329,14 @@ export function createBusinessKeychainApi({
   }: {
     purpose?: T;
     diagnosticFlow?: KeychainDiagnosticFlow;
+    /** The screen still owns this request. Never pass this callback to native. */
+    isRequestActive?: () => boolean;
     /** The native read and any required system prompt succeeded. */
     onCredentialRead?: () => void;
     onPlainPassword?: (
       password: string,
       credentials: KeychainCompatibleUserCredentials,
-    ) => void | Promise<void>;
+    ) => void | Promise<void | 'cancelled' | 'session_updated'>;
     androidAuthPromptPolicy?: AndroidAuthPromptPolicy;
     /** Only the immediate setup check of a silently recovered Android write. */
     androidVerifyRecoveredWrite?: boolean;
@@ -2349,8 +2366,13 @@ export function createBusinessKeychainApi({
         ANDROID_AUTH_PROMPT_POLICIES.ALLOW_AUTHENTICATED_SESSION_REUSE;
     const flow = verifyRecoveredWrite ? 'biometrics_setup' : diagnosticFlow;
     const read: AndroidReadStatus = { outcome: 'request_failed', flow };
+    const cancelRequest = () => {
+      read.outcome = 'cancelled';
+      return onRequestReturn(instance);
+    };
     let androidAuth: ReturnType<typeof getAndroidRequestAuth>;
     try {
+      if (isRequestActive?.() === false) return null;
       instance.isAuthenticating = true;
       traceAndroidKeychainPerf('request_generic_password_start', {
         purpose,
@@ -2387,7 +2409,9 @@ export function createBusinessKeychainApi({
         walletUnlockDiagnosticsAttemptId,
         androidRequireBiometricProof,
         androidPreferBiometricOnly,
+        isRequestActive,
       )) as DefaultRet;
+      if (isRequestActive?.() === false) return cancelRequest();
       read.outcome = 'entry_unavailable';
       traceAndroidKeychainPerf('request_generic_password_native_end', {
         elapsedMs: Date.now() - startedAt,
@@ -2431,6 +2455,7 @@ export function createBusinessKeychainApi({
             instance,
             encryptedPassword,
           );
+        if (isRequestActive?.() === false) return cancelRequest();
         read.outcome = 'action_failed';
         traceAndroidKeychainPerf('decrypt_password_payload_end', {
           elapsedMs: Date.now() - startedAt,
@@ -2555,16 +2580,20 @@ export function createBusinessKeychainApi({
               'plain_password_callback',
               { keychainSource: sourceLabel, purpose },
             );
-            await onPlainPassword?.(
+            if (isRequestActive?.() === false) return cancelRequest();
+            const action = await onPlainPassword?.(
               credentialsWithVaultKey.password,
               credentialsWithVaultKey,
             );
+            // A successful caller can dismiss its sheet or navigate away.
+            // Once submitted, rely on its explicit result, not mount state.
+            if (action === 'cancelled') return cancelRequest();
             traceAndroidKeychainPerf('plain_password_callback_end', {
               elapsedMs: Date.now() - startedAt,
               hasTrustedVaultKeyString:
                 !!credentialsWithVaultKey.vaultKeyString,
             });
-            apisLock.updateUnlockTime();
+            if (action !== 'session_updated') apisLock.updateUnlockTime();
             markWalletUnlockDiagnosticStage(
               walletUnlockDiagnosticsAttemptId,
               'post_decrypt_keychain_rewrite',
@@ -2597,6 +2626,9 @@ export function createBusinessKeychainApi({
       // Errors in the wallet payload or the caller's action are not native
       // Keystore failures, even when they mention an AEAD verification error.
       const nativeFailure = read.outcome === 'native_failed';
+      if (read.outcome !== 'action_failed' && isRequestActive?.() === false) {
+        return cancelRequest();
+      }
       if (nativeFailure)
         reportAndroidKeychainFailure(error, {
           operation: 'read',
@@ -2612,6 +2644,13 @@ export function createBusinessKeychainApi({
           : new Error(getErrorMessage(error))
         : await normalizeRequestGenericPasswordError(error);
       const parsedInfo = parseKeychainError(normalizedError);
+      if (
+        read.outcome === 'prompt_incomplete' &&
+        parsedInfo.isCancelledByUser &&
+        !isBiometricPromptNotCompletedError(normalizedError)
+      ) {
+        read.outcome = 'cancelled';
+      }
       const logContext = {
         sourceLabel,
         purpose,

@@ -435,7 +435,9 @@ export class KeyringService extends RNEventEmitter {
     const { store, unlockSessionId } = this;
     const { booted } = store.getState();
     await this.verifyPassword(oldPassword);
+    // A submit already decrypting the old vault still owns the locked runtime.
     if (
+      (this._isSubmittingPassword && !this.isUnlocked()) ||
       this.unlockSessionId !== unlockSessionId ||
       store.getState().booted !== booted
     ) {
@@ -445,34 +447,41 @@ export class KeyringService extends RNEventEmitter {
     const session = this.unlockSessionId;
     const wasUnlocked = this.isUnlocked();
 
-    this.emit('beforeUpdatePassword', {
-      keyringState: this.store.getState(),
-    });
+    const state = store.getState();
+    this.emit('beforeUpdatePassword', { keyringState: state });
 
-    let restoredVaultIntoRuntime = false;
-    try {
-      restoredVaultIntoRuntime = await this.ensureVaultLoadedForPasswordUpdate(
-        oldPassword,
-      );
-      if (
-        this.unlockSessionId !== session ||
-        store.getState().booted !== booted
-      ) {
-        throw new Error('Wallet changed during password update');
-      }
-      await this.persistPasswordAndAllKeyrings(
-        newPassword,
-        options.passwordState,
-      );
-    } finally {
-      // A failed commit must also discard secrets loaded just for this change.
-      if (!wasUnlocked && this.unlockSessionId === session) {
-        await this.restoreLockedRuntimeAfterPasswordUpdate();
-      }
+    const restored = await this.restoreKeyringsForPasswordUpdate(
+      oldPassword,
+      state,
+    );
+    if (this.unlockSessionId !== session || store.getState() !== state) {
+      throw new Error('Wallet changed during password update');
     }
+    const displays = await this.persistPasswordAndAllKeyrings(
+      newPassword,
+      options.passwordState,
+      {
+        restored,
+        keepLocked: !wasUnlocked,
+      },
+    );
 
-    if (wasUnlocked && restoredVaultIntoRuntime) {
-      await this._updateMemStoreKeyrings();
+    if (restored && this.unlockSessionId === session) {
+      // Account reads can fail. Reuse the pre-commit displays, keeping the
+      // wrappers bound to sensitive keyrings out of the locked memStore.
+      if (wasUnlocked) {
+        this.keyringRuntimeRestoreId += 1;
+        this.keyrings = restored;
+        this.markKeyringRuntimeReady();
+        if (this.unlockSessionId === session) {
+          this.memStore.updateState({ keyrings: displays });
+        }
+      } else {
+        const publicOnly = ({ type }: { type: string }) =>
+          !isSensitiveKeyringType(type);
+        this.keyrings = restored.filter(publicOnly);
+        this.memStore.updateState({ keyrings: displays.filter(publicOnly) });
+      }
     }
   }
   // #filterAllKeyringsNeedPassword() {
@@ -2409,14 +2418,23 @@ export class KeyringService extends RNEventEmitter {
 
     return undefined;
   }
-  private async buildPublicAccountSnapshotFromRuntime(): Promise<PublicAccountSnapshot> {
+
+  private async buildPublicAccountSnapshotFromRuntime(
+    keyrings = this.keyrings,
+    displays?: DisplayedKeyring[],
+  ): Promise<PublicAccountSnapshot> {
     const typedAccounts = await Promise.all(
-      this.keyrings.map(async keyring => ({
+      keyrings.map(async keyring => ({
         keyring,
         display: await this.displayForKeyring(keyring),
       })),
     );
 
+    if (displays) {
+      for (const { display } of typedAccounts) {
+        displays.push(display);
+      }
+    }
     const accounts = (
       await Promise.all(
         typedAccounts
@@ -2661,12 +2679,8 @@ export class KeyringService extends RNEventEmitter {
       return !(type === KEYRING_TYPE.SimpleKeyring && !data.length);
     });
   }
-  private async shouldRestoreVaultForPasswordUpdate() {
-    const state = this.store.getState();
-    if (!state.vault) {
-      return false;
-    }
 
+  private async shouldRestoreVaultForPasswordUpdate(state: KeyringState) {
     if (!this.isUnlocked() || !this.keyrings.length) {
       return true;
     }
@@ -2685,40 +2699,66 @@ export class KeyringService extends RNEventEmitter {
 
     return persistedUnencryptedCount > 0 && runtimeUnencryptedCount === 0;
   }
-  private async ensureVaultLoadedForPasswordUpdate(password: string) {
-    if (!(await this.shouldRestoreVaultForPasswordUpdate())) {
-      return false;
+
+  private async restoreKeyringsForPasswordUpdate(
+    password: string,
+    state: KeyringState,
+  ) {
+    if (
+      !state.vault ||
+      !(await this.shouldRestoreVaultForPasswordUpdate(state))
+    ) {
+      return undefined;
     }
 
-    await this.unlockKeyrings(password, {
-      deferMemStoreKeyringsUpdate: true,
-    });
-    return true;
+    // Never let a late restore append secrets to a locked or newer session.
+    const targetKeyrings: KeyringInstance[] = [];
+    const restore = (entries: KeyringSerializedData[]) =>
+      Promise.all(
+        entries.map(entry => this._restoreKeyring(entry, { targetKeyrings })),
+      );
+    const { vault } = await this.encryptor.decryptWithDetail(
+      password,
+      state.vault,
+    );
+    const entries = vault as KeyringSerializedData[];
+    // Match unlockKeyrings: the separate public records, when present, win.
+    if (Array.isArray(state.unencryptedKeyringData)) {
+      await restore(entries.filter(({ type }) => isSensitiveKeyringType(type)));
+      await restore(state.unencryptedKeyringData);
+    } else {
+      await restore(entries);
+    }
+    return targetKeyrings;
   }
-  private async restoreLockedRuntimeAfterPasswordUpdate() {
-    this.#password = null;
-    this.resetKeyringRuntimeState();
-    this.memStore.updateState({ isUnlocked: false });
-    this.keyrings = [];
-    await this.restoreUnencryptedKeyrings();
-  }
+
   private async persistPasswordAndAllKeyrings(
     password: string,
     passwordState?: KeyringPasswordState,
+    rotation?: { restored?: KeyringInstance[]; keepLocked: boolean },
   ) {
     const { store, unlockSessionId } = this;
-    if (this.isUnlocked() && !this.isKeyringRuntimeReady()) {
+    if (
+      !rotation?.restored &&
+      this.isUnlocked() &&
+      !this.isKeyringRuntimeReady()
+    ) {
       await this.ensureKeyringRuntimeReady('persist_password_and_keyrings');
     }
 
     const state = store.getState();
-    const serializedKeyrings = await this.serializeKeyrings();
+    const keyrings = rotation?.restored ?? this.keyrings;
+    const serializedKeyrings = await this.serializeKeyrings(keyrings);
     const hasEncryptedKeyringData =
       this.hasEncryptedKeyrings(serializedKeyrings);
     const unencryptedKeyringData =
       this.getUnencryptedKeyringData(serializedKeyrings);
+    const displays: DisplayedKeyring[] = [];
     const publicAccountSnapshot =
-      await this.buildPublicAccountSnapshotFromRuntime();
+      await this.buildPublicAccountSnapshotFromRuntime(
+        keyrings,
+        rotation?.restored ? displays : undefined,
+      );
     const [booted, vault] = await Promise.all([
       this.encryptKeyringState(password, 'true', state.booted || state.vault),
       this.encryptKeyringState(
@@ -2757,8 +2797,9 @@ export class KeyringService extends RNEventEmitter {
       }
       assertCurrent();
     }
-    this.#password = password;
+    this.#password = rotation?.keepLocked ? null : password;
     store.putState(nextState);
+    return displays;
   }
 
   private async persistPublicKeyringState() {
@@ -2809,7 +2850,9 @@ export class KeyringService extends RNEventEmitter {
 
     return this.persistUnencryptedKeyrings([keyring.type]);
   }
+
   async persistAllKeyrings(): Promise<boolean> {
+    const { store, unlockSessionId } = this;
     if (this.isUnlocked() && !this.isKeyringRuntimeReady()) {
       await this.ensureKeyringRuntimeReady('persist_all_keyrings');
     }
@@ -2820,31 +2863,37 @@ export class KeyringService extends RNEventEmitter {
       );
     }
 
-    const { store } = this;
     const state = store.getState();
     const password = this.#password;
-    const serializedKeyrings = await this.serializeKeyrings();
+    // Locking can clear the runtime without changing booted. Never combine a
+    // previous session's vault with a new session's public account snapshot.
+    const assertCurrent = () => {
+      if (
+        this.store !== store ||
+        this.unlockSessionId !== unlockSessionId ||
+        this.#password !== password
+      ) {
+        throw new Error('Wallet changed during vault encryption');
+      }
+    };
+    const keyrings = this.keyrings.slice();
+    const serializedKeyrings = await this.serializeKeyrings(keyrings);
+    assertCurrent();
     const hasEncryptedKeyringData =
       this.hasEncryptedKeyrings(serializedKeyrings);
     const unencryptedKeyringData =
       this.getUnencryptedKeyringData(serializedKeyrings);
     const publicAccountSnapshot =
-      await this.buildPublicAccountSnapshotFromRuntime();
+      await this.buildPublicAccountSnapshotFromRuntime(keyrings);
 
+    assertCurrent();
     const encryptedString = await this.encryptKeyringState(
       password,
       serializedKeyrings as unknown as Buffer,
       state.vault || state.booted,
     );
 
-    // An older save must not pair an old-password vault with a new booted
-    // credential after a concurrent password change.
-    if (
-      this.store !== store ||
-      (this.#password !== password && store.getState().booted !== state.booted)
-    ) {
-      throw new Error('Wallet changed during vault encryption');
-    }
+    assertCurrent();
     store.updateState({
       vault: encryptedString,
       unencryptedKeyringData,

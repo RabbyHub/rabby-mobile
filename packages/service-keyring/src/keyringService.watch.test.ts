@@ -282,6 +282,193 @@ describe('keyringService support eth-keyring-watch', () => {
       );
     });
 
+    it('keeps the previous snapshot when locking during serialization', async () => {
+      setSensitiveHdKeyringInRuntime();
+      await keyringService.persistAllKeyrings();
+      const before = keyringService.store.getState();
+      const saving = keyringService.persistAllKeyrings();
+      const lock = keyringService.setLocked();
+      await expect(saving).rejects.toThrow('Wallet changed');
+      await lock;
+      expect(keyringService.store.getState()).toBe(before);
+      const restarted = new KeyringService();
+      restarted.loadStore(keyringService.store.getState());
+      expect(restarted.hasVault()).toBe(true);
+      expect(await restarted.getCountOfAccountsInKeyring()).toBe(1);
+    });
+
+    /** Gate an async step without timing assumptions. */
+    function deferred() {
+      let resolve!: () => void;
+      const promise = new Promise<void>(release => {
+        resolve = release;
+      });
+      return { promise, resolve };
+    }
+
+    it('keeps newer locked watch accounts across a stale encrypted save and re-unlock', async () => {
+      const encrypting = deferred();
+      const resume = deferred();
+      let pause = false;
+      keyringService = new KeyringService({
+        encryptor: {
+          ...mockEncryptor,
+          async encrypt(input: string, value: unknown) {
+            if (pause) {
+              encrypting.resolve();
+              await resume.promise;
+            }
+            return mockEncryptor.encrypt(input, value);
+          },
+        } as any,
+        keyringClasses: [
+          TestHdKeyring as any,
+          ...Object.values(keyringSdks),
+        ] as any,
+      });
+      keyringService.loadStore({});
+      await keyringService.boot(password);
+      keyringService.keyrings = [new TestHdKeyring() as any];
+      await keyringService.persistAllKeyrings();
+      pause = true;
+      const stale = keyringService.persistAllKeyrings();
+      await encrypting.promise;
+      await keyringService.setLocked();
+      await addWatchAddress();
+      await keyringService.submitPassword(password);
+      const current = keyringService.store.getState();
+      resume.resolve();
+      await expect(stale).rejects.toThrow('Wallet changed');
+      expect(keyringService.store.getState()).toBe(current);
+      await keyringService.setLocked();
+      expect((await keyringService.getAccounts()).sort()).toStrictEqual(
+        [TEST_HD_ADDR, TEST_ADDR].sort(),
+      );
+    });
+
+    /** Pause one vault decrypt while allowing competing requests to finish. */
+    async function pauseFirstVaultRead() {
+      const started = deferred();
+      const resume = deferred();
+      let paused = false;
+      const service = new KeyringService({
+        encryptor: {
+          ...mockEncryptor,
+          async decryptWithDetail(input: string, encrypted: string) {
+            if (input !== password) {
+              throw new Error('incorrect password');
+            }
+            if (!paused && encrypted === service.store.getState().vault) {
+              paused = true;
+              started.resolve();
+              await resume.promise;
+            }
+            return mockEncryptor.decryptWithDetail(input, encrypted);
+          },
+        } as any,
+        keyringClasses: [TestHdKeyring as any],
+      });
+      service.loadStore({});
+      await service.boot(password);
+      service.keyrings = [new TestHdKeyring() as any];
+      await service.persistAllKeyrings();
+      await service.setLocked();
+      return { service, decrypting: started.promise, resume: resume.resolve };
+    }
+
+    it('does not rotate credentials underneath a pending unlock', async () => {
+      const { service, decrypting, resume } = await pauseFirstVaultRead();
+      const before = service.store.getState();
+      const unlocking = service.submitPassword(password);
+      await decrypting;
+      await expect(
+        service.updatePassword(password, 'new-password'),
+      ).rejects.toThrow('Wallet changed');
+      resume();
+      await unlocking;
+      expect(service.isUnlocked()).toBe(true);
+      expect(service.keyrings).toHaveLength(1);
+      expect(service.store.getState()).toBe(before);
+    });
+
+    it.each(['failed unlock', 'successful unlock', 'lock'])(
+      'isolates a locked password change interrupted by a %s',
+      async interruption => {
+        const { service, decrypting, resume } = await pauseFirstVaultRead();
+        const before = service.store.getState();
+        const change = service.updatePassword(password, 'new-password');
+        await decrypting;
+        const interrupt = {
+          'failed unlock': () =>
+            expect(service.submitPassword('wrong')).rejects.toThrow(
+              'incorrect password',
+            ),
+          'successful unlock': () => service.submitPassword(password),
+          lock: () => service.setLocked(),
+        };
+        await interrupt[interruption as keyof typeof interrupt]();
+        const current = service.keyrings[0];
+        resume();
+        await expect(change).rejects.toThrow('Wallet changed');
+        const unlocked = interruption === 'successful unlock';
+        expect(service.store.getState()).toBe(before);
+        expect(service.isUnlocked()).toBe(unlocked);
+        expect(service.isKeyringRuntimeReady()).toBe(unlocked);
+        expect(service.keyrings).toHaveLength(unlocked ? 1 : 0);
+        expect(service.keyrings[0]).toBe(current);
+      },
+    );
+
+    it.each(['locked', 'deferred', 'unlocked'])(
+      'preserves HD and newer watch accounts during password rotation (%s)',
+      async mode => {
+        keyringService.keyringClasses.push(TestHdKeyring as any);
+        keyringService.keyrings = [new TestHdKeyring() as any];
+        await keyringService.persistAllKeyrings();
+        await keyringService.setLocked();
+        await addWatchAddress();
+        const unlocked = mode !== 'locked';
+        if (unlocked) {
+          await keyringService.submitPassword(password, {
+            deferKeyringRuntimeRestore: mode === 'deferred',
+          });
+        }
+        const before = keyringService.store.getState();
+        const display = keyringService.displayForKeyring.bind(keyringService);
+        const read = sinon
+          .stub(keyringService, 'displayForKeyring')
+          .callsFake(keyring => {
+            if (keyringService.store.getState() !== before) {
+              return Promise.reject(new Error('display after password commit'));
+            }
+            return display(keyring);
+          });
+        await keyringService.updatePassword(password, 'new-password');
+        read.restore();
+        expect(read.callCount).toBe(2);
+        const { publicAccountSnapshot } = keyringService.store.getState();
+        expect(publicAccountSnapshot?.accounts).toHaveLength(2);
+        for (const account of publicAccountSnapshot!.accounts) {
+          expect(account).not.toHaveProperty('keyring');
+        }
+        const displayed = keyringService.memStore.getState().keyrings;
+        expect(displayed.map(item => item.type)).toStrictEqual(
+          keyringService.keyrings.map(keyring => keyring.type),
+        );
+        expect(keyringService.isUnlocked()).toBe(unlocked);
+        expect(keyringService.isKeyringRuntimeReady()).toBe(unlocked);
+        expect(keyringService.keyrings).toHaveLength(unlocked ? 2 : 1);
+        expect(
+          keyringService.getKeyringsByType(KEYRING_TYPE.HdKeyring),
+        ).toHaveLength(unlocked ? 1 : 0);
+        await keyringService.setLocked();
+        await keyringService.submitPassword('new-password');
+        expect((await keyringService.getAccounts()).sort()).toStrictEqual(
+          [TEST_HD_ADDR, TEST_ADDR].sort(),
+        );
+      },
+    );
+
     it('preserves locked sensitive vault data when updating password', async () => {
       const service = new KeyringService({
         encryptor: mockEncryptor as any,

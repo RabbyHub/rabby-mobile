@@ -194,6 +194,21 @@ export async function verifyPasswordOrUnlock(password: string) {
   notifyPostUnlockUIReady();
 }
 
+// Only called after the new password has been committed. A cleanup error
+// cannot roll it back and must not leave Keychain using the old password.
+async function finishPasswordChange(): Promise<{
+  error: string;
+  perpsResetFailed?: true;
+}> {
+  try {
+    await perpsServiceApi.resetStore();
+    return { error: '' };
+  } catch {
+    logger.warn('[lock] Perps reset failed after password change');
+    return { error: '', perpsResetFailed: true };
+  }
+}
+
 export async function setupWalletPassword(
   newPassword: string,
   options: WalletPasswordUpdateOptions = {},
@@ -216,7 +231,7 @@ export async function setupWalletPassword(
       newPassword,
       getKeyringPasswordUpdateOptions(options),
     );
-    await perpsServiceApi.resetStore();
+    return finishPasswordChange();
   } catch (error: any) {
     result.error = error?.message || 'Failed to set password';
   }
@@ -224,9 +239,6 @@ export async function setupWalletPassword(
   return result;
 }
 
-/**
- * @deprecated not used now
- */
 export async function updateWalletPassword(
   oldPassword: string,
   newPassword: string,
@@ -249,7 +261,7 @@ export async function updateWalletPassword(
       newPassword,
       getKeyringPasswordUpdateOptions(options),
     );
-    await perpsServiceApi.resetStore();
+    return finishPasswordChange();
   } catch (error) {
     result.error = 'Failed to set password';
   }
@@ -280,9 +292,8 @@ export async function resetPasswordOnUI(
       const lockInfo = await getRabbyLockInfo();
       if (!lockInfo.isUseCustomPwd) {
         const setup = await setupWalletPassword(newPassword, options);
-        if (setup.error) {
-          result.error = 'Failed to reset password';
-        }
+        if (!setup.error) return setup;
+        result.error = 'Failed to reset password';
       } else {
         throw new Error(
           'Cannot reset password when using custom password and have rest accounts',
@@ -293,7 +304,7 @@ export async function resetPasswordOnUI(
         newPassword,
         getKeyringPasswordUpdateOptions(options),
       );
-      await perpsServiceApi.resetStore();
+      return finishPasswordChange();
     }
   } catch (error) {
     console.error(error);

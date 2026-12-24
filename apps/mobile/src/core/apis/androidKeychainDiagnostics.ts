@@ -154,6 +154,7 @@ export type AndroidReadStatus = {
     | 'request_failed'
     | 'native_failed'
     | 'entry_unavailable'
+    | 'cancelled'
     | 'prompt_incomplete'
     | 'payload_failed'
     | 'action_failed'
@@ -196,6 +197,8 @@ export function reportAndroidReadOutcome(
           tags.keychain_flow,
           tags.keychain_request_result,
           read.recovery?.tags.keychain_retry_reason ?? 'none',
+          read.recovery?.tags.keychain_retry_stage ?? 'none',
+          read.recovery?.tags.keychain_retry_authenticator ?? 'none',
         ],
         tags,
         extra,

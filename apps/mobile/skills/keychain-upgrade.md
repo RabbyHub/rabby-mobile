@@ -202,12 +202,22 @@ another security level, or delete an entry during a read retry.
   second failure kind for diagnosis. Only explicit permanent invalidation
   permits the invalidation flow. Only offer wallet password recovery when
   the password is known to be user-set.
+- If both attempts on an auth-bound key report `auth_required`, offer the
+  existing optional setup after the user chooses password unlock. Never reset
+  the entry or start enrollment without consent and password verification.
+- Stop a superseded read before a JS prompt, migration or callback. Never
+  renew the session for a cancelled read that did not submit credentials.
+  A successful unlock can unmount its screen and already renews the session
+  in the lock API.
 - In Sentry, `android-keychain-read-recovered` means both fields decrypted.
   Inspect `keychain_request_result` for the subsequent prompt, payload or
-  wallet check. `android-keychain-recovered-write-verification` is the
+  wallet check. A result of `cancelled` includes dismissed or superseded
+  requests. `android-keychain-recovered-write-verification` is the
   separate setup check. Use `android-set-password-guide-result` for the
-  Home submission outcome. These events describe different stages and
-  must never be added together to count failures.
+  Home submission outcome. After a confirmed password change, inspect
+  `guide_cleanup_failure` for a failed preference update, Perps reset or
+  both, even when credential refresh also failed. These events describe
+  different stages and must never be added together to count failures.
 
 ## Current Repo Integration Notes
 

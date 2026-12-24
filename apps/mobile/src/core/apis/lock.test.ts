@@ -249,6 +249,7 @@ const loadLockModule = () => {
   jest.doMock('@/utils/logger', () => ({
     logger: {
       info: jest.fn(),
+      warn: jest.fn(),
     },
   }));
 
@@ -461,6 +462,19 @@ describe('core/apis/lock password and session utilities', () => {
     expect(mockUpdatePassword).toHaveBeenCalledTimes(1);
     expect(mockResetPassword).not.toHaveBeenCalled();
     expect(mockResetPerpsStore).not.toHaveBeenCalled();
+  });
+
+  it('keeps a committed password when the subsequent Perps reset fails', async () => {
+    const { resetPasswordOnUI, updateWalletPassword } = loadLockModule();
+    mockGetCountOfAccountsInKeyring.mockResolvedValue(1);
+    mockResetPerpsStore.mockRejectedValue(new Error('private detail'));
+    const committed = { error: '', perpsResetFailed: true };
+    await expect(resetPasswordOnUI('new-password')).resolves.toEqual(committed);
+    await expect(
+      updateWalletPassword('generated-password', 'new-password'),
+    ).resolves.toEqual(committed);
+    expect(mockUpdatePassword).toHaveBeenCalledTimes(2);
+    expect(mockResetPerpsStore).toHaveBeenCalledTimes(2);
   });
 
   it('fails reset when accounts exist under a custom password', async () => {

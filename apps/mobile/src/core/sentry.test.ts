@@ -136,6 +136,15 @@ describe('core/sentry', () => {
     [
       'android-keychain-read-recovered',
       {
+        keychain_flow: 'unlock',
+        keychain_request_result: 'cancelled',
+        keychain_retry_outcome: 'recovered',
+        keychain_retry_stage: 'decrypt_second',
+      },
+    ],
+    [
+      'android-keychain-read-recovered',
+      {
         keychain_request_result: 'prompt_incomplete',
         keychain_retry_reason: 'unsupported',
       },
