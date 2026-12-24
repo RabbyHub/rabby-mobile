@@ -3048,9 +3048,12 @@
         "close": "Закрыть",
         "account": "Аккаунт",
         "closing": "Закрытие…",
-        "positionClosed": "Позиция закрыта!",
+        "positionClosed": "Позиция закрыта",
         "positionPartiallyClosed": "Позиция частично закрыта",
-        "viewInPerps": "Открыть в Perps"
+        "tradeAgain": "Торговать снова",
+        "realizedPnl": "Реализованный PnL",
+        "returnedToBalance": "Возвращено на баланс",
+        "returnedToYourBalance": "Возвращено на ваш баланс"
       },
       "invitePopup": {
         "activatedFailed": "Активация не удалась",

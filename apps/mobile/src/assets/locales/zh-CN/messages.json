@@ -3079,9 +3079,12 @@
         "close": "平仓",
         "account": "账户",
         "closing": "平仓中…",
-        "positionClosed": "仓位已平仓！",
+        "positionClosed": "仓位已平仓",
         "positionPartiallyClosed": "仓位已部分平仓",
-        "viewInPerps": "在 Perps 中查看"
+        "tradeAgain": "再次交易",
+        "realizedPnl": "已实现盈亏",
+        "returnedToBalance": "返还至余额",
+        "returnedToYourBalance": "已返还至您的余额"
       },
       "invitePopup": {
         "hyperliquidFee": "Hyperliquid 交易手续费。",

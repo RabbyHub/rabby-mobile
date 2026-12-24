@@ -3101,9 +3101,12 @@
         "close": "平倉",
         "account": "帳戶",
         "closing": "平倉中…",
-        "positionClosed": "倉位已平倉！",
+        "positionClosed": "倉位已平倉",
         "positionPartiallyClosed": "倉位已部分平倉",
-        "viewInPerps": "在 Perps 中查看"
+        "tradeAgain": "再次交易",
+        "realizedPnl": "已實現盈虧",
+        "returnedToBalance": "返還至餘額",
+        "returnedToYourBalance": "已返還至您的餘額"
       },
       "invitePopup": {
         "hyperliquidFee": "Hyperliquid 交易費用。",

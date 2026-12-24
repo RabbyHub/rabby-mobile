@@ -174,11 +174,9 @@ export const HomePerpsCloseSheet: React.FC<{
               closed: {
                 ...buildHomePerpsCloseResult(position, outcome.fill),
                 coinName,
-                isCross: position.leverage.type === 'cross',
                 isLong,
                 leverage: position.leverage.value,
                 logoUrl: market?.logoUrl || getFallbackCoinLogoUrl(coin),
-                quoteAsset,
               },
               kind: 'closed',
             };
@@ -212,7 +210,7 @@ export const HomePerpsCloseSheet: React.FC<{
     },
   );
 
-  const handleViewInPerps = useMemoizedFn(() => {
+  const handleTradeAgain = useMemoizedFn(() => {
     close();
     void navigateToPreferredPerps({
       account,
@@ -266,13 +264,12 @@ export const HomePerpsCloseSheet: React.FC<{
       result={
         phase.kind === 'closed'
           ? {
-              background: phase.closed.pnl >= 0 ? 'bg1' : 'bg0',
               content: (
                 <HomePerpsCloseResultView
                   account={account}
                   closed={phase.closed}
                   onClose={close}
-                  onViewInPerps={handleViewInPerps}
+                  onTradeAgain={handleTradeAgain}
                 />
               ),
               height: getHomePerpsCloseResultHeight(

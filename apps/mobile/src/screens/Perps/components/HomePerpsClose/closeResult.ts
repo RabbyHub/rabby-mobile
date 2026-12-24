@@ -10,13 +10,34 @@ export type HomePerpsCloseResult = Readonly<{
   pnl: number;
   /** PnL over the margin behind the closed part; null without a margin. */
   pnlPercent: number | null;
-  /** Filled size at the average fill price. */
-  value: number;
+  /** That margin with its PnL: what the close gives back, before fees. */
+  returned: number;
 }>;
+
+/**
+ * The margin a position was opened on, as its ROE on the Perps pages counts
+ * it. An isolated `marginUsed` floats with the PnL, and a cross one is only
+ * the requirement at the mark price.
+ */
+const getOpeningMargin = (
+  position: Pick<
+    Position,
+    'entryPx' | 'leverage' | 'marginUsed' | 'szi' | 'unrealizedPnl'
+  >,
+) =>
+  position.leverage.type === 'isolated'
+    ? new BigNumber(position.marginUsed).minus(position.unrealizedPnl || 0)
+    : new BigNumber(position.entryPx || 0)
+        .times(position.szi)
+        .abs()
+        .div(position.leverage.value);
 
 /** What the close actually did, from its fill and the position it closed. */
 export const buildHomePerpsCloseResult = (
-  position: Pick<Position, 'entryPx' | 'marginUsed' | 'szi'>,
+  position: Pick<
+    Position,
+    'entryPx' | 'leverage' | 'marginUsed' | 'szi' | 'unrealizedPnl'
+  >,
   fill: Pick<PerpsConfirmedOrder, 'price' | 'size'>,
 ): HomePerpsCloseResult => {
   const signedSize = new BigNumber(position.szi);
@@ -26,9 +47,10 @@ export const buildHomePerpsCloseResult = (
   const pnl = priceChange
     .times(filledSize)
     .times(signedSize.isNegative() ? -1 : 1);
-  const closedMargin = new BigNumber(position.marginUsed)
-    .times(filledSize)
-    .div(positionSize);
+  const openingMargin = getOpeningMargin(position);
+  const closedMargin = openingMargin.isFinite()
+    ? openingMargin.times(filledSize).div(positionSize)
+    : new BigNumber(0);
 
   return {
     isPartial: filledSize.lt(positionSize),
@@ -36,6 +58,6 @@ export const buildHomePerpsCloseResult = (
     pnlPercent: closedMargin.gt(0)
       ? pnl.div(closedMargin).times(100).toNumber()
       : null,
-    value: filledSize.times(fill.price).toNumber(),
+    returned: BigNumber.max(closedMargin.plus(pnl), 0).toNumber(),
   };
 };

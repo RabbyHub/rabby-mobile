@@ -72,7 +72,6 @@ export const PerpsClosePositionPopup: React.FC<{
   closingText?: string;
   /** Replaces the form in the same sheet once the position is closed. */
   result?: {
-    background: 'bg0' | 'bg1';
     content: React.ReactNode;
     /** Height of `content`, footer included. */
     height: number;
@@ -103,14 +102,10 @@ export const PerpsClosePositionPopup: React.FC<{
   });
 
   const { t } = useTranslation();
-  const background = result?.background ?? 'bg1';
   const bottomSheetProps = useMemo(
     () =>
-      makeBottomSheetProps({
-        colors: colors2024,
-        linearGradientType: background,
-      }),
-    [background, colors2024],
+      makeBottomSheetProps({ colors: colors2024, linearGradientType: 'bg1' }),
+    [colors2024],
   );
 
   const [loading, setLoading] = useState<boolean>(false);

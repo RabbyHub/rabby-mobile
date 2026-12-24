@@ -1,4 +1,4 @@
-import RcIconInfoCC from '@/assets2024/icons/perps/IconInfoCC.svg';
+import IconSizeInfo from '@/assets2024/icons/perps/PerpsSimpleAccount/size-info.svg';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { useTheme2024 } from '@/hooks/theme';
@@ -60,12 +60,10 @@ import {
   WsActiveAssetData,
 } from '@rabby-wallet/hyperliquid-sdk';
 import IconSwitchMode from '@/assets2024/icons/perps/icon-switch-mode.svg';
-import IconOrderTypeSwitch from '@/assets2024/icons/perps/PerpsSimpleAccount/order-type-switch.svg';
 import { PERPS_PRO_ANDROID_SINGLE_LINE_INPUT_STYLE } from '@/screens/PerpsPro/components/common/perpsProSingleLineInput';
 import { SIMPLE_ACCOUNT_COLORS } from './account/visual';
 import { PerpMarginModePopup } from './PerpMarginModePopup';
 import { PerpsAccentButton } from './PerpsAccentButton';
-import { PerpsFundingEntryTag } from './PerpsFundingEntryTag';
 import {
   PerpsKeyboardSheetContent,
   useRevealSectionOnFocus,
@@ -762,11 +760,16 @@ export const PerpsOpenPositionPopup: React.FC<{
                   </Text>
                   {(availableBalance < 0.1 ||
                     marginValidation.error === 'insufficient_balance') && (
-                    <PerpsFundingEntryTag
-                      quoteAsset={quoteAsset}
-                      onDepositPress={onDepositPress}
-                      onSwapPress={onSwapPress}
-                    />
+                    <TouchableOpacity
+                      onPress={
+                        quoteAsset === 'USDC' ? onDepositPress : onSwapPress
+                      }>
+                      <Text style={styles.entryLink}>
+                        {quoteAsset === 'USDC'
+                          ? t('page.perps.PerpsSpotSwap.toDepositEntry')
+                          : t('page.perps.PerpsSpotSwap.toSwapEntry')}
+                      </Text>
+                    </TouchableOpacity>
                   )}
                 </View>
               </View>
@@ -862,7 +865,7 @@ export const PerpsOpenPositionPopup: React.FC<{
           </View>
 
           <View style={styles.lists}>
-            <View>
+            <View style={styles.listCard}>
               <View style={styles.listItem}>
                 <Text style={styles.label}>
                   {t('page.perpsDetail.PerpsOpenPositionPopup.currentPrice')}
@@ -899,7 +902,7 @@ export const PerpsOpenPositionPopup: React.FC<{
                       setLimitPx(formatTpOrSlPrice(markPrice, szDecimals));
                     }
                   }}>
-                  <Text style={styles.value}>
+                  <Text style={styles.orderTypeValue}>
                     {orderType === 'market'
                       ? t(
                           'page.perpsDetail.PerpsOpenPositionPopup.orderTypeMarket',
@@ -908,7 +911,11 @@ export const PerpsOpenPositionPopup: React.FC<{
                           'page.perpsDetail.PerpsOpenPositionPopup.orderTypeLimit',
                         )}
                   </Text>
-                  <IconOrderTypeSwitch width={14} height={14} />
+                  <IconSwitchMode
+                    width={14}
+                    height={14}
+                    color={SIMPLE_ACCOUNT_COLORS.limit}
+                  />
                 </TouchableOpacity>
               </View>
               {orderType === 'limit' ? (
@@ -930,8 +937,7 @@ export const PerpsOpenPositionPopup: React.FC<{
                 </View>
               ) : null}
             </View>
-            <View style={styles.divider} />
-            <View>
+            <View style={styles.listCard}>
               <View style={styles.listItem}>
                 <TouchableOpacity
                   onPress={() => {
@@ -947,9 +953,9 @@ export const PerpsOpenPositionPopup: React.FC<{
                     <Text style={styles.label}>
                       {t('page.perpsDetail.PerpsOpenPositionPopup.size')}
                     </Text>
-                    <RcIconInfoCC
-                      width={18}
-                      height={18}
+                    <IconSizeInfo
+                      width={15}
+                      height={15}
                       color={colors2024['neutral-info']}
                     />
                   </View>
@@ -968,13 +974,7 @@ export const PerpsOpenPositionPopup: React.FC<{
                 <>
                   <View style={styles.listItem}>
                     <Text style={styles.label}>
-                      {direction === 'Long'
-                        ? t(
-                            'page.perpsDetail.PerpsOpenPositionPopup.takeProfitWhenPriceAbove',
-                          )
-                        : t(
-                            'page.perpsDetail.PerpsOpenPositionPopup.takeProfitWhenPriceBelow',
-                          )}
+                      {t('page.perpsDetail.PerpsAutoCloseModal.takeProfitWhen')}
                     </Text>
                     <PerpEditTpSlPriceTag
                       coin={displayName}
@@ -1000,13 +1000,7 @@ export const PerpsOpenPositionPopup: React.FC<{
                   </View>
                   <View style={styles.listItem}>
                     <Text style={styles.label}>
-                      {direction === 'Long'
-                        ? t(
-                            'page.perpsDetail.PerpsOpenPositionPopup.stopLossWhenPriceBelow',
-                          )
-                        : t(
-                            'page.perpsDetail.PerpsOpenPositionPopup.stopLossWhenPriceAbove',
-                          )}
+                      {t('page.perpsDetail.PerpsAutoCloseModal.stopLossWhen')}
                     </Text>
                     <PerpEditTpSlPriceTag
                       coin={displayName}
@@ -1238,6 +1232,13 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontWeight: '700',
     color: colors2024['neutral-title-1'],
   },
+  entryLink: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '700',
+    color: SIMPLE_ACCOUNT_COLORS.accent,
+  },
   error: { color: colors2024['red-default'] },
   textInfo: { color: colors2024['neutral-info'] },
   errorMsg: {
@@ -1248,26 +1249,36 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontWeight: '500',
     color: colors2024['red-default'],
   },
-  lists: { marginTop: 24, gap: 12 },
-  divider: { height: 1, backgroundColor: colors2024['neutral-bg-5'] },
+  // Figma 91343:55
+  lists: { marginTop: 10, gap: 10 },
+  listCard: {
+    // 16 from the card's edge, its border included.
+    paddingHorizontal: 15,
+    borderWidth: 1,
+    borderColor: colors2024['neutral-line'],
+    borderRadius: 14,
+    borderCurve: 'continuous',
+    backgroundColor: colors2024['neutral-bg-1'],
+  },
   listItem: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 8,
-    paddingVertical: 6,
+    minHeight: 44,
+    paddingVertical: 4,
   },
   listItemMain: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4,
+    gap: 5,
   },
   label: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: '400',
-    color: colors2024['neutral-secondary'],
+    fontWeight: '500',
+    color: colors2024['neutral-foot'],
     flexShrink: 1,
   },
   value: {
@@ -1278,7 +1289,14 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
     fontVariant: ['tabular-nums'],
     color: colors2024['neutral-title-1'],
   },
-  orderTypeToggle: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  orderTypeValue: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '800',
+    color: colors2024['neutral-title-1'],
+  },
+  orderTypeToggle: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   footer: {
     backgroundColor: colors2024['neutral-bg-1'],
     paddingTop: BOTTOM_BUTTON_TOP_OFFSET,

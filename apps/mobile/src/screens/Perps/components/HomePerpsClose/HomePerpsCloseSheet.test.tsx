@@ -118,11 +118,11 @@ beforeEach(() => {
 });
 
 it.each([
-  ['profit', '120', 'bg1'],
-  ['loss', '80', 'bg0'],
+  ['profit', '120'],
+  ['loss', '80'],
 ])(
   'shows the %s of the fill after the last position left the store',
-  async (_name, price, background) => {
+  async (_name, price) => {
     let finish!: (
       outcome: Awaited<ReturnType<typeof closeHomePosition>>,
     ) => void;
@@ -155,7 +155,6 @@ it.each([
       ],
     ]);
     expect(popup().visible).toBe(true);
-    expect(popup().result.background).toBe(background);
     expect(popup().result.content.props.closed).toMatchObject({
       isPartial: false,
       pnl: Number(price) - 100,

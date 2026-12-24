@@ -2800,9 +2800,12 @@
         "close": "Close",
         "account": "Account",
         "closing": "Closing…",
-        "positionClosed": "Position Closed !",
+        "positionClosed": "Position closed",
         "positionPartiallyClosed": "Position Partially Closed",
-        "viewInPerps": "View in Perps"
+        "tradeAgain": "Trade Again",
+        "realizedPnl": "Realized PnL",
+        "returnedToBalance": "Returned to balance",
+        "returnedToYourBalance": "Returned to your balance"
       },
       "PerpsRiskPopup": {
         "liqDistanceTipsShort": "Going up <1>{{distance}}</1> will trigger liquidation.",

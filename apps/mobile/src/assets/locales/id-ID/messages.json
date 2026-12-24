@@ -2928,9 +2928,12 @@
         "close": "Tutup",
         "account": "Akun",
         "closing": "Menutup…",
-        "positionClosed": "Posisi Ditutup!",
+        "positionClosed": "Posisi Ditutup",
         "positionPartiallyClosed": "Posisi Ditutup Sebagian",
-        "viewInPerps": "Lihat di Perps"
+        "tradeAgain": "Trading Lagi",
+        "realizedPnl": "PNL Terealisasi",
+        "returnedToBalance": "Dikembalikan ke saldo",
+        "returnedToYourBalance": "Dikembalikan ke saldo Anda"
       },
       "invitePopup": {
         "title": "Hemat Biaya Hyperliquid",

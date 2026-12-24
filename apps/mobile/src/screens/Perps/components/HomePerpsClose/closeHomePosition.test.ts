@@ -35,7 +35,6 @@ jest.mock('@/core/apis/perps', () => ({
 }));
 jest.mock('@/hooks/perps/usePerpsStore', () => ({
   fetchSpotStateHttp: jest.fn(async () => true),
-  fetchUserAbstraction: jest.fn(async () => undefined),
   getDexByCoin: () => '',
   perpsStore: { getState: () => mockState },
   refreshHomePositionsHttp: jest.fn(async () => undefined),
@@ -175,6 +174,13 @@ it('reports a fill as closed even if the account changed meanwhile', async () =>
 
 it('tells a cancelled signature and an unknown outcome from a failure', async () => {
   jest.mocked(ensurePerpsActionApproval).mockRejectedValueOnce('Canceled');
+  await expect(close()).resolves.toEqual({ kind: 'cancelled' });
+  // How the approval sheet of a Trezor or Keystone rejects.
+  jest
+    .mocked(ensurePerpsActionApproval)
+    .mockRejectedValueOnce(
+      Object.assign(new Error('user cancel'), { code: 4001 }),
+    );
   await expect(close()).resolves.toEqual({ kind: 'cancelled' });
   mockExecute.mockResolvedValueOnce({ kind: 'unknownOutcome' });
   await expect(close()).resolves.toMatchObject({ kind: 'unknown' });

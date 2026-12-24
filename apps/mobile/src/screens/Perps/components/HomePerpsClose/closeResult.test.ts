@@ -1,6 +1,13 @@
 import { buildHomePerpsCloseResult } from './closeResult';
 
-const long = { entryPx: '100', marginUsed: '50', szi: '2' };
+// Opened on 50: 2 at 100 with 4x. The mark has moved since.
+const long = {
+  entryPx: '100',
+  leverage: { type: 'cross', value: 4 },
+  marginUsed: '52.5',
+  szi: '2',
+  unrealizedPnl: '10',
+} as const;
 
 it('prices a full close at its fill, not at the mark', () => {
   const result = buildHomePerpsCloseResult(long, { price: '110', size: '2' });
@@ -8,7 +15,7 @@ it('prices a full close at its fill, not at the mark', () => {
     isPartial: false,
     pnl: 20,
     pnlPercent: 40,
-    value: 220,
+    returned: 70,
   });
 });
 
@@ -18,8 +25,21 @@ it('reports only the filled part of a position, over its share of margin', () =>
     isPartial: true,
     pnl: -5,
     pnlPercent: -40,
-    value: 45,
+    returned: 7.5,
   });
+});
+
+it('takes the PnL out of an isolated margin, which floats with it', () => {
+  const isolated = {
+    ...long,
+    leverage: { type: 'isolated', value: 4 },
+    marginUsed: '60',
+  } as const;
+  const result = buildHomePerpsCloseResult(isolated, {
+    price: '110',
+    size: '2',
+  });
+  expect(result).toMatchObject({ pnlPercent: 40, returned: 70 });
 });
 
 it('gains on a short when the price falls', () => {

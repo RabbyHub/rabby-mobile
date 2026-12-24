@@ -12,7 +12,6 @@ import type { PerpsConfirmedOrder } from '@/hooks/perps/actions/confirmedOrder';
 import { ensurePerpsActionApproval } from '@/hooks/perps/actions/perpsActionApproval';
 import {
   fetchSpotStateHttp,
-  fetchUserAbstraction,
   getDexByCoin,
   perpsStore,
   refreshHomePositionsHttp,
@@ -38,6 +37,13 @@ const failed = (error: string): HomePerpsCloseOutcome => ({
   error,
   kind: 'failed',
 });
+
+/**
+ * The approval sheet of a Trezor or Keystone reports a signature the user
+ * rejected as an EIP-1193 4001 error, not as a Perps cancel.
+ */
+const isApprovalSheetRejection = (error: unknown) =>
+  (error as { code?: unknown } | null)?.code === 4001;
 
 const findSignedSize = (
   assetPositions: AssetPosition[] | undefined,
@@ -86,9 +92,6 @@ export const closeHomePosition = async ({
     if (!sdk.exchange) {
       sdk.initAccount(address);
     }
-    // Only the account value on the result page depends on the account mode.
-    void fetchUserAbstraction(account).catch(() => undefined);
-
     // The Home stream already keeps this position live; waiting for HTTP
     // snapshots here would hold the order back by the slowest dex.
     seedClearinghouseStateFromHome(address);
@@ -169,7 +172,7 @@ export const closeHomePosition = async ({
     }
     return { kind: 'unknown', refreshError: result.refreshError };
   } catch (error) {
-    if (isPerpsActionUserCancelled(error)) {
+    if (isPerpsActionUserCancelled(error) || isApprovalSheetRejection(error)) {
       return { kind: 'cancelled' };
     }
     return failed(error instanceof Error ? error.message : String(error));

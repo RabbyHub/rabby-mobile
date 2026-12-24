@@ -7,9 +7,10 @@ import {
   BottomSheetScrollView,
   type BottomSheetScrollViewMethods,
 } from '@gorhom/bottom-sheet';
-import React, { useCallback, useEffect, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import {
+  Keyboard,
   StyleSheet,
   type LayoutChangeEvent,
   type LayoutRectangle,
@@ -60,7 +61,30 @@ export const useRevealSectionOnFocus = (
   return { onViewportLayout, reveal };
 };
 
-/** Scrollable body + fixed footer for a Simple sheet whose fields have Done. */
+/** iOS: the keyboard is up or on its way. Android reads its accessory inset. */
+const useIosKeyboardShown = (enabled: boolean) => {
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    if (!enabled) {
+      setShown(false);
+      return;
+    }
+    const show = Keyboard.addListener('keyboardWillShow', () => setShown(true));
+    const hide = Keyboard.addListener('keyboardWillHide', () =>
+      setShown(false),
+    );
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, [enabled]);
+  return shown;
+};
+
+/**
+ * Scrollable body + fixed footer for a Simple sheet whose fields have Done.
+ * The footer makes room for the fields while the keyboard is up.
+ */
 export const PerpsKeyboardSheetContent: React.FC<{
   visible: boolean;
   scrollViewRef: RefObject<BottomSheetScrollViewMethods | null>;
@@ -78,6 +102,10 @@ export const PerpsKeyboardSheetContent: React.FC<{
 }) => {
   const keyboard = usePerpsProSheetKeyboard({ visible, scrollViewRef });
   const { ensureInputVisible } = keyboard;
+  const iosKeyboardShown = useIosKeyboardShown(IS_IOS && visible);
+  const keyboardShown = IS_ANDROID
+    ? keyboard.accessoryInset > 0
+    : iosKeyboardShown;
   const handleLayout = useCallback(
     (event: LayoutChangeEvent) => {
       onViewportLayout?.(event);
@@ -92,7 +120,7 @@ export const PerpsKeyboardSheetContent: React.FC<{
           onReadyChange={keyboard.onSheetReadyChange}
         />
       ) : null}
-      {/* Android draws Done over the sheet; keep the footer above it. */}
+      {/* Android draws Done over the sheet; keep the fields above it. */}
       <AutoLockView
         style={[styles.container, { paddingBottom: keyboard.accessoryInset }]}>
         <BottomSheetScrollView
@@ -103,7 +131,7 @@ export const PerpsKeyboardSheetContent: React.FC<{
           onScrollBeginDrag={keyboard.cancelMeasurement}>
           {children}
         </BottomSheetScrollView>
-        {footer}
+        {keyboardShown ? null : footer}
       </AutoLockView>
     </PerpsProKeyboardSheetContext.Provider>
   );

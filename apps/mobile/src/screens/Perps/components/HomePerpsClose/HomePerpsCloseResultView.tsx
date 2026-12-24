@@ -1,26 +1,20 @@
-import successAnimation from '@/assets2024/animations/animation-create-success.min.json';
 import RcIconCloseCC from '@/assets2024/icons/common/close-cc.svg';
 import { Text } from '@/components/Typography';
 import { Button } from '@/components2024/Button';
-import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   BOTTOM_BUTTON_TITLE_STYLE,
-  BOTTOM_BUTTON_TOP_OFFSET,
-  getBottomButtonBottomOffset,
 } from '@/constant/layout';
+import { IS_ANDROID } from '@/core/native/utils';
 import type { Account } from '@/core/startupServices/preference';
-import { usePerpsAccount } from '@/hooks/perps/usePerpsAccount';
 import { useTheme2024 } from '@/hooks/theme';
 import { SIMPLE_ACCOUNT_COLORS } from '@/screens/PerpsMarketDetail/components/account/visual';
 import { ellipsisAddress } from '@/utils/address';
 import { formatUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
-import Lottie from 'lottie-react-native';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
-import LinearGradient from 'react-native-linear-gradient';
 
 import { CoinAvatar } from '../PerpsMultiAssetPosition/CoinAvatar';
 import type { HomePerpsCloseResult } from './closeResult';
@@ -29,215 +23,186 @@ import type { HomePerpsCloseResult } from './closeResult';
 export type HomePerpsClosedPosition = HomePerpsCloseResult &
   Readonly<{
     coinName: string;
-    isCross: boolean;
     isLong: boolean;
     leverage: number;
     logoUrl: string;
-    quoteAsset: string;
   }>;
 
+// The sheet's layout below its handle, top to bottom.
 const TOP_PADDING = 12;
-const TITLE_HEIGHT = 24;
-const ANIMATION_SIZE = 96;
-// Figma 91170:305308, title to the bottom of the account card.
-const PROFIT_BODY_HEIGHT = 14 + 74 + 56 + 70;
-// Figma 91170:303701, title to the gap above the button.
-const LOSS_BODY_HEIGHT = 30 + 118 + 22;
+const TITLE_HEIGHT = 26;
+const SUBTITLE_HEIGHT = 8 + 20;
+const HERO_LABEL_HEIGHT = 18 + 2;
+const HERO_PERCENT_HEIGHT = 2 + 20;
+const ROW_HEIGHT = 40;
+const ROWS_HEIGHT = 6 + ROW_HEIGHT * 2 + 6;
+const DONE_TOP = 18;
+const AGAIN_HEIGHT = 4 + 44;
+// The text button under Done keeps the rest of the usual bottom offset.
+const BOTTOM_PADDING = 22;
+/** A full close that made this much of its margin gets the large amount. */
+const BIG_WIN_PERCENT = 5;
 
-const hasAnimation = (closed: HomePerpsCloseResult) => closed.pnl > 0;
+const HERO = {
+  bigWin: { top: 34, amount: 58, bottom: 26 },
+  win: { top: 20, amount: 46, bottom: 20 },
+  loss: { top: 20, amount: 46, bottom: 22 },
+} as const;
+
+const getHeroKind = (closed: HomePerpsCloseResult): keyof typeof HERO => {
+  if (closed.pnl < 0) {
+    return 'loss';
+  }
+  return !closed.isPartial && (closed.pnlPercent ?? 0) >= BIG_WIN_PERCENT
+    ? 'bigWin'
+    : 'win';
+};
+
+/** Under the amount of a profit only; a loss has it beside its PnL row. */
+const showsHeroPercent = (closed: HomePerpsCloseResult) =>
+  closed.pnl >= 0 && closed.pnlPercent !== null;
+
+const getBottomPadding = (safeAreaBottom: number) =>
+  BOTTOM_PADDING + (IS_ANDROID ? safeAreaBottom : 0);
 
 export const getHomePerpsCloseResultHeight = (
   closed: HomePerpsCloseResult,
   safeAreaBottom: number,
-) =>
-  TOP_PADDING +
-  (hasAnimation(closed) ? ANIMATION_SIZE : 0) +
-  TITLE_HEIGHT +
-  (closed.pnl >= 0 ? PROFIT_BODY_HEIGHT : LOSS_BODY_HEIGHT) +
-  BOTTOM_BUTTON_TOP_OFFSET +
-  BOTTOM_BUTTON_SINGLE_HEIGHT +
-  getBottomButtonBottomOffset(safeAreaBottom);
+) => {
+  const hero = HERO[getHeroKind(closed)];
+  return (
+    TOP_PADDING +
+    TITLE_HEIGHT +
+    SUBTITLE_HEIGHT +
+    hero.top +
+    HERO_LABEL_HEIGHT +
+    hero.amount +
+    (showsHeroPercent(closed) ? HERO_PERCENT_HEIGHT : 0) +
+    hero.bottom +
+    ROWS_HEIGHT +
+    DONE_TOP +
+    BOTTOM_BUTTON_SINGLE_HEIGHT +
+    AGAIN_HEIGHT +
+    getBottomPadding(safeAreaBottom)
+  );
+};
 
 const formatSignedUsd = (value: number) =>
   `${value >= 0 ? '+' : '-'}${formatUsdValue(Math.abs(value))}`;
 
-const ProfitBody: React.FC<{
-  account: Account;
-  closed: HomePerpsClosedPosition;
-}> = ({ account, closed }) => {
-  const { styles } = useTheme2024({ getStyle });
-  // The position's account is the current Perps account once it was closed.
-  const { accountValue, isAvailableBalanceReady } = usePerpsAccount();
+const formatSignedPercent = (value: number) =>
+  `${value >= 0 ? '+' : '-'}${Math.abs(value).toFixed(2)}%`;
 
-  return (
-    <>
-      <Text style={styles.profitAmount} numberOfLines={1} adjustsFontSizeToFit>
-        {formatSignedUsd(closed.pnl)}
-      </Text>
-      <View style={styles.profitDetail}>
-        <CoinAvatar logo={closed.logoUrl} size={20} />
-        <Text style={styles.profitCoin}>
-          {closed.coinName}
-          <Text style={styles.profitSecondary}>{`/${closed.quoteAsset}`}</Text>
-        </Text>
-        <Text style={styles.profitDot}>•</Text>
-        <Text style={styles.profitSecondary}>
-          {formatUsdValue(closed.value)}
-        </Text>
-        {closed.pnlPercent === null ? null : (
-          <Text style={styles.profitPercent}>
-            {`(+${closed.pnlPercent.toFixed(2)}%)`}
-          </Text>
-        )}
-      </View>
-      <View style={styles.accountCard}>
-        <WalletIcon
-          width={46}
-          height={46}
-          borderRadius={12}
-          type={account.brandName}
-          address={account.address}
-        />
-        <View style={styles.accountText}>
-          <Text style={styles.accountName} numberOfLines={1}>
-            {account.aliasName || ellipsisAddress(account.address)}
-          </Text>
-          <Text style={styles.accountValue}>
-            {isAvailableBalanceReady ? formatUsdValue(accountValue) : '-'}
-          </Text>
-        </View>
-      </View>
-    </>
-  );
-};
-
-const LossBody: React.FC<{
-  account: Account;
-  closed: HomePerpsClosedPosition;
-}> = ({ account, closed }) => {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
-  const { t } = useTranslation();
-
-  return (
-    <LinearGradient
-      colors={
-        isLight
-          ? ['rgba(255, 255, 255, 0.9)', 'rgba(255, 255, 255, 0.54)']
-          : [colors2024['neutral-bg-2'], colors2024['neutral-bg-2']]
-      }
-      start={{ x: 0, y: 1 }}
-      end={{ x: 1, y: 0 }}
-      style={styles.positionCard}>
-      <View style={styles.positionMain}>
-        <View style={styles.positionLeft}>
-          <View style={styles.positionCoinRow}>
-            <CoinAvatar logo={closed.logoUrl} size={28} />
-            <Text style={styles.positionCoin} numberOfLines={1}>
-              {closed.coinName}
-              <Text style={styles.positionQuote}>
-                {`/${closed.quoteAsset}`}
-              </Text>
-            </Text>
-          </View>
-          <View style={styles.tagRow}>
-            <View
-              style={[
-                styles.tag,
-                closed.isLong ? styles.longTag : styles.shortTag,
-              ]}>
-              <Text
-                style={[
-                  styles.tagText,
-                  closed.isLong ? styles.longText : styles.shortText,
-                ]}>
-                {closed.isLong ? 'Long' : 'Short'} {closed.leverage}x
-              </Text>
-            </View>
-            <View style={styles.tag}>
-              <Text style={styles.tagText}>
-                {closed.isCross
-                  ? t('page.perpsDetail.PerpsPosition.cross')
-                  : t('page.perpsDetail.PerpsPosition.isolated')}
-              </Text>
-            </View>
-          </View>
-        </View>
-        <View style={styles.positionRight}>
-          <Text style={styles.positionValue}>
-            {formatUsdValue(closed.value)}
-          </Text>
-          <Text style={styles.positionPnl}>{formatSignedUsd(closed.pnl)}</Text>
-        </View>
-      </View>
-      <View style={styles.positionAccount}>
-        <WalletIcon
-          width={14}
-          height={14}
-          type={account.brandName}
-          address={account.address}
-        />
-        <Text style={styles.positionAccountName} numberOfLines={1}>
-          {account.aliasName || ellipsisAddress(account.address)}
-        </Text>
-      </View>
-    </LinearGradient>
-  );
-};
-
-/** Figma 91170:305308 (profit) and 91170:303701 (loss). */
+/** The position's PnL leads a profit; what came back leads a loss. */
 export const HomePerpsCloseResultView: React.FC<{
   account: Account;
   closed: HomePerpsClosedPosition;
   onClose: () => void;
-  onViewInPerps: () => void;
-}> = ({ account, closed, onClose, onViewInPerps }) => {
+  onTradeAgain: () => void;
+}> = ({ account, closed, onClose, onTradeAgain }) => {
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const { t } = useTranslation();
+  const kind = getHeroKind(closed);
+  const isLoss = kind === 'loss';
+  const pnl = formatSignedUsd(closed.pnl);
+  const percent =
+    closed.pnlPercent === null ? null : formatSignedPercent(closed.pnlPercent);
+  const returned = formatUsdValue(closed.returned);
+  const realizedPnlLabel = t('page.perps.assetPage.realizedPnl');
 
   return (
     <View style={styles.container}>
-      <View style={styles.body}>
-        {hasAnimation(closed) ? (
-          <Lottie
-            source={successAnimation}
-            style={styles.animation}
-            loop={false}
-            autoPlay
-          />
-        ) : null}
-        <Text style={styles.title}>
-          {closed.isPartial
-            ? t('page.perps.assetPage.positionPartiallyClosed')
-            : t('page.perps.assetPage.positionClosed')}
+      <Text style={styles.title}>
+        {closed.isPartial
+          ? t('page.perps.assetPage.positionPartiallyClosed')
+          : t('page.perps.assetPage.positionClosed')}
+      </Text>
+      <View style={styles.subtitle}>
+        <CoinAvatar logo={closed.logoUrl} size={18} />
+        <Text style={styles.subtitleText} numberOfLines={1}>
+          <Text style={styles.coin}>{closed.coinName}</Text>
+          {` · ${closed.isLong ? 'Long' : 'Short'} ${closed.leverage}x`}
         </Text>
-        {closed.pnl >= 0 ? (
-          <ProfitBody account={account} closed={closed} />
-        ) : (
-          <LossBody account={account} closed={closed} />
-        )}
+      </View>
+
+      <View
+        style={[
+          styles.hero,
+          kind === 'bigWin' && styles.heroBigWin,
+          isLoss && styles.heroLoss,
+        ]}>
+        <Text style={styles.heroLabel}>
+          {isLoss
+            ? t('page.perps.assetPage.returnedToYourBalance')
+            : realizedPnlLabel}
+        </Text>
+        <Text
+          style={[
+            styles.amount,
+            kind === 'bigWin' && styles.amountBig,
+            !isLoss && styles.green,
+          ]}
+          numberOfLines={1}
+          adjustsFontSizeToFit>
+          {isLoss ? returned : pnl}
+        </Text>
+        {showsHeroPercent(closed) ? (
+          <Text style={styles.percent}>{percent}</Text>
+        ) : null}
+      </View>
+
+      <View style={styles.rows}>
+        <View style={styles.row}>
+          <Text style={styles.rowLabel}>
+            {isLoss
+              ? realizedPnlLabel
+              : t('page.perps.assetPage.returnedToBalance')}
+          </Text>
+          <Text style={styles.rowValue} numberOfLines={1}>
+            {isLoss ? (percent ? `${pnl} (${percent})` : pnl) : returned}
+          </Text>
+        </View>
+        <View style={styles.row}>
+          <Text style={styles.rowLabel}>
+            {t('page.perps.assetPage.account')}
+          </Text>
+          <Text style={styles.rowValue} numberOfLines={1}>
+            {account.aliasName || ellipsisAddress(account.address)}
+          </Text>
+        </View>
+      </View>
+
+      <View style={styles.done}>
+        <Button
+          type="hyperliquid"
+          title={t('global.Done')}
+          height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+          titleStyle={styles.doneTitle}
+          buttonStyle={styles.doneButton}
+          onPress={onClose}
+        />
       </View>
       <TouchableOpacity
+        style={styles.again}
+        accessibilityRole="button"
+        onPress={onTradeAgain}>
+        <Text style={styles.againText}>
+          {t('page.perps.assetPage.tradeAgain')}
+        </Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity
         style={styles.closeButton}
-        hitSlop={8}
+        hitSlop={12}
         accessibilityRole="button"
         accessibilityLabel={t('page.perps.assetPage.close')}
         onPress={onClose}>
         <RcIconCloseCC
           width={20}
           height={20}
-          color={colors2024['neutral-secondary']}
+          color={colors2024['neutral-foot']}
         />
       </TouchableOpacity>
-      <View style={styles.footer}>
-        <Button
-          type="hyperliquid"
-          title={t('page.perps.assetPage.viewInPerps')}
-          height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-          titleStyle={styles.buttonTitle}
-          buttonStyle={styles.button}
-          onPress={onViewInPerps}
-        />
-      </View>
     </View>
   );
 };
@@ -250,155 +215,120 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => {
     fontWeight: '500',
   } as const;
   return {
-    container: { flex: 1 },
-    body: {
+    container: {
       flex: 1,
-      alignItems: 'center',
       paddingTop: TOP_PADDING,
       paddingHorizontal: 20,
+      paddingBottom: getBottomPadding(safeAreaInsets.bottom),
     },
-    animation: { width: ANIMATION_SIZE, height: ANIMATION_SIZE },
     title: {
       fontFamily: 'SF Pro Rounded',
       fontSize: 20,
       lineHeight: TITLE_HEIGHT,
-      fontWeight: '800',
+      fontWeight: '900',
       color: colors2024['neutral-title-1'],
       textAlign: 'center',
     },
-    closeButton: { position: 'absolute', top: 14, right: 20 },
-    footer: {
-      paddingHorizontal: 20,
-      paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
-      paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
-    },
-    button: { backgroundColor: SIMPLE_ACCOUNT_COLORS.accent },
-    buttonTitle: {
-      ...BOTTOM_BUTTON_TITLE_STYLE,
-      fontFamily: 'SF Pro Rounded',
-      color: SIMPLE_ACCOUNT_COLORS.buttonText,
-    },
-
-    profitAmount: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 36,
-      lineHeight: 42,
-      fontWeight: '700',
-      fontVariant: ['tabular-nums'],
-      color: colors2024['green-default'],
-      marginTop: 14,
-    },
-    profitDetail: {
+    subtitle: {
       flexDirection: 'row',
       alignItems: 'center',
-      height: 20,
+      justifyContent: 'center',
       gap: 6,
-      marginTop: 12,
+      height: 20,
+      marginTop: 8,
     },
-    profitCoin: { ...medium14, color: colors2024['neutral-title-1'] },
-    profitSecondary: { ...medium14, color: colors2024['neutral-secondary'] },
-    profitDot: { ...medium14, color: colors2024['neutral-info'] },
-    profitPercent: { ...medium14, color: colors2024['green-default'] },
-    accountCard: {
-      alignSelf: 'stretch',
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-      height: 70,
-      marginTop: 56,
-      paddingHorizontal: 12,
-      borderRadius: 12,
-      borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-0'],
-    },
-    accountText: { flex: 1, gap: 4 },
-    accountName: { ...medium14, color: colors2024['neutral-secondary'] },
-    accountValue: {
+    subtitleText: {
       ...medium14,
-      fontWeight: '700',
-      color: colors2024['neutral-body'],
+      flexShrink: 1,
+      color: colors2024['neutral-foot'],
+    },
+    coin: {
+      fontFamily: 'SF Pro Rounded',
+      fontWeight: '800',
+      color: colors2024['neutral-title-1'],
     },
 
-    positionCard: {
-      alignSelf: 'stretch',
-      height: 118,
-      marginTop: 30,
-      paddingVertical: 13,
-      borderWidth: 1,
-      borderColor: colors2024['neutral-bg-1'],
-      borderRadius: 14,
-      borderCurve: 'continuous',
-      overflow: 'hidden',
-    },
-    positionMain: {
-      flexDirection: 'row',
+    hero: {
       alignItems: 'center',
-      gap: 8,
-      paddingHorizontal: 14,
+      paddingTop: HERO.win.top,
+      paddingBottom: HERO.win.bottom,
     },
-    positionLeft: { flex: 1, gap: 8 },
-    positionCoinRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    positionCoin: {
+    heroBigWin: {
+      paddingTop: HERO.bigWin.top,
+      paddingBottom: HERO.bigWin.bottom,
+    },
+    heroLoss: { paddingTop: HERO.loss.top, paddingBottom: HERO.loss.bottom },
+    heroLabel: {
+      ...medium14,
+      marginBottom: 2,
+      color: colors2024['neutral-foot'],
+    },
+    amount: {
+      fontFamily: 'SF Pro Rounded',
+      fontSize: 40,
+      lineHeight: HERO.win.amount,
+      fontWeight: '800',
+      letterSpacing: -0.5,
+      fontVariant: ['tabular-nums'],
+      color: colors2024['neutral-title-1'],
+    },
+    amountBig: { fontSize: 50, lineHeight: HERO.bigWin.amount },
+    green: { color: colors2024['green-default'] },
+    percent: {
       fontFamily: 'SF Pro Rounded',
       fontSize: 16,
       lineHeight: 20,
       fontWeight: '700',
-      flexShrink: 1,
-      color: colors2024['neutral-title-1'],
+      marginTop: 2,
+      color: colors2024['green-default'],
     },
-    positionQuote: {
+
+    rows: {
+      paddingVertical: 6,
+      paddingHorizontal: 16,
+      borderRadius: 14,
+      borderCurve: 'continuous',
+      backgroundColor: colors2024['neutral-bg-2'],
+    },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 12,
+      height: ROW_HEIGHT,
+    },
+    rowLabel: { ...medium14, color: colors2024['neutral-foot'] },
+    rowValue: {
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
-      fontWeight: '700',
-      color: colors2024['neutral-info'],
-    },
-    tagRow: { flexDirection: 'row', gap: 4 },
-    tag: {
-      height: 18,
-      justifyContent: 'center',
-      paddingHorizontal: 4,
-      borderRadius: 4,
-      borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-bg-5'],
-    },
-    longTag: { backgroundColor: colors2024['green-light-1'] },
-    shortTag: { backgroundColor: colors2024['red-light-1'] },
-    tagText: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 12,
-      lineHeight: 16,
-      fontWeight: '500',
-      color: colors2024['neutral-foot'],
-    },
-    longText: { color: colors2024['green-default'] },
-    shortText: { color: colors2024['red-default'] },
-    positionRight: { alignItems: 'flex-end', gap: 5 },
-    positionValue: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 17,
-      lineHeight: 22,
-      fontWeight: '500',
+      fontWeight: '800',
+      fontVariant: ['tabular-nums'],
+      flexShrink: 1,
+      textAlign: 'right',
       color: colors2024['neutral-title-1'],
     },
-    positionPnl: { ...medium14, color: colors2024['red-default'] },
-    positionAccount: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      marginTop: 10,
-      paddingTop: 10,
-      paddingHorizontal: 12,
-      borderTopWidth: 0.5,
-      borderTopColor: colors2024['neutral-bg-5'],
-    },
-    positionAccountName: {
+
+    done: { marginTop: DONE_TOP },
+    doneButton: { backgroundColor: SIMPLE_ACCOUNT_COLORS.accent },
+    doneTitle: {
+      ...BOTTOM_BUTTON_TITLE_STYLE,
       fontFamily: 'SF Pro Rounded',
-      fontSize: 13,
-      lineHeight: 16,
-      fontWeight: '400',
-      flexShrink: 1,
-      color: colors2024['neutral-secondary'],
+      color: SIMPLE_ACCOUNT_COLORS.buttonText,
     },
+    again: {
+      height: 44,
+      marginTop: 4,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    againText: {
+      fontFamily: 'SF Pro Rounded',
+      fontSize: 15,
+      lineHeight: 20,
+      fontWeight: '700',
+      color: colors2024['neutral-body'],
+    },
+    closeButton: { position: 'absolute', top: 6, right: 24 },
   };
 });
