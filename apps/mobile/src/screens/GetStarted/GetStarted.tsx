@@ -18,7 +18,7 @@ import {
   RootNames,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
-import { keyringServiceApi } from '@/core/serviceApi/keyring';
+import { bindKeyringEvent, keyringServiceApi } from '@/core/serviceApi/keyring';
 import { useTheme2024 } from '@/hooks/theme';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
@@ -41,10 +41,16 @@ import { Text } from '@/components/Typography';
 import ChevronRightSmallCC from '@/assets/icons/common/chevron-right-small-cc.svg';
 import { E2E_ID } from '@/constant/e2e';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
-import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
+import { warmupAccountlessWalletUnlock } from '@/utils/walletUnlock';
 import { promptLocalStorageArchiveShare } from '@/utils/promptLocalStorageArchive';
 import { useBootSplashEntryReadyOnMount } from '@/components/BootSplash/useBootSplashEntryReadyOnMount';
 import { openapi } from '@/core/request';
+import { useNewUserWalletCreationStore } from '@/hooks/address/useSetupWallet';
+import { preloadNamedComponent } from '@/perfs/preloadComponents';
+import {
+  runAppEntryPostStartupOnce,
+  useScheduleAppEntryPostStartupReady,
+} from '@/core/utils/appEntryPostStartupReady';
 
 import StartScreenAnimation from '@/assets2024/animations/start-screen-animation.min.json';
 import StartScreenAnimationDark from '@/assets2024/animations/start-screen-animation-dark.min.json';
@@ -114,6 +120,20 @@ const HeroIllustration = ({ isLight }: { isLight: boolean }) => {
 
 function NewUserGetStartedScreen() {
   useBootSplashEntryReadyOnMount();
+  useScheduleAppEntryPostStartupReady('get-started');
+
+  useEffect(() => {
+    return runAppEntryPostStartupOnce(
+      'get-started-accountless-unlock-warmup',
+      () => {
+        void warmupAccountlessWalletUnlock('get_started_post_startup');
+      },
+      {
+        label: 'get_started_accountless_unlock_warmup',
+      },
+    );
+  }, []);
+
   const { styles, colors2024, isLight } = useTheme2024({ getStyle });
   const columnInset = useSystemColumnInset();
   const headerTop = useCustomHeaderTop();
@@ -144,8 +164,32 @@ function NewUserGetStartedScreen() {
     useCallback(() => {
       resetCreateAddressProc();
       resetImportAddressProc();
+      useNewUserWalletCreationStore.getState().reset();
+      // Warm the lazy SetupWallet screen while the user is still on the
+      // welcome page, so the pending success card can paint on the first tap.
+      void preloadNamedComponent(RootNames.SetupWallet, { allowInDev: true });
     }, [resetCreateAddressProc, resetImportAddressProc]),
   );
+
+  // A wallet lock or abandoned onboarding flow must drop any in-flight
+  // generated-mnemonic preparation (reset() also discards its SecretVault ID).
+  useEffect(() => {
+    let disposed = false;
+    let removeListener: null | (() => void) = null;
+    void bindKeyringEvent('lock', () => {
+      useNewUserWalletCreationStore.getState().reset();
+    }).then(remove => {
+      if (disposed) {
+        remove();
+        return;
+      }
+      removeListener = remove;
+    });
+    return () => {
+      disposed = true;
+      removeListener?.();
+    };
+  }, []);
 
   // 用户点击欢迎页按钮时 iOS 系统联网权限弹窗已处理完毕；
   // 此时提前触发 /v1/chain/offline_list 完成 L2 -> L4 Key 换签，覆盖全部 0->1 新装入口且避免直达 Tab 2 时 used_chain_list 429
@@ -153,16 +197,16 @@ function NewUserGetStartedScreen() {
     openapi.getOfflineChainList().catch(() => {});
   }, []);
 
-  const handleGoToCreate = useCallback(async () => {
+  const handleGoToCreate = useCallback(() => {
     if (!getStarted.processedInit) {
       return;
     }
     warmupOpenApiKey();
-    if (!(await ensureWalletUnlockedForAction())) {
-      return;
-    }
 
     startCreateAddressProc(ProcDataType.Seed, '');
+    // The setup screen owns pending progress: unlock and address derivation
+    // run in parallel there instead of blocking the navigation transition.
+    void useNewUserWalletCreationStore.getState().prepare();
     navigateDeprecated(RootNames.SetupWallet);
   }, [getStarted.processedInit, startCreateAddressProc, warmupOpenApiKey]);
 

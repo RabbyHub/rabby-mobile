@@ -40,6 +40,9 @@ following:
 - repeated network requests, DB work, file I/O, or JS/native round trips;
 - route-entry work that delays navigation or the first interactive shell;
 - animation state on the JS thread, repeated layout, or unstable list keys;
+- third-party animation components that build or present heavy layer trees on
+  the main thread at first play (for example Lottie on iOS; see
+  `skills/rabby-mobile-gesture-animation-perf/SKILL.md`);
 - timers, listeners, polling, websockets, or tasks without cleanup/deduping.
 
 ## Mandatory Specialist Routing
@@ -51,7 +54,7 @@ Read the matching guide whenever a change reaches one of these surfaces:
 | Startup stages, lock/unlock, keyring readiness, visible/current account state, first route or first Home readiness         | `skills/rabby-mobile-startup-governance/SKILL.md`                                                                  |
 | State, stores, atoms, or Jotai/Zustand usage                                                                               | `apps/mobile/skills/state-management.md` (new Jotai is deprecated; use Zustand/`zCreate` or an explicit exception) |
 | Home, stores, hooks, selectors, lists, render fan-out, or inactive Screen subscriptions                                    | `apps/mobile/skills/perf-hooks.md`                                                                                 |
-| Gesture- or shared-value-driven animation, swipe-following chrome, tab highlight, pager settle, animated text/strip jitter | `skills/rabby-mobile-gesture-animation-perf/SKILL.md`                                                              |
+| Gesture- or shared-value-driven animation, swipe-following chrome, tab highlight, pager settle, animated text/strip jitter, or third-party/Lottie animation setup | `skills/rabby-mobile-gesture-animation-perf/SKILL.md`                                                              |
 | SQLite writes, resource persistence, batching, reset, or clear cache                                                       | `skills/db-sync-write-scheduler/SKILL.md`                                                                          |
 | Deterministic lifecycle or performance evidence inside the real app                                                        | `skills/mobile-testable-component-boundaries/SKILL.md`                                                             |
 | Import graph, barrels, service boundaries, or module reachability                                                          | `apps/mobile/skills/import-cycles.md`                                                                              |

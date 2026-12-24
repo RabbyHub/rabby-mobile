@@ -3567,6 +3567,7 @@
         "seedPhrasePlaceholder": "輸入你的助記詞"
       },
       "createWalletError": "無法建立錢包",
+      "createWalletRetry": "重試",
       "setPasswordTip": "設定密碼以保護你的錢包",
       "walletReady": "你的錢包已準備好 🚀"
     },

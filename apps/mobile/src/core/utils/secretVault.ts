@@ -75,6 +75,16 @@ export function retrieve(vaultId: string): string | null {
 }
 
 /**
+ * Discards a secret without reading it.
+ *
+ * Use this when a flow is abandoned or the wallet locks and the secret was
+ * never retrieved.
+ */
+export function discard(vaultId: string): void {
+  vault.delete(vaultId);
+}
+
+/**
  * Clears all secrets from the vault.
  * Call this on app background, logout, or other security events.
  */

@@ -735,6 +735,63 @@ export const tryAutoUnlockRabbyMobileWithUpdateUnlockTime = async () => {
   }
   return result;
 };
+
+/**
+ * Unlocks the built-in password for an accountless wallet when the user starts
+ * an onboarding action. This intentionally skips the post-unlock UI event so
+ * it cannot reset the GetStarted navigation stack while the action is starting.
+ */
+export async function ensureAccountlessWalletUnlocked(
+  options: {
+    pwdStatus?: PasswordStatus;
+  } = {},
+): Promise<{
+  unlocked: boolean;
+  pwdStatus?: PasswordStatus;
+}> {
+  if (isKeyringUnlockedSnapshot()) {
+    return { unlocked: true };
+  }
+
+  try {
+    // An empty wallet has no vault or keyring to decrypt. On a fresh wallet,
+    // or one already verified as built-in, one boot is enough to hydrate the
+    // unlocked runtime. The generic path's extra lock-info and submitPassword
+    // verification passes would add two more 600k PBKDF2 rounds for no gain.
+    const isBooted = isKeyringBootedSnapshot();
+    const hasVault = await keyringServiceApi.hasVault();
+    const canUseBuiltInBoot =
+      !hasVault &&
+      (isBooted
+        ? options.pwdStatus === PasswordStatus.UseBuiltIn
+        : options.pwdStatus !== PasswordStatus.Custom);
+    if (canUseBuiltInBoot) {
+      await keyringServiceApi.boot(
+        RABBY_MOBILE_KR_PWD,
+        getKeyringPasswordUpdateOptions({ passwordOrigin: 'built-in' }),
+      );
+      const unlocked = isKeyringUnlockedSnapshot();
+      if (unlocked) {
+        updateUnlockTime();
+      }
+      return {
+        unlocked,
+        pwdStatus: PasswordStatus.UseBuiltIn,
+      };
+    }
+
+    const { lockInfo } = await tryAutoUnlockRabbyMobile();
+    if (!isKeyringUnlockedSnapshot()) {
+      return { unlocked: false, pwdStatus: lockInfo.pwdStatus };
+    }
+    updateUnlockTime();
+    return { unlocked: true, pwdStatus: lockInfo.pwdStatus };
+  } catch (error) {
+    console.error('[ensureAccountlessWalletUnlocked]', error);
+    return { unlocked: false };
+  }
+}
+
 export const unlockWalletWithUpdateUnlockTime = makeLockApiWithUpdateUnlockTime(
   unlockWallet,
   result => !result.error,

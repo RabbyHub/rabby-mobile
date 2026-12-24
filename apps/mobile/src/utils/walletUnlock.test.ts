@@ -8,6 +8,8 @@ describe('utils/walletUnlock', () => {
     passcodeAuthAvailable = false,
     rejectKeychainRequest = false,
     isAndroid = true,
+    accountState = 'available' as 'available' | 'empty',
+    pwdStatus = 1,
   } = {}) => {
     jest.resetModules();
 
@@ -16,6 +18,11 @@ describe('utils/walletUnlock', () => {
     const mockHideUnlockingToast = jest.fn();
     const mockToastUnlocking = jest.fn(() => mockHideUnlockingToast);
     const mockVerifyPasswordOrUnlock = jest.fn(async () => undefined);
+    const mockEnsureAccountlessWalletUnlocked = jest.fn(async () => ({
+      unlocked: true,
+      pwdStatus: 0,
+    }));
+    const mockSetAppLock = jest.fn();
     const mockRequestGenericPassword = jest.fn(async options => {
       if (rejectKeychainRequest) {
         throw new Error('Keychain unavailable');
@@ -61,6 +68,12 @@ describe('utils/walletUnlock', () => {
       isUnlocked: jest.fn(() => isUnlocked),
       ensureKeyringRuntimeReady: jest.fn(async () => undefined),
       verifyPasswordOrUnlock: mockVerifyPasswordOrUnlock,
+      ensureAccountlessWalletUnlocked: mockEnsureAccountlessWalletUnlocked,
+    }));
+
+    jest.doMock('@/hooks/appLockState', () => ({
+      getAppLockStateSnapshot: jest.fn(() => ({ accountState, pwdStatus })),
+      storeApiLock: { setAppLock: mockSetAppLock },
     }));
 
     jest.doMock('@/core/serviceApi/preference', () => ({
@@ -92,6 +105,8 @@ describe('utils/walletUnlock', () => {
     return {
       walletUnlock,
       mockVerifyPasswordOrUnlock,
+      mockEnsureAccountlessWalletUnlocked,
+      mockSetAppLock,
       mockRequestGenericPassword,
       mockGetSupportedBiometryType,
       mockIsPasscodeAuthAvailable,
@@ -150,6 +165,47 @@ describe('utils/walletUnlock', () => {
     expect(mockShowAuthenticationModal).not.toHaveBeenCalled();
     expect(mockToastUnlocking).toHaveBeenCalledTimes(1);
     expect(mockHideUnlockingToast).toHaveBeenCalledTimes(1);
+  });
+
+  it('auto-unlocks an accountless wallet action without opening the password modal', async () => {
+    const {
+      walletUnlock,
+      mockEnsureAccountlessWalletUnlocked,
+      mockSetAppLock,
+      mockRequestGenericPassword,
+      mockVerifyPasswordOrUnlock,
+      mockShowAuthenticationModal,
+    } = await setup({ accountState: 'empty' });
+
+    await walletUnlock.ensureWalletUnlocked();
+
+    expect(mockEnsureAccountlessWalletUnlocked).toHaveBeenCalledTimes(1);
+    expect(mockEnsureAccountlessWalletUnlocked).toHaveBeenCalledWith({
+      pwdStatus: 1,
+    });
+    expect(mockSetAppLock).toHaveBeenCalled();
+    expect(mockRequestGenericPassword).not.toHaveBeenCalled();
+    expect(mockVerifyPasswordOrUnlock).not.toHaveBeenCalled();
+    expect(mockShowAuthenticationModal).not.toHaveBeenCalled();
+  });
+
+  it('warms an accountless wallet unlock without switching the UI lock state', async () => {
+    const {
+      walletUnlock,
+      mockEnsureAccountlessWalletUnlocked,
+      mockSetAppLock,
+      mockRequestGenericPassword,
+      mockShowAuthenticationModal,
+    } = await setup({ accountState: 'empty' });
+
+    await walletUnlock.warmupAccountlessWalletUnlock('get_started');
+
+    expect(mockEnsureAccountlessWalletUnlocked).toHaveBeenCalledWith({
+      pwdStatus: 1,
+    });
+    expect(mockSetAppLock).not.toHaveBeenCalled();
+    expect(mockRequestGenericPassword).not.toHaveBeenCalled();
+    expect(mockShowAuthenticationModal).not.toHaveBeenCalled();
   });
 
   it('falls back to the custom password modal when biometrics are gone even if Android passcode is available', async () => {
