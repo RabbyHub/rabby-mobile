@@ -3,12 +3,13 @@ import {
   InteractionManager,
   Keyboard,
   Platform,
+  StyleSheet,
   TextInput,
   View,
 } from 'react-native';
 import { act, fireEvent, render, within } from '@testing-library/react-native';
 import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
-import { RootNames } from '@/constant/layout';
+import { RootNames, ScreenLayouts } from '@/constant/layout';
 
 const mockSetNavigationOptions = jest.fn();
 const mockRegressionActions = new Map<string, () => Promise<void>>();
@@ -44,8 +45,9 @@ jest.mock('@react-navigation/native', () => {
     },
   };
 });
+let mockSafeAreaInsets = { top: 47, bottom: 34, left: 0, right: 0 };
 jest.mock('react-native-safe-area-context', () => ({
-  useSafeAreaInsets: () => ({ top: 47, bottom: 34, left: 0, right: 0 }),
+  useSafeAreaInsets: () => mockSafeAreaInsets,
 }));
 // Component-contract stub: keep every page that has ever been requested mounted
 // (the real track retains them), but only the requested key is at rest. Drag
@@ -255,6 +257,7 @@ function RouteBoundary({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockSafeAreaInsets = { top: 47, bottom: 34, left: 0, right: 0 };
   mockSceneMounts.swap = 0;
   mockSceneMounts.bridge = 0;
   mockCommittedScenes.clear();
@@ -642,6 +645,44 @@ describe('SwapBridge configured header', () => {
       }
       runAfterSpy.mockRestore();
       jest.useRealTimers();
+    }
+  });
+
+  it('matches ScreenLayouts.headerAreaHeight so the transparent header does not overlap content', () => {
+    const context = routeProps('swap');
+    const view = render(<RouteWithHeader context={context} />);
+
+    const headerStyle = StyleSheet.flatten(
+      view.getByTestId('swap-bridge-header').props.style,
+    );
+    const rowStyle = StyleSheet.flatten(
+      view.getByTestId('swap-bridge-header-row').props.style,
+    );
+
+    expect(headerStyle.paddingTop).toBe(47);
+    expect(headerStyle.marginTop).toBeUndefined();
+    expect(rowStyle.height).toBe(ScreenLayouts.headerAreaHeight);
+  });
+
+  it('does not add a foldable top offset on non-foldable devices with a right inset', () => {
+    const initialPlatform = Platform.OS;
+    try {
+      Platform.OS = 'android';
+      mockSafeAreaInsets = { top: 0, bottom: 0, left: 0, right: 44 };
+      const context = routeProps('bridge');
+      const view = render(<RouteWithHeader context={context} />);
+
+      const headerStyle = StyleSheet.flatten(
+        view.getByTestId('swap-bridge-header').props.style,
+      );
+      const rowStyle = StyleSheet.flatten(
+        view.getByTestId('swap-bridge-header-row').props.style,
+      );
+
+      expect(headerStyle.paddingTop).toBe(0);
+      expect(rowStyle.height).toBe(ScreenLayouts.headerAreaHeight);
+    } finally {
+      Platform.OS = initialPlatform;
     }
   });
 });
