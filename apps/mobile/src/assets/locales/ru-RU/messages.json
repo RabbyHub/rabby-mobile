@@ -3046,7 +3046,15 @@
       "closeAllConfirmTitle": "Подтвердить закрытие всех позиций",
       "closeAllConfirmMessage": "Все ваши открытые позиции будут закрыты по рыночной цене.",
       "assetPage": {
-        "hyperliquidPosition": "Позиция Hyperliquid"
+        "close": "Закрыть",
+        "account": "Аккаунт",
+        "closing": "Закрытие…",
+        "positionClosed": "Позиция закрыта",
+        "positionPartiallyClosed": "Позиция частично закрыта",
+        "tradeAgain": "Торговать снова",
+        "realizedPnl": "Реализованный PnL",
+        "returnedToBalance": "Возвращено на баланс",
+        "returnedToYourBalance": "Возвращено на ваш баланс"
       },
       "invitePopup": {
         "activatedFailed": "Активация не удалась",
@@ -3192,7 +3200,7 @@
         "limitPrice": "Лимитная цена",
         "currentPrice": "Текущая цена",
         "size": "Размер",
-        "available": "доступен",
+        "available": "Доступен",
         "sizeTips": "Общая стоимость или количество вашей сделки, установленное за счёт маржи и кредитного плеча.",
         "leverage": "Кредитное плечо",
         "invalidNumber": "Пожалуйста, введите корректное значение",

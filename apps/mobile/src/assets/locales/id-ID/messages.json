@@ -2926,7 +2926,15 @@
       "closeAllConfirmMessage": "Semua posisi terbuka Anda akan ditutup pada harga pasar.",
       "closeAll": "Tutup semua posisi",
       "assetPage": {
-        "hyperliquidPosition": "Posisi Hyperliquid"
+        "close": "Tutup",
+        "account": "Akun",
+        "closing": "Menutup…",
+        "positionClosed": "Posisi Ditutup",
+        "positionPartiallyClosed": "Posisi Ditutup Sebagian",
+        "tradeAgain": "Trading Lagi",
+        "realizedPnl": "PNL Terealisasi",
+        "returnedToBalance": "Dikembalikan ke saldo",
+        "returnedToYourBalance": "Dikembalikan ke saldo Anda"
       },
       "invitePopup": {
         "title": "Hemat Biaya Hyperliquid",
@@ -3076,7 +3084,7 @@
         "invalidNumber": "Silakan masukkan angka yang valid",
         "maximumOrderSize": "Ukuran pesanan maksimum adalah {{amount}}",
         "margin": "Margin",
-        "available": "tersedia",
+        "available": "Tersedia",
         "size": "Ukuran",
         "sizeTips": "Total nilai atau kuantitas perdagangan Anda, ditentukan oleh margin dan leverage.",
         "leverage": "Leverage",

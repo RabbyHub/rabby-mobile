@@ -2936,7 +2936,15 @@
       "closeAllConfirmTitle": "Confirmer la clôture de toutes les positions",
       "closeAllConfirmMessage": "Toutes vos positions ouvertes seront clôturées au prix du marché.",
       "assetPage": {
-        "hyperliquidPosition": "Position Hyperliquid"
+        "close": "Fermer",
+        "account": "Compte",
+        "closing": "Fermeture…",
+        "positionClosed": "Position fermée",
+        "positionPartiallyClosed": "Position partiellement fermée",
+        "tradeAgain": "Trader à nouveau",
+        "realizedPnl": "PnL réalisé",
+        "returnedToBalance": "Retourné au solde",
+        "returnedToYourBalance": "Retourné à votre solde"
       },
       "invitePopup": {
         "activateNow": "Activez maintenant",
@@ -3088,7 +3096,7 @@
         "leverage": "Effet de levier",
         "minimumOrderSize": "La taille minimale de commande est de 10 $.",
         "maximumOrderSize": "La taille maximum de l'ordre est {{amount}}",
-        "available": "disponible",
+        "available": "Disponible",
         "sizeTips": "La valeur totale ou la quantité de votre trade, déterminée par la marge et l'effet de levier.",
         "stopLossWhenPriceBelow": "Stop Loss Lorsque le prix est en dessous",
         "takeProfitWhenPriceAbove": "Prenez vos bénéfices lorsque le prix est supérieur à",

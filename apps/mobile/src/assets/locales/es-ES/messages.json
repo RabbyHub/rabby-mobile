@@ -3117,7 +3117,15 @@
       "closeAll": "Cerrar todas las posiciones",
       "closeAllConfirmMessage": "Todas tus posiciones abiertas se cerrarán al precio de mercado.",
       "assetPage": {
-        "hyperliquidPosition": "Hyperliquid Posición"
+        "close": "Cerrar",
+        "account": "Cuenta",
+        "closing": "Cerrando…",
+        "positionClosed": "Posición cerrada",
+        "positionPartiallyClosed": "Posición cerrada parcialmente",
+        "tradeAgain": "Operar de nuevo",
+        "realizedPnl": "PnL realizado",
+        "returnedToBalance": "Devuelto al saldo",
+        "returnedToYourBalance": "Devuelto a tu saldo"
       },
       "invitePopup": {
         "title": "Ahorra en las tarifas de Hyperliquid",
@@ -3270,7 +3278,7 @@
         "sizeTips": "El valor total o la cantidad de tu operación, establecido por el margen y el apalancamiento.",
         "minimumOrderSize": "El tamaño mínimo de la orden es $10.",
         "size": "Tamaño",
-        "available": "disponible",
+        "available": "Disponible",
         "stopLossWhen": "Stop loss cuando",
         "takeProfitWhenPriceBelow": "Take profit cuando el precio esté por debajo",
         "takeProfitWhenPriceAbove": "Take profit cuando el precio esté por encima",

@@ -1,23 +1,17 @@
 import React, { useEffect, useMemo } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  View,
-} from 'react-native';
+import { Platform, TouchableOpacity, View } from 'react-native';
 
-import { TrackedModal } from '@/components/Modal/TrackedModal';
-import { SimplePositionTpSlModal } from './SimplePositionTpSlModal';
-import { Button } from '@/components2024/Button';
+import { PerpsProBottomSheetTextInput } from '@/screens/PerpsPro/components/common/PerpsProBottomSheetTextInput';
+import { PERPS_PRO_ANDROID_SINGLE_LINE_INPUT_STYLE } from '@/screens/PerpsPro/components/common/perpsProSingleLineInput';
+import { SIMPLE_ACCOUNT_COLORS } from './account/visual';
+import { PerpsAccentButton } from './PerpsAccentButton';
+import { PerpsTpSlEditorSheet } from './PerpsTpSlEditorSheet';
 import { useTheme2024 } from '@/hooks/theme';
-import { MODAL_GATE_IDS } from '@/utils/modalGate';
 import { formatUsdValue, splitNumberByStep } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useMemoizedFn, useRequest } from 'ahooks';
-import IconPerpEdit from '@/assets2024/icons/perps/IconPerpEdit.svg';
+import LimitEdit from '@/assets2024/icons/perps/PerpsSimpleAccount/limit-edit.svg';
 import PositionEdit from '@/assets2024/icons/perps/PerpsSimpleAccount/tpsl-edit.svg';
 import PositionCancel from '@/assets2024/icons/perps/PerpsSimpleAccount/tpsl-cancel.svg';
 import IconPerpDelete from '@/assets2024/icons/perps/IconTagClearCC.svg';
@@ -28,14 +22,8 @@ import {
   formatPerpsPct,
   formatTpOrSlPrice,
 } from '@/utils/perps';
-import RcIconCloseCC from '@/assets2024/icons/perps/IconCloseCC.svg';
 import { CircleSpinnerCC } from '@/components2024/CircleSpinner/CircleSpinnerCC';
-import { Text, TextInput } from '@/components/Typography';
-import {
-  BOTTOM_BUTTON_SINGLE_HEIGHT,
-  BOTTOM_BUTTON_TITLE_STYLE,
-  BOTTOM_BUTTON_TOP_OFFSET,
-} from '@/constant/layout';
+import { Text, type TextInput } from '@/components/Typography';
 
 interface Props {
   variant?: 'position';
@@ -81,71 +69,6 @@ const PRICE_GAIN_QUICK_OPTIONS = [
   },
 ];
 
-// Keep the open-position editor on its existing native Modal path.
-function TpSlEditorModal({
-  position,
-  children,
-  onCloseStart,
-  inputFocused,
-  ...props
-}: React.PropsWithChildren<{
-  position: boolean;
-  visible: boolean;
-  onRequestClose: () => void;
-  onShow?: () => void;
-  onDismiss?: () => void;
-  onCloseStart?: () => void;
-  inputFocused: boolean;
-}>) {
-  if (position) {
-    return (
-      <SimplePositionTpSlModal
-        modalId={MODAL_GATE_IDS.perpsEditTpSlPrice}
-        onCloseStart={onCloseStart}
-        inputFocused={inputFocused}
-        {...props}>
-        {children}
-      </SimplePositionTpSlModal>
-    );
-  }
-  return (
-    <TrackedModal
-      modalId={MODAL_GATE_IDS.perpsEditTpSlPrice}
-      transparent
-      animationType="fade"
-      {...props}>
-      <KeyboardAvoidingView
-        style={legacyModalStyles.keyboardAvoidView}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        enabled={Platform.OS === 'ios'}>
-        <TouchableOpacity
-          // The overlay wraps the card: press feedback would dim the whole
-          // editor right before the native fade-out starts.
-          activeOpacity={1}
-          style={legacyModalStyles.modalOverlay}
-          onPress={props.onRequestClose}>
-          {children}
-        </TouchableOpacity>
-      </KeyboardAvoidingView>
-    </TrackedModal>
-  );
-}
-
-const legacyModalStyles = StyleSheet.create({
-  keyboardAvoidView: {
-    height: '100%',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-  },
-});
-
 export const PerpEditTpSlPriceTag: React.FC<Props> = ({
   coin,
   variant,
@@ -170,7 +93,6 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
   handleCancelAutoClose,
 }) => {
   const [modalVisible, setModalVisible] = React.useState(false);
-  const [inputFocused, setInputFocused] = React.useState(false);
   const pressInFlight = React.useRef(false);
   const mounted = React.useRef(true);
   useEffect(() => {
@@ -180,7 +102,7 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
     };
   }, []);
   const { t } = useTranslation();
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colors2024 } = useTheme2024({
     getStyle,
   });
   const {
@@ -195,7 +117,7 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
     return !autoClosePrice || !Number(autoClosePrice);
   }, [autoClosePrice]);
 
-  const autoCloseInputRef = React.useRef<any>(null);
+  const autoCloseInputRef = React.useRef<TextInput>(null);
 
   const disableEdit = useMemo(() => {
     return !size || !margin;
@@ -342,8 +264,7 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
 
   React.useEffect(() => {
     if (!modalVisible) {
-      // The draft stays intact while the editor fades out; the next open
-      // resets it.
+      // The draft stays intact while the sheet closes; onDismiss resets it.
       cancel();
     }
   }, [cancel, modalVisible]);
@@ -387,24 +308,23 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modalVisible]);
 
-  useEffect(() => {
-    if (modalVisible && type === 'hasPosition' && variant !== 'position') {
-      // Increase delay to wait for modal animation to complete
-      const timer = setTimeout(() => {
-        autoCloseInputRef.current?.focus();
-      }, 300);
-
-      return () => clearTimeout(timer);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [modalVisible]);
-
-  const EditIcon = variant === 'position' ? PositionEdit : IconPerpEdit;
   const CancelIcon = variant === 'position' ? PositionCancel : IconPerpDelete;
-  const constrainPosition = variant === 'position' && Platform.OS === 'ios';
-  const BodyContainer = constrainPosition ? ScrollView : View;
   const showCancelSpinner =
     variant === 'position' && cancelPending && !!initTpOrSlPrice;
+
+  const renderPnlValue = (absoluteValue: string) =>
+    priceValidation.error || priceIsEmptyValue ? (
+      <Text style={styles.pnlValue}>-</Text>
+    ) : (
+      <Text
+        style={[
+          styles.pnlValue,
+          gainOrLoss === 'gain' ? styles.pnlGain : styles.pnlLoss,
+        ]}>
+        {gainOrLoss === 'gain' ? '+' : '-'}
+        {absoluteValue}
+      </Text>
+    );
 
   return (
     <>
@@ -472,7 +392,7 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
             )}
           </View>
         ) : (
-          <Text style={[styles.tagText, disableEdit && styles.tagTextDisabled]}>
+          <Text style={[styles.tagText, disableEdit && styles.tagDisabled]}>
             {initTpOrSlPrice ? `$${splitNumberByStep(initTpOrSlPrice)}` : '-'}
           </Text>
         )}
@@ -484,255 +404,152 @@ export const PerpEditTpSlPriceTag: React.FC<Props> = ({
             height={16}
             color={colors2024['neutral-secondary']}
           />
-        ) : (
-          <EditIcon
+        ) : variant === 'position' ? (
+          <PositionEdit
             width={16}
             height={16}
-            color={
-              variant === 'position'
-                ? colors2024['neutral-foot']
-                : disableEdit
-                ? 'rgba(80, 210, 193, .5)'
-                : isLight
-                ? colors2024['neutral-title-1']
-                : '#50D2C1'
-            }
+            color={colors2024['neutral-foot']}
           />
+        ) : (
+          <View style={disableEdit && styles.tagDisabled}>
+            <LimitEdit width={15} height={15} />
+          </View>
         )}
       </TouchableOpacity>
-      <TpSlEditorModal
-        position={variant === 'position'}
+      <PerpsTpSlEditorSheet
         visible={modalVisible}
-        inputFocused={inputFocused}
-        onShow={
-          variant === 'position'
-            ? () => {
-                if (!loading) autoCloseInputRef.current?.focus();
-              }
-            : undefined
+        submitting={loading}
+        inputRef={autoCloseInputRef}
+        title={`${direction} ${formatPerpsCoin(coin)}`}
+        subtitle={
+          type === 'openPosition' ? (
+            <Text style={styles.subTitle}>
+              {formatPerpsCoin(coin)}/{quoteAsset}{' '}
+              <Text style={styles.subTitlePrice}>{`$${splitNumberByStep(
+                markPrice,
+              )}`}</Text>
+            </Text>
+          ) : (
+            <Text style={styles.subTitle}>
+              <Trans
+                i18nKey="page.perpsDetail.PerpsAutoCloseModal.EntryAndCurrentPriceTpl"
+                values={{
+                  entryPrice: `$${splitNumberByStep(entryPrice || markPrice)}`,
+                  price: `$${splitNumberByStep(markPrice)}`,
+                }}
+                components={{
+                  1: <Text style={styles.subTitlePrice} />,
+                  2: <Text style={styles.subTitlePrice} />,
+                }}
+              />
+            </Text>
+          )
         }
-        onCloseStart={() => autoCloseInputRef.current?.blur()}
-        onDismiss={variant === 'position' ? resetDraft : undefined}
-        onRequestClose={() => {
-          if (!loading) setModalVisible(false);
+        footer={
+          <PerpsAccentButton
+            title={t('global.confirm')}
+            loading={loading}
+            disabled={!isValidPrice}
+            onPress={() => {
+              // Still tappable while the sheet slides out: never submit twice.
+              if (modalVisible) {
+                return handleConfirm();
+              }
+            }}
+          />
+        }
+        onClose={() => setModalVisible(false)}
+        onDismiss={() => {
+          setModalVisible(false);
+          resetDraft();
         }}>
-        <TouchableOpacity
-          activeOpacity={1}
-          style={[styles.modal, constrainPosition && styles.constrained]}
-          onPress={evt => {
-            evt.stopPropagation();
-          }}>
-          <View
-            style={[styles.container, constrainPosition && styles.constrained]}>
-            <View
-              style={[styles.inner, constrainPosition && styles.constrained]}>
-              <TouchableOpacity
-                style={styles.closeButton}
-                onPress={() => {
-                  setModalVisible(false);
-                }}>
-                <RcIconCloseCC
-                  width={20}
-                  height={20}
-                  color={colors2024['neutral-secondary']}
-                />
-              </TouchableOpacity>
-              <View style={styles.header}>
-                <Text style={styles.title}>
-                  {direction} {formatPerpsCoin(coin)}
-                </Text>
-                {type === 'openPosition' ? (
-                  <Text style={styles.subTitle}>
-                    {formatPerpsCoin(coin)}/{quoteAsset}{' '}
-                    <Text style={styles.subTitlePrice}>{`$${splitNumberByStep(
-                      markPrice,
-                    )}`}</Text>
+        <View style={styles.section}>
+          <Text style={styles.bodyTitle}>
+            {actionType === 'tp'
+              ? t('page.perpsDetail.PerpsAutoCloseModal.takeProfitWhen')
+              : t('page.perpsDetail.PerpsAutoCloseModal.stopLossWhen')}
+          </Text>
+          <View style={styles.quickRow}>
+            {PRICE_GAIN_QUICK_OPTIONS.map(option => {
+              const active = activeOption === option.value;
+              return (
+                <TouchableOpacity
+                  key={option.value}
+                  style={[styles.quickOption, active && styles.quickActive]}
+                  onPress={() => handleQuickOptionPress(option.value)}>
+                  <Text
+                    style={[
+                      styles.quickTitle,
+                      active && styles.quickTitleActive,
+                    ]}>
+                    {actionType === 'tp' ? '+' : '-'} {option.label}
                   </Text>
-                ) : (
-                  <Text style={styles.subTitle}>
-                    <Trans
-                      i18nKey="page.perpsDetail.PerpsAutoCloseModal.EntryAndCurrentPriceTpl"
-                      values={{
-                        entryPrice: `$${splitNumberByStep(
-                          entryPrice || markPrice,
-                        )}`,
-                        price: `$${splitNumberByStep(markPrice)}`,
-                      }}
-                      components={{
-                        1: <Text style={styles.subTitlePrice} />,
-                        2: <Text style={styles.subTitlePrice} />,
-                      }}
-                    />
-                  </Text>
-                )}
-              </View>
-              <BodyContainer
-                {...(constrainPosition
-                  ? {
-                      style: styles.scrollBody,
-                      contentContainerStyle: [
-                        styles.body,
-                        styles.scrollBodyContent,
-                      ],
-                      keyboardShouldPersistTaps: 'handled' as const,
-                    }
-                  : { style: styles.body })}>
-                <Text style={styles.bodyTitle}>
-                  {actionType === 'tp'
-                    ? t('page.perpsDetail.PerpsAutoCloseModal.takeProfitWhen')
-                    : t('page.perpsDetail.PerpsAutoCloseModal.stopLossWhen')}
-                </Text>
-                <View style={styles.formRow}>
-                  {PRICE_GAIN_QUICK_OPTIONS.map(option => (
-                    <View
-                      style={StyleSheet.flatten([
-                        styles.formItemQuickOption,
-                        activeOption === option.value
-                          ? {
-                              backgroundColor: 'rgba(80, 210, 193, 0.12)',
-                              borderColor: '#50D2C1',
-                            }
-                          : null,
-                      ])}>
-                      <TouchableOpacity
-                        key={option.value}
-                        onPress={() => {
-                          handleQuickOptionPress(option.value);
-                        }}>
-                        <Text
-                          style={StyleSheet.flatten([
-                            styles.formItemQuickTitle,
-                            activeOption === option.value &&
-                              styles.formItemQuickTitleActive,
-                          ])}>
-                          {actionType === 'tp' ? '+' : '-'} {option.label}
-                        </Text>
-                      </TouchableOpacity>
-                    </View>
-                  ))}
-                </View>
-                <View style={styles.formRow}>
-                  <View style={styles.formItemHalf}>
-                    <Text style={styles.formItemLabel}>
-                      {direction === 'Long'
-                        ? actionType === 'tp'
-                          ? t('page.perpsDetail.PerpsAutoCloseModal.priceAbove')
-                          : t('page.perpsDetail.PerpsAutoCloseModal.priceBelow')
-                        : actionType === 'tp'
-                        ? t('page.perpsDetail.PerpsAutoCloseModal.priceBelow')
-                        : t('page.perpsDetail.PerpsAutoCloseModal.priceAbove')}
-                    </Text>
-                    <TextInput
-                      keyboardType="numeric"
-                      style={[
-                        styles.input,
-                        priceValidation.error ? styles.inputError : null,
-                      ]}
-                      placeholder="$0"
-                      value={displayedAutoClosePrice}
-                      onChangeText={handlePriceChange}
-                      onFocus={
-                        constrainPosition
-                          ? () => setInputFocused(true)
-                          : undefined
-                      }
-                      onBlur={
-                        constrainPosition
-                          ? () => setInputFocused(false)
-                          : undefined
-                      }
-                      ref={autoCloseInputRef}
-                    />
-                  </View>
-                </View>
-
-                <View style={styles.pnlTextWrapper}>
-                  {priceValidation.error ? (
-                    <Text style={styles.errorMsg}>
-                      {priceValidation.errorMessage}
-                    </Text>
-                  ) : null}
-                </View>
-
-                <View style={styles.pnlCardWrapper}>
-                  <View style={styles.pnlCardWrapperItem}>
-                    <Text style={[styles.pnlText]}>
-                      {gainOrLoss === 'gain'
-                        ? t('page.perpsDetail.PerpsAutoCloseModal.youGainRoi')
-                        : t('page.perpsDetail.PerpsAutoCloseModal.youLossRoi')}
-                      :
-                    </Text>
-                    {priceValidation.error || priceIsEmptyValue ? (
-                      <Text style={styles.infoText}>-</Text>
-                    ) : (
-                      <Text
-                        style={[
-                          styles.infoText,
-                          {
-                            color:
-                              gainOrLoss === 'gain'
-                                ? colors2024['green-default']
-                                : colors2024['red-default'],
-                          },
-                        ]}>
-                        {gainOrLoss === 'gain' ? '+' : '-'}
-                        {formatPerpsPct(Math.abs(Number(gainPct)))}
-                      </Text>
-                    )}
-                  </View>
-                  <View style={styles.pnlCardWrapperItem}>
-                    <Text style={[styles.pnlText]}>
-                      {actionType === 'tp'
-                        ? t(
-                            'page.perpsDetail.PerpsAutoCloseModal.takeProfitExpectedPNL',
-                          )
-                        : t(
-                            'page.perpsDetail.PerpsAutoCloseModal.stopLossExpectedPNL',
-                          )}
-                      :
-                    </Text>
-                    {priceValidation.error || priceIsEmptyValue ? (
-                      <Text style={styles.infoText}>-</Text>
-                    ) : (
-                      <Text
-                        style={[
-                          styles.infoText,
-                          {
-                            color:
-                              gainOrLoss === 'gain'
-                                ? colors2024['green-default']
-                                : colors2024['red-default'],
-                          },
-                        ]}>
-                        {gainOrLoss === 'gain' ? '+' : '-'}
-                        {formatUsdValue(Math.abs(Number(calculatedPnl)))}
-                      </Text>
-                    )}
-                  </View>
-                </View>
-              </BodyContainer>
-              <View style={styles.footer}>
-                <Button
-                  type="hyperliquid"
-                  loading={loading}
-                  title={t('global.confirm')}
-                  disabled={!isValidPrice}
-                  onPress={handleConfirm}
-                  height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-                  titleStyle={BOTTOM_BUTTON_TITLE_STYLE}
-                  containerStyle={styles.containerStyle}
-                />
-              </View>
-            </View>
+                </TouchableOpacity>
+              );
+            })}
           </View>
-        </TouchableOpacity>
-      </TpSlEditorModal>
+          <View style={styles.inputCard}>
+            <Text style={styles.inputLabel}>
+              {(direction === 'Long') === (actionType === 'tp')
+                ? t('page.perpsDetail.PerpsAutoCloseModal.priceAbove')
+                : t('page.perpsDetail.PerpsAutoCloseModal.priceBelow')}
+            </Text>
+            <PerpsProBottomSheetTextInput
+              ref={autoCloseInputRef}
+              keyboardType="numeric"
+              cursorColor={SIMPLE_ACCOUNT_COLORS.cursor}
+              selectionColor={SIMPLE_ACCOUNT_COLORS.cursor}
+              style={[
+                styles.input,
+                PERPS_PRO_ANDROID_SINGLE_LINE_INPUT_STYLE,
+                priceValidation.error ? styles.inputError : null,
+              ]}
+              placeholder="$0"
+              placeholderTextColor={colors2024['neutral-info']}
+              value={displayedAutoClosePrice}
+              onChangeText={handlePriceChange}
+              testID="perps-tpsl-editor-input"
+            />
+          </View>
+        </View>
+
+        {/* The error takes the gap between the cards, so nothing jumps. */}
+        <View style={styles.errorRow}>
+          {priceValidation.error ? (
+            <Text style={styles.errorMsg}>{priceValidation.errorMessage}</Text>
+          ) : null}
+        </View>
+
+        <View style={styles.pnlCard}>
+          <View style={styles.pnlRow}>
+            <Text style={styles.pnlLabel}>
+              {gainOrLoss === 'gain'
+                ? t('page.perpsDetail.PerpsAutoCloseModal.youGainRoi')
+                : t('page.perpsDetail.PerpsAutoCloseModal.youLossRoi')}
+              :
+            </Text>
+            {renderPnlValue(formatPerpsPct(Math.abs(Number(gainPct))))}
+          </View>
+          <View style={styles.pnlRow}>
+            <Text style={styles.pnlLabel}>
+              {actionType === 'tp'
+                ? t(
+                    'page.perpsDetail.PerpsAutoCloseModal.takeProfitExpectedPNL',
+                  )
+                : t('page.perpsDetail.PerpsAutoCloseModal.stopLossExpectedPNL')}
+              :
+            </Text>
+            {renderPnlValue(formatUsdValue(Math.abs(Number(calculatedPnl))))}
+          </View>
+        </View>
+      </PerpsTpSlEditorSheet>
     </>
   );
 };
 
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   positionTag: {
+    gap: 5,
     paddingVertical: 1,
     paddingLeft: 12,
     paddingRight: 6,
@@ -766,73 +583,28 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   positionGreen: { color: colors2024['green-default'] },
   positionRed: { color: colors2024['red-default'] },
+  // Figma 91343:81
   tagContainer: {
-    borderRadius: 100,
+    borderRadius: 11,
     borderCurve: 'continuous',
-    backgroundColor: 'rgba(80, 210, 193, 0.12)',
-    paddingVertical: 4,
-    paddingLeft: 12,
+    backgroundColor: SIMPLE_ACCOUNT_COLORS.limitBackground,
+    minHeight: 22,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingRight: 6,
+    gap: 6,
   },
   tagText: {
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: isLight ? colors2024['neutral-title-1'] : '#50D2C1',
+    color: SIMPLE_ACCOUNT_COLORS.limit,
     fontFamily: 'SF Pro Rounded',
   },
-  tagTextDisabled: {
-    opacity: 0.5,
-  },
-  constrained: { maxHeight: '100%', flexShrink: 1 },
-  scrollBody: { width: '100%', flexShrink: 1, marginBottom: 20 },
-  scrollBodyContent: { marginBottom: 0 },
-  container: {
-    width: '100%',
-    backgroundColor: colors2024['neutral-bg-0'],
-    borderRadius: 24,
-    borderCurve: 'continuous',
-  },
+  tagDisabled: { opacity: 0.5 },
 
-  inner: {
-    width: '100%',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    position: 'relative',
-  },
-
-  closeButton: {
-    position: 'absolute',
-    right: 20,
-    top: 20,
-  },
-
-  footer: {
-    display: 'flex',
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
-    marginBottom: 36,
-  },
-
-  header: {
-    marginTop: 36,
-    marginBottom: 16,
-  },
-
-  title: {
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 20,
-    lineHeight: 24,
-    fontWeight: '800',
-    color: colors2024['neutral-title-1'],
-    marginBottom: 8,
-    textAlign: 'center',
-  },
-
+  // Figma 91075:344398
   subTitle: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 12,
@@ -842,186 +614,80 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     textAlign: 'center',
   },
   subTitlePrice: {
-    color: colors2024['neutral-title-1'],
+    fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
+    color: colors2024['neutral-title-1'],
   },
-
-  body: {
-    width: '100%',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: 8,
-    alignItems: 'flex-start',
-    marginBottom: 20,
-  },
-
+  section: { gap: 8 },
   bodyTitle: {
     fontFamily: 'SF Pro Rounded',
-    fontSize: 17,
-    lineHeight: 22,
-    fontStyle: 'normal',
+    fontSize: 16,
+    lineHeight: 20,
     fontWeight: '700',
     color: colors2024['neutral-title-1'],
-    textAlign: 'left',
   },
-
-  formRow: {
-    flexDirection: 'row',
-    gap: 8,
-    width: '100%',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-
-  formItemQuickOption: {
+  quickRow: { flexDirection: 'row', gap: 8 },
+  quickOption: {
     flex: 1,
-    width: 0,
-    alignItems: 'center',
     height: 40,
+    alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 6,
     borderCurve: 'continuous',
-    backgroundColor: colors2024['neutral-bg-5'],
     borderWidth: 1,
     borderColor: 'transparent',
+    backgroundColor: colors2024['neutral-bg-5'],
   },
-
-  formItemQuickTitleActive: {
-    fontWeight: 700,
-    color: isLight ? colors2024['neutral-title-1'] : '#50D2C1',
+  quickActive: {
+    backgroundColor: 'rgba(80, 210, 193, 0.12)',
+    borderColor: '#50D2C1',
   },
-
-  formItemQuickTitle: {
+  quickTitle: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '500',
     color: colors2024['neutral-body'],
   },
-
-  formItemHalf: {
-    flex: 1,
+  quickTitleActive: {
+    fontFamily: 'SF Pro Rounded',
+    fontWeight: '700',
+    color: isLight ? colors2024['neutral-title-1'] : '#50D2C1',
+  },
+  inputCard: {
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 24,
     paddingHorizontal: 12,
-    paddingVertical: 10,
     borderRadius: 12,
     borderCurve: 'continuous',
     backgroundColor: colors2024['neutral-bg-5'],
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: 4,
   },
-
-  gainInputWrapper: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    width: '100%',
-    position: 'relative',
-  },
-  percentSymbol: {
-    position: 'absolute',
-    right: 10,
+  inputLabel: {
     fontFamily: 'SF Pro Rounded',
-    fontSize: 16,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '400',
+    color: colors2024['neutral-secondary'],
+  },
+  input: {
+    width: '100%',
+    padding: 0,
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 36,
     fontWeight: '700',
     color: colors2024['neutral-title-1'],
-  },
-
-  modal: {
-    width: '100%',
-    position: 'relative',
-  },
-
-  pnlCardWrapper: {
-    flexDirection: 'column',
-    alignItems: 'center',
-    width: '100%',
-    backgroundColor: isLight
-      ? colors2024['neutral-bg-1']
-      : colors2024['neutral-bg-2'],
-    borderRadius: 16,
-    borderCurve: 'continuous',
-    // marginTop: 12,
-    gap: 16,
-    padding: 16,
-  },
-
-  pnlCardWrapperItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    width: '100%',
-  },
-
-  pnlText: {
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: '500',
-    color: colors2024['neutral-foot'],
-  },
-
-  pnlValueText: {
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: '800',
-  },
-
-  infoText: {
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: '800',
-    color: colors2024['neutral-info'],
-  },
-
-  description: {
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 16,
-    lineHeight: 20,
-    fontStyle: 'normal',
-    fontWeight: '700',
-    color: colors2024['neutral-body'],
-    marginBottom: 32,
-    marginTop: 12,
-    paddingHorizontal: 20,
     textAlign: 'center',
+    // Android's natural line is taller than 42; keep it whole in a 42 slot.
+    ...(Platform.OS === 'android'
+      ? { height: 54, marginVertical: -6 }
+      : { height: 42, lineHeight: 42 }),
   },
-  accountContainer: {
-    marginHorizontal: 5,
-    marginBottom: 28,
-    alignSelf: 'stretch',
-  },
-
-  containerStyle: {
-    // width: '100%',
-    // height: 40,
-    height: BOTTOM_BUTTON_SINGLE_HEIGHT,
-    flex: 1,
-  },
-  buttonStyle: {},
-
-  formItemLabel: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '500',
-    color: colors2024['neutral-secondary'],
-    fontFamily: 'SF Pro Rounded',
-    textAlign: 'center',
-  },
-  formItemDesc: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: '500',
-    color: colors2024['neutral-secondary'],
-    fontFamily: 'SF Pro Rounded',
-  },
-  errorMsgContainer: {
-    minHeight: 18,
+  inputError: { color: colors2024['red-default'] },
+  errorRow: {
+    minHeight: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   errorMsg: {
     fontFamily: 'SF Pro Rounded',
@@ -1029,46 +695,39 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: 18,
     fontWeight: '500',
     color: colors2024['red-default'],
+    textAlign: 'center',
   },
-  pnlTextWrapper: {
+  pnlCard: {
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderRadius: 14,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    borderColor: colors2024['neutral-bg-5'],
+    backgroundColor: colors2024['neutral-bg-1'],
+  },
+  pnlRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    width: '100%',
-    gap: 4,
-    // paddingHorizontal: 6,
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingVertical: 6,
   },
-  errorMsgWarning: {
-    color: colors2024['orange-default'],
-  },
-  errorMsgGreen: {
-    color: colors2024['green-default'],
-  },
-  youGainOrLossText: {
+  pnlLabel: {
+    fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: '500',
-    color: colors2024['neutral-foot'],
+    fontWeight: '400',
+    color: colors2024['neutral-secondary'],
+    flexShrink: 1,
   },
-  youGainOrLossValueText: {
-    fontSize: 16,
-    lineHeight: 20,
+  pnlValue: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 14,
+    lineHeight: 18,
     fontWeight: '700',
-    color: colors2024['green-default'],
+    color: colors2024['neutral-info'],
   },
-  input: {
-    ...(Platform.OS === 'ios' && {
-      fontFamily: 'SF Pro Rounded', // avoid some android phone show number not in center
-    }),
-    paddingVertical: 0,
-    paddingHorizontal: 0,
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: '700',
-    width: '100%',
-    color: colors2024['neutral-title-1'],
-    textAlign: 'left',
-  },
-  inputError: {
-    color: colors2024['red-default'],
-  },
+  pnlGain: { color: colors2024['green-default'] },
+  pnlLoss: { color: colors2024['red-default'] },
 }));

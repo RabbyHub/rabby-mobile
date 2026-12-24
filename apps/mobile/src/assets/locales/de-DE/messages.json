@@ -3219,7 +3219,15 @@
       "closeAll": "Alle Positionen schließen",
       "closeAllConfirmMessage": "Alle offenen Positionen werden zum Marktpreis geschlossen.",
       "assetPage": {
-        "hyperliquidPosition": "Hyperliquid-Position"
+        "close": "Schließen",
+        "account": "Konto",
+        "closing": "Wird geschlossen…",
+        "positionClosed": "Position geschlossen",
+        "positionPartiallyClosed": "Position teilweise geschlossen",
+        "tradeAgain": "Erneut handeln",
+        "realizedPnl": "Realisierter PnL",
+        "returnedToBalance": "Zurück ins Guthaben",
+        "returnedToYourBalance": "Zurück in Ihr Guthaben"
       },
       "invitePopup": {
         "activateNow": "Jetzt aktivieren",
@@ -3366,7 +3374,7 @@
         "currentPrice": "Aktueller Preis",
         "insufficientBalance": "Unzureichendes Guthaben",
         "invalidNumber": "Bitte geben Sie eine gültige Zahl ein.",
-        "available": "verfügbar",
+        "available": "Verfügbar",
         "size": "Größe",
         "leverage": "Hebel",
         "maximumOrderSize": "Die maximale Ordergröße beträgt {{amount}}",

@@ -3077,7 +3077,15 @@
       "closeAllConfirmMessage": "所有未平仓仓位都将按市价平仓。",
       "closeAllConfirmTitle": "确认全部平仓",
       "assetPage": {
-        "hyperliquidPosition": "Hyperliquid 仓位"
+        "close": "平仓",
+        "account": "账户",
+        "closing": "平仓中…",
+        "positionClosed": "仓位已平仓",
+        "positionPartiallyClosed": "仓位已部分平仓",
+        "tradeAgain": "再次交易",
+        "realizedPnl": "已实现盈亏",
+        "returnedToBalance": "返还至余额",
+        "returnedToYourBalance": "已返还至您的余额"
       },
       "invitePopup": {
         "hyperliquidFee": "Hyperliquid 交易手续费。",

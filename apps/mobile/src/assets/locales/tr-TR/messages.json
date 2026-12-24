@@ -2926,7 +2926,15 @@
       "closeAllConfirmMessage": "Tüm açık pozisyonlarınız piyasa fiyatından kapatılacak.",
       "closeAllConfirmTitle": "Tüm pozisyonları kapatmayı onayla",
       "assetPage": {
-        "hyperliquidPosition": "Hyperliquid Pozisyonu"
+        "close": "Kapat",
+        "account": "Hesap",
+        "closing": "Kapatılıyor…",
+        "positionClosed": "Pozisyon Kapatıldı",
+        "positionPartiallyClosed": "Pozisyon Kısmen Kapatıldı",
+        "tradeAgain": "Tekrar İşlem Yap",
+        "realizedPnl": "Gerçekleşen PNL",
+        "returnedToBalance": "Bakiyeye iade edilen",
+        "returnedToYourBalance": "Bakiyenize iade edilen"
       },
       "invitePopup": {
         "title": "Hyperliquid Ücretlerinden Tasarruf Edin",
@@ -3073,7 +3081,7 @@
         "currentPrice": "Mevcut Fiyat",
         "maximumOrderSize": "Maksimum emir büyüklüğü {{amount}}'dir.",
         "sizeTips": "Ticaretinizin toplam değeri veya miktarı, marj ve kaldıraçla belirlenir.",
-        "available": "kullanılabilir",
+        "available": "Kullanılabilir",
         "margin": "Marj",
         "size": "Büyüklük",
         "leverage": "Kaldıraç",

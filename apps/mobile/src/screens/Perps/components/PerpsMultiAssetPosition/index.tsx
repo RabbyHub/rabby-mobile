@@ -10,8 +10,7 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import type { Account } from '@/core/startupServices/preference';
 import type { AssetPosition } from '@rabby-wallet/hyperliquid-sdk';
-import RcIconHyperliquid from '@/assets2024/icons/perps/IconHyper.svg';
-import { AssetAvatar } from '@/components';
+import { Button } from '@/components2024/Button';
 import { formatUsdValue } from '@/utils/number';
 import { DistanceToLiquidationTag } from '../PerpsPositionSection/DistanceToLiquidationTag';
 import { useTranslation } from 'react-i18next';
@@ -23,9 +22,10 @@ import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { navigateToPreferredPerps } from '@/hooks/perps/navigation/navigateToPreferredPerps';
 import { trackHomeControlClick } from '@/screens/Home/utils/homeEntryAnalytics';
 import { formatPerpsCoin, getFallbackCoinLogoUrl } from '@/utils/perps';
-import { SvgUri } from 'react-native-svg';
 import { Text } from '@/components/Typography';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import { openHomePerpsClose } from '../HomePerpsClose/closeTargetStore';
+import { CoinAvatar } from './CoinAvatar';
 import {
   areHomePerpsPositionsEqual,
   selectHomePerpsPositionAddresses,
@@ -33,9 +33,9 @@ import {
 } from './positionSelector';
 import { useFindHomePositionAccount } from './useHomePositionAccounts';
 
-/** The Hyperliquid mark beside "Hyperliquid Position", as in the design. */
-const HYPERLIQUID_ICON_WIDTH = 9.74;
-const HYPERLIQUID_ICON_HEIGHT = 7.65;
+/** Small enough to leave its row the height it had with the address alone. */
+const CLOSE_BUTTON_HEIGHT = 24;
+const CLOSE_BUTTON_HIT_SLOP = { top: 6, bottom: 10, left: 12, right: 12 };
 
 const calculateMarkPrice = (position: AssetPosition['position']) => {
   const entryPxDecimals = position.entryPx?.split('.')[1]?.length || 2;
@@ -50,34 +50,6 @@ interface AssetPositionWithAccount {
   quoteAsset: string;
   displayName: string;
 }
-
-// AssetAvatar deliberately won't render remote svg (virtual-list constraint);
-// this card isn't virtualized, so render the svg fallback locally.
-const CoinAvatar = ({ logo, size }: { logo: string; size: number }) => {
-  const svgStyle = useMemo(
-    () => ({
-      width: size,
-      height: size,
-      borderRadius: size / 2,
-      borderCurve: 'continuous' as const,
-      overflow: 'hidden' as const,
-    }),
-    [size],
-  );
-  if (!/\.svg(\?|$)/i.test(logo)) {
-    return <AssetAvatar logo={logo} size={size} />;
-  }
-  return (
-    <View style={svgStyle}>
-      <SvgUri
-        uri={logo}
-        width={size}
-        height={size}
-        fallback={<AssetAvatar logo="" size={size} />}
-      />
-    </View>
-  );
-};
 
 const AssetPositionItemInner = ({
   item,
@@ -122,6 +94,11 @@ const AssetPositionItemInner = ({
       source: 'home-position-card',
     });
   }, [item, navigation, coin]);
+
+  const handleClosePress = useCallback(() => {
+    trackHomeControlClick('perps_card_close');
+    openHomePerpsClose({ account: item.account, coin });
+  }, [item, coin]);
 
   return (
     <TouchableOpacity style={styles.card} onPress={handleHyperliquidPress}>
@@ -201,15 +178,15 @@ const AssetPositionItemInner = ({
             {item.account.aliasName || ellipsisAddress(item.account.address)}
           </Text>
         </View>
-        <View style={styles.bottomNameRow}>
-          <RcIconHyperliquid
-            width={HYPERLIQUID_ICON_WIDTH}
-            height={HYPERLIQUID_ICON_HEIGHT}
-          />
-          <Text style={styles.hyperliquidText}>
-            {t('page.perps.assetPage.hyperliquidPosition')}
-          </Text>
-        </View>
+        <Button
+          type="plain"
+          title={t('page.perps.assetPage.close')}
+          height={CLOSE_BUTTON_HEIGHT}
+          hitSlop={CLOSE_BUTTON_HIT_SLOP}
+          buttonStyle={styles.closeButton}
+          titleStyle={styles.closeButtonTitle}
+          onPress={handleClosePress}
+        />
       </View>
     </TouchableOpacity>
   );
@@ -442,7 +419,7 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
       : colors2024['neutral-bg-2'],
     borderRadius: 16,
     borderCurve: 'continuous',
-    paddingVertical: 14,
+    paddingTop: 14,
   },
   mainContent: {
     flexDirection: 'row',
@@ -527,11 +504,13 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
   shortText: {
     color: colors2024['red-default'],
   },
+  // The address keeps 10 above and 14 below; the button fills 4 of each.
   bottomSection: {
     flexDirection: 'row',
     marginTop: 10,
     gap: 8,
-    paddingTop: 10,
+    paddingTop: 6,
+    paddingBottom: 10,
     borderTopWidth: 0.5,
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -577,11 +556,18 @@ const getStyle = createGetStyles2024(({ isLight, colors2024 }) => ({
     flexShrink: 1,
     color: colors2024['neutral-secondary'],
   },
-  hyperliquidText: {
+  // Button defaults to width 100%, which in a row also takes half of the free
+  // space. Fit the label instead, with a floor for two-character labels.
+  closeButton: {
+    width: 'auto',
+    minWidth: 56,
+    borderRadius: 6,
+    paddingHorizontal: 10,
+  },
+  closeButtonTitle: {
     fontFamily: 'SF Pro Rounded',
-    fontSize: 12,
+    fontSize: 13,
     lineHeight: 16,
-    fontWeight: '500',
-    color: colors2024['neutral-info'],
+    fontWeight: '700',
   },
 }));

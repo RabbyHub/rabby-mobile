@@ -3101,7 +3101,15 @@
       "closeAll": "ปิดโพซิชันทั้งหมด",
       "closeAllConfirmMessage": "โพซิชันที่เปิดอยู่ทั้งหมดของคุณจะถูกปิดที่ราคาตลาด",
       "assetPage": {
-        "hyperliquidPosition": "โพซิชัน Hyperliquid"
+        "close": "ปิด",
+        "account": "บัญชี",
+        "closing": "กำลังปิด…",
+        "positionClosed": "ปิดโพซิชันแล้ว",
+        "positionPartiallyClosed": "ปิดโพซิชันบางส่วนแล้ว",
+        "tradeAgain": "เทรดอีกครั้ง",
+        "realizedPnl": "PNL ที่รับรู้แล้ว",
+        "returnedToBalance": "คืนเข้ายอดคงเหลือ",
+        "returnedToYourBalance": "คืนเข้ายอดคงเหลือของคุณ"
       },
       "invitePopup": {
         "description": "ใช้รหัสของ Rabby เพื่อเปิดใช้งาน",

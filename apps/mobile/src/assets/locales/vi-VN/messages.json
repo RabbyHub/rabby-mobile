@@ -3044,7 +3044,15 @@
       "closeAllConfirmTitle": "Xác nhận đóng tất cả vị thế",
       "closeAllConfirmMessage": "Tất cả vị thế đang mở của bạn sẽ được đóng theo giá thị trường.",
       "assetPage": {
-        "hyperliquidPosition": "Vị thế Hyperliquid"
+        "close": "Đóng",
+        "account": "Tài khoản",
+        "closing": "Đang đóng…",
+        "positionClosed": "Đã đóng vị thế",
+        "positionPartiallyClosed": "Đã đóng một phần vị thế",
+        "tradeAgain": "Giao dịch lại",
+        "realizedPnl": "PNL đã thực hiện",
+        "returnedToBalance": "Hoàn về số dư",
+        "returnedToYourBalance": "Đã hoàn về số dư của bạn"
       },
       "invitePopup": {
         "activateNow": "Kích hoạt ngay",
@@ -3195,7 +3203,7 @@
         "minimumOrderSize": "Giá trị lệnh tối thiểu là $10",
         "insufficientBalance": "Số dư không đủ",
         "margin": "Ký quỹ",
-        "available": "có sẵn",
+        "available": "Có sẵn",
         "sizeTips": "Tổng giá trị hoặc số lượng giao dịch, được xác định bởi ký quỹ và đòn bẩy.",
         "invalidNumber": "Vui lòng nhập một số hợp lệ",
         "takeProfitWhenPriceBelow": "Chốt lời khi giá dưới",

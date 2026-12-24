@@ -3220,7 +3220,15 @@
       "closeAllConfirmMessage": "Todas as suas posições abertas serão fechadas ao preço de mercado.",
       "closeAllConfirmTitle": "Confirmar fecho de todas as posições",
       "assetPage": {
-        "hyperliquidPosition": "Posição Hyperliquid"
+        "close": "Fechar",
+        "account": "Conta",
+        "closing": "A fechar…",
+        "positionClosed": "Posição fechada",
+        "positionPartiallyClosed": "Posição parcialmente fechada",
+        "tradeAgain": "Negociar novamente",
+        "realizedPnl": "PnL realizado",
+        "returnedToBalance": "Devolvido ao saldo",
+        "returnedToYourBalance": "Devolvido ao seu saldo"
       },
       "invitePopup": {
         "activateNow": "Ativar agora",
@@ -3369,7 +3377,7 @@
         "minimumOrderSize": "O tamanho mínimo da ordem é $10",
         "margin": "Margem",
         "maximumOrderSize": "O tamanho máximo da ordem é {{amount}}",
-        "available": "disponível",
+        "available": "Disponível",
         "invalidNumber": "Introduza um número válido",
         "leverage": "Alavancagem",
         "insufficientBalance": "Saldo insuficiente",

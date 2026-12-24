@@ -87,6 +87,11 @@ const HOME_CONTROLS: Record<HomeControlId, HomeEntryPlacement> = {
     entry_section: 'perps_card',
     entry_name: 'Perps Card',
   },
+  perps_card_close: {
+    screen_id: 'home',
+    entry_section: 'perps_card',
+    entry_name: 'Perps Card Close',
+  },
   bottom_home: {
     screen_id: 'home_more_features',
     entry_section: 'bottom_bar',
