@@ -674,7 +674,7 @@ export const SeedPhrase: React.FC<Props> = ({
             <View style={styles.mask}>
               <BlurView
                 style={StyleSheet.absoluteFill}
-                blurType={appThemeMode ?? 'light'}
+                blurType={appThemeMode === 'dark' ? 'dark' : 'light'}
                 blurAmount={3}>
                 <TouchableWithoutFeedback
                   style={styles.maskWraper}

@@ -197,7 +197,7 @@ export const useBridge = ({
     SelectedBridgeQuote | undefined
   >();
 
-  const expiredTimer = useRef<NodeJS.Timeout>(undefined);
+  const expiredTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const autoQuoteRefreshDeadlineRef = useRef<number | null>(null);
   const autoQuoteRefreshPausedRef = useRef(false);
   const reloadTxRefreshPausedRef = useRef(false);

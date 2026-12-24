@@ -1,0 +1,110 @@
+diff --git a/android/src/main/java/com/reactnativereanimatedtext/JBAnimatedTextComponentView.java b/android/src/main/java/com/reactnativereanimatedtext/JBAnimatedTextComponentView.java
+index 5c25161b782d86beae2d3c0c2eb8cbd652c6d862..7437dff8cb9f0482039d68120aee10a44f09e8fe 100644
+--- a/android/src/main/java/com/reactnativereanimatedtext/JBAnimatedTextComponentView.java
++++ b/android/src/main/java/com/reactnativereanimatedtext/JBAnimatedTextComponentView.java
+@@ -72,12 +72,17 @@ public class JBAnimatedTextComponentView extends AppCompatTextView {
+     public void setFontSize(float fontSize) {
+         if (mFontSize != fontSize) {
+             mFontSize = fontSize;
+-            mStyleCache.put("fontSize", fontSize);
+-            mNeedsStyleUpdate = true;
+-            updateTextWithStyles();
++            applyTextSize();
++            applyLetterSpacing();
+         }
+     }
+ 
++    private void applyTextSize() {
++        // RN fontSize is in dp when allowFontScaling is false (Typography does that).
++        float px = PixelUtil.toPixelFromDIP(mFontSize);
++        setTextSize(TypedValue.COMPLEX_UNIT_PX, px);
++    }
++
+     public void setFontFamily(@Nullable String fontFamily) {
+         if (!TextUtils.equals(mFontFamily, fontFamily)) {
+             mFontFamily = fontFamily;
+@@ -122,7 +127,8 @@ public class JBAnimatedTextComponentView extends AppCompatTextView {
+     public void setLineHeight(float lineHeight) {
+         if (mLineHeight != lineHeight) {
+             mLineHeight = lineHeight;
+-            applyLineHeight();
++            mNeedsStyleUpdate = true;
++            updateTextWithStyles();
+         }
+     }
+ 
+@@ -167,13 +173,6 @@ public class JBAnimatedTextComponentView extends AppCompatTextView {
+             );
+         }
+ 
+-        spannable.setSpan(
+-            new AbsoluteSizeSpan((int) PixelUtil.toPixelFromSP(mFontSize)),
+-            0,
+-            length,
+-            Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+-        );
+-
+         int typefaceStyle = Typeface.NORMAL;
+         if (isBold(mFontWeight)) {
+             typefaceStyle |= Typeface.BOLD;
+@@ -207,6 +206,15 @@ public class JBAnimatedTextComponentView extends AppCompatTextView {
+                 applyTextDecoration(spannable, mTextDecorationLine, length);
+             }
+ 
++            if (!Float.isNaN(mLineHeight)) {
++                spannable.setSpan(
++                    new CustomLineHeightSpan((int) Math.ceil(PixelUtil.toPixelFromDIP(mLineHeight))),
++                    0,
++                    length,
++                    Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
++                );
++            }
++
+             super.setText(spannable, BufferType.SPANNABLE);
+             mNeedsStyleUpdate = false;
+             
+@@ -259,11 +267,31 @@ public class JBAnimatedTextComponentView extends AppCompatTextView {
+         }
+     }
+ 
+-    private void applyLineHeight() {
+-        if (!Float.isNaN(mLineHeight)) {
+-            float lineHeightPx = PixelUtil.toPixelFromDIP(mLineHeight);
+-            float currentTextSize = getTextSize();
+-            setLineSpacing(lineHeightPx - currentTextSize, 1.0f);
++    /**
++     * Same behaviour as React Native's CustomLineHeightSpan: the line box is
++     * forced to the RN lineHeight with half-leading above/below the font
++     * metrics. Without it, fonts with large metrics (e.g. SF Pro Rounded) grow
++     * the line box past the RN view height and clip the glyphs.
++     */
++    private static class CustomLineHeightSpan implements android.text.style.LineHeightSpan {
++        private final int lineHeight;
++
++        CustomLineHeightSpan(int lineHeight) {
++            this.lineHeight = lineHeight;
++        }
++
++        @Override
++        public void chooseHeight(CharSequence text, int start, int end, int spanstartv, int v,
++                                 android.graphics.Paint.FontMetricsInt fm) {
++            int leading = lineHeight - ((-fm.ascent) + fm.descent);
++            fm.ascent -= (int) Math.ceil(leading / 2.0f);
++            fm.descent += (int) Math.floor(leading / 2.0f);
++            if (start == 0) {
++                fm.top = fm.ascent;
++            }
++            if (end == text.length()) {
++                fm.bottom = fm.descent;
++            }
+         }
+     }
+ 
+@@ -335,7 +363,6 @@ public class JBAnimatedTextComponentView extends AppCompatTextView {
+         updateTextWithStyles();
+         applyTextAlign();
+         applyNumberOfLines();
+-        applyLineHeight();
+         applyLetterSpacing();
+     }
+ 

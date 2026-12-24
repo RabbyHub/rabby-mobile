@@ -42,7 +42,7 @@ function startWorkerThreadOnce() {
 }
 
 async function startWorkerThreadIfEnabled(reason = 'unknown') {
-  if (!isOnlineWorkerThreadEnabled()) {
+  if (workerThread.isUnsupported || !isOnlineWorkerThreadEnabled()) {
     return;
   }
 
@@ -69,6 +69,9 @@ async function startWorkerThreadIfEnabled(reason = 'unknown') {
 }
 
 export function requestComputationThreadStart(reason = 'manual') {
+  if (workerThread.isUnsupported) {
+    return;
+  }
   if (workerThread.isRunning || workerThreadStartRequestPromise) {
     return;
   }
@@ -88,6 +91,9 @@ export function requestComputationThreadStart(reason = 'manual') {
 }
 
 export async function startComputationThread(reason = 'manual') {
+  if (workerThread.isUnsupported) {
+    return;
+  }
   await startWorkerThreadIfEnabled(reason);
 }
 
@@ -98,6 +104,9 @@ type Context = {
 export async function rpcCallAndFallback<
   T extends (ctx: Context, ...args: any[]) => Promise<any>,
 >(fn: T, fallback: () => Awaited<ReturnType<T>> | ReturnType<T>) {
+  if (workerThread.isUnsupported) {
+    return fallback();
+  }
   try {
     if (!workerThread.isRunning) {
       requestComputationThreadStart('rpc_fallback');
