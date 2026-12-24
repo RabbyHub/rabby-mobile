@@ -341,10 +341,7 @@ function Chart({
               width={2}>
               <LineChart.Gradient color={pathColor} />
             </LineChart.Path>
-            <LineChart.CursorLine
-              color={colors2024['neutral-line']}
-              showLabel={false}
-            />
+            <LineChart.CursorLine color={colors2024['neutral-line']} />
             <LineChart.CursorCrosshair
               color={pathColor}
               outerSize={12}

@@ -148,7 +148,6 @@ const CurveBody = ({
           <>
             <LineChart.CursorLine
               color={colors2024['neutral-foot']}
-              showLabel={false}
               lineProps={{
                 strokeWidth: 1,
                 strokeDasharray: '1 3',
