@@ -3,6 +3,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { render } from '@testing-library/react-native';
 import { Gesture } from 'react-native-gesture-handler';
+import { makeMutable } from 'react-native-reanimated';
 
 import { HomeDappDrawerAndroidTabs } from './HomeDappDrawerAndroidTabs';
 
@@ -24,6 +25,7 @@ const drag = (path: [dx: number, dy: number][]) => {
   render(
     <HomeDappDrawerAndroidTabs
       tabs={[{ id: 'all' }, { id: 'defi' }]}
+      isShown={makeMutable(true)}
       renderTabContent={() => <View />}
     />,
   );
