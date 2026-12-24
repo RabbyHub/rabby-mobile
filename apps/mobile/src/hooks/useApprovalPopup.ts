@@ -8,16 +8,11 @@ import {
   removeGlobalBottomSheetModal2024,
   snapToIndexGlobalBottomSheetModal,
 } from '@/components2024/GlobalBottomSheetModal';
-import { withTimeoutFallback } from '@/utils/async';
 import { atom, useAtom } from 'jotai';
 import React, { useCallback } from 'react';
 
 const ids = new Set<MODAL_ID>();
 const idAtom = atom<MODAL_ID | null>(null);
-
-// Gorhom's dismiss animation is ~250ms. A missing native onDismiss must not
-// block closing the remaining stacked approval sheets.
-const POPUP_DISMISS_TIMEOUT_MS = 500;
 
 let closeApprovalPopupImpl: (() => void) | null = null;
 
@@ -71,22 +66,19 @@ export const useApprovalPopup = () => {
   }, [id]);
 
   /**
-   * Dismiss every approval popup created by `showPopup`, newest first, waiting
-   * for each native dismiss (bounded) before moving to the next one. This keeps
-   * an approval chain (e.g. SignText -> waiting -> result) closing top-down
-   * instead of revealing an older popup behind the current one.
+   * Start dismissing every approval popup created by `showPopup` in the same
+   * frame. The native dismiss animations run in parallel, and this returns
+   * immediately so the approval window below starts closing at the same time.
    */
-  const closeAllPopups = useCallback(async () => {
+  const closeAllPopups = useCallback(() => {
     const pendingIds = Array.from(ids).reverse();
     ids.clear();
     setId(null);
-    for (const popupId of pendingIds) {
-      await withTimeoutFallback(
-        removeGlobalBottomSheetModal2024(popupId, { waitForDismiss: true }),
-        POPUP_DISMISS_TIMEOUT_MS,
-        null,
-      );
-    }
+    pendingIds.forEach(popupId => {
+      removeGlobalBottomSheetModal2024(popupId, {
+        waitForDismiss: true,
+      }).catch(() => {});
+    });
   }, [setId]);
 
   React.useEffect(() => {
