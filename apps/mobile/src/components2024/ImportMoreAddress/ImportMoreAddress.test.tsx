@@ -331,10 +331,17 @@ describe('ImportMoreAddress with Ledger', () => {
     view = render(<Harness />);
     await waitForRows(3);
     failNextRead = true;
-    await waitFor(() =>
-      expect(mockToastShow).toHaveBeenCalledWith('device error'),
+    await waitFor(() => view.getByText('device error'));
+    const loadedRows = listedPaths().length;
+    // The retry waits before it asks the device again. Compare a boolean: a
+    // failed match on the element prints its whole tree on every poll.
+    await waitFor(
+      () => expect(!!view.queryByText('device error')).toBe(false),
+      { timeout: 4000 },
     );
-    await waitForRows(20);
+    await waitForRows(loadedRows + 3);
+
+    expect(mockToastShow).not.toHaveBeenCalled();
 
     const paths = listedPaths();
     expect(paths).toEqual(paths.map((_, i) => `44'/60'/${i}'/0/0`));

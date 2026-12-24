@@ -51,6 +51,7 @@ const { isSameAddress } = addressUtils;
 
 export const MAX_ACCOUNT_COUNT = 50;
 const MAX_STEP_COUNT = 10;
+const LOAD_RETRY_DELAY = 2000;
 
 export interface Props {
   params: {
@@ -176,7 +177,6 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
   const getAliasByAddress = useGetAliasByAddress();
 
   const abortLoadRef = React.useRef<(() => void) | null>(null);
-  const exitRef = React.useRef(false);
   const unmountedRef = React.useRef(false);
   // Index of the first address to list, updated by applySetting
   const startNumberRef = React.useRef(0);
@@ -189,6 +189,7 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
   );
   const [importing, setImporting] = React.useState(false);
   const [loading, setLoading] = React.useState(false);
+  const [loadError, setLoadError] = React.useState<string>();
   const maxCountRef = React.useRef(MAX_ACCOUNT_COUNT);
   const stepCountRef = React.useRef(
     params.type === KEYRING_TYPE.HdKeyring ? MAX_STEP_COUNT : 1,
@@ -300,7 +301,7 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
   }, [apiHD, getMnemonicKeyring, params.type, getAliasByAddress]);
 
   const handleLoadAddress = React.useCallback(
-    (options?: { resumeFrom?: number; refreshImported?: boolean }) => {
+    (options?: { refreshImported?: boolean }) => {
       let isAborted = false;
       let refreshImported = !!options?.refreshImported;
       const abort = () => {
@@ -309,79 +310,78 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
 
       const run = async () => {
         setLoading(true);
+        setLoadError(undefined);
         const start = startNumberRef.current;
         const stepCount = stepCountRef.current;
-        let i = options?.resumeFrom ?? start;
+        let i = start;
 
-        try {
-          await yieldToRN();
-          maxCountRef.current =
-            (await apiHD?.getMaxAccountLimit()) ?? MAX_ACCOUNT_COUNT;
-
-          for (; i < start + maxCountRef.current && !isAborted; ) {
+        while (!isAborted) {
+          try {
             await yieldToRN();
-            const nextAccounts = await loadAddress(i, stepCount);
-            // The setting may have changed while the device was answering. This
-            // address belongs to the previous HD path, drop it.
+            maxCountRef.current =
+              (await apiHD?.getMaxAccountLimit()) ?? MAX_ACCOUNT_COUNT;
+
+            for (; i < start + maxCountRef.current && !isAborted; ) {
+              await yieldToRN();
+              const nextAccounts = await loadAddress(i, stepCount);
+              // The setting may have changed while the device was answering.
+              // This address belongs to the previous HD path, drop it.
+              if (isAborted) {
+                return;
+              }
+              setLoadError(undefined);
+              if (nextAccounts) {
+                startTransition(() => {
+                  setAccounts(prev => {
+                    return [...prev, ...nextAccounts];
+                  });
+                });
+              }
+              i += stepCount;
+
+              // After the first batch, so that Trezor reuses the public keys it
+              // just returned instead of prompting for them a second time.
+              if (refreshImported) {
+                refreshImported = false;
+                refreshCurrentAccounts().catch(err => {
+                  console.warn('refresh imported addresses failed', err);
+                });
+              }
+            }
+            break;
+          } catch (err: any) {
             if (isAborted) {
               return;
             }
-            if (nextAccounts) {
-              startTransition(() => {
-                setAccounts(prev => {
-                  return [...prev, ...nextAccounts];
-                });
-              });
+            const errorCode = ledgerErrorHandler(err);
+            if (
+              errorCode === LEDGER_ERROR_CODES.LOCKED_OR_NO_ETH_APP ||
+              (params.type === KEYRING_TYPE.LedgerKeyring &&
+                (errorCode === LEDGER_ERROR_CODES.OFF_OR_LOCKED ||
+                  errorCode === LEDGER_ERROR_CODES.DISCONNECTED))
+            ) {
+              setLoadError(t('page.newAddress.ledger.error.lockedOrNoEthApp'));
+            } else if (errorCode === LEDGER_ERROR_CODES.UNKNOWN) {
+              setLoadError(t('page.newAddress.ledger.error.unknown'));
+            } else {
+              setLoadError(err.message);
             }
-            i += stepCount;
-
-            // After the first batch, so that Trezor reuses the public keys it
-            // just returned instead of prompting for them a second time.
-            if (refreshImported) {
-              refreshImported = false;
-              refreshCurrentAccounts().catch(err => {
-                console.warn('refresh imported addresses failed', err);
-              });
-            }
-          }
-        } catch (err: any) {
-          if (isAborted) {
-            return;
-          }
-          const errorCode = ledgerErrorHandler(err);
-          let errMessage = err.message;
-          if (errorCode === LEDGER_ERROR_CODES.LOCKED_OR_NO_ETH_APP) {
-            errMessage = t('page.newAddress.ledger.error.lockedOrNoEthApp');
-          } else if (errorCode === LEDGER_ERROR_CODES.UNKNOWN) {
-            errMessage = t('page.newAddress.ledger.error.unknown');
-            if (__DEV__) exitRef.current = true;
-          }
-          if (errMessage) {
-            toast.show(errMessage);
+            // A locked or disconnected device keeps failing until the user
+            // acts. The error stays on the page while we retry from the failed
+            // index: the list keeps the loaded rows.
+            await new Promise(resolve => setTimeout(resolve, LOAD_RETRY_DELAY));
           }
         }
 
         if (isAborted) return;
 
         setLoading(false);
-
-        if (exitRef.current) {
-          return;
-        }
-
-        if (i < start + maxCountRef.current) {
-          // Continue from the failed index: the list keeps the loaded rows.
-          abortLoadRef.current = handleLoadAddress({
-            resumeFrom: i,
-            refreshImported,
-          });
-        }
       };
 
       run();
       return abort;
     },
-    [apiHD, loadAddress, refreshCurrentAccounts, t],
+    [apiHD, loadAddress, params.type, refreshCurrentAccounts, t],
   );
 
   const handleSelectIndex = React.useCallback(
@@ -459,7 +459,6 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
     unmountedRef.current = false;
     return () => {
       unmountedRef.current = true;
-      exitRef.current = true;
       abortLoadRef.current?.();
       setSetting(prev => ({ ...prev, startNumber: 1 }));
     };
@@ -625,10 +624,11 @@ export const ImportMoreAddress: React.FC<Props> = ({ params, onCancel }) => {
             : t('page.newAddress.seedPhrase.addMoreWalletTitle')}
         </Text>
         <View style={styles.loading}>
-          <Text style={styles.loadingText}>
-            {!accounts.length
-              ? t('page.newAddress.generatingWallets')
-              : t('page.newAddress.selectAddressesToAdd')}
+          <Text style={[styles.loadingText, loadError && styles.loadErrorText]}>
+            {loadError ||
+              (!accounts.length
+                ? t('page.newAddress.generatingWallets')
+                : t('page.newAddress.selectAddressesToAdd'))}
           </Text>
         </View>
       </View>
@@ -696,6 +696,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     fontFamily: 'SF Pro Rounded',
     lineHeight: 22,
     color: colors2024['neutral-secondary'],
+    textAlign: 'center',
+  },
+  loadErrorText: {
+    color: colors2024['red-default'],
   },
   settingButton: {
     position: 'absolute',
