@@ -41,12 +41,16 @@ import { Text } from '@/components/Typography';
 import ChevronRightSmallCC from '@/assets/icons/common/chevron-right-small-cc.svg';
 import { E2E_ID } from '@/constant/e2e';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
-import { ensureWalletUnlockedForAction } from '@/utils/walletUnlock';
+import { warmupAccountlessWalletUnlock } from '@/utils/walletUnlock';
 import { promptLocalStorageArchiveShare } from '@/utils/promptLocalStorageArchive';
 import { openapi } from '@/core/request';
 import { useBootSplashEntryReadyOnMount } from '@/components/BootSplash/useBootSplashEntryReadyOnMount';
 import { useNewUserWalletCreationStore } from '@/hooks/address/useSetupWallet';
 import { preloadNamedComponent } from '@/perfs/preloadComponents';
+import {
+  runAfterAppEntryPostStartupReady,
+  useScheduleAppEntryPostStartupReady,
+} from '@/core/utils/appEntryPostStartupReady';
 
 import StartScreenAnimation from '@/assets2024/animations/start-screen-animation.min.json';
 import StartScreenAnimationDark from '@/assets2024/animations/start-screen-animation-dark.min.json';
@@ -116,6 +120,19 @@ const HeroIllustration = ({ isLight }: { isLight: boolean }) => {
 
 function NewUserGetStartedScreen() {
   useBootSplashEntryReadyOnMount();
+  useScheduleAppEntryPostStartupReady('get-started');
+
+  useEffect(() => {
+    return runAfterAppEntryPostStartupReady(
+      () => {
+        void warmupAccountlessWalletUnlock('get_started_post_startup');
+      },
+      {
+        label: 'get_started_accountless_unlock_warmup',
+      },
+    );
+  }, []);
+
   const { styles, colors2024, isLight } = useTheme2024({ getStyle });
   const columnInset = useSystemColumnInset();
   const headerTop = useCustomHeaderTop();
@@ -179,18 +196,15 @@ function NewUserGetStartedScreen() {
     openapi.getOfflineChainList().catch(() => {});
   }, []);
 
-  const handleGoToCreate = useCallback(async () => {
+  const handleGoToCreate = useCallback(() => {
     if (!getStarted.processedInit) {
       return;
     }
     warmupOpenApiKey();
-    if (!(await ensureWalletUnlockedForAction())) {
-      return;
-    }
 
     startCreateAddressProc(ProcDataType.Seed, '');
-    // Start the wallet preparation before navigating so the setup screen can
-    // render the result instead of deriving the address on mount.
+    // The setup screen owns pending progress: unlock and address derivation
+    // run in parallel there instead of blocking the navigation transition.
     void useNewUserWalletCreationStore.getState().prepare();
     navigateDeprecated(RootNames.SetupWallet);
   }, [getStarted.processedInit, startCreateAddressProc, warmupOpenApiKey]);

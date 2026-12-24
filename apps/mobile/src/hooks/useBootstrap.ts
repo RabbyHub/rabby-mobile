@@ -237,8 +237,10 @@ function schedulePostRenderBootstrapWarmups(reason: string) {
     setTimeout(() => {
       runAfterHomePostStartupReady(
         () => {
+          const shouldWarmAutoUnlock =
+            getAppLockStateSnapshot().accountState !== 'empty';
           Promise.allSettled([
-            getTriedUnlock(),
+            shouldWarmAutoUnlock ? getTriedUnlock() : Promise.resolve(),
             storeApisBiometrics.fetchBiometrics(),
           ]).then(results => {
             results.forEach(result => {

@@ -113,18 +113,18 @@ function generateRandomPassword(): string {
 }
 
 /**
- * Creates a new wallet with generated seed phrase.
+ * Generates the seed phrase and derives the first address without touching
+ * the keyring unlock state.
  */
-async function createNewWallet(): Promise<WalletCreationResult> {
-  await ensureWalletUnlocked();
+async function prepareCreateWalletData(): Promise<WalletCreationResult> {
+  const Keyring = (await keyringServiceApi.getKeyringClassForType(
+    KEYRING_CLASS.MNEMONIC,
+  )) as any;
   // The setup screen consumes the plaintext seed phrase directly and never
   // reads the keyring service's pre-mnemonic cache, so there is no need to
   // run the expensive encrypt-and-store step (600k PBKDF2) for it.
   const generatedSeedPhrase = apiMnemonic.generateMnemonic();
 
-  const Keyring = (await keyringServiceApi.getKeyringClassForType(
-    KEYRING_CLASS.MNEMONIC,
-  )) as any;
   // Give the navigation transition a frame to paint before the CPU-heavy HD
   // derivation blocks the JS thread.
   await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
@@ -153,6 +153,14 @@ async function createNewWallet(): Promise<WalletCreationResult> {
     accountsToCreate,
     mode: 'create',
   };
+}
+
+/**
+ * Creates a new wallet with generated seed phrase.
+ */
+async function createNewWallet(): Promise<WalletCreationResult> {
+  await ensureWalletUnlocked();
+  return prepareCreateWalletData();
 }
 
 /**
@@ -759,9 +767,9 @@ let prepareEpoch = 0;
 /**
  * Data-driven preparation for the onboarding "create wallet" flow.
  *
- * The tap handler starts `prepare()` before navigating, so the generated
- * address is already being prepared when the setup screen mounts; the screen
- * only consumes this state instead of kicking off wallet derivation on mount.
+ * The tap handler starts `prepare()` before navigating. Unlock and address
+ * derivation run in parallel, and the setup screen only consumes this state
+ * instead of kicking off wallet derivation on mount.
  */
 export const useNewUserWalletCreationStore = zCreate<NewUserWalletPrepState>(
   (set, get) => ({
@@ -792,17 +800,29 @@ export const useNewUserWalletCreationStore = zCreate<NewUserWalletPrepState>(
         error: null,
       });
       const preparePromise = (async () => {
+        let pendingVaultId: string | undefined;
         try {
-          const prepared = await prepareWalletCreation({ mode: 'create' });
+          const [preparedResult, unlockResult] = await Promise.allSettled([
+            prepareCreateWalletData(),
+            ensureWalletUnlocked(),
+          ]);
+          if (preparedResult.status === 'rejected') {
+            throw preparedResult.reason;
+          }
+          const prepared = preparedResult.value;
+          pendingVaultId = prepared.seedPhraseVaultId;
+          if (unlockResult.status === 'rejected') {
+            throw unlockResult.reason;
+          }
           if (!prepared.seedPhraseVaultId || !prepared.address) {
-            if (prepared.seedPhraseVaultId) {
-              SecretVault.discard(prepared.seedPhraseVaultId);
-            }
             throw new Error('Failed to prepare wallet data');
           }
           if (epoch !== prepareEpoch) {
             // The flow was abandoned or the wallet locked while preparing.
-            SecretVault.discard(prepared.seedPhraseVaultId);
+            if (pendingVaultId) {
+              SecretVault.discard(pendingVaultId);
+            }
+            pendingVaultId = undefined;
             return null;
           }
           const preview: NewUserWalletCreationPreview = {
@@ -812,9 +832,13 @@ export const useNewUserWalletCreationStore = zCreate<NewUserWalletPrepState>(
             mode: 'create',
             seedPhraseVaultId: prepared.seedPhraseVaultId,
           };
+          pendingVaultId = undefined;
           set({ status: 'ready', walletData: preview, error: null });
           return preview;
         } catch (error) {
+          if (pendingVaultId) {
+            SecretVault.discard(pendingVaultId);
+          }
           if (epoch === prepareEpoch) {
             set({
               status: 'error',

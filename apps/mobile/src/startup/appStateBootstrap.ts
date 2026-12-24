@@ -67,9 +67,16 @@ export async function runAppStateBootstrap(
   ]);
   const initialLockState =
     initialLockResult.status === 'fulfilled' ? initialLockResult.value : null;
+  // An empty wallet only needs GetStarted. Auto-unlocking its built-in
+  // password requires multiple 600k PBKDF2 passes and must not gate render.
+  const isEmptyAccountState =
+    initialLockResult.status === 'fulfilled' &&
+    initialLockState?.accountState === 'empty';
   const shouldWaitAutoUnlock =
-    initialLockResult.status !== 'fulfilled' ||
-    (!initialLockState?.appUnlocked && !initialLockState?.isUnlockSessionValid);
+    !isEmptyAccountState &&
+    (initialLockResult.status !== 'fulfilled' ||
+      (!initialLockState?.appUnlocked &&
+        !initialLockState?.isUnlockSessionValid));
   const unlockResult = shouldWaitAutoUnlock
     ? await Promise.allSettled([
         callAsPromise(dependencies.tryAutoUnlock),

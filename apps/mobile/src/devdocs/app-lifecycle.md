@@ -58,6 +58,14 @@ other. The static/animated splash is hidden by its own native and React
 handoff, while startup work is scheduled by milestones rather than by keeping
 the first screen hidden.
 
+Home post-startup readiness is Home-specific. The first visible entry surface
+(`Home`, `Unlock`, or `GetStarted`) also emits one neutral
+`appEntryPostStartupReady` signal after it settles. That signal carries no Home
+entry/content or navigation semantics, so app-wide work that must run even
+when the app opens on Unlock or GetStarted should wait for it instead of
+borrowing `home: post-startup-ready`. Home-only work must keep using
+`homeStartupReady` / `homeStartupMilestones`.
+
 ## Startup task scheduling
 
 ```mermaid
@@ -138,6 +146,8 @@ new cycle supersedes an unfinished cycle for the same feature.
   entry-ready and content-ready signals.
 - [`homeStartupReady.ts`](../core/utils/homeStartupReady.ts) owns Home ready,
   post-startup-ready, and idle release timing.
+- [`appEntryPostStartupReady.ts`](../core/utils/appEntryPostStartupReady.ts)
+  owns the neutral first-entry-surface post-startup signal.
 - [`featureActivationDiagnostics.ts`](../core/utils/featureActivationDiagnostics.ts)
   defines repeatable feature-cycle events.
 - [`autoLock.ts`](../core/apis/autoLock.ts) handles foreground/background

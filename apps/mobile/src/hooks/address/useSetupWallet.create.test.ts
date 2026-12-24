@@ -18,6 +18,7 @@ const mockSetUserBehaviorTrackingOptOut = jest.fn();
 const mockBindKeyringEvent = jest.fn((_event: string, _listener: () => void) =>
   Promise.resolve(() => {}),
 );
+const mockEnsureWalletUnlocked = jest.fn(() => Promise.resolve());
 
 let capturedLockListener: (() => void) | null = null;
 
@@ -98,7 +99,8 @@ jest.mock('@/utils/i18n', () => ({
   default: { t: (key: string) => key },
 }));
 jest.mock('@/utils/walletUnlockGuard', () => ({
-  ensureWalletUnlocked: jest.fn(() => Promise.resolve()),
+  ensureWalletUnlocked: (...args: unknown[]) =>
+    mockEnsureWalletUnlocked(...args),
 }));
 
 describe('wallet setup create-flow secret handling', () => {
@@ -114,6 +116,8 @@ describe('wallet setup create-flow secret handling', () => {
     mockResetPasswordOnUI.mockReset();
     mockSetUserBehaviorTrackingOptOut.mockReset();
     mockSetUserBehaviorTrackingOptOut.mockResolvedValue(undefined);
+    mockEnsureWalletUnlocked.mockReset();
+    mockEnsureWalletUnlocked.mockResolvedValue(undefined);
     mockBindKeyringEvent.mockImplementation(
       (event: string, listener: () => void) => {
         if (event === 'lock') {
@@ -131,11 +135,13 @@ describe('wallet setup create-flow secret handling', () => {
   afterEach(() => {
     useNewUserWalletCreationStore.getState().reset();
     SecretVault.clearAll();
+    jest.restoreAllMocks();
   });
 
   it('keeps the generated mnemonic in SecretVault instead of returning it', async () => {
     const prepared = await prepareWalletCreation({ mode: 'create' });
 
+    expect(mockEnsureWalletUnlocked).toHaveBeenCalledTimes(1);
     expect(prepared.seedPhrase).toBeUndefined();
     expect(prepared.seedPhraseVaultId).toEqual(expect.any(String));
     expect(prepared.address).toBe(ADDRESS);
@@ -154,6 +160,23 @@ describe('wallet setup create-flow secret handling', () => {
     expect(SecretVault.retrieve(state.walletData!.seedPhraseVaultId)).toBe(
       MNEMONIC,
     );
+  });
+
+  it('runs unlock alongside address preparation and discards the secret if unlock fails', async () => {
+    const storeSpy = jest.spyOn(SecretVault, 'store');
+    mockEnsureWalletUnlocked.mockRejectedValueOnce(
+      new Error('unlock cancelled'),
+    );
+
+    await useNewUserWalletCreationStore.getState().prepare();
+
+    expect(useNewUserWalletCreationStore.getState().status).toBe('error');
+    expect(useNewUserWalletCreationStore.getState().walletData).toBeNull();
+    expect(mockEnsureWalletUnlocked).toHaveBeenCalledTimes(1);
+    expect(storeSpy).toHaveBeenCalledTimes(1);
+    expect(
+      SecretVault.retrieve(storeSpy.mock.results[0].value as string),
+    ).toBeNull();
   });
 
   it('discards an unused secret when the preparation is reset', async () => {

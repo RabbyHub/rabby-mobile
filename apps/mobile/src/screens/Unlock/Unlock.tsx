@@ -72,6 +72,7 @@ import {
   runStartupDiagnosticTask,
 } from '@/core/utils/startupDiagnostics';
 import { traceAndroidInstant } from '@/core/utils/androidTrace';
+import { useScheduleAppEntryPostStartupReady } from '@/core/utils/appEntryPostStartupReady';
 import {
   getNextUnlockAuthenticationState,
   shouldKeepStoredCredentialIconWhenSystemAuthUnavailable,
@@ -418,6 +419,7 @@ export default function UnlockScreen({
   regressionScenario,
 }: UnlockRegressionScenarioProps) {
   useBootSplashEntryReadyOnMount();
+  useScheduleAppEntryPostStartupReady('unlock');
   const { styles, colors2024, isLight } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
 
