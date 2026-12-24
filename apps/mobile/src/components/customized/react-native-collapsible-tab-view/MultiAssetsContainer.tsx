@@ -55,7 +55,7 @@ import {
   IndexChangeEventData,
   TabName,
 } from 'react-native-collapsible-tab-view/src/types';
-import { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
+import type { WorkletFunction } from 'react-native-worklets';
 import type {
   HomePagerChange,
   HomeTabName,

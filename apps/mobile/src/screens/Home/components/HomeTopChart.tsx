@@ -228,7 +228,10 @@ export const HomeTopChart = memo(function Chart({
                     width={2}>
                     <LineChart.Gradient color={pathColor} />
                   </LineChart.Path>
-                  <LineChart.CursorLine color={colors['neutral-line']} />
+                  <LineChart.CursorLine
+                    color={colors['neutral-line']}
+                    showLabel={false}
+                  />
                   <LineChart.CursorCrosshair
                     color={pathColor}
                     outerSize={12}
