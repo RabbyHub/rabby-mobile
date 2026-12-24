@@ -47,7 +47,10 @@ jest.mock('@/hooks/useCommonPopupView', () => ({
   useCommonPopupView: () => ({ setVisible: jest.fn(), closePopup: jest.fn() }),
 }));
 jest.mock('@/assets/icons/wallet/trezor.svg', () => () => null);
-jest.mock('@/hooks/theme', () => ({ useThemeColors: () => ({}) }));
+jest.mock('@/hooks/theme', () => ({
+  useThemeColors: () => ({}),
+  useTheme2024: () => ({ classicalColors: {} }),
+}));
 jest.mock('@/utils/gnosis', () => ({ adjustV: jest.fn() }));
 jest.mock('@/core/apis/safe', () => ({ apisSafe: {} }));
 jest.mock('@/core/utils/signEvent', () => ({
