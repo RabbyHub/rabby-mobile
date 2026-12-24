@@ -142,29 +142,12 @@ export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
   const textProgress = useSharedValue(shouldAnimate ? 0 : 1);
   const addressProgress = useSharedValue(shouldAnimate ? 0 : 1);
 
-  // Once the entrance finishes, stop depending on the animated style for
-  // visibility. A re-render on Fabric can recreate the native view with the
-  // style's initial opacity (0), and Reanimated only syncs the settled value
-  // back to React asynchronously (>= 1s later). Rendering a plain settled
-  // style guarantees a re-created view stays visible (QA 1614).
-  const [entranceSettled, setEntranceSettled] = React.useState(!shouldAnimate);
-
   const TEXT_START = animationConfig.INITIAL_DELAY;
   const ADDRESS_START =
     animationConfig.ADDRESS_DELAY ??
     animationConfig.INITIAL_DELAY +
       animationConfig.DURATION +
       animationConfig.DELAY_AFTER_TEXT;
-
-  React.useEffect(() => {
-    if (!shouldAnimate || entranceSettled) {
-      return;
-    }
-    const settleTimer = setTimeout(() => {
-      setEntranceSettled(true);
-    }, ADDRESS_START + animationConfig.DURATION + 120);
-    return () => clearTimeout(settleTimer);
-  }, [shouldAnimate, entranceSettled, ADDRESS_START, animationConfig.DURATION]);
 
   React.useEffect(() => {
     if (!shouldAnimate || hasPlayedRef.current) {
@@ -201,13 +184,13 @@ export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
   const textAnimatedStyle = useAnimatedStyle(() => {
     'worklet';
     return {
-      opacity: entranceSettled ? 1 : textProgress.value,
+      opacity: textProgress.value,
     };
-  }, [entranceSettled]);
+  }, []);
 
   const addressAnimatedStyle = useAnimatedStyle(() => {
     'worklet';
-    const progress = entranceSettled ? 1 : addressProgress.value;
+    const progress = addressProgress.value;
     return {
       opacity: progress,
       transform: [
@@ -216,7 +199,7 @@ export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
         },
       ],
     };
-  }, [entranceSettled]);
+  }, []);
 
   return (
     <View style={[styles.container, style]}>
@@ -237,12 +220,7 @@ export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
         />
       </View>
 
-      <Animated.View
-        style={[
-          styles.textContainer,
-          textAnimatedStyle,
-          entranceSettled ? styles.settled : null,
-        ]}>
+      <Animated.View style={[styles.textContainer, textAnimatedStyle]}>
         <Text style={styles.titleText}>{title}</Text>
       </Animated.View>
 
@@ -251,7 +229,6 @@ export const WalletSuccessCard: React.FC<WalletSuccessCardProps> = ({
           styles.addressWrapper,
           styles.shadowContainer,
           addressAnimatedStyle,
-          entranceSettled ? styles.settled : null,
         ]}>
         <ScrollView
           style={styles.addressScrollView}
@@ -294,9 +271,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   textContainer: {
     alignItems: 'center',
-  },
-  settled: {
-    opacity: 1,
   },
   titleText: {
     // Match the baseline Heavy (800), not Rounded Black (QA 1388).

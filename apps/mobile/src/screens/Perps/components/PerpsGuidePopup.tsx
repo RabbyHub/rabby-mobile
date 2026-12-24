@@ -25,7 +25,10 @@ import {
   View,
 } from 'react-native';
 import { svsLayout } from '@/hooks/useAppLayout';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import {
+  PanGestureHandler,
+  PanGestureHandlerGestureEvent,
+} from 'react-native-gesture-handler';
 import { Text } from '@/components/Typography';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
@@ -36,6 +39,7 @@ import {
 import Animated, {
   interpolateColor,
   runOnJS,
+  useAnimatedGestureHandler,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -129,15 +133,17 @@ export const PerpsGuidePopup: React.FC<{
 
   const translateX = useSharedValue(0);
 
-  const panStartX = useSharedValue(0);
-
-  const panGesture = Gesture.Pan()
-    .onBegin(() => {
-      panStartX.value = translateX.value;
-    })
-    .onUpdate(event => {
+  const panGestureEvent = useAnimatedGestureHandler<
+    PanGestureHandlerGestureEvent,
+    { startX: number }
+  >({
+    onStart: (_, context: { startX: number }) => {
+      context.startX = translateX.value;
+      // return
+    },
+    onActive: (event, context) => {
       // 限制滑动范围，防止滑动过头
-      const newTranslateX = panStartX.value + event.translationX;
+      const newTranslateX = context.startX + event.translationX;
       const minTranslate =
         -(steps.length - 1) * svsLayout.winLayout.value.width;
 
@@ -148,12 +154,12 @@ export const PerpsGuidePopup: React.FC<{
       } else {
         translateX.value = newTranslateX;
       }
-    })
-    .onEnd(event => {
+    },
+    onEnd: event => {
       // 根据滑动速度和距离决定切换到哪个标签
       const threshold = svsLayout.winLayout.value.width * 0.3;
       const draggedDistance = -event.translationX;
-      const _currentTab = Math.round(
+      const currentTab = Math.round(
         translateX.value / svsLayout.winLayout.value.width,
       );
 
@@ -207,7 +213,8 @@ export const PerpsGuidePopup: React.FC<{
           },
         );
       }
-    });
+    },
+  });
 
   const animatedContainerStyle = useAnimatedStyle(() => {
     return {
@@ -237,7 +244,7 @@ export const PerpsGuidePopup: React.FC<{
     >
       <BottomSheetView>
         <AutoLockView style={[styles.container]}>
-          <GestureDetector gesture={panGesture}>
+          <PanGestureHandler onGestureEvent={panGestureEvent}>
             <Animated.View
               style={[styles.tabContentContainer, animatedContainerStyle]}>
               {steps.map((step, index) => (
@@ -254,7 +261,7 @@ export const PerpsGuidePopup: React.FC<{
                 </View>
               ))}
             </Animated.View>
-          </GestureDetector>
+          </PanGestureHandler>
 
           <View style={styles.indicatorContainer}>
             {steps.map((item, index) => {

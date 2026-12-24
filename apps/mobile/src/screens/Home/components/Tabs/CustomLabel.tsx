@@ -2,12 +2,8 @@
 import React from 'react';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import Animated, {
-  clamp,
-  type SharedValue,
-  useAnimatedStyle,
-} from 'react-native-reanimated';
-import { PixelRatio, StyleSheet, TextProps, View } from 'react-native';
+import Animated, { clamp, useAnimatedStyle } from 'react-native-reanimated';
+import { PixelRatio, TextProps, View } from 'react-native';
 import { ThemeColors2024 } from '@rabby-wallet/base-utils';
 import { HOME_TOP_HEADER_SIZES } from '@/constant/home';
 import { AnimatedText, Text } from '@/components/Typography';
@@ -22,7 +18,7 @@ export type CustomLabelVariant = 'plate' | 'fade';
 
 interface CustomLabelProps {
   index: number;
-  indexDecimal: SharedValue<number>;
+  indexDecimal: Animated.SharedValue<number>;
   icon?: React.ReactNode;
   text: string;
   activeColor?: string;

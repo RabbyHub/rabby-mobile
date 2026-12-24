@@ -33,7 +33,7 @@ export const BlurView = ({
       blurAmount={blurAmount}
       blurRadius={blurRadius}
       ref={ref as any}
-      blurType={theme === 'dark' ? 'dark' : 'light'}
+      blurType={theme ?? undefined}
     />
   );
 };

@@ -40,17 +40,15 @@ describe('Fabric iOS refresh lifecycle source contract', () => {
     const update = methodBody('- (void)updateProps:');
     // On initial layout, _props already contains the new values. Comparing
     // against that member silently drops the initial offset, tint and title.
-    const normalizedUpdate = update.replace(/\s+/g, ' ');
-    expect(normalizedUpdate).toContain(
+    expect(update).toContain(
       'const auto &oldConcreteProps = static_cast<const PullToRefreshViewProps &>(oldProps ? *oldProps : *_props);',
     );
-    expect(normalizedUpdate).not.toContain(
+    expect(update).not.toContain(
       'const auto &oldConcreteProps = static_cast<const PullToRefreshViewProps &>(*_props);',
     );
-    // React Native 0.82 no longer replays updateProps from layoutSubviews; the
-    // initial-layout refresh now starts directly from the stored props.
-    const layoutSubviews = methodBody('- (void)layoutSubviews');
-    expect(layoutSubviews).toContain('concreteProps.refreshing');
+    expect(methodBody('- (void)layoutSubviews')).toContain(
+      '[self updateProps:_props oldProps:PullToRefreshViewShadowNode::defaultSharedProps()]',
+    );
     expect(update.indexOf('[self _updateProgressViewOffset:')).toBeLessThan(
       update.indexOf('[self beginRefreshingProgrammatically]'),
     );

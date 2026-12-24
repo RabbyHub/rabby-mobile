@@ -2,14 +2,12 @@ const mockStorage = {
   getString: jest.fn(),
   set: jest.fn(),
   delete: jest.fn(),
-  remove: jest.fn(),
 };
 
 function loadAddressCexIdModule() {
   jest.resetModules();
 
   jest.doMock('react-native-mmkv', () => ({
-    createMMKV: jest.fn(() => mockStorage),
     MMKV: jest.fn(() => mockStorage),
   }));
 
@@ -50,6 +48,6 @@ describe('addressCexId utils', () => {
 
     removeCexId('0xABCD');
 
-    expect(mockStorage.remove).toHaveBeenCalledWith('0xabcd');
+    expect(mockStorage.delete).toHaveBeenCalledWith('0xabcd');
   });
 });

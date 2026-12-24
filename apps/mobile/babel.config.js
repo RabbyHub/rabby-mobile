@@ -142,7 +142,7 @@ module.exports = api => {
       ...(isJestTransform || shouldInlineDevDynamicImports
         ? ['@babel/plugin-transform-dynamic-import']
         : []),
-      ['react-native-worklets/plugin'],
+      ['react-native-reanimated/plugin'],
     ],
     ...(shouldStripConsole
       ? {

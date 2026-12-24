@@ -46,6 +46,7 @@ import {
   useNftListComputedStore,
 } from '@/store/nfts';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import { IS_ANDROID } from '@/core/native/utils';
 import { useScrollToTopOnChainChange } from '@/hooks/useScrollToTopOnChainChange';
 
 type NftListItem =
@@ -337,8 +338,7 @@ const NFTListInner = ({ onForeground, onRefresh }: Props) => {
         initialNumToRender={15}
         windowSize={15}
         maxToRenderPerBatch={15}
-        // RN 0.82 Fabric: clipped rows left blank areas (QA 1615/1616)
-        removeClippedSubviews={false}
+        removeClippedSubviews={IS_ANDROID}
         maintainVisibleContentPosition={
           suspendVisibleAnchor ? undefined : { minIndexForVisible: 0 }
         }

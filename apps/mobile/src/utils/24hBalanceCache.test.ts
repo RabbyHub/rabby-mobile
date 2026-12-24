@@ -8,9 +8,6 @@ const mockMMKVInstance = {
   delete: jest.fn((key: string) => {
     mockStore.delete(key);
   }),
-  remove: jest.fn((key: string) => {
-    mockStore.delete(key);
-  }),
   getAllKeys: jest.fn(() => Array.from(mockStore.keys())),
 };
 
@@ -29,7 +26,6 @@ describe('utils/24hBalanceCache', () => {
     jest.spyOn(Date, 'now').mockReturnValue(now);
 
     jest.doMock('react-native-mmkv', () => ({
-      createMMKV: jest.fn(() => mockMMKVInstance),
       MMKV: jest.fn(() => mockMMKVInstance),
     }));
     jest.doMock('@/core/utils/appFS', () => ({

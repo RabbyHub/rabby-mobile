@@ -134,7 +134,7 @@ export const useBridgeHistory = (enabled = true) => {
   }, [mutate, value, isInBridge]);
 
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout>;
+    let timer: NodeJS.Timeout;
     if (
       !loading &&
       !loadingMore &&

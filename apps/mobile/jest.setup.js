@@ -107,12 +107,10 @@ jest.mock('react-native-mmkv', () => {
 
     contains = key => this.store.values.has(key);
 
-    remove = key => {
+    delete = key => {
       this.store.values.delete(key);
       this.notify(key);
     };
-
-    delete = key => this.remove(key);
 
     clearAll = () => {
       this.store.values.clear();
@@ -128,10 +126,7 @@ jest.mock('react-native-mmkv', () => {
     };
   }
 
-  return {
-    MMKV,
-    createMMKV: config => new MMKV(config),
-  };
+  return { MMKV };
 });
 
 jest.mock('@sentry/react-native', () => {

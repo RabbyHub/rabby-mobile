@@ -13,7 +13,7 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { stringUtils } from '@rabby-wallet/base-utils';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useMemo } from 'react';
-import { FlatList as RNFlatList, TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity, View } from 'react-native';
 import { FlatList as RNGHFlatList } from 'react-native-gesture-handler';
 import { useTranslation } from 'react-i18next';
 import Animated, {
@@ -23,7 +23,6 @@ import Animated, {
   useAnimatedRef,
   useAnimatedScrollHandler,
   useSharedValue,
-  type SharedValue,
 } from 'react-native-reanimated';
 
 import {
@@ -45,8 +44,8 @@ const AnimatedFlatList: any = Animated.createAnimatedComponent(RNGHFlatList);
 
 export const DappFavoriteList: React.FC<{
   drawerGestureRef: DrawerGestureRef;
-  drawerScrollOffsetY: SharedValue<number>;
-  scrollableStatus: SharedValue<SCROLLABLE_STATUS>;
+  drawerScrollOffsetY: Animated.SharedValue<number>;
+  scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
   bookmarkList: DappInfo[];
   isEditing: boolean;
   isActive?: boolean;
@@ -79,7 +78,7 @@ export const DappFavoriteList: React.FC<{
     [safeHeaderTop, windowHeight],
   );
 
-  const scrollableRef = useAnimatedRef<RNFlatList<DappInfo>>();
+  const scrollableRef = useAnimatedRef<Animated.FlatList<DappInfo>>();
   const localScrollOffsetY = useSharedValue(0);
   const isActiveShared = useSharedValue(isActive);
 
