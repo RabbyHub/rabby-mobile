@@ -10,27 +10,34 @@ let mockLongPressState: any = {
 const mockTrackedModalMounts = jest.fn();
 const mockSwapModalMounts = jest.fn();
 
-jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: Function }) => ({
-    styles: getStyle({
-      colors2024: {
-        'neutral-line': '#ddd',
-        'neutral-title-1': '#111',
-        'neutral-bg-1': '#fff',
-        'neutral-bg-2': '#f8f8f8',
-        'neutral-bg-4': '#eee',
-      },
-      isLight: true,
-    }),
-    isLight: true,
-    colors2024: { 'neutral-bg-4': '#eee' },
-  }),
-  useThemeColors: () => ({
+jest.mock('@/hooks/theme', () => {
+  const classicalColors = {
     'neutral-bg-1': '#fff',
     'neutral-line': '#ddd',
     'neutral-body': '#666',
-  }),
-}));
+  };
+  return {
+    useTheme2024: ({ getStyle }: { getStyle: Function }) => ({
+      styles: getStyle({
+        colors: classicalColors,
+        classicalColors,
+        colors2024: {
+          'neutral-line': '#ddd',
+          'neutral-title-1': '#111',
+          'neutral-title-2': '#fff',
+          'neutral-body': '#666',
+          'neutral-bg-1': '#fff',
+          'neutral-bg-2': '#f8f8f8',
+          'neutral-bg-4': '#eee',
+        },
+        isLight: true,
+      }),
+      isLight: true,
+      colors2024: { 'neutral-bg-4': '#eee' },
+      classicalColors,
+    }),
+  };
+});
 
 jest.mock('@/utils/styles', () => ({
   createGetStyles2024: (fn: Function) => fn,
