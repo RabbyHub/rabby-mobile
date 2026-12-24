@@ -42,6 +42,7 @@ import {
 } from '@/components2024/WalletSuccessCard';
 import { useTheme2024 } from '@/hooks/theme';
 import { toast } from '@/components2024/Toast';
+import { Button } from '@/components2024/Button';
 import { AnimatedDots } from '@/components2024/AnimatedDots';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { Text } from '@/components';
@@ -236,9 +237,16 @@ export default function SetupWallet({ route }: ScreenProps) {
     useSetupWallet(params);
   const createStatus = useNewUserWalletCreationStore(state => state.status);
   const createError = useNewUserWalletCreationStore(state => state.error);
+  const prepareCreateWallet = useNewUserWalletCreationStore(
+    state => state.prepare,
+  );
   const isCreatePreparing =
     mode === 'create' &&
     (createStatus === 'preparing' || createStatus === 'idle');
+  const createFailed = mode === 'create' && createStatus === 'error';
+  const handleRetryCreate = React.useCallback(() => {
+    void prepareCreateWallet();
+  }, [prepareCreateWallet]);
 
   const isImportMode = mode !== 'create';
   // In the create flow the password form stays hidden until the wallet data
@@ -284,8 +292,9 @@ export default function SetupWallet({ route }: ScreenProps) {
     }, [mode]),
   );
 
-  const createFormReady =
-    mode === 'create' && (!!address || createStatus === 'error');
+  // Only reveal the password form once a valid preview exists; a failed
+  // preparation renders the retry state instead of an inert form.
+  const createFormReady = mode === 'create' && !!address;
 
   React.useEffect(() => {
     if (mode !== 'create') {
@@ -383,7 +392,8 @@ export default function SetupWallet({ route }: ScreenProps) {
     <PasswordForm
       onSubmit={handleSubmit}
       topTip={t('page.newUserOnboarding.setPasswordTip')}
-      loading={isSubmitting || isLoading}>
+      loading={isSubmitting || isLoading}
+      disabled={mode === 'create' && !address}>
       {({ content, footer }) => (
         <View style={styles.screen}>
           <KeyboardAvoidingView
@@ -428,22 +438,39 @@ export default function SetupWallet({ route }: ScreenProps) {
                 ) : null}
               </View>
 
-              <Animated.View style={[styles.formContainer, formAnimatedStyle]}>
-                {content}
-              </Animated.View>
+              {createFailed ? (
+                <View style={styles.createErrorState}>
+                  <Text style={styles.createErrorTitle}>
+                    {t('page.newUserOnboarding.createWalletError')}
+                  </Text>
+                  <Button
+                    type="primary"
+                    title={t('page.newUserOnboarding.createWalletRetry')}
+                    onPress={handleRetryCreate}
+                    containerStyle={styles.createRetryButton}
+                  />
+                </View>
+              ) : (
+                <Animated.View
+                  style={[styles.formContainer, formAnimatedStyle]}>
+                  {content}
+                </Animated.View>
+              )}
             </ScrollView>
           </KeyboardAvoidingView>
 
           {/* Outside the keyboard-avoiding area: the keyboard covers the
               footer instead of squeezing the fields between the two. */}
-          <Animated.View
-            style={[
-              styles.footer,
-              { paddingBottom: getBottomButtonBottomOffset(bottom) },
-              footerAnimatedStyle,
-            ]}>
-            {footer}
-          </Animated.View>
+          {!createFailed ? (
+            <Animated.View
+              style={[
+                styles.footer,
+                { paddingBottom: getBottomButtonBottomOffset(bottom) },
+                footerAnimatedStyle,
+              ]}>
+              {footer}
+            </Animated.View>
+          ) : null}
         </View>
       )}
     </PasswordForm>
@@ -478,6 +505,23 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     flexGrow: 1,
   },
   successCardSlot: {
+    width: '100%',
+  },
+  createErrorState: {
+    width: '100%',
+    alignItems: 'center',
+    paddingTop: 24,
+    paddingHorizontal: 8,
+  },
+  createErrorTitle: {
+    ...RoundedFontStyles.bold,
+    fontSize: 18,
+    lineHeight: 24,
+    color: colors2024['neutral-title-1'],
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  createRetryButton: {
     width: '100%',
   },
   pendingOverlay: {

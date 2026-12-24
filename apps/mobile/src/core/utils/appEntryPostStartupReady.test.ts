@@ -1,11 +1,14 @@
 import { InteractionManager } from 'react-native';
 
 import {
+  emitAppEntryPostStartupReadyOnce,
   getAppEntryPostStartupReady,
-  markAppEntryPostStartupReady,
+  getAppEntryPostStartupReadySnapshot,
   resetAppEntryPostStartupReady,
   runAfterAppEntryPostStartupReady,
+  runAppEntryPostStartupOnce,
   scheduleAppEntryPostStartupReady,
+  subscribeAppEntryPostStartupReadyOnce,
 } from './appEntryPostStartupReady';
 
 describe('app entry post-startup readiness', () => {
@@ -43,16 +46,57 @@ describe('app entry post-startup readiness', () => {
     expect(getAppEntryPostStartupReady()).toBe(false);
 
     expect(
-      markAppEntryPostStartupReady('get-started', 'entry_surface_settled'),
+      emitAppEntryPostStartupReadyOnce('get-started', 'entry_surface_settled'),
     ).toBe(true);
     expect(
-      markAppEntryPostStartupReady('home', 'home_post_startup_ready'),
+      emitAppEntryPostStartupReadyOnce('home', 'home_post_startup_ready'),
     ).toBe(false);
     runAfterAppEntryPostStartupReady(late, { label: 'test_late' });
 
     expect(waiting).toHaveBeenCalledTimes(1);
     expect(late).toHaveBeenCalledTimes(1);
     expect(getAppEntryPostStartupReady()).toBe(true);
+    expect(getAppEntryPostStartupReadySnapshot()).toEqual({
+      ready: true,
+      readyAt: expect.any(Number),
+      surface: 'get-started',
+      reason: 'entry_surface_settled',
+    });
+  });
+
+  it('delivers once subscribers once and does not replay them late', () => {
+    const waiting = jest.fn();
+    const late = jest.fn();
+
+    subscribeAppEntryPostStartupReadyOnce(waiting);
+    subscribeAppEntryPostStartupReadyOnce(waiting);
+    expect(
+      emitAppEntryPostStartupReadyOnce('unlock', 'entry_surface_settled'),
+    ).toBe(true);
+    expect(
+      emitAppEntryPostStartupReadyOnce('home', 'home_post_startup_ready'),
+    ).toBe(false);
+    subscribeAppEntryPostStartupReadyOnce(late);
+
+    expect(waiting).toHaveBeenCalledTimes(1);
+    expect(late).not.toHaveBeenCalled();
+  });
+
+  it('runs a keyed once callback at most once across re-registration', () => {
+    const callback = jest.fn();
+
+    runAppEntryPostStartupOnce('warmup-key', callback);
+    runAppEntryPostStartupOnce('warmup-key', callback);
+    emitAppEntryPostStartupReadyOnce('get-started', 'entry_surface_settled');
+
+    expect(callback).toHaveBeenCalledTimes(1);
+
+    runAppEntryPostStartupOnce('warmup-key', callback);
+    expect(callback).toHaveBeenCalledTimes(1);
+
+    const otherCallback = jest.fn();
+    runAppEntryPostStartupOnce('other-key', otherCallback);
+    expect(otherCallback).toHaveBeenCalledTimes(1);
   });
 
   it('supports a fallback when no entry surface dispatches the neutral event', async () => {

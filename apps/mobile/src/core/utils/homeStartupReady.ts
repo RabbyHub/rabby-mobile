@@ -2,7 +2,7 @@ import { InteractionManager, Platform } from 'react-native';
 
 import { zCreate, zMutative } from '@/core/utils/reexports';
 import { traceAndroidInstant } from './androidTrace';
-import { markAppEntryPostStartupReady } from './appEntryPostStartupReady';
+import { emitAppEntryPostStartupReadyOnce } from './appEntryPostStartupReady';
 import { isNonProductionDiagnosticsEnabled } from './diagnosticEnv';
 import { markStartupRuntimePhase } from '@/startup/runtimeDiagnostics';
 
@@ -179,7 +179,7 @@ function markHomePostStartupReady(
     state.postReady = true;
     state.postReadyAt = Date.now();
   });
-  markAppEntryPostStartupReady('home', 'home_post_startup_ready');
+  emitAppEntryPostStartupReadyOnce('home', 'home_post_startup_ready');
 }
 
 export function scheduleHomeStartupReady() {

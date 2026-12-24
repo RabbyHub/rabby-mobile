@@ -66,6 +66,13 @@ when the app opens on Unlock or GetStarted should wait for it instead of
 borrowing `home: post-startup-ready`. Home-only work must keep using
 `homeStartupReady` / `homeStartupMilestones`.
 
+`appEntryPostStartupReady` is one-shot per process; later mark attempts are
+ignored. Pure edge subscribers should use
+`subscribeAppEntryPostStartupReadyOnce`; process-wide side effects should use
+`runAppEntryPostStartupOnce(key, callback)` so remounts cannot repeat them.
+`runAfterAppEntryPostStartupReady` is a when-ready helper and still runs
+immediately for late subscribers.
+
 ## Startup task scheduling
 
 ```mermaid

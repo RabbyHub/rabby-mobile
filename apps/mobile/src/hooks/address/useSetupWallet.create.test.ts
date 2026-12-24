@@ -1,6 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 import * as SecretVault from '@/core/utils/secretVault';
+import { perfEvents } from '@/core/utils/perf';
+import { replace } from '@/utils/navigation';
+import { subscribeUnlockToFetchAccounts } from '@/hooks/subscribeUnlockToFetchAccounts';
 import {
   completeWalletCreation,
   prepareWalletCreation,
@@ -19,6 +22,9 @@ const mockBindKeyringEvent = jest.fn((_event: string, _listener: () => void) =>
   Promise.resolve(() => {}),
 );
 const mockEnsureWalletUnlocked = jest.fn(() => Promise.resolve());
+const mockRefreshAppLockAccountFlags = jest.fn(() =>
+  Promise.resolve({ accountState: 'empty' }),
+);
 
 let capturedLockListener: (() => void) | null = null;
 
@@ -90,6 +96,12 @@ jest.mock('@/hooks/biometrics', () => ({
 }));
 jest.mock('@/hooks/useLock', () => ({
   fetchLockInfo: jest.fn(() => Promise.resolve()),
+  refreshAppLockAccountFlags: (...args: unknown[]) =>
+    mockRefreshAppLockAccountFlags(...args),
+}));
+jest.mock('@/utils/navigation', () => ({ replace: jest.fn() }));
+jest.mock('@/constant/layout', () => ({
+  RootNames: { StackGetStarted: 'StackGetStarted', GetStarted: 'GetStarted' },
 }));
 jest.mock('@/components2024/Toast', () => ({
   toast: { show: jest.fn(), success: jest.fn(), error: jest.fn() },
@@ -260,6 +272,52 @@ describe('wallet setup create-flow secret handling', () => {
     expect(useNewUserWalletCreationStore.getState().status).toBe('idle');
     expect(SecretVault.retrieve(vaultId)).toBeNull();
     unmount();
+  });
+
+  it('keeps SetupWallet when a custom-password unlock emits the empty-wallet reset during preparation', async () => {
+    subscribeUnlockToFetchAccounts();
+    mockRefreshAppLockAccountFlags.mockResolvedValue({ accountState: 'empty' });
+    mockEnsureWalletUnlocked.mockImplementationOnce(async () => {
+      perfEvents.emit('POST_UNLOCK_UI_READY', { isFirstTimeAfterLaunch: true });
+    });
+
+    await useNewUserWalletCreationStore.getState().prepare();
+
+    expect(useNewUserWalletCreationStore.getState().status).toBe('ready');
+    expect(useNewUserWalletCreationStore.getState().walletData?.address).toBe(
+      ADDRESS,
+    );
+    expect(replace).not.toHaveBeenCalled();
+  });
+
+  it('still resets an empty wallet after an unlock outside onboarding preparation', async () => {
+    subscribeUnlockToFetchAccounts();
+    mockRefreshAppLockAccountFlags.mockResolvedValue({ accountState: 'empty' });
+
+    perfEvents.emit('POST_UNLOCK_UI_READY', { isFirstTimeAfterLaunch: true });
+
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith('StackGetStarted', {
+        screen: 'GetStarted',
+      }),
+    );
+  });
+
+  it('converges from a failed preparation when prepare is retried', async () => {
+    mockEnsureWalletUnlocked.mockRejectedValueOnce(
+      new Error('unlock cancelled'),
+    );
+
+    await useNewUserWalletCreationStore.getState().prepare();
+    expect(useNewUserWalletCreationStore.getState().status).toBe('error');
+    expect(useNewUserWalletCreationStore.getState().walletData).toBeNull();
+
+    await useNewUserWalletCreationStore.getState().prepare();
+
+    expect(useNewUserWalletCreationStore.getState().status).toBe('ready');
+    expect(useNewUserWalletCreationStore.getState().walletData?.address).toBe(
+      ADDRESS,
+    );
   });
 
   it('clears the pending create preparation when the setup screen unmounts', async () => {

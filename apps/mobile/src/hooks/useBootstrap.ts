@@ -12,7 +12,6 @@ import {
   getAppLockStateSnapshot,
   getTriedUnlock,
   loadBootstrapAppLockState,
-  refreshAppLockAccountFlags,
   storeApiLock,
 } from './useLock';
 import { storeApisBiometrics } from './biometrics';
@@ -20,8 +19,6 @@ import { apisPerpsStore } from './perps/usePerpsStore';
 // import { browserStateAtom } from './browser/useBrowser';
 import { apisSafe } from '@/core/apis/safe';
 import type { RefLikeObject } from '@/utils/type';
-import { replace } from '@/utils/navigation';
-import { RootNames } from '@/constant/layout';
 import { setBrowserState } from './browser/useBrowser';
 import { perfEvents } from '@/core/utils/perf';
 import { runAfterHomePostStartupReady } from '@/core/utils/homeStartupReady';
@@ -196,16 +193,7 @@ export function useInitializeAppOnTop() {
   }, []);
 }
 
-export function subscribeUnlockToFetchAccounts() {
-  perfEvents.subscribe('POST_UNLOCK_UI_READY', async () => {
-    const accountFlags = await refreshAppLockAccountFlags();
-    if (accountFlags.accountState === 'empty') {
-      replace(RootNames.StackGetStarted, {
-        screen: RootNames.GetStarted,
-      });
-    }
-  });
-}
+export { subscribeUnlockToFetchAccounts } from './subscribeUnlockToFetchAccounts';
 
 export async function loadJavaScriptBeforeContentLoadedOnBoot() {
   return Promise.resolve();

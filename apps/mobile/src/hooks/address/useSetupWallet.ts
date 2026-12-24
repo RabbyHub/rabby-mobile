@@ -33,6 +33,7 @@ import * as SecretVault from '@/core/utils/secretVault';
 import { recordAuthReadinessDiagnostic } from '@/core/utils/authReadinessDiagnostics';
 import { zCreate } from '@/core/utils/reexports';
 import { ensureWalletUnlocked } from '@/utils/walletUnlockGuard';
+import { withOnboardingActionUnlockSuppressed } from '@/utils/onboardingUnlockNavigation';
 
 // ============ Types ============
 
@@ -804,7 +805,10 @@ export const useNewUserWalletCreationStore = zCreate<NewUserWalletPrepState>(
         try {
           const [preparedResult, unlockResult] = await Promise.allSettled([
             prepareCreateWalletData(),
-            ensureWalletUnlocked(),
+            // The custom-password fallback emits POST_UNLOCK_UI_READY; keep
+            // the empty-wallet listener from replacing SetupWallet while the
+            // first account is being prepared.
+            withOnboardingActionUnlockSuppressed(() => ensureWalletUnlocked()),
           ]);
           if (preparedResult.status === 'rejected') {
             throw preparedResult.reason;

@@ -11,11 +11,14 @@ const isAndroid = Platform.OS === 'android';
 
 export type AppEntrySurface = 'home' | 'unlock' | 'get-started';
 
-type AppEntryPostStartupReadyState = {
+export type AppEntryPostStartupReadySnapshot = {
   ready: boolean;
   readyAt: number;
   surface: AppEntrySurface | null;
   reason: string;
+};
+
+type AppEntryPostStartupReadyState = AppEntryPostStartupReadySnapshot & {
   generation: number;
 };
 
@@ -23,6 +26,8 @@ type RunAfterAppEntryPostStartupReadyOptions = {
   fallbackMs?: number;
   label?: string;
 };
+
+type AppEntryPostStartupReadyListener = () => void;
 
 const appEntryPostStartupReadyStore = zCreate(
   zMutative<AppEntryPostStartupReadyState>(
@@ -38,6 +43,9 @@ const appEntryPostStartupReadyStore = zCreate(
     },
   ),
 );
+
+const onceListeners = new Set<AppEntryPostStartupReadyListener>();
+const handledOnceKeys = new Set<string>();
 
 function traceAppEntryStartup(
   event: string,
@@ -59,6 +67,28 @@ export function getAppEntryPostStartupReady() {
   return appEntryPostStartupReadyStore.getState().ready;
 }
 
+export function getAppEntryPostStartupReadySnapshot(): AppEntryPostStartupReadySnapshot {
+  const state = appEntryPostStartupReadyStore.getState();
+  return {
+    ready: state.ready,
+    readyAt: state.readyAt,
+    surface: state.surface,
+    reason: state.reason,
+  };
+}
+
+function notifyOnceListeners() {
+  const listeners = Array.from(onceListeners);
+  onceListeners.clear();
+  listeners.forEach(listener => {
+    try {
+      listener();
+    } catch (error) {
+      console.error('[appEntryPostStartupReady] once listener error', error);
+    }
+  });
+}
+
 /**
  * Marks the neutral app-entry post-startup signal once per process.
  *
@@ -66,7 +96,7 @@ export function getAppEntryPostStartupReady() {
  * settled. It deliberately carries no Home entry/content semantics; Home-only
  * work must keep using `homeStartupReady` / `homeStartupMilestones`.
  */
-export function markAppEntryPostStartupReady(
+export function emitAppEntryPostStartupReadyOnce(
   surface: AppEntrySurface,
   reason: string,
 ) {
@@ -91,9 +121,42 @@ export function markAppEntryPostStartupReady(
     state.surface = surface;
     state.reason = reason;
   });
+  notifyOnceListeners();
   return true;
 }
 
+/**
+ * Strict edge subscription for the one-shot neutral entry signal.
+ *
+ * If the signal has already emitted, the listener is not replayed. Use
+ * `getAppEntryPostStartupReadySnapshot()` for late-mount state.
+ */
+export function subscribeAppEntryPostStartupReadyOnce(
+  listener: AppEntryPostStartupReadyListener,
+) {
+  const current = appEntryPostStartupReadyStore.getState();
+  if (current.ready) {
+    traceAppEntryStartup('post_startup_ready_subscribe_once_skipped', {
+      readySurface: current.surface,
+      readyReason: current.reason,
+    });
+    return () => undefined;
+  }
+
+  onceListeners.add(listener);
+
+  return () => {
+    onceListeners.delete(listener);
+  };
+}
+
+/**
+ * Legacy when-ready helper: runs once when the event fires, but also invokes
+ * the callback immediately when the signal is already ready.
+ *
+ * Prefer `subscribeAppEntryPostStartupReadyOnce` for edge callbacks and
+ * `runAppEntryPostStartupOnce` for process-wide side effects.
+ */
 export function runAfterAppEntryPostStartupReady(
   callback: () => void,
   options: RunAfterAppEntryPostStartupReadyOptions = {},
@@ -156,7 +219,40 @@ export function runAfterAppEntryPostStartupReady(
   };
 }
 
+/**
+ * Runs a process-wide side effect at most once per process for a stable key.
+ *
+ * Safe across remounts and re-registration: whether the entry signal is
+ * already ready or still pending, the callback is still guarded by `key`.
+ */
+export function runAppEntryPostStartupOnce(
+  key: string,
+  callback: () => void,
+  options: RunAfterAppEntryPostStartupReadyOptions = {},
+) {
+  if (handledOnceKeys.has(key)) {
+    traceAppEntryStartup('post_startup_once_skipped', { key });
+    return () => undefined;
+  }
+
+  return runAfterAppEntryPostStartupReady(
+    () => {
+      if (handledOnceKeys.has(key)) {
+        return;
+      }
+      handledOnceKeys.add(key);
+      callback();
+    },
+    {
+      ...options,
+      label: options.label ?? `once:${key}`,
+    },
+  );
+}
+
 export function resetAppEntryPostStartupReady() {
+  onceListeners.clear();
+  handledOnceKeys.clear();
   appEntryPostStartupReadyStore.setState(state => {
     state.ready = false;
     state.readyAt = 0;
@@ -206,7 +302,7 @@ export function scheduleAppEntryPostStartupReady(
             if (disposed) {
               return;
             }
-            markAppEntryPostStartupReady(surface, reason);
+            emitAppEntryPostStartupReadyOnce(surface, reason);
           }, APP_ENTRY_POST_STARTUP_DEFER_MS);
         });
       }, APP_ENTRY_CRITICAL_READY_DELAY_MS);
