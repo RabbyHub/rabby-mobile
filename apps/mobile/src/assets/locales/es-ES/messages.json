@@ -3914,6 +3914,7 @@
     }
   },
   "notifications": {
+    "perpsAddressNotFound": "Esta notificación corresponde a una dirección que no está en tu cartera.",
     "loadingTransaction": "Abriendo transacción...",
     "noTransactionOwnerAddress": "La transacción no pertenece a ninguna dirección de tu cartera. Consulta el historial de transacciones más tarde.",
     "noTransactionDetail": "Detalles de la transacción no encontrados. Por favor, verifica el historial de transacciones más tarde.",

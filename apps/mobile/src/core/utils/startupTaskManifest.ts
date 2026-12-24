@@ -286,7 +286,7 @@ export const STARTUP_TASKS = {
     label: 'setup.runtimeNotificationBootstrap',
     owner: 'notification',
     reason:
-      'prepare notification permissions and remote notification listeners after Home',
+      'prepare notification permissions after Home; the tap handlers start with the push listeners in setup.runtimeRemoteWarmups',
     stage: 'homePostStartupIdle',
     priority: 'low',
     delayMs: 3000,
