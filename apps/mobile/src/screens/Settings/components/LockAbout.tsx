@@ -7,7 +7,7 @@ import {
   useAutoLockTime,
   useLastUnlockedAuth,
 } from '@/hooks/appTimeout';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import useInterval from 'react-use/lib/useInterval';
 import { NEED_DEVSETTINGBLOCKS } from '@/constant';
 import { getTimeSpan, getTimeSpanByMs } from '@/utils/time';
@@ -112,7 +112,7 @@ export function AutoLockSettingLabel({ style }: { style?: TextStyle }) {
 export function LastUnlockTimeLabel() {
   const { unlockTime } = useLastUnlockedAuth();
 
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   const [spinner, setSpinner] = React.useState(false);
   useInterval(() => {

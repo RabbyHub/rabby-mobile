@@ -1,7 +1,7 @@
 import React, { type Ref, useImperativeHandle, useCallback } from 'react';
 
 import { AppSwitch, SwitchToggleType } from '@/components';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useForceAllowScreenshot } from '@/hooks/appSettings';
 import { IS_IOS } from '@/core/native/utils';
 import { Alert } from 'react-native';
@@ -14,7 +14,7 @@ export const SwitchAllowScreenshot = ({
 }) => {
   const { forceAllowScreenshot, setAllowScreenshot } =
     useForceAllowScreenshot();
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   const handleToggle = useCallback(
     (value?: boolean) => {

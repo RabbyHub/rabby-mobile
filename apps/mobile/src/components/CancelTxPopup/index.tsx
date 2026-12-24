@@ -1,9 +1,9 @@
 import React, { useMemo } from 'react';
 import { RcIconRightCC } from '@/assets/icons/common';
 import { CANCEL_TX_TYPE } from '@/constant';
-import type { AppColorsVariants } from '@/constant/theme';
+
 import type { TransactionHistoryItem } from '@/core/services/transactionHistory';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -11,6 +11,7 @@ import { TouchableOpacity } from 'react-native-gesture-handler';
 import { Tip } from '../Tip';
 import AutoLockView from '../AutoLockView';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 /**
  * @deprecated
  */
@@ -23,7 +24,7 @@ export const CancelTxPopup = ({
 }) => {
   const { t } = useTranslation();
 
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const options = useMemo(
@@ -94,7 +95,7 @@ export const CancelTxPopup = ({
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
     title: {
-      color: colors['neutral-title1'],
+      color: colors['neutral-title-1'],
       fontSize: 24,
       lineHeight: 29,
       fontWeight: '500',
@@ -124,7 +125,7 @@ const getStyles = (colors: AppColorsVariants) =>
       marginRight: 'auto',
     },
     itemTitle: {
-      color: colors['neutral-title1'],
+      color: colors['neutral-title-1'],
       fontSize: 15,
       lineHeight: 18,
       fontWeight: '500',

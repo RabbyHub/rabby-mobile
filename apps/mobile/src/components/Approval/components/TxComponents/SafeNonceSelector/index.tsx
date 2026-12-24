@@ -1,5 +1,5 @@
-import { useThemeColors } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import { intToHex } from '@rabby-wallet/biz-utils/dist/isomorphic/biz-number';
 import type { BasicSafeInfo } from '@rabby-wallet/gnosis-sdk';
 import React, { useMemo, useState } from 'react';
@@ -32,8 +32,11 @@ export const SafeNonceSelector = ({
 }: SafeNonceSelectorProps) => {
   const { t } = useTranslation();
   const [isShowOptionList, setIsShowOptionList] = useState(false);
-  const colors = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
   const [isFocused, setIsFocused] = useState(false);
 
   const val = useMemo(() => {
@@ -93,7 +96,7 @@ export const SafeNonceSelector = ({
             <RcArrowDownCC
               width={18}
               height={18}
-              color={colors['neutral-foot']}
+              color={colors2024['neutral-foot']}
               style={isShowOptionList ? styles.rotateIcon : undefined}
             />
           </TouchableOpacity>
@@ -114,55 +117,57 @@ export const SafeNonceSelector = ({
   );
 };
 
-const getStyles = createGetStyles(colors => ({
-  wrapper: {
-    backgroundColor: colors['neutral-card-1'],
-    paddingTop: 16,
-    paddingHorizontal: 12,
-    paddingBottom: 12,
-    borderRadius: 6,
-    borderCurve: 'continuous',
-  },
-  nonceSelect: {
-    marginBottom: 12,
-  },
-  nonceSelectLabel: {
-    fontSize: 15,
-    lineHeight: 18,
-    fontWeight: '500',
-    color: colors['neutral-title-1'],
-    marginBottom: 12,
-  },
-  inputContainer: {
-    backgroundColor: colors['neutral-card-2'],
-    borderRadius: 4,
-    borderCurve: 'continuous',
-    paddingHorizontal: 12,
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: colors['neutral-line'],
-  },
-  inputContainerFocused: {
-    borderColor: colors['blue-default'],
-  },
-  nonceInput: {
-    height: 44,
-    flex: 1,
-    color: colors['neutral-title-1'],
-    fontSize: 15,
-    lineHeight: 18,
-    fontWeight: '500',
-  },
-  suffixIcon: {
-    marginLeft: 'auto',
-  },
-  rotateIcon: {
-    transform: [{ rotate: '180deg' }],
-  },
-  skeletonContainer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 12,
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    wrapper: {
+      backgroundColor: colors2024['neutral-card-1'],
+      paddingTop: 16,
+      paddingHorizontal: 12,
+      paddingBottom: 12,
+      borderRadius: 6,
+      borderCurve: 'continuous',
+    },
+    nonceSelect: {
+      marginBottom: 12,
+    },
+    nonceSelectLabel: {
+      fontSize: 15,
+      lineHeight: 18,
+      fontWeight: '500',
+      color: colors2024['neutral-title-1'],
+      marginBottom: 12,
+    },
+    inputContainer: {
+      backgroundColor: colors['neutral-card-2'],
+      borderRadius: 4,
+      borderCurve: 'continuous',
+      paddingHorizontal: 12,
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors['neutral-line'],
+    },
+    inputContainerFocused: {
+      borderColor: colors['blue-default'],
+    },
+    nonceInput: {
+      height: 44,
+      flex: 1,
+      color: colors2024['neutral-title-1'],
+      fontSize: 15,
+      lineHeight: 18,
+      fontWeight: '500',
+    },
+    suffixIcon: {
+      marginLeft: 'auto',
+    },
+    rotateIcon: {
+      transform: [{ rotate: '180deg' }],
+    },
+    skeletonContainer: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      marginTop: 12,
+    },
+  }),
+);

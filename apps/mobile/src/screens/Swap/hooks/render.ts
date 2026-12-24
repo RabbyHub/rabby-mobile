@@ -2,7 +2,6 @@ import BigNumber from 'bignumber.js';
 import { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
-import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
 import { isAccountSupportMiniApproval } from '@/utils/account';
 import type { QuoteProvider } from './quote';
 
@@ -73,7 +72,7 @@ const computeSwapScreenRenderState = ({
   const showClosedMarketTip =
     (!!form.payToken || !!form.receiveToken) && form.quoteBlockedByClosedMarket;
   // 有输入但无可用报价
-  const noQuoteOrigin =
+  const noQuote =
     hasUserInputAmount &&
     !form.quoteBlockedByClosedMarket &&
     hasPayTokenBalance &&
@@ -127,8 +126,9 @@ const computeSwapScreenRenderState = ({
     hasPayTokenBalance,
     hasUserInputAmount,
     isSameTokenPair,
+    showRiskTips,
     showClosedMarketTip,
-    noQuoteOrigin,
+    noQuote,
     isPreviewVisible,
     showTwoStepApproveProgress,
     showMEVGuardedSwitch,
@@ -139,14 +139,5 @@ const computeSwapScreenRenderState = ({
   };
 };
 
-export const useSwapScreenRenderState = (
-  params: SwapScreenRenderStateInput,
-) => {
-  const renderState = computeSwapScreenRenderState(params);
-  const noQuote = useDebouncedValue(renderState.noQuoteOrigin, 10);
-
-  return {
-    ...renderState,
-    noQuote,
-  };
-};
+export const useSwapScreenRenderState = (params: SwapScreenRenderStateInput) =>
+  computeSwapScreenRenderState(params);

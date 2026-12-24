@@ -1,5 +1,4 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import {
   Image,
@@ -11,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import { Text } from '../Text';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const Icon = {
   default: {
@@ -45,7 +45,7 @@ export const EmptyHolder: React.FC<Props> = ({
   imgStyle,
 }) => {
   const theme = useColorScheme();
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const emptySource = theme === 'light' ? Icon[type].light : Icon[type].dark;
   const styles = React.useMemo(() => getStyle(colors), [colors]);
   return (

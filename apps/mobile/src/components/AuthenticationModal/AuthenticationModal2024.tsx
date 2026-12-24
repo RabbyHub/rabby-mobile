@@ -11,8 +11,16 @@ import { useLoadLockInfo, usePasswordStatus } from '@/hooks/useLock';
 import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
 import type { UIAuthType, ValidationBehaviorProps } from '@/core/apis/lock';
 
-import type { GlobalModalViewProps } from '@/components2024/GlobalBottomSheetModal/types';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import type {
+  GlobalModalViewProps,
+  MODAL_ID,
+  RemoveParams,
+} from '@/components2024/GlobalBottomSheetModal/types';
+import {
+  EVENT_NAMES,
+  MODAL_NAMES,
+} from '@/components2024/GlobalBottomSheetModal/types';
+import { globalSheetModalEvents } from '@/components2024/GlobalBottomSheetModal/event';
 import { CheckItem } from './CheckItem';
 import { noop } from 'lodash';
 import { BiometricsIcon } from './BiometricsIcon';
@@ -586,6 +594,8 @@ export const AuthenticationModal2024 = ({
 AuthenticationModal2024.show = async (
   showConfig: AuthenticationModalProps & {
     closeDuration?: number;
+    allowMultipleInstances?: boolean;
+    singletonKey?: string;
   },
 ) => {
   const {
@@ -625,6 +635,15 @@ AuthenticationModal2024.show = async (
     acceptingResult = false;
     pendingResult = undefined;
   };
+  const stopListeningForRemoval = () => {
+    globalSheetModalEvents.off(EVENT_NAMES.REMOVE, handleRemoval);
+  };
+  const handleRemoval = (removedId: MODAL_ID, params?: RemoveParams) => {
+    if (removedId === id && !params?.waitForDismiss) {
+      discardResult();
+      stopListeningForRemoval();
+    }
+  };
   const id = createGlobalBottomSheetModal2024({
     name: MODAL_NAMES.AUTHENTICATION,
     bottomSheetModalProps: {
@@ -634,6 +653,7 @@ AuthenticationModal2024.show = async (
           return;
         }
         dismissed = true;
+        stopListeningForRemoval();
         const result = pendingResult;
         discardResult();
         try {
@@ -655,6 +675,7 @@ AuthenticationModal2024.show = async (
     $isAcceptingResult: () => acceptingResult,
     $onUnmount: () => {
       pendingResult = undefined;
+      stopListeningForRemoval();
     },
     onCancel: () => {
       discardResult();
@@ -672,10 +693,12 @@ AuthenticationModal2024.show = async (
       }
       acceptingResult = false;
       pendingResult = ctx;
+      // Lock/forced removal must cancel before the host can synchronously close.
+      globalSheetModalEvents.prependListener(EVENT_NAMES.REMOVE, handleRemoval);
       void removeGlobalBottomSheetModal2024(id, {
         duration: closeDuration,
         waitForDismiss: true,
-      });
+      }).finally(stopListeningForRemoval);
     },
   });
 

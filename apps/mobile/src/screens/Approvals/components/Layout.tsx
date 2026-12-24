@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
 import { Platform, View, StatusBar, TouchableOpacity } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
-import { useTheme2024, useThemeColors, useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { Button } from '@/components2024/Button';
 import { useTranslation } from 'react-i18next';
-import { createGetStyles, createGetStyles2024 } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { RcIconPartChecked } from '../icons';
 import { RcIconNoCheck, RcIconHasCheckbox } from '@/assets/icons/common';
 import {
@@ -211,22 +211,24 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
 }));
 
-export const getTooltipContentStyles = createGetStyles(colors => {
-  return {
-    tipContent: {
-      // maxWidth: 358,
-      padding: 12,
-      alignItems: 'center',
-      flexDirection: 'row',
-      fontFamily: 'SF Pro Rounded',
-    },
-    tipContentIcon: {
-      width: 12,
-      height: 12,
-      marginRight: 4,
-    },
-  };
-});
+export const getTooltipContentStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      tipContent: {
+        // maxWidth: 358,
+        padding: 12,
+        alignItems: 'center',
+        flexDirection: 'row',
+        fontFamily: 'SF Pro Rounded',
+      },
+      tipContentIcon: {
+        width: 12,
+        height: 12,
+        marginRight: 4,
+      },
+    };
+  },
+);
 
 export function SelectionCheckbox({
   isSelectedAll,
@@ -238,7 +240,7 @@ export function SelectionCheckbox({
   isSelectedPartial: boolean;
   size?: number;
 } & RNViewProps) {
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   if (isSelectedAll) {
     return (
@@ -344,7 +346,9 @@ export const getSelectableContainerStyle = createGetStyles2024(
 export function BottomSheetModalFooterButton({
   ...buttonProps
 }: React.PropsWithoutRef<React.ComponentProps<typeof Button>>) {
-  const { styles } = useThemeStyles(getBottomSheetModalFooterButtonStyles);
+  const { styles } = useTheme2024({
+    getStyle: getBottomSheetModalFooterButtonStyles,
+  });
   const {
     safeSizeInfo: { safeSizes, androidBottomOffset },
   } = useApprovalsPage();
@@ -376,37 +380,39 @@ export function BottomSheetModalFooterButton({
   );
 }
 
-const getBottomSheetModalFooterButtonStyles = createGetStyles(colors => {
-  return {
-    footerContainer: {
-      paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
-      paddingBottom: BOTTOM_BUTTON_BOTTOM_OFFSET,
-      paddingHorizontal: 20,
-      height: ApprovalsLayouts.bottomSheetConfirmAreaHeight,
-      flexShrink: 0,
+const getBottomSheetModalFooterButtonStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      footerContainer: {
+        paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
+        paddingBottom: BOTTOM_BUTTON_BOTTOM_OFFSET,
+        paddingHorizontal: 20,
+        height: ApprovalsLayouts.bottomSheetConfirmAreaHeight,
+        flexShrink: 0,
 
-      position: 'absolute',
-      bottom: 0,
-      left: 0,
-      width: '100%',
-      alignItems: 'center',
-    },
-    footerButtonContainer: {
-      width: '100%',
-      height: BOTTOM_BUTTON_SINGLE_HEIGHT,
-    },
-    buttonStyle: {
-      borderRadius: 16,
-      borderCurve: 'continuous',
-    },
-    footerText: {
-      color: colors['neutral-title2'],
-      fontSize: BOTTOM_BUTTON_TITLE_STYLE.fontSize,
-      lineHeight: BOTTOM_BUTTON_TEXT_LINE_HEIGHT,
-      fontWeight: BOTTOM_BUTTON_TITLE_STYLE.fontWeight,
-    },
-    disabledFooterText: {
-      color: colors['neutral-title2'],
-    },
-  };
-});
+        position: 'absolute',
+        bottom: 0,
+        left: 0,
+        width: '100%',
+        alignItems: 'center',
+      },
+      footerButtonContainer: {
+        width: '100%',
+        height: BOTTOM_BUTTON_SINGLE_HEIGHT,
+      },
+      buttonStyle: {
+        borderRadius: 16,
+        borderCurve: 'continuous',
+      },
+      footerText: {
+        color: colors2024['neutral-title-2'],
+        fontSize: BOTTOM_BUTTON_TITLE_STYLE.fontSize,
+        lineHeight: BOTTOM_BUTTON_TEXT_LINE_HEIGHT,
+        fontWeight: BOTTOM_BUTTON_TITLE_STYLE.fontWeight,
+      },
+      disabledFooterText: {
+        color: colors2024['neutral-title-2'],
+      },
+    };
+  },
+);

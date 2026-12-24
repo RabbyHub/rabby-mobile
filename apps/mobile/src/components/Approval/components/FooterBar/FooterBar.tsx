@@ -2,14 +2,11 @@ import { isApprovalProcessDisabled } from './securityGate';
 import { INTERNAL_REQUEST_ORIGIN, INTERNAL_REQUEST_SESSION } from '@/constant';
 import type { Chain } from '@/constant/chains';
 import { SecurityEngineLevel } from '@/constant/security';
-import type {
-  AppColors2024Variants,
-  AppColorsVariants,
-} from '@/constant/theme';
+import type { AppColors2024Variants } from '@/constant/theme';
 import { getDappSnapshot } from '@/core/serviceApi/dapp';
 import type { DappInfo } from '@/core/services/dappService';
 import type { Account } from '@/core/startupServices/preference';
-import { useGetBinaryMode, useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
 import type { GasAccountCheckResult } from '@rabby-wallet/rabby-api/dist/types';
 import type { Result } from '@rabby-wallet/rabby-security-engine';
 import { Level } from '@rabby-wallet/rabby-security-engine/dist/rules';
@@ -32,6 +29,7 @@ import {
   BOTTOM_BUTTON_BOTTOM_OFFSET,
   BOTTOM_BUTTON_TOP_OFFSET,
 } from '@/constant/layout';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface Props extends Omit<ActionGroupProps, 'account'> {
   isSwap?: boolean;
@@ -71,6 +69,7 @@ interface Props extends Omit<ActionGroupProps, 'account'> {
   gasAccountAddress?: string;
   isFirstGasCostLoading?: boolean;
   isFirstGasLessLoading?: boolean;
+  topPadding?: number;
 }
 
 const getStyles = (
@@ -239,6 +238,7 @@ export const FooterBar: React.FC<Props> = ({
   gasAccountAddress,
   isFirstGasCostLoading,
   isFirstGasLessLoading,
+  topPadding,
   ...props
 }) => {
   const account = gnosisAccount || currentAccount;
@@ -246,8 +246,7 @@ export const FooterBar: React.FC<Props> = ({
     null,
   );
   const { t } = useTranslation();
-  const colors = useThemeColors();
-  const { colors2024 } = useTheme2024();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(
     () => getStyles(colors, colors2024),
     [colors, colors2024],
@@ -363,7 +362,11 @@ export const FooterBar: React.FC<Props> = ({
   return (
     <View style={styles.container}>
       {/* {!isDarkTheme && hasShadow && <Shadow />} */}
-      <View style={styles.wrapper}>
+      <View
+        style={[
+          styles.wrapper,
+          topPadding !== undefined && { paddingTop: topPadding },
+        ]}>
         {Header}
 
         {isFirstGasCostLoading || isFirstGasLessLoading ? null : (

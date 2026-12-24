@@ -1,5 +1,4 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React, { useEffect, useState } from 'react';
 import {
   Animated,
@@ -10,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
@@ -29,7 +29,7 @@ export const Dots: React.FC<{
   color?: keyof AppColorsVariants;
   style?: StyleProp<TextStyle>;
 }> = ({ color, style }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const [animations, setAnimations] = useState<Animated.Value[]>([]);
   const [reverse, setReverse] = useState(false);
