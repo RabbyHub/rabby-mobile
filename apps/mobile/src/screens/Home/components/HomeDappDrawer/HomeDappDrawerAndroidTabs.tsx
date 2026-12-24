@@ -16,6 +16,8 @@ import {
 import type { TabBarProps } from 'react-native-collapsible-tab-view';
 import Animated, {
   runOnJS,
+  type SharedValue,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
@@ -44,6 +46,7 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   initialTabName,
   swipeEnabled = true,
   onPagerGesture,
+  isShown,
   renderTabBar,
   onTabChange,
   renderTabContent,
@@ -54,6 +57,13 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   swipeEnabled?: boolean;
   /** Lets the page ScrollViews run alongside the pager swipe. */
   onPagerGesture?: (gesture: GestureType | null) => void;
+  /**
+   * Whether the pager is on screen. When it turns false the pager is put back
+   * on its initial page at once, without a slide and without waiting for the
+   * JS thread, so showing it again right away never catches it on its way.
+   * `onTabChange` is not called: whoever hides the pager knows.
+   */
+  isShown: SharedValue<boolean>;
   /** Tab bars are name-agnostic, as the iOS container hands them out. */
   renderTabBar?: (props: TabBarProps<string>) => React.ReactElement | null;
   onTabChange?: (tab: T) => void;
@@ -75,6 +85,19 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   const indexDecimal = useSharedValue(initialIndex);
   const focusedTab = useSharedValue(
     (tabs[initialIndex]?.id ?? tabs[0]?.id) as T,
+  );
+  useAnimatedReaction(
+    () => isShown.value,
+    (shown, wasShown) => {
+      if (shown || !wasShown) {
+        return;
+      }
+      currentIndex.value = initialIndex;
+      focusedTab.value = tabs[initialIndex].id;
+      // Also ends a slide still under way, which then reports no tab change.
+      indexDecimal.value = initialIndex;
+    },
+    [currentIndex, focusedTab, indexDecimal, initialIndex, isShown, tabs],
   );
   const touchStartX = useSharedValue(0);
   const touchStartY = useSharedValue(0);

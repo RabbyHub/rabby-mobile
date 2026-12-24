@@ -78,6 +78,7 @@ import {
 // } from './validation';
 import { TxTypeComponent } from './TxTypeComponent';
 import { normalizeTxParams } from './util';
+import { isQueuedSafeTransaction, matchesSafeCalldata } from './safeProposal';
 import { prepareSignTxActions } from './prepareSignTxActions';
 import { buildPreExecRetryParams, createPreExecRetry } from './preExecRetry';
 import { getStyles } from './style';
@@ -375,9 +376,10 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
 
   const gnosisOperation = Number(params.data[0]?.operation) === 1 ? 1 : 0;
 
-  // Only the internal Safe queue has already built a transaction to sign.
-  const isViewGnosisSafe =
-    origin === INTERNAL_REQUEST_ORIGIN && requestedViewGnosisSafe === true;
+  const isViewGnosisSafe = isQueuedSafeTransaction(
+    origin,
+    requestedViewGnosisSafe,
+  );
 
   const is7702 = is7702Tx({ authorizationList } as any);
 
@@ -1170,8 +1172,14 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
       );
     }
     const typedData = await apisSafe.gnosisGenerateTypedData();
-    if (!typedData) {
-      throw new Error('Failed to generate typed data');
+    // Queued proposals sign the stored transaction, independently of the preview.
+    if (
+      !typedData ||
+      (isViewGnosisSafe &&
+        !matchesSafeCalldata(tx.data, typedData.message?.data))
+    ) {
+      toast.show(t('page.signTx.errorRetry.InvalidTx'));
+      return;
     }
 
     if (!canSubmit()) return;
@@ -2057,7 +2065,7 @@ const SignMainnetTx = ({ params, origin, account: $account }: SignTxProps) => {
                       gas: gasLimit!,
                     } as any
                   }
-                  onChange={handleTxChange}
+                  onChange={isViewGnosisSafe ? undefined : handleTxChange}
                   isSpeedUp={isSpeedUp}
                   engineResults={engineResults}
                   origin={origin}
