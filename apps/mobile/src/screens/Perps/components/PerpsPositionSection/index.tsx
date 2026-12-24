@@ -1,6 +1,7 @@
 import { RootNames } from '@/constant/layout';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { perpsStore, PositionAndOpenOrder } from '@/hooks/perps/usePerpsStore';
+import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { sortBy } from 'lodash';
@@ -26,7 +27,12 @@ export const PerpsPositionSection: React.FC<{
   const { styles } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const navigation = useRabbyAppNavigation();
-  const marketDataMap = perpsStore(s => s.marketDataMap);
+  const marketDataMap = useActivityStore(
+    perpsStore,
+    s => s.marketDataMap,
+    Object.is,
+    { storeLabel: 'perps-position-section-market' },
+  );
   const list = useMemo(() => {
     return sortBy(
       positionAndOpenOrders || [],

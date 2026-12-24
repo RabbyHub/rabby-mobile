@@ -52,7 +52,9 @@ jest.mock('@/hooks/useAppLayout', () => ({
 jest.mock('@/components2024/Button', () => ({
   Button: ({ title, onPress }: any) => {
     const Native = require('react-native');
-    return <Native.Text onPress={onPress}>{title}</Native.Text>;
+    const content =
+      typeof title === 'function' ? title({ titleStyle: {} }) : title;
+    return <Native.Text onPress={onPress}>{content}</Native.Text>;
   },
 }));
 jest.mock('./hooks', () => ({
@@ -166,6 +168,29 @@ describe('authentication sheet to manual backup handoff', () => {
       flow.onDismiss.mock.invocationCallOrder[0],
     );
   });
+
+  it.each(['cancel', 'swipe', 'hide', 'unmount'])(
+    'discards a delayed biometric read before validation on %s',
+    async dismissal => {
+      const flow = await openBackupFlow();
+      mockRequestPassword.mockResolvedValueOnce(null);
+      await flow.confirm();
+      const request = mockRequestPassword.mock.calls[0][0];
+      expect(request.isRequestActive()).toBe(true);
+      act(() => {
+        if (dismissal === 'cancel') flow.sheet.onCancel();
+        if (dismissal === 'swipe') flow.sheet.bottomSheetModalProps.onDismiss();
+        if (dismissal === 'hide') flow.controls.hideModal();
+        if (dismissal === 'unmount') flow.view.unmount();
+      });
+      expect(request.isRequestActive()).toBe(false);
+      await expect(request.onPlainPassword('fixture-password')).resolves.toBe(
+        'cancelled',
+      );
+      expect(flow.validationHandler).not.toHaveBeenCalled();
+      expect(flow.onFinished).not.toHaveBeenCalled();
+    },
+  );
 
   it('contains a caller success error after dismiss without retrying the result', async () => {
     const logError = jest

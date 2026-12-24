@@ -175,9 +175,9 @@
       }
     },
     "signTx": {
-      "gasLimitNotEnough": "Gas limit is less than 21000. Transaction can't be submitted",
-      "gasLimitLessThanExpect": "Gas limit is low. There is 1% chance that the transaction may fail.",
-      "gasLimitLessThanGasUsed": "Gas limit is too low. There is 95% chance that the transaction may fail.",
+      "gasLimitNotEnough": "Gas Limit must be at least {{min}}.",
+      "gasLimitLessThanExpect": "Gas Limit is below the recommended amount.",
+      "gasLimitLessThanGasUsed": "Gas Limit is below estimated gas usage. The transaction may fail.",
       "nativeTokenNotEngouthForGas": "Gas balance is not enough",
       "gasAccountForGas": "Use USD from my GasAccount to pay for gas",
       "nativeTokenForGas": "Use {{tokenName}} token on {{chainName}} to pay for gas",
@@ -194,21 +194,21 @@
       },
       "gasSetting": "Gas Setting",
       "failToFetchGasCost": "Fail to estimate gas",
-      "manuallySetGasLimitAlert": "You have manually set the Gas limit to",
+      "manuallySetGasLimitAlert": "You have manually set the Gas Limit to",
       "gasNotRequireForSafeTransaction": "Gas fee is not required for Safe transactions",
       "gasPriceTitle": "Gas Price (Gwei)",
       "maxPriorityFee": "Max Priority Fee (Gwei)",
       "eip1559Desc1": "On chains that support EIP-1559, the Priority Fee is the tip for miners to process your transaction. You can save your final gas cost by lowering the Priority Fee, which may cost more time for the transaction to be processed.",
       "eip1559Desc2": "Here in Rabby, Priority Fee (Tip) = Max Fee - Base Fee. After you set up the Max Priority Fee, the Base Fee will be deducted from it and the rest will be tipped to miners.",
       "hardwareSupport1559Alert": "Make sure your hardware wallet firmware has been upgraded to the version that supports EIP 1559",
-      "gasLimitTitle": "Gas limit",
+      "gasLimitTitle": "Gas Limit",
       "recommendGasLimitTip": "Est. {{est}}. Current {{current}}x, recommend ",
       "nonceTitle": "Nonce",
       "gasLimitModifyOnlyNecessaryAlert": "Modify only when necessary",
       "gasPriceMedian": "Median of last 100 on-chain transactions: ",
       "myNativeTokenBalance": "My Gas balance: ",
-      "gasLimitEmptyAlert": "Please input gas limit",
-      "gasLimitMinValueAlert": "Gas limit should be more than 21000",
+      "gasLimitEmptyAlert": "Please input Gas Limit",
+      "gasLimitMinValueAlert": "Gas Limit must be at least {{min}}.",
       "gasAccount": {
         "description": "Using GasAccount to pay for gas fees. View payment details below:",
         "gasCost": "Gas cost for transferring gas to your address:",
@@ -469,9 +469,9 @@
         "nonceTooLow": "Nonce too low. We’ll update it to {{nonce}}. Click “Retry” to confirm and try again.",
         "nonceTooHigh": "Nonce too high. Please adjust the nonce and try again.",
         "alreadySubmitted": "Transaction already submitted. Duplicate transaction detected.",
-        "gasExceedsBlockGasLimit": "Gas exceeds block gas limit. Please adjust and try again.",
+        "gasExceedsBlockGasLimit": "Gas exceeds block Gas Limit. Please adjust and try again.",
         "InvalidTx": "Invalid transaction.",
-        "gasLimitTooLow": "Gas limit too low"
+        "gasLimitTooLow": "Gas Limit too low"
       }
     },
     "importSuccess": {
@@ -1315,7 +1315,8 @@
           "ethereum_app_not_installed_error": "Please install the Ethereum app on your Ledger device.",
           "ethereum_app_unconfirmed_error": "You have denied the request to open the Ethereum app.",
           "ethereum_app_open_error": "Please install/accept Ethereum app on your Ledger device.",
-          "running_app_close_error": "Failed to close the running app on your Ledger device."
+          "running_app_close_error": "Failed to close the running app on your Ledger device.",
+          "address_mismatch": "The address on your Ledger doesn't match the selected one. Please try again."
         },
         "openEthApp": {
           "title": "Connecting",
@@ -1427,6 +1428,9 @@
         },
         "selectIndexTip": "Select the serial number of wallets to start from:",
         "manageAddressFrom": "Manage wallet from {{0}} to {{1}}",
+        "addMoreWalletTitle": "Add more wallets\nfrom {{brand}}",
+        "loadFailed": "Couldn't read addresses from {{brand}}",
+        "imported": "Imported",
         "customAddressHdPath": "Custom Wallet HD Path",
         "qrCode": {
           "switch": {
@@ -2794,7 +2798,15 @@
         }
       },
       "assetPage": {
-        "hyperliquidPosition": "Hyperliquid Position"
+        "close": "Close",
+        "account": "Account",
+        "closing": "Closing…",
+        "positionClosed": "Position closed",
+        "positionPartiallyClosed": "Position Partially Closed",
+        "tradeAgain": "Trade Again",
+        "realizedPnl": "Realized PnL",
+        "returnedToBalance": "Returned to balance",
+        "returnedToYourBalance": "Returned to your balance"
       },
       "PerpsRiskPopup": {
         "liqDistanceTipsShort": "Going up <1>{{distance}}</1> will trigger liquidation.",
@@ -3159,7 +3171,7 @@
         "maxMargin": "Maximum margin is {{amount}}",
         "maximumOrderSize": "The maximum order size is {{amount}}",
         "minimumOrderSize": "The minimum order size is $10",
-        "available": "available",
+        "available": "Available",
         "leverage": "Leverage",
         "size": "Size",
         "takeProfitWhenPriceAbove": "Take Profit When Price Above",

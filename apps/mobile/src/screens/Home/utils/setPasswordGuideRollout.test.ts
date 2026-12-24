@@ -14,8 +14,8 @@ const makeSeeds = (count: number) =>
   );
 
 describe('set-password guide rollout', () => {
-  it('rolls out to 5% of production installs', () => {
-    expect(SET_PASSWORD_GUIDE_ROLLOUT_PERCENT).toBe(5);
+  it('rolls out to 10% of production installs', () => {
+    expect(SET_PASSWORD_GUIDE_ROLLOUT_PERCENT).toBe(10);
   });
 
   it('shows the guide to every non-production install', () => {
@@ -66,19 +66,21 @@ describe('set-password guide rollout', () => {
     }
   });
 
-  it('admits exactly the buckets below the percentage', () => {
-    for (const seed of makeSeeds(200)) {
+  it('keeps the original five buckets and adds only buckets 5 through 9', () => {
+    const buckets = new Set<number>();
+    for (const seed of makeSeeds(1000)) {
       const bucket = getRolloutBucket(seed);
-      expect(bucket).toBeGreaterThanOrEqual(0);
-      expect(bucket).toBeLessThan(100);
-      expect(
-        isInSetPasswordGuideRollout({
-          seed,
-          isNonProductionEnv: false,
-          percent: 5,
-        }),
-      ).toBe(bucket < 5);
+      buckets.add(bucket);
+      const install = { seed, isNonProductionEnv: false };
+      const wasIncluded = isInSetPasswordGuideRollout({
+        ...install,
+        percent: 5,
+      });
+      expect(isInSetPasswordGuideRollout(install)).toBe(
+        wasIncluded || (bucket >= 5 && bucket < 10),
+      );
     }
+    expect(buckets.size).toBe(100);
   });
 
   it('admits roughly the configured share of installs', () => {
@@ -88,7 +90,7 @@ describe('set-password guide rollout', () => {
     ).length;
     const share = admitted / seeds.length;
 
-    expect(share).toBeGreaterThan(0.04);
-    expect(share).toBeLessThan(0.06);
+    expect(share).toBeGreaterThan(0.09);
+    expect(share).toBeLessThan(0.11);
   });
 });

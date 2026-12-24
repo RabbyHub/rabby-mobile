@@ -249,6 +249,7 @@ const loadLockModule = () => {
   jest.doMock('@/utils/logger', () => ({
     logger: {
       info: jest.fn(),
+      warn: jest.fn(),
     },
   }));
 
@@ -390,6 +391,18 @@ describe('core/apis/lock password and session utilities', () => {
     });
   });
 
+  it('reports a failed password commit before running post-update work', async () => {
+    const { updateWalletPassword } = loadLockModule();
+    mockUpdatePassword.mockRejectedValueOnce(new Error('storage blocked'));
+
+    await expect(
+      updateWalletPassword('generated-password', 'new-password', {
+        passwordOrigin: 'user',
+      }),
+    ).resolves.toEqual({ error: 'Failed to set password' });
+    expect(mockResetPerpsStore).not.toHaveBeenCalled();
+  });
+
   it('decides whether setup password should be asked from lock info and account count', async () => {
     const { shouldAskSetPassword } = loadLockModule();
 
@@ -436,6 +449,32 @@ describe('core/apis/lock password and session utilities', () => {
         origin: 'user',
       },
     });
+  });
+
+  it('propagates a failed built-in password replacement to the setup UI', async () => {
+    const { resetPasswordOnUI } = loadLockModule();
+    mockGetCountOfAccountsInKeyring.mockResolvedValue(1);
+    mockUpdatePassword.mockRejectedValueOnce(new Error('storage blocked'));
+
+    await expect(resetPasswordOnUI('new-password')).resolves.toEqual({
+      error: 'Failed to reset password',
+    });
+    expect(mockUpdatePassword).toHaveBeenCalledTimes(1);
+    expect(mockResetPassword).not.toHaveBeenCalled();
+    expect(mockResetPerpsStore).not.toHaveBeenCalled();
+  });
+
+  it('keeps a committed password when the subsequent Perps reset fails', async () => {
+    const { resetPasswordOnUI, updateWalletPassword } = loadLockModule();
+    mockGetCountOfAccountsInKeyring.mockResolvedValue(1);
+    mockResetPerpsStore.mockRejectedValue(new Error('private detail'));
+    const committed = { error: '', perpsResetFailed: true };
+    await expect(resetPasswordOnUI('new-password')).resolves.toEqual(committed);
+    await expect(
+      updateWalletPassword('generated-password', 'new-password'),
+    ).resolves.toEqual(committed);
+    expect(mockUpdatePassword).toHaveBeenCalledTimes(2);
+    expect(mockResetPerpsStore).toHaveBeenCalledTimes(2);
   });
 
   it('fails reset when accounts exist under a custom password', async () => {

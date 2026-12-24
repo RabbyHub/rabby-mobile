@@ -597,6 +597,7 @@ export const BottomSheetModalTokenDetail = ({
 
   const {
     list,
+    source: historySource,
     loading: isLoadingFirst,
     loadingMore: isLoadingMore,
     loadMore,
@@ -826,12 +827,16 @@ export const BottomSheetModalTokenDetail = ({
   const ListEmptyComponent = React.useMemo(() => {
     return shouldRenderLoadingOnEmpty ? (
       <SkeletonHistoryListOfTokenDetail />
-    ) : isTestnet || isSupportDBAccount(finalAccount) ? (
+    ) : isTestnet ||
+      historySource === 'api' ||
+      isSupportDBAccount(finalAccount) ? (
       <View style={[styles.emptyHolderContainer]}>
         <NotFoundHolder
           text={t(
             isTestnet
               ? 'page.activities.signedTx.empty.testnetNoHistory'
+              : historySource === 'api'
+              ? 'page.dashboard.tokenDetail.noTransactions'
               : 'page.activities.signedTx.empty.titleLastThreeMonths',
           )}
           iconSize={52}
@@ -845,6 +850,7 @@ export const BottomSheetModalTokenDetail = ({
     shouldRenderLoadingOnEmpty,
     finalAccount,
     isTestnet,
+    historySource,
   ]);
 
   const [isShowing, setIsShowing] = React.useState(false);

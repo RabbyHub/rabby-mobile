@@ -770,6 +770,20 @@ class TokenEntityResourceStore extends ResourceBaseStore<ITokenItem> {
       return;
     }
 
+    const changedTokenIds = [
+      ...changedTokens.map(({ tokenId }) => tokenId),
+      ...removedTokenIds.map(tokenId => tokenId as TokenEntityId),
+    ];
+    // Update the per-address revisions before notifying store subscribers so
+    // selectors that only watch address revisions observe the new value during
+    // the same commit, without scanning every token in the address.
+    new Set(changedTokenIds.map(getTokenEntityIdAddress)).forEach(address => {
+      this.addressVersions.set(
+        address,
+        (this.addressVersions.get(address) || 0) + 1,
+      );
+    });
+
     this.mutateState(draft => {
       changedTokens.forEach(({ tokenId, token, changedKeys, meta }) => {
         const previousToken = draft.valueMap[tokenId];
@@ -793,16 +807,6 @@ class TokenEntityResourceStore extends ResourceBaseStore<ITokenItem> {
       });
     });
 
-    const changedTokenIds = [
-      ...changedTokens.map(({ tokenId }) => tokenId),
-      ...removedTokenIds.map(tokenId => tokenId as TokenEntityId),
-    ];
-    new Set(changedTokenIds.map(getTokenEntityIdAddress)).forEach(address => {
-      this.addressVersions.set(
-        address,
-        (this.addressVersions.get(address) || 0) + 1,
-      );
-    });
     this.tokenChangeListeners.forEach(listener => listener(changedTokenIds));
   };
 

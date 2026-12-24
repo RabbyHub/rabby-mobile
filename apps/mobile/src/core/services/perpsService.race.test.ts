@@ -69,6 +69,37 @@ function deferred<T>() {
 }
 
 describe('perpsService unlockAgentWallets vault/preference pairing', () => {
+  it.each([false, true])(
+    'invalidates pending agent reads on password reset (store failure: %s)',
+    async fail => {
+      const decrypt = deferred<Record<string, string>>();
+      const svc = new TestPerpsService({
+        keyringCrypto: {
+          decryptWithPassword: jest.fn(() => decrypt.promise),
+          encryptWithPassword: jest.fn(async () => ''),
+          isUnlocked: () => true,
+        },
+      });
+      svc.setPersistedAgentState('ENCRYPTED_NONEMPTY', {});
+      await svc.unlockAgentWallets();
+      // This read waits for the in-flight decrypt, even if reset drops it.
+      const pending = svc.getAgentWallet(ADDR);
+      if (fail) {
+        Object.defineProperty(svc.store, 'agentVaults', {
+          set() {
+            throw new Error('store unavailable');
+          },
+        });
+        await expect(svc.resetStore()).rejects.toThrow('store unavailable');
+      } else {
+        await svc.resetStore();
+      }
+      decrypt.resolve({ [ADDR]: A_KEY });
+      expect(await pending).toBeUndefined();
+      expect(await svc.getAgentWallet(ADDR)).toBeUndefined();
+    },
+  );
+
   it('derives the agent address from the vault key, ignoring a preference desynced during the decrypt await', async () => {
     const decrypt = deferred<{ [k: string]: string }>();
     const keyringCrypto = {

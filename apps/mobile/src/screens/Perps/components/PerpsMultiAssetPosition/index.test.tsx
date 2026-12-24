@@ -100,10 +100,20 @@ jest.mock('@/components', () => ({
 jest.mock('@/components2024/WalletIcon/WalletIcon', () => ({
   WalletIcon: require('react-native').View,
 }));
-jest.mock(
-  '@/assets2024/icons/perps/IconHyper.svg',
-  () => require('react-native').View,
-);
+jest.mock('@/components2024/Button', () => ({
+  Button: ({ title, onPress }: { title: string; onPress: () => void }) => {
+    const { Text, TouchableOpacity } = require('react-native');
+    const { createElement } = require('react');
+    return createElement(
+      TouchableOpacity,
+      { onPress },
+      createElement(Text, null, title),
+    );
+  },
+}));
+jest.mock('../HomePerpsClose/closeTargetStore', () => ({
+  openHomePerpsClose: jest.fn(),
+}));
 jest.mock('react-native-svg', () => ({ SvgUri: require('react-native').View }));
 jest.mock('../PerpsPositionSection/DistanceToLiquidationTag', () => ({
   DistanceToLiquidationTag: (props: object) =>
@@ -126,6 +136,7 @@ import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { navigateToPreferredPerps } from '@/hooks/perps/navigation/navigateToPreferredPerps';
 import { trackHomeControlClick } from '@/screens/Home/utils/homeEntryAnalytics';
+import { openHomePerpsClose } from '../HomePerpsClose/closeTargetStore';
 import { PerpsMultiAssetPosition, useHasHomePerpsPositions } from './index';
 import type { HomePerpsPositionSource } from './positionSelector';
 
@@ -262,6 +273,21 @@ describe('PerpsMultiAssetPosition metadata subscription', () => {
     expect(mockTrack).toHaveBeenCalledTimes(1);
     expect(mockTrack).toHaveBeenCalledWith('perps_card');
     expect(mockNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the close sheet for the position without opening its card', () => {
+    const mockTrack = jest.mocked(trackHomeControlClick);
+    const mockNavigate = jest.mocked(navigateToPreferredPerps);
+    mockTrack.mockClear();
+    mockNavigate.mockClear();
+    const view = render(<PerpsMultiAssetPosition />);
+    fireEvent.press(view.getByText('page.perps.assetPage.close'));
+    expect(openHomePerpsClose).toHaveBeenCalledWith({
+      account: mockAccount,
+      coin: 'ETH',
+    });
+    expect(mockTrack.mock.calls).toEqual([['perps_card_close']]);
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('keeps the selected risk popup and account alias live across updates', () => {

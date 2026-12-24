@@ -6,10 +6,10 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
   TextInput: require('react-native').TextInput,
 }));
-jest.mock('@/utils/number', () => ({
-  splitNumberByStep: (value: unknown) => String(value),
-  formatUsdValue: (value: number) => `$${value.toFixed(2)}`,
-}));
+// The real formatters: whether they keep trailing zeros is under test.
+jest.mock('@/utils/number', () =>
+  jest.requireActual('@rabby-wallet/biz-utils/dist/isomorphic/biz-number'),
+);
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { ScrollView, View, StyleSheet } from 'react-native';
@@ -150,10 +150,6 @@ it('summarizes selected submitted quantity, keeps 1% and two-place PnL, submits 
   );
   expect(ui.getByText('100%')).toBeTruthy();
   expect(ui.getByText('+$0.00')).toBeTruthy();
-  expect(ui.getByTestId('slider').props).toMatchObject({
-    step: 1,
-    variant: 'close',
-  });
   act(() => ui.getByTestId('slider').props.onValueChange(53));
   expect(ui.getByText('65.40 USDC = 0.654 ETH')).toBeTruthy();
   await act(async () => fireEvent.press(ui.getByTestId('confirm')));
@@ -176,7 +172,6 @@ it('keeps min-close guard and uses the typed limit price for PnL', async () => {
     ui.getByText('page.perpsDetail.PerpsOpenPositionPopup.orderTypeMarket'),
   );
   expect(ui.getByTestId('limit-price').props).toMatchObject({
-    variant: 'close',
     direction: 'Short',
     initLimitPrice: '100',
   });
@@ -256,6 +251,49 @@ it('grows cards only for visible content and keeps the sheet, footer and outside
   expect(ui.getByTestId('sheet').props.snapPoints).toBe(initialSnap);
   expect(mockBackgroundMount).toHaveBeenCalledTimes(1);
   expect(mockBackgroundUnmount).not.toHaveBeenCalled();
+});
+
+it('locks the sheet while closing for the Home, then shows the result in it', async () => {
+  let resolve!: () => void;
+  const homeProps = {
+    ...props,
+    closingText: 'closing',
+    handleClosePosition: () =>
+      new Promise<void>(done => {
+        resolve = done;
+      }),
+    marketOnly: true,
+  };
+  const ui = render(<PerpsClosePositionPopup {...homeProps} />);
+  fireEvent.press(
+    ui.getByText('page.perpsDetail.PerpsOpenPositionPopup.orderTypeMarket'),
+  );
+  expect(ui.queryByTestId('limit-price')).toBeNull();
+  expect(ui.getByTestId('sheet').props.enablePanDownToClose).toBe(true);
+
+  act(() => {
+    fireEvent.press(ui.getByTestId('confirm'));
+  });
+  expect(ui.getByTestId('confirm').props.title).toBe('closing');
+  expect(ui.getByTestId('slider').props.disabled).toBe(true);
+  expect(ui.getByTestId('sheet').props).toMatchObject({
+    backdropProps: { pressBehavior: 'none' },
+    enablePanDownToClose: false,
+  });
+
+  await act(async () => resolve());
+  ui.rerender(
+    <PerpsClosePositionPopup
+      {...homeProps}
+      result={{
+        content: <View testID="result" />,
+        height: 300,
+      }}
+    />,
+  );
+  expect(ui.getByTestId('result')).toBeTruthy();
+  expect(ui.queryByTestId('confirm')).toBeNull();
+  expect(ui.getByTestId('sheet').props.snapPoints).toEqual([336]);
 });
 
 it('publishes loading and the latest submit guard on the confirm button', async () => {

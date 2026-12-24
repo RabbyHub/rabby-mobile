@@ -16,6 +16,7 @@ import { useBrowserHistoryCount } from '@/hooks/browser/useBrowserHistory';
 import { useTheme2024 } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import {
+  EVENT_BROWSER_ACTION,
   EVENT_SHOW_BROWSER,
   EVENT_SHOW_BROWSER_MANAGE,
   eventBus,
@@ -139,8 +140,19 @@ export const BottomSheetBrowser = () => {
     }
   }, [browserState.isShowBrowser]);
 
+  // Tab cards show each tab's last capture. The one taken when a page loads
+  // can come before a single-page app draws anything, so capture the page
+  // again once the user has left it. The capture draws on the UI thread, so
+  // it waits until the close animation has finished; the hidden page captures
+  // as it was shown. A swipe-down close leaves the browser state shown until
+  // then. The back button hides it first, so it marks its close here; other
+  // closes that hide it first, like the footer's Home button, take their own
+  // capture.
+  const captureOnCloseRef = useRef(false);
+
   const handleBackPress = useCallback(() => {
     if (browserState.isShowBrowser) {
+      captureOnCloseRef.current = !browserState.isShowSearch;
       setPartialBrowserState({
         isShowBrowser: false,
         isShowSearch: false,
@@ -149,7 +161,11 @@ export const BottomSheetBrowser = () => {
       return true;
     }
     return false;
-  }, [browserState.isShowBrowser, setPartialBrowserState]);
+  }, [
+    browserState.isShowBrowser,
+    browserState.isShowSearch,
+    setPartialBrowserState,
+  ]);
 
   useEffect(() => {
     const subscription = BackHandler.addEventListener(
@@ -208,6 +224,13 @@ export const BottomSheetBrowser = () => {
       backgroundComponent={null}
       onChange={index => {
         if (index === -1) {
+          const shouldCapture =
+            captureOnCloseRef.current ||
+            (browserState.isShowBrowser && !browserState.isShowSearch);
+          captureOnCloseRef.current = false;
+          if (shouldCapture) {
+            eventBus.emit(EVENT_BROWSER_ACTION, { type: 'viewShot' });
+          }
           // 手动下拉关闭？
           setPartialBrowserState({
             isShowBrowser: false,

@@ -10,28 +10,35 @@ const mockSetSelection = jest.fn();
 const mockSetNativeProps = jest.fn();
 const mockFocus = jest.fn();
 const mockMount = jest.fn();
-jest.mock('@gorhom/bottom-sheet', () => {
+const mockInputNodes = { current: new Set<number>() };
+jest.mock('@gorhom/bottom-sheet', () => ({
+  ...require('@gorhom/bottom-sheet/mock'),
+  useBottomSheetInternal: () => ({
+    animatedKeyboardState: { get: () => ({}), set: () => undefined },
+    textInputNodesRef: mockInputNodes,
+  }),
+}));
+jest.mock('react-native-gesture-handler', () => {
   const ReactModule = require('react');
   const { TextInput } = require('react-native');
   return {
-    ...require('@gorhom/bottom-sheet/mock'),
-    BottomSheetTextInput: ReactModule.forwardRef(
-      (props: object, ref: unknown) => {
-        ReactModule.useImperativeHandle(
-          ref,
-          () => ({
-            focus: mockFocus,
-            setSelection: mockSetSelection,
-            setNativeProps: mockSetNativeProps,
-          }),
-          [],
-        );
-        ReactModule.useEffect(() => {
-          mockMount();
-        }, []);
-        return ReactModule.createElement(TextInput, props);
-      },
-    ),
+    ...jest.requireActual('react-native-gesture-handler'),
+    TextInput: ReactModule.forwardRef((props: object, ref: unknown) => {
+      ReactModule.useImperativeHandle(
+        ref,
+        () => ({
+          _nativeTag: 1,
+          focus: mockFocus,
+          setSelection: mockSetSelection,
+          setNativeProps: mockSetNativeProps,
+        }),
+        [],
+      );
+      ReactModule.useEffect(() => {
+        mockMount();
+      }, []);
+      return ReactModule.createElement(TextInput, props);
+    }),
   };
 });
 

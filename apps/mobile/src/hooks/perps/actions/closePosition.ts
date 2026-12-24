@@ -243,7 +243,7 @@ const getLiveSignedSize = (coin: string) => {
   return position?.position.szi ?? null;
 };
 
-const defaultDependencies: ClosePositionDependencies = {
+export const defaultClosePositionDependencies: ClosePositionDependencies = {
   getCurrentAccount: () => perpsStore.getState().currentPerpsAccount,
   getLiveMidPrice: coin =>
     perpsStore.getState().marketDataMap[coin]?.midPx ?? null,
@@ -285,7 +285,11 @@ const isUnknownOutcomeError = (error: unknown) => {
 
 export const executePerpsClosePosition = async (
   command: PerpsClosePositionCommand,
-  dependencies: ClosePositionDependencies = defaultDependencies,
+  dependencies: ClosePositionDependencies = defaultClosePositionDependencies,
+  /** Report a fill at once instead of after the refresh that follows it. */
+  {
+    refreshFillInBackground = false,
+  }: { refreshFillInBackground?: boolean } = {},
 ): Promise<PerpsClosePositionResult> => {
   if (
     !isSamePerpsActionAccount(
@@ -392,12 +396,18 @@ export const executePerpsClosePosition = async (
     let refreshError: string | undefined;
     try {
       const dex = dependencies.resolveDex(command.coin);
-      await (kind === 'filled'
-        ? dependencies.refreshClearinghouse(dex)
-        : Promise.all([
-            dependencies.refreshClearinghouse(dex),
-            dependencies.refreshOpenOrders(dex),
-          ]));
+      if (kind === 'filled' && refreshFillInBackground) {
+        void Promise.resolve(dependencies.refreshClearinghouse(dex)).catch(
+          () => undefined,
+        );
+      } else {
+        await (kind === 'filled'
+          ? dependencies.refreshClearinghouse(dex)
+          : Promise.all([
+              dependencies.refreshClearinghouse(dex),
+              dependencies.refreshOpenOrders(dex),
+            ]));
+      }
     } catch (error) {
       refreshError = error instanceof Error ? error.message : String(error);
     }

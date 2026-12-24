@@ -77,6 +77,7 @@ import {
   EntryFreezeSlowToastHost,
   FloatingDbSyncSummaryPanel,
   FloatingDiagnosticsPanel,
+  FloatingGestureResiduePanel,
   FloatingKeyringRuntimePanel,
   FloatingOpenApiSummaryPanel,
   FloatingStartupTaskSummaryPanel,
@@ -402,6 +403,7 @@ function AppNavigationOverlayGlobals({
       {postUnlockGlobalsEnabled && <UpgradePromptModal />}
       {showDiagnostics && <FloatingDiagnosticsPanel />}
       {showDiagnostics && <FloatingDbSyncSummaryPanel />}
+      {showDiagnostics && <FloatingGestureResiduePanel />}
       {showDiagnostics && <FloatingKeyringRuntimePanel />}
       {showDiagnostics && <FloatingOpenApiSummaryPanel />}
       {showDiagnostics && <FloatingStartupTaskSummaryPanel />}
@@ -656,8 +658,11 @@ export default function AppNavigation() {
                     options={mergeScreenOptions2024([
                       {
                         headerShown: true,
-                        headerTitle: t(
-                          'screens.addressStackTitle.ImportMethods',
+                        header: () => (
+                          <AutoFitCenterHeader
+                            title={t('screens.addressStackTitle.ImportMethods')}
+                            titleKey="screens.addressStackTitle.ImportMethods"
+                          />
                         ),
                       },
                     ])}

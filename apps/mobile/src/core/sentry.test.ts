@@ -123,6 +123,61 @@ describe('core/sentry', () => {
     expect(options.beforeSendTransaction(event)).toBe(event);
   });
 
+  it.each([
+    [
+      'android-keychain-failure',
+      {
+        keychain_failure_reason: 'auth_required',
+        keychain_storage: 'KeystoreAESGCM',
+        keychain_retry_failure: 'verification_failed',
+        keychain_flow: 'set_password_guide',
+      },
+    ],
+    [
+      'android-keychain-read-recovered',
+      {
+        keychain_flow: 'unlock',
+        keychain_request_result: 'cancelled',
+        keychain_retry_outcome: 'recovered',
+        keychain_retry_stage: 'decrypt_second',
+      },
+    ],
+    [
+      'android-keychain-read-recovered',
+      {
+        keychain_request_result: 'prompt_incomplete',
+        keychain_retry_reason: 'unsupported',
+      },
+    ],
+    [
+      'android-biometric-prompt-recovered',
+      { keychain_flow: 'unlock', fallback_succeeded: 'true' },
+    ],
+    [
+      'android-keychain-recovered-write-verification',
+      { keychain_request_result: 'verification_failed' },
+    ],
+    [
+      'android-set-password-guide-result',
+      { guide_outcome: 'credential_refresh_failed', guide_cohort: 'expanded' },
+    ],
+  ] as const)(
+    'retains bounded %s tags through the production filter',
+    (scene, tags) => {
+      const { sentry, sentryModule } = loadSentryModule({
+        userBehaviorTrackingOptOut: false,
+      });
+      sentryModule.initSentry();
+      const options = (sentry.init as jest.Mock).mock.calls[0][0];
+      const event = {
+        message: scene,
+        tags: { scene, ...tags },
+        extra: { readRetry: { callbackToFailureMs: 2 } },
+      };
+      expect(options.beforeSend(event)).toEqual(event);
+    },
+  );
+
   it('drops filtered errors through beforeSend while tracking is allowed', () => {
     const { sentry, sentryModule } = loadSentryModule({
       userBehaviorTrackingOptOut: false,

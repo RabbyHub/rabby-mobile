@@ -71,13 +71,34 @@ describe('set-password guide rollout state', () => {
     state.joinSetPasswordGuideRollout();
 
     expect(state.getIsInSetPasswordGuideRollout()).toBe(true);
+    expect(state.getSetPasswordGuideCohort()).toBe('other');
     expect(state.describeSetPasswordGuideRollout()).toBe(
       'Set Password Guide: on (joined manually)',
     );
 
     const nextProcess = loadState();
     expect(nextProcess.getIsInSetPasswordGuideRollout()).toBe(true);
+    expect(nextProcess.getSetPasswordGuideCohort()).toBe('other');
   });
+
+  it.each([
+    [4, true, 'existing'],
+    [5, true, 'expanded'],
+    [9, true, 'expanded'],
+    [10, false, 'other'],
+  ] as const)(
+    'uses only the cached decision for bucket %i',
+    (bucket, included, cohort) => {
+      mockDeviceUUID = Array.from(
+        { length: 1000 },
+        (_, i) => `install-${i}`,
+      ).find(seed => getRolloutBucket(seed) === bucket)!;
+      const state = loadState();
+      expect(state.getIsInSetPasswordGuideRollout()).toBe(included);
+      mockDeviceUUID = '';
+      expect(state.getSetPasswordGuideCohort()).toBe(cohort);
+    },
+  );
 
   it('reports an install inside the share as on', () => {
     mockDeviceUUID = findSeed(true);
@@ -94,6 +115,7 @@ describe('set-password guide rollout state', () => {
     const state = loadState();
 
     expect(state.getIsInSetPasswordGuideRollout()).toBe(true);
+    expect(state.getSetPasswordGuideCohort()).toBe('other');
     expect(state.describeSetPasswordGuideRollout()).toBe(
       'Set Password Guide: on (non-production build)',
     );

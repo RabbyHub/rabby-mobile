@@ -164,6 +164,7 @@ export const useGasAccountHistory = () => {
 
   return {
     loading: history.status === 'refreshing' && !history.lastFetchedAt,
+    ready: history.status === 'ready',
     txList,
     loadingMore: !!history.loadingMore,
     loadMore: storeApiGasAccount.loadMoreHistory,

@@ -1,5 +1,6 @@
-import CloseEdit from '@/assets2024/icons/perps/PerpsSimpleAccount/limit-edit.svg';
+import LimitEdit from '@/assets2024/icons/perps/PerpsSimpleAccount/limit-edit.svg';
 import { SIMPLE_ACCOUNT_COLORS } from './account/visual';
+import { PerpsSheetTitleBar } from './PerpsSheetTitleBar';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -23,9 +24,9 @@ import {
 } from '@/utils/perps';
 import { PERPS_LIMIT_PRICE_CONFIRM_PCT } from '@/constant/perps';
 import { createGetStyles2024 } from '@/utils/styles';
-import { BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
+import { PerpsProBottomSheetTextInput } from '@/screens/PerpsPro/components/common/PerpsProBottomSheetTextInput';
+import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { useMemoizedFn, useRequest } from 'ahooks';
-import IconPerpEdit from '@/assets2024/icons/perps/IconPerpEdit.svg';
 import { useSlTpUsdInput } from '@/hooks/useUsdInput';
 import { Text } from '@/components/Typography';
 import {
@@ -36,7 +37,6 @@ import {
 } from '@/constant/layout';
 
 interface Props {
-  variant?: 'close';
   coin: string;
   quoteAsset: string;
   markPrice: number;
@@ -56,7 +56,6 @@ const QUICK_OPTIONS: { label: string; pct: number | 'mid' }[] = [
 
 export const PerpEditLimitPriceTag: React.FC<Props> = ({
   coin,
-  variant,
   quoteAsset,
   markPrice,
   szDecimals,
@@ -161,21 +160,17 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
   return (
     <>
       <TouchableOpacity
-        style={[styles.tagContainer, variant === 'close' && styles.closeTag]}
+        style={styles.tagContainer}
         onPress={() => {
           if (isPresentingRef.current) {
             return;
           }
           setModalVisible(true);
         }}>
-        <Text style={[styles.tagText, variant === 'close' && styles.closeText]}>
+        <Text style={styles.tagText}>
           {initLimitPrice ? `@ $${splitNumberByStep(initLimitPrice)}` : '-'}
         </Text>
-        {variant === 'close' ? (
-          <CloseEdit />
-        ) : (
-          <IconPerpEdit width={16} height={16} color={'#50D2C1'} />
-        )}
+        <LimitEdit width={15} height={15} />
       </TouchableOpacity>
 
       <AppBottomSheetModal
@@ -197,7 +192,10 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
         <BottomSheetView>
           <AutoLockView style={styles.container}>
             <View style={styles.header}>
-              <Text style={styles.title}>{title}</Text>
+              <PerpsSheetTitleBar
+                title={title}
+                onBack={() => setModalVisible(false)}
+              />
               <Text style={styles.subTitle}>
                 {formatPerpsCoin(coin)}/{quoteAsset}{' '}
                 <Text style={styles.subTitlePrice}>
@@ -208,7 +206,7 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
 
             <View style={styles.body}>
               <View style={styles.priceInputWrap}>
-                <BottomSheetTextInput
+                <PerpsProBottomSheetTextInput
                   keyboardType="numeric"
                   style={styles.priceInput}
                   placeholder="$0"
@@ -253,36 +251,23 @@ export const PerpEditLimitPriceTag: React.FC<Props> = ({
 };
 
 const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
-  closeTag: {
-    minHeight: 20,
-    paddingVertical: 1,
-    paddingLeft: 12,
-    paddingRight: 6,
-    backgroundColor: SIMPLE_ACCOUNT_COLORS.limitBackground,
-  },
-  closeText: {
-    fontFamily: 'SF Pro Rounded',
-    fontWeight: '700',
-    fontSize: 14,
-    lineHeight: 18,
-    color: SIMPLE_ACCOUNT_COLORS.limit,
-  },
+  // Figma 91343:68
   tagContainer: {
-    borderRadius: 100,
+    borderRadius: 11,
     borderCurve: 'continuous',
-    backgroundColor: 'rgba(80, 210, 193, 0.12)',
-    paddingVertical: 4,
-    paddingLeft: 12,
+    backgroundColor: SIMPLE_ACCOUNT_COLORS.limitBackground,
+    minHeight: 22,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingRight: 6,
+    gap: 6,
   },
   tagText: {
     fontSize: 14,
     lineHeight: 18,
     fontWeight: '700',
-    color: '#50D2C1',
+    color: SIMPLE_ACCOUNT_COLORS.limit,
     fontFamily: 'SF Pro Rounded',
   },
   container: {
@@ -292,15 +277,7 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   header: {
     marginBottom: 16,
     alignItems: 'center',
-  },
-  title: {
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 20,
-    lineHeight: 24,
-    fontWeight: '800',
-    color: colors2024['neutral-title-1'],
-    marginBottom: 6,
-    textAlign: 'center',
+    gap: 6,
   },
   subTitle: {
     fontFamily: 'SF Pro Rounded',

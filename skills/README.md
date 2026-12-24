@@ -38,6 +38,7 @@ without living under those Screen directories.
 | Built-in transaction scope (`ga`, `PRE_EXEC_SCOPE`) | [`apps/mobile/skills/tx-scope.md`](../apps/mobile/skills/tx-scope.md) |
 | Perf hooks / stores / lists | [`apps/mobile/skills/perf-hooks.md`](../apps/mobile/skills/perf-hooks.md) |
 | Scroll and status-bar "scroll to top" policy | [`apps/mobile/skills/scroll-and-statusbar.md`](../apps/mobile/skills/scroll-and-statusbar.md) |
+| RNGH gestures (one gesture per detector, `ScrollView`/`FlatList` `simultaneousHandlers`) | [`apps/mobile/skills/rngh-gestures.md`](../apps/mobile/skills/rngh-gestures.md) |
 | Bottom buttons and footer spacing | [`apps/mobile/skills/bottom-buttons.md`](../apps/mobile/skills/bottom-buttons.md) |
 | i18n locale files | [`apps/mobile/skills/i18n-translation.md`](../apps/mobile/skills/i18n-translation.md) |
 | Import cycles | [`apps/mobile/skills/import-cycles.md`](../apps/mobile/skills/import-cycles.md) |
