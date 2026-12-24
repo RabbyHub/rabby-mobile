@@ -4,6 +4,7 @@ import { ALL_SUPPORTED_BRIDGE_CHAINS } from '@rabby-wallet/rabby-bridge';
 import { BridgeAggregator } from '@rabby-wallet/rabby-api/dist/types';
 import { atom, useAtomValue } from 'jotai';
 import { openapi } from '@/core/request';
+import { createHostTtlCache } from '@/screens/SwapBridge/utils/hostTtlCache';
 
 const bridgeSupportedChainsAtom = atom(
   ensureChainListValid(ALL_SUPPORTED_BRIDGE_CHAINS as CHAINS_ENUM[]),
@@ -11,11 +12,19 @@ const bridgeSupportedChainsAtom = atom(
 
 const aggregatorsListAtom = atom<BridgeAggregator[]>([]);
 
-aggregatorsListAtom.onMount = setAtom => {
-  openapi.getBridgeAggregatorList().then(s => {
-    console.log('getBridgeAggregatorList', s);
-    setAtom(s);
-  });
+const BRIDGE_AGGREGATORS_CACHE_TTL_MS = 5 * 60 * 1000;
+
+const bridgeAggregatorsCache = createHostTtlCache<BridgeAggregator[]>({
+  ttlMs: BRIDGE_AGGREGATORS_CACHE_TTL_MS,
+  fetcher: () => openapi.getBridgeAggregatorList(),
+  shouldCache: list => Array.isArray(list) && list.length > 0,
+});
+
+aggregatorsListAtom.onMount = setAtom =>
+  bridgeAggregatorsCache.mount(setAtom, Array.isArray);
+
+export const resetBridgeAggregatorsCacheForTest = () => {
+  bridgeAggregatorsCache.reset();
 };
 
 export const useBridgeSupportedChains = () =>

@@ -218,6 +218,7 @@ const BridgeTokenInner = ({
           <View style={styles.tokenSelectBox}>
             {isToToken ? (
               <BridgeToTokenSelect
+                sceneActive={sceneActive}
                 fromChainId={fromChainId!}
                 fromTokenId={fromTokenId!}
                 token={token}
@@ -229,6 +230,7 @@ const BridgeTokenInner = ({
             ) : (
               <TokenSelect
                 deferModalMount
+                sceneActive={sceneActive}
                 accountInScreen={account}
                 token={token}
                 onTokenChange={onChangeToken}
