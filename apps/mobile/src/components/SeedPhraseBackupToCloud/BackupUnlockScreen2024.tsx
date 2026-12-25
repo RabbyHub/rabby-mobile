@@ -124,7 +124,7 @@ export const BackupUnlockScreen: React.FC<Props> = ({
           <NextInput.Password
             // initialPasswordVisible
             as={'BottomSheetTextInput'}
-            fieldName="Enter the Password to Confirm"
+            fieldName={t('page.newAddress.seedPhrase.backupUnlockPlaceholder')}
             containerStyle={Object.assign(
               {},
               error
