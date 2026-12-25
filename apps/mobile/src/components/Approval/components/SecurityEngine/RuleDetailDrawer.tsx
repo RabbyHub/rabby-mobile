@@ -17,6 +17,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { RcIconNavBack } from '@/components/WebView/icons';
 import { Text } from '@/components/Typography';
+import type { AppColors2024Variants } from '@/constant/theme';
 import type { AppColorsVariants } from '@/utils/styles';
 
 const getThresholdWrapperStyles = (colors: AppColorsVariants) =>
@@ -31,6 +32,9 @@ const getThresholdWrapperStyles = (colors: AppColorsVariants) =>
       lineHeight: 18,
       marginBottom: 12,
       flexDirection: 'row',
+    },
+    colon: {
+      color: colors['neutral-title-1'],
     },
     thresholdDisplay: {
       fontWeight: '700',
@@ -129,7 +133,7 @@ const ThresholdItem = ({ rule, level }: { rule: RuleConfig; level: Level }) => {
   return (
     <View style={StyleSheet.flatten([styles.thresholdWrapper, styles[level]])}>
       <SecurityLevel level={level} />
-      <Text>:</Text>
+      <Text style={styles.colon}>:</Text>
       <Text style={styles.thresholdDisplay}>
         {t('page.securityEngine.whenTheValueIs', { value: displayThreshold })}
       </Text>
@@ -137,7 +141,10 @@ const ThresholdItem = ({ rule, level }: { rule: RuleConfig; level: Level }) => {
   );
 };
 
-const getRuleDetailDrawerWrapperStyles = (colors: AppColorsVariants) =>
+const getRuleDetailDrawerWrapperStyles = (
+  colors: AppColorsVariants,
+  colors2024: AppColors2024Variants,
+) =>
   StyleSheet.create({
     ruleDetailDrawerWrapper: {
       position: 'absolute',
@@ -145,7 +152,8 @@ const getRuleDetailDrawerWrapperStyles = (colors: AppColorsVariants) =>
       left: 0,
       right: 0,
       bottom: 0,
-      backgroundColor: colors['neutral-bg-1'],
+      // Covers the rule sheet, so it has to match the sheet's own surface.
+      backgroundColor: colors2024['neutral-bg-1'],
       padding: 20,
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
@@ -206,10 +214,10 @@ const RuleDetailDrawer = ({
     });
   }, [rule]);
 
-  const { classicalColors: colors } = useTheme2024();
+  const { classicalColors: colors, colors2024 } = useTheme2024();
   const styles = React.useMemo(
-    () => getRuleDetailDrawerWrapperStyles(colors),
-    [colors],
+    () => getRuleDetailDrawerWrapperStyles(colors, colors2024),
+    [colors, colors2024],
   );
   const width = getDimensionsSnapshot('window').width;
 

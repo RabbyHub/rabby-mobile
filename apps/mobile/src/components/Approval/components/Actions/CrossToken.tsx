@@ -199,8 +199,13 @@ const Swap = ({
             id="1105"
             dangerText={
               <>
-                <Values.Percentage value={usdValuePercentage!} />
-                <Text>({formatUsdValue(usdValueDiff || '')})</Text>
+                <Values.Percentage
+                  style={commonStyle.subRowText}
+                  value={usdValuePercentage!}
+                />
+                <Text style={commonStyle.subRowText}>
+                  ({formatUsdValue(usdValueDiff || '')})
+                </Text>
               </>
             }
             warningText={

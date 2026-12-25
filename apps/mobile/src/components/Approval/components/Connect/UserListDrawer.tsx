@@ -16,7 +16,6 @@ const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
     mainView: {
       paddingHorizontal: 20,
-      backgroundColor: colors['neutral-bg-1'],
       height: '100%',
     },
     title: {

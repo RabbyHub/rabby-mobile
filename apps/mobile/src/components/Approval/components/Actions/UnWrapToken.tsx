@@ -91,7 +91,9 @@ const UnWrapToken = ({
       <Table>
         <Col>
           <Row isTitle>
-            <Text>{t('page.signTx.swap.payToken')}</Text>
+            <Text style={commonStyle.rowTitleText}>
+              {t('page.signTx.swap.payToken')}
+            </Text>
           </Row>
           <Row>
             <LogoWithText

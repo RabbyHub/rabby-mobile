@@ -100,6 +100,35 @@ describe('makeBottomSheetProps', () => {
     });
   });
 
+  it.each([
+    MODAL_NAMES.SELECT_CHAIN_WITH_SUMMARY,
+    MODAL_NAMES.IMPORT_MORE_ADDRESS,
+  ])(
+    'paints the %s sheet in its content color before the content mounts',
+    name => {
+      const props = makeBottomSheetProps({
+        colors: light,
+        createParams: { name },
+      });
+      const background = (props.backgroundComponent as Function)({});
+
+      expect(background.props.type).toBe('bg0');
+      expect(StyleSheet.flatten(props.handleStyle)).toMatchObject({
+        backgroundColor: light['neutral-bg-0'],
+      });
+    },
+  );
+
+  it('keeps an explicit background type for the chain selector sheet', () => {
+    const props = makeBottomSheetProps({
+      colors: light,
+      createParams: { name: MODAL_NAMES.SELECT_CHAIN_WITH_SUMMARY },
+      linearGradientType: 'bg1',
+    });
+
+    expect((props.backgroundComponent as Function)({}).props.type).toBe('bg1');
+  });
+
   it('keeps the legacy handle geometry for approval sheets', () => {
     const props = makeBottomSheetProps({
       colors: light,
