@@ -1,8 +1,8 @@
 import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
 import { FC, useMemo } from 'react';
 import HYPERLIQUID_ICON from '@/assets/icons/protocols/hyper-icon-bg.svg';
-import { KeyringAccountWithAlias, useMyAccounts } from '@/hooks/account';
-import { isSameAccount } from '@/hooks/accountsSwitcher';
+import { isMyAccount } from '@/core/apis/account';
+import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { SvgProps } from 'react-native-svg';
 import { navigateToPreferredPerps } from '@/hooks/perps/navigation/navigateToPreferredPerps';
 import { IProtocolPortfolio } from '@/store/protocols';
@@ -25,7 +25,6 @@ interface ProtocolConfigItemType {
 
 export const useProtocolConfig = () => {
   const { navigation } = useSafeSetNavigationOptions();
-  const { accounts } = useMyAccounts({ disableAutoFetch: true });
 
   const config = useMemo((): Record<string, ProtocolConfigItemType> => {
     return {
@@ -37,11 +36,7 @@ export const useProtocolConfig = () => {
           item: IProtocolPortfolio,
           account?: KeyringAccountWithAlias | null,
         ) => {
-          if (!account?.address) {
-            return false;
-          }
-          const noMyAccount = accounts.find(a => isSameAccount(a, account));
-          if (!noMyAccount) {
+          if (!account?.address || !isMyAccount(account)) {
             return false;
           }
           const types = item._originPortfolio.detail_types.map(t =>
@@ -88,7 +83,7 @@ export const useProtocolConfig = () => {
         },
       },
     };
-  }, [accounts, navigation]);
+  }, [navigation]);
   return {
     config,
   };
