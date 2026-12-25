@@ -63,7 +63,7 @@ jest.mock('@/hooks/navigation', () => ({
   useRabbyAppNavigation: () => ({}),
 }));
 jest.mock('@/screens/Home/utils/homeEntryAnalytics', () => ({
-  trackHomeControlClick: jest.fn(),
+  trackPerpsCardClick: jest.fn(),
 }));
 jest.mock('@/hooks/perps/navigation/navigateToPreferredPerps', () => ({
   navigateToPreferredPerps: jest.fn(),
@@ -135,7 +135,7 @@ import { StyleSheet } from 'react-native';
 import type { ReactTestRendererJSON } from 'react-test-renderer';
 import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { navigateToPreferredPerps } from '@/hooks/perps/navigation/navigateToPreferredPerps';
-import { trackHomeControlClick } from '@/screens/Home/utils/homeEntryAnalytics';
+import { trackPerpsCardClick } from '@/screens/Home/utils/homeEntryAnalytics';
 import { openHomePerpsClose } from '../HomePerpsClose/closeTargetStore';
 import { PerpsMultiAssetPosition, useHasHomePerpsPositions } from './index';
 import type { HomePerpsPositionSource } from './positionSelector';
@@ -202,7 +202,7 @@ describe('PerpsMultiAssetPosition metadata subscription', () => {
   });
 
   it('does not rerender cards for ticker-only changes but applies metadata', () => {
-    const view = render(<PerpsMultiAssetPosition />);
+    const view = render(<PerpsMultiAssetPosition place="home" />);
     const initialRenders = mockAvatarRender.mock.calls.length;
     expect(view.getByText('Ether')).toBeTruthy();
     act(() => {
@@ -244,7 +244,7 @@ describe('PerpsMultiAssetPosition metadata subscription', () => {
   });
 
   it('leaves a card alone for a push that shows the same position', () => {
-    const view = render(<PerpsMultiAssetPosition />);
+    const view = render(<PerpsMultiAssetPosition place="home" />);
     const initialRenders = mockAvatarRender.mock.calls.length;
 
     // A fresh parse of the same position, then a field the card does not show.
@@ -261,37 +261,43 @@ describe('PerpsMultiAssetPosition metadata subscription', () => {
     expect(view.getByTestId('risk-popup').props.currentPrice).toBe(2300);
   });
 
-  it('reports a card tap as the Home perps_card, not a tap on its risk tag', () => {
-    const mockTrack = jest.mocked(trackHomeControlClick);
-    const mockNavigate = jest.mocked(navigateToPreferredPerps);
-    mockTrack.mockClear();
-    mockNavigate.mockClear();
-    const view = render(<PerpsMultiAssetPosition />);
-    fireEvent.press(view.getByTestId('risk-trigger'));
-    expect(mockTrack).not.toHaveBeenCalled();
-    fireEvent.press(view.getByText('Ether'));
-    expect(mockTrack).toHaveBeenCalledTimes(1);
-    expect(mockTrack).toHaveBeenCalledWith('perps_card');
-    expect(mockNavigate).toHaveBeenCalledTimes(1);
-  });
+  it.each(['home', 'ongoing'] as const)(
+    'reports a card tap on %s, not a tap on its risk tag',
+    place => {
+      const mockTrack = jest.mocked(trackPerpsCardClick);
+      const mockNavigate = jest.mocked(navigateToPreferredPerps);
+      mockTrack.mockClear();
+      mockNavigate.mockClear();
+      const view = render(<PerpsMultiAssetPosition place={place} />);
+      fireEvent.press(view.getByTestId('risk-trigger'));
+      expect(mockTrack).not.toHaveBeenCalled();
+      fireEvent.press(view.getByText('Ether'));
+      expect(mockTrack.mock.calls).toEqual([['perps_card', place]]);
+      expect(mockNavigate).toHaveBeenCalledTimes(1);
+    },
+  );
 
-  it('opens the close sheet for the position without opening its card', () => {
-    const mockTrack = jest.mocked(trackHomeControlClick);
-    const mockNavigate = jest.mocked(navigateToPreferredPerps);
-    mockTrack.mockClear();
-    mockNavigate.mockClear();
-    const view = render(<PerpsMultiAssetPosition />);
-    fireEvent.press(view.getByText('page.perps.assetPage.close'));
-    expect(openHomePerpsClose).toHaveBeenCalledWith({
-      account: mockAccount,
-      coin: 'ETH',
-    });
-    expect(mockTrack.mock.calls).toEqual([['perps_card_close']]);
-    expect(mockNavigate).not.toHaveBeenCalled();
-  });
+  it.each(['home', 'ongoing'] as const)(
+    'opens the close sheet from %s without opening the card',
+    place => {
+      const mockTrack = jest.mocked(trackPerpsCardClick);
+      const mockNavigate = jest.mocked(navigateToPreferredPerps);
+      const mockOpenClose = jest.mocked(openHomePerpsClose);
+      mockTrack.mockClear();
+      mockNavigate.mockClear();
+      mockOpenClose.mockClear();
+      const view = render(<PerpsMultiAssetPosition place={place} />);
+      fireEvent.press(view.getByText('page.perps.assetPage.close'));
+      expect(mockOpenClose.mock.calls).toEqual([
+        [{ account: mockAccount, coin: 'ETH', place }],
+      ]);
+      expect(mockTrack.mock.calls).toEqual([['perps_card_close', place]]);
+      expect(mockNavigate).not.toHaveBeenCalled();
+    },
+  );
 
   it('keeps the selected risk popup and account alias live across updates', () => {
-    const view = render(<PerpsMultiAssetPosition />);
+    const view = render(<PerpsMultiAssetPosition place="home" />);
     fireEvent.press(view.getByTestId('risk-trigger'));
     const popup = view.getByTestId('risk-popup');
     expect(popup.props.currentPrice).toBe(2100);
@@ -344,7 +350,7 @@ describe('PerpsMultiAssetPosition metadata subscription', () => {
 
   it('opens the risk popup of a checksummed account from its lowercase position key', () => {
     mockAccount = { ...mockAccount, address: '0xAbC' };
-    const view = render(<PerpsMultiAssetPosition />);
+    const view = render(<PerpsMultiAssetPosition place="home" />);
     expect(view.getByText('Ether')).toBeTruthy();
 
     fireEvent.press(view.getByTestId('risk-trigger'));
@@ -354,7 +360,7 @@ describe('PerpsMultiAssetPosition metadata subscription', () => {
   });
 
   it('removes a closed position and its selected risk popup', () => {
-    const view = render(<PerpsMultiAssetPosition />);
+    const view = render(<PerpsMultiAssetPosition place="home" />);
     fireEvent.press(view.getByTestId('risk-trigger'));
     expect(view.getByTestId('risk-popup')).toBeTruthy();
     act(() => {
@@ -373,7 +379,9 @@ describe('PerpsMultiAssetPosition metadata subscription', () => {
   });
 
   it('applies the list style only when there is a card to list', () => {
-    const view = render(<PerpsMultiAssetPosition style={{ marginTop: 12 }} />);
+    const view = render(
+      <PerpsMultiAssetPosition place="home" style={{ marginTop: 12 }} />,
+    );
     const list = view.toJSON() as ReactTestRendererJSON;
     expect(StyleSheet.flatten(list.props.style)).toMatchObject({
       marginTop: 12,
@@ -442,7 +450,7 @@ describe('PerpsMultiAssetPosition metadata subscription', () => {
         },
       },
     }));
-    const view = render(<PerpsMultiAssetPosition />);
+    const view = render(<PerpsMultiAssetPosition place="home" />);
     const avatarRenders = (logo: string) =>
       mockAvatarRender.mock.calls.filter(([props]) => props.logo === logo)
         .length;

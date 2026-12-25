@@ -35,7 +35,12 @@ type HomeFeatureEntryId = Extract<
   | 'support'
 >;
 
-export type HomeControlId = Exclude<HomeEntryId, HomeFeatureEntryId>;
+type PerpsCardEntryId = Extract<HomeEntryId, 'perps_card' | 'perps_card_close'>;
+
+export type HomeControlId = Exclude<
+  HomeEntryId,
+  HomeFeatureEntryId | PerpsCardEntryId
+>;
 
 /** Controls that always sit in the same place on the Home. */
 const HOME_CONTROLS: Record<HomeControlId, HomeEntryPlacement> = {
@@ -81,17 +86,6 @@ const HOME_CONTROLS: Record<HomeControlId, HomeEntryPlacement> = {
     entry_section: 'balance_card',
     entry_name: 'Deposit Assets Card',
   },
-  // One card per open Perps position, on the Home's first floor.
-  perps_card: {
-    screen_id: 'home',
-    entry_section: 'perps_card',
-    entry_name: 'Perps Card',
-  },
-  perps_card_close: {
-    screen_id: 'home',
-    entry_section: 'perps_card',
-    entry_name: 'Perps Card Close',
-  },
   bottom_home: {
     screen_id: 'home_more_features',
     entry_section: 'bottom_bar',
@@ -124,6 +118,30 @@ export function trackHomeControlClick<Id extends HomeControlId>(
     ...extras,
   };
   track('home_entry_clicked', properties);
+}
+
+/** Where a Perps position card is shown: the Home, or the Ongoing tab. */
+export type PerpsCardPlace = 'home' | 'ongoing';
+
+const PERPS_CARD_ENTRY_NAMES: Record<PerpsCardEntryId, string> = {
+  perps_card: 'Perps Card',
+  perps_card_close: 'Perps Card Close',
+};
+
+/**
+ * The Home and the Ongoing tab show the same Perps position cards, so a tap is
+ * reported on the screen it was made on.
+ */
+export function trackPerpsCardClick(
+  entryId: PerpsCardEntryId,
+  place: PerpsCardPlace,
+) {
+  track('home_entry_clicked', {
+    screen_id: place,
+    entry_section: 'perps_card',
+    entry_id: entryId,
+    entry_name: PERPS_CARD_ENTRY_NAMES[entryId],
+  });
 }
 
 /** The pages of the second floor: "More Features", or a website category. */

@@ -45,7 +45,7 @@ const EDIT: Phase = { kind: 'edit' };
 export const HomePerpsCloseSheet: React.FC<{
   target: HomePerpsCloseTarget;
 }> = ({ target }) => {
-  const { account, coin } = target;
+  const { account, coin, place } = target;
   const { styles } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const navigation = useRabbyAppNavigation();
@@ -164,7 +164,7 @@ export const HomePerpsCloseSheet: React.FC<{
         switch (outcome.kind) {
           case 'closed':
             track('perps_close_order_placed', {
-              close_source: 'home_card',
+              close_source: place === 'ongoing' ? 'ongoing_card' : 'home_card',
               close_scope: 'single',
               order_type: 'market',
               order_status: 'filled',

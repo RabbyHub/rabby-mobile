@@ -22,8 +22,8 @@ festats/Matomo: #2278 removed them on purpose.
 | Data residency | US: `https://api.mixpanel.com` (`MIXPANEL_SERVER_URL`)                                                             |
 | Token          | `RABBY_MOBILE_MIXPANEL_TOKEN` from `@env`. Empty means Mixpanel is off                                             |
 | Consent        | Required: every event checks `canTrackUserBehavior()`                                                              |
-| Events         | `home_entry_clicked` (Home taps, `src/screens/Home/utils/homeEntryAnalytics.ts`)                                   |
-|                | `perps_close_order_placed` (accepted Perps closes by `close_source`; only the Home card so far)                    |
+| Events         | `home_entry_clicked` (Home taps, and Perps card taps on the Ongoing tab as `screen_id: 'ongoing'`)                 |
+|                | `perps_close_order_placed` (accepted Perps closes by `close_source`; only `home_card` and `ongoing_card` so far)   |
 
 - Call sites import `track` from `@/utils/analytics`, never `mixpanel` from
   `@/utils/analytics/mixpanel` or `mixpanel-react-native` directly, so every event gets
