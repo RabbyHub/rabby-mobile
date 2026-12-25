@@ -3,8 +3,9 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import MoreSVG from '@/assets2024/icons/common/more-cc.svg';
 import RcIconCorrectCC from '@/components/AccountSwitcher/icons/correct-cc.svg';
-import React, { useCallback } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import {
+  GestureResponderEvent,
   Platform,
   Pressable,
   StyleProp,
@@ -76,6 +77,102 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
 }));
 
+const LONG_PRESS_DELAY_MS = 200;
+
+type ResponderEventWithDispatchConfig = GestureResponderEvent & {
+  dispatchConfig?: {
+    registrationName?: string;
+    phasedRegistrationNames?: {
+      bubbled?: string;
+    };
+  };
+};
+
+function isResponderMoveEvent(event?: GestureResponderEvent) {
+  return (
+    (event as ResponderEventWithDispatchConfig | undefined)?.dispatchConfig
+      ?.registrationName === 'onResponderMove'
+  );
+}
+
+function isNonTouchClickEvent(event?: GestureResponderEvent) {
+  const dispatchConfig = (event as ResponderEventWithDispatchConfig | undefined)
+    ?.dispatchConfig;
+  return (
+    dispatchConfig?.registrationName === 'onClick' ||
+    dispatchConfig?.phasedRegistrationNames?.bubbled === 'onClick'
+  );
+}
+
+function useLongPressGuard(delayMs = LONG_PRESS_DELAY_MS) {
+  const pressInAtRef = useRef<number | null>(null);
+  const longPressedRef = useRef(false);
+  const pressTokenRef = useRef(0);
+
+  const onPressIn = useCallback((event?: GestureResponderEvent) => {
+    if (isResponderMoveEvent(event)) {
+      if (pressInAtRef.current === null) {
+        pressInAtRef.current = Date.now();
+      }
+      return;
+    }
+
+    pressTokenRef.current += 1;
+    pressInAtRef.current = Date.now();
+    longPressedRef.current = false;
+  }, []);
+
+  const onLongPress = useCallback(() => {
+    longPressedRef.current = true;
+  }, []);
+
+  const onPressOut = useCallback((event?: GestureResponderEvent) => {
+    // Moving outside PressRect does not end the touch; preserve the initial
+    // press-down timestamp so re-entering and releasing still checks full hold time.
+    if (isResponderMoveEvent(event)) {
+      return;
+    }
+
+    const tokenAtPressOut = pressTokenRef.current;
+    Promise.resolve().then(() => {
+      if (pressTokenRef.current === tokenAtPressOut) {
+        pressInAtRef.current = null;
+        longPressedRef.current = false;
+      }
+    });
+  }, []);
+
+  const shouldBlockPress = useCallback(
+    (event?: GestureResponderEvent) => {
+      const pressInAt = pressInAtRef.current;
+      const wasLongPressed = longPressedRef.current;
+      pressInAtRef.current = null;
+      longPressedRef.current = false;
+
+      if (isNonTouchClickEvent(event)) {
+        return false;
+      }
+
+      if (wasLongPressed) {
+        return true;
+      }
+
+      return pressInAt !== null && Date.now() - pressInAt >= delayMs;
+    },
+    [delayMs],
+  );
+
+  return useMemo(
+    () => ({
+      onPressIn,
+      onLongPress,
+      onPressOut,
+      shouldBlockPress,
+    }),
+    [onLongPress, onPressIn, onPressOut, shouldBlockPress],
+  );
+}
+
 interface AddressItemProps {
   account: KeyringAccountWithAlias;
   changePercent?: string;
@@ -116,21 +213,36 @@ export const AddressItemEntry = (props: AddressItemProps) => {
   } = props;
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const [isPressing, setIsPressing] = React.useState(false);
+  const rowPressGuard = useLongPressGuard();
+  const managePressGuard = useLongPressGuard();
 
-  const onDetail = useCallback(() => {
-    if (isTabsSwiping.value) {
-      return;
-    }
-    trigger('impactLight', {
-      enableVibrateFallback: true,
-      ignoreAndroidSystemSettings: false,
-    });
-    onSelect?.();
-    handleGoDetail?.();
-    if (!disableNavigate) {
-      navigateToHomeWithAccount(account);
-    }
-  }, [onSelect, handleGoDetail, disableNavigate, account]);
+  const onDetail = useCallback(
+    (event?: GestureResponderEvent) => {
+      if (rowPressGuard.shouldBlockPress(event) || isTabsSwiping.value) {
+        return;
+      }
+      trigger('impactLight', {
+        enableVibrateFallback: true,
+        ignoreAndroidSystemSettings: false,
+      });
+      onSelect?.();
+      handleGoDetail?.();
+      if (!disableNavigate) {
+        navigateToHomeWithAccount(account);
+      }
+    },
+    [rowPressGuard, onSelect, handleGoDetail, disableNavigate, account],
+  );
+
+  const handleManagePress = useCallback(
+    (event?: GestureResponderEvent) => {
+      if (managePressGuard.shouldBlockPress(event)) {
+        return;
+      }
+      onManage?.();
+    },
+    [managePressGuard, onManage],
+  );
 
   const children = (
     <AddressItemShadowView
@@ -142,12 +254,19 @@ export const AddressItemEntry = (props: AddressItemProps) => {
       <View style={styles.itemContainer}>
         <TouchableOpacity
           activeOpacity={1}
-          onPressIn={() => !useLongPressing && setIsPressing(true)}
-          onPressOut={() => setIsPressing(false)}
+          onPressIn={event => {
+            rowPressGuard.onPressIn(event);
+            !useLongPressing && setIsPressing(true);
+          }}
+          onPressOut={event => {
+            rowPressGuard.onPressOut(event);
+            setIsPressing(false);
+          }}
           style={StyleSheet.flatten([styles.root, props.style])}
-          delayLongPress={200} // long press delay
+          delayLongPress={LONG_PRESS_DELAY_MS} // long press delay
           onPress={onDetail}
           onLongPress={() => {
+            rowPressGuard.onLongPress();
             useLongPressing && setIsPressing(true);
             trigger('impactLight', {
               enableVibrateFallback: true,
@@ -185,7 +304,11 @@ export const AddressItemEntry = (props: AddressItemProps) => {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={manageAccessibilityLabel}
-            onPress={onManage}
+            delayLongPress={LONG_PRESS_DELAY_MS}
+            onPressIn={managePressGuard.onPressIn}
+            onPressOut={managePressGuard.onPressOut}
+            onLongPress={managePressGuard.onLongPress}
+            onPress={handleManagePress}
             hitSlop={9}
             style={styles.manageButton}>
             <MoreSVG
