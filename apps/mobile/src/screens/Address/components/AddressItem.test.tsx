@@ -140,4 +140,237 @@ describe('AddressItemEntry', () => {
       borderColor: 'neutral-bg-5',
     });
   });
+
+  it('guards the manage button against long presses and long-press release leaks', async () => {
+    jest.useFakeTimers();
+    try {
+      const account = {
+        address: '0x1234',
+        type: 'Simple Key Pair',
+        brandName: 'Rabby',
+      } satisfies KeyringAccountWithAlias;
+      const onManage = jest.fn();
+
+      render(
+        <AddressItemEntry
+          account={account}
+          onManage={onManage}
+          manageAccessibilityLabel="Manage wallet"
+        />,
+      );
+
+      const manageButton = screen.getByLabelText('Manage wallet');
+      const pressabilityConfig =
+        manageButton.props.onStartShouldSetResponder?.testOnly_pressabilityConfig?.();
+      expect(pressabilityConfig?.delayLongPress).toBe(200);
+      expect(typeof pressabilityConfig?.onLongPress).toBe('function');
+
+      // 1. Long press recognized on the manage button should not trigger onManage
+      fireEvent(manageButton, 'pressIn');
+      jest.advanceTimersByTime(200);
+      fireEvent(manageButton, 'longPress');
+      fireEvent(manageButton, 'pressOut');
+      fireEvent.press(manageButton);
+      expect(onManage).not.toHaveBeenCalled();
+
+      // 2. Long press whose onLongPress was cancelled (e.g. slight finger jitter > 10pt)
+      //    must still block the trailing press after >= 200ms hold
+      fireEvent(manageButton, 'pressIn');
+      jest.advanceTimersByTime(260);
+      fireEvent(manageButton, 'pressOut');
+      fireEvent.press(manageButton);
+      expect(onManage).not.toHaveBeenCalled();
+
+      // 3. After a terminated press (e.g. native context menu opens and cancels touch),
+      //    subsequent short taps and accessibility presses still work
+      fireEvent(manageButton, 'pressIn');
+      jest.advanceTimersByTime(350);
+      fireEvent(manageButton, 'pressOut');
+      await Promise.resolve();
+
+      fireEvent(manageButton, 'pressIn');
+      jest.advanceTimersByTime(80);
+      fireEvent(manageButton, 'pressOut');
+      fireEvent.press(manageButton);
+      expect(onManage).toHaveBeenCalledTimes(1);
+
+      await Promise.resolve();
+      fireEvent.press(manageButton);
+      expect(onManage).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('blocks row press when a long press leaks without firing onLongPress', async () => {
+    jest.useFakeTimers();
+    try {
+      const account = {
+        address: '0x1234',
+        type: 'Simple Key Pair',
+        brandName: 'Rabby',
+      } satisfies KeyringAccountWithAlias;
+      const onSelect = jest.fn();
+
+      render(<AddressItemEntry account={account} onSelect={onSelect} />);
+
+      const row = screen.getByText(account.address);
+
+      fireEvent(row, 'pressIn');
+      jest.advanceTimersByTime(250);
+      fireEvent(row, 'pressOut');
+      fireEvent.press(row);
+
+      expect(onSelect).not.toHaveBeenCalled();
+      expect(mockNavigateToHomeWithAccount).not.toHaveBeenCalled();
+
+      await Promise.resolve();
+
+      fireEvent(row, 'pressIn');
+      jest.advanceTimersByTime(60);
+      fireEvent(row, 'pressOut');
+      fireEvent.press(row);
+
+      expect(onSelect).toHaveBeenCalledTimes(1);
+      expect(mockNavigateToHomeWithAccount).toHaveBeenCalledWith(account);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps the initial press start time when a touch leaves and re-enters PressRect', () => {
+    jest.useFakeTimers();
+    try {
+      const account = {
+        address: '0x1234',
+        type: 'Simple Key Pair',
+        brandName: 'Rabby',
+      } satisfies KeyringAccountWithAlias;
+      const onManage = jest.fn();
+
+      render(
+        <AddressItemEntry
+          account={account}
+          onManage={onManage}
+          manageAccessibilityLabel="Manage wallet"
+        />,
+      );
+
+      const manageButton = screen.getByLabelText('Manage wallet');
+      const target = {
+        measure: (
+          cb: (
+            x: number,
+            y: number,
+            width: number,
+            height: number,
+            pageX: number,
+            pageY: number,
+          ) => void,
+        ) => cb(0, 0, 30, 30, 100, 100),
+      };
+      const createResponderEvent = (
+        registrationName: string,
+        pageX: number,
+        pageY: number,
+      ) => ({
+        currentTarget: target,
+        target,
+        dispatchConfig: { registrationName },
+        persist: jest.fn(),
+        stopPropagation: jest.fn(),
+        nativeEvent: {
+          pageX,
+          pageY,
+          touches: [{ pageX, pageY }],
+          changedTouches: [{ pageX, pageY }],
+        },
+      });
+
+      // Scenario 1: 0ms down -> 150ms leave -> 300ms re-enter -> 360ms release
+      fireEvent(
+        manageButton,
+        'responderGrant',
+        createResponderEvent('onResponderGrant', 110, 110),
+      );
+      jest.advanceTimersByTime(150);
+      fireEvent(
+        manageButton,
+        'responderMove',
+        createResponderEvent('onResponderMove', 300, 300),
+      );
+      jest.advanceTimersByTime(150);
+      fireEvent(
+        manageButton,
+        'responderMove',
+        createResponderEvent('onResponderMove', 110, 110),
+      );
+      jest.advanceTimersByTime(60);
+      fireEvent(
+        manageButton,
+        'responderRelease',
+        createResponderEvent('onResponderRelease', 110, 110),
+      );
+      expect(onManage).not.toHaveBeenCalled();
+
+      // Scenario 2: 0ms down -> 50ms leave (triggers delayed onPressOut at 130ms)
+      // -> 100ms re-enter -> 250ms release must still be blocked
+      fireEvent(
+        manageButton,
+        'responderGrant',
+        createResponderEvent('onResponderGrant', 110, 110),
+      );
+      jest.advanceTimersByTime(50);
+      fireEvent(
+        manageButton,
+        'responderMove',
+        createResponderEvent('onResponderMove', 300, 300),
+      );
+      jest.advanceTimersByTime(50);
+      fireEvent(
+        manageButton,
+        'responderMove',
+        createResponderEvent('onResponderMove', 110, 110),
+      );
+      jest.advanceTimersByTime(150);
+      fireEvent(
+        manageButton,
+        'responderRelease',
+        createResponderEvent('onResponderRelease', 110, 110),
+      );
+      expect(onManage).not.toHaveBeenCalled();
+
+      // Scenario 3: leave and release outside, then accessibility onClick still works
+      fireEvent(
+        manageButton,
+        'responderGrant',
+        createResponderEvent('onResponderGrant', 110, 110),
+      );
+      jest.advanceTimersByTime(150);
+      fireEvent(
+        manageButton,
+        'responderMove',
+        createResponderEvent('onResponderMove', 300, 300),
+      );
+      jest.advanceTimersByTime(100);
+      fireEvent(
+        manageButton,
+        'responderRelease',
+        createResponderEvent('onResponderRelease', 300, 300),
+      );
+      expect(onManage).not.toHaveBeenCalled();
+
+      jest.advanceTimersByTime(250);
+      fireEvent(manageButton, 'click', {
+        currentTarget: target,
+        target,
+        dispatchConfig: { phasedRegistrationNames: { bubbled: 'onClick' } },
+        stopPropagation: jest.fn(),
+        nativeEvent: {},
+      });
+      expect(onManage).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
