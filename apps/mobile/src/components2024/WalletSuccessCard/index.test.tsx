@@ -6,7 +6,7 @@ import { WalletSuccessCard } from './index';
 // Component contract: exercise the real visibility policy while replacing the
 // native animation boundary. Device coverage still owns animation timing.
 const mockWithDelay = jest.fn((_delay: number, _animation: unknown) => 0);
-const mockWithTiming = jest.fn((value: number) => value);
+const mockWithTiming = jest.fn((value: number, _options?: unknown) => value);
 const mockSharedValues: { value: number }[] = [];
 const mockLottiePlay = jest.fn();
 const mockLottieReset = jest.fn();
@@ -21,7 +21,8 @@ jest.mock('react-native-reanimated', () => ({
   },
   useAnimatedStyle: (factory: () => unknown) => factory(),
   withDelay: (...args: [number, unknown]) => mockWithDelay(...args),
-  withTiming: (value: number) => mockWithTiming(value),
+  withTiming: (value: number, options?: unknown) =>
+    mockWithTiming(value, options),
   cancelAnimation: jest.fn(),
   Easing: { bezier: () => 'test-easing' },
   interpolate: (value: number, _input: number[], output: number[]) =>
@@ -100,6 +101,55 @@ it('keeps the first-import delayed entrance animation by default', () => {
   expect(progress).toBeGreaterThan(0);
   expect(progress).toBeLessThan(0.01);
   expect(mockLottiePlay).not.toHaveBeenCalled();
+});
+
+it('supports revealing the address card independently of the title delay', () => {
+  render(
+    <WalletSuccessCard
+      {...props}
+      addresses={[
+        {
+          address: '0x00000000000000000000000000000000000000d1',
+          brandName: 'test',
+        },
+      ]}
+      animationConfig={{
+        INITIAL_DELAY: 0,
+        DURATION: 300,
+        DELAY_AFTER_TEXT: 0,
+        ADDRESS_DELAY: 0,
+      }}
+    />,
+  );
+
+  expect(mockWithDelay.mock.calls.map(([delay]) => delay)).toEqual([0, 0]);
+});
+
+it('supports a separate duration for the address card entrance', () => {
+  render(
+    <WalletSuccessCard
+      {...props}
+      addresses={[
+        {
+          address: '0x00000000000000000000000000000000000000d2',
+          brandName: 'test',
+        },
+      ]}
+      animationConfig={{
+        INITIAL_DELAY: 100,
+        DURATION: 500,
+        DELAY_AFTER_TEXT: 200,
+        ADDRESS_DURATION: 260,
+      }}
+    />,
+  );
+
+  expect(mockWithDelay.mock.calls.map(([delay]) => delay)).toEqual([100, 800]);
+  expect(
+    mockWithTiming.mock.calls.map(
+      ([, options]) => (options as { duration?: number })?.duration,
+    ),
+  ).toEqual([500, 260]);
 });
 
 it('starts the lottie exactly once from frame 0 when it is laid out', () => {

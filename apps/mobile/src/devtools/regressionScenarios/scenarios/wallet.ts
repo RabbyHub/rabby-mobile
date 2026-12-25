@@ -22,6 +22,7 @@ import {
 } from '@/hooks/appTimeout';
 import { resetNavigationTo } from '@/hooks/navigation';
 import accountStore from '@/store/account';
+import * as SecretVault from '@/core/utils/secretVault';
 import { navigationRef } from '@/utils/navigation';
 
 import { REGRESSION_DEFAULT_PASSWORD } from '../credentials.nonprod';
@@ -250,8 +251,16 @@ async function runWalletCreate(context: RegressionScenarioExecutionContext) {
       enableDataAnalysis: true,
     });
   } else {
+    const seedPhrase =
+      prepared.seedPhrase ||
+      (prepared.seedPhraseVaultId
+        ? SecretVault.retrieve(prepared.seedPhraseVaultId)
+        : null);
+    if (!seedPhrase) {
+      throw new Error('Prepared mnemonic missing from SecretVault');
+    }
     await addKeyringAndactiveAndPersistAccounts(
-      prepared.seedPhrase!,
+      seedPhrase,
       '',
       (prepared.accountsToCreate || []).map(account => ({
         address: account.address,
