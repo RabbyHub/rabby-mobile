@@ -41,17 +41,16 @@ export const useMiniSigner = ({
   /** When true, this signer uses its own isolated gas level/price state instead of global atoms */
   isolateGasStore?: boolean;
 }) => {
-  // Create instance and add to registry during render. Snapshot is updated
-  // synchronously so getSnapshot() sees it immediately; listener notification
-  // is deferred via microtask to avoid "setState during render" warnings.
-  const instanceRef = useRef<SignatureManager | null>(null);
-  if (!instanceRef.current) {
-    instanceRef.current = new SignatureManager();
-    registry.add(instanceRef.current);
-  }
-  const instance = instanceRef.current;
+  const [instance] = useState(() => new SignatureManager());
 
+  // Register only once committed. A render that Suspense discards never runs
+  // effects, so it must not touch the registry: notifying GlobalSignerPortal
+  // from there interrupts the pending render, whose retry would register again.
+  // Signing may start before this runs, since the portal reads the instance's
+  // current state when it mounts. A passive effect also keeps the instance, and
+  // any signing in progress, while a Suspense boundary hides the caller.
   useEffect(() => {
+    registry.add(instance);
     return () => {
       registry.destroy(instance.instanceId);
     };
