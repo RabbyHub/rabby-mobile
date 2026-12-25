@@ -175,6 +175,11 @@ it('settles a wait-for-dismiss sheet synchronously when clear-all runs', async (
       });
       await Promise.resolve();
     });
+    // The opening animation is the host's confirmed-opening signal; until it
+    // runs, waitForDismiss removal cancels the pending presentation.
+    act(() => {
+      mockLastBottomSheetProps.current.onAnimate(-1, 0, 0, 300);
+    });
 
     act(() => {
       globalSheetModalEvents.emit(EVENT_NAMES.REMOVE, id, {
@@ -197,6 +202,40 @@ it('settles a wait-for-dismiss sheet synchronously when clear-all runs', async (
     view.unmount();
     globalSheetModalEvents.off(EVENT_NAMES.CLOSED, closed);
     globalSheetModalEvents.off(EVENT_NAMES.REMOVE, removed);
+  }
+});
+
+it('cancels a pending presentation removed before the sheet opens', async () => {
+  mockPresent.mockClear();
+  mockClose.mockClear();
+  mockDismiss.mockClear();
+  const closed = jest.fn();
+  const id: MODAL_ID = 'WALLETCONNECT_PAIRING_pending-present';
+  globalSheetModalEvents.on(EVENT_NAMES.CLOSED, closed);
+  const view = render(<GlobalBottomSheetModal2024 />);
+  try {
+    await act(async () => {
+      globalSheetModalEvents.emit(EVENT_NAMES.CREATE, id, {
+        name: MODAL_NAMES.WALLETCONNECT_PAIRING,
+      });
+      await Promise.resolve();
+    });
+    expect(mockPresent).toHaveBeenCalledTimes(1);
+    // The sheet has not reported a confirmed opening yet (its mount frame is
+    // still queued), so removal must cancel the presentation instead of
+    // calling dismiss() on a sheet gorhom has not mounted.
+    act(() => {
+      globalSheetModalEvents.emit(EVENT_NAMES.REMOVE, id, {
+        waitForDismiss: true,
+      });
+    });
+    expect(mockDismiss).not.toHaveBeenCalled();
+    expect(closed).toHaveBeenCalledWith(id);
+    act(() => globalSheetModalEvents.emit(EVENT_NAMES.PRESENT, id));
+    expect(mockPresent).toHaveBeenCalledTimes(1);
+  } finally {
+    view.unmount();
+    globalSheetModalEvents.off(EVENT_NAMES.CLOSED, closed);
   }
 });
 

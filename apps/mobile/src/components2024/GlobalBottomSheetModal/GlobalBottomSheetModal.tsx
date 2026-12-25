@@ -41,15 +41,19 @@ type ModalData = {
 
 let globalRemoveAllModals: ((params?: RemoveParams) => void) | null = null;
 
+const MAX_PRESENT_RETRIES = 20;
+
 export const GlobalBottomSheetModal2024 = () => {
   const modalRefs = React.useRef<Record<string, ModalData['ref']>>({});
   const waitForDismissIdsRef = React.useRef(new Set<MODAL_ID>());
   const pendingCreateTokensRef = React.useRef(new Map<MODAL_ID, symbol>());
   const pendingPresentIdsRef = React.useRef(new Set<MODAL_ID>());
+  const requestedPresentIdsRef = React.useRef(new Set<MODAL_ID>());
   const presentedIdsRef = React.useRef(new Set<MODAL_ID>());
   const presentRetryTimersRef = React.useRef(
     new Map<MODAL_ID, ReturnType<typeof setTimeout>>(),
   );
+  const presentRetryAttemptsRef = React.useRef(new Map<MODAL_ID, number>());
   const hostMountedRef = React.useRef(true);
   const [modals, setModals] = React.useState<ModalData[]>([]);
 
@@ -64,9 +68,11 @@ export const GlobalBottomSheetModal2024 = () => {
   const removeAllModals = React.useCallback((params?: RemoveParams) => {
     pendingCreateTokensRef.current.clear();
     pendingPresentIdsRef.current.clear();
+    requestedPresentIdsRef.current.clear();
     presentedIdsRef.current.clear();
     presentRetryTimersRef.current.forEach(timer => clearTimeout(timer));
     presentRetryTimersRef.current.clear();
+    presentRetryAttemptsRef.current.clear();
     // Notify forced-removal listeners (e.g. AuthenticationModal2024) before
     // closing, so queued results are invalidated synchronously on clear-all.
     Object.keys(modalRefs.current).forEach(id => {
@@ -102,7 +108,10 @@ export const GlobalBottomSheetModal2024 = () => {
     GlobalSheetModalListeners[EVENT_NAMES.PRESENT]
   >(
     key => {
-      if (presentedIdsRef.current.has(key)) {
+      if (
+        presentedIdsRef.current.has(key) ||
+        requestedPresentIdsRef.current.has(key)
+      ) {
         return;
       }
       const modalRef = modalRefs.current[key];
@@ -114,9 +123,20 @@ export const GlobalBottomSheetModal2024 = () => {
         // Fabric can attach the modal ref after the layout effect already ran.
         // Retry briefly instead of leaving the sheet pending forever.
         if (!presentRetryTimersRef.current.has(key)) {
+          const attempts = presentRetryAttemptsRef.current.get(key) || 0;
+          if (attempts >= MAX_PRESENT_RETRIES) {
+            pendingPresentIdsRef.current.delete(key);
+            presentRetryAttemptsRef.current.delete(key);
+            return;
+          }
+          presentRetryAttemptsRef.current.set(key, attempts + 1);
           const timer = setTimeout(() => {
             presentRetryTimersRef.current.delete(key);
-            if (hostMountedRef.current && !presentedIdsRef.current.has(key)) {
+            if (
+              hostMountedRef.current &&
+              !presentedIdsRef.current.has(key) &&
+              !requestedPresentIdsRef.current.has(key)
+            ) {
               handlePresent(key);
             }
           }, 100);
@@ -125,8 +145,9 @@ export const GlobalBottomSheetModal2024 = () => {
         return;
       }
       clearPresentRetry(key);
+      presentRetryAttemptsRef.current.delete(key);
       pendingPresentIdsRef.current.delete(key);
-      presentedIdsRef.current.add(key);
+      requestedPresentIdsRef.current.add(key);
       modalRef.current.present();
       globalSheetModalEvents.emit(EVENT_NAMES.PRESENTED, key);
     },
@@ -250,8 +271,10 @@ export const GlobalBottomSheetModal2024 = () => {
   const finalizeRemove = React.useCallback(
     (key: MODAL_ID) => {
       clearPresentRetry(key);
+      presentRetryAttemptsRef.current.delete(key);
       pendingCreateTokensRef.current.delete(key);
       pendingPresentIdsRef.current.delete(key);
+      requestedPresentIdsRef.current.delete(key);
       presentedIdsRef.current.delete(key);
       delete modalRefs.current[key];
 
@@ -353,7 +376,9 @@ export const GlobalBottomSheetModal2024 = () => {
   React.useEffect(() => {
     const waitForDismissIds = waitForDismissIdsRef.current;
     const presentRetryTimers = presentRetryTimersRef.current;
+    const presentRetryAttempts = presentRetryAttemptsRef.current;
     const pendingPresentIds = pendingPresentIdsRef.current;
+    const requestedPresentIds = requestedPresentIdsRef.current;
     const presentedIds = presentedIdsRef.current;
     hostMountedRef.current = true;
     return () => {
@@ -369,7 +394,9 @@ export const GlobalBottomSheetModal2024 = () => {
       // alive; a detached host must not reschedule every 100 ms forever.
       presentRetryTimers.forEach(timer => clearTimeout(timer));
       presentRetryTimers.clear();
+      presentRetryAttempts.clear();
       pendingPresentIds.clear();
+      requestedPresentIds.clear();
       presentedIds.clear();
       modalRefs.current = {};
     };
@@ -473,6 +500,13 @@ export const GlobalBottomSheetModal2024 = () => {
             snapPoints={modal.snapPoints}
             {...finalBottomSheetModalProps}
             onAnimate={(fromIndex, toIndex, fromPosition, toPosition) => {
+              // The opening animation starts only after gorhom has committed
+              // the sheet, so this is the confirmed-opening signal; removal
+              // that arrives earlier ends the pending presentation instead of
+              // calling dismiss() on an unmounted sheet.
+              if (fromIndex < 0 && toIndex >= 0) {
+                presentedIdsRef.current.add(modal.id);
+              }
               // Free the singleton at the start of the close animation. The
               // native onDismiss only arrives after the sheet is visually
               // gone, so waiting for it lets a follow-up tap reuse this
@@ -486,6 +520,12 @@ export const GlobalBottomSheetModal2024 = () => {
                 fromPosition,
                 toPosition,
               );
+            }}
+            onChange={(index, position, type) => {
+              if (index >= 0) {
+                presentedIdsRef.current.add(modal.id);
+              }
+              finalBottomSheetModalProps?.onChange?.(index, position, type);
             }}
             onDismiss={() => {
               handleDismiss(modal.id);
