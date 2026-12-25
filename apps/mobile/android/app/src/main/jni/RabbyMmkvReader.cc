@@ -1,6 +1,6 @@
 #include <jni.h>
 
-#include <MMKV.h>
+#include <MMKV/MMKV.h>
 #include <string>
 
 namespace {
@@ -36,20 +36,11 @@ Java_com_debank_rabbymobile_RabbyMmkvReader_nativeReadString(
 
   try {
     MMKV::initializeMMKV(basePathString, MMKVLogWarning);
-#ifdef __ANDROID__
-    MMKV* kv = MMKV::mmkvWithID(
-        mmapIdString,
-        mmkv::DEFAULT_MMAP_SIZE,
-        MMKV_SINGLE_PROCESS,
-        nullptr,
-        nullptr);
-#else
     MMKV* kv = MMKV::mmkvWithID(
         mmapIdString,
         MMKV_SINGLE_PROCESS,
         nullptr,
         nullptr);
-#endif
     if (kv == nullptr) {
       return nullptr;
     }

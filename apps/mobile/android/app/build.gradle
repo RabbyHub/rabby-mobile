@@ -9,6 +9,10 @@ def metroBundleCli = file("../../scripts/metro-bundle-cli.js")
 def metroNodeExecutableAndArgs = ["node"]
 def metroExtraPackagerArgs = []
 
+def isNewArchitectureEnabled() {
+    return (rootProject.findProperty("newArchEnabled") ?: "false").toString().toBoolean()
+}
+
 if (metroNodeMaxOldSpaceSize) {
     metroNodeExecutableAndArgs += ["--max-old-space-size=${metroNodeMaxOldSpaceSize}"]
 }
@@ -429,6 +433,9 @@ dependencies {
     // implementation project(':isudaji_react-native-install-apk')
 
     implementation 'pl.droidsonroids.gif:android-gif-drawable:1.2.29'
+
+    // MMKV core prefab consumed by src/main/jni/CMakeLists.txt (same version as react-native-mmkv 4).
+    implementation 'io.github.zhongwuzw:mmkv:2.4.1'
 
     testImplementation 'junit:junit:4.13.2'
 }

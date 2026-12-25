@@ -8,10 +8,9 @@
 #include <string>
 #include <string_view>
 
-// react-native-mmkv is built with FORCE_POSIX, so the app-side caller must use
-// the same MMKV ABI (std::string paths and std::string_view keys).
-#define FORCE_POSIX 1
-#import <react_native_mmkv/MMKV.h>
+// react-native-mmkv 4 ships the MMKV core through the MMKVCore pod (Apple ABI,
+// `mmkv::` namespace); read the same store through the public MMKV headers.
+#import <MMKVCore/MMKV.h>
 
 static NSString *const kRBNetworkProxyStorageKey =
     @"@RabbyNetworkProxyConfig";
@@ -203,11 +202,11 @@ static NSString *_Nullable RBReadMMKVString(NSString *key) {
     if (documents.length == 0) return nil;
 
     NSString *basePath = [documents stringByAppendingPathComponent:@"mmkv"];
-    MMKV::initializeMMKV(
-        std::string(basePath.UTF8String), MMKVLogWarning);
-    MMKV *kv = MMKV::mmkvWithID(
+    mmkv::MMKV::initializeMMKV(
+        std::string(basePath.UTF8String), mmkv::MMKVLogWarning);
+    mmkv::MMKV *kv = mmkv::MMKV::mmkvWithID(
         std::string(kRBNetworkProxyMMKVID.UTF8String),
-        MMKV_SINGLE_PROCESS,
+        mmkv::MMKV_SINGLE_PROCESS,
         nullptr,
         nullptr);
     if (kv == nullptr) return nil;

@@ -4535,7 +4535,7 @@ SPEC CHECKSUMS:
   React-utils: 47008b6e3d45ea592b265ed012cb5889318eb07b
   React-webperformancenativemodule: de8eef3927b27f35d24dfa04563d44a58c3bbf2f
   ReactAppDependencyProvider: cc2795efe30a023c3a505676b9c748b664b9c0a1
-  ReactCodegen: c604cadacc9a6b964116dcb2e16c0eae88992594
+  ReactCodegen: 4c6f5ef2e442996a7e5d9de8afbcb1b4096a2759
   ReactCommon: 6087cb6198592a8dc52a37c0f3761644fead5c88
   ReactNativeExceptionHandler: b11ff67c78802b2f62eed0e10e75cb1ef7947c60
   RNBootSplash: ddcd4a4618a997cf0d6bd626bcd4e5c0f13f1f0e
