@@ -1125,7 +1125,8 @@ export const useTokenIndexStore = zCreate(
         updates.forEach(
           ({ address, nextTokenIds, nextStaticItems, nextStaticTokenIds }) => {
             let didChange = false;
-            if (draft.addressTokenIds[address] !== nextTokenIds) {
+            const previousTokenIds = currentState.addressTokenIds[address];
+            if (previousTokenIds !== nextTokenIds) {
               draft.addressTokenIds[address] = nextTokenIds;
               didChange = true;
             }
@@ -1142,15 +1143,17 @@ export const useTokenIndexStore = zCreate(
               }
             });
 
-            Object.keys(draft.tokenStaticMap).forEach(tokenId => {
-              if (
-                getTokenEntityIdAddress(tokenId) === address &&
-                !nextStaticTokenIds.has(tokenId as TokenEntityId)
-              ) {
-                delete draft.tokenStaticMap[tokenId];
-                didChange = true;
-              }
-            });
+            if (previousTokenIds?.length) {
+              previousTokenIds.forEach(tokenId => {
+                if (
+                  !nextStaticTokenIds.has(tokenId) &&
+                  draft.tokenStaticMap[tokenId] !== undefined
+                ) {
+                  delete draft.tokenStaticMap[tokenId];
+                  didChange = true;
+                }
+              });
+            }
 
             if (didChange) {
               draft.addressVersions[address] =

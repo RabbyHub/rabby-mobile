@@ -327,6 +327,207 @@ describe('token assets projection', () => {
     }
   });
 
+  it('does not bump addressVersions or notify subscribers when order and static fields are unchanged', () => {
+    const high = createToken('high', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 20,
+      price: 20,
+    });
+    const low = createToken('low', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 10,
+      price: 10,
+    });
+
+    useTokenIndexStore.getState().syncFromTokenListMap(
+      {
+        [NORMALIZED_ADDRESS]: [high, low],
+      },
+      [NORMALIZED_ADDRESS],
+    );
+
+    const initialTokenIdsRef =
+      useTokenIndexStore.getState().addressTokenIds[NORMALIZED_ADDRESS];
+    expect(useTokenIndexStore.getState().addressVersions).toEqual({
+      [NORMALIZED_ADDRESS]: 1,
+    });
+
+    const listener = jest.fn();
+    const unsubscribe = useTokenIndexStore.subscribe(listener);
+
+    try {
+      // Identical payload
+      useTokenIndexStore.getState().syncFromTokenListMap(
+        {
+          [NORMALIZED_ADDRESS]: [high, low],
+        },
+        [NORMALIZED_ADDRESS],
+      );
+      expect(listener).not.toHaveBeenCalled();
+      expect(useTokenIndexStore.getState().addressVersions).toEqual({
+        [NORMALIZED_ADDRESS]: 1,
+      });
+      expect(
+        useTokenIndexStore.getState().addressTokenIds[NORMALIZED_ADDRESS],
+      ).toBe(initialTokenIdsRef);
+
+      // Price/balance change that preserves USD sort order and static fields
+      useTokenIndexStore.getState().syncFromTokenListMap(
+        {
+          [NORMALIZED_ADDRESS]: [
+            createToken('high', {
+              owner_addr: NORMALIZED_ADDRESS,
+              usd_value: 25,
+              price: 25,
+            }),
+            createToken('low', {
+              owner_addr: NORMALIZED_ADDRESS,
+              usd_value: 12,
+              price: 12,
+            }),
+          ],
+        },
+        [NORMALIZED_ADDRESS],
+      );
+      expect(listener).not.toHaveBeenCalled();
+      expect(useTokenIndexStore.getState().addressVersions).toEqual({
+        [NORMALIZED_ADDRESS]: 1,
+      });
+
+      // Static field change should bump version
+      useTokenIndexStore.getState().syncFromTokenListMap(
+        {
+          [NORMALIZED_ADDRESS]: [
+            createToken('high', {
+              owner_addr: NORMALIZED_ADDRESS,
+              symbol: 'HIGH-NEW',
+              usd_value: 25,
+              price: 25,
+            }),
+            createToken('low', {
+              owner_addr: NORMALIZED_ADDRESS,
+              usd_value: 12,
+              price: 12,
+            }),
+          ],
+        },
+        [NORMALIZED_ADDRESS],
+      );
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(useTokenIndexStore.getState().addressVersions).toEqual({
+        [NORMALIZED_ADDRESS]: 2,
+      });
+
+      // Order-changing USD update should bump version
+      useTokenIndexStore.getState().syncFromTokenListMap(
+        {
+          [NORMALIZED_ADDRESS]: [
+            createToken('high', {
+              owner_addr: NORMALIZED_ADDRESS,
+              symbol: 'HIGH-NEW',
+              usd_value: 5,
+              price: 5,
+            }),
+            createToken('low', {
+              owner_addr: NORMALIZED_ADDRESS,
+              usd_value: 50,
+              price: 50,
+            }),
+          ],
+        },
+        [NORMALIZED_ADDRESS],
+      );
+      expect(listener).toHaveBeenCalledTimes(2);
+      expect(useTokenIndexStore.getState().addressVersions).toEqual({
+        [NORMALIZED_ADDRESS]: 3,
+      });
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it('cleans stale tokenStaticMap entries only for the updated address without disturbing other addresses', () => {
+    const firstKeep = createToken('keep-a', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 20,
+    });
+    const firstDrop = createToken('drop-a', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 10,
+    });
+    const secondKeep = createToken('keep-b', {
+      owner_addr: NORMALIZED_SECOND_ADDRESS,
+      usd_value: 30,
+    });
+
+    useTokenIndexStore.getState().syncFromTokenListMap(
+      {
+        [NORMALIZED_ADDRESS]: [firstKeep, firstDrop],
+        [NORMALIZED_SECOND_ADDRESS]: [secondKeep],
+      },
+      [NORMALIZED_ADDRESS, NORMALIZED_SECOND_ADDRESS],
+    );
+
+    useTokenIndexStore.getState().syncFromTokenListMap(
+      {
+        [NORMALIZED_ADDRESS]: [firstKeep],
+      },
+      [NORMALIZED_ADDRESS],
+    );
+
+    expect(
+      useTokenIndexStore.getState().tokenStaticMap[
+        buildTokenEntityId(firstDrop)
+      ],
+    ).toBeUndefined();
+    expect(
+      useTokenIndexStore.getState().tokenStaticMap[
+        buildTokenEntityId(firstKeep)
+      ],
+    ).toBeDefined();
+    expect(
+      useTokenIndexStore.getState().tokenStaticMap[
+        buildTokenEntityId(secondKeep)
+      ],
+    ).toBeDefined();
+    expect(useTokenIndexStore.getState().addressVersions).toEqual({
+      [NORMALIZED_ADDRESS]: 2,
+      [NORMALIZED_SECOND_ADDRESS]: 1,
+    });
+
+    // Clearing all tokens for the first address removes remaining static entry;
+    // repeating empty sync keeps version stable.
+    useTokenIndexStore.getState().syncFromTokenListMap(
+      {
+        [NORMALIZED_ADDRESS]: [],
+      },
+      [NORMALIZED_ADDRESS],
+    );
+    expect(
+      useTokenIndexStore.getState().tokenStaticMap[
+        buildTokenEntityId(firstKeep)
+      ],
+    ).toBeUndefined();
+    expect(
+      useTokenIndexStore.getState().tokenStaticMap[
+        buildTokenEntityId(secondKeep)
+      ],
+    ).toBeDefined();
+    expect(
+      useTokenIndexStore.getState().addressVersions[NORMALIZED_ADDRESS],
+    ).toBe(3);
+
+    useTokenIndexStore.getState().syncFromTokenListMap(
+      {
+        [NORMALIZED_ADDRESS]: [],
+      },
+      [NORMALIZED_ADDRESS],
+    );
+    expect(
+      useTokenIndexStore.getState().addressVersions[NORMALIZED_ADDRESS],
+    ).toBe(3);
+  });
+
   it('keeps the token index current without mounting a token consumer', () => {
     const token = createToken('runtime-token', { usd_value: 7 });
 
