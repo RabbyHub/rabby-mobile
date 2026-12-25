@@ -124,13 +124,16 @@ const stylesStatic = {
   pillTextSelected: {},
 };
 
-export const NetworkProxyRulesPopup: React.FC<{
-  visible?: boolean;
-  onClose?(): void;
-}> = ({ visible, onClose }) => {
+export function NetworkProxyRulesContent({
+  onDone,
+  onCancel,
+  showHeader = false,
+}: {
+  onDone?: () => void;
+  onCancel?: () => void;
+  showHeader?: boolean;
+} = {}) {
   const { styles, colors2024 } = useTheme2024({ getStyle });
-  const modalRef = useRef<AppBottomSheetModal>(null);
-  const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [draft, setDraft] = useState<DraftConfig>(() =>
     toDraft(getNetworkProxyConfig()),
@@ -138,24 +141,15 @@ export const NetworkProxyRulesPopup: React.FC<{
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
-  const sheetHeight = useMemo(
-    () => Math.min(height - 48, Math.max(480, height * 0.88)),
-    [height],
-  );
+  useEffect(() => {
+    setDraft(toDraft(getNetworkProxyConfig()));
+    setError(null);
+  }, []);
+
   const footerStyle = useMemo(
     () => [styles.footer, { paddingBottom: Math.max(20, insets.bottom + 8) }],
     [insets.bottom, styles.footer],
   );
-
-  useEffect(() => {
-    if (!visible) {
-      modalRef.current?.close();
-      return;
-    }
-    setDraft(toDraft(getNetworkProxyConfig()));
-    setError(null);
-    modalRef.current?.present();
-  }, [visible]);
 
   const updateDraft = useMemoizedFn(
     (updater: (prev: DraftConfig) => DraftConfig) => {
@@ -253,28 +247,17 @@ export const NetworkProxyRulesPopup: React.FC<{
     } else {
       toast.success('Saved');
     }
-    onClose?.();
+    onDone?.();
   });
 
   const handleClose = useMemoizedFn(() => {
     Keyboard.dismiss();
-    onClose?.();
+    onCancel?.();
   });
 
   return (
-    <AppBottomSheetModal
-      ref={modalRef}
-      index={0}
-      snapPoints={[sheetHeight]}
-      {...makeBottomSheetProps({
-        linearGradientType: 'bg1',
-        colors: colors2024,
-      })}
-      onDismiss={onClose}
-      keyboardBehavior="interactive"
-      keyboardBlurBehavior="restore"
-      enableContentPanningGesture={false}>
-      <View style={styles.container}>
+    <View style={styles.container}>
+      {showHeader ? (
         <View style={styles.header}>
           <View style={styles.titleRow}>
             <Text style={styles.title}>Network Proxy Rules</Text>
@@ -291,256 +274,329 @@ export const NetworkProxyRulesPopup: React.FC<{
             Non-production only. Saved rules apply immediately.
           </Text>
         </View>
+      ) : null}
 
-        <BottomSheetScrollView
-          style={styles.scroll}
-          contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode="on-drag"
-          showsVerticalScrollIndicator={false}>
-          <View style={styles.sectionCard}>
-            <View style={styles.rowBetween}>
-              <View style={styles.flex1}>
-                <Text style={styles.sectionTitle}>Enable proxy rules</Text>
-                <Text style={styles.helper}>
-                  When off, all requests keep the app&apos;s existing network
-                  behavior.
-                </Text>
+      <BottomSheetScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
+        showsVerticalScrollIndicator={false}>
+        {showHeader ? null : (
+          <View style={styles.inlineIntro}>
+            <Text style={styles.inlineIntroText}>
+              Non-production only. Saved rules apply immediately.
+            </Text>
+            <Tip
+              placement="bottom"
+              content={PROXY_INFO}
+              contentTextStyle={styles.tipText}>
+              <View style={styles.infoButton}>
+                <RcInfo width={18} height={18} />
               </View>
-              <AppSwitch2024
-                value={draft.enabled}
-                onValueChange={enabled => {
-                  setError(null);
-                  updateDraft(prev => ({ ...prev, enabled }));
-                }}
-              />
+            </Tip>
+          </View>
+        )}
+        <View style={styles.sectionCard}>
+          <View style={styles.rowBetween}>
+            <View style={styles.flex1}>
+              <Text style={styles.sectionTitle}>Enable proxy rules</Text>
+              <Text style={styles.helper}>
+                When off, all requests keep the app&apos;s existing network
+                behavior.
+              </Text>
             </View>
+            <AppSwitch2024
+              value={draft.enabled}
+              onValueChange={enabled => {
+                setError(null);
+                updateDraft(prev => ({ ...prev, enabled }));
+              }}
+            />
+          </View>
+        </View>
+
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>Proxy endpoint</Text>
+          <Text style={styles.helper}>
+            Used for all requests routed through the proxy.
+          </Text>
+
+          <Text style={styles.fieldLabel}>Protocol</Text>
+          <View style={styles.pillRow}>
+            {PROTOCOL_OPTIONS.map(option => (
+              <TogglePill
+                key={option.key}
+                label={option.label}
+                selected={draft.protocol === option.key}
+                onPress={() => {
+                  setError(null);
+                  updateDraft(prev => ({
+                    ...prev,
+                    protocol: option.key,
+                  }));
+                }}
+                style={styles.pill}
+                selectedStyle={styles.pillSelected}
+                textStyle={styles.pillText}
+                selectedTextStyle={styles.pillTextSelected}
+                testID={`network-proxy-protocol-${option.key}`}
+              />
+            ))}
           </View>
 
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>Proxy endpoint</Text>
-            <Text style={styles.helper}>
-              Used for all requests routed through the proxy.
-            </Text>
+          <Text style={styles.fieldLabel}>Host / Port</Text>
+          <View style={styles.endpointRow}>
+            <BottomSheetTextInput
+              testID="network-proxy-host-input"
+              style={[styles.input, styles.hostInput]}
+              value={draft.host}
+              onChangeText={host => {
+                setError(null);
+                updateDraft(prev => ({ ...prev, host }));
+              }}
+              autoCapitalize="none"
+              autoCorrect={false}
+              placeholder="127.0.0.1"
+              placeholderTextColor={colors2024['neutral-foot']}
+            />
+            <BottomSheetTextInput
+              testID="network-proxy-port-input"
+              style={[styles.input, styles.portInput]}
+              value={draft.port}
+              onChangeText={port => {
+                setError(null);
+                updateDraft(prev => ({ ...prev, port }));
+              }}
+              keyboardType="number-pad"
+              maxLength={5}
+              placeholder="7890"
+              placeholderTextColor={colors2024['neutral-foot']}
+            />
+          </View>
+        </View>
 
-            <Text style={styles.fieldLabel}>Protocol</Text>
-            <View style={styles.pillRow}>
-              {PROTOCOL_OPTIONS.map(option => (
-                <TogglePill
-                  key={option.key}
-                  label={option.label}
-                  selected={draft.protocol === option.key}
-                  onPress={() => {
+        <View style={styles.sectionCard}>
+          <Text style={styles.sectionTitle}>Unmatched domains</Text>
+          <Text style={styles.helper}>
+            Applies to requests that do not match any rule, including newly seen
+            domains.
+          </Text>
+          <View style={[styles.pillRow, styles.defaultRouteRow]}>
+            <TogglePill
+              label="Use proxy"
+              selected={draft.defaultUseProxy}
+              onPress={() => {
+                setError(null);
+                updateDraft(prev => ({
+                  ...prev,
+                  defaultUseProxy: true,
+                }));
+              }}
+              style={styles.pill}
+              selectedStyle={styles.pillSelected}
+              textStyle={styles.pillText}
+              selectedTextStyle={styles.pillTextSelected}
+              testID="network-proxy-default-proxy"
+            />
+            <TogglePill
+              label="Direct"
+              selected={!draft.defaultUseProxy}
+              onPress={() => {
+                setError(null);
+                updateDraft(prev => ({
+                  ...prev,
+                  defaultUseProxy: false,
+                }));
+              }}
+              style={styles.pill}
+              selectedStyle={styles.pillSelected}
+              textStyle={styles.pillText}
+              selectedTextStyle={styles.pillTextSelected}
+              testID="network-proxy-default-direct"
+            />
+          </View>
+        </View>
+
+        <View style={styles.sectionCard}>
+          <View style={styles.rowBetween}>
+            <View style={styles.flex1}>
+              <Text style={styles.sectionTitle}>
+                Rules{draft.rules.length ? ` (${draft.rules.length})` : ''}
+              </Text>
+              <Text style={styles.helper}>
+                First matching rule wins. Use exact domains or wildcards like
+                *.example.com.
+              </Text>
+            </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              activeOpacity={0.75}
+              onPress={handleAddRule}
+              style={styles.addButton}>
+              <Text style={styles.addButtonText}>+ Add rule</Text>
+            </TouchableOpacity>
+          </View>
+
+          {draft.rules.length === 0 ? (
+            <View style={styles.emptyState}>
+              <Text style={styles.emptyText}>
+                No rules yet. Requests follow the unmatched-domain route above.
+              </Text>
+            </View>
+          ) : (
+            draft.rules.map((rule, index) => (
+              <View key={rule.id} style={styles.ruleCard}>
+                <View style={styles.rowBetween}>
+                  <Text style={styles.ruleTitle}>Rule {index + 1}</Text>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={`Delete rule ${index + 1}`}
+                    activeOpacity={0.75}
+                    onPress={() => handleRemoveRule(rule.id)}>
+                    <Text style={styles.deleteText}>Delete</Text>
+                  </TouchableOpacity>
+                </View>
+
+                <Text style={styles.fieldLabel}>Domain</Text>
+                <BottomSheetTextInput
+                  testID={`network-proxy-rule-${index}-domain`}
+                  style={styles.input}
+                  value={rule.domain}
+                  onChangeText={domain => {
                     setError(null);
-                    updateDraft(prev => ({
-                      ...prev,
-                      protocol: option.key,
+                    handleRuleChange(rule.id, current => ({
+                      ...current,
+                      domain,
                     }));
                   }}
-                  style={styles.pill}
-                  selectedStyle={styles.pillSelected}
-                  textStyle={styles.pillText}
-                  selectedTextStyle={styles.pillTextSelected}
-                  testID={`network-proxy-protocol-${option.key}`}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  placeholder="api.example.com or *.example.com"
+                  placeholderTextColor={colors2024['neutral-foot']}
                 />
-              ))}
-            </View>
 
-            <Text style={styles.fieldLabel}>Host / Port</Text>
-            <View style={styles.endpointRow}>
-              <BottomSheetTextInput
-                testID="network-proxy-host-input"
-                style={[styles.input, styles.hostInput]}
-                value={draft.host}
-                onChangeText={host => {
-                  setError(null);
-                  updateDraft(prev => ({ ...prev, host }));
-                }}
-                autoCapitalize="none"
-                autoCorrect={false}
-                placeholder="127.0.0.1"
-                placeholderTextColor={colors2024['neutral-foot']}
-              />
-              <BottomSheetTextInput
-                testID="network-proxy-port-input"
-                style={[styles.input, styles.portInput]}
-                value={draft.port}
-                onChangeText={port => {
-                  setError(null);
-                  updateDraft(prev => ({ ...prev, port }));
-                }}
-                keyboardType="number-pad"
-                maxLength={5}
-                placeholder="7890"
-                placeholderTextColor={colors2024['neutral-foot']}
-              />
-            </View>
-          </View>
+                <Text style={styles.fieldLabel}>Link types</Text>
+                <View style={styles.pillRow}>
+                  {NETWORK_PROXY_LINK_TYPES.map(linkType => (
+                    <TogglePill
+                      key={linkType}
+                      label={linkType.toUpperCase()}
+                      selected={rule.linkTypes.includes(linkType)}
+                      onPress={() => handleToggleLinkType(rule.id, linkType)}
+                      style={styles.pill}
+                      selectedStyle={styles.pillSelected}
+                      textStyle={styles.pillText}
+                      selectedTextStyle={styles.pillTextSelected}
+                      testID={`network-proxy-rule-${index}-${linkType}`}
+                    />
+                  ))}
+                </View>
 
-          <View style={styles.sectionCard}>
-            <Text style={styles.sectionTitle}>Unmatched domains</Text>
-            <Text style={styles.helper}>
-              Applies to requests that do not match any rule, including newly
-              seen domains.
-            </Text>
-            <View style={[styles.pillRow, styles.defaultRouteRow]}>
-              <TogglePill
-                label="Use proxy"
-                selected={draft.defaultUseProxy}
-                onPress={() => {
-                  setError(null);
-                  updateDraft(prev => ({
-                    ...prev,
-                    defaultUseProxy: true,
-                  }));
-                }}
-                style={styles.pill}
-                selectedStyle={styles.pillSelected}
-                textStyle={styles.pillText}
-                selectedTextStyle={styles.pillTextSelected}
-                testID="network-proxy-default-proxy"
-              />
-              <TogglePill
-                label="Direct"
-                selected={!draft.defaultUseProxy}
-                onPress={() => {
-                  setError(null);
-                  updateDraft(prev => ({
-                    ...prev,
-                    defaultUseProxy: false,
-                  }));
-                }}
-                style={styles.pill}
-                selectedStyle={styles.pillSelected}
-                textStyle={styles.pillText}
-                selectedTextStyle={styles.pillTextSelected}
-                testID="network-proxy-default-direct"
-              />
-            </View>
-          </View>
-
-          <View style={styles.sectionCard}>
-            <View style={styles.rowBetween}>
-              <View style={styles.flex1}>
-                <Text style={styles.sectionTitle}>
-                  Rules{draft.rules.length ? ` (${draft.rules.length})` : ''}
-                </Text>
-                <Text style={styles.helper}>
-                  First matching rule wins. Use exact domains or wildcards like
-                  *.example.com.
-                </Text>
-              </View>
-              <TouchableOpacity
-                accessibilityRole="button"
-                activeOpacity={0.75}
-                onPress={handleAddRule}
-                style={styles.addButton}>
-                <Text style={styles.addButtonText}>+ Add rule</Text>
-              </TouchableOpacity>
-            </View>
-
-            {draft.rules.length === 0 ? (
-              <View style={styles.emptyState}>
-                <Text style={styles.emptyText}>
-                  No rules yet. Requests follow the unmatched-domain route
-                  above.
-                </Text>
-              </View>
-            ) : (
-              draft.rules.map((rule, index) => (
-                <View key={rule.id} style={styles.ruleCard}>
-                  <View style={styles.rowBetween}>
-                    <Text style={styles.ruleTitle}>Rule {index + 1}</Text>
-                    <TouchableOpacity
-                      accessibilityRole="button"
-                      accessibilityLabel={`Delete rule ${index + 1}`}
-                      activeOpacity={0.75}
-                      onPress={() => handleRemoveRule(rule.id)}>
-                      <Text style={styles.deleteText}>Delete</Text>
-                    </TouchableOpacity>
+                <View style={[styles.rowBetween, styles.ruleRouteRow]}>
+                  <View style={styles.flex1}>
+                    <Text style={styles.ruleRouteLabel}>Use proxy</Text>
+                    <Text style={styles.helper}>
+                      {rule.useProxy
+                        ? 'Matching requests go through the proxy.'
+                        : 'Matching requests are forced to connect directly.'}
+                    </Text>
                   </View>
-
-                  <Text style={styles.fieldLabel}>Domain</Text>
-                  <BottomSheetTextInput
-                    testID={`network-proxy-rule-${index}-domain`}
-                    style={styles.input}
-                    value={rule.domain}
-                    onChangeText={domain => {
+                  <AppSwitch2024
+                    value={rule.useProxy}
+                    onValueChange={useProxy => {
                       setError(null);
                       handleRuleChange(rule.id, current => ({
                         ...current,
-                        domain,
+                        useProxy,
                       }));
                     }}
-                    autoCapitalize="none"
-                    autoCorrect={false}
-                    placeholder="api.example.com or *.example.com"
-                    placeholderTextColor={colors2024['neutral-foot']}
                   />
-
-                  <Text style={styles.fieldLabel}>Link types</Text>
-                  <View style={styles.pillRow}>
-                    {NETWORK_PROXY_LINK_TYPES.map(linkType => (
-                      <TogglePill
-                        key={linkType}
-                        label={linkType.toUpperCase()}
-                        selected={rule.linkTypes.includes(linkType)}
-                        onPress={() => handleToggleLinkType(rule.id, linkType)}
-                        style={styles.pill}
-                        selectedStyle={styles.pillSelected}
-                        textStyle={styles.pillText}
-                        selectedTextStyle={styles.pillTextSelected}
-                        testID={`network-proxy-rule-${index}-${linkType}`}
-                      />
-                    ))}
-                  </View>
-
-                  <View style={[styles.rowBetween, styles.ruleRouteRow]}>
-                    <View style={styles.flex1}>
-                      <Text style={styles.ruleRouteLabel}>Use proxy</Text>
-                      <Text style={styles.helper}>
-                        {rule.useProxy
-                          ? 'Matching requests go through the proxy.'
-                          : 'Matching requests are forced to connect directly.'}
-                      </Text>
-                    </View>
-                    <AppSwitch2024
-                      value={rule.useProxy}
-                      onValueChange={useProxy => {
-                        setError(null);
-                        handleRuleChange(rule.id, current => ({
-                          ...current,
-                          useProxy,
-                        }));
-                      }}
-                    />
-                  </View>
                 </View>
-              ))
-            )}
+              </View>
+            ))
+          )}
+        </View>
+
+        {error ? (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorText}>{error}</Text>
           </View>
+        ) : null}
+      </BottomSheetScrollView>
 
-          {error ? (
-            <View style={styles.errorBox}>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
-          ) : null}
-        </BottomSheetScrollView>
+      <FooterButtonGroup
+        style={footerStyle}
+        cancelText="Cancel"
+        confirmText="Save"
+        loading={saving}
+        onCancel={handleClose}
+        onConfirm={handleSave}
+      />
+    </View>
+  );
+}
 
-        <FooterButtonGroup
-          style={footerStyle}
-          cancelText="Cancel"
-          confirmText="Save"
-          loading={saving}
-          onCancel={handleClose}
-          onConfirm={handleSave}
-        />
-      </View>
+export const NetworkProxyRulesPopup: React.FC<{
+  visible?: boolean;
+  onClose?(): void;
+}> = ({ visible, onClose }) => {
+  const { colors2024 } = useTheme2024({ getStyle });
+  const modalRef = useRef<AppBottomSheetModal>(null);
+  const { height } = useWindowDimensions();
+
+  const sheetHeight = useMemo(
+    () => Math.min(height - 48, Math.max(480, height * 0.88)),
+    [height],
+  );
+
+  useEffect(() => {
+    if (!visible) {
+      modalRef.current?.close();
+      return;
+    }
+    modalRef.current?.present();
+  }, [visible]);
+
+  return (
+    <AppBottomSheetModal
+      ref={modalRef}
+      index={0}
+      snapPoints={[sheetHeight]}
+      {...makeBottomSheetProps({
+        linearGradientType: 'bg1',
+        colors: colors2024,
+      })}
+      onDismiss={onClose}
+      keyboardBehavior="interactive"
+      keyboardBlurBehavior="restore"
+      enableContentPanningGesture={false}>
+      <NetworkProxyRulesContent
+        showHeader
+        onDone={onClose}
+        onCancel={onClose}
+      />
     </AppBottomSheetModal>
   );
 };
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
+  content: {
+    flex: 1,
+  },
+  inlineIntro: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 2,
+    marginBottom: 8,
+  },
+  inlineIntroText: {
+    flex: 1,
+    fontSize: 13,
+    lineHeight: 18,
+    color: colors2024['neutral-foot'],
+  },
   container: {
     flex: 1,
   },

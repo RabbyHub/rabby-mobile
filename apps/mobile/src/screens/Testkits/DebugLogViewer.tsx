@@ -1286,7 +1286,10 @@ export default function DebugLogViewerScreen(): JSX.Element {
         }. Current local value: ${localFileLoggingEnabled ? 'true' : 'false'}.`;
 
   return (
-    <NormalScreenContainer noHeader style={styles.container}>
+    <NormalScreenContainer
+      noHeader
+      style={styles.container}
+      overwriteStyle={{ paddingTop: 0 }}>
       <ScrollView
         contentContainerStyle={styles.contentContainer}
         showsVerticalScrollIndicator={false}>

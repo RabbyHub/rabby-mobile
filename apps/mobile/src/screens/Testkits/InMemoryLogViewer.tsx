@@ -110,7 +110,10 @@ export default function InMemoryLogViewerScreen(): JSX.Element {
   }, [logs]);
 
   return (
-    <NormalScreenContainer noHeader style={styles.container}>
+    <NormalScreenContainer
+      noHeader
+      style={styles.container}
+      overwriteStyle={{ paddingTop: 0 }}>
       <View style={styles.header}>
         <Text style={styles.headerCount}>
           {logs.length} entries (newest first)

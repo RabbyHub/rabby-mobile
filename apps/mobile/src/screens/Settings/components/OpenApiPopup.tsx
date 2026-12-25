@@ -1,4 +1,3 @@
-import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { FooterButtonGroup } from '@/components2024/FooterButtonGroup';
 import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
@@ -7,14 +6,68 @@ import { INITIAL_OPENAPI_URL } from '@/constant';
 import { openapi } from '@/core/request';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import {
-  BottomSheetScrollView,
-  BottomSheetTextInput,
-} from '@gorhom/bottom-sheet';
+import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/Typography';
+
+export function OpenApiContent({
+  onDone,
+  onCancel,
+}: {
+  onDone?: () => void;
+  onCancel?: () => void;
+} = {}) {
+  const { styles } = useTheme2024({ getStyle });
+  const [host, setHost] = useState(openapi.getHost());
+
+  useEffect(() => {
+    setHost(openapi.getHost());
+  }, []);
+
+  const handleConfirm = useMemoizedFn(() => {
+    const v = host.trim();
+    if (/^https?:\/\//.test(v)) {
+      openapi.setHost(v);
+      toast.success('Success');
+      onDone?.();
+    } else {
+      toast.error('Please input invalid url');
+    }
+  });
+
+  const handleCancel = useMemoizedFn(() => {
+    onCancel?.();
+  });
+
+  return (
+    <View style={styles.content}>
+      <View style={styles.body}>
+        <BottomSheetTextInput
+          style={styles.textInput}
+          value={host}
+          onChangeText={setHost}
+        />
+        {host !== INITIAL_OPENAPI_URL ? (
+          <View style={styles.extra}>
+            <TouchableOpacity
+              onPress={() => {
+                setHost(INITIAL_OPENAPI_URL);
+              }}>
+              <Text style={styles.extraText}>Restore initial setting</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+      </View>
+      <FooterButtonGroup
+        style={styles.footer}
+        onCancel={handleCancel}
+        onConfirm={handleConfirm}
+      />
+    </View>
+  );
+}
 
 export const OpenApiPopup: React.FC<{
   visible?: boolean;
@@ -22,30 +75,12 @@ export const OpenApiPopup: React.FC<{
 }> = ({ visible, onClose }) => {
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const modalRef = useRef<AppBottomSheetModal>(null);
-  const [host, setHost] = useState(openapi.getHost());
-
-  const handleConfirm = useMemoizedFn(() => {
-    const v = host.trim();
-    if (/^https?:\/\//.test(v)) {
-      openapi.setHost(v);
-      toast.success('Success');
-      onClose?.();
-    } else {
-      toast.error('Please input invalid url');
-    }
-  });
 
   useEffect(() => {
     if (!visible) {
       modalRef.current?.close();
     } else {
       modalRef.current?.present();
-    }
-  }, [visible]);
-
-  useEffect(() => {
-    if (visible) {
-      setHost(openapi.getHost);
     }
   }, [visible]);
 
@@ -64,35 +99,12 @@ export const OpenApiPopup: React.FC<{
       })}
       enableDynamicSizing
       maxDynamicContentSize={maxHeight}>
-      <BottomSheetScrollView style={styles.popup}>
-        <AutoLockView>
-          <View style={styles.header}>
-            <Text style={styles.title}>Backend Service URL</Text>
-          </View>
-          <View style={styles.body}>
-            <BottomSheetTextInput
-              style={styles.textInput}
-              value={host}
-              onChangeText={setHost}
-            />
-            {host !== INITIAL_OPENAPI_URL ? (
-              <View style={styles.extra}>
-                <TouchableOpacity
-                  onPress={() => {
-                    setHost(INITIAL_OPENAPI_URL);
-                  }}>
-                  <Text style={styles.extraText}>Restore initial setting</Text>
-                </TouchableOpacity>
-              </View>
-            ) : null}
-          </View>
-          <FooterButtonGroup
-            style={styles.footer}
-            onCancel={onClose}
-            onConfirm={handleConfirm}
-          />
-        </AutoLockView>
-      </BottomSheetScrollView>
+      <View style={styles.popup}>
+        <View style={styles.header}>
+          <Text style={styles.title}>Backend Service URL</Text>
+        </View>
+        <OpenApiContent onDone={onClose} onCancel={onClose} />
+      </View>
     </AppBottomSheetModal>
   );
 };
@@ -102,6 +114,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     margin: 0,
     height: '100%',
     minHeight: 364,
+  },
+  content: {
+    flex: 1,
+    justifyContent: 'space-between',
   },
   header: {
     justifyContent: 'center',
@@ -119,7 +135,7 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
   },
   body: {
     paddingHorizontal: 24,
-    height: 120,
+    flex: 1,
   },
   extra: {
     display: 'flex',

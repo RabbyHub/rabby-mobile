@@ -1,42 +1,34 @@
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
-import { View, Alert } from 'react-native';
-import { RcArrowRightCC, RcIconCheckmarkCC } from '@/assets/icons/common';
-
-import { AppBottomSheetModal } from '@/components';
-import { useSheetModals } from '@/hooks/useSheetModal';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { View } from 'react-native';
 import { atom, useAtom } from 'jotai';
-import AutoLockView from '@/components/AutoLockView';
-import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
+import { AppBottomSheetModal } from '@/components';
+import { RcArrowRightCC } from '@/assets/icons/common';
 import {
   RcCode,
   RcCountdown,
   RcLockWallet,
   RcManagePassword,
 } from '@/assets/icons/settings';
-import type { DevTestItem } from './testDevUtils';
-import { makeNoop, GeneralTestItem } from './testDevUtils';
+import { APP_FEATURE_SWITCH } from '@/constant';
 import { useManagePasswordOnSettings } from '@/screens/ManagePassword/hooks';
 import { requestLockWalletAndBackToUnlockScreen } from '@/hooks/navigation';
+import { useSheetModals } from '@/hooks/useSheetModal';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
+import { useBottomSheetSubscreen } from '@/components2024/BottomSheetSubscreen';
 import { LastUnlockTimeLabel } from '../components/LockAbout';
-import { APP_FEATURE_SWITCH } from '@/constant';
-import { getUnencryptedKeyringDataForDev } from '@/core/serviceApi/keyring';
 import {
-  setGenericPassword,
-  resetGenericPassword,
-  requestGenericPassword,
-  RequestGenericPurpose,
-  KEYCHAIN_AUTH_TYPES,
-  getAuthenticationType,
-  getAuthenticationTypeLabel,
-} from '@/core/apis/keychain';
-import { AuthenticationModal } from '@/components/AuthenticationModal/AuthenticationModal';
-import { makeThemeIconFromCC } from '@/hooks/makeThemeIcon';
-import { Text } from '@/components/Typography';
-import { useRabbyAppNavigation } from '@/hooks/navigation';
-import { StackActions } from '@react-navigation/native';
-import { RootNames } from '@/constant/layout';
+  DevKitsItem,
+  type DevKitsItemProps,
+  DevKitsListScroll,
+  DevKitsSheet,
+  DevKitsSubscreenView,
+} from './devkits/shared';
+import {
+  KeychainAuthPlaygroundContent,
+  KeychainStatusContent,
+  StoredPasswordContent,
+} from './devkits/WalletSecurityContent';
 
 const walletLockTestItemModalVisibleAtom = atom(false);
 export function useWalletLockTestItemModalVisible() {
@@ -49,20 +41,19 @@ export function useWalletLockTestItemModalVisible() {
   };
 }
 
-const RcIconCheckmark = makeThemeIconFromCC(RcIconCheckmarkCC, 'neutral-body');
+type WalletSecurityScreen =
+  | 'default'
+  | 'keychain-status'
+  | 'stored-password'
+  | 'keychain-auth';
 
-// Start with a resolved promise
-let alertChain = Promise.resolve();
-
-export const alertQueue = (title, message) => {
-  // Attach the next alert to the chain
-  alertChain = alertChain.then(() => {
-    return new Promise(resolve => {
-      Alert.alert(title, message, [{ text: 'OK', onPress: () => resolve() }], {
-        cancelable: false,
-      });
-    });
-  });
+const WALLET_SECURITY_TITLES: Record<
+  Exclude<WalletSecurityScreen, 'default'>,
+  string
+> = {
+  'keychain-status': 'Keychain Info',
+  'stored-password': 'Stored Password',
+  'keychain-auth': 'Keychain Auth Playground',
 };
 
 export default function WalletLockTestItemModal({
@@ -72,25 +63,28 @@ export default function WalletLockTestItemModal({
 }) {
   const modalRef = useRef<AppBottomSheetModal>(null);
   const { toggleShowSheetModal } = useSheetModals({
-    cloudDriveTest: modalRef,
+    walletLock: modalRef,
   });
 
   const {
     walletLockTestItemModalVisible: visible,
-    setWalletTestItemModalVisible,
+    setWalletTestItemModalVisible: setVisible,
   } = useWalletLockTestItemModalVisible();
 
   useEffect(() => {
-    toggleShowSheetModal('cloudDriveTest', visible || 'destroy');
+    toggleShowSheetModal('walletLock', visible || 'destroy');
   }, [visible, toggleShowSheetModal]);
 
-  const { styles, colors } = useThemeStyles(getStyles);
-  const navigation = useRabbyAppNavigation();
+  const { styles, colors2024 } = useTheme2024({ getStyle });
 
-  const handleCancel = useCallback(() => {
-    setWalletTestItemModalVisible(false);
+  const { currentScreen, canGoBack, push, pop, reset } =
+    useBottomSheetSubscreen<WalletSecurityScreen>('default');
+
+  const handleDismiss = useCallback(() => {
+    reset();
+    setVisible(false);
     onCancel?.();
-  }, [setWalletTestItemModalVisible, onCancel]);
+  }, [onCancel, reset, setVisible]);
 
   const {
     hasSetupCustomPassword,
@@ -98,20 +92,22 @@ export default function WalletLockTestItemModal({
     openResetPasswordAndKeyringSheetModal,
   } = useManagePasswordOnSettings();
 
-  const Items = (() => {
-    const list: DevTestItem[] = [
+  const items: DevKitsItemProps[] = useMemo(() => {
+    const list: DevKitsItemProps[] = [
       {
         label: 'Lock Wallet',
         icon: <RcLockWallet style={styles.labelIcon} />,
         disabled: !hasSetupCustomPassword,
         onPress: () => {
           requestLockWalletAndBackToUnlockScreen();
+          setVisible(false);
         },
       },
       {
         label: hasSetupCustomPassword ? 'Clear Password' : 'Set Up Password',
         icon: <RcManagePassword style={styles.labelIcon} />,
         onPress: () => {
+          setVisible(false);
           openManagePasswordSheetModal();
         },
         visible: APP_FEATURE_SWITCH.customizePassword || hasSetupCustomPassword,
@@ -121,301 +117,101 @@ export default function WalletLockTestItemModal({
         icon: <RcManagePassword style={styles.labelIcon} />,
         disabled: !hasSetupCustomPassword,
         onPress: () => {
+          setVisible(false);
           openResetPasswordAndKeyringSheetModal();
         },
       },
       {
-        label: 'Keychain Data',
-        icon: <RcCode style={styles.labelIcon} />,
-        onPress: () => {
-          navigation.dispatch(
-            StackActions.push(RootNames.StackTestkits, {
-              screen: RootNames.DevDataKeychain,
-            }),
-          );
-        },
-      },
-      {
-        label: 'Time Since Last Unlock',
+        label: 'Keychain Info',
         icon: <RcCountdown style={styles.labelIcon} />,
-        // onPress: () => {},
+        onPress: () => push('keychain-status'),
         rightNode: (
-          <Text>
+          <View style={styles.rightRow}>
             <LastUnlockTimeLabel />
-          </Text>
+            <RcArrowRightCC
+              color={colors2024['neutral-foot']}
+              width={16}
+              height={16}
+            />
+          </View>
         ),
       },
       {
-        label: 'Check unencryptedKeyringData',
-        icon: <RcIconCheckmark style={styles.labelIcon} />,
-        onPress: async () => {
-          const keyringData = await getUnencryptedKeyringDataForDev();
-          Alert.alert('Unencrypted Keyring Data', JSON.stringify(keyringData));
-        },
+        label: 'Stored Password',
+        icon: <RcCode style={styles.labelIcon} />,
+        onPress: () => push('stored-password'),
       },
       {
         label: 'Keychain Auth Playground',
         icon: <RcCode style={styles.labelIcon} />,
-        onPress: () => {
-          const currentType = getAuthenticationType();
-          const currentLabel = getAuthenticationTypeLabel();
-          const options: Array<{
-            label: string;
-            type: KEYCHAIN_AUTH_TYPES;
-            requiresPassword?: boolean;
-          }> = [
-            {
-              label: 'Biometrics (BIOMETRY_CURRENT_SET)',
-              type: KEYCHAIN_AUTH_TYPES.BIOMETRICS,
-              requiresPassword: true,
-            },
-            {
-              label: 'Biometrics+Passcode (BIOMETRY_ANY_OR_DEVICE_PASSCODE)',
-              type: KEYCHAIN_AUTH_TYPES.BIOMETRICS_OR_PASSCODE,
-              requiresPassword: true,
-            },
-            {
-              label: 'Passcode only (DEVICE_PASSCODE)',
-              type: KEYCHAIN_AUTH_TYPES.PASSCODE,
-              requiresPassword: true,
-            },
-            {
-              label: 'Remember Me (no access control)',
-              type: KEYCHAIN_AUTH_TYPES.REMEMBER_ME,
-              requiresPassword: true,
-            },
-            {
-              label: 'Reset keychain entry',
-              type: KEYCHAIN_AUTH_TYPES.APPLICATION_PASSWORD,
-            },
-          ];
-
-          Alert.alert(
-            'Keychain Auth Playground',
-            `Current: ${currentLabel} (${currentType})\n\nSelect an auth type to test:`,
-            [
-              ...options.map(opt => ({
-                text: opt.label,
-                onPress: async () => {
-                  if (!opt.requiresPassword) {
-                    await resetGenericPassword();
-                    Alert.alert('Reset', 'Keychain entry cleared');
-                    return;
-                  }
-                  AuthenticationModal.show({
-                    confirmText: 'Store',
-                    title: `Store password as ${opt.label}`,
-                    authType: ['password'],
-                    async onFinished({ getValidatedPassword }) {
-                      const password = getValidatedPassword();
-                      try {
-                        await setGenericPassword(password, opt.type);
-                        Alert.alert(
-                          'Success',
-                          `${opt.label} — stored successfully`,
-                        );
-                      } catch (e: any) {
-                        Alert.alert('Error', e?.message || String(e));
-                      }
-                    },
-                  });
-                },
-              })),
-              { text: 'Cancel', style: 'cancel' },
-            ],
-          );
-        },
-      },
-      {
-        label: 'Verify Stored Password',
-        icon: <RcCode style={styles.labelIcon} />,
-        onPress: async () => {
-          try {
-            const result = await requestGenericPassword({
-              purpose: RequestGenericPurpose.VERIFY,
-              onPlainPassword: (password: string) => {
-                alertQueue('Retrieved Password', password);
-              },
-            });
-            if (!result || !result.actionSuccess) {
-              alertQueue('Error', 'Failed to retrieve password from keychain');
-            } else {
-              alertQueue('Result', JSON.stringify(result));
-            }
-          } catch (e: any) {
-            alertQueue('Error', e?.message || String(e));
-          }
-        },
-      },
-      {
-        label: 'Get Stored Password',
-        icon: <RcCode style={styles.labelIcon} />,
-        onPress: async () => {
-          try {
-            const result = await requestGenericPassword({
-              purpose: RequestGenericPurpose.DECRYPT_PWD,
-              onPlainPassword: (password: string) => {
-                alertQueue('Retrieved Password', password);
-              },
-            });
-            if (!result || !result.actionSuccess) {
-              alertQueue('Error', 'Failed to retrieve password from keychain');
-            } else {
-              alertQueue('Result', JSON.stringify(result));
-            }
-          } catch (e: any) {
-            alertQueue('Error', e?.message || String(e));
-          }
-        },
+        onPress: () => push('keychain-auth'),
       },
     ];
 
     return list.filter(item => item.visible !== false);
-  })();
+  }, [
+    colors2024,
+    hasSetupCustomPassword,
+    openManagePasswordSheetModal,
+    openResetPasswordAndKeyringSheetModal,
+    push,
+    setVisible,
+    styles.labelIcon,
+    styles.rightRow,
+  ]);
 
-  const { safeSizes } = useSafeAndroidBottomSizes({
-    sheetHeight: getFullHeight(Items.length),
-    containerPaddingBottom: SIZES.containerPb,
-  });
+  const headerTitle =
+    currentScreen === 'default'
+      ? 'Wallet & Security'
+      : WALLET_SECURITY_TITLES[currentScreen];
 
-  return (
-    <AppBottomSheetModal
-      backgroundStyle={styles.sheet}
-      ref={modalRef}
-      index={0}
-      snapPoints={[safeSizes.sheetHeight]}
-      handleStyle={styles.handleStyle}
-      onDismiss={handleCancel}
-      enableContentPanningGesture={false}>
-      <AutoLockView
-        as="BottomSheetView"
-        style={[
-          styles.container,
-          {
-            paddingBottom: safeSizes.containerPaddingBottom,
-          },
-        ]}>
-        <Text style={styles.title}>Test Wallet Lock</Text>
-        <View style={styles.mainContainer}>
-          {Items.map((item, idx) => {
-            const itemKey = `testitem-${item.label}`;
-            const rightNode =
-              typeof item.rightNode === 'function'
-                ? item.rightNode()
-                : item.rightNode;
-
-            return (
-              <GeneralTestItem
-                {...item}
-                key={itemKey}
-                itemIndex={idx}
-                afterPress={async result => {
-                  if (!result?.keepModalVisible)
-                    setWalletTestItemModalVisible(false);
-                }}>
-                <View style={styles.leftCol}>
-                  <View style={styles.iconWrapper}>{item.icon}</View>
-                  <Text style={styles.settingItemLabel}>{item.label}</Text>
-                </View>
-                {rightNode || <RcArrowRightCC color={colors['neutral-foot']} />}
-              </GeneralTestItem>
-            );
-          })}
-        </View>
-      </AutoLockView>
-    </AppBottomSheetModal>
-  );
-}
-
-const SIZES = {
-  ITEM_HEIGHT: 60,
-  ITEM_GAP: 12,
-  titleMt: 6,
-  titleHeight: 24,
-  titleMb: 16,
-  HANDLE_HEIGHT: 8,
-  containerPb: 42,
-};
-
-function getFullHeight(itemsLen: number) {
-  return (
-    SIZES.HANDLE_HEIGHT +
-    (SIZES.titleMt + SIZES.titleHeight + SIZES.titleMb) +
-    (SIZES.ITEM_HEIGHT + SIZES.ITEM_GAP) * (itemsLen - 1) +
-    SIZES.ITEM_HEIGHT +
-    SIZES.containerPb
-  );
-}
-const getStyles = createGetStyles((colors, ctx) => {
-  return {
-    sheet: {
-      backgroundColor: colors['neutral-bg-2'],
-    },
-    handleStyle: {
-      height: 8,
-      backgroundColor: colors['neutral-bg-2'],
-    },
-    container: {
-      flex: 1,
-      paddingVertical: 0,
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      height: '100%',
-      paddingBottom: SIZES.containerPb,
-      // ...makeDebugBorder('blue')
-    },
-    title: {
-      fontSize: 20,
-      fontWeight: '500',
-      color: colors['neutral-title-1'],
-      textAlign: 'center',
-
-      marginTop: SIZES.titleMt,
-      minHeight: SIZES.titleHeight,
-      marginBottom: SIZES.titleMb,
-      // ...makeDebugBorder('red'),
-    },
-    mainContainer: {
-      width: '100%',
-      paddingHorizontal: 20,
-    },
-
-    settingItem: {
-      width: '100%',
-      height: SIZES.ITEM_HEIGHT,
-      paddingTop: 18,
-      paddingBottom: 18,
-      paddingHorizontal: 12,
-      backgroundColor: !ctx?.isLight
-        ? colors['neutral-card1']
-        : colors['neutral-bg1'],
-      borderRadius: 8,
-      borderCurve: 'continuous',
-
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    notFirstOne: {
-      marginTop: SIZES.ITEM_GAP,
-    },
-    leftCol: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    labelIcon: { width: 18, height: 18 },
-    iconWrapper: {
-      width: 18,
-      height: 18,
-      marginRight: 8,
-    },
-    settingItemLabel: {
-      color: colors['neutral-title-1'],
-      fontSize: 16,
-      fontStyle: 'normal',
-      fontWeight: '500',
-    },
+  const renderSubscreen = () => {
+    switch (currentScreen) {
+      case 'keychain-status':
+        return <KeychainStatusContent />;
+      case 'stored-password':
+        return <StoredPasswordContent />;
+      case 'keychain-auth':
+        return <KeychainAuthPlaygroundContent />;
+      default:
+        return null;
+    }
   };
-});
+
+  return (
+    <DevKitsSheet
+      modalRef={modalRef}
+      visible={visible}
+      onDismiss={handleDismiss}
+      title={headerTitle}
+      canGoBack={canGoBack}
+      onBack={pop}>
+      {currentScreen === 'default' ? (
+        <DevKitsListScroll>
+          {items.map((item, idx) => (
+            <DevKitsItem
+              {...item}
+              key={`wallet-lock-${item.label}`}
+              itemIndex={idx}
+            />
+          ))}
+        </DevKitsListScroll>
+      ) : (
+        <DevKitsSubscreenView>{renderSubscreen()}</DevKitsSubscreenView>
+      )}
+    </DevKitsSheet>
+  );
+}
+
+const getStyle = createGetStyles2024(({ colors2024 }) => ({
+  labelIcon: {
+    width: 18,
+    height: 18,
+    color: colors2024['neutral-body'],
+  },
+  rightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+}));

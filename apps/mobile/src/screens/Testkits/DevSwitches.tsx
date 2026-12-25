@@ -1683,7 +1683,12 @@ function DevSwitches(): JSX.Element {
     <NormalScreenContainer
       style={styles.screen}
       noHeader
-      overwriteStyle={{ backgroundColor: colors['neutral-card-1'] }}>
+      overwriteStyle={{
+        // Native stack header is opaque here, so content already starts below
+        // it; drop the standalone status-bar inset `noHeader` would add.
+        paddingTop: 0,
+        backgroundColor: colors['neutral-card-1'],
+      }}>
       <ScrollView
         nestedScrollEnabled={false}
         contentContainerStyle={styles.screenScrollableView}

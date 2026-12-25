@@ -137,14 +137,12 @@ export default function DevUISafeSvgMedia(): JSX.Element {
 
   return (
     <NormalScreenContainer
-      noHeader
       style={styles.screen}
       overwriteStyle={{ backgroundColor: colors['neutral-card-1'] }}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.content}
         {...makeTestIDProps(E2E_ID.playground.safeSvgScreen)}>
-        <Text style={styles.title}>Safe SVG Media</Text>
         <Text style={styles.description}>
           Exercises the production Media path: HTTPS download, Rust/resvg
           rasterization, local PNG cache, skeleton timeout and failed fallback.
@@ -276,12 +274,6 @@ const getStyles = createGetStyles2024(ctx => ({
     padding: 20,
     paddingBottom: 48,
     gap: 16,
-  },
-  title: {
-    color: ctx.colors2024['neutral-title-1'],
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: '700',
   },
   description: {
     color: ctx.colors2024['neutral-secondary'],

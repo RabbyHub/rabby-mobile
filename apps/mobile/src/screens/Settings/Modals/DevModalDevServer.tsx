@@ -1,26 +1,18 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   ScrollView,
   Switch,
-  TouchableOpacity,
-  useWindowDimensions,
   View,
 } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 import { atom, useAtom } from 'jotai';
 
 import AutoLockView from '@/components/AutoLockView';
-import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { FooterButtonGroup } from '@/components2024/FooterButtonGroup';
 import { useTheme2024 } from '@/hooks/theme';
-import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { IS_IOS } from '@/core/native/utils';
 import { FormInput } from '@/components/Form/Input';
 import {
@@ -28,7 +20,7 @@ import {
   DevServerScene,
 } from '@/core/utils/devServerSettings';
 import { ENABLE_REACTOTRON } from '@/core/utils/reactotron-plugins/featureFlag';
-import { Text, TextInput } from '@/components/Typography';
+import { Text } from '@/components/Typography';
 import { TrackedModal } from '@/components/Modal/TrackedModal';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
 
@@ -74,14 +66,15 @@ const VISIBLE_SCENE_CONFIGS = ENABLE_REACTOTRON
   ? SCENE_CONFIGS
   : SCENE_CONFIGS.filter(config => config.key !== DevServerScene.REACTOTRON);
 
-export function DevModalDevServer() {
+export function DevServerSettingsContent({
+  onDone,
+  onCancel,
+}: {
+  onDone?: () => void;
+  onCancel?: () => void;
+} = {}) {
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const { devServerSettings, setDevServerHost } = useDevServerSettings();
-  const {
-    devServerSettingsModalVisible: visible,
-    setDevServerSettingsModalVisible: setVisible,
-  } = useDevServerModalVisible();
-  const modalRef = useRef<AppBottomSheetModal>(null);
 
   // State for unified edit
   const [unifiedEditEnabled, setUnifiedEditEnabled] = useState(false);
@@ -97,31 +90,28 @@ export function DevModalDevServer() {
   });
 
   useEffect(() => {
-    if (visible) {
-      setHosts({
-        [DevServerScene.LOCAL_WEBVIEW]:
-          devServerSettings.devServerHosts[DevServerScene.LOCAL_WEBVIEW]
-            .devServerHost,
-        [DevServerScene.REACTOTRON]:
-          devServerSettings.devServerHosts[DevServerScene.REACTOTRON]
-            .devServerHost,
-      });
-      // Reset unified edit when modal opens
-      setUnifiedEditEnabled(false);
-      setUnifiedHost('');
-    }
-  }, [visible, devServerSettings.devServerHosts]);
+    setHosts({
+      [DevServerScene.LOCAL_WEBVIEW]:
+        devServerSettings.devServerHosts[DevServerScene.LOCAL_WEBVIEW]
+          .devServerHost,
+      [DevServerScene.REACTOTRON]:
+        devServerSettings.devServerHosts[DevServerScene.REACTOTRON]
+          .devServerHost,
+    });
+  }, [devServerSettings.devServerHosts]);
 
-  const handleClose = useCallback(() => {
-    setVisible(false);
-  }, [setVisible]);
+  const handleCancel = useCallback(() => {
+    Keyboard.dismiss();
+    onCancel?.();
+  }, [onCancel]);
 
   const handleConfirm = useCallback(() => {
     VISIBLE_SCENE_CONFIGS.forEach(({ key }) => {
       setDevServerHost(key, hosts[key]);
     });
-    setVisible(false);
-  }, [hosts, setVisible, setDevServerHost]);
+    Keyboard.dismiss();
+    onDone?.();
+  }, [hosts, onDone, setDevServerHost]);
 
   const updateHost = useCallback((scene: DevServerScene, value: string) => {
     setHosts(prev => ({ ...prev, [scene]: value }));
@@ -138,13 +128,90 @@ export function DevModalDevServer() {
     });
   }, []);
 
-  useEffect(() => {
-    if (!visible) {
-      modalRef.current?.close();
-    } else {
-      modalRef.current?.present();
-    }
-  }, [visible]);
+  return (
+    <KeyboardAvoidingView
+      style={styles.content}
+      behavior={IS_IOS ? 'padding' : 'height'}>
+      <ScrollView style={styles.body}>
+        {/* Unified Edit Section */}
+        <View style={[styles.inputBlock, styles.unifiedBlock]}>
+          <View style={styles.unifiedHeader}>
+            <Text style={styles.fieldTitle}>统一编辑</Text>
+            <Switch
+              value={unifiedEditEnabled}
+              onValueChange={setUnifiedEditEnabled}
+              trackColor={{
+                false: colors2024['neutral-line'],
+                true: colors2024['brand-default'],
+              }}
+              thumbColor={
+                IS_IOS ? colors2024['neutral-bg-1'] : colors2024['neutral-bg-1']
+              }
+            />
+          </View>
+          {unifiedEditEnabled && (
+            <FormInput
+              containerStyle={styles.textInputContainer}
+              inputProps={{
+                style: styles.textInput,
+                placeholderTextColor: colors2024['neutral-foot'],
+                placeholder: 'e.g. 192.168.0.1',
+                value: unifiedHost,
+                onChangeText: handleUnifiedHostChange,
+              }}
+            />
+          )}
+        </View>
+
+        {/* Divider */}
+        <View style={styles.divider} />
+
+        {VISIBLE_SCENE_CONFIGS.map(
+          ({ key, label, placeholder, portSuffix }) => (
+            <View key={key} style={styles.inputBlock}>
+              <Text style={styles.fieldTitle}>{label}</Text>
+              <View style={styles.inputRow}>
+                <FormInput
+                  containerStyle={styles.textInputContainer}
+                  clearable={!unifiedEditEnabled}
+                  inputProps={{
+                    style: styles.textInput,
+                    placeholderTextColor: colors2024['neutral-foot'],
+                    placeholder,
+                    value: hosts[key],
+                    onChangeText: (value: string) => updateHost(key, value),
+                    editable: !unifiedEditEnabled,
+                  }}
+                />
+                <Text style={styles.portSuffix}>{portSuffix}</Text>
+              </View>
+            </View>
+          ),
+        )}
+      </ScrollView>
+      <FooterButtonGroup
+        style={styles.footer}
+        onCancel={handleCancel}
+        onConfirm={handleConfirm}
+      />
+    </KeyboardAvoidingView>
+  );
+}
+
+export function DevModalDevServer() {
+  const { styles } = useTheme2024({ getStyle });
+  const {
+    devServerSettingsModalVisible: visible,
+    setDevServerSettingsModalVisible: setVisible,
+  } = useDevServerModalVisible();
+
+  const handleClose = useCallback(() => {
+    setVisible(false);
+  }, [setVisible]);
+
+  if (!visible) {
+    return null;
+  }
 
   return (
     <TrackedModal
@@ -155,78 +222,15 @@ export function DevModalDevServer() {
       onRequestClose={handleClose}
       style={styles.modalComp}>
       <AutoLockView style={styles.modalMask}>
-        <KeyboardAvoidingView behavior={IS_IOS ? 'padding' : 'height'}>
-          <View style={styles.modal}>
-            <View style={styles.header}>
-              <Text style={styles.title}>Dev Server Settings</Text>
-            </View>
-            <ScrollView style={styles.body}>
-              {/* Unified Edit Section */}
-              <View style={[styles.inputBlock, styles.unifiedBlock]}>
-                <View style={styles.unifiedHeader}>
-                  <Text style={styles.fieldTitle}>统一编辑</Text>
-                  <Switch
-                    value={unifiedEditEnabled}
-                    onValueChange={setUnifiedEditEnabled}
-                    trackColor={{
-                      false: colors2024['neutral-line'],
-                      true: colors2024['brand-default'],
-                    }}
-                    thumbColor={
-                      IS_IOS
-                        ? colors2024['neutral-bg-1']
-                        : colors2024['neutral-bg-1']
-                    }
-                  />
-                </View>
-                {unifiedEditEnabled && (
-                  <FormInput
-                    containerStyle={styles.textInputContainer}
-                    inputProps={{
-                      style: styles.textInput,
-                      placeholderTextColor: colors2024['neutral-foot'],
-                      placeholder: 'e.g. 192.168.0.1',
-                      value: unifiedHost,
-                      onChangeText: handleUnifiedHostChange,
-                    }}
-                  />
-                )}
-              </View>
-
-              {/* Divider */}
-              <View style={styles.divider} />
-
-              {VISIBLE_SCENE_CONFIGS.map(
-                ({ key, label, placeholder, portSuffix }) => (
-                  <View key={key} style={styles.inputBlock}>
-                    <Text style={styles.fieldTitle}>{label}</Text>
-                    <View style={styles.inputRow}>
-                      <FormInput
-                        containerStyle={styles.textInputContainer}
-                        clearable={!unifiedEditEnabled}
-                        inputProps={{
-                          style: styles.textInput,
-                          placeholderTextColor: colors2024['neutral-foot'],
-                          placeholder,
-                          value: hosts[key],
-                          onChangeText: (value: string) =>
-                            updateHost(key, value),
-                          editable: !unifiedEditEnabled,
-                        }}
-                      />
-                      <Text style={styles.portSuffix}>{portSuffix}</Text>
-                    </View>
-                  </View>
-                ),
-              )}
-            </ScrollView>
-            <FooterButtonGroup
-              style={styles.footer}
-              onCancel={handleClose}
-              onConfirm={handleConfirm}
-            />
+        <View style={styles.modal}>
+          <View style={styles.header}>
+            <Text style={styles.title}>Dev Server Settings</Text>
           </View>
-        </KeyboardAvoidingView>
+          <DevServerSettingsContent
+            onDone={handleClose}
+            onCancel={handleClose}
+          />
+        </View>
       </AutoLockView>
     </TrackedModal>
   );
@@ -256,6 +260,11 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     position: 'relative',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  content: {
+    width: getDimensionsSnapshot('window').width - MODAL_H_PADDING * 2,
+    maxHeight: getDimensionsSnapshot('window').height * 0.8,
+    flexGrow: 0,
   },
   header: {
     justifyContent: 'center',
@@ -333,22 +342,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     lineHeight: undefined,
     backgroundColor: colors2024['neutral-bg-gray'],
   },
-  extra: {
-    display: 'flex',
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    marginTop: 8,
-  },
-
-  extraText: {
-    fontSize: 16,
-    lineHeight: 20,
-    fontFamily: 'SF Pro Rounded',
-    fontWeight: '400',
-    color: colors2024['brand-default'],
-  },
-
   footer: {
+    width: '100%',
     marginTop: 16,
+    paddingHorizontal: MODAL_INNER_H_PADDING,
+    paddingBottom: 8,
   },
 }));

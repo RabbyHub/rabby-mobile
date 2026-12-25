@@ -249,15 +249,12 @@ export default function DevDataKeyringVaultScreen(): JSX.Element {
 
   return (
     <NormalScreenContainer
-      noHeader
       style={styles.screen}
       overwriteStyle={{ backgroundColor: colors2024['neutral-card-1'] }}>
       <ScrollView
         nestedScrollEnabled
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled">
-        <Text style={styles.areaTitle}>Keyring Vault</Text>
-
         <Section title="Storage">
           <InfoRow
             label="hasVault"
@@ -364,11 +361,6 @@ const getStyles = createGetStyles2024(colors => {
       minHeight: '100%',
       paddingHorizontal: 12,
       paddingBottom: 64,
-    },
-    areaTitle: {
-      fontSize: 36,
-      marginBottom: 12,
-      color: colors['neutral-title-1'],
     },
     section: {
       flexDirection: 'column',

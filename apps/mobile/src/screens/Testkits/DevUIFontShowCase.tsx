@@ -76,7 +76,7 @@ function DevUIFontShowCase(): JSX.Element {
   const navigation = useNavigation();
 
   return (
-    <NormalScreenContainer style={styles.screen}>
+    <NormalScreenContainer noHeader style={styles.screen}>
       <ScrollView
         nestedScrollEnabled={false}
         contentContainerStyle={styles.screenScrollableView}

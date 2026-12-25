@@ -338,7 +338,7 @@ function DevUIAnimatedTextAndView(): JSX.Element {
   const [duration, setDuration] = useState(750);
 
   return (
-    <NormalScreenContainer style={styles.screen}>
+    <NormalScreenContainer noHeader style={styles.screen}>
       <ScrollView
         nestedScrollEnabled={false}
         contentContainerStyle={styles.screenScrollableView}

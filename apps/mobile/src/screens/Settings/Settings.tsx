@@ -43,14 +43,7 @@ import {
 import RcFooterLogo from '@/assets/icons/settings/footer-logo.svg';
 import RcIconInfoFillCC from '@/assets2024/icons/common/info-fill-cc.svg';
 
-import {
-  APP_RUNTIME_ENV,
-  BUILD_CHANNEL,
-  BUILD_GIT_INFO,
-  IS_CONSOLE_STRIPPED,
-  IS_HERMES_ENABLED,
-  IS_METRO_CACHE_ENABLED,
-} from '@/constant/env';
+import { IS_METRO_CACHE_ENABLED } from '@/constant/env';
 import { E2E_ID } from '@/constant/e2e';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
 import { isNonPublicProductionEnv, NEED_DEVSETTINGBLOCKS } from '@/constant';
@@ -69,12 +62,7 @@ import SheetWebViewTester from './sheetModals/SheetWebViewTester';
 import { SwitchBiometricsAuthentication } from './components/SwitchBiometricsAuthentication';
 
 import { toast, toastLoading } from '@/components2024/Toast';
-import {
-  APP_FEATURE_SWITCH,
-  APP_URLS,
-  APP_VERSIONS,
-  INTERNAL_REQUEST_SESSION,
-} from '@/constant';
+import { APP_FEATURE_SWITCH, APP_URLS, APP_VERSIONS } from '@/constant';
 import { openExternalUrl } from '@/core/utils/linking';
 import {
   requestLockWalletAndBackToUnlockScreen,
@@ -97,18 +85,22 @@ import { SelectAutolockTimeBottomSheetModal } from './components/SelectAutolockT
 import { AutoLockSettingLabel } from './components/LockAbout';
 import { sheetModalRefsNeedLock, useSetPasswordFirst } from '@/hooks/useLock';
 import { SwitchAppLaunchLock } from './components/SwitchAppLaunchLock';
-import { AuthenticationModal2024 } from '@/components/AuthenticationModal/AuthenticationModal2024';
-import { useShowMarkdownInWebVIewTester } from './sheetModals/MarkdownInWebViewTester';
 import ThemeSelectorModal, {
   useThemeSelectorModalVisible,
 } from './sheetModals/ThemeSelector';
-import { RABBY_GENESIS_NFT_DATA } from '../SendNFT/testData';
 import RootScreenContainer from '@/components/ScreenContainer/RootScreenContainer';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import DevForceLocalVersionSelector, {
-  useLocalVersionSelectorModalVisible,
-} from './sheetModals/DevForceLocalVersionSelector';
 import { useShowUserAgreementLikeModal } from '../ManagePassword/components/UserAgreementLikeModalInner';
+import { getBuildInfoLines } from './sheetModals/devkits/buildInfo';
+import DevEnvironmentNetworkModal, {
+  useDevEnvironmentNetworkModalVisible,
+} from './sheetModals/devkits/EnvironmentNetworkModal';
+import DevSwitchesLogsModal, {
+  useDevSwitchesLogsModalVisible,
+} from './sheetModals/devkits/SwitchesLogsModal';
+import DevLabModal, {
+  useDevLabModalVisible,
+} from './sheetModals/devkits/DevLabModal';
 import { useBizMockAction } from '@/devtools/bizMock/useBizMockAction';
 import WalletLockTestItemModal, {
   useWalletLockTestItemModalVisible,
@@ -119,57 +111,37 @@ import DevUIPlaygroundModal, {
 import DevDataPlayground, {
   useDevDataPlaygroundModalVisible,
 } from './sheetModals/DevDataPlayground';
-import DevCapabilityPlaygroundModal, {
-  useDevCapabilityPlaygroundModalVisible,
-} from './sheetModals/DevCapabilityPlayground';
 import CurrentLanguageSelectorModal, {
   useCurrentLanguageModalVisible,
 } from './sheetModals/LanguageSelector';
-import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import {
   clearAppDataSource,
   dropAppDataSourceAndQuitApp,
 } from '@/databases/imports';
 import { AppCacheSizeText } from './components/SpecialText';
-import * as apisKeychain from '@/core/apis/keychain';
-import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
+import { IS_IOS } from '@/core/native/utils';
 import { abortAllSyncTasks } from '@/databases/sync/_task';
 import { resetUpdateHistoryTime } from '@/hooks/historyTokenDict';
-import { sendRequest } from '@/core/apis/sendRequest';
 import { ClearPendingPopup } from './components/ClearPendingPopup';
 import { DataAnalysisInfoPopup } from './components/DataAnalysisInfoPopup';
 import { RemovedTokenSettingItem } from './components/RemovedTokenSettingItem';
-import { OpenApiPopup } from './components/OpenApiPopup';
-import { NetworkProxyRulesPopup } from './components/NetworkProxyRulesPopup';
-import {
-  getFallbackAccountSnapshot,
-  setUserBehaviorTrackingOptOutSync,
-} from '@/core/serviceApi/preference';
 import { useClearBrowserData } from '@/hooks/browser/useClearBrowserData';
 import { useMultiPress } from '@/hooks/tap';
 import {
-  describeSetPasswordGuideRollout,
   getIsInSetPasswordGuideRollout,
   joinSetPasswordGuideRollout,
 } from '@/screens/Home/utils/setPasswordGuideRolloutState';
-import {
-  DevModalDevServer,
-  useDevServerModalVisible,
-} from './Modals/DevModalDevServer';
 import {
   FORCE_DISABLE_FEEDBACK_BY_SCREENSHOT,
   useScreenshotToReportEnabled,
 } from '@/components/Screenshot/hooks';
 import { openFeedbackChat } from '@/components/Screenshot/openFeedbackChat';
 import { SwitchScreenshotToReport } from './components/SwitchScreenshotToReport';
-import { SwitchEntryFreeze } from './components/SwitchEntryFreeze';
 import {
   CurrencySelectorPopup,
   useCurrentCurrencyVisible,
 } from './sheetModals/CurrencySelectorPopup';
-import { isOnlineWorkerThreadEnabled } from '@/core/config/online';
-import { isWorkerThreadRunning } from '@/perfs/thread';
 import {
   setEnableTransactionNofification,
   useAppNotificationEnabled,
@@ -178,26 +150,15 @@ import type { SwitchToggleType } from '@/components/customized/Switch2024';
 import { AppSwitch2024 } from '@/components/customized/Switch2024';
 import { Text } from '@/components/Typography';
 import { useAppSecurityChain } from '@/hooks/global';
-import { useToggleShowUnlockStatusBar } from '@/hooks/appSettings';
-import {
-  getEntryFreezeEnabled,
-  setEntryFreezeEnabled,
-} from '@/store/entryFreeze';
-import { SwitchShowFloatingUnlockStatusBar } from './components/SwitchFloatingView';
-import {
-  SwitchDataAnalysis,
-  SwitchUserBehaviorTrackingOptOut,
-} from './components/SwitchUserBehaviorTrackingOptOut';
+import { SwitchDataAnalysis } from './components/SwitchUserBehaviorTrackingOptOut';
 import { sleep } from '@/utils/async';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
-import { getUserBehaviorTrackingOptOut } from '@/utils/trackingOptOut';
 import {
   createGlobalBottomSheetModal2024,
   removeGlobalBottomSheetModal2024,
 } from '@/components2024/GlobalBottomSheetModal';
 import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import { apiGlobalModal } from '@/components2024/GlobalBottomSheetModal/apiGlobalModal';
-import { promptLocalStorageArchiveShare } from '@/utils/promptLocalStorageArchive';
 
 const LAYOUTS = {
   fiexedFooterHeight: 50,
@@ -223,150 +184,12 @@ function TransactionNotificationSwitch() {
   );
 }
 
-function getBuildInfoErrorMessage(error: unknown) {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  if (
-    error &&
-    typeof error === 'object' &&
-    'message' in error &&
-    typeof error.message === 'string'
-  ) {
-    return error.message;
-  }
-
-  return String(error);
-}
-
-function formatBuildInfoBoolean(value: boolean | null | undefined) {
-  if (typeof value !== 'boolean') {
-    return 'unknown';
-  }
-
-  return value ? 'Yes' : 'No';
-}
-
-function formatAndroidAuthenticatorCapability(
-  capability: apisKeychain.AndroidAuthenticatorCapability | null | undefined,
-) {
-  if (!capability) {
-    return 'unknown';
-  }
-
-  const statusLabel = capability.statusLabel || 'unknown';
-  return `${capability.available ? 'Yes' : 'No'} (${statusLabel})`;
-}
-
-async function getAndroidBiometricsBuildInfoLines() {
-  if (!IS_ANDROID) {
-    return [];
-  }
-
-  try {
-    const keychainState = await apisKeychain.getKeychainDebugState();
-
-    if (keychainState.platform !== 'android') {
-      return [];
-    }
-
-    const hardware = keychainState.androidBiometricHardware;
-    const capabilities = keychainState.androidAuthenticatorCapabilities;
-
-    return [
-      'Android Biometrics:',
-      `  Supported Type: ${keychainState.supportedBiometryType || '-'}`,
-      `  Face Hardware: ${formatBuildInfoBoolean(hardware?.face)}`,
-      `  Fingerprint Hardware: ${formatBuildInfoBoolean(
-        hardware?.fingerprint,
-      )}`,
-      `  Legacy Fingerprint Hardware: ${formatBuildInfoBoolean(
-        hardware?.legacyFingerprintHardwareDetected,
-      )}`,
-      `  Legacy Fingerprint Enrolled: ${formatBuildInfoBoolean(
-        hardware?.legacyFingerprintEnrolled,
-      )}`,
-      `  Biometric Permission Gate: ${formatBuildInfoBoolean(
-        hardware?.permissionsGranted,
-      )}`,
-      `  AndroidX Strong/Weak Status: ${
-        hardware?.androidXStrongStatusCode ?? 'unknown'
-      }/${hardware?.androidXWeakStatusCode ?? 'unknown'}`,
-      `  Effective Strong: ${formatBuildInfoBoolean(
-        hardware?.effectiveStrongAvailable,
-      )} (${hardware?.effectiveStrongSource || 'unknown'})`,
-      `  API 29 Fingerprint Prompt Probe: ${formatBuildInfoBoolean(
-        hardware?.api29FingerprintPromptProbeEligible,
-      )}`,
-      `  Iris Hardware: ${formatBuildInfoBoolean(hardware?.iris)}`,
-      `  BIOMETRIC_STRONG: ${formatAndroidAuthenticatorCapability(
-        capabilities?.biometricStrong,
-      )}`,
-      `  BIOMETRIC_WEAK: ${formatAndroidAuthenticatorCapability(
-        capabilities?.biometricWeak,
-      )}`,
-      `  STRONG_OR_CREDENTIAL: ${formatAndroidAuthenticatorCapability(
-        capabilities?.biometricStrongOrDeviceCredential,
-      )}`,
-      `  DEVICE_CREDENTIAL: ${formatAndroidAuthenticatorCapability(
-        capabilities?.deviceCredential,
-      )}`,
-      `  Prompt Gate: ${
-        capabilities?.apiLevel === 29
-          ? hardware?.effectiveStrongAvailable ||
-            hardware?.api29FingerprintPromptProbeEligible
-            ? 'BIOMETRIC_STRONG -> DEVICE_CREDENTIAL fallback'
-            : 'DEVICE_CREDENTIAL'
-          : 'BIOMETRIC_STRONG + DEVICE_CREDENTIAL'
-      }`,
-    ];
-  } catch (error) {
-    return [
-      `Android Biometrics: unavailable (${getBuildInfoErrorMessage(error)})`,
-    ];
-  }
-}
-
 async function AlertBuildInfo({
   rabbitCodeLen,
 }: {
   rabbitCodeLen?: number | null;
 } = {}) {
-  const androidBiometricsInfos = await getAndroidBiometricsBuildInfoLines();
-  const commonInfos = [
-    `Build Channel: ${BUILD_CHANNEL}`,
-    `Runtime Env: ${APP_RUNTIME_ENV}`,
-    !!BUILD_GIT_INFO.BUILD_TIME &&
-      `Build Time: ${dayjs(BUILD_GIT_INFO.BUILD_TIME).format(
-        'YYYY-MM-DD HH:mm:ss',
-      )}`,
-    `Commit Hash: ${BUILD_GIT_INFO.BUILD_GIT_HASH}`,
-    `rabbit_code_len: ${rabbitCodeLen ?? 'unknown'}`,
-    '   ',
-    `Hermes Engine: ${IS_HERMES_ENABLED ? 'Enabled' : 'Disabled'}`,
-    `Strip Console: ${IS_CONSOLE_STRIPPED ? 'Enabled' : 'Disabled'}`,
-    `Worker Thread Switch: ${
-      isOnlineWorkerThreadEnabled() ? 'Enabled' : 'Disabled'
-    }`,
-    `Worker Thread Running: ${isWorkerThreadRunning() ? 'Yes' : 'No'}`,
-    describeSetPasswordGuideRollout(),
-    androidBiometricsInfos.length > 0 && '   ',
-    ...androidBiometricsInfos,
-  ];
-
-  const infos = isNonPublicProductionEnv
-    ? [
-        ...commonInfos,
-        '   ',
-        !!BUILD_GIT_INFO.BUILD_GIT_HASH_TIME &&
-          `Lastest Commit: ${dayjs(BUILD_GIT_INFO.BUILD_GIT_HASH_TIME).format(
-            'YYYY-MM-DD HH:mm:ss',
-          )}`,
-        !!BUILD_GIT_INFO.BUILD_GIT_COMMITOR &&
-          `Lastest Commitor: ${BUILD_GIT_INFO.BUILD_GIT_COMMITOR}`,
-      ]
-    : commonInfos;
+  const infos = await getBuildInfoLines({ rabbitCodeLen });
 
   const buttons: AlertButton[] = [{ text: 'OK' }];
   // Lets support turn the Home "Set Password" tip on for a production user
@@ -1036,79 +859,14 @@ function SettingsBlocks() {
   );
 }
 
-function DevSettingsBlocks({
-  onShowBuildInfo,
-}: {
-  onShowBuildInfo: () => void;
-}) {
-  const { colors } = useTheme2024({ getStyle: getStyles });
-  const navigation = useRabbyAppNavigation();
-
-  const {
-    computed: { isFaceID },
-    fetchBiometrics,
-  } = useBiometrics({ autoFetch: true });
-
-  useFocusEffect(
-    useCallback(() => {
-      fetchBiometrics();
-    }, [fetchBiometrics]),
-  );
-
-  const { viewMarkdownInWebView } = useShowMarkdownInWebVIewTester();
-
-  const { currentLocalVersion, setLocalVersionSelectorModalVisible } =
-    useLocalVersionSelectorModalVisible();
-
+function DevSettingsBlocks() {
   const { setWalletTestItemModalVisible } = useWalletLockTestItemModalVisible();
   const { setDevUIPlaygroundModalVisible } = useDevUIPlaygroundModalVisible();
   const { setDataPlaygroundModalVisible } = useDevDataPlaygroundModalVisible();
-  const { setDevCapabilityPlaygroundModalVisible } =
-    useDevCapabilityPlaygroundModalVisible();
-  const { clearBrowserData } = useClearBrowserData();
-
-  const openLogVerificationScreen = useCallback(
-    (
-      screen:
-        | typeof RootNames.DebugLogViewer
-        | typeof RootNames.StartupPerformanceLogViewer,
-    ) => {
-      navigation.dispatch(
-        StackActions.push(RootNames.StackTestkits, {
-          screen,
-        }),
-      );
-    },
-    [navigation],
-  );
-
-  const showLogVerificationPicker = useCallback(() => {
-    Alert.alert('Log Verification', 'Choose a log type to inspect.', [
-      {
-        text: 'App File Logs',
-        onPress: () => openLogVerificationScreen(RootNames.DebugLogViewer),
-      },
-      {
-        text: 'Startup Performance Logs',
-        onPress: () =>
-          openLogVerificationScreen(RootNames.StartupPerformanceLogViewer),
-      },
-      {
-        text: 'Cancel',
-        style: 'cancel',
-      },
-    ]);
-  }, [openLogVerificationScreen]);
-
-  const [isShowOpenApiPopup, setIsShowOpenApiPopup] = useState(false);
-  const [isShowNetworkProxyRulesPopup, setIsShowNetworkProxyRulesPopup] =
-    useState(false);
-  const { setDevServerSettingsModalVisible } = useDevServerModalVisible();
-  const currentAccount = getFallbackAccountSnapshot();
-  const { toggleShowUnlockStatusBar } = useToggleShowUnlockStatusBar();
-  const toggleUserBehaviorTrackingOptOut = useCallback(() => {
-    setUserBehaviorTrackingOptOutSync(!getUserBehaviorTrackingOptOut());
-  }, []);
+  const { setDevEnvironmentNetworkModalVisible } =
+    useDevEnvironmentNetworkModalVisible();
+  const { setDevSwitchesLogsModalVisible } = useDevSwitchesLogsModalVisible();
+  const { setDevLabModalVisible } = useDevLabModalVisible();
 
   const devSettingsBlocks: Record<string, SettingConfBlock> = (() => {
     return {
@@ -1117,171 +875,30 @@ function DevSettingsBlocks({
           label: 'Test Kits (Not present on production package)',
           items: [
             {
-              label: 'Build Info',
-              icon: RcInfo,
-              onPress: onShowBuildInfo,
-              rightNode: (
-                <Text style={{ color: colors['neutral-body'] }}>
-                  {BUILD_CHANNEL} - {BUILD_GIT_INFO.BUILD_GIT_HASH}
-                </Text>
-              ),
-              // TODO: only show in non-production mode
-              visible: NEED_DEVSETTINGBLOCKS,
-            },
-            {
-              label: 'User Behavior Tracking Opt-out',
-              icon: RcPrivacyPolicy,
-              onPress: () => {
-                toggleUserBehaviorTrackingOptOut();
-              },
-              rightNode: (
-                <SwitchUserBehaviorTrackingOptOut
-                  onPress={evt => evt.stopPropagation()}
-                />
-              ),
-              visible: NEED_DEVSETTINGBLOCKS,
-            },
-            {
-              label: 'Force local version',
-              icon: RcInfo,
-              onPress: () => {
-                setLocalVersionSelectorModalVisible(true);
-              },
-              rightTextNode: (
-                <Text style={{ color: colors['neutral-body'] }}>
-                  Runtime: {currentLocalVersion}
-                </Text>
-              ),
-              // TODO: only show in non-production mode
-              visible: NEED_DEVSETTINGBLOCKS,
-            },
-            {
-              label: 'Backend Service URL',
+              label: 'Environment & Network',
               icon: RcCode,
-              onPress: async () => {
-                setIsShowOpenApiPopup(true);
-              },
+              onPress: () => setDevEnvironmentNetworkModalVisible(true),
             },
             {
-              label: 'Network Proxy Rules',
+              label: 'Switches & Logs',
               icon: RcCode,
-              onPress: () => {
-                setIsShowNetworkProxyRulesPopup(true);
-              },
+              onPress: () => setDevSwitchesLogsModalVisible(true),
             },
             {
-              label: '[Security] Wallet Lock & Password',
-              icon: RcLockWallet,
-              onPress: async () => {
-                setWalletTestItemModalVisible(true);
-              },
-            },
-            {
-              label: 'Show Unlock Status Bar',
-              icon: RcLockWallet,
-              onPress: () => {
-                toggleShowUnlockStatusBar();
-              },
-              rightNode: (
-                <SwitchShowFloatingUnlockStatusBar
-                  onPress={evt => evt.stopPropagation()}
-                />
-              ),
-              visible: NEED_DEVSETTINGBLOCKS,
-            },
-            {
-              label: `Entry Freeze (app ${APP_VERSIONS.fromJs})`,
+              label: 'Data & Storage',
               icon: RcCode,
-              onPress: () => {
-                setEntryFreezeEnabled(!getEntryFreezeEnabled());
-              },
-              rightNode: (
-                <SwitchEntryFreeze onPress={evt => evt.stopPropagation()} />
-              ),
-              visible: NEED_DEVSETTINGBLOCKS,
-            },
-            {
-              label: 'Regression Switches',
-              icon: RcCode,
-              onPress: () => {
-                navigation.dispatch(
-                  StackActions.push(RootNames.StackTestkits, {
-                    screen: RootNames.DevSwitches,
-                  }),
-                );
-              },
-            },
-            {
-              label: 'LAN Dev Server Settings',
-              icon: RcCode,
-              onPress: async () => {
-                setDevServerSettingsModalVisible(true);
-              },
+              onPress: () => setDataPlaygroundModalVisible(true),
             },
             {
               label: 'UI Playground',
               icon: RcCode,
               testID: E2E_ID.settings.uiPlayground,
-              onPress: () => {
-                setDevUIPlaygroundModalVisible(true);
-              },
+              onPress: () => setDevUIPlaygroundModalVisible(true),
             },
             {
-              label: 'Data Playground',
-              icon: RcCode,
-              onPress: () => {
-                setDataPlaygroundModalVisible(true);
-              },
-            },
-            {
-              label: 'Export Local Storage Archive',
-              icon: RcCode,
-              onPress: promptLocalStorageArchiveShare,
-            },
-            {
-              label: 'Clear Browser Data',
-              icon: RcClearPending,
-              visible: NEED_DEVSETTINGBLOCKS,
-              onPress: () => {
-                Alert.alert(
-                  'Clear browser data',
-                  'Clears dapp history, bookmarks caches and every open tab.',
-                  [
-                    { text: 'Cancel', style: 'cancel' },
-                    {
-                      text: 'Clear',
-                      style: 'destructive',
-                      onPress: () => {
-                        clearBrowserData();
-                        toast.success('Cleared');
-                      },
-                    },
-                  ],
-                );
-              },
-            },
-            {
-              label: 'Capability Playground',
-              icon: RcCode,
-              onPress: () => {
-                setDevCapabilityPlaygroundModalVisible(true);
-              },
-            },
-            {
-              label: 'WalletConnect Log',
-              icon: RcCode,
-              onPress: () => {
-                navigation.dispatch(
-                  StackActions.push(RootNames.StackTestkits, {
-                    screen: RootNames.DevUIWalletConnect,
-                  }),
-                );
-              },
-            },
-            {
-              label: 'Log Verification',
-              icon: RcCode,
-              onPress: showLogVerificationPicker,
+              label: 'Wallet & Security',
+              icon: RcLockWallet,
+              onPress: () => setWalletTestItemModalVisible(true),
             },
           ],
         },
@@ -1291,105 +908,10 @@ function DevSettingsBlocks({
           label: 'Dev Lab',
           icon: RcEarth,
           items: [
-            // {
-            //   label: 'WebView Test',
-            //   icon: RcEarth,
-            //   onPress: () => {
-            //     openMetaMaskTestDapp();
-            //   },
-            // },
             {
-              label: 'Markdown Webview Test',
+              label: 'Dev Lab',
               icon: RcEarth,
-              onPress: () => {
-                viewMarkdownInWebView();
-              },
-            },
-            {
-              label: 'ProviderController Test',
-              icon: RcEarth,
-              onPress: () => {
-                navigation.push(RootNames.StackSettings, {
-                  screen: RootNames.ProviderControllerTester,
-                });
-              },
-            },
-            {
-              label: 'Test Authentication Modal',
-              icon: isFaceID ? RcFaceId : RcFingerprint,
-              onPress: () => {
-                AuthenticationModal2024.show({
-                  title: 'Test Authentication Modal',
-                  authType: ['biometrics', 'password'],
-                  // authType: ['password'],
-                  onFinished: ctx => {
-                    toast.show(JSON.stringify(ctx, null, 2));
-                  },
-                  onCancel: () => {
-                    toast.show(
-                      'Canceled, But this handler has beed deprecated',
-                    );
-                  },
-                });
-              },
-            },
-            {
-              label: 'View Rabby Genesis NFT Detail',
-              icon: RcInfo,
-              onPress: () => {
-                navigation.push(RootNames.StackTransaction, {
-                  screen: RootNames.SendNFT,
-                  params: {
-                    nftItem: RABBY_GENESIS_NFT_DATA.nftToken,
-                    fromAccount: currentAccount!,
-                  },
-                });
-              },
-            },
-            {
-              label: 'Test EIP-7702',
-              icon: RcInfo,
-              onPress: () => {
-                sendRequest({
-                  data: {
-                    method: 'eth_sendTransaction',
-                    params: [
-                      {
-                        from: '0x5853eD4f26A3fceA565b3FBC698bb19cdF6DEB85',
-                        to: '0x093ccbaecb0e0006c8bffca92e9929d117fec583',
-                        value: '0x0',
-                        data: '0x13af40350000000000000000000000007c754e12423bc46a2120303ad239b955ccb94f1a',
-                        chainId: 1,
-                        authorizationList: [],
-                      },
-                    ],
-                  },
-                  session: INTERNAL_REQUEST_SESSION,
-                  account: currentAccount!,
-                });
-              },
-            },
-            {
-              label: 'Test OFAC Blocked Transaction',
-              icon: RcInfo,
-              onPress: () => {
-                sendRequest({
-                  data: {
-                    method: 'eth_sendTransaction',
-                    params: [
-                      {
-                        from: '0x5853eD4f26A3fceA565b3FBC698bb19cdF6DEB85',
-                        to: '0xe7aa314c77f4233c18c6cc84384a9247c0cf367b',
-                        value: '0x0',
-                        data: '0x',
-                        chainId: 1,
-                      },
-                    ],
-                  },
-                  session: INTERNAL_REQUEST_SESSION,
-                  account: currentAccount!,
-                });
-              },
+              onPress: () => setDevLabModalVisible(true),
             },
           ],
         },
@@ -1423,27 +945,12 @@ function DevSettingsBlocks({
         );
       })}
 
-      <DevForceLocalVersionSelector />
-
-      <WalletLockTestItemModal />
+      <DevEnvironmentNetworkModal />
+      <DevSwitchesLogsModal />
       <DevUIPlaygroundModal />
       <DevDataPlayground />
-      <DevCapabilityPlaygroundModal />
-      <DevModalDevServer />
-      <OpenApiPopup
-        visible={isShowOpenApiPopup}
-        onClose={() => {
-          setIsShowOpenApiPopup(false);
-        }}
-      />
-      {isNonPublicProductionEnv ? (
-        <NetworkProxyRulesPopup
-          visible={isShowNetworkProxyRulesPopup}
-          onClose={() => {
-            setIsShowNetworkProxyRulesPopup(false);
-          }}
-        />
-      ) : null}
+      <WalletLockTestItemModal />
+      <DevLabModal />
     </>
   );
 }
@@ -1487,9 +994,7 @@ export default function SettingsScreen(): JSX.Element {
           { paddingBottom: 12 + bottom },
         ]}>
         <SettingsBlocks />
-        {NEED_DEVSETTINGBLOCKS && (
-          <DevSettingsBlocks onShowBuildInfo={handleShowBuildInfo} />
-        )}
+        {NEED_DEVSETTINGBLOCKS && <DevSettingsBlocks />}
         <TouchableOpacity onPress={handlePress} activeOpacity={1}>
           <View style={[styles.bottomFooter]}>
             <RcFooterLogo />

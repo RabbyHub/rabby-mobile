@@ -4,8 +4,8 @@ import { RcIconCheckmarkCC } from '@/assets/icons/common';
 
 import { AppBottomSheetModal } from '@/components';
 import { useSheetModals } from '@/hooks/useSheetModal';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
-import { useAppTheme, useThemeStyles } from '@/hooks/theme';
+import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
+import { useAppTheme, useTheme2024 } from '@/hooks/theme';
 import TouchableView from '@/components/Touchable/TouchableView';
 import { atom, useAtom } from 'jotai';
 import AutoLockView from '@/components/AutoLockView';
@@ -42,6 +42,44 @@ const LocalVersionOptions = [
   },
 ] as const;
 
+export function ForceLocalVersionContent({
+  onSelected,
+}: {
+  onSelected?: (value: string) => void;
+} = {}) {
+  const { styles, classicalColors: colors } = useTheme2024({
+    getStyle: getStyles,
+  });
+  const { currentLocalVersion, forceLocalVersion } =
+    useForceLocalVersionForNonProduction();
+
+  return (
+    <View style={styles.mainContainer}>
+      {LocalVersionOptions.map((item, idx) => {
+        const itemKey = `thememode-${item.title}-${item.value}`;
+        const isSelected = currentLocalVersion === item.value;
+
+        return (
+          <TouchableView
+            style={[styles.settingItem, idx > 0 && styles.notFirstOne]}
+            key={itemKey}
+            onPress={() => {
+              forceLocalVersion(item.value);
+              onSelected?.(item.value);
+            }}>
+            <Text style={styles.settingItemLabel}>{item.title}</Text>
+            {isSelected && (
+              <View>
+                <RcIconCheckmarkCC color={colors['green-default']} />
+              </View>
+            )}
+          </TouchableView>
+        );
+      })}
+    </View>
+  );
+}
+
 export default function DevForceLocalVersionSelector({
   onCancel,
 }: RNViewProps & {
@@ -65,7 +103,11 @@ export default function DevForceLocalVersionSelector({
     toggleShowSheetModal('selectThemeMode', visible || 'destroy');
   }, [visible, toggleShowSheetModal]);
 
-  const { styles, colors } = useThemeStyles(getStyles);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
 
   const { currentLocalVersion, forceLocalVersion } =
     useForceLocalVersionForNonProduction();
@@ -93,29 +135,11 @@ export default function DevForceLocalVersionSelector({
           },
         ]}>
         <Text style={styles.title}>Force local version</Text>
-        <View style={styles.mainContainer}>
-          {LocalVersionOptions.map((item, idx) => {
-            const itemKey = `thememode-${item.title}-${item.value}`;
-            const isSelected = currentLocalVersion === item.value;
-
-            return (
-              <TouchableView
-                style={[styles.settingItem, idx > 0 && styles.notFirstOne]}
-                key={itemKey}
-                onPress={() => {
-                  forceLocalVersion(item.value);
-                  setLocalVersionSelectorModalVisible(false);
-                }}>
-                <Text style={styles.settingItemLabel}>{item.title}</Text>
-                {isSelected && (
-                  <View>
-                    <RcIconCheckmarkCC color={colors['green-default']} />
-                  </View>
-                )}
-              </TouchableView>
-            );
-          })}
-        </View>
+        <ForceLocalVersionContent
+          onSelected={() => {
+            setLocalVersionSelectorModalVisible(false);
+          }}
+        />
       </AutoLockView>
     </AppBottomSheetModal>
   );
@@ -139,66 +163,68 @@ const SIZES = {
     );
   },
 };
-const getStyles = createGetStyles((colors, ctx) => {
-  return {
-    sheet: {
-      backgroundColor: colors['neutral-bg-2'],
-    },
-    handleStyle: {
-      height: 8,
-      backgroundColor: colors['neutral-bg-2'],
-    },
-    container: {
-      flex: 1,
-      paddingVertical: 0,
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      height: '100%',
-      paddingBottom: SIZES.containerPb,
-      // ...makeDebugBorder('blue')
-    },
-    title: {
-      fontSize: 20,
-      fontWeight: '500',
-      color: colors['neutral-title-1'],
-      textAlign: 'center',
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors, isLight }) => {
+    return {
+      sheet: {
+        backgroundColor: colors['neutral-bg-2'],
+      },
+      handleStyle: {
+        height: 8,
+        backgroundColor: colors['neutral-bg-2'],
+      },
+      container: {
+        flex: 1,
+        paddingVertical: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+        height: '100%',
+        paddingBottom: SIZES.containerPb,
+        // ...makeDebugBorder('blue')
+      },
+      title: {
+        fontSize: 20,
+        fontWeight: '500',
+        color: colors2024['neutral-title-1'],
+        textAlign: 'center',
 
-      marginTop: SIZES.titleMt,
-      minHeight: SIZES.titleHeight,
-      marginBottom: SIZES.titleMb,
-      // ...makeDebugBorder('red'),
-    },
-    mainContainer: {
-      width: '100%',
-      paddingHorizontal: 20,
-    },
+        marginTop: SIZES.titleMt,
+        minHeight: SIZES.titleHeight,
+        marginBottom: SIZES.titleMb,
+        // ...makeDebugBorder('red'),
+      },
+      mainContainer: {
+        width: '100%',
+        paddingHorizontal: 20,
+      },
 
-    settingItem: {
-      width: '100%',
-      height: SIZES.ITEM_HEIGHT,
-      paddingTop: 18,
-      paddingBottom: 18,
-      paddingHorizontal: 20,
-      backgroundColor: !ctx?.isLight
-        ? colors['neutral-card1']
-        : colors['neutral-bg1'],
-      borderRadius: 8,
-      borderCurve: 'continuous',
+      settingItem: {
+        width: '100%',
+        height: SIZES.ITEM_HEIGHT,
+        paddingTop: 18,
+        paddingBottom: 18,
+        paddingHorizontal: 20,
+        backgroundColor: !isLight
+          ? colors2024['neutral-card-1']
+          : colors['neutral-bg1'],
+        borderRadius: 8,
+        borderCurve: 'continuous',
 
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    notFirstOne: {
-      marginTop: SIZES.ITEM_GAP,
-    },
-    settingItemLabel: {
-      color: colors['neutral-title-1'],
-      fontSize: 16,
-      fontStyle: 'normal',
-      fontWeight: '500',
-    },
-  };
-});
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+      },
+      notFirstOne: {
+        marginTop: SIZES.ITEM_GAP,
+      },
+      settingItemLabel: {
+        color: colors2024['neutral-title-1'],
+        fontSize: 16,
+        fontStyle: 'normal',
+        fontWeight: '500',
+      },
+    };
+  },
+);

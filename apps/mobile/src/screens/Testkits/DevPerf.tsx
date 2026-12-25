@@ -328,7 +328,10 @@ function DevPerf(): JSX.Element {
     <NormalScreenContainer
       style={styles.screen}
       noHeader
-      overwriteStyle={{ backgroundColor: colors['neutral-card-1'] }}>
+      overwriteStyle={{
+        paddingTop: 0,
+        backgroundColor: colors['neutral-card-1'],
+      }}>
       <ScrollView
         nestedScrollEnabled={false}
         contentContainerStyle={styles.screenScrollableView}

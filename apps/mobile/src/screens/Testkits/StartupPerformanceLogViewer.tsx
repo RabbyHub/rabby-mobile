@@ -131,7 +131,10 @@ export default function StartupPerformanceLogViewer(): JSX.Element {
   const recorder = snapshot?.recorder;
 
   return (
-    <NormalScreenContainer noHeader style={styles.container}>
+    <NormalScreenContainer
+      noHeader
+      style={styles.container}
+      overwriteStyle={{ paddingTop: 0 }}>
       <ScrollView
         contentContainerStyle={styles.contentContainer}
         showsVerticalScrollIndicator={false}>
