@@ -67,13 +67,10 @@ jest.mock('react-native-haptic-feedback', () => ({
 import {
   buildMultiAssetsIndexFromTokenIds,
   buildSingleAssetsEligibleTokenIdsFromTokenIds,
-  buildSingleAssetsIndexFromTokenIds,
   buildTokenEntityId,
   getMultiAssetsCacheKey,
-  getSingleAssetsCacheKey,
   patchSingleTokenInStore,
   prepareMultiAddressTokenAssetsProjection,
-  prepareSingleAddressTokenAssetsProjection,
   tokenEntityResourceStore,
   tokenGroupResourceStore,
   useTokenAssetsIndexStore,
@@ -263,7 +260,7 @@ const restoreUnindexedHomeProjection = async () => {
   };
 };
 
-describe('single-address token assets projection', () => {
+describe('token assets projection', () => {
   beforeEach(() => {
     notifySyncAbortHandlers('token-assets-projection-test-reset');
     jest.clearAllMocks();
@@ -272,11 +269,9 @@ describe('single-address token assets projection', () => {
     mockedUsedChainList.mockResolvedValue([{ id: 'eth' }] as never);
     mockedTokenItemEntity.isExpired.mockResolvedValue(true);
     useTokenAssetsIndexStore.setState({
-      singleAssetsConfigByKey: {},
-      singleAssetsResultByKey: {},
-      singleAssetsAvailabilityByKey: {},
       multiAssetsConfigByKey: {},
       multiAssetsResultByKey: {},
+      multiDisplayAssetsResultByKey: {},
       multiAssetsAvailabilityByKey: {},
     });
     tokenEntityResourceStore.upsertTokens([], 'remote', {
@@ -356,27 +351,29 @@ describe('single-address token assets projection', () => {
     const eth = createToken('eth-token', { usd_value: 20 });
     replaceAddressTokens([eth]);
 
-    const key = prepareSingleAddressTokenAssetsProjection({
-      address: ADDRESS,
+    const key = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
     });
     const state = useTokenAssetsIndexStore.getState();
 
-    expect(key).toBe(getSingleAssetsCacheKey(NORMALIZED_ADDRESS));
-    expect(state.singleAssetsConfigByKey[key]?.address).toBe(
+    expect(key).toBe(getMultiAssetsCacheKey([NORMALIZED_ADDRESS]));
+    expect(state.multiAssetsConfigByKey[key]?.addresses).toEqual([
       NORMALIZED_ADDRESS,
-    );
-    expect(state.singleAssetsResultByKey[key]?.tokenIds).toEqual([
+    ]);
+    expect(state.multiAssetsResultByKey[key]?.tokenIds).toEqual([
       buildTokenEntityId(eth),
     ]);
-    expect(state.singleAssetsAvailabilityByKey[key]).toBe('ready');
+    expect(state.multiAssetsAvailabilityByKey[key]).toBe('ready');
   });
 
   it('marks an explicit empty token snapshot as a ready empty projection', () => {
     replaceAddressTokens([]);
-    const key = prepareSingleAddressTokenAssetsProjection({ address: ADDRESS });
+    const key = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
+    });
 
     expect(
-      useTokenAssetsIndexStore.getState().singleAssetsAvailabilityByKey[key],
+      useTokenAssetsIndexStore.getState().multiAssetsAvailabilityByKey[key],
     ).not.toBe('ready');
     expect(mockedScheduleAssetProjectionPersistence).not.toHaveBeenCalled();
 
@@ -386,16 +383,16 @@ describe('single-address token assets projection', () => {
     });
 
     expect(
-      useTokenAssetsIndexStore.getState().singleAssetsResultByKey[key]?.rows,
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]?.rows,
     ).toEqual([]);
     expect(
-      useTokenAssetsIndexStore.getState().singleAssetsAvailabilityByKey[key],
+      useTokenAssetsIndexStore.getState().multiAssetsAvailabilityByKey[key],
     ).toBe('ready');
     expect(mockedScheduleAssetProjectionPersistence).toHaveBeenCalledWith(
       expect.objectContaining({
         runtimeKey: key,
         rows: [],
-        scene: 'single-address',
+        scene: 'multi-address',
       }),
     );
   });
@@ -427,7 +424,9 @@ describe('single-address token assets projection', () => {
       [restored] as never,
     );
 
-    const key = prepareSingleAddressTokenAssetsProjection({ address: ADDRESS });
+    const key = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
+    });
 
     await waitFor(
       () =>
@@ -436,7 +435,7 @@ describe('single-address token assets projection', () => {
     );
     await waitFor(
       () =>
-        useTokenAssetsIndexStore.getState().singleAssetsResultByKey[key]?.rows
+        useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]?.rows
           .length === 1,
     );
 
@@ -486,11 +485,13 @@ describe('single-address token assets projection', () => {
       .mockResolvedValueOnce([visibleToken] as never)
       .mockImplementationOnce(() => deferredEntityRestore.promise as never);
 
-    const key = prepareSingleAddressTokenAssetsProjection({ address: ADDRESS });
+    const key = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
+    });
 
     await waitFor(
       () =>
-        useTokenAssetsIndexStore.getState().singleAssetsAvailabilityByKey[
+        useTokenAssetsIndexStore.getState().multiAssetsAvailabilityByKey[
           key
         ] === 'ready',
     );
@@ -499,7 +500,7 @@ describe('single-address token assets projection', () => {
       mockedTokenItemEntity.batchMultiAddressTokensByResourceIds.mock.calls[0],
     ).toEqual([[visibleTokenId]]);
     expect(
-      useTokenAssetsIndexStore.getState().singleAssetsResultByKey[key]?.rows,
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]?.rows,
     ).toEqual([
       { type: 'token', tokenId: visibleTokenId },
       { type: 'token', tokenId: deferredTokenId },
@@ -565,16 +566,18 @@ describe('single-address token assets projection', () => {
       [visibleToken] as never,
     );
 
-    const key = prepareSingleAddressTokenAssetsProjection({ address: ADDRESS });
+    const key = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
+    });
     await waitFor(
       () =>
-        useTokenAssetsIndexStore.getState().singleAssetsAvailabilityByKey[
+        useTokenAssetsIndexStore.getState().multiAssetsAvailabilityByKey[
           key
         ] === 'ready',
     );
 
     const restored =
-      useTokenAssetsIndexStore.getState().singleAssetsResultByKey[key];
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key];
     expect(restored?.lowValueTokenPreviewLogoUrls).toEqual([
       'https://example.test/preview.png',
     ]);
@@ -1406,7 +1409,7 @@ describe('single-address token assets projection', () => {
     ).toBeUndefined();
   });
 
-  it('retains a restored single-address projection during a failed batch refresh', async () => {
+  it('retains a restored single-address scope projection during a failed batch refresh', async () => {
     const visibleToken = createToken('single-restored', { usd_value: 20 });
     const visibleTokenId = buildTokenEntityId(visibleToken);
     mockedRestoreAssetProjection.mockResolvedValueOnce(
@@ -1415,10 +1418,12 @@ describe('single-address token assets projection', () => {
     mockedTokenItemEntity.batchMultiAddressTokensByResourceIds.mockResolvedValueOnce(
       [visibleToken] as never,
     );
-    const key = prepareSingleAddressTokenAssetsProjection({ address: ADDRESS });
+    const key = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
+    });
     await waitFor(
       () =>
-        useTokenAssetsIndexStore.getState().singleAssetsResultByKey[key]?.rows
+        useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]?.rows
           .length === 1,
     );
     mockedUsedChainList.mockRejectedValueOnce(createHttpError(429));
@@ -1426,7 +1431,7 @@ describe('single-address token assets projection', () => {
     await tokenListStore.getState().batchGetTokenList([ADDRESS], true);
 
     expect(
-      useTokenAssetsIndexStore.getState().singleAssetsResultByKey[key]?.rows,
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]?.rows,
     ).toEqual([{ type: 'token', tokenId: visibleTokenId }]);
   });
 
@@ -1705,10 +1710,12 @@ describe('single-address token assets projection', () => {
       .mockResolvedValueOnce([visibleToken] as never)
       .mockImplementationOnce(() => deferredEntityRestore.promise as never);
 
-    const key = prepareSingleAddressTokenAssetsProjection({ address: ADDRESS });
+    const key = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
+    });
     await waitFor(
       () =>
-        useTokenAssetsIndexStore.getState().singleAssetsAvailabilityByKey[
+        useTokenAssetsIndexStore.getState().multiAssetsAvailabilityByKey[
           key
         ] === 'ready',
     );
@@ -1734,20 +1741,20 @@ describe('single-address token assets projection', () => {
   it('keeps a registered projection current when address token ids change', () => {
     const first = createToken('first', { usd_value: 20 });
     replaceAddressTokens([first]);
-    const key = prepareSingleAddressTokenAssetsProjection({ address: ADDRESS });
+    const key = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
+    });
 
     const second = createToken('second', { usd_value: 10 });
     replaceAddressTokens([first, second]);
 
     expect(
-      useTokenAssetsIndexStore.getState().singleAssetsResultByKey[key]
-        ?.tokenIds,
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]?.tokenIds,
     ).toEqual([buildTokenEntityId(first), buildTokenEntityId(second)]);
 
     replaceAddressTokens([second]);
     expect(
-      useTokenAssetsIndexStore.getState().singleAssetsResultByKey[key]
-        ?.tokenIds,
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]?.tokenIds,
     ).toEqual([buildTokenEntityId(second)]);
   });
 
@@ -1756,20 +1763,20 @@ describe('single-address token assets projection', () => {
     const arb = createToken('arb-token', { chain: 'arb', usd_value: 10 });
     replaceAddressTokens([eth, arb]);
 
-    const ethKey = prepareSingleAddressTokenAssetsProjection({
-      address: ADDRESS,
+    const ethKey = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
       chainServerId: 'eth',
     });
-    const arbKey = prepareSingleAddressTokenAssetsProjection({
-      address: ADDRESS,
+    const arbKey = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
       chainServerId: 'arb',
     });
     const state = useTokenAssetsIndexStore.getState();
 
-    expect(state.singleAssetsResultByKey[ethKey]?.tokenIds).toEqual([
+    expect(state.multiAssetsResultByKey[ethKey]?.tokenIds).toEqual([
       buildTokenEntityId(eth),
     ]);
-    expect(state.singleAssetsResultByKey[arbKey]?.tokenIds).toEqual([
+    expect(state.multiAssetsResultByKey[arbKey]?.tokenIds).toEqual([
       buildTokenEntityId(arb),
     ]);
   });
@@ -1783,24 +1790,24 @@ describe('single-address token assets projection', () => {
     });
     replaceAddressTokens([core, lp]);
 
-    const defaultKey = prepareSingleAddressTokenAssetsProjection({
-      address: ADDRESS,
+    const defaultKey = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
     });
-    const lpKey = prepareSingleAddressTokenAssetsProjection({
-      address: ADDRESS,
+    const lpKey = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
       isLpTokenEnabled: true,
     });
     const state = useTokenAssetsIndexStore.getState();
 
-    expect(state.singleAssetsResultByKey[defaultKey]?.tokenIds).toEqual([
+    expect(state.multiAssetsResultByKey[defaultKey]?.tokenIds).toEqual([
       buildTokenEntityId(core),
     ]);
-    expect(state.singleAssetsResultByKey[defaultKey]?.hasLpTokens).toBe(true);
-    expect(state.singleAssetsResultByKey[lpKey]?.tokenIds).toEqual([
+    expect(state.multiAssetsResultByKey[defaultKey]?.hasLpTokens).toBe(true);
+    expect(state.multiAssetsResultByKey[lpKey]?.tokenIds).toEqual([
       buildTokenEntityId(core),
       buildTokenEntityId(lp),
     ]);
-    expect(state.singleAssetsResultByKey[lpKey]?.defaultVisibleTokenCount).toBe(
+    expect(state.multiAssetsResultByKey[lpKey]?.defaultVisibleTokenCount).toBe(
       1,
     );
   });
@@ -1963,8 +1970,11 @@ describe('single-address token assets projection', () => {
       pruneMissing: true,
     });
 
-    const result = buildSingleAssetsIndexFromTokenIds(
+    const result = buildMultiAssetsIndexFromTokenIds(
       [core, lp].map(buildTokenEntityId),
+      undefined,
+      false,
+      'byAddress',
     );
 
     expect(result.segments.primary.tokenIds).toEqual([
@@ -1985,7 +1995,7 @@ describe('single-address token assets projection', () => {
     });
     replaceAddressTokens([core, lp]);
 
-    prepareSingleAddressTokenAssetsProjection({ address: ADDRESS });
+    prepareMultiAddressTokenAssetsProjection({ addresses: [ADDRESS] });
 
     expect(mockedScheduleAssetProjectionPersistence).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -2017,9 +2027,12 @@ describe('single-address token assets projection', () => {
     tokenEntityResourceStore.upsertTokens([core], 'remote', {
       pruneMissing: true,
     });
-    const previous = buildSingleAssetsIndexFromTokenIds([
-      buildTokenEntityId(core),
-    ]);
+    const previous = buildMultiAssetsIndexFromTokenIds(
+      [buildTokenEntityId(core)],
+      undefined,
+      false,
+      'byAddress',
+    );
     const lp = createToken('lp', {
       is_core: null,
       protocol_id: 'protocol',
@@ -2027,10 +2040,12 @@ describe('single-address token assets projection', () => {
     });
     tokenEntityResourceStore.upsertTokens([lp], 'remote');
 
-    const next = buildSingleAssetsIndexFromTokenIds(
+    const next = buildMultiAssetsIndexFromTokenIds(
       [core, lp].map(buildTokenEntityId),
       undefined,
       false,
+      'byAddress',
+      undefined,
       previous,
     );
 
@@ -2054,16 +2069,23 @@ describe('single-address token assets projection', () => {
       pruneMissing: true,
     });
     const tokenId = buildTokenEntityId(token);
-    const previous = buildSingleAssetsIndexFromTokenIds([tokenId]);
+    const previous = buildMultiAssetsIndexFromTokenIds(
+      [tokenId],
+      undefined,
+      false,
+      'byAddress',
+    );
 
     tokenEntityResourceStore.upsertTokens(
       [createToken('token', { price: 2, usd_value: 20 })],
       'remote',
     );
-    const next = buildSingleAssetsIndexFromTokenIds(
+    const next = buildMultiAssetsIndexFromTokenIds(
       [tokenId],
       undefined,
       false,
+      'byAddress',
+      undefined,
       previous,
     );
 
@@ -2076,35 +2098,11 @@ describe('single-address token assets projection', () => {
     expect(tokenEntityResourceStore.getValue(tokenId)?.price).toBe(2);
   });
 
-  it('publishes all registered projection updates in one store notification', () => {
-    const eth = createToken('eth-token', { chain: 'eth', usd_value: 20 });
-    replaceAddressTokens([eth]);
-    prepareSingleAddressTokenAssetsProjection({ address: ADDRESS });
-    prepareSingleAddressTokenAssetsProjection({
-      address: ADDRESS,
-      chainServerId: 'eth',
-    });
-    prepareSingleAddressTokenAssetsProjection({
-      address: ADDRESS,
-      isLpTokenEnabled: true,
-    });
-    const subscriber = jest.fn();
-    const unsubscribe = useTokenAssetsIndexStore.subscribe(subscriber);
-
-    replaceAddressTokens([
-      eth,
-      createToken('second', { chain: 'eth', usd_value: 10 }),
-    ]);
-
-    expect(subscriber).toHaveBeenCalledTimes(1);
-    unsubscribe();
-  });
-
   it('refreshes a registered projection when token entity data changes', () => {
     const token = createToken('token', { usd_value: 20 });
     replaceAddressTokens([token]);
-    const key = prepareSingleAddressTokenAssetsProjection({
-      address: ADDRESS,
+    const key = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
     });
     const tokenId = buildTokenEntityId(token);
     const previousVersion = tokenEntityResourceStore.getMeta(tokenId)?.version;
@@ -2119,14 +2117,13 @@ describe('single-address token assets projection', () => {
       (previousVersion || 0) + 1,
     );
     const config =
-      useTokenAssetsIndexStore.getState().singleAssetsConfigByKey[key];
+      useTokenAssetsIndexStore.getState().multiAssetsConfigByKey[key];
     expect(config?.tokenIds).toContain(tokenId);
     expect(
-      useTokenAssetsIndexStore.getState().singleAssetsResultByKey[key]
-        ?.tokenIds,
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]?.tokenIds,
     ).toEqual([tokenId]);
     expect(
-      useTokenAssetsIndexStore.getState().singleAssetsResultByKey[key],
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key],
     ).toMatchObject({
       defaultVisibleTokenCount: 0,
       additionalTokenCount: 0,
@@ -2150,14 +2147,15 @@ describe('single-address token assets projection', () => {
     });
     replaceAddressTokens([lowValueNonCore, unverified, suspicious]);
 
-    const key = prepareSingleAddressTokenAssetsProjection({ address: ADDRESS });
+    const key = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
+    });
 
     expect(
-      useTokenAssetsIndexStore.getState().singleAssetsResultByKey[key]
-        ?.tokenIds,
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]?.tokenIds,
     ).toEqual([buildTokenEntityId(lowValueNonCore)]);
     expect(
-      useTokenAssetsIndexStore.getState().singleAssetsResultByKey[key],
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key],
     ).toMatchObject({
       defaultVisibleTokenCount: 0,
       additionalTokenCount: 0,
@@ -2166,7 +2164,7 @@ describe('single-address token assets projection', () => {
     });
   });
 
-  it('shares entities while keeping single and multi scene ordering independent', () => {
+  it('shares entities while keeping distinct address-scope ordering independent', () => {
     const firstAddressToken = createToken('shared-token', {
       owner_addr: NORMALIZED_ADDRESS,
       usd_value: 20,
@@ -2189,8 +2187,8 @@ describe('single-address token assets projection', () => {
 
     const firstTokenId = buildTokenEntityId(firstAddressToken);
     const secondTokenId = buildTokenEntityId(secondAddressToken);
-    const singleKey = prepareSingleAddressTokenAssetsProjection({
-      address: ADDRESS,
+    const singleScopeKey = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
     });
     const multiKey = getMultiAssetsCacheKey(
       [ADDRESS, SECOND_ADDRESS],
@@ -2206,7 +2204,7 @@ describe('single-address token assets projection', () => {
     });
 
     expect(
-      useTokenAssetsIndexStore.getState().singleAssetsResultByKey[singleKey]
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[singleScopeKey]
         ?.tokenIds,
     ).toEqual([firstTokenId]);
     expect(
@@ -2225,7 +2223,7 @@ describe('single-address token assets projection', () => {
     );
 
     const state = useTokenAssetsIndexStore.getState();
-    expect(state.singleAssetsResultByKey[singleKey]?.tokenIds).toEqual([
+    expect(state.multiAssetsResultByKey[singleScopeKey]?.tokenIds).toEqual([
       firstTokenId,
     ]);
     expect(state.multiAssetsResultByKey[multiKey]?.tokenIds).toEqual([
@@ -2233,7 +2231,7 @@ describe('single-address token assets projection', () => {
       secondTokenId,
     ]);
     expect(tokenEntityResourceStore.getValue(firstTokenId)?.usd_value).toBe(40);
-    expect(state.singleAssetsResultByKey[singleKey]?.tokenIds[0]).toBe(
+    expect(state.multiAssetsResultByKey[singleScopeKey]?.tokenIds[0]).toBe(
       state.multiAssetsResultByKey[multiKey]?.tokenIds[0],
     );
   });
@@ -2431,13 +2429,6 @@ describe('single-address token assets projection', () => {
       lowValueTokenCount: 0,
       hasAdditionalTokens: true,
     });
-
-    const singleResult = buildSingleAssetsIndexFromTokenIds(
-      tokens.map(buildTokenEntityId),
-    );
-    expect(singleResult.tokenIds).toEqual(tokens.map(buildTokenEntityId));
-    expect(singleResult.defaultVisibleTokenCount).toBe(2);
-    expect(singleResult.additionalTokenCount).toBe(4);
   });
 
   it('limits the default visible segment to 20 rows', () => {
@@ -3303,7 +3294,7 @@ describe('single-address token assets projection', () => {
     );
   });
 
-  it('reuses a restored single-address projection without redundant SQLite reads', async () => {
+  it('reuses a restored single-address scope projection without redundant SQLite reads', async () => {
     const token1 = createToken('single-1', { usd_value: 20 });
     const tokenId1 = buildTokenEntityId(token1);
     mockedRestoreAssetProjection.mockResolvedValueOnce(
@@ -3313,21 +3304,21 @@ describe('single-address token assets projection', () => {
       [token1] as never,
     );
 
-    const singleKey = prepareSingleAddressTokenAssetsProjection({
-      address: ADDRESS,
+    const scopeKey = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS],
     });
     await waitFor(
       () =>
-        useTokenAssetsIndexStore.getState().singleAssetsResultByKey[singleKey]
+        useTokenAssetsIndexStore.getState().multiAssetsResultByKey[scopeKey]
           ?.rows.length === 1,
     );
 
-    prepareSingleAddressTokenAssetsProjection({ address: ADDRESS });
+    prepareMultiAddressTokenAssetsProjection({ addresses: [ADDRESS] });
     await waitForNextTask();
 
     expect(mockedRestoreAssetProjection).toHaveBeenCalledTimes(1);
     expect(
-      useTokenAssetsIndexStore.getState().singleAssetsResultByKey[singleKey]
+      useTokenAssetsIndexStore.getState().multiAssetsResultByKey[scopeKey]
         ?.rows,
     ).toEqual([{ type: 'token', tokenId: tokenId1 }]);
   });

@@ -169,9 +169,6 @@ const resetStores = () => {
     addressVersions: {},
   });
   useTokenAssetsIndexStore.setState({
-    singleAssetsConfigByKey: {},
-    singleAssetsResultByKey: {},
-    singleAssetsAvailabilityByKey: {},
     multiAssetsConfigByKey: {},
     multiAssetsResultByKey: {},
     multiDisplayAssetsResultByKey: {},

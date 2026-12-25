@@ -4,7 +4,6 @@ export type AssetDataLoadDiagnosticDomain =
   | 'home-manual-refresh'
   | 'home-balance-refresh'
   | 'single-address-token'
-  | 'single-address-nft'
   | 'multi-address-token'
   | 'multi-address-token-projection'
   | 'token-runtime-sync'
