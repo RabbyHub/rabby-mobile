@@ -1,4 +1,3 @@
-import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
 import { Button } from '@/components2024/Button';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
@@ -20,7 +19,6 @@ import { makeHistoryDetailColors } from './detailColors';
 import { CHAINS_ENUM } from '@/types/chain';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils/src/types';
-import { StackActions } from '@react-navigation/native';
 import { useRequest } from 'ahooks';
 import React, { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -54,7 +52,6 @@ export const HistoryBottomBtn = ({
   account: currentAccount,
 }: ItemProps) => {
   const { t } = useTranslation();
-  const { navigation } = useSafeSetNavigationOptions();
   const { styles } = useTheme2024({ getStyle });
   const { switchSceneCurrentAccount } = useSwitchSceneCurrentAccount();
   const { accounts } = useMyAccounts();
@@ -165,19 +162,17 @@ export const HistoryBottomBtn = ({
                 isForMultipleAddress ? fromAddrIsImported : currentAccount,
               );
               // }
-              navigation.dispatch(
-                StackActions.push(RootNames.StackTransaction, {
-                  screen: isForMultipleAddress
-                    ? RootNames.MultiSwapBridge
-                    : RootNames.SwapBridge,
-                  params: {
-                    activeTab: 'swap',
-                    swapAgain: true,
-                    chainEnum: chainItem?.enum ?? CHAINS_ENUM.ETH,
-                    swapTokenId: [sends[0]?.token_id, receives[0]?.token_id],
-                  },
-                }),
-              );
+              naviPush(RootNames.StackTransaction, {
+                screen: isForMultipleAddress
+                  ? RootNames.MultiSwapBridge
+                  : RootNames.SwapBridge,
+                params: {
+                  activeTab: 'swap',
+                  swapAgain: true,
+                  chainEnum: chainItem?.enum ?? CHAINS_ENUM.ETH,
+                  swapTokenId: [sends[0]?.token_id, receives[0]?.token_id],
+                },
+              });
             }}
             title={t('page.transactions.detail.SwapAgain')}
           />

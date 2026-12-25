@@ -10,6 +10,8 @@ export { default as RcIconRefreshCC } from './refresh-cc.svg';
 export { default as RcIconMoreCC } from './more-cc.svg';
 export { default as RcIconMore1CC } from './more-1-cc.svg';
 export { default as RcIconClose1CC } from './close-1-cc.svg';
+export { default as RcIconCloseHeaderCC } from './close-header-cc.svg';
+export { default as RcIconHistoryCC } from './history-cc.svg';
 export { default as RcIconTabsCC } from './tabs-cc.svg';
 export { default as RcIconArrowTopLeftCC } from './arrow-top-left-cc.svg';
 export { default as RcIconHomeCC } from './home-cc.svg';

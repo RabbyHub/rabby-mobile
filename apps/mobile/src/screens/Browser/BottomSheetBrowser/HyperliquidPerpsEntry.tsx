@@ -146,7 +146,11 @@ export const HyperliquidPerpsEntry = () => {
   });
 
   return (
-    <TouchableOpacity onPress={handlePress} hitSlop={5} activeOpacity={1}>
+    <TouchableOpacity
+      onPress={handlePress}
+      hitSlop={5}
+      activeOpacity={1}
+      style={styles.touchable}>
       <View style={styles.container}>
         {IS_IOS ? (
           <>
@@ -189,6 +193,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
     : colors2024['neutral-bg-2'];
 
   return {
+    // Longer locales give way to the actions capsule on narrow screens.
+    touchable: {
+      flexShrink: 1,
+    },
     container: {
       // Same height as the actions capsule (handle row 40 - bottom padding 7).
       height: 33,
@@ -208,6 +216,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       backgroundColor: tint,
     },
     text: {
+      flexShrink: 1,
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,

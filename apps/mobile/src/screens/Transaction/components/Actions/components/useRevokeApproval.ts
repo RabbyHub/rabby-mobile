@@ -6,6 +6,7 @@ import { KeyringAccountWithAlias } from '@/hooks/account';
 import { resetNavigationTo } from '@/hooks/navigation';
 import { useMiniSigner } from '@/hooks/useSigner';
 import { isAccountSupportMiniApproval } from '@/utils/account';
+import { useHistoryLayerNavigation } from '../../../historyLayerNavigation';
 
 type RevokeApprovalOptions = {
   account: KeyringAccountWithAlias;
@@ -19,6 +20,7 @@ export function useRevokeApproval({
   revoke,
 }: RevokeApprovalOptions) {
   const { navigation } = useSafeSetNavigationOptions();
+  const historyLayer = useHistoryLayerNavigation();
   const {
     openUI,
     resetGasStore,
@@ -27,11 +29,19 @@ export function useRevokeApproval({
     account,
   });
 
+  const leaveDetail = useMemoizedFn(() => {
+    if (historyLayer) {
+      historyLayer.backToList();
+      return;
+    }
+    resetNavigationTo(navigation, 'Home');
+  });
+
   const goBackAfterRevoke = useMemoizedFn(() => {
     if (navigation.canGoBack()) {
       navigation.goBack();
     } else {
-      resetNavigationTo(navigation, 'Home');
+      leaveDetail();
     }
   });
 
@@ -64,6 +74,6 @@ export function useRevokeApproval({
       console.error(error);
     }
 
-    resetNavigationTo(navigation, 'Home');
+    leaveDetail();
   });
 }

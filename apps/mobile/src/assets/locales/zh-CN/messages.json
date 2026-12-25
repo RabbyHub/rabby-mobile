@@ -2275,6 +2275,10 @@
         "desc_other": "你将断开 {{count}} 个已连接的 DApp。",
         "title": "全部断开连接？",
         "success": "已断开所有 DApp。"
+      },
+      "history": {
+        "notConnectedTitle": "未连接钱包",
+        "notConnectedDesc": "连接钱包后可查看交易记录"
       }
     },
     "browserManage": {

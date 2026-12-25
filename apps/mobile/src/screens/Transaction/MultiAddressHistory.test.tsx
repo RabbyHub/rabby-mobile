@@ -396,3 +396,52 @@ it('reads only filtered local pages for a token route, even for an empty watch a
   expect(syncSingleAddress).not.toHaveBeenCalled();
   expect(syncTop10History).not.toHaveBeenCalled();
 });
+
+describe('with a fixed account', () => {
+  const FIXED = { address: '0xF', type: 'Simple Key Pair' };
+
+  beforeEach(() => {
+    jest.mocked(syncSingleAddress).mockResolvedValue(undefined);
+  });
+
+  it('lists the fixed account instead of the scene account and asks for its latest rows', async () => {
+    mockAccount = { address: ADDRESS, type: 'Watch Address' };
+    mockRouteParams = { fixedAccount: FIXED };
+    const page = dbPage('fixed');
+    mockGetHistoryItemsPaginated.mockResolvedValue({
+      ...page,
+      items: page.items.map(row => ({
+        ...row,
+        address: '0xf',
+        owner_addr: '0xf',
+      })),
+    });
+    render(<HistoryScreen.ForSingleAddress />);
+    await waitFor(() => expect(shownIds()[0]).toBe('fixed-0'));
+
+    expect(mockListTxHistory).not.toHaveBeenCalled();
+    expect(JSON.stringify(mockGetHistoryItemsPaginated.mock.calls[0])).toMatch(
+      /0xf/i,
+    );
+    expect(syncSingleAddress).toHaveBeenCalledTimes(1);
+    expect(syncSingleAddress).toHaveBeenCalledWith('0xf');
+  });
+
+  it('ignores a later change of the scene account', async () => {
+    mockAccount = { address: ADDRESS, type: 'Watch Address' };
+    mockRouteParams = {
+      fixedAccount: { address: '0xF', type: 'Watch Address' },
+    };
+    mockApiPages();
+    const { rerender } = render(<HistoryScreen.ForSingleAddress />);
+    await waitFor(() => expect(shownIds()[0]).toBe('0xf-newest-0'));
+
+    mockAccount = { address: '0xb', type: 'Watch Address' };
+    mockSceneAccountKey = 'other-scene-account';
+    rerender(<HistoryScreen.ForSingleAddress />);
+    await act(async () => undefined);
+
+    expect(shownIds()[0]).toBe('0xf-newest-0');
+    expect(mockListTxHistory).toHaveBeenCalledTimes(1);
+  });
+});

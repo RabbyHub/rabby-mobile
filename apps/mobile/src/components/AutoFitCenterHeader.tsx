@@ -55,6 +55,10 @@ export type AutoFitCenterHeaderProps = {
    * flows that must not go back.
    */
   back?: boolean;
+  /** Replaces the default root-navigation back action. */
+  onBack?: () => void;
+  /** Replaces the back control, e.g. with a close button. */
+  leftSlot?: React.ReactNode;
   /** Optional trailing action; the trailing slot keeps its fixed width. */
   rightSlot?: React.ReactNode;
   /** Left alignment is reserved for detail pages on the white list. */
@@ -79,6 +83,8 @@ export const AutoFitCenterHeader = ({
   titleNode,
   textStylesByLanguage,
   back = true,
+  onBack,
+  leftSlot,
   rightSlot,
   titleAlign = 'center',
   sideSlotWidth = HEADER_SIDE_SLOT_WIDTH,
@@ -115,12 +121,14 @@ export const AutoFitCenterHeader = ({
           },
         ]}>
         <View style={[styles.backSlot, { width: sideSlotWidth }]}>
-          {back ? (
-            <HeaderBackButton
-              style={styles.backButtonTouch}
-              tintColor={colors2024['neutral-title-1']}
-            />
-          ) : null}
+          {leftSlot ??
+            (back ? (
+              <HeaderBackButton
+                style={styles.backButtonTouch}
+                tintColor={colors2024['neutral-title-1']}
+                onPress={onBack}
+              />
+            ) : null)}
         </View>
         <View
           style={[

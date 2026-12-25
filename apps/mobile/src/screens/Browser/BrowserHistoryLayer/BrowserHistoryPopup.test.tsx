@@ -1,0 +1,224 @@
+import React from 'react';
+import { BackHandler } from 'react-native';
+import { act, render, screen } from '@testing-library/react-native';
+
+import { BrowserHistoryPopup } from './BrowserHistoryPopup';
+
+// Component contract: the real popup decides what the layer shows, what the
+// hardware back key does and when the browser gives way. The sheet, the inner
+// stack, the browser state and the root navigation are test doubles.
+const mockSetState = jest.fn();
+const mockNavigator = jest.fn();
+const mockLayerNavigation = {
+  isReady: () => true,
+  canGoBack: jest.fn(() => false),
+  goBack: jest.fn(),
+};
+const mockSheet = {
+  close: jest.fn(),
+  finishOpening: () => {},
+  finishClosing: () => {},
+};
+let mockShown = true;
+let mockDapps: Record<string, unknown> = {};
+let mockRootRoute = { key: 'home-1', name: 'Home' };
+let mockRootListener: (() => void) | undefined;
+
+jest.mock('@react-navigation/native', () => ({
+  useNavigationContainerRef: () => mockLayerNavigation,
+}));
+jest.mock('@/utils/navigation', () => ({
+  navigationRef: {
+    getCurrentRoute: () => mockRootRoute,
+    addListener: (_: string, listener: () => void) => {
+      mockRootListener = listener;
+      return () => {
+        mockRootListener = undefined;
+      };
+    },
+  },
+}));
+jest.mock('@/hooks/browser/useBrowser', () => ({
+  browserApis: {
+    setPartialBrowserState: (state: unknown) => mockSetState(state),
+  },
+  useBrowserActiveTabState: () => [{ url: 'https://app.uniswap.org/swap' }],
+  useIsBrowserHistoryShown: () => mockShown,
+}));
+jest.mock('@/hooks/useDapps', () => ({
+  useDapps: () => ({ dapps: mockDapps }),
+}));
+jest.mock('@/hooks/account', () => ({
+  useAccounts: () => ({ accounts: mockAccounts }),
+}));
+jest.mock('@/hooks/theme', () => ({
+  useTheme2024: () => ({ styles: {} }),
+}));
+jest.mock('@/utils/styles', () => ({
+  createGetStyles2024: (fn: unknown) => fn,
+}));
+jest.mock('@/constant/layout', () => ({
+  RootNames: { Unlock: 'Unlock' },
+  makeTxPageBackgroundColors: () => '#fff',
+}));
+jest.mock('@/components/SafeWindowFrame/backdrop', () => ({
+  SystemColumnInsetContext: require('react').createContext(null),
+}));
+jest.mock('@/components/AutoLockView', () => ({
+  __esModule: true,
+  default: ({ children }: { children: React.ReactNode }) => children,
+}));
+jest.mock('@/components/customized/BottomSheet', () => {
+  const ReactLib = require('react');
+  return {
+    // Like gorhom: closing takes a while, and a present() meanwhile is dropped.
+    AppBottomSheetModal: ReactLib.forwardRef(
+      (
+        props: {
+          children: React.ReactNode;
+          onChange: (index: number) => void;
+          onDismiss: () => void;
+        },
+        ref: unknown,
+      ) => {
+        const [open, setOpen] = ReactLib.useState(false);
+        mockSheet.finishOpening = () => props.onChange(0);
+        mockSheet.finishClosing = () => {
+          setOpen(false);
+          props.onChange(-1);
+          props.onDismiss();
+        };
+        ReactLib.useImperativeHandle(ref, () => ({
+          present: () => setOpen(true),
+          close: mockSheet.close,
+        }));
+        return open ? props.children : null;
+      },
+    ),
+  };
+});
+jest.mock('./BrowserHistoryNavigator', () => {
+  const RN = require('react-native');
+  return {
+    BrowserHistoryNavigator: (props: { account: { address: string } }) => {
+      mockNavigator(props);
+      return <RN.Text>{`history ${props.account.address}`}</RN.Text>;
+    },
+  };
+});
+jest.mock('./BrowserHistoryNotConnected', () => {
+  const RN = require('react-native');
+  return { BrowserHistoryNotConnected: () => <RN.Text>connect</RN.Text> };
+});
+
+const mango = { address: '0xA', type: 'Simple Key Pair', brandName: 'Key' };
+const papaya = { address: '0xB', type: 'Simple Key Pair', brandName: 'Key' };
+const mockAccounts = [mango, papaya];
+const connect = (account: typeof mango | null, isConnected = true) => {
+  mockDapps = {
+    'https://app.uniswap.org': { isConnected, currentAccount: account },
+  };
+};
+const HIDE_BROWSER = expect.objectContaining({ isShowBrowser: false });
+
+let pressBack: () => boolean | null | undefined;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockShown = true;
+  mockRootRoute = { key: 'home-1', name: 'Home' };
+  mockLayerNavigation.canGoBack.mockReturnValue(false);
+  connect(mango);
+  jest
+    .spyOn(BackHandler, 'addEventListener')
+    .mockImplementation((_, handler) => {
+      pressBack = handler;
+      return { remove: jest.fn() } as never;
+    });
+});
+
+it('shows the history of the wallet the dapp is connected with, and follows a switch', () => {
+  const { rerender } = render(<BrowserHistoryPopup />);
+  expect(screen.getByText('history 0xA')).toBeTruthy();
+
+  connect(papaya);
+  rerender(<BrowserHistoryPopup />);
+  expect(screen.getByText('history 0xB')).toBeTruthy();
+});
+
+it('guides to connect instead of showing another wallet', () => {
+  connect(mango, false);
+  render(<BrowserHistoryPopup />);
+
+  expect(screen.getByText('connect')).toBeTruthy();
+  expect(mockNavigator).not.toHaveBeenCalled();
+});
+
+it('goes back from a detail first, then closes the layer only', () => {
+  render(<BrowserHistoryPopup />);
+
+  mockLayerNavigation.canGoBack.mockReturnValue(true);
+  expect(pressBack()).toBe(true);
+  expect(mockLayerNavigation.goBack).toHaveBeenCalledTimes(1);
+  expect(mockSetState).not.toHaveBeenCalled();
+
+  mockLayerNavigation.canGoBack.mockReturnValue(false);
+  expect(pressBack()).toBe(true);
+  expect(mockSetState.mock.calls).toEqual([[{ isShowHistory: false }]]);
+});
+
+it('hides the browser when a history action opens a page under it', () => {
+  render(<BrowserHistoryPopup />);
+
+  // A params or focus update on the page the browser was opened from.
+  act(() => mockRootListener?.());
+  expect(mockSetState).not.toHaveBeenCalled();
+
+  mockRootRoute = { key: 'swap-1', name: 'Swap' };
+  act(() => mockRootListener?.());
+  expect(mockSetState).toHaveBeenCalledWith(HIDE_BROWSER);
+});
+
+it('leaves the browser to the lock flow when the app locks', () => {
+  render(<BrowserHistoryPopup />);
+
+  mockRootRoute = { key: 'unlock-1', name: 'Unlock' };
+  act(() => mockRootListener?.());
+  expect(mockSetState).not.toHaveBeenCalled();
+});
+
+it('stops watching the root navigation once closed', () => {
+  const { rerender } = render(<BrowserHistoryPopup />);
+  expect(mockRootListener).toBeDefined();
+
+  mockShown = false;
+  rerender(<BrowserHistoryPopup />);
+  act(() => mockSheet.finishClosing());
+  expect(mockRootListener).toBeUndefined();
+  expect(mockSetState).not.toHaveBeenCalled();
+});
+
+it('opens again when asked to while it is still closing', () => {
+  const { rerender } = render(<BrowserHistoryPopup />);
+  act(() => mockSheet.finishOpening());
+
+  mockShown = false;
+  rerender(<BrowserHistoryPopup />);
+  mockShown = true;
+  rerender(<BrowserHistoryPopup />);
+  act(() => mockSheet.finishClosing());
+
+  expect(screen.getByText('history 0xA')).toBeTruthy();
+  expect(mockSetState).not.toHaveBeenCalled();
+});
+
+it('closes after opening when the close came too early for the sheet', () => {
+  const { rerender } = render(<BrowserHistoryPopup />);
+
+  mockShown = false;
+  rerender(<BrowserHistoryPopup />);
+  mockSheet.close.mockClear();
+  act(() => mockSheet.finishOpening());
+
+  expect(mockSheet.close).toHaveBeenCalledTimes(1);
+});
