@@ -163,6 +163,8 @@ type BrowserStateType = {
   isEditingFavorite?: boolean;
   isShowDappInfo?: boolean;
   dappInfoUrl?: string;
+  /** Transaction history layer above the dapp page. */
+  isShowHistory?: boolean;
 };
 
 const browserStateStore = zCreate<BrowserStateType>(() => ({
@@ -176,6 +178,7 @@ const browserStateStore = zCreate<BrowserStateType>(() => ({
   searchTabId: '',
   trigger: '',
   isEditingFavorite: false,
+  isShowHistory: false,
 }));
 
 export function canBrowserTabOpenExternalUrl(tabId?: string): boolean {
@@ -189,7 +192,8 @@ export function canBrowserTabOpenExternalUrl(tabId?: string): boolean {
     browserState.isShowSearch ||
     browserState.isShowManage ||
     browserState.isShowFavorite ||
-    browserState.isShowDappInfo
+    browserState.isShowDappInfo ||
+    browserState.isShowHistory
   ) {
     return false;
   }
@@ -207,8 +211,23 @@ export function setBrowserState(
     });
     if (!changed) return prev;
 
-    return newVal;
+    // The history layer belongs to the dapp page below it: whatever hides or
+    // replaces that page (close, search, tab manager, lock) takes it along.
+    // `newVal` holds only the changed fields when an object was passed.
+    const next = { ...prev, ...newVal };
+    if (
+      next.isShowHistory &&
+      (!next.isShowBrowser || next.isShowSearch || next.isShowManage)
+    ) {
+      return { ...next, isShowHistory: false };
+    }
+
+    return next;
   });
+}
+
+export function useIsBrowserHistoryShown() {
+  return browserStateStore(s => !!s.isShowHistory);
 }
 
 type BrowserActiveTabStateType = {
@@ -339,6 +358,7 @@ export const browserApis = {
       isShowBrowser: true,
       isShowManage: false,
       isShowSearch: false,
+      isShowHistory: false,
     });
     // terminateTabs();
   },
@@ -508,6 +528,7 @@ export const browserApis = {
       isShowBrowser: true,
       isShowSearch: false,
       isShowManage: false,
+      isShowHistory: false,
     });
 
     const store = tabsStore.getState();

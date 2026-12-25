@@ -21,6 +21,7 @@ import FastImage from 'react-native-fast-image';
 import { Text } from '@/components/Typography';
 import type { TokenChangeDataItem } from '@/types/history';
 import { Account } from '@/types/account';
+import { useHistoryLayerNavigation } from '../historyLayerNavigation';
 
 export type { TokenChangeDataItem } from '@/types/history';
 
@@ -280,22 +281,36 @@ export const HistoryItem = React.memo(
     ]);
 
     const navigation = useRabbyAppNavigation();
+    const historyLayer = useHistoryLayerNavigation();
     const handleNavigateDetail = useCallback(() => {
       if (onPress) {
         onPress(data);
         return;
       }
+      const params = {
+        isForMultipleAddress,
+        data,
+        title: formatTitle,
+        treatSmallAssetsAsScam: true,
+        account,
+      };
+      if (historyLayer) {
+        historyLayer.openDetail(RootNames.HistoryDetail, params);
+        return;
+      }
       navigation.push(RootNames.StackTransaction, {
         screen: RootNames.HistoryDetail,
-        params: {
-          isForMultipleAddress,
-          data,
-          title: formatTitle,
-          treatSmallAssetsAsScam: true,
-          account,
-        },
+        params,
       });
-    }, [onPress, navigation, isForMultipleAddress, data, formatTitle, account]);
+    }, [
+      onPress,
+      historyLayer,
+      navigation,
+      isForMultipleAddress,
+      data,
+      formatTitle,
+      account,
+    ]);
 
     const noNeedTokenChangeType = useMemo(
       () =>

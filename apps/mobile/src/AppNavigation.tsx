@@ -116,6 +116,7 @@ import {
   markEntryFreezeTransitionStart,
 } from '@/utils/entryFreezeGate';
 import { browserPerpsNavigation } from '@/hooks/browser/browserPerpsNavigation';
+import { BrowserHistoryLayer } from '@/screens/Browser/BrowserHistoryLayer';
 
 const RootStack = createNativeStackNavigator<RootStackParamsList>();
 const autoUnlockPresentationPolicy = createAutoUnlockPresentationPolicy({
@@ -430,6 +431,7 @@ function AppNavigationPostUnlockGlobals({ enabled }: { enabled: boolean }) {
     <>
       <ApprovalTokenDetailSheetModalStub />
       <BottomSheetBrowser />
+      <BrowserHistoryLayer />
       <BrowserManagePopup />
       <BrowserFavoritePopup />
       <BottomSheetDappInfoPopup />

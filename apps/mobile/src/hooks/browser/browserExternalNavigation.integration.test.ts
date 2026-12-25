@@ -26,6 +26,7 @@ const visibleBrowserState = {
   isShowManage: false,
   isShowFavorite: false,
   isShowDappInfo: false,
+  isShowHistory: false,
 };
 
 // Keep one callback across store transitions, as a mounted/frozen tab does.
@@ -106,6 +107,7 @@ describe('browser external navigation integration', () => {
     'isShowManage',
     'isShowFavorite',
     'isShowDappInfo',
+    'isShowHistory',
   ] as const)('blocks the covered tab while %s is open', async overlay => {
     setBrowserState({ [overlay]: true });
 

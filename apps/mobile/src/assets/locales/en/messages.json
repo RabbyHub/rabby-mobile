@@ -2125,6 +2125,10 @@
     },
     "browser": {
       "openInRabbyPerps": "Open in Rabby Perps",
+      "history": {
+        "notConnectedTitle": "No wallet connected",
+        "notConnectedDesc": "Connect a wallet to view its transactions"
+      },
       "BrowserHeader": {
         "searchIos": "Search Website",
         "searchAndroid": "Search DApp"

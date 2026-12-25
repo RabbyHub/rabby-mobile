@@ -2420,6 +2420,10 @@
         "desc_other": "Sie trennen {{count}} verbundene DApps.",
         "title": "Alle trennen?",
         "success": "Alle DApps getrennt."
+      },
+      "history": {
+        "notConnectedTitle": "Keine Wallet verbunden",
+        "notConnectedDesc": "Verbinde eine Wallet, um ihre Transaktionen anzuzeigen"
       }
     },
     "browserManage": {

@@ -89,7 +89,12 @@ function HistoryContent({
         'MultiAddressHistory'
       >
     >();
-  const { tokenItem, isInTokenDetail, currentAddress } = route.params || {};
+  const {
+    tokenItem,
+    isInTokenDetail,
+    fixedAccount,
+    currentAddress = fixedAccount?.address,
+  } = route.params || {};
   // Owned by the route-level header: the switch publishes the new value and the
   // data side effects below react to the change.
   const isShowAll = route.params?.isShowAll ?? false;
@@ -102,13 +107,24 @@ function HistoryContent({
   const hasMoreMap = useRef<Record<string, boolean>>({});
   const { colors2024, isLight } = useTheme2024({ getStyle });
   const [dbData, setDbData] = useState<HistoryDisplayItem[]>([]);
+  const sceneAccountInfo = useSceneAccountInfo({
+    forScene: isForMultipleAddress ? 'MultiHistory' : 'History',
+  });
   const {
     isSceneUsingAllAccounts,
     finalSceneCurrentAccount,
     sceneCurrentAccountDepKey,
-  } = useSceneAccountInfo({
-    forScene: isForMultipleAddress ? 'MultiHistory' : 'History',
-  });
+  } = fixedAccount
+    ? {
+        isSceneUsingAllAccounts: false,
+        finalSceneCurrentAccount: fixedAccount,
+        sceneCurrentAccountDepKey: [
+          fixedAccount.address,
+          fixedAccount.brandName,
+          fixedAccount.type,
+        ].join('-'),
+      }
+    : sceneAccountInfo;
   const [firstFetchDone, setFirstFetchDone] = useState(false);
   const transactionHistoryReady = useTransactionHistoryServiceReady();
   const hasConsumedLocalStatusRef = useRef(false);
@@ -124,6 +140,20 @@ function HistoryContent({
     isSceneUsingAllAccounts,
     isTestnet,
   });
+
+  // The other lists rely on Home keeping their addresses in sync. A fixed
+  // account can be any wallet, so ask for its latest rows on open.
+  const fixedAccountSyncAddress =
+    fixedAccount && isSupportAccount
+      ? fixedAccount.address.toLowerCase()
+      : undefined;
+  useEffect(() => {
+    if (fixedAccountSyncAddress) {
+      syncSingleAddress(fixedAccountSyncAddress).catch(error => {
+        console.error('[MultiAddressHistory] sync on open failed', error);
+      });
+    }
+  }, [fixedAccountSyncAddress]);
 
   const mergeDataWithDeduplication = useMemoizedFn(
     (
