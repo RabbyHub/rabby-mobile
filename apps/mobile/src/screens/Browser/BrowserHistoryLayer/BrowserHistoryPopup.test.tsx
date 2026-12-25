@@ -9,6 +9,8 @@ import { BrowserHistoryPopup } from './BrowserHistoryPopup';
 // stack, the browser state and the root navigation are test doubles.
 const mockSetState = jest.fn();
 const mockNavigator = jest.fn();
+const mockReadAccounts = jest.fn();
+const mockReadDapps = jest.fn();
 const mockLayerNavigation = {
   isReady: () => true,
   canGoBack: jest.fn(() => false),
@@ -46,10 +48,16 @@ jest.mock('@/hooks/browser/useBrowser', () => ({
   useIsBrowserHistoryShown: () => mockShown,
 }));
 jest.mock('@/hooks/useDapps', () => ({
-  useDapps: () => ({ dapps: mockDapps }),
+  useDapps: () => {
+    mockReadDapps();
+    return { dapps: mockDapps };
+  },
 }));
 jest.mock('@/hooks/account', () => ({
-  useAccounts: () => ({ accounts: mockAccounts }),
+  useAccounts: () => {
+    mockReadAccounts();
+    return { accounts: mockAccounts };
+  },
 }));
 jest.mock('@/hooks/theme', () => ({
   useTheme2024: () => ({ styles: {} }),
@@ -196,6 +204,24 @@ it('stops watching the root navigation once closed', () => {
   act(() => mockSheet.finishClosing());
   expect(mockRootListener).toBeUndefined();
   expect(mockSetState).not.toHaveBeenCalled();
+});
+
+it('drops the history list and its account and dapp subscriptions once closed', () => {
+  const { rerender } = render(<BrowserHistoryPopup />);
+  expect(screen.getByText('history 0xA')).toBeTruthy();
+  expect(mockReadAccounts).toHaveBeenCalled();
+
+  mockShown = false;
+  rerender(<BrowserHistoryPopup />);
+  act(() => mockSheet.finishClosing());
+  mockReadAccounts.mockClear();
+  mockReadDapps.mockClear();
+
+  connect(papaya);
+  rerender(<BrowserHistoryPopup />);
+  expect(screen.queryByText(/history/)).toBeNull();
+  expect(mockReadAccounts).not.toHaveBeenCalled();
+  expect(mockReadDapps).not.toHaveBeenCalled();
 });
 
 it('opens again when asked to while it is still closing', () => {
