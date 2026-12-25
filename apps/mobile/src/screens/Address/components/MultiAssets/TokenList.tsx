@@ -986,7 +986,6 @@ export const TokenList = () => {
     <GestureDetector gesture={panGestureRef.current}>
       <TokenProjectionSectionList
         projectionKey={multiAssetsKey}
-        scene="multi-address"
         sectionSpecs={sectionSpecs}
         ListComponent={TabsSectionList}
         storeLabel="home-multi-assets-token-section-list"
