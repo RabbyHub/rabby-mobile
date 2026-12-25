@@ -9,6 +9,8 @@
 #import <React/RCTHTTPRequestHandler.h>
 #import <ReactAppDependencyProvider/RCTAppDependencyProvider.h>
 
+#import "NetworkProxy/RBNetworkProxyConfig.h"
+
 // splash screen
 #import "RNBootSplash.h"
 
@@ -92,6 +94,11 @@
   self.initialProps = @{ @"rabbitCode": rabbitCode };
 
   NSString *userAgent = [self makeUserAgent];
+#if RABBY_NETWORK_PROXY_RULES_ENABLED
+  RBNetworkProxySetDefaultUserAgent(userAgent);
+  RBNetworkProxyInstallHooks();
+  [[RBNetworkProxyConfigManager sharedManager] reloadFromMMKV];
+#endif
   RCTSetCustomNSURLSessionConfigurationProvider(^NSURLSessionConfiguration *{
     NSURLSessionConfiguration *configuration = [NSURLSessionConfiguration defaultSessionConfiguration];
     configuration.HTTPAdditionalHeaders = @{ @"User-Agent": userAgent };

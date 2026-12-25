@@ -18,6 +18,9 @@ import com.facebook.react.uimanager.UIManagerModule;
 import com.facebook.react.uimanager.ViewManager;
 import com.facebook.react.modules.debug.DevSettingsModule;
 
+import com.debank.rabbymobile.BuildConfig;
+import com.debank.rabbymobile.NetworkProxyManager;
+
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -40,6 +43,10 @@ public class ThreadBaseReactPackage implements ReactPackage {
 
     @Override
     public List<NativeModule> createNativeModules(ReactApplicationContext catalystApplicationContext) {
+        WebSocketModule webSocketModule = new WebSocketModule(catalystApplicationContext);
+        if (BuildConfig.NETWORK_PROXY_RULES_ENABLED) {
+            NetworkProxyManager.INSTANCE.registerWebSocketModule(webSocketModule);
+        }
         return Arrays.<NativeModule>asList(
                 // Core list
                 new AndroidInfoModule(catalystApplicationContext),
@@ -54,7 +61,7 @@ public class ThreadBaseReactPackage implements ReactPackage {
                 new IntentModule(catalystApplicationContext),
                 new NetworkingModule(catalystApplicationContext),
                 new VibrationModule(catalystApplicationContext),
-                new WebSocketModule(catalystApplicationContext),
+                webSocketModule,
                 getThreadSelfModule(catalystApplicationContext),
                 new DevSettingsModule(catalystApplicationContext, reactInstanceManager.getDevSupportManager())
         );

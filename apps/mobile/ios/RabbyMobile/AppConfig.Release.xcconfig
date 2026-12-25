@@ -7,3 +7,6 @@
 
 #include "AppConfig.xcconfig"
 #include? "AppConfig.Release.local.xcconfig"
+
+// Production builds compile out the network proxy tooling.
+RABBY_NETWORK_PROXY_RULES_ENABLED = 0

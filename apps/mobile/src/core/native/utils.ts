@@ -14,6 +14,12 @@ import type {
 } from './fileCapability';
 
 interface NativeModulesStatic {
+  RabbyNetworkProxy: NativeModule & {
+    applyConfig(
+      configJson: string,
+    ): Promise<{ applied: boolean; closedWebSockets: number }>;
+    reloadFromMMKV(): Promise<{ applied: boolean; closedWebSockets: number }>;
+  };
   ReactNativeSecurity: /* NativeModule &  */ {
     blockScreen(): void;
     unblockScreen(): void;
