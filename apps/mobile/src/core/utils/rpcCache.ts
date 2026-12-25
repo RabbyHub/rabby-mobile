@@ -2,7 +2,7 @@ import { getChainList } from '@/constant/chains';
 
 type CacheState = Map<
   string,
-  { timeoutId: NodeJS.Timeout; result: any; expireTime: number }
+  { timeoutId: ReturnType<typeof setTimeout>; result: any; expireTime: number }
 >;
 
 class RpcCache {

@@ -415,7 +415,9 @@ export const useTokenPair = ({
   const currentProviderRef = useRef<QuoteProvider | undefined>(currentProvider);
   currentProviderRef.current = currentProvider;
 
-  const expiredTimer = useRef<NodeJS.Timeout>(undefined);
+  const expiredTimer = useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined,
+  );
   const autoQuoteRefreshDeadlineRef = useRef<number | null>(null);
   const setQuoteRefreshCountdown = useMemoizedFn(
     (next: { startedAt: number; deadline: number } | null) =>

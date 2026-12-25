@@ -129,6 +129,16 @@ RCT_REMAP_METHOD(startThread,
   if (options == nil) options = [NSDictionary dictionary];
   NSDictionary *opt_usePackedResource = RNParseOptionDict(options, @"usePackedResource");
 
+  // React Native 0.82 is New-Architecture-only (bridgeless). The legacy
+  // react-native-threads worker creates a second Paper root view factory, which
+  // cannot exist in bridgeless mode. The JS wrapper (@/perfs/thread) treats a
+  // rejected start as "worker disabled".
+  // TODO(rn082): replace with a react-native-worklets Worker Runtime.
+  reject(@"RNThreadUnsupported",
+         @"RNThread is unavailable in the New Architecture; use the worklets worker runtime",
+         nil);
+  return;
+
   int threadId = abs(arc4random());
 
   NSURL *threadURL = [[RCTBundleURLProvider sharedSettings] jsBundleURLForBundleRoot:name fallbackURLProvider:^NSURL * {

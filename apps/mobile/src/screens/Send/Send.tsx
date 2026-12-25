@@ -508,10 +508,9 @@ const SendScreenBody = React.memo(function SendScreenBody({
   const { t } = useTranslation();
   const navigation = useNavigation();
   const { styles } = useTheme2024({ getStyle });
-  const { scrollViewRef, scrollViewStyle, sendTokenEvents } =
+  const { scrollViewRef, sendTokenEvents } =
     useSendTokenInternalShallowSelector(ctx => ({
       scrollViewRef: ctx.scrollViewRef,
-      scrollViewStyle: ctx.scrollViewStyle,
       sendTokenEvents: ctx.sendTokenEvents,
     }));
 
@@ -526,12 +525,8 @@ const SendScreenBody = React.memo(function SendScreenBody({
   const accessoryInset = useKeyboardAccessoryInset();
   useBlurKeyboardAccessoryOnRouteBlur();
   const mainContentStyle = useMemo(
-    () => [
-      styles.mainContent,
-      scrollViewStyle,
-      { paddingBottom: accessoryInset },
-    ],
-    [accessoryInset, scrollViewStyle, styles.mainContent],
+    () => [styles.mainContent, { paddingBottom: accessoryInset }],
+    [accessoryInset, styles.mainContent],
   );
 
   const handlePressDismiss = useCallback(() => {
@@ -812,7 +807,6 @@ function SendScreen({
     setReloadTxRefreshPaused,
     onBottomAreaLayout,
     scrollViewRef,
-    scrollViewStyle,
     scrollToBottom,
 
     checkCexSupport,
@@ -1328,7 +1322,6 @@ function SendScreen({
       },
       sendTokenEvents,
       scrollViewRef,
-      scrollViewStyle,
       fns: {
         fetchContactAccounts: () => {},
         disableItemCheck,
@@ -1379,7 +1372,6 @@ function SendScreen({
       setSlider,
       scrollToBottom,
       scrollViewRef,
-      scrollViewStyle,
       saveCurrentFormValuesSnapshot,
       sendTokenEvents,
       setReloadTxRefreshPaused,
