@@ -1,6 +1,6 @@
 import BigNumber from 'bignumber.js';
 import { AbstractPortfolioToken, DisplayNftItem } from '../types';
-import nftListStore, { combinedNfts } from '@/store/nfts';
+import nftListStore from '@/store/nfts';
 
 export type CombineNFTItem = DisplayNftItem & {
   address?: string;
@@ -42,12 +42,3 @@ export function updateAssetListByAddress(
     }
   }
 }
-
-export const computeAssetsApis = {
-  memoNfts: (caredAddresses: string[], nftsMap?: AssetsMapState['nftsMap']) => {
-    const globalNftsMap = nftsMap || nftListStore.getState().nftsMap;
-    const nfts = combinedNfts(globalNftsMap, caredAddresses);
-
-    return nfts;
-  },
-};

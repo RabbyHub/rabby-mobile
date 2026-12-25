@@ -9,7 +9,7 @@ import type { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 import BigNumber from 'bignumber.js';
 import { formatAssetNetworth } from '@/utils/math';
 import { ellipsisAddress } from '@/utils/address';
-import { useBrowser } from '@/hooks/browser/useBrowser';
+import { browserApis } from '@/hooks/browser/useBrowser';
 import { navigateToPreferredPerps } from '@/hooks/perps/navigation/navigateToPreferredPerps';
 import { isAppChain } from '../../utils/appchain';
 import { safeGetOrigin } from '@rabby-wallet/base-utils/dist/isomorphic/url';
@@ -66,8 +66,6 @@ export const FullDefiRenderItem = ({
 
   const updateSpecificProtocol = useProtocols.getState().updateSpecificProtocol;
 
-  const { openTab } = useBrowser();
-
   const { navigation } = useSafeSetNavigationOptions();
   const handleOpenSite = useCallback(async () => {
     if (data?.site_url) {
@@ -94,7 +92,7 @@ export const FullDefiRenderItem = ({
         } catch (error) {
           console.error('[FullDefiRenderItem] persist dapp failed', error);
         }
-        openTab(data?.site_url);
+        browserApis.openTab(data?.site_url);
       }
     }
   }, [
@@ -103,7 +101,6 @@ export const FullDefiRenderItem = ({
     data?.site_url,
     data?.id,
     isFromAppChain,
-    openTab,
     navigation,
   ]);
 
@@ -222,9 +219,22 @@ export const FullDefiRenderItem = ({
     updateSpecificProtocol,
   ]);
 
-  const portfolios = useMemo(() => {
-    return [...data._portfolios].sort((a, b) => b.netWorth - a.netWorth);
-  }, [data]);
+  const portfolioEntries = useMemo(() => {
+    const sorted = [...data._portfolios].sort(
+      (a, b) => b.netWorth - a.netWorth,
+    );
+    const seenKeyCounts = new Map<string, number>();
+    const addressKey = account?.address || '';
+    return sorted.map(item => {
+      const baseKey = `${item.id}-${addressKey}`;
+      const occurrence = seenKeyCounts.get(baseKey) || 0;
+      seenKeyCounts.set(baseKey, occurrence + 1);
+      return {
+        item,
+        key: occurrence === 0 ? baseKey : `${baseKey}-${occurrence}`,
+      };
+    });
+  }, [account?.address, data]);
 
   if (!data || !account) {
     return null;
@@ -307,23 +317,22 @@ export const FullDefiRenderItem = ({
 
       {isExpand && (
         <View style={styles.portfoliosContainer}>
-          {portfolios.map((item, index) => (
+          {portfolioEntries.map(({ item, key }, index) => (
             <WrapperDappActionsMemoItem
               item={item}
               chain={data?.chain}
               protocolLogo={data?.logo}
               onRefresh={handleRefresh}
-              address={account.address}
-              addressType={account.type}
+              account={account}
               disableAction={disableAction}
-              isLast={index === portfolios.length - 1}
+              isLast={index === portfolioEntries.length - 1}
               manageAction={
                 config?.[data.id]?.showManage &&
                 config[data.id]?.showManage?.(item, account)
                   ? config[data.id]?.onManage
                   : undefined
               }
-              key={`${item.id}-${account.address}-${item.netWorth}`}
+              key={key}
               session={
                 data?.site_url && data?.logo
                   ? {

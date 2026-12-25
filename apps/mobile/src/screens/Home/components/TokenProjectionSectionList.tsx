@@ -44,7 +44,6 @@ type Props<TExtra> = Omit<
 > &
   Partial<Pick<RNGHScrollViewProps, 'simultaneousHandlers' | 'waitFor'>> & {
     projectionKey: string | null;
-    scene: 'single-address' | 'multi-address';
     sectionSpecs: readonly TokenProjectionSectionSpec<TExtra>[];
     renderItem: SectionListRenderItem<
       TokenProjectionSectionItem<TExtra>,
@@ -56,7 +55,6 @@ type Props<TExtra> = Omit<
 
 export function TokenProjectionSectionList<TExtra>({
   projectionKey,
-  scene,
   sectionSpecs,
   ListComponent,
   storeLabel,
@@ -73,9 +71,7 @@ export function TokenProjectionSectionList<TExtra>({
     useTokenAssetsIndexStore,
     useShallow(state => {
       const result = projectionKey
-        ? scene === 'single-address'
-          ? state.singleDisplayAssetsResultByKey[projectionKey]
-          : state.multiDisplayAssetsResultByKey[projectionKey]
+        ? state.multiDisplayAssetsResultByKey[projectionKey]
         : undefined;
       const segments = (result || EMPTY_TOKEN_ASSETS_INDEX_RESULT).segments;
       return segmentKeys.map(segmentKey => segments[segmentKey].rows);

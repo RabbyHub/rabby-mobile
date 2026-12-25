@@ -1,37 +1,13 @@
 import { useCallback, useEffect } from 'react';
-import { useShallow } from 'zustand/react/shallow';
 import { makeSWRKeyAsyncFunc } from '@/core/utils/concurrency';
-import addressBalanceStore, { type IBalanceData } from '@/store/balance';
+import addressBalanceStore from '@/store/balance';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
-
-export type BalanceState = {
-  balance: number | null;
-  evmBalance: number | null;
-  testnetBalance: string | null;
-};
 
 export type AddressBalanceUpdaterSource =
   | 'Unknown'
-  | 'SingleAddressHome'
   | 'TokenDetail'
   | 'DefiDetail'
   | 'LendingDetail';
-
-const triggerUpdate = ({
-  ...params
-}: GetAddressBalanceOptions & { address: string }) => {
-  return getAddressBalance(params.address, {
-    force: params.force,
-    fromScene: params.fromScene,
-  });
-};
-
-export const apisAddressBalance = {
-  triggerUpdate,
-  getBalanceState(address: string) {
-    return mapBalanceState(addressBalanceStore.getAddressValue(address));
-  },
-};
 
 type GetAddressBalanceOptions = {
   force?: boolean;
@@ -71,7 +47,7 @@ const getAddressBalance = makeSWRKeyAsyncFunc(
   },
 );
 
-export function useIsLoadingBalance(address?: string) {
+function useIsLoadingBalance(address?: string) {
   const normalizedAddress = address?.toLowerCase() || '';
   const balanceLoading = useActivityStore(
     addressBalanceStore.useStore,
@@ -88,7 +64,7 @@ export function useIsLoadingBalance(address?: string) {
   return { balanceLoading };
 }
 
-export function useAddressBalance(address?: string) {
+function useAddressBalance(address?: string) {
   const normalizedAddress = address?.toLowerCase() || '';
   const balanceData = useActivityStore(
     addressBalanceStore.useStore,
@@ -100,41 +76,6 @@ export function useAddressBalance(address?: string) {
   const evmBalance = balanceData?.evmBalance ?? null;
 
   return { balance, evmBalance };
-}
-
-export function useAddressBalanceSnapshot(address?: string) {
-  const normalizedAddress = address?.toLowerCase() || '';
-
-  return useActivityStore(
-    addressBalanceStore.useStore,
-    useShallow(state => {
-      const balanceData = state.valueMap[normalizedAddress];
-      const meta = state.metaMap[normalizedAddress];
-
-      return {
-        balance: balanceData?.totalBalance ?? null,
-        evmBalance: balanceData?.evmBalance ?? null,
-        hasValue: !!meta?.hasValue,
-        isLoading: !!meta?.isHydrating || !!meta?.isFetchingRemote,
-        hasError: !!meta?.lastError && meta.lastError.phase !== 'persist',
-      };
-    }),
-    Object.is,
-    { storeLabel: 'address-balance-flow' },
-  );
-}
-
-function mapBalanceState(
-  balanceData?: IBalanceData | null,
-): BalanceState | null {
-  if (!balanceData) {
-    return null;
-  }
-  return {
-    balance: balanceData.totalBalance,
-    evmBalance: balanceData.evmBalance,
-    testnetBalance: null,
-  };
 }
 
 export default function useCurrentBalance(options: {

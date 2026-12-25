@@ -81,14 +81,11 @@ interface ProtocolListState {
 
 type ProtocolListComputedState = {
   multiProtocolsIndexCache: Record<string, ProtocolAssetsIndexResult>;
-  singleProtocolsIndexCache: Record<string, ProtocolAssetsIndexResult>;
   multiProtocolsAvailabilityByKey: Record<string, AssetProjectionAvailability>;
-  singleProtocolsAvailabilityByKey: Record<string, AssetProjectionAvailability>;
   registerMultiProtocols: (
     addresses: string[],
     chainServerId?: string,
   ) => string;
-  registerSingleProtocols: (address: string, chainServerId?: string) => string;
 };
 
 const COMPUTED_CACHE_LIMIT = 10;
@@ -109,11 +106,6 @@ export const getMultiProtocolsCacheKey = (
   addresses: string[],
   chainServerId?: string,
 ) => `${getAddressesKey(addresses)}::${chainServerId ?? ''}`;
-
-export const getSingleProtocolsCacheKey = (
-  address: string,
-  chainServerId?: string,
-) => `${address.toLowerCase()}::${chainServerId ?? ''}`;
 
 const getProtocolListFromProtocolMap = (protocolMap: ProtocolListMap) =>
   Object.values(protocolMap).flat();
@@ -255,36 +247,6 @@ class ProtocolEntityResourceStore extends ResourceBaseStore<IProtocolItem> {
 
 export const protocolEntityResourceStore = new ProtocolEntityResourceStore();
 
-const computeSingleProtocols = (
-  protocolMap: ProtocolListMap,
-  address: string,
-  chainServerId?: string,
-): ICacheProtocolItem => {
-  if (!address) {
-    return [];
-  }
-
-  const normalizedAddress = address.toLowerCase();
-  const projects = protocolMap[normalizedAddress] || [];
-
-  const filtered = chainServerId
-    ? projects.filter(p => p.chain === chainServerId)
-    : projects;
-
-  return filtered;
-};
-
-const computeSingleProtocolsIndex = (
-  protocolMap: ProtocolListMap,
-  address: string,
-  chainServerId?: string,
-  previousResult?: ProtocolAssetsIndexResult,
-) =>
-  buildProtocolAssetsIndexResult(
-    computeSingleProtocols(protocolMap, address, chainServerId),
-    previousResult,
-  );
-
 const computeMultiProtocols = (
   protocolMap: ProtocolListMap,
   addresses: string[],
@@ -325,32 +287,16 @@ const multiProtocolsCacheParams = new Map<
   }
 >();
 
-const singleProtocolsCacheParams = new Map<
-  string,
-  {
-    address: string;
-    chainServerId?: string;
-  }
->();
-
 const multiProtocolsCacheOrder: string[] = [];
-const singleProtocolsCacheOrder: string[] = [];
 
-type ProtocolProjectionScene = 'single-address' | 'multi-address';
+const PROTOCOL_PROJECTION_SCENE = 'multi-address' as const;
 
 const getProtocolProjectionAvailability = (
-  params:
-    | { address: string; chainServerId?: string }
-    | { addresses: string[]; chainServerId?: string }
-    | undefined,
+  params: { addresses: string[]; chainServerId?: string } | undefined,
   result: ProtocolAssetsIndexResult | undefined,
   isRestoring = false,
 ) => {
-  const addresses = params
-    ? 'address' in params
-      ? [params.address]
-      : params.addresses
-    : [];
+  const addresses = params ? params.addresses : [];
   return resolveAssetProjectionAvailability({
     hasProjection: !!params && !!result,
     hasData: !!result?.protocolIds.length,
@@ -366,17 +312,13 @@ const getProtocolProjectionAvailability = (
 
 const scheduleProtocolProjectionPersistence = (
   key: string,
-  scene: ProtocolProjectionScene,
   result: ProtocolAssetsIndexResult,
 ) => {
-  const params =
-    scene === 'single-address'
-      ? singleProtocolsCacheParams.get(key)
-      : multiProtocolsCacheParams.get(key);
+  const params = multiProtocolsCacheParams.get(key);
   if (!params) {
     return;
   }
-  const addresses = 'address' in params ? [params.address] : params.addresses;
+  const addresses = params.addresses;
   const isSourceSnapshotReady = hasConfirmedAssetProjectionSources(
     addresses,
     useProtocolListStore.getState().sourceSnapshotReadyByAddress,
@@ -387,7 +329,7 @@ const scheduleProtocolProjectionPersistence = (
   scheduleAssetProjectionPersistence({
     runtimeKey: key,
     kind: 'protocol',
-    scene,
+    scene: PROTOCOL_PROJECTION_SCENE,
     rows: result.protocolIds.map(protocolId => ({
       type: 'protocol',
       id: protocolId,
@@ -401,10 +343,8 @@ const scheduleProtocolProjectionPersistence = (
 
 const protocolProjectionRestoreRequests = new Map<string, Promise<void>>();
 
-const restoreProtocolProjectionIfEmpty = (
-  key: string,
-  scene: ProtocolProjectionScene,
-) => {
+const restoreProtocolProjectionIfEmpty = (key: string) => {
+  const scene = PROTOCOL_PROJECTION_SCENE;
   if (
     isAssetProjectionPersistenceActive({
       runtimeKey: key,
@@ -418,23 +358,18 @@ const restoreProtocolProjectionIfEmpty = (
   if (protocolProjectionRestoreRequests.has(requestKey)) {
     return;
   }
-  const params =
-    scene === 'single-address'
-      ? singleProtocolsCacheParams.get(key)
-      : multiProtocolsCacheParams.get(key);
+  const params = multiProtocolsCacheParams.get(key);
   if (!params) {
     return;
   }
 
   const startedResult =
-    scene === 'single-address'
-      ? useProtocolListComputedStore.getState().singleProtocolsIndexCache[key]
-      : useProtocolListComputedStore.getState().multiProtocolsIndexCache[key];
+    useProtocolListComputedStore.getState().multiProtocolsIndexCache[key];
   if (startedResult?.protocolIds.length) {
     return;
   }
   const startedSourceMap = useProtocolListStore.getState().protocolMap;
-  const addresses = 'address' in params ? [params.address] : params.addresses;
+  const addresses = params.addresses;
   if (
     addresses.every(address =>
       Object.prototype.hasOwnProperty.call(
@@ -446,21 +381,12 @@ const restoreProtocolProjectionIfEmpty = (
     return;
   }
 
-  useProtocolListComputedStore.setState(current =>
-    scene === 'single-address'
-      ? {
-          singleProtocolsAvailabilityByKey: {
-            ...current.singleProtocolsAvailabilityByKey,
-            [key]: 'restoring',
-          },
-        }
-      : {
-          multiProtocolsAvailabilityByKey: {
-            ...current.multiProtocolsAvailabilityByKey,
-            [key]: 'restoring',
-          },
-        },
-  );
+  useProtocolListComputedStore.setState(current => ({
+    multiProtocolsAvailabilityByKey: {
+      ...current.multiProtocolsAvailabilityByKey,
+      [key]: 'restoring',
+    },
+  }));
   const trace = beginAssetDataLoadDiagnostic(
     'asset-projection-protocol-restore',
     scene,
@@ -511,15 +437,10 @@ const restoreProtocolProjectionIfEmpty = (
             0,
           ),
       });
-      const latestParamsBeforeHydrate =
-        scene === 'single-address'
-          ? singleProtocolsCacheParams.get(key)
-          : multiProtocolsCacheParams.get(key);
+      const latestParamsBeforeHydrate = multiProtocolsCacheParams.get(key);
       const stateBeforeHydrate = useProtocolListComputedStore.getState();
       const resultBeforeHydrate =
-        scene === 'single-address'
-          ? stateBeforeHydrate.singleProtocolsIndexCache[key]
-          : stateBeforeHydrate.multiProtocolsIndexCache[key];
+        stateBeforeHydrate.multiProtocolsIndexCache[key];
       if (
         latestParamsBeforeHydrate !== params ||
         resultBeforeHydrate !== startedResult ||
@@ -561,15 +482,9 @@ const restoreProtocolProjectionIfEmpty = (
       protocolIds.push(protocolId);
     }
 
-    const latestParams =
-      scene === 'single-address'
-        ? singleProtocolsCacheParams.get(key)
-        : multiProtocolsCacheParams.get(key);
+    const latestParams = multiProtocolsCacheParams.get(key);
     const state = useProtocolListComputedStore.getState();
-    const currentResult =
-      scene === 'single-address'
-        ? state.singleProtocolsIndexCache[key]
-        : state.multiProtocolsIndexCache[key];
+    const currentResult = state.multiProtocolsIndexCache[key];
     if (
       latestParams !== params ||
       currentResult !== startedResult ||
@@ -598,29 +513,16 @@ const restoreProtocolProjectionIfEmpty = (
       defaultVisibleProtocolCount,
       foldedProtocolUsdValue,
     };
-    useProtocolListComputedStore.setState(current =>
-      scene === 'single-address'
-        ? {
-            singleProtocolsIndexCache: {
-              ...current.singleProtocolsIndexCache,
-              [key]: result,
-            },
-            singleProtocolsAvailabilityByKey: {
-              ...current.singleProtocolsAvailabilityByKey,
-              [key]: 'ready',
-            },
-          }
-        : {
-            multiProtocolsIndexCache: {
-              ...current.multiProtocolsIndexCache,
-              [key]: result,
-            },
-            multiProtocolsAvailabilityByKey: {
-              ...current.multiProtocolsAvailabilityByKey,
-              [key]: 'ready',
-            },
-          },
-    );
+    useProtocolListComputedStore.setState(current => ({
+      multiProtocolsIndexCache: {
+        ...current.multiProtocolsIndexCache,
+        [key]: result,
+      },
+      multiProtocolsAvailabilityByKey: {
+        ...current.multiProtocolsAvailabilityByKey,
+        [key]: 'ready',
+      },
+    }));
     trace.finish({ itemCount: protocolIds.length });
   })()
     .catch(error => {
@@ -630,50 +532,29 @@ const restoreProtocolProjectionIfEmpty = (
     .finally(() => {
       protocolProjectionRestoreRequests.delete(requestKey);
       const state = useProtocolListComputedStore.getState();
-      const availability =
-        scene === 'single-address'
-          ? state.singleProtocolsAvailabilityByKey[key]
-          : state.multiProtocolsAvailabilityByKey[key];
+      const availability = state.multiProtocolsAvailabilityByKey[key];
       if (availability !== 'restoring') {
         return;
       }
-      const latestParams =
-        scene === 'single-address'
-          ? singleProtocolsCacheParams.get(key)
-          : multiProtocolsCacheParams.get(key);
-      const result =
-        scene === 'single-address'
-          ? state.singleProtocolsIndexCache[key]
-          : state.multiProtocolsIndexCache[key];
+      const latestParams = multiProtocolsCacheParams.get(key);
+      const result = state.multiProtocolsIndexCache[key];
       const nextAvailability = getProtocolProjectionAvailability(
         latestParams,
         result,
       );
-      useProtocolListComputedStore.setState(current =>
-        scene === 'single-address'
-          ? {
-              singleProtocolsAvailabilityByKey: {
-                ...current.singleProtocolsAvailabilityByKey,
-                [key]: nextAvailability,
-              },
-            }
-          : {
-              multiProtocolsAvailabilityByKey: {
-                ...current.multiProtocolsAvailabilityByKey,
-                [key]: nextAvailability,
-              },
-            },
-      );
+      useProtocolListComputedStore.setState(current => ({
+        multiProtocolsAvailabilityByKey: {
+          ...current.multiProtocolsAvailabilityByKey,
+          [key]: nextAvailability,
+        },
+      }));
     });
   protocolProjectionRestoreRequests.set(requestKey, request);
 };
 
 subscribeAssetProjectionDatabaseCommits(() => {
-  singleProtocolsCacheParams.forEach((_params, key) => {
-    restoreProtocolProjectionIfEmpty(key, 'single-address');
-  });
   multiProtocolsCacheParams.forEach((_params, key) => {
-    restoreProtocolProjectionIfEmpty(key, 'multi-address');
+    restoreProtocolProjectionIfEmpty(key);
   });
 });
 
@@ -1286,9 +1167,7 @@ export const useProtocolListStore = zCreate<ProtocolListState>((set, get) => ({
 export const useProtocolListComputedStore = zCreate<ProtocolListComputedState>(
   set => ({
     multiProtocolsIndexCache: {},
-    singleProtocolsIndexCache: {},
     multiProtocolsAvailabilityByKey: {},
-    singleProtocolsAvailabilityByKey: {},
     registerMultiProtocols(addresses, chainServerId) {
       const key = getMultiProtocolsCacheKey(addresses, chainServerId);
       const removedKeys = touchCacheParams(
@@ -1329,56 +1208,9 @@ export const useProtocolListComputedStore = zCreate<ProtocolListComputedState>(
           removedKeys,
         ),
       }));
-      scheduleProtocolProjectionPersistence(key, 'multi-address', nextResult);
+      scheduleProtocolProjectionPersistence(key, nextResult);
       if (!nextResult.protocolIds.length) {
-        restoreProtocolProjectionIfEmpty(key, 'multi-address');
-      }
-      return key;
-    },
-    registerSingleProtocols(address, chainServerId) {
-      const normalizedAddress = address.toLowerCase();
-      const key = getSingleProtocolsCacheKey(normalizedAddress, chainServerId);
-      const removedKeys = touchCacheParams(
-        singleProtocolsCacheParams,
-        singleProtocolsCacheOrder,
-        key,
-        {
-          address: normalizedAddress,
-          chainServerId,
-        },
-      );
-      const protocolMap = useProtocolListStore.getState().protocolMap;
-      protocolEntityResourceStore.syncFromProtocolMap(protocolMap);
-      const previousState = useProtocolListComputedStore.getState();
-      const previousResult = previousState.singleProtocolsIndexCache[key];
-      const nextResult = computeSingleProtocolsIndex(
-        protocolMap,
-        address,
-        chainServerId,
-        previousResult,
-      );
-      set(state => ({
-        singleProtocolsIndexCache: removeKeysFromCache(
-          {
-            ...state.singleProtocolsIndexCache,
-            [key]: nextResult,
-          },
-          removedKeys,
-        ),
-        singleProtocolsAvailabilityByKey: removeKeysFromCache(
-          {
-            ...state.singleProtocolsAvailabilityByKey,
-            [key]: getProtocolProjectionAvailability(
-              singleProtocolsCacheParams.get(key),
-              nextResult,
-            ),
-          },
-          removedKeys,
-        ),
-      }));
-      scheduleProtocolProjectionPersistence(key, 'single-address', nextResult);
-      if (!nextResult.protocolIds.length) {
-        restoreProtocolProjectionIfEmpty(key, 'single-address');
+        restoreProtocolProjectionIfEmpty(key);
       }
       return key;
     },
@@ -1386,7 +1218,7 @@ export const useProtocolListComputedStore = zCreate<ProtocolListComputedState>(
 );
 
 const rebuildComputedCaches = (protocolMap: ProtocolListMap) => {
-  if (multiProtocolsCacheParams.size || singleProtocolsCacheParams.size) {
+  if (multiProtocolsCacheParams.size) {
     protocolEntityResourceStore.syncFromProtocolMap(protocolMap);
   }
 
@@ -1402,20 +1234,8 @@ const rebuildComputedCaches = (protocolMap: ProtocolListMap) => {
     );
   });
 
-  const singleProtocolsIndexCache: Record<string, ProtocolAssetsIndexResult> =
-    {};
-  singleProtocolsCacheParams.forEach((params, key) => {
-    singleProtocolsIndexCache[key] = computeSingleProtocolsIndex(
-      protocolMap,
-      params.address.toLowerCase(),
-      params.chainServerId,
-      previousComputedState.singleProtocolsIndexCache[key],
-    );
-  });
-
   useProtocolListComputedStore.setState({
     multiProtocolsIndexCache,
-    singleProtocolsIndexCache,
     multiProtocolsAvailabilityByKey: Object.fromEntries(
       Object.entries(multiProtocolsIndexCache).map(([key, result]) => [
         key,
@@ -1425,26 +1245,11 @@ const rebuildComputedCaches = (protocolMap: ProtocolListMap) => {
         ),
       ]),
     ),
-    singleProtocolsAvailabilityByKey: Object.fromEntries(
-      Object.entries(singleProtocolsIndexCache).map(([key, result]) => [
-        key,
-        getProtocolProjectionAvailability(
-          singleProtocolsCacheParams.get(key),
-          result,
-        ),
-      ]),
-    ),
   });
   Object.entries(multiProtocolsIndexCache).forEach(([key, result]) => {
-    scheduleProtocolProjectionPersistence(key, 'multi-address', result);
+    scheduleProtocolProjectionPersistence(key, result);
     if (!result.protocolIds.length) {
-      restoreProtocolProjectionIfEmpty(key, 'multi-address');
-    }
-  });
-  Object.entries(singleProtocolsIndexCache).forEach(([key, result]) => {
-    scheduleProtocolProjectionPersistence(key, 'single-address', result);
-    if (!result.protocolIds.length) {
-      restoreProtocolProjectionIfEmpty(key, 'single-address');
+      restoreProtocolProjectionIfEmpty(key);
     }
   });
 };
@@ -1452,7 +1257,6 @@ const rebuildComputedCaches = (protocolMap: ProtocolListMap) => {
 const refreshProtocolProjectionAvailability = () => {
   const state = useProtocolListComputedStore.getState();
   let multiProtocolsAvailabilityByKey = state.multiProtocolsAvailabilityByKey;
-  let singleProtocolsAvailabilityByKey = state.singleProtocolsAvailabilityByKey;
 
   multiProtocolsCacheParams.forEach((params, key) => {
     const result = state.multiProtocolsIndexCache[key];
@@ -1471,36 +1275,14 @@ const refreshProtocolProjectionAvailability = () => {
       }
       multiProtocolsAvailabilityByKey[key] = availability;
     }
-    scheduleProtocolProjectionPersistence(key, 'multi-address', result);
-  });
-
-  singleProtocolsCacheParams.forEach((params, key) => {
-    const result = state.singleProtocolsIndexCache[key];
-    if (!result) {
-      return;
-    }
-    const availability = getProtocolProjectionAvailability(params, result);
-    if (singleProtocolsAvailabilityByKey[key] !== availability) {
-      if (
-        singleProtocolsAvailabilityByKey ===
-        state.singleProtocolsAvailabilityByKey
-      ) {
-        singleProtocolsAvailabilityByKey = {
-          ...singleProtocolsAvailabilityByKey,
-        };
-      }
-      singleProtocolsAvailabilityByKey[key] = availability;
-    }
-    scheduleProtocolProjectionPersistence(key, 'single-address', result);
+    scheduleProtocolProjectionPersistence(key, result);
   });
 
   if (
-    multiProtocolsAvailabilityByKey !== state.multiProtocolsAvailabilityByKey ||
-    singleProtocolsAvailabilityByKey !== state.singleProtocolsAvailabilityByKey
+    multiProtocolsAvailabilityByKey !== state.multiProtocolsAvailabilityByKey
   ) {
     useProtocolListComputedStore.setState({
       multiProtocolsAvailabilityByKey,
-      singleProtocolsAvailabilityByKey,
     });
   }
 };

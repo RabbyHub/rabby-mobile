@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import PQueue from 'p-queue';
 
 import { apiCustomTestnet } from '@/core/apis';
@@ -18,7 +18,6 @@ import type { ITokenItem } from '@/types/assets';
 import type { TestnetChain } from '@/types/customTestnet';
 import { withTimeoutFallback } from '@/utils/async';
 
-const EMPTY_ADDRESSES: string[] = [];
 const CUSTOM_TESTNET_TOKEN_REQUEST_TIMEOUT = 8000;
 
 const customTestnetTokenListQueue = new PQueue({
@@ -117,13 +116,4 @@ export function useCustomTestnetAssetSections(addresses: string[]) {
     loadTokens,
     loadToken,
   };
-}
-
-export function useSingleAddressCustomTestnetAssetSections(address?: string) {
-  const addresses = useMemo(
-    () => (address ? [address] : EMPTY_ADDRESSES),
-    [address],
-  );
-
-  return useCustomTestnetAssetSections(addresses);
 }

@@ -1,13 +1,11 @@
-import React, { useMemo, memo } from 'react';
+import React, { memo } from 'react';
 import { TouchableOpacity, View } from 'react-native';
 
 import PortfolioTemplate from '../portfolios';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { DappActions } from './DappActions';
-import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
-import { useAccounts } from '@/hooks/account';
-import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
+import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { useTranslation } from 'react-i18next';
 import { TonManageAction } from '../utils/protocolConfig';
 import { IProtocolPortfolio } from '@/store/protocols';
@@ -36,35 +34,32 @@ const TemplateDict = {
   prediction: PortfolioTemplate.Prediction,
 };
 
-export const MemoItem = memo(
-  ({ item }: { item: IProtocolPortfolio }) => {
-    const { styles } = useTheme2024({ getStyle: getStyles });
+export const MemoItem = memo(({ item }: { item: IProtocolPortfolio }) => {
+  const { styles } = useTheme2024({ getStyle: getStyles });
 
-    const types = item._originPortfolio.detail_types?.reverse();
-    const type =
-      types?.find(t => (t in TemplateDict ? t : '')) || 'unsupported';
-    const PortfolioDetail = useMemo(
-      () => TemplateDict[type as keyof typeof TemplateDict],
-      [type],
-    );
+  const detailTypes = item._originPortfolio.detail_types;
+  let type: keyof typeof TemplateDict = 'unsupported';
+  if (detailTypes?.length) {
+    for (let i = detailTypes.length - 1; i >= 0; i--) {
+      const candidate = detailTypes[i];
+      if (candidate && candidate in TemplateDict) {
+        type = candidate as keyof typeof TemplateDict;
+        break;
+      }
+    }
+  }
+  const PortfolioDetail = TemplateDict[type];
 
-    return (
-      <PortfolioDetail
-        name={item.name || ''}
-        data={item}
-        style={styles.detail}
-      />
-    );
-  },
-  (prev, next) => prev.item.id === next.item.id,
-);
+  return (
+    <PortfolioDetail name={item.name || ''} data={item} style={styles.detail} />
+  );
+});
 
 export const WrapperDappActionsMemoItem = ({
   item,
   chain,
   protocolLogo,
-  address,
-  addressType,
+  account,
   onRefresh,
   session,
   manageAction,
@@ -74,8 +69,7 @@ export const WrapperDappActionsMemoItem = ({
   item: IProtocolPortfolio;
   chain?: string;
   protocolLogo?: string;
-  address?: string;
-  addressType?: KEYRING_TYPE;
+  account?: KeyringAccountWithAlias | null;
   onRefresh?: () => Promise<void>;
   session?: React.ComponentProps<typeof DappActions>['session'];
   manageAction?: TonManageAction;
@@ -84,23 +78,9 @@ export const WrapperDappActionsMemoItem = ({
 }) => {
   const { styles } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
-  const { accounts } = useAccounts({
-    disableAutoFetch: true,
-  });
-
-  const currentAccount = useMemo(
-    () =>
-      accounts.find(
-        _item =>
-          address &&
-          isSameAddress(_item.address, address) &&
-          _item.type === addressType,
-      ),
-    [accounts, address, addressType],
-  );
   const actions = item._originPortfolio.withdraw_actions;
 
-  if (!currentAccount) {
+  if (!account) {
     return null;
   }
   return (
@@ -111,7 +91,7 @@ export const WrapperDappActionsMemoItem = ({
       {!!manageAction && (
         <TouchableOpacity
           style={[styles.button]}
-          onPress={() => manageAction?.(currentAccount, item)}>
+          onPress={() => manageAction?.(account, item)}>
           <Text style={styles.buttonText}>
             {t('component.portfolios.manage')}
           </Text>
@@ -124,7 +104,7 @@ export const WrapperDappActionsMemoItem = ({
             data={actions}
             chain={chain}
             protocolLogo={protocolLogo}
-            currentAccount={currentAccount}
+            currentAccount={account}
             onRefresh={onRefresh}
             session={session}
             style={!!manageAction && styles.longMarginTop}
