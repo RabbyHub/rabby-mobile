@@ -44,11 +44,16 @@ export const TxTypeComponent = ({
   multiAction?: MultiActionProps;
   inDappAction?: boolean;
 }) => {
-  if (!isReady) {
-    return <Loading />;
+  const hasActionContent = !!multiAction || !!(actionData && actionRequireData);
+
+  // Keep the previous action body mounted while the same approval is
+  // re-explaining in place. Only the first, content-less load falls back to
+  // the skeleton cards.
+  if (!isReady && !hasActionContent) {
+    return <Loading origin={origin} originLogo={originLogo} chain={chain} />;
   }
 
-  if (multiAction || (actionData && actionRequireData)) {
+  if (hasActionContent) {
     return (
       <Actions
         account={account}
