@@ -256,15 +256,6 @@ export const startSubscribePushNotifications = async () => {
           });
         console.debug('[notifications] parsed:', parsed);
       });
-    messaging().onMessage(async remoteMessage => {
-      console.debug('[notifications] Received foreground FCM:', remoteMessage);
-
-      // const parsed = parseRemoteData(remoteMessage.data);
-      // parsed._parseSuccess && notificationEvents.emit('onParsedReceivedData', {
-      //   parsedData: parsed,
-      // });
-      // console.debug('[notifications] parsed:', parsed);
-    });
     messaging().onNotificationOpenedApp(async remoteMessage => {
       console.debug('[notifications] Received background FCM:', remoteMessage);
 
@@ -275,6 +266,17 @@ export const startSubscribePushNotifications = async () => {
         });
       console.debug('[notifications] parsed:', parsed);
     });
+
+    // Keep the existing FCM tap handlers independent of Notifee.
+    try {
+      const { subscribeAndroidPerpsNotifications } =
+        require('./androidPerps') as typeof import('./androidPerps');
+      subscribeAndroidPerpsNotifications();
+    } catch {
+      console.warn(
+        '[notifications] Failed to register foreground Perps alerts',
+      );
+    }
   }
 };
 
