@@ -1,6 +1,6 @@
 import { zCreate } from '@/core/utils/reexports';
 import { resolveValFromUpdater, UpdaterOrPartials } from '@/core/utils/store';
-import { assetsMapStore, computeAssetsApis } from './hooks/store';
+import { assetsMapStore } from './hooks/store';
 import tokenStore, {
   getTokenEntityIdAddress,
   getTokenSnapshotsForAddresses,
@@ -20,7 +20,7 @@ import {
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import {
   type ChainAssetsUnit,
-  computeNftChainAssets,
+  computeNftMapChainAssets,
   computePortfolioChainAssets,
   computeTokenChainAssets,
   makeSingleAddressChainInfo,
@@ -78,11 +78,10 @@ function syncComputedChainInfo(caredAddresses: string[]): FinalInfo {
   const portfolios = Object.entries(protocolList)
     .filter(([address]) => caredAddressSet.has(address.toLowerCase()))
     .flatMap(([, list]) => list || []);
-  const nfts = computeAssetsApis.memoNfts(caredAddresses, nftListMap);
   const nextDomains = {
     token: computeTokenChainAssets(tokens),
     portfolio: computePortfolioChainAssets(portfolios),
-    nft: computeNftChainAssets(nfts),
+    nft: computeNftMapChainAssets(nftListMap, caredAddresses),
   };
 
   let settledInfo = chainStaticsStore.getState();
