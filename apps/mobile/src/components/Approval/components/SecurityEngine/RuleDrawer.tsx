@@ -261,9 +261,6 @@ const getLevelStyles = (
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
-    mainView: {
-      backgroundColor: colors['neutral-bg-1'],
-    },
     ruleFooter: {
       backgroundColor: colors['neutral-card-2'],
       borderRadius: 6,
@@ -487,7 +484,7 @@ const RuleDrawer = ({
         colors: colors2024,
         linearGradientType: 'bg1',
       })}>
-      <BottomSheetScrollView style={styles.mainView}>
+      <BottomSheetScrollView>
         <AppBottomSheetModalTitle
           style={{ paddingTop: 8 }}
           title={t('page.securityEngine.ruleDetailTitle')}

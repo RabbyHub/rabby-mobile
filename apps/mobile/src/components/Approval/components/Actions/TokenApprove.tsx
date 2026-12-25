@@ -48,7 +48,6 @@ interface ApproveAmountModalProps {
 const getStyle = (colors: AppColorsVariants) =>
   StyleSheet.create({
     mainView: {
-      backgroundColor: colors['neutral-bg-1'],
       height: '100%',
     },
     approveAmountFooter: {

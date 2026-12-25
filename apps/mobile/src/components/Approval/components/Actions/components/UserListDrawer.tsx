@@ -18,7 +18,6 @@ const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
     mainView: {
       paddingHorizontal: 20,
-      backgroundColor: colors['neutral-bg-2'],
       paddingBottom: 40,
     },
     origin: {
@@ -38,9 +37,6 @@ const getStyles = (colors: AppColorsVariants) =>
     text: {
       flex: 1,
       overflow: 'hidden',
-    },
-    modal: {
-      backgroundColor: colors['neutral-bg-2'],
     },
     footer: {
       gap: 12,

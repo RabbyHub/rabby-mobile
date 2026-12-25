@@ -19,7 +19,6 @@ import type { AppColorsVariants } from '@/utils/styles';
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
     mainView: {
-      backgroundColor: colors['neutral-bg-1'],
       paddingBottom: 20,
     },
     inputView: {
