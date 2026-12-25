@@ -6,8 +6,7 @@ import tokenStore, {
   getTokenSnapshotsForAddresses,
   tokenEntityResourceStore,
 } from '@/store/tokens';
-import { debounce } from 'lodash';
-import { useCreationWithShallowCompare } from '@/hooks/common/useMemozied';
+import { debounce, isEqual } from 'lodash';
 import { ChainListItem } from '@/components2024/SelectChainWithDistribute';
 import useProtocolListStore from '@/store/protocols';
 import {
@@ -20,6 +19,7 @@ import {
 } from '@/store/homeActiveAddress';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import {
+  type ChainAssetsUnit,
   computeNftChainAssets,
   computePortfolioChainAssets,
   computeTokenChainAssets,
@@ -56,13 +56,74 @@ function setFinalInfo(valOrFunc: UpdaterOrPartials<FinalInfo>) {
   });
 }
 
+function isChainAssetsUnitEqual(prev: ChainAssetsUnit, next: ChainAssetsUnit) {
+  const prevKeys = Object.keys(prev);
+  const nextKeys = Object.keys(next);
+  if (prevKeys.length !== nextKeys.length) {
+    return false;
+  }
+  return prevKeys.every(chain => {
+    const nextVal = next[chain];
+    return !!nextVal && prev[chain]!.isEqualTo(nextVal);
+  });
+}
+
+function syncComputedChainInfo(caredAddresses: string[]): FinalInfo {
+  const caredAddressSet = new Set(
+    caredAddresses.map(address => address.toLowerCase()),
+  );
+  const protocolList = useProtocolListStore.getState().protocolMap;
+  const nftListMap = assetsMapStore.getState().nftsMap;
+  const tokens = getTokenSnapshotsForAddresses(caredAddresses);
+  const portfolios = Object.entries(protocolList)
+    .filter(([address]) => caredAddressSet.has(address.toLowerCase()))
+    .flatMap(([, list]) => list || []);
+  const nfts = computeAssetsApis.memoNfts(caredAddresses, nftListMap);
+  const nextDomains = {
+    token: computeTokenChainAssets(tokens),
+    portfolio: computePortfolioChainAssets(portfolios),
+    nft: computeNftChainAssets(nfts),
+  };
+
+  let settledInfo = chainStaticsStore.getState();
+  chainStaticsStore.setState(prev => {
+    if (
+      isChainAssetsUnitEqual(prev.token, nextDomains.token) &&
+      isChainAssetsUnitEqual(prev.portfolio, nextDomains.portfolio) &&
+      isChainAssetsUnitEqual(prev.nft, nextDomains.nft)
+    ) {
+      settledInfo = prev;
+      return prev;
+    }
+
+    const nextComputedResult = recomputeSingleAddressChainInfo(nextDomains);
+    const prevTop3 = prev.computedResult.top3Chains;
+    const nextTop3 = nextComputedResult.top3Chains;
+    if (
+      prevTop3.length === nextTop3.length &&
+      prevTop3.every((chain, index) => chain === nextTop3[index])
+    ) {
+      nextComputedResult.top3Chains = prevTop3;
+    }
+    const nextInfo: FinalInfo = {
+      ...nextDomains,
+      computedResult: isEqual(prev.computedResult, nextComputedResult)
+        ? prev.computedResult
+        : nextComputedResult,
+    };
+    settledInfo = nextInfo;
+    return nextInfo;
+  });
+
+  return settledInfo;
+}
+
 const debounceComputeChainList = debounce(() => {
   // Dev probe (QA 1157): keep the pinned empty-projection state until released.
   if (isDebugChainStatsForced()) {
     return;
   }
-  const nextInfo = computeChainsListV2(getSelectedBalanceAddressesSnapshot());
-  setFinalInfo(nextInfo);
+  const nextInfo = syncComputedChainInfo(getSelectedBalanceAddressesSnapshot());
   // 重算落定后若当前选中链已无资产，自动清空链筛选避免停留在假空列表
   const currentSelectedChain = otherStore.getState().selectedChainItem;
   if (
@@ -95,10 +156,7 @@ const chainProjectionState = zCreate<{ hasComputed: boolean }>(() => ({
 function applyDebugChainStatsForced(forced: boolean) {
   if (forced) {
     // Drop the aggregate projection so consumers really see "no chains yet".
-    setFinalInfo(prev => ({
-      ...prev,
-      computedResult: { chainAssets: [], chainLength: 0, top3Chains: [] },
-    }));
+    setFinalInfo(makeSingleAddressChainInfo());
   } else {
     debounceComputeChainList();
   }
@@ -118,14 +176,12 @@ export function getComputedChainInfo() {
 }
 
 export function useTop3Chains() {
-  const top3Chains = useActivityStore(
+  return useActivityStore(
     chainStaticsStore,
     state => state.computedResult.top3Chains,
     Object.is,
     { storeLabel: 'home-chain-stats' },
   );
-
-  return useCreationWithShallowCompare(() => top3Chains, [top3Chains]);
 }
 
 /** Chain count of the current projection; 0 once it settles with no assets. */
@@ -136,6 +192,10 @@ export function useChainLength() {
     Object.is,
     { storeLabel: 'home-chain-stats' },
   );
+}
+
+export function getChainProjectionReady() {
+  return chainProjectionState.getState().hasComputed;
 }
 
 /** `false` until the aggregate projection has produced its first result. */
@@ -181,30 +241,6 @@ export function setSelectChainItem(
 }
 
 /* computation section :start */
-function computeChainsListV2(caredAddresses: string[]) {
-  const caredAddressSet = new Set(
-    caredAddresses.map(address => address.toLowerCase()),
-  );
-  const protocolList = useProtocolListStore.getState().protocolMap;
-  const nftListMap = assetsMapStore.getState().nftsMap;
-  const tokens = getTokenSnapshotsForAddresses(caredAddresses);
-  const portfolios = Object.entries(protocolList)
-    .filter(([address]) => caredAddressSet.has(address.toLowerCase()))
-    .flatMap(([, list]) => list || []);
-  const nfts = computeAssetsApis.memoNfts(caredAddresses, nftListMap);
-  const finalInfo = {
-    token: computeTokenChainAssets(tokens),
-    portfolio: computePortfolioChainAssets(portfolios),
-    nft: computeNftChainAssets(nfts),
-    computedResult: makeSingleAddressChainInfo().computedResult,
-  };
-
-  return {
-    ...finalInfo,
-    computedResult: recomputeSingleAddressChainInfo(finalInfo),
-  };
-}
-
 const hasTokenListSnapshotForAddress = (
   tokenListMap: Record<string, unknown>,
   normalizedAddress: string,
@@ -296,19 +332,34 @@ let previousSelectionAddressesKey = getSelectionAddressesKey(
   getSelectedBalanceAddressesSnapshot(),
 );
 
-// 首页生效地址集合变化（含 1 钱包删/替、多钱包删至 1 钱包等未改 homeActiveAddressStore 的场景）同步清空残留链筛选
-balanceAccountsStore.subscribe(() => {
+// 首页生效地址集合变化（含 1 钱包删/替、多钱包删至 1 钱包等未改 homeActiveAddressStore 的场景）同步清空残留链筛选并重算；
+// 冷启动命中 MMKV 缓存地址集时，首轮 hasResolvedSelection 就绪仍补跑一次以收敛 hasComputed。
+balanceAccountsStore.subscribe(state => {
   const nextSelectionAddressesKey = getSelectionAddressesKey(
     getSelectedBalanceAddressesSnapshot(),
   );
-  if (nextSelectionAddressesKey !== previousSelectionAddressesKey) {
+  const selectionChanged =
+    nextSelectionAddressesKey !== previousSelectionAddressesKey;
+  if (selectionChanged) {
     previousSelectionAddressesKey = nextSelectionAddressesKey;
     if (otherStore.getState().selectedChainItem !== undefined) {
       setSelectChainItem(undefined);
     }
   }
-  debounceComputeChainList();
+  if (
+    selectionChanged ||
+    (state.hasResolvedSelection && !chainProjectionState.getState().hasComputed)
+  ) {
+    debounceComputeChainList();
+  }
 });
+
+if (
+  balanceAccountsStore.getState().hasResolvedSelection &&
+  !chainProjectionState.getState().hasComputed
+) {
+  debounceComputeChainList();
+}
 
 let previousHomeActiveScopeKey = getHomeActiveStateKey(
   homeActiveAddressStore.getState(),
