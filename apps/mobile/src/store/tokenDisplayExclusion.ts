@@ -25,6 +25,10 @@ type Dependencies = {
 type TokenDisplayExclusion = {
   ensureBinding(): void;
   syncRestoredMultiResult(key: string): void;
+  syncChangedAddresses(
+    addresses: Iterable<string>,
+    updateSource: () => void,
+  ): void;
   syncChangedTokens(tokenIds: TokenEntityId[], updateSource: () => void): void;
 };
 
@@ -256,6 +260,32 @@ export function createTokenDisplayExclusion({
     }
   }
 
+  function runWithSourceUpdate(
+    addresses: Iterable<string>,
+    updateSource: () => void,
+  ) {
+    if (!tokenDisplayBindingsStarted) {
+      updateSource();
+      return;
+    }
+    for (const address of addresses) {
+      if (address) {
+        pendingAddresses.add(address.toLowerCase());
+      }
+    }
+    sourceUpdateDepth += 1;
+    try {
+      updateSource();
+    } finally {
+      sourceUpdateDepth -= 1;
+      if (!sourceUpdateDepth) {
+        const flushedAddresses = new Set(pendingAddresses);
+        pendingAddresses.clear();
+        syncTokenDisplayResults(flushedAddresses);
+      }
+    }
+  }
+
   return {
     ensureBinding: ensureTokenDisplayExclusionBinding,
     syncRestoredMultiResult(key) {
@@ -266,23 +296,14 @@ export function createTokenDisplayExclusion({
       tokenDisplayProjectionCache.delete(`multi:${key}`);
       syncTokenDisplayResults(undefined, new Set([key]));
     },
+    syncChangedAddresses(addresses, updateSource) {
+      runWithSourceUpdate(addresses, updateSource);
+    },
     syncChangedTokens(tokenIds, updateSource) {
-      if (!tokenDisplayBindingsStarted) {
-        updateSource();
-        return;
-      }
-      tokenIds.forEach(id => pendingAddresses.add(id.split(':', 1)[0]!));
-      sourceUpdateDepth += 1;
-      try {
-        updateSource();
-      } finally {
-        sourceUpdateDepth -= 1;
-        if (!sourceUpdateDepth) {
-          const addresses = new Set(pendingAddresses);
-          pendingAddresses.clear();
-          syncTokenDisplayResults(addresses);
-        }
-      }
+      runWithSourceUpdate(
+        tokenIds.map(id => id.split(':', 1)[0]!),
+        updateSource,
+      );
     },
   };
 }

@@ -90,6 +90,7 @@ import {
   scheduleAssetProjectionPersistence,
 } from './assetProjectionPersistence';
 import { notifySyncAbortHandlers } from '@/databases/sync/abort';
+import { removedTokensStore } from './removedTokens';
 import { createStoreActivityScope } from '@/core/state/storeActivity';
 import { StoreActivityProvider } from '@/hooks/storeActivity/StoreActivityProvider';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
@@ -526,6 +527,282 @@ describe('token assets projection', () => {
     expect(
       useTokenIndexStore.getState().addressVersions[NORMALIZED_ADDRESS],
     ).toBe(3);
+  });
+
+  it('rebuilds a multi-address projection once when one address changes index and another changes price only', () => {
+    const tokenA1 = createToken('a-one', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 20,
+      price: 20,
+    });
+    const tokenB1 = createToken('b-one', {
+      owner_addr: NORMALIZED_SECOND_ADDRESS,
+      usd_value: 15,
+      price: 15,
+    });
+
+    tokenListStore.setState({
+      tokenListMap: {
+        [NORMALIZED_ADDRESS]: [tokenA1],
+        [NORMALIZED_SECOND_ADDRESS]: [tokenB1],
+      },
+    });
+
+    const key = prepareMultiAddressTokenAssetsProjection({
+      addresses: [ADDRESS, SECOND_ADDRESS],
+    });
+
+    let rawResultUpdates = 0;
+    const unsubscribe = useTokenAssetsIndexStore.subscribe((state, prev) => {
+      if (
+        state.multiAssetsResultByKey[key] !== prev.multiAssetsResultByKey[key]
+      ) {
+        rawResultUpdates += 1;
+      }
+    });
+
+    try {
+      const tokenA2 = createToken('a-two', {
+        owner_addr: NORMALIZED_ADDRESS,
+        usd_value: 5,
+        price: 5,
+      });
+      const tokenB1Repriced = createToken('b-one', {
+        owner_addr: NORMALIZED_SECOND_ADDRESS,
+        usd_value: 25,
+        price: 25,
+      });
+
+      tokenListStore.setState({
+        tokenListMap: {
+          [NORMALIZED_ADDRESS]: [tokenA1, tokenA2],
+          [NORMALIZED_SECOND_ADDRESS]: [tokenB1Repriced],
+        },
+      });
+
+      expect(rawResultUpdates).toBe(1);
+      expect(useTokenIndexStore.getState().addressVersions).toEqual({
+        [NORMALIZED_ADDRESS]: 2,
+        [NORMALIZED_SECOND_ADDRESS]: 1,
+      });
+      expect(
+        useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]
+          ?.tokenIds,
+      ).toEqual([
+        buildTokenEntityId(tokenB1Repriced),
+        buildTokenEntityId(tokenA1),
+        buildTokenEntityId(tokenA2),
+      ]);
+      expect(
+        tokenEntityResourceStore.getValue(buildTokenEntityId(tokenB1Repriced))
+          ?.usd_value,
+      ).toBe(25);
+    } finally {
+      unsubscribe();
+    }
+  });
+
+  it('refreshes raw and display-excluded projections on pure price updates when index versions stay unchanged', () => {
+    const previousRemovedState = removedTokensStore.getState();
+    const visibleHigh = createToken('visible-high', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 100,
+      price: 100,
+      is_core: true,
+    });
+    const lowThenVisible = createToken('promoted-mid', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 0,
+      price: 0,
+      is_core: null,
+    });
+    const hiddenLow = createToken('hidden-low', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 0,
+      price: 0,
+      is_core: null,
+    });
+
+    try {
+      removedTokensStore.setState({
+        removedTokens: [{ chainId: 'eth', tokenId: 'hidden-low' }],
+        isReady: true,
+      });
+      tokenListStore.setState({
+        tokenListMap: {
+          [NORMALIZED_ADDRESS]: [visibleHigh, lowThenVisible, hiddenLow],
+        },
+      });
+
+      const key = prepareMultiAddressTokenAssetsProjection({
+        addresses: [ADDRESS],
+      });
+      expect(
+        useTokenAssetsIndexStore.getState().multiDisplayAssetsResultByKey[key]
+          ?.segments.lowValueDefault.tokenIds,
+      ).toEqual([buildTokenEntityId(lowThenVisible)]);
+      expect(
+        useTokenAssetsIndexStore.getState().multiDisplayAssetsResultByKey[key]
+          ?.segments.additionalDefault.tokenIds,
+      ).toEqual([]);
+
+      let rawUpdates = 0;
+      let displayUpdates = 0;
+      const unsubscribe = useTokenAssetsIndexStore.subscribe((state, prev) => {
+        if (
+          state.multiAssetsResultByKey[key] !== prev.multiAssetsResultByKey[key]
+        ) {
+          rawUpdates += 1;
+        }
+        if (
+          state.multiDisplayAssetsResultByKey[key] !==
+          prev.multiDisplayAssetsResultByKey[key]
+        ) {
+          displayUpdates += 1;
+        }
+      });
+
+      try {
+        // Pure price change: keeps USD sort order (100 > 20 > 0) and static fields
+        // identical, so index version stays unchanged, while promoted-mid moves
+        // from lowValueDefault (is_core === null && usd_value === 0) into primary.
+        const promotedToken = createToken('promoted-mid', {
+          owner_addr: NORMALIZED_ADDRESS,
+          usd_value: 20,
+          price: 20,
+          is_core: null,
+        });
+        tokenListStore.setState({
+          tokenListMap: {
+            [NORMALIZED_ADDRESS]: [visibleHigh, promotedToken, hiddenLow],
+          },
+        });
+
+        expect(
+          useTokenIndexStore.getState().addressVersions[NORMALIZED_ADDRESS],
+        ).toBe(1);
+        expect(rawUpdates).toBe(1);
+        expect(displayUpdates).toBe(1);
+        expect(
+          useTokenAssetsIndexStore.getState().multiDisplayAssetsResultByKey[key]
+            ?.segments.lowValueDefault.tokenIds,
+        ).toEqual([]);
+        expect(
+          useTokenAssetsIndexStore.getState().multiDisplayAssetsResultByKey[key]
+            ?.segments.additionalDefault.tokenIds,
+        ).toEqual([buildTokenEntityId(promotedToken)]);
+        expect(
+          useTokenAssetsIndexStore.getState().multiDisplayAssetsResultByKey[key]
+            ?.tokenIds,
+        ).not.toContain(buildTokenEntityId(hiddenLow));
+      } finally {
+        unsubscribe();
+      }
+    } finally {
+      removedTokensStore.setState(previousRemovedState);
+    }
+  });
+
+  it('commits multiple affected multi-address projections in a single store set and clears display exclusions on empty list', () => {
+    const previousRemovedState = removedTokensStore.getState();
+    const tokenA = createToken('alpha', {
+      owner_addr: NORMALIZED_ADDRESS,
+      usd_value: 50,
+    });
+    const tokenB = createToken('beta', {
+      owner_addr: NORMALIZED_SECOND_ADDRESS,
+      usd_value: 30,
+    });
+
+    try {
+      removedTokensStore.setState({
+        removedTokens: [{ chainId: 'eth', tokenId: 'beta' }],
+        isReady: true,
+      });
+      tokenListStore.setState({
+        tokenListMap: {
+          [NORMALIZED_ADDRESS]: [tokenA],
+          [NORMALIZED_SECOND_ADDRESS]: [tokenB],
+        },
+      });
+
+      const keySingle = prepareMultiAddressTokenAssetsProjection({
+        addresses: [ADDRESS],
+      });
+      const keyCombined = prepareMultiAddressTokenAssetsProjection({
+        addresses: [ADDRESS, SECOND_ADDRESS],
+      });
+
+      let rawCommitCount = 0;
+      let displayCommitCount = 0;
+      const unsubscribe = useTokenAssetsIndexStore.subscribe((state, prev) => {
+        if (state.multiAssetsResultByKey !== prev.multiAssetsResultByKey) {
+          rawCommitCount += 1;
+        }
+        if (
+          state.multiDisplayAssetsResultByKey !==
+          prev.multiDisplayAssetsResultByKey
+        ) {
+          displayCommitCount += 1;
+        }
+      });
+
+      try {
+        const tokenA2 = createToken('alpha-2', {
+          owner_addr: NORMALIZED_ADDRESS,
+          usd_value: 10,
+        });
+        tokenListStore.setState({
+          tokenListMap: {
+            [NORMALIZED_ADDRESS]: [tokenA, tokenA2],
+            [NORMALIZED_SECOND_ADDRESS]: [tokenB],
+          },
+        });
+
+        expect(rawCommitCount).toBe(1);
+        expect(displayCommitCount).toBe(1);
+        expect(
+          useTokenAssetsIndexStore.getState().multiAssetsResultByKey[keySingle]
+            ?.tokenIds,
+        ).toEqual([buildTokenEntityId(tokenA), buildTokenEntityId(tokenA2)]);
+        expect(
+          useTokenAssetsIndexStore.getState().multiAssetsResultByKey[
+            keyCombined
+          ]?.tokenIds,
+        ).toEqual([
+          buildTokenEntityId(tokenA),
+          buildTokenEntityId(tokenB),
+          buildTokenEntityId(tokenA2),
+        ]);
+        expect(
+          useTokenAssetsIndexStore.getState().multiDisplayAssetsResultByKey[
+            keyCombined
+          ]?.tokenIds,
+        ).toEqual([buildTokenEntityId(tokenA), buildTokenEntityId(tokenA2)]);
+
+        // Clearing all tokens for ADDRESS refreshes both raw and display results
+        tokenListStore.setState({
+          tokenListMap: {
+            [NORMALIZED_ADDRESS]: [],
+            [NORMALIZED_SECOND_ADDRESS]: [tokenB],
+          },
+        });
+
+        expect(
+          useTokenAssetsIndexStore.getState().multiAssetsResultByKey[keySingle]
+            ?.rows,
+        ).toEqual([]);
+        expect(
+          useTokenAssetsIndexStore.getState().multiDisplayAssetsResultByKey[
+            keySingle
+          ]?.rows,
+        ).toEqual([]);
+      } finally {
+        unsubscribe();
+      }
+    } finally {
+      removedTokensStore.setState(previousRemovedState);
+    }
   });
 
   it('keeps the token index current without mounting a token consumer', () => {
