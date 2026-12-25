@@ -477,21 +477,6 @@ export const getMultiAssetsCacheKey = (
     isLpTokenEnabled ? '1' : '0'
   }::${tokenDisplayMode ?? 'byAddress'}`;
 
-export const getSingleAssetsCacheKey = (
-  address: string,
-  chainServerId?: string,
-  isLpTokenEnabled?: boolean,
-) =>
-  `${normalizeAddress(address)}::${chainServerId ?? ''}::${
-    isLpTokenEnabled ? '1' : '0'
-  }`;
-
-export type SingleTokenAssetsProjectionInput = {
-  address: string;
-  chainServerId?: string;
-  isLpTokenEnabled?: boolean;
-};
-
 export type MultiTokenAssetsProjectionInput = {
   addresses: string[];
   chainServerId?: string;
@@ -1140,7 +1125,8 @@ export const useTokenIndexStore = zCreate(
         updates.forEach(
           ({ address, nextTokenIds, nextStaticItems, nextStaticTokenIds }) => {
             let didChange = false;
-            if (draft.addressTokenIds[address] !== nextTokenIds) {
+            const previousTokenIds = currentState.addressTokenIds[address];
+            if (previousTokenIds !== nextTokenIds) {
               draft.addressTokenIds[address] = nextTokenIds;
               didChange = true;
             }
@@ -1157,15 +1143,17 @@ export const useTokenIndexStore = zCreate(
               }
             });
 
-            Object.keys(draft.tokenStaticMap).forEach(tokenId => {
-              if (
-                getTokenEntityIdAddress(tokenId) === address &&
-                !nextStaticTokenIds.has(tokenId as TokenEntityId)
-              ) {
-                delete draft.tokenStaticMap[tokenId];
-                didChange = true;
-              }
-            });
+            if (previousTokenIds?.length) {
+              previousTokenIds.forEach(tokenId => {
+                if (
+                  !nextStaticTokenIds.has(tokenId) &&
+                  draft.tokenStaticMap[tokenId] !== undefined
+                ) {
+                  delete draft.tokenStaticMap[tokenId];
+                  didChange = true;
+                }
+              });
+            }
 
             if (didChange) {
               draft.addressVersions[address] =
@@ -1836,21 +1824,6 @@ const partitionSingleAssetsTokens = (
   return { defaultProjectionCandidates, deferredCandidates };
 };
 
-const computeSingleAssetsFromTokens = (
-  tokens: ITokenItem[],
-  chainServerId?: string,
-  isLpTokenEnabled?: boolean,
-): TokenAssetsProjectionResult => {
-  const { defaultProjectionCandidates, deferredCandidates } =
-    partitionSingleAssetsTokens(tokens, chainServerId);
-
-  return buildVisibleTokenAssetsResult(
-    defaultProjectionCandidates,
-    deferredCandidates,
-    isLpTokenEnabled,
-  );
-};
-
 export const buildSingleAssetsEligibleTokenIdsFromTokenIds = (
   tokenIds: TokenEntityId[],
   chainServerId?: string,
@@ -1874,51 +1847,13 @@ export const buildSingleAssetsEligibleTokenIdsFromTokenIds = (
     .map(buildTokenEntityId);
 };
 
-export const buildSingleAssetsIndexFromTokenIds = (
-  tokenIds: TokenEntityId[],
-  chainServerId?: string,
-  isLpTokenEnabled?: boolean,
-  previousResult?: TokenAssetsIndexResult,
-  includeToken?: (token: ITokenItem) => boolean,
-): TokenAssetsIndexResult => {
-  if (!tokenIds.length) {
-    return createEmptyAssetsIndexResult();
-  }
-
-  const tokens = tokenIds
-    .map(tokenId => tokenEntityResourceStore.getValue(tokenId))
-    .filter(
-      (token): token is ITokenItem =>
-        !!token && (!includeToken || includeToken(token)),
-    );
-
-  return buildTokenAssetsIndexResult(
-    computeSingleAssetsFromTokens(tokens, chainServerId, isLpTokenEnabled),
-    undefined,
-    previousResult,
-  );
-};
-
 type TokenAssetsIndexStoreState = {
   // Keep full results for persistence; these display results only exclude removed tokens.
-  singleDisplayAssetsResultByKey: Record<string, TokenAssetsIndexResult>;
   multiDisplayAssetsResultByKey: Record<string, TokenAssetsIndexResult>;
-  singleAssetsResultByKey: Record<string, TokenAssetsIndexResult>;
   multiAssetsResultByKey: Record<string, TokenAssetsIndexResult>;
-  singleAssetsAvailabilityByKey: Record<string, AssetProjectionAvailability>;
   multiAssetsAvailabilityByKey: Record<string, AssetProjectionAvailability>;
-  singleAssetsConfigByKey: Record<string, SingleTokenAssetsIndexConfig>;
   multiAssetsConfigByKey: Record<string, MultiTokenAssetsIndexConfig>;
-  syncSingleAssetsResult(input: {
-    key: string;
-    address: string;
-    tokenIds: TokenEntityId[];
-    chainServerId?: string;
-    isLpTokenEnabled?: boolean;
-  }): void;
-  ensureSingleAssetsResult(input: SingleTokenAssetsProjectionInput): string;
   ensureMultiAssetsResult(input: MultiTokenAssetsProjectionInput): string;
-  syncSingleAssetsResultsForAddresses(addresses: string[]): void;
   syncMultiAssetsResultsForAddresses(addresses: string[]): void;
   syncMultiAssetsResult(input: {
     key: string;
@@ -1928,15 +1863,11 @@ type TokenAssetsIndexStoreState = {
     isLpTokenEnabled?: boolean;
     tokenDisplayMode?: TokenDisplayMode;
   }): void;
+  syncMultiAssetsResultsBatch(input: {
+    indexChangedAddresses?: string[];
+    changedTokenIds?: TokenEntityId[];
+  }): void;
   syncChangedTokenAssetsResults(tokenIds: TokenEntityId[]): void;
-};
-
-type SingleTokenAssetsIndexConfig = {
-  key: string;
-  address: string;
-  tokenIds: TokenEntityId[];
-  chainServerId?: string;
-  isLpTokenEnabled?: boolean;
 };
 
 type MultiTokenAssetsIndexConfig = {
@@ -1949,24 +1880,17 @@ type MultiTokenAssetsIndexConfig = {
   tokenDisplayMode?: TokenDisplayMode;
 };
 
-type TokenProjectionScene = 'single-address' | 'multi-address';
+const TOKEN_PROJECTION_SCENE = 'multi-address' as const;
 const TOKEN_ASSET_PROJECTION_RULE_VERSION = 4;
 const TOKEN_ASSET_PROJECTION_ENTITY_RESTORE_MODE = 'staged-v1';
 const TOKEN_ASSET_PROJECTION_ENTITY_RESTORE_BATCH_SIZE = 200;
 
 const getTokenAssetsProjectionAvailability = (
-  config:
-    | SingleTokenAssetsIndexConfig
-    | MultiTokenAssetsIndexConfig
-    | undefined,
+  config: MultiTokenAssetsIndexConfig | undefined,
   result: TokenAssetsIndexResult | undefined,
   isRestoring = false,
 ) => {
-  const addresses = config
-    ? 'address' in config
-      ? [config.address]
-      : config.addresses
-    : [];
+  const addresses = config ? config.addresses : [];
 
   return resolveAssetProjectionAvailability({
     hasProjection: !!config && !!result,
@@ -1997,15 +1921,6 @@ const getRestoredTokenProjectionAddresses = (addresses: string[]) => {
   const syncAbortVersion = getSyncAbortVersion();
   // Only inspect registered scene metadata once per cache response. Warm
   // snapshots bypass this entirely; no token rows or entity maps are scanned.
-  for (const config of Object.values(state.singleAssetsConfigByKey)) {
-    const result = state.singleAssetsResultByKey[config.key];
-    if (result?.restoredAtSyncAbortVersion === syncAbortVersion) {
-      retainAddress(config.address);
-      if (!candidates.size) {
-        return restoredAddresses;
-      }
-    }
-  }
   for (const config of Object.values(state.multiAssetsConfigByKey)) {
     const result = state.multiAssetsResultByKey[config.key];
     if (result?.restoredAtSyncAbortVersion === syncAbortVersion) {
@@ -2114,19 +2029,15 @@ const hasCompleteTokenProjectionSources = (
 
 const scheduleTokenAssetsProjectionPersistence = (
   key: string,
-  scene: TokenProjectionScene,
   result: TokenAssetsIndexResult,
   tokenDisplayMode: TokenDisplayMode = 'byAddress',
 ) => {
   const state = useTokenAssetsIndexStore.getState();
-  const config =
-    scene === 'single-address'
-      ? state.singleAssetsConfigByKey[key]
-      : state.multiAssetsConfigByKey[key];
+  const config = state.multiAssetsConfigByKey[key];
   if (!config) {
     return;
   }
-  const addresses = 'address' in config ? [config.address] : config.addresses;
+  const addresses = config.addresses;
   if (!hasCompleteTokenProjectionSources(addresses, result)) {
     return;
   }
@@ -2138,74 +2049,79 @@ const scheduleTokenAssetsProjectionPersistence = (
     return;
   }
 
-  tokenProjectionPersistenceGate.schedule(`${scene}:${key}`, addresses, () => {
-    const persistedRows = TOKEN_ASSETS_INDEX_SEGMENT_KEYS.flatMap(
-      segmentKey => result.segments[segmentKey].rows,
-    );
-    const persistedGroups = persistedRows.flatMap(row => {
-      if (row.type !== 'group') {
-        return [];
+  tokenProjectionPersistenceGate.schedule(
+    `${TOKEN_PROJECTION_SCENE}:${key}`,
+    addresses,
+    () => {
+      const persistedRows = TOKEN_ASSETS_INDEX_SEGMENT_KEYS.flatMap(
+        segmentKey => result.segments[segmentKey].rows,
+      );
+      const persistedGroups = persistedRows.flatMap(row => {
+        if (row.type !== 'group') {
+          return [];
+        }
+        const group = tokenGroupResourceStore.getValue(row.groupId);
+        return group
+          ? [
+              {
+                id: row.groupId,
+                memberIds: [...group.memberTokenIds],
+                primaryTokenId: group.primaryTokenId,
+              },
+            ]
+          : [];
+      });
+      const groupRowCount = persistedRows.filter(
+        row => row.type === 'group',
+      ).length;
+      if (persistedGroups.length !== groupRowCount) {
+        return;
       }
-      const group = tokenGroupResourceStore.getValue(row.groupId);
-      return group
-        ? [
-            {
-              id: row.groupId,
-              memberIds: [...group.memberTokenIds],
-              primaryTokenId: group.primaryTokenId,
-            },
-          ]
-        : [];
-    });
-    const groupRowCount = persistedRows.filter(
-      row => row.type === 'group',
-    ).length;
-    if (persistedGroups.length !== groupRowCount) {
-      return;
-    }
 
-    const selectedSegmentMode = config?.isLpTokenEnabled ? 'lp' : 'default';
+      const selectedSegmentMode = config?.isLpTokenEnabled ? 'lp' : 'default';
 
-    scheduleAssetProjectionPersistence({
-      runtimeKey: key,
-      kind: 'token',
-      scene,
-      ruleVersion: TOKEN_ASSET_PROJECTION_RULE_VERSION,
-      rows: persistedRows.map(row =>
-        row.type === 'group'
-          ? { type: 'token-group', id: row.groupId }
-          : { type: 'token', id: row.tokenId },
-      ),
-      groups: persistedGroups.map(group => ({
-        id: group.id,
-        memberIds: group.memberIds,
-      })),
-      metadata: {
-        entityRestoreMode: TOKEN_ASSET_PROJECTION_ENTITY_RESTORE_MODE,
-        groupPrimaryTokenIds: Object.fromEntries(
-          persistedGroups.map(group => [group.id, group.primaryTokenId]),
+      scheduleAssetProjectionPersistence({
+        runtimeKey: key,
+        kind: 'token',
+        scene: TOKEN_PROJECTION_SCENE,
+        ruleVersion: TOKEN_ASSET_PROJECTION_RULE_VERSION,
+        rows: persistedRows.map(row =>
+          row.type === 'group'
+            ? { type: 'token-group', id: row.groupId }
+            : { type: 'token', id: row.tokenId },
         ),
-        defaultVisibleTokenCount: result.defaultVisibleTokenCount,
-        additionalTokenCount: result.additionalTokenCount,
-        lowValueTokenCount: result.lowValueTokenCount,
-        additionalCoreUsdValue: result.additionalCoreUsdValue,
-        lowValueTokenPreviewLogoUrls:
-          parsePersistedStringList(result.lowValueTokenPreviewLogoUrls) || [],
-        lpLowValueTokenPreviewLogoUrls:
-          parsePersistedStringList(result.lpLowValueTokenPreviewLogoUrls) || [],
-        hasAdditionalTokens: result.hasAdditionalTokens,
-        hasLpTokens: result.hasLpTokens,
-        tokenDisplayMode,
-        selectedSegmentMode,
-        segmentRowCounts: Object.fromEntries(
-          TOKEN_ASSETS_INDEX_SEGMENT_KEYS.map(segmentKey => [
-            segmentKey,
-            result.segments[segmentKey].rows.length,
-          ]),
-        ),
-      },
-    });
-  });
+        groups: persistedGroups.map(group => ({
+          id: group.id,
+          memberIds: group.memberIds,
+        })),
+        metadata: {
+          entityRestoreMode: TOKEN_ASSET_PROJECTION_ENTITY_RESTORE_MODE,
+          groupPrimaryTokenIds: Object.fromEntries(
+            persistedGroups.map(group => [group.id, group.primaryTokenId]),
+          ),
+          defaultVisibleTokenCount: result.defaultVisibleTokenCount,
+          additionalTokenCount: result.additionalTokenCount,
+          lowValueTokenCount: result.lowValueTokenCount,
+          additionalCoreUsdValue: result.additionalCoreUsdValue,
+          lowValueTokenPreviewLogoUrls:
+            parsePersistedStringList(result.lowValueTokenPreviewLogoUrls) || [],
+          lpLowValueTokenPreviewLogoUrls:
+            parsePersistedStringList(result.lpLowValueTokenPreviewLogoUrls) ||
+            [],
+          hasAdditionalTokens: result.hasAdditionalTokens,
+          hasLpTokens: result.hasLpTokens,
+          tokenDisplayMode,
+          selectedSegmentMode,
+          segmentRowCounts: Object.fromEntries(
+            TOKEN_ASSETS_INDEX_SEGMENT_KEYS.map(segmentKey => [
+              segmentKey,
+              result.segments[segmentKey].rows.length,
+            ]),
+          ),
+        },
+      });
+    },
+  );
 };
 
 type StagedTokenProjectionRestoreMetadata = {
@@ -2604,10 +2520,8 @@ const tokenProjectionRestoreRequests = new Map<
 const yieldTokenProjectionEntityRestore = () =>
   new Promise<void>(resolve => setTimeout(resolve, 0));
 
-const restoreTokenAssetsProjectionIfEmpty = (
-  key: string,
-  scene: TokenProjectionScene,
-): Promise<boolean> => {
+const restoreTokenAssetsProjectionIfEmpty = (key: string): Promise<boolean> => {
+  const scene = TOKEN_PROJECTION_SCENE;
   if (
     isAssetProjectionPersistenceActive({
       runtimeKey: key,
@@ -2627,21 +2541,12 @@ const restoreTokenAssetsProjectionIfEmpty = (
   }
 
   const startedState = useTokenAssetsIndexStore.getState();
-  const startedResult =
-    scene === 'single-address'
-      ? startedState.singleAssetsResultByKey[key]
-      : startedState.multiAssetsResultByKey[key];
-  const startedConfig =
-    scene === 'single-address'
-      ? startedState.singleAssetsConfigByKey[key]
-      : startedState.multiAssetsConfigByKey[key];
+  const startedResult = startedState.multiAssetsResultByKey[key];
+  const startedConfig = startedState.multiAssetsConfigByKey[key];
   if (!startedConfig) {
     return Promise.resolve(false);
   }
-  const addresses =
-    'address' in startedConfig
-      ? [startedConfig.address]
-      : startedConfig.addresses;
+  const addresses = startedConfig.addresses;
   if (
     startedResult?.rows.length &&
     hasCompleteTokenProjectionSources(addresses, startedResult) &&
@@ -2663,11 +2568,7 @@ const restoreTokenAssetsProjectionIfEmpty = (
   }
 
   useTokenAssetsIndexStore.setState(draft => {
-    if (scene === 'single-address') {
-      draft.singleAssetsAvailabilityByKey[key] = 'restoring';
-    } else {
-      draft.multiAssetsAvailabilityByKey[key] = 'restoring';
-    }
+    draft.multiAssetsAvailabilityByKey[key] = 'restoring';
   });
   const trace = beginAssetDataLoadDiagnostic(
     'asset-projection-token-restore',
@@ -2704,14 +2605,8 @@ const restoreTokenAssetsProjectionIfEmpty = (
     }
 
     const beforeHydrate = useTokenAssetsIndexStore.getState();
-    const beforeHydrateResult =
-      scene === 'single-address'
-        ? beforeHydrate.singleAssetsResultByKey[key]
-        : beforeHydrate.multiAssetsResultByKey[key];
-    const beforeHydrateConfig =
-      scene === 'single-address'
-        ? beforeHydrate.singleAssetsConfigByKey[key]
-        : beforeHydrate.multiAssetsConfigByKey[key];
+    const beforeHydrateResult = beforeHydrate.multiAssetsResultByKey[key];
+    const beforeHydrateConfig = beforeHydrate.multiAssetsConfigByKey[key];
     if (
       !isRestoreCurrent() ||
       beforeHydrateConfig !== startedConfig ||
@@ -2746,13 +2641,9 @@ const restoreTokenAssetsProjectionIfEmpty = (
       trace.mark('entity-query-finished', { itemCount: cachedTokens.length });
       const latestBeforeEntityPublish = useTokenAssetsIndexStore.getState();
       const latestBeforeEntityResult =
-        scene === 'single-address'
-          ? latestBeforeEntityPublish.singleAssetsResultByKey[key]
-          : latestBeforeEntityPublish.multiAssetsResultByKey[key];
+        latestBeforeEntityPublish.multiAssetsResultByKey[key];
       const latestBeforeEntityConfig =
-        scene === 'single-address'
-          ? latestBeforeEntityPublish.singleAssetsConfigByKey[key]
-          : latestBeforeEntityPublish.multiAssetsConfigByKey[key];
+        latestBeforeEntityPublish.multiAssetsConfigByKey[key];
       if (
         !isRestoreCurrent() ||
         latestBeforeEntityConfig !== startedConfig ||
@@ -2777,10 +2668,7 @@ const restoreTokenAssetsProjectionIfEmpty = (
 
     const result = buildRestoredTokenAssetsIndexResult(
       restored,
-      scene === 'multi-address'
-        ? (startedConfig as MultiTokenAssetsIndexConfig).tokenDisplayMode ||
-            'byAddress'
-        : 'byAddress',
+      startedConfig.tokenDisplayMode || 'byAddress',
       {
         requiredEntityIds: requiredTokenIds,
         stagedMetadata,
@@ -2792,14 +2680,8 @@ const restoreTokenAssetsProjectionIfEmpty = (
     }
 
     const latest = useTokenAssetsIndexStore.getState();
-    const latestResult =
-      scene === 'single-address'
-        ? latest.singleAssetsResultByKey[key]
-        : latest.multiAssetsResultByKey[key];
-    const latestConfig =
-      scene === 'single-address'
-        ? latest.singleAssetsConfigByKey[key]
-        : latest.multiAssetsConfigByKey[key];
+    const latestResult = latest.multiAssetsResultByKey[key];
+    const latestConfig = latest.multiAssetsConfigByKey[key];
     if (
       !isRestoreCurrent() ||
       latestConfig !== startedConfig ||
@@ -2811,15 +2693,13 @@ const restoreTokenAssetsProjectionIfEmpty = (
     }
 
     result.restoredAtSyncAbortVersion = startedSyncAbortVersion;
-    if (scene === 'multi-address') {
-      result.restoredTokenIdsByAddress = Array.from(allTokenIds).reduce<
-        Record<string, TokenEntityId[]>
-      >((byAddress, tokenId) => {
-        const address = getTokenEntityIdAddress(tokenId);
-        (byAddress[address] ||= []).push(tokenId);
-        return byAddress;
-      }, {});
-    }
+    result.restoredTokenIdsByAddress = Array.from(allTokenIds).reduce<
+      Record<string, TokenEntityId[]>
+    >((byAddress, tokenId) => {
+      const address = getTokenEntityIdAddress(tokenId);
+      (byAddress[address] ||= []).push(tokenId);
+      return byAddress;
+    }, {});
     const remainingTokenIds = stagedMetadata
       ? Array.from(allTokenIds).filter(
           tokenId => !tokenEntityResourceStore.getValue(tokenId),
@@ -2829,13 +2709,8 @@ const restoreTokenAssetsProjectionIfEmpty = (
       pendingMultiAssetsEntityRestores.add(result.restoredTokenIdsByAddress);
     }
     useTokenAssetsIndexStore.setState(draft => {
-      if (scene === 'single-address') {
-        draft.singleAssetsResultByKey[key] = result;
-        draft.singleAssetsAvailabilityByKey[key] = 'ready';
-      } else {
-        draft.multiAssetsResultByKey[key] = result;
-        draft.multiAssetsAvailabilityByKey[key] = 'ready';
-      }
+      draft.multiAssetsResultByKey[key] = result;
+      draft.multiAssetsAvailabilityByKey[key] = 'ready';
     });
     trace.finish({
       itemCount: result.rows.length,
@@ -2844,7 +2719,6 @@ const restoreTokenAssetsProjectionIfEmpty = (
     });
 
     const hasPartialAddressSources = () =>
-      scene === 'multi-address' &&
       addresses.some(address =>
         Object.prototype.hasOwnProperty.call(
           useTokenIndexStore.getState().addressTokenIds,
@@ -2871,23 +2745,13 @@ const restoreTokenAssetsProjectionIfEmpty = (
     );
     const isBackgroundRestoreCurrent = () => {
       const currentState = useTokenAssetsIndexStore.getState();
-      const currentConfig =
-        scene === 'single-address'
-          ? currentState.singleAssetsConfigByKey[key]
-          : currentState.multiAssetsConfigByKey[key];
-      const currentResult =
-        scene === 'single-address'
-          ? currentState.singleAssetsResultByKey[key]
-          : currentState.multiAssetsResultByKey[key];
+      const currentConfig = currentState.multiAssetsConfigByKey[key];
+      const currentResult = currentState.multiAssetsResultByKey[key];
       return (
         isRestoreCurrent() &&
         !!currentConfig &&
-        (scene === 'multi-address'
-          ? currentResult?.restoredTokenIdsByAddress ===
-            result.restoredTokenIdsByAddress
-          : currentConfig === startedConfig &&
-            currentResult === result &&
-            tokenListStore.getState().tokenListMap === startedSourceMap)
+        currentResult?.restoredTokenIdsByAddress ===
+          result.restoredTokenIdsByAddress
       );
     };
 
@@ -2928,12 +2792,9 @@ const restoreTokenAssetsProjectionIfEmpty = (
             }
             // A partial refresh may have replaced/cleared this owner while
             // another owner's staged display entities were still loading.
-            return (
-              scene !== 'multi-address' ||
-              !Object.prototype.hasOwnProperty.call(
-                useTokenIndexStore.getState().addressTokenIds,
-                normalizeAddress(token.owner_addr),
-              )
+            return !Object.prototype.hasOwnProperty.call(
+              useTokenIndexStore.getState().addressTokenIds,
+              normalizeAddress(token.owner_addr),
             );
           });
         tokenEntityResourceStore.upsertTokens(tokens, 'hydrate');
@@ -2956,16 +2817,13 @@ const restoreTokenAssetsProjectionIfEmpty = (
         ? useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]
         : buildRestoredTokenAssetsIndexResult(
             restored,
-            scene === 'multi-address'
-              ? (startedConfig as MultiTokenAssetsIndexConfig)
-                  .tokenDisplayMode || 'byAddress'
-              : 'byAddress',
+            startedConfig.tokenDisplayMode || 'byAddress',
             {
               requiredEntityIds: allTokenIds,
               stagedMetadata,
             },
           );
-      if (scene === 'multi-address' && completeResult) {
+      if (completeResult) {
         // Recheck display exclusions after deferred group members become available.
         tokenDisplayExclusion.syncRestoredMultiResult(key);
       }
@@ -3007,31 +2865,18 @@ const restoreTokenAssetsProjectionIfEmpty = (
       }
       tokenProjectionRestoreRequests.delete(requestKey);
       const state = useTokenAssetsIndexStore.getState();
-      const availability =
-        scene === 'single-address'
-          ? state.singleAssetsAvailabilityByKey[key]
-          : state.multiAssetsAvailabilityByKey[key];
+      const availability = state.multiAssetsAvailabilityByKey[key];
       if (availability !== 'restoring') {
         return;
       }
-      const config =
-        scene === 'single-address'
-          ? state.singleAssetsConfigByKey[key]
-          : state.multiAssetsConfigByKey[key];
-      const result =
-        scene === 'single-address'
-          ? state.singleAssetsResultByKey[key]
-          : state.multiAssetsResultByKey[key];
+      const config = state.multiAssetsConfigByKey[key];
+      const result = state.multiAssetsResultByKey[key];
       const nextAvailability = getTokenAssetsProjectionAvailability(
         config,
         result,
       );
       useTokenAssetsIndexStore.setState(draft => {
-        if (scene === 'single-address') {
-          draft.singleAssetsAvailabilityByKey[key] = nextAvailability;
-        } else {
-          draft.multiAssetsAvailabilityByKey[key] = nextAvailability;
-        }
+        draft.multiAssetsAvailabilityByKey[key] = nextAvailability;
       });
     });
 
@@ -3058,16 +2903,13 @@ const restoreMultiAssetsProjectionForAddresses = (
     return Promise.resolve(false);
   }
 
-  return restoreTokenAssetsProjectionIfEmpty(key, 'multi-address');
+  return restoreTokenAssetsProjectionIfEmpty(key);
 };
 
 subscribeAssetProjectionDatabaseCommits(() => {
   const state = useTokenAssetsIndexStore.getState();
-  Object.keys(state.singleAssetsConfigByKey).forEach(key => {
-    restoreTokenAssetsProjectionIfEmpty(key, 'single-address');
-  });
   Object.keys(state.multiAssetsConfigByKey).forEach(key => {
-    restoreTokenAssetsProjectionIfEmpty(key, 'multi-address');
+    restoreTokenAssetsProjectionIfEmpty(key);
   });
 });
 
@@ -3075,15 +2917,6 @@ const hasTokenAssetsConfigToken = (
   tokenIds: TokenEntityId[],
   changedTokenIdSet: ReadonlySet<TokenEntityId>,
 ) => tokenIds.some(tokenId => changedTokenIdSet.has(tokenId));
-
-const isSingleTokenAssetsIndexConfigSame = (
-  previousConfig: SingleTokenAssetsIndexConfig | undefined,
-  nextConfig: SingleTokenAssetsIndexConfig,
-) =>
-  previousConfig?.address === nextConfig.address &&
-  previousConfig.tokenIds === nextConfig.tokenIds &&
-  previousConfig.chainServerId === nextConfig.chainServerId &&
-  previousConfig.isLpTokenEnabled === nextConfig.isLpTokenEnabled;
 
 const areTokenEntityIdListsSame = (
   previousTokenIds: TokenEntityId[],
@@ -3133,122 +2966,10 @@ const isMultiTokenAssetsIndexConfigSame = (
 
 export const useTokenAssetsIndexStore = zCreate(
   zMutative<TokenAssetsIndexStoreState>((set, get) => ({
-    singleDisplayAssetsResultByKey: {},
     multiDisplayAssetsResultByKey: {},
-    singleAssetsResultByKey: {},
     multiAssetsResultByKey: {},
-    singleAssetsAvailabilityByKey: {},
     multiAssetsAvailabilityByKey: {},
-    singleAssetsConfigByKey: {},
     multiAssetsConfigByKey: {},
-    syncSingleAssetsResult({
-      key,
-      address,
-      tokenIds,
-      chainServerId,
-      isLpTokenEnabled,
-    }) {
-      const nextConfig = {
-        key,
-        address: normalizeAddress(address),
-        tokenIds,
-        chainServerId,
-        isLpTokenEnabled,
-      };
-      const previousConfig = get().singleAssetsConfigByKey[key];
-      const previousResult = get().singleAssetsResultByKey[key];
-      const nextResult = buildSingleAssetsIndexFromTokenIds(
-        tokenIds,
-        chainServerId,
-        isLpTokenEnabled,
-        previousResult,
-      );
-      const isConfigSame = isSingleTokenAssetsIndexConfigSame(
-        previousConfig,
-        nextConfig,
-      );
-
-      if (isConfigSame && previousResult === nextResult) {
-        const availability = getTokenAssetsProjectionAvailability(
-          nextConfig,
-          nextResult,
-        );
-        if (get().singleAssetsAvailabilityByKey[key] !== availability) {
-          set(draft => {
-            draft.singleAssetsAvailabilityByKey[key] = availability;
-          });
-        }
-        scheduleTokenAssetsProjectionPersistence(
-          key,
-          'single-address',
-          nextResult,
-        );
-        if (!nextResult.rows.length) {
-          restoreTokenAssetsProjectionIfEmpty(key, 'single-address');
-        }
-        return;
-      }
-
-      set(draft => {
-        if (!isConfigSame) {
-          draft.singleAssetsConfigByKey[key] = nextConfig;
-        }
-        draft.singleAssetsResultByKey[key] = nextResult;
-        draft.singleAssetsAvailabilityByKey[key] =
-          getTokenAssetsProjectionAvailability(nextConfig, nextResult);
-      });
-      scheduleTokenAssetsProjectionPersistence(
-        key,
-        'single-address',
-        nextResult,
-      );
-      if (!nextResult.rows.length) {
-        restoreTokenAssetsProjectionIfEmpty(key, 'single-address');
-      }
-    },
-    ensureSingleAssetsResult({ address, chainServerId, isLpTokenEnabled }) {
-      tokenDisplayExclusion.ensureBinding();
-      const normalizedAddress = normalizeAddress(address);
-      const key = getSingleAssetsCacheKey(
-        normalizedAddress,
-        chainServerId,
-        isLpTokenEnabled,
-      );
-      const tokenIds =
-        useTokenIndexStore.getState().addressTokenIds[normalizedAddress] ||
-        EMPTY_TOKEN_ENTITY_IDS;
-      const nextConfig = {
-        key,
-        address: normalizedAddress,
-        tokenIds,
-        chainServerId,
-        isLpTokenEnabled,
-      };
-      const state = get();
-
-      if (
-        state.singleAssetsResultByKey[key] &&
-        isSingleTokenAssetsIndexConfigSame(
-          state.singleAssetsConfigByKey[key],
-          nextConfig,
-        )
-      ) {
-        const availability = getTokenAssetsProjectionAvailability(
-          nextConfig,
-          state.singleAssetsResultByKey[key],
-        );
-        if (state.singleAssetsAvailabilityByKey[key] !== availability) {
-          set(draft => {
-            draft.singleAssetsAvailabilityByKey[key] = availability;
-          });
-        }
-        return key;
-      }
-
-      get().syncSingleAssetsResult(nextConfig);
-
-      return key;
-    },
     ensureMultiAssetsResult({
       addresses,
       chainServerId,
@@ -3336,112 +3057,9 @@ export const useTokenAssetsIndexStore = zCreate(
 
       return key;
     },
-    syncSingleAssetsResultsForAddresses(addresses) {
-      const normalizedAddresses = normalizeAddressSet(addresses);
-      if (!normalizedAddresses.size) {
-        return;
-      }
-
-      const state = get();
-      const tokenIndexState = useTokenIndexStore.getState();
-      const configUpdates: Record<string, SingleTokenAssetsIndexConfig> = {};
-      const resultUpdates: Record<string, TokenAssetsIndexResult> = {};
-      const availabilityUpdates: Record<string, AssetProjectionAvailability> =
-        {};
-      const projectionResults: Record<string, TokenAssetsIndexResult> = {};
-
-      Object.values(state.singleAssetsConfigByKey).forEach(config => {
-        if (!normalizedAddresses.has(config.address)) {
-          return;
-        }
-
-        const tokenIds =
-          tokenIndexState.addressTokenIds[config.address] ||
-          EMPTY_TOKEN_ENTITY_IDS;
-        const nextConfig = {
-          ...config,
-          tokenIds,
-        };
-        const previousResult = state.singleAssetsResultByKey[config.key];
-        const nextResult = buildSingleAssetsIndexFromTokenIds(
-          tokenIds,
-          config.chainServerId,
-          config.isLpTokenEnabled,
-          previousResult,
-        );
-
-        if (!isSingleTokenAssetsIndexConfigSame(config, nextConfig)) {
-          configUpdates[config.key] = nextConfig;
-        }
-        if (previousResult !== nextResult) {
-          resultUpdates[config.key] = nextResult;
-        }
-        const availability = getTokenAssetsProjectionAvailability(
-          nextConfig,
-          nextResult,
-        );
-        if (state.singleAssetsAvailabilityByKey[config.key] !== availability) {
-          availabilityUpdates[config.key] = availability;
-        }
-        projectionResults[config.key] = nextResult;
-      });
-
-      if (
-        Object.keys(configUpdates).length ||
-        Object.keys(resultUpdates).length ||
-        Object.keys(availabilityUpdates).length
-      ) {
-        set(draft => {
-          Object.entries(configUpdates).forEach(([key, config]) => {
-            draft.singleAssetsConfigByKey[key] = config;
-          });
-          Object.entries(resultUpdates).forEach(([key, result]) => {
-            draft.singleAssetsResultByKey[key] = result;
-          });
-          Object.entries(availabilityUpdates).forEach(([key, availability]) => {
-            draft.singleAssetsAvailabilityByKey[key] = availability;
-          });
-        });
-      }
-      Object.entries(projectionResults).forEach(([key, result]) => {
-        scheduleTokenAssetsProjectionPersistence(key, 'single-address', result);
-        if (!result.rows.length) {
-          restoreTokenAssetsProjectionIfEmpty(key, 'single-address');
-        }
-      });
-    },
     syncMultiAssetsResultsForAddresses(addresses) {
-      const normalizedAddresses = normalizeAddressSet(addresses);
-      if (!normalizedAddresses.size) {
-        return;
-      }
-
-      const state = get();
-      const tokenIndexState = useTokenIndexStore.getState();
-      Object.values(state.multiAssetsConfigByKey).forEach(config => {
-        if (
-          !config.addresses.some(address =>
-            normalizedAddresses.has(normalizeAddress(address)),
-          )
-        ) {
-          return;
-        }
-        const seen = new Set<TokenEntityId>();
-        const tokenIds = config.addresses.flatMap(address =>
-          (
-            tokenIndexState.addressTokenIds[normalizeAddress(address)] || []
-          ).filter(tokenId => {
-            if (seen.has(tokenId)) {
-              return false;
-            }
-            seen.add(tokenId);
-            return true;
-          }),
-        );
-        get().syncMultiAssetsResult({
-          ...config,
-          tokenIds,
-        });
+      get().syncMultiAssetsResultsBatch({
+        indexChangedAddresses: addresses,
       });
     },
     syncMultiAssetsResult({
@@ -3521,51 +3139,148 @@ export const useTokenAssetsIndexStore = zCreate(
       });
       scheduleTokenAssetsProjectionPersistence(
         key,
-        'multi-address',
         nextResult,
         tokenDisplayMode,
       );
       if (!nextResult.rows.length) {
-        restoreTokenAssetsProjectionIfEmpty(key, 'multi-address');
+        restoreTokenAssetsProjectionIfEmpty(key);
       }
     },
-    syncChangedTokenAssetsResults(tokenIds) {
-      if (!tokenIds.length) {
+    syncMultiAssetsResultsBatch({
+      indexChangedAddresses = [],
+      changedTokenIds = [],
+    }) {
+      const normalizedIndexAddresses = normalizeAddressSet(
+        indexChangedAddresses,
+      );
+      const changedTokenIdSet = new Set(changedTokenIds);
+      if (!normalizedIndexAddresses.size && !changedTokenIdSet.size) {
         return;
       }
 
-      const changedTokenIdSet = new Set(tokenIds);
       const state = get();
-      const singleResultUpdates: Record<string, TokenAssetsIndexResult> = {};
-      const multiResultUpdates: Record<string, TokenAssetsIndexResult> = {};
+      const tokenIndexState = useTokenIndexStore.getState();
       const multiConfigUpdates: Record<string, MultiTokenAssetsIndexConfig> =
         {};
-      const tokenIndexState = useTokenIndexStore.getState();
-
-      Object.values(state.singleAssetsConfigByKey).forEach(config => {
-        if (!hasTokenAssetsConfigToken(config.tokenIds, changedTokenIdSet)) {
-          return;
-        }
-
-        const previousResult = state.singleAssetsResultByKey[config.key];
-        const nextResult = buildSingleAssetsIndexFromTokenIds(
-          config.tokenIds,
-          config.chainServerId,
-          config.isLpTokenEnabled,
-          previousResult,
-        );
-
-        if (previousResult !== nextResult) {
-          singleResultUpdates[config.key] = nextResult;
-        }
-      });
+      const multiResultUpdates: Record<string, TokenAssetsIndexResult> = {};
+      const multiAvailabilityUpdates: Record<
+        string,
+        AssetProjectionAvailability
+      > = {};
+      const persistenceTasks: Array<{
+        key: string;
+        result: TokenAssetsIndexResult;
+        tokenDisplayMode?: TokenDisplayMode;
+      }> = [];
+      const emptyRestoreKeys: string[] = [];
 
       Object.values(state.multiAssetsConfigByKey).forEach(config => {
-        if (!hasTokenAssetsConfigToken(config.tokenIds, changedTokenIdSet)) {
+        const hasIndexChange =
+          normalizedIndexAddresses.size > 0 &&
+          config.addresses.some(address =>
+            normalizedIndexAddresses.has(normalizeAddress(address)),
+          );
+        const hasEntityChange =
+          changedTokenIdSet.size > 0 &&
+          hasTokenAssetsConfigToken(config.tokenIds, changedTokenIdSet);
+
+        if (!hasIndexChange && !hasEntityChange) {
           return;
         }
 
         const previousResult = state.multiAssetsResultByKey[config.key];
+
+        if (hasIndexChange) {
+          const normalizedAddresses = normalizeAddresses(config.addresses);
+          const seen = new Set<TokenEntityId>();
+          const tokenIds = normalizedAddresses.flatMap(address =>
+            (tokenIndexState.addressTokenIds[address] || []).filter(tokenId => {
+              if (seen.has(tokenId)) {
+                return false;
+              }
+              seen.add(tokenId);
+              return true;
+            }),
+          );
+          const displayTokenIds = getMultiAssetsDisplayTokenIds(
+            normalizedAddresses,
+            tokenIds,
+            previousResult,
+          );
+          if (
+            isMultiAssetsEntityRestorePending(previousResult) &&
+            displayTokenIds.some(id => !tokenEntityResourceStore.getValue(id))
+          ) {
+            return;
+          }
+
+          const nextConfig: MultiTokenAssetsIndexConfig = {
+            key: config.key,
+            addresses: normalizedAddresses,
+            tokenIds: displayTokenIds,
+            sourceVersionKey: getMultiTokenAssetsSourceVersionKey(
+              tokenIndexState,
+              normalizedAddresses,
+            ),
+            chainServerId: config.chainServerId,
+            isLpTokenEnabled: config.isLpTokenEnabled,
+            tokenDisplayMode: config.tokenDisplayMode,
+          };
+          const isConfigSame = isMultiTokenAssetsIndexConfigSame(
+            config,
+            nextConfig,
+          );
+
+          if (isConfigSame && previousResult && !hasEntityChange) {
+            const availability = getTokenAssetsProjectionAvailability(
+              nextConfig,
+              previousResult,
+            );
+            if (
+              state.multiAssetsAvailabilityByKey[config.key] !== availability
+            ) {
+              multiAvailabilityUpdates[config.key] = availability;
+            }
+            return;
+          }
+
+          const nextResult = retainUnindexedTokenProjectionSources(
+            buildMultiAssetsIndexFromTokenIds(
+              displayTokenIds,
+              config.chainServerId,
+              config.isLpTokenEnabled,
+              config.tokenDisplayMode,
+              config.key,
+              previousResult,
+            ),
+            previousResult,
+            normalizedAddresses,
+          );
+
+          if (!isConfigSame) {
+            multiConfigUpdates[config.key] = nextConfig;
+          }
+          if (previousResult !== nextResult) {
+            multiResultUpdates[config.key] = nextResult;
+          }
+          const availability = getTokenAssetsProjectionAvailability(
+            nextConfig,
+            nextResult,
+          );
+          if (state.multiAssetsAvailabilityByKey[config.key] !== availability) {
+            multiAvailabilityUpdates[config.key] = availability;
+          }
+          persistenceTasks.push({
+            key: config.key,
+            result: nextResult,
+            tokenDisplayMode: config.tokenDisplayMode,
+          });
+          if (!nextResult.rows.length) {
+            emptyRestoreKeys.push(config.key);
+          }
+          return;
+        }
+
         const displayTokenIds = getMultiAssetsDisplayTokenIds(
           config.addresses,
           config.tokenIds,
@@ -3592,50 +3307,66 @@ export const useTokenAssetsIndexStore = zCreate(
 
         if (previousResult !== nextResult) {
           multiResultUpdates[config.key] = nextResult;
+          persistenceTasks.push({
+            key: config.key,
+            result: nextResult,
+            tokenDisplayMode: config.tokenDisplayMode,
+          });
         }
         const sourceVersionKey = getMultiTokenAssetsSourceVersionKey(
           tokenIndexState,
           config.addresses,
         );
-        if (config.sourceVersionKey !== sourceVersionKey) {
-          multiConfigUpdates[config.key] = {
-            ...config,
-            tokenIds: displayTokenIds,
-            sourceVersionKey,
-          };
+        const nextConfig =
+          config.sourceVersionKey !== sourceVersionKey
+            ? {
+                ...config,
+                tokenIds: displayTokenIds,
+                sourceVersionKey,
+              }
+            : config;
+        if (nextConfig !== config) {
+          multiConfigUpdates[config.key] = nextConfig;
+        }
+        const availability = getTokenAssetsProjectionAvailability(
+          nextConfig,
+          nextResult,
+        );
+        if (state.multiAssetsAvailabilityByKey[config.key] !== availability) {
+          multiAvailabilityUpdates[config.key] = availability;
         }
       });
 
       if (
-        !Object.keys(singleResultUpdates).length &&
-        !Object.keys(multiResultUpdates).length &&
-        !Object.keys(multiConfigUpdates).length
+        Object.keys(multiConfigUpdates).length ||
+        Object.keys(multiResultUpdates).length ||
+        Object.keys(multiAvailabilityUpdates).length
       ) {
-        return;
+        set(draft => {
+          Object.entries(multiConfigUpdates).forEach(([key, nextConfig]) => {
+            draft.multiAssetsConfigByKey[key] = nextConfig;
+          });
+          Object.entries(multiResultUpdates).forEach(([key, result]) => {
+            draft.multiAssetsResultByKey[key] = result;
+          });
+          Object.entries(multiAvailabilityUpdates).forEach(
+            ([key, availability]) => {
+              draft.multiAssetsAvailabilityByKey[key] = availability;
+            },
+          );
+        });
       }
 
-      set(draft => {
-        Object.entries(singleResultUpdates).forEach(([key, result]) => {
-          draft.singleAssetsResultByKey[key] = result;
-        });
-        Object.entries(multiResultUpdates).forEach(([key, result]) => {
-          draft.multiAssetsResultByKey[key] = result;
-        });
-        Object.entries(multiConfigUpdates).forEach(([key, config]) => {
-          draft.multiAssetsConfigByKey[key] = config;
-        });
+      persistenceTasks.forEach(({ key, result, tokenDisplayMode }) => {
+        scheduleTokenAssetsProjectionPersistence(key, result, tokenDisplayMode);
       });
-      Object.entries(singleResultUpdates).forEach(([key, result]) => {
-        scheduleTokenAssetsProjectionPersistence(key, 'single-address', result);
+      emptyRestoreKeys.forEach(key => {
+        restoreTokenAssetsProjectionIfEmpty(key);
       });
-      Object.entries(multiResultUpdates).forEach(([key, result]) => {
-        const config = state.multiAssetsConfigByKey[key];
-        scheduleTokenAssetsProjectionPersistence(
-          key,
-          'multi-address',
-          result,
-          config?.tokenDisplayMode,
-        );
+    },
+    syncChangedTokenAssetsResults(tokenIds) {
+      get().syncMultiAssetsResultsBatch({
+        changedTokenIds: tokenIds,
       });
     },
   })),
@@ -3645,13 +3376,8 @@ const tokenDisplayExclusion = createTokenDisplayExclusion({
   assetsStore: useTokenAssetsIndexStore,
   tokenEntities: tokenEntityResourceStore,
   tokenGroups: tokenGroupResourceStore,
-  buildSingleAssetsIndex: buildSingleAssetsIndexFromTokenIds,
   buildMultiAssetsIndex: buildMultiAssetsIndexFromTokenIds,
 });
-
-export const prepareSingleAddressTokenAssetsProjection = (
-  input: SingleTokenAssetsProjectionInput,
-) => useTokenAssetsIndexStore.getState().ensureSingleAssetsResult(input);
 
 export const prepareMultiAddressTokenAssetsProjection = (
   input: MultiTokenAssetsProjectionInput,
@@ -3671,6 +3397,43 @@ const getChangedTokenIndexAddresses = (
   );
 };
 
+let tokenProjectionSyncBatchDepth = 0;
+const pendingBatchedIndexChangedAddresses = new Set<string>();
+const pendingBatchedChangedTokenIds = new Set<TokenEntityId>();
+
+const runBatchedTokenProjectionSync = (fn: () => void) => {
+  tokenProjectionSyncBatchDepth += 1;
+  try {
+    fn();
+  } finally {
+    tokenProjectionSyncBatchDepth -= 1;
+    if (tokenProjectionSyncBatchDepth === 0) {
+      const indexChangedAddresses = Array.from(
+        pendingBatchedIndexChangedAddresses,
+      );
+      const changedTokenIds = Array.from(pendingBatchedChangedTokenIds);
+      pendingBatchedIndexChangedAddresses.clear();
+      pendingBatchedChangedTokenIds.clear();
+
+      if (indexChangedAddresses.length || changedTokenIds.length) {
+        const affectedAddresses = new Set<string>(indexChangedAddresses);
+        changedTokenIds.forEach(tokenId => {
+          const address = getTokenEntityIdAddress(tokenId);
+          if (address) {
+            affectedAddresses.add(address);
+          }
+        });
+        tokenDisplayExclusion.syncChangedAddresses(affectedAddresses, () => {
+          useTokenAssetsIndexStore.getState().syncMultiAssetsResultsBatch({
+            indexChangedAddresses,
+            changedTokenIds,
+          });
+        });
+      }
+    }
+  }
+};
+
 let lastTokenIndexAddressVersions =
   useTokenIndexStore.getState().addressVersions;
 useTokenIndexStore.subscribe(state => {
@@ -3684,13 +3447,22 @@ useTokenIndexStore.subscribe(state => {
     previousVersions,
     state.addressVersions,
   );
+  if (!changedAddresses.length) {
+    return;
+  }
 
-  useTokenAssetsIndexStore
-    .getState()
-    .syncSingleAssetsResultsForAddresses(changedAddresses);
-  useTokenAssetsIndexStore
-    .getState()
-    .syncMultiAssetsResultsForAddresses(changedAddresses);
+  if (tokenProjectionSyncBatchDepth > 0) {
+    changedAddresses.forEach(address => {
+      pendingBatchedIndexChangedAddresses.add(normalizeAddress(address));
+    });
+    return;
+  }
+
+  tokenDisplayExclusion.syncChangedAddresses(changedAddresses, () => {
+    useTokenAssetsIndexStore
+      .getState()
+      .syncMultiAssetsResultsForAddresses(changedAddresses);
+  });
 });
 
 let lastTokenListMapSyncedToRuntime: TokenListState['tokenListMap'] | undefined;
@@ -3725,20 +3497,22 @@ const syncTokenRuntimeStoresFromTokenListMap = (
     return persistenceTicket;
   }
 
-  tokenEntityResourceStore.syncAddressesFromTokenListMap(
-    tokenListMap,
-    normalizedAddresses,
-    source,
-  );
-  trace.mark('entity-resources-synced', {
-    tokenCount: normalizedAddresses.reduce(
-      (count, address) => count + (tokenListMap[address]?.length || 0),
-      0,
-    ),
+  runBatchedTokenProjectionSync(() => {
+    tokenEntityResourceStore.syncAddressesFromTokenListMap(
+      tokenListMap,
+      normalizedAddresses,
+      source,
+    );
+    trace.mark('entity-resources-synced', {
+      tokenCount: normalizedAddresses.reduce(
+        (count, address) => count + (tokenListMap[address]?.length || 0),
+        0,
+      ),
+    });
+    useTokenIndexStore
+      .getState()
+      .syncFromTokenListMap(tokenListMap, normalizedAddresses);
   });
-  useTokenIndexStore
-    .getState()
-    .syncFromTokenListMap(tokenListMap, normalizedAddresses);
   trace.mark('index-and-projections-synced');
 
   if (options?.markTokenListMapSynced) {
@@ -4911,27 +4685,8 @@ const syncKnownTokenProjectionsForAddresses = (
   changedAddresses: Set<string>,
 ) => {
   const state = useTokenAssetsIndexStore.getState();
-  const singleAvailabilityUpdates: Record<string, AssetProjectionAvailability> =
-    {};
   const multiAvailabilityUpdates: Record<string, AssetProjectionAvailability> =
     {};
-  Object.values(state.singleAssetsConfigByKey).forEach(config => {
-    if (!changedAddresses.has(config.address)) {
-      return;
-    }
-    const result = state.singleAssetsResultByKey[config.key];
-    if (result) {
-      const availability = getTokenAssetsProjectionAvailability(config, result);
-      if (state.singleAssetsAvailabilityByKey[config.key] !== availability) {
-        singleAvailabilityUpdates[config.key] = availability;
-      }
-      scheduleTokenAssetsProjectionPersistence(
-        config.key,
-        'single-address',
-        result,
-      );
-    }
-  });
   Object.values(state.multiAssetsConfigByKey).forEach(config => {
     if (
       !config.addresses.some(address =>
@@ -4948,22 +4703,13 @@ const syncKnownTokenProjectionsForAddresses = (
       }
       scheduleTokenAssetsProjectionPersistence(
         config.key,
-        'multi-address',
         result,
         config.tokenDisplayMode,
       );
     }
   });
-  if (
-    Object.keys(singleAvailabilityUpdates).length ||
-    Object.keys(multiAvailabilityUpdates).length
-  ) {
+  if (Object.keys(multiAvailabilityUpdates).length) {
     useTokenAssetsIndexStore.setState(draft => {
-      Object.entries(singleAvailabilityUpdates).forEach(
-        ([key, availability]) => {
-          draft.singleAssetsAvailabilityByKey[key] = availability;
-        },
-      );
       Object.entries(multiAvailabilityUpdates).forEach(
         ([key, availability]) => {
           draft.multiAssetsAvailabilityByKey[key] = availability;
@@ -5007,20 +4753,29 @@ tokenListStore.subscribe(state => {
     syncKnownTokenProjectionsForAddresses(readinessChangedAddresses);
     return;
   }
-  tokenEntityResourceStore.syncChangedAddressesFromTokenListMap(
-    state.tokenListMap,
-    tokenListChangedAddresses,
-  );
-  useTokenIndexStore
-    .getState()
-    .syncFromTokenListMap(
+  runBatchedTokenProjectionSync(() => {
+    tokenEntityResourceStore.syncChangedAddressesFromTokenListMap(
       state.tokenListMap,
-      Array.from(tokenListChangedAddresses),
+      tokenListChangedAddresses,
     );
+    useTokenIndexStore
+      .getState()
+      .syncFromTokenListMap(
+        state.tokenListMap,
+        Array.from(tokenListChangedAddresses),
+      );
+  });
   syncKnownTokenProjectionsForAddresses(projectionChangedAddresses);
 });
 
 tokenEntityResourceStore.subscribeTokenChanges(changedTokenIds => {
+  if (tokenProjectionSyncBatchDepth > 0) {
+    changedTokenIds.forEach(tokenId => {
+      pendingBatchedChangedTokenIds.add(tokenId);
+    });
+    return;
+  }
+
   tokenDisplayExclusion.syncChangedTokens(changedTokenIds, () => {
     useTokenAssetsIndexStore
       .getState()

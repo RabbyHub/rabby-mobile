@@ -184,9 +184,7 @@ describe('protocol list request freshness', () => {
     });
     useProtocolListComputedStore.setState({
       multiProtocolsIndexCache: {},
-      singleProtocolsIndexCache: {},
       multiProtocolsAvailabilityByKey: {},
-      singleProtocolsAvailabilityByKey: {},
     });
     useProtocolListStore.setState({
       hasLoadedByAddress: {},
@@ -214,7 +212,7 @@ describe('protocol list request freshness', () => {
 
     const key = useProtocolListComputedStore
       .getState()
-      .registerSingleProtocols(ADDRESS);
+      .registerMultiProtocols([ADDRESS]);
 
     await waitFor(
       () =>
@@ -223,7 +221,7 @@ describe('protocol list request freshness', () => {
     );
     await waitFor(
       () =>
-        useProtocolListComputedStore.getState().singleProtocolsIndexCache[key]
+        useProtocolListComputedStore.getState().multiProtocolsIndexCache[key]
           ?.protocolIds.length === 1,
     );
 
@@ -426,9 +424,9 @@ describe('protocol list request freshness', () => {
       },
     });
 
-    const singleKey = useProtocolListComputedStore
+    const singleScopeKey = useProtocolListComputedStore
       .getState()
-      .registerSingleProtocols(ADDRESS);
+      .registerMultiProtocols([ADDRESS]);
     const multiKey = useProtocolListComputedStore
       .getState()
       .registerMultiProtocols([ADDRESS, secondAddress]);
@@ -436,8 +434,8 @@ describe('protocol list request freshness', () => {
     const secondId = buildProtocolEntityId(second);
 
     expect(
-      useProtocolListComputedStore.getState().singleProtocolsIndexCache[
-        singleKey
+      useProtocolListComputedStore.getState().multiProtocolsIndexCache[
+        singleScopeKey
       ]?.protocolIds,
     ).toEqual([firstId]);
     expect(
@@ -454,17 +452,17 @@ describe('protocol list request freshness', () => {
     });
 
     const computed = useProtocolListComputedStore.getState();
-    expect(computed.singleProtocolsIndexCache[singleKey]?.protocolIds).toEqual([
-      firstId,
-    ]);
+    expect(
+      computed.multiProtocolsIndexCache[singleScopeKey]?.protocolIds,
+    ).toEqual([firstId]);
     expect(computed.multiProtocolsIndexCache[multiKey]?.protocolIds).toEqual([
       firstId,
       secondId,
     ]);
     expect(protocolEntityResourceStore.getValue(firstId)?.netWorth).toBe(40);
-    expect(computed.singleProtocolsIndexCache[singleKey]?.protocolIds[0]).toBe(
-      computed.multiProtocolsIndexCache[multiKey]?.protocolIds[0],
-    );
+    expect(
+      computed.multiProtocolsIndexCache[singleScopeKey]?.protocolIds[0],
+    ).toBe(computed.multiProtocolsIndexCache[multiKey]?.protocolIds[0]);
   });
 
   it('marks an explicit empty protocol snapshot as a ready projection', () => {

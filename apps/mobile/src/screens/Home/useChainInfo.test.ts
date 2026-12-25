@@ -71,15 +71,14 @@ jest.mock('./hooks/store', () => {
   const assetsMapStore = zCreate(() => ({ nftsMap: {} }));
   return {
     assetsMapStore,
-    computeAssetsApis: {
-      memoNfts: jest.fn(() => []),
-    },
   };
 });
 jest.mock('@/store/balance', () => {
   const { zCreate } = require('@/core/utils/reexports');
   const balanceAccountsStore = zCreate(() => ({
     selectedAddresses: [] as string[],
+    hasResolvedSelection: false,
+    totalBalance: 0,
   }));
   return {
     balanceAccountsStore,
@@ -111,6 +110,8 @@ import { TokenItemEntity } from '@/databases/entities/tokenitem';
 import { restoreAssetProjection } from '@/store/assetProjectionPersistence';
 import { notifySyncAbortHandlers } from '@/databases/sync/abort';
 import { balanceAccountsStore } from '@/store/balance';
+import { assetsMapStore } from './hooks/store';
+import * as chainDistribution from './singleAddressChainDistribution';
 import { getComputedChainInfo } from './useChainInfo';
 
 const ADDRESS = '0x1111111111111111111111111111111111111111';
@@ -149,7 +150,11 @@ const flushChainDebounce = async () => {
 };
 
 const resetStores = () => {
-  balanceAccountsStore.setState({ selectedAddresses: [] });
+  balanceAccountsStore.setState({
+    selectedAddresses: [],
+    hasResolvedSelection: false,
+    totalBalance: 0,
+  });
   tokenListStore.setState({
     tokenListMap: {},
     sourceSnapshotReadyByAddress: {},
@@ -162,9 +167,6 @@ const resetStores = () => {
     addressVersions: {},
   });
   useTokenAssetsIndexStore.setState({
-    singleAssetsConfigByKey: {},
-    singleAssetsResultByKey: {},
-    singleAssetsAvailabilityByKey: {},
     multiAssetsConfigByKey: {},
     multiAssetsResultByKey: {},
     multiDisplayAssetsResultByKey: {},
@@ -404,5 +406,120 @@ describe('useChainInfo cold-start local-projection fallback', () => {
     });
     await flushChainDebounce();
     expect(getComputedChainInfo().chainLength).toBe(0);
+  });
+
+  it('reuses computedResult references when chain distribution is unchanged and skips recompute on balance-only updates', async () => {
+    const ethToken = makeToken('eth', 'eth', 120);
+    const arbToken = makeToken('arb', 'usdc', 30);
+
+    balanceAccountsStore.setState({ selectedAddresses: [ADDRESS] });
+    tokenListStore.setState({
+      tokenListMap: { [ADDRESS]: [ethToken, arbToken] },
+    });
+    await flushChainDebounce();
+
+    const firstComputed = getComputedChainInfo();
+    expect(firstComputed.top3Chains).toEqual(['eth', 'arb']);
+    const nftComputeSpy = jest.spyOn(
+      chainDistribution,
+      'computeNftMapChainAssets',
+    );
+
+    try {
+      // Unrelated balance-store updates without selection-address changes must not trigger recompute.
+      balanceAccountsStore.setState({
+        selectedAddresses: [ADDRESS],
+      });
+      await flushChainDebounce();
+      expect(nftComputeSpy).not.toHaveBeenCalled();
+
+      // New tokenListMap reference with identical chain assets must preserve computedResult/top3Chains references.
+      tokenListStore.setState({
+        tokenListMap: { [ADDRESS]: [{ ...ethToken }, { ...arbToken }] },
+      });
+      await flushChainDebounce();
+      expect(nftComputeSpy).toHaveBeenCalledTimes(1);
+      expect(getComputedChainInfo()).toBe(firstComputed);
+      expect(getComputedChainInfo().top3Chains).toBe(firstComputed.top3Chains);
+
+      // Value change that keeps the same top3 chain ordering must still reuse the top3Chains reference.
+      tokenListStore.setState({
+        tokenListMap: { [ADDRESS]: [makeToken('eth', 'eth', 121), arbToken] },
+      });
+      await flushChainDebounce();
+      expect(getComputedChainInfo()).not.toBe(firstComputed);
+      expect(getComputedChainInfo().chainAssets[0]?.total).toBe(121);
+      expect(getComputedChainInfo().top3Chains).toBe(firstComputed.top3Chains);
+    } finally {
+      nftComputeSpy.mockRestore();
+    }
+  });
+
+  it('includes NFT-only chains from assetsMapStore without shallow-copying NFTs', async () => {
+    const mixedAddress = '0xAaAa111111111111111111111111111111111111';
+    balanceAccountsStore.setState({ selectedAddresses: [mixedAddress] });
+    assetsMapStore.setState({
+      nftsMap: {
+        [mixedAddress]: [
+          { id: 'nft-1', chain: 'base' } as never,
+          { id: '', chain: 'ignored' } as never,
+        ],
+      },
+    });
+    await flushChainDebounce();
+
+    expect(getComputedChainInfo().top3Chains).toEqual(['base']);
+    expect(getComputedChainInfo().chainLength).toBe(1);
+
+    assetsMapStore.setState({ nftsMap: {} });
+  });
+
+  it('still completes first chain projection when cold-start selection matches cached addresses, then ignores later balance-only updates', async () => {
+    jest.clearAllTimers();
+    let isolatedGetChainProjectionReady!: () => boolean;
+    let isolatedNftComputeSpy!: jest.SpyInstance;
+    let isolatedBalanceStore!: typeof balanceAccountsStore;
+
+    jest.isolateModules(() => {
+      const balanceModule = require('@/store/balance');
+      isolatedBalanceStore = balanceModule.balanceAccountsStore;
+      // Simulate MMKV-hydrated cached selectedAddresses present before useChainInfo loads.
+      isolatedBalanceStore.setState({
+        selectedAddresses: [ADDRESS],
+        hasResolvedSelection: false,
+        totalBalance: 0,
+      });
+
+      const distributionModule = require('./singleAddressChainDistribution');
+      isolatedNftComputeSpy = jest.spyOn(
+        distributionModule,
+        'computeNftMapChainAssets',
+      );
+
+      const chainInfoModule = require('./useChainInfo');
+      isolatedGetChainProjectionReady = chainInfoModule.getChainProjectionReady;
+    });
+
+    try {
+      expect(isolatedGetChainProjectionReady()).toBe(false);
+
+      // Cold-start selection resolves with the exact same cached address set and zero assets.
+      isolatedBalanceStore.setState({
+        selectedAddresses: [ADDRESS],
+        hasResolvedSelection: true,
+      });
+      await flushChainDebounce();
+
+      expect(isolatedNftComputeSpy).toHaveBeenCalledTimes(1);
+      expect(isolatedGetChainProjectionReady()).toBe(true);
+
+      // Once settled, subsequent balance-only updates with the same address set must not recompute.
+      isolatedNftComputeSpy.mockClear();
+      isolatedBalanceStore.setState({ totalBalance: 999 });
+      await flushChainDebounce();
+      expect(isolatedNftComputeSpy).not.toHaveBeenCalled();
+    } finally {
+      isolatedNftComputeSpy.mockRestore();
+    }
   });
 });
