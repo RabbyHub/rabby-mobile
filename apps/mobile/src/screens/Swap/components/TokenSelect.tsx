@@ -349,21 +349,24 @@ const TokenSelect = ({
     React.ComponentProps<typeof TokenSelectorSheetModal>['onSearch']
   >(
     async ctx => {
-      setQueryConds(prev => ({
-        ...prev,
-        ...(typeof ctx === 'string'
-          ? { keyword: ctx }
-          : {
-              account: ctx.filterAccountItem ?? null,
-              keyword: ctx.keyword,
-              chainServerId: Object.prototype.hasOwnProperty.call(
-                ctx,
-                'chainServerId',
-              )
-                ? ctx.chainServerId || ''
-                : prev.chainServerId,
-            }),
-      }));
+      setQueryConds(prev => {
+        if (typeof ctx === 'string') {
+          return prev.keyword === ctx ? prev : { ...prev, keyword: ctx };
+        }
+        const account = ctx.filterAccountItem ?? null;
+        const chainServerId = Object.prototype.hasOwnProperty.call(
+          ctx,
+          'chainServerId',
+        )
+          ? ctx.chainServerId || ''
+          : prev.chainServerId;
+        // The sheet reports its initial filters back to us on mount.
+        return prev.account === account &&
+          prev.keyword === ctx.keyword &&
+          prev.chainServerId === chainServerId
+          ? prev
+          : { account, keyword: ctx.keyword, chainServerId };
+      });
     },
     [setQueryConds],
   );
@@ -428,8 +431,21 @@ const TokenSelect = ({
 
   const handleSelectToken = useCallback(() => {
     resetQueryConds();
-    setTokenSelectorVisible(true);
-  }, [resetQueryConds, setTokenSelectorVisible]);
+    setTokenSelectorVisible(true, {
+      // Resetting the filters must not trigger a second account load before
+      // the native onOpened callback.
+      batchReopen:
+        _queryConds.account === accountInScreen &&
+        _queryConds.chainServerId === chainId &&
+        !_queryConds.keyword,
+    });
+  }, [
+    _queryConds,
+    accountInScreen,
+    chainId,
+    resetQueryConds,
+    setTokenSelectorVisible,
+  ]);
 
   const regressionSelectorActionPrefix =
     type === 'send' ? 'send-token-selector' : `token-selector.${type}`;

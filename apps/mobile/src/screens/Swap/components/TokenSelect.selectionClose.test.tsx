@@ -2,6 +2,7 @@ import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { TouchableOpacity } from 'react-native';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
+import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 
 import TokenSelect from './TokenSelect';
 import { SendAmountInput } from '@/screens/Send/components/SendAmountInput';
@@ -347,6 +348,39 @@ describe('token selection native close completion', () => {
     expect(onTokenChange).toHaveBeenCalledWith(token);
     expect(mockSetVisible).toHaveBeenCalledWith(false);
     expect(mockFocus).not.toHaveBeenCalled();
+  });
+
+  it('ignores the initial query echo but still applies chain and account removal', () => {
+    const account = {
+      address: '0x1234',
+      type: KEYRING_TYPE.HdKeyring,
+      brandName: 'Rabby',
+    } as const;
+    render(
+      <TokenSelect
+        chainId="eth"
+        type="swapFrom"
+        accountInScreen={account}
+        onTokenChange={mockEmpty}
+      />,
+    );
+    const query = { keyword: '', filterAccountItem: account };
+    const initial = mockSheetProps;
+    act(() => {
+      mockSheetProps.onSearch({ ...query, chainServerId: 'eth' });
+    });
+    expect(mockSheetProps).toBe(initial);
+
+    act(() => {
+      mockSheetProps.onSearch({ ...query, filterAccountItem: null });
+    });
+    expect(mockSelectTokensInput.currentAccount).toBeNull();
+    expect(mockSelectTokensInput.chain_server_id).toBe('eth');
+    act(() => {
+      mockSheetProps.onSearch({ ...query, chainServerId: null });
+    });
+    expect(mockSelectTokensInput.currentAccount).toBe(account);
+    expect(mockSelectTokensInput.chain_server_id).toBe('');
   });
 
   it.each(['send', 'swapFrom', 'swapTo', 'bridgeFrom', 'bridgeTo'] as const)(

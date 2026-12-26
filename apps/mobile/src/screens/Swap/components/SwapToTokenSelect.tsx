@@ -226,16 +226,18 @@ const SwapToTokenSelect = ({
     React.ComponentProps<typeof TokenSelectorSheetModal>['onSearch']
   >(
     async ctx => {
-      setQueryConds(prev => ({
-        ...prev,
-        ...(typeof ctx === 'string'
-          ? { keyword: ctx }
-          : {
-              account: ctx.filterAccountItem ?? null,
-              keyword: ctx.keyword,
-              chainServerId: ctx.chainServerId ?? prev.chainServerId,
-            }),
-      }));
+      setQueryConds(prev => {
+        if (typeof ctx === 'string') {
+          return prev.keyword === ctx ? prev : { ...prev, keyword: ctx };
+        }
+        const account = ctx.filterAccountItem ?? null;
+        const chainServerId = ctx.chainServerId ?? prev.chainServerId;
+        return prev.account === account &&
+          prev.keyword === ctx.keyword &&
+          prev.chainServerId === chainServerId
+          ? prev
+          : { account, keyword: ctx.keyword, chainServerId };
+      });
     },
     [setQueryConds],
   );
@@ -261,20 +263,16 @@ const SwapToTokenSelect = ({
   }, [setTokenSelectorVisible]);
 
   const resetQueryConds = useCallback(() => {
-    setQueryConds(prev => ({
-      ...prev,
-      chainServerId: chainId,
-      account: accountInScreen,
-    }));
+    setQueryConds(prev =>
+      prev.chainServerId === chainId && prev.account === accountInScreen
+        ? prev
+        : { ...prev, chainServerId: chainId, account: accountInScreen },
+    );
   }, [chainId, accountInScreen]);
 
   const handleSelectToken = useCallback(() => {
-    // if (allTokenItems.length > 0) {
-    //   setUpdateNonce(prev => prev + 1);
-    // }
-
     resetQueryConds();
-    setTokenSelectorVisible(true);
+    setTokenSelectorVisible(true, { batchReopen: true });
   }, [resetQueryConds, setTokenSelectorVisible]);
 
   useRegressionScenarioComponentAction(
