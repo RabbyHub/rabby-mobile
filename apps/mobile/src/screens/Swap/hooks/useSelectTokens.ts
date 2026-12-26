@@ -87,7 +87,11 @@ export const useSelectTokens = ({
   const lastCurrentAddressRef = useRef(
     currentAccount?.address || _currentAccount?.address,
   );
-  const { myTop10Addresses } = useAccountInfo();
+  // Batch refresh follows the debounced account, even while the index already
+  // uses the pending selection. Only skip sorting when neither needs the list.
+  const { myTop10Addresses, fetchAccounts } = useAccountInfo({
+    enabled: !currentAccount?.address,
+  });
 
   const trimmedKeyword = keyword?.trim() || '';
   const skipRemoteLoad = useSkipRemoteLoad(chain_server_id, skipEmptyChainInit);
@@ -123,7 +127,7 @@ export const useSelectTokens = ({
   const getTokenList = useTokenList(s => s.getTokenList);
 
   const { fetchAccountsAndTokenSettings, userTokenSettings } =
-    useSelectTokensThreadSafe();
+    useSelectTokensThreadSafe(fetchAccounts);
 
   const [tokenLoadCoordinator] = useState(createTokenLoadCoordinator);
   const [loadedRequestKey, setLoadedRequestKey] = useState<string | null>(null);

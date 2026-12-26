@@ -32,7 +32,10 @@ import {
 } from '../utils/bridgeQuote';
 import BigNumber from 'bignumber.js';
 import { useBridgeSlippage } from './slippage';
-import { useLoadMatteredChainBalances } from '@/hooks/accountChainBalance';
+import {
+  getOrderedChainListSnapshot,
+  setCurrentCaredAddress,
+} from '@/hooks/accountChainBalance';
 import { useAggregatorsList, useBridgeSupportedChains } from './atom';
 import { apiProvider } from '@/core/apis';
 import { getGasTokenBalance } from '@/core/apis/transactions';
@@ -45,7 +48,7 @@ import {
 } from '@/screens/SwapBridge/hooks/useSelectedToken';
 import { useAmountSlider } from '@/screens/SwapBridge/hooks/useAmountSlider';
 import { eventBus, EVENTS } from '@/utils/events';
-import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
+import type { Account } from '@/core/startupServices/preference';
 import { useClearMiniGasStateEffect } from '@/hooks/miniSignGasStore';
 import {
   createBridgeQuoteListStore,
@@ -94,14 +97,15 @@ const useBridgeToken = (
 };
 
 export const useBridge = ({
+  account: currentAccount,
   active = true,
   tabSelected = true,
-}: { active?: boolean; tabSelected?: boolean } = {}) => {
+}: {
+  account: Account | null;
+  active?: boolean;
+  tabSelected?: boolean;
+}) => {
   const [tokenRefreshId, setTokenRefreshId] = useState(0);
-
-  const { finalSceneCurrentAccount: currentAccount } = useSceneAccountInfo({
-    forScene: 'MakeTransactionAbout',
-  });
   const userAddress = currentAccount?.address;
   const refreshId = useRefreshId();
 
@@ -247,9 +251,11 @@ export const useBridge = ({
     }
   }, [active, slippageObj, isSameToken, isSameTokenLoading]);
 
-  const { fetchOrderedChainList } = useLoadMatteredChainBalances({
-    account: currentAccount!,
-  });
+  // Keep the shared chain picker's address in sync without subscribing the
+  // entire form to the balances used only when choosing the initial chain.
+  useEffect(() => {
+    setCurrentCaredAddress(userAddress || '');
+  }, [userAddress]);
   const supportedChains = useBridgeSupportedChains();
 
   const route =
@@ -1055,16 +1061,13 @@ export const useBridge = ({
     return unsubscribe;
   }, [autoSelectBestQuote, quoteListStore]);
 
-  const initializationControllerRef = useRef(
-    createBridgeInitializationController(),
-  );
+  const [controller] = useState(createBridgeInitializationController);
 
   useEffect(() => {
     if (!active) {
       return;
     }
 
-    const controller = initializationControllerRef.current;
     const run = controller.begin(initializationKey);
     if (!run) {
       return;
@@ -1095,25 +1098,19 @@ export const useBridge = ({
       } else if (!isFromChainInitializedRef.current) {
         let firstChainEnum: CHAINS_ENUM = CHAINS_ENUM.ETH;
         try {
-          const { firstChain } = await fetchOrderedChainList({
-            address: currentAccount?.address,
+          // Pinned chains and balances are already in memory. Apply them in
+          // this effect alongside the other initial form updates.
+          const { firstChain } = getOrderedChainListSnapshot({
+            address: userAddress,
             supportChains: supportedChains,
           });
           firstChainEnum = firstChain?.enum || CHAINS_ENUM.ETH;
         } catch (error) {
-          console.error('Bridge fetchOrderedChainList error', error);
+          console.error('Bridge getOrderedChainListSnapshot error', error);
         }
 
-        if (!canCommit()) {
-          return;
-        }
-
-        if (!isFromChainInitializedRef.current) {
-          wrappedSwitchFromChain(firstChainEnum);
-          effectiveFromChain = firstChainEnum;
-        } else {
-          effectiveFromChain = latestFromChainRef.current;
-        }
+        wrappedSwitchFromChain(firstChainEnum);
+        effectiveFromChain = firstChainEnum;
       }
 
       if (routeToChain && canCommit()) {
@@ -1206,8 +1203,7 @@ export const useBridge = ({
     };
   }, [
     active,
-    currentAccount?.address,
-    fetchOrderedChainList,
+    controller,
     initializationKey,
     navState?.chainEnum,
     navState?.tokenId,

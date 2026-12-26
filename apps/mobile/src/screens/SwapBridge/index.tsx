@@ -51,6 +51,11 @@ const ROOT_SCENES: readonly SwapBridgeTab[] = ['swap', 'bridge'];
 // system gesture only to the first sub-screen.
 const ROOT_PAGER_GESTURE_MODE: RootScenePagerGestureMode = 'edge-handoff';
 
+// Keyboard visibility and pager prewarm change independently of these hosts.
+// The hosts still observe their own visibility and receive new titles on tab changes.
+const AccountModal = memo(AccountSwitcherModal);
+const TokenPopup = memo(TokenInfoPopup);
+
 type SwapBridgeRoute = GetNestedScreenRouteProp<
   'TransactionNavigatorParamList',
   typeof RootNames.SwapBridge | typeof RootNames.MultiSwapBridge
@@ -215,7 +220,7 @@ function SwapBridgeScreenContent({
         <SwapBridgeActivationProbe activeTab={activeTab} />
       ) : null}
       {isScreenFocused && (
-        <AccountSwitcherModal
+        <AccountModal
           forScene="MakeTransactionAbout"
           inScreen
           title={t(
@@ -234,7 +239,7 @@ function SwapBridgeScreenContent({
         gestureMode={ROOT_PAGER_GESTURE_MODE}
         testID="swap-bridge-root"
       />
-      <TokenInfoPopup />
+      <TokenPopup />
     </View>
   );
 }

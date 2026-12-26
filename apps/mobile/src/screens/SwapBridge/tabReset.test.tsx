@@ -5,6 +5,7 @@ import { CHAINS_ENUM } from '@/types/chain';
 import type { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import type { Account } from '@/core/startupServices/preference';
 import { openapi } from '@/core/request';
+import { getOrderedChainListSnapshot } from '@/hooks/accountChainBalance';
 import { eventBus, EVENTS } from '@/utils/events';
 import { apiProvider } from '@/core/apis';
 import { refreshIdAtom } from '../Swap/hooks/atom';
@@ -122,10 +123,10 @@ jest.mock('@react-navigation/native', () => ({
     params: mockBridgeRoute,
   }),
 }));
-jest.mock('@/hooks/accountChainBalance', () => {
-  const fetchOrderedChainList = jest.fn();
-  return { useLoadMatteredChainBalances: () => ({ fetchOrderedChainList }) };
-});
+jest.mock('@/hooks/accountChainBalance', () => ({
+  getOrderedChainListSnapshot: jest.fn(),
+  setCurrentCaredAddress: jest.fn(),
+}));
 jest.mock('@/hooks/useChain', () => ({
   useAsyncInitializeChainList: jest.fn(),
 }));
@@ -1203,6 +1204,7 @@ describe('Bridge tab form reset', () => {
     return renderHook(
       ({ activeTab, focused }: SceneProps) =>
         useBridge({
+          account: mockBridgeAccount,
           active: isSwapBridgeSceneActive({
             activeTab,
             scene: 'bridge',
@@ -1216,6 +1218,65 @@ describe('Bridge tab form reset', () => {
       },
     );
   }
+
+  it('uses the ordered source snapshot without waiting for history or a second tick', async () => {
+    mockBridgeRoute = {};
+    const snapshot = jest.mocked(getOrderedChainListSnapshot);
+    snapshot.mockReturnValueOnce({
+      firstChain: { enum: CHAINS_ENUM.ARBITRUM },
+    } as ReturnType<typeof getOrderedChainListSnapshot>);
+    const history =
+      deferred<Awaited<ReturnType<typeof openapi.getBridgeHistoryList>>>();
+    jest
+      .mocked(openapi.getBridgeHistoryList)
+      .mockReturnValueOnce(history.promise);
+    const { result } = setup();
+    expect(snapshot).toHaveBeenCalledWith({
+      address: mockBridgeAccount.address,
+      supportChains: ['ETH', 'ARBITRUM'],
+    });
+    expect(result.current.fromChain).toBe(CHAINS_ENUM.ARBITRUM);
+    expect(result.current.fromToken).toMatchObject({ chain: 'arb' });
+    expect(result.current.toChain).toBeUndefined();
+
+    act(() => result.current.switchToChain(CHAINS_ENUM.ETH));
+    await act(async () => history.resolve({ history_list: [], total_cnt: 0 }));
+    await settle();
+    expect(result.current.toChain).toBe(CHAINS_ENUM.ETH);
+  });
+
+  it('ignores late Bridge history from the previous account', async () => {
+    mockBridgeRoute = { chainEnum: CHAINS_ENUM.ETH };
+    type History = Awaited<ReturnType<typeof openapi.getBridgeHistoryList>>;
+    const first = deferred<History>();
+    const second = deferred<History>();
+    const history = jest
+      .mocked(openapi.getBridgeHistoryList)
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(second.promise);
+    const recommend = jest
+      .mocked(openapi.getRecommendBridgeToChain)
+      .mockClear()
+      .mockResolvedValueOnce({ to_chain_id: 'arb' });
+    const { result, rerender } = setup();
+    expect(history).toHaveBeenLastCalledWith(
+      expect.objectContaining({ user_addr: mockAccount.address }),
+    );
+
+    mockBridgeAccount = { ...mockAccount, address: '0x456' };
+    rerender({ activeTab: 'bridge', focused: true });
+    expect(history).toHaveBeenLastCalledWith(
+      expect.objectContaining({ user_addr: mockBridgeAccount.address }),
+    );
+    await act(async () => first.resolve({ history_list: [], total_cnt: 0 }));
+    await settle();
+    expect(recommend).not.toHaveBeenCalled();
+    expect(result.current.toChain).toBeUndefined();
+
+    await act(async () => second.resolve({ history_list: [], total_cnt: 0 }));
+    await settle();
+    expect(result.current.toChain).toBe(CHAINS_ENUM.ARBITRUM);
+  });
 
   function bridgeQuote(toAmount: number): BridgeQuoteListItem {
     const bridge = { id: 'test', name: 'Test', logo_url: 'test.png' };
@@ -1315,7 +1376,11 @@ describe('Bridge tab form reset', () => {
       jest.mocked(getBridgeQuotes).mockResolvedValueOnce([bridgeQuote(2000)]);
       const { result } = renderHook(
         () => {
-          const bridge = useBridge({ active: true, tabSelected: true });
+          const bridge = useBridge({
+            account: mockBridgeAccount,
+            active: true,
+            tabSelected: true,
+          });
           const displayLoading = useBridgeQuoteDisplayLoading(
             bridge.quoteListStore,
             {
@@ -1634,7 +1699,11 @@ describe('Bridge tab form reset', () => {
 
     const { result } = renderHook(
       () => {
-        const bridge = useBridge({ active: true, tabSelected: true });
+        const bridge = useBridge({
+          account: mockBridgeAccount,
+          active: true,
+          tabSelected: true,
+        });
         const displayLoading = useBridgeQuoteDisplayLoading(
           bridge.quoteListStore,
           {

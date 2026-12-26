@@ -8,7 +8,7 @@ import React, {
   useState,
 } from 'react';
 import { View, Alert, type LayoutChangeEvent } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import { FormScrollView } from '@/screens/SwapBridge/FormScrollView';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -44,7 +44,6 @@ import { useMemoizedFn } from 'ahooks';
 import {
   KeyboardAccessoryOverlay,
   useBlurKeyboardAccessoryOnRouteBlur,
-  useKeyboardAccessoryInset,
 } from '@/components/KeyboardAccessory';
 import BridgeToken from './BridgeToken';
 import BridgeSwitchBtn from './BridgeSwitchBtn';
@@ -356,7 +355,7 @@ export const BridgeContent = ({
     amountSlider,
     dragging,
     isQuoteBlockedBySlider,
-  } = useBridge({ active: sceneActive, tabSelected });
+  } = useBridge({ account: currentAccount, active: sceneActive, tabSelected });
   const sliderPending = amountSlider.pending;
 
   const isRegressionBridgePairMatched = useBridgeRegressionAmount(
@@ -1608,7 +1607,6 @@ export const BridgeContent = ({
   const footerReserveFallback =
     BOTTOM_BUTTON_TOP_OFFSET + BOTTOM_BUTTON_SINGLE_HEIGHT + footerBottomOffset;
   const footerReserveHeight = footerHeight || footerReserveFallback;
-  const accessoryInset = useKeyboardAccessoryInset();
   useBlurKeyboardAccessoryOnRouteBlur();
 
   return (
@@ -1625,21 +1623,16 @@ export const BridgeContent = ({
             toTokenId={toToken?.id}
           />
         ) : null}
-        <KeyboardAwareScrollView
+        <FormScrollView
           style={[
             styles.container,
             {
               marginBottom: footerReserveHeight,
             },
           ]}
-          contentContainerStyle={{
-            paddingTop: SCROLL_CONTENT_TOP_PADDING,
-            paddingBottom: SCROLL_CONTENT_BOTTOM_GAP + accessoryInset,
-          }}
-          enableOnAndroid
-          scrollEnabled={!dragging}
-          extraHeight={200}
-          keyboardOpeningTime={0}>
+          paddingTop={SCROLL_CONTENT_TOP_PADDING}
+          paddingBottom={SCROLL_CONTENT_BOTTOM_GAP}
+          scrollEnabled={!dragging}>
           <View style={styles.card}>
             <View style={styles.cardContainer}>
               <BridgeToken
@@ -1752,7 +1745,7 @@ export const BridgeContent = ({
               </>
             )}
           </BridgePendingTxItem>
-        </KeyboardAwareScrollView>
+        </FormScrollView>
         <KeyboardAccessoryOverlay />
         <BridgeQuoteStateScope
           store={quoteListStore}

@@ -15,6 +15,10 @@ import { BridgeHeader } from '../Bridge/components/BridgeHeader';
 import { SwapHeader } from '../Swap/components/Header';
 import { getSwapBridgeActiveTab } from './navigationParams';
 
+// The account is shared across tabs. Its own account and theme subscriptions
+// keep the pill current without rebuilding it when only the history action changes.
+const AccountPill = React.memo(HeaderAccountSwitcher);
+
 const TABS: { key: SwapBridgeTab; title: string }[] = [
   { key: 'swap', title: 'Swap' },
   { key: 'bridge', title: 'Bridge' },
@@ -87,7 +91,7 @@ function SwapBridgeHeaderRight({
 
   return (
     <View style={styles.headerRight}>
-      <HeaderAccountSwitcher
+      <AccountPill
         forScene="MakeTransactionAbout"
         formatDefaultAliasAsAddress
         maxWidth={170}

@@ -1,8 +1,15 @@
 import React from 'react';
-import { Keyboard, Text, TouchableOpacity } from 'react-native';
+import { Keyboard, TouchableOpacity } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
+import {
+  cancelAnimation,
+  useSharedValue,
+  withRepeat,
+} from 'react-native-reanimated';
+import type { BridgeHistoryPendingStatus } from '../utils/status';
 
 const mockClearBridgeHistoryRedDot = jest.fn(async () => undefined);
+let mockPending: BridgeHistoryPendingStatus = null;
 const mockSetSettingVisible = jest.fn();
 let mockSettingState = {
   visible: false,
@@ -22,7 +29,9 @@ jest.mock('react-native-reanimated', () => {
     cancelAnimation: jest.fn(),
     Easing: { linear: jest.fn() },
     useAnimatedStyle: () => ({}),
-    useSharedValue: () => ({ value: 0 }),
+    useSharedValue: jest.fn(
+      () => require('react').useRef({ value: 0 }).current,
+    ),
     withRepeat: jest.fn(v => v),
     withTiming: jest.fn(v => v),
   };
@@ -52,7 +61,7 @@ jest.mock('@/hooks/accountsSwitcher', () => ({
 }));
 jest.mock('../hooks/historyPending', () => ({
   useBridgeHistoryPendingStore: (selector: (s: any) => any) =>
-    selector({ pendingByScene: {} }),
+    selector({ pendingByScene: { 'bridge-route:0xabc': mockPending } }),
 }));
 jest.mock('../hooks', () => ({
   useClearBridgeHistoryRedDot: () => mockClearBridgeHistoryRedDot,
@@ -99,12 +108,35 @@ import { BridgeHeader } from './BridgeHeader';
 describe('BridgeHeader lazy modal mounting', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockPending = null;
     mockSettingState = {
       visible: false,
       compareVisible: false,
       feeTier: 'normal',
     };
     mockHistoryProps = null;
+  });
+
+  it('starts one animation only for a pending transfer and cancels it on clear or unmount', () => {
+    const view = render(<BridgeHeader />);
+    expect(useSharedValue).not.toHaveBeenCalled();
+
+    mockPending = 'processing';
+    view.rerender(<BridgeHeader />);
+    expect(withRepeat).toHaveBeenCalledTimes(1);
+    mockPending = 'pending';
+    view.rerender(<BridgeHeader />);
+    expect(withRepeat).toHaveBeenCalledTimes(1);
+    expect(cancelAnimation).not.toHaveBeenCalled();
+
+    mockPending = null;
+    view.rerender(<BridgeHeader />);
+    expect(cancelAnimation).toHaveBeenCalledTimes(1);
+    mockPending = 'pending';
+    view.rerender(<BridgeHeader />);
+    expect(withRepeat).toHaveBeenCalledTimes(2);
+    view.unmount();
+    expect(cancelAnimation).toHaveBeenCalledTimes(2);
   });
 
   it('defers mounting BridgeTxHistory, RabbyFeePopup, and CompareFee until each modal opens', async () => {

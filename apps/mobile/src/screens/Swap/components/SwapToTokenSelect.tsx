@@ -287,11 +287,19 @@ const SwapToTokenSelect = ({
   );
 
   useEffect(() => {
-    setQueryConds(prev => ({ ...prev, chainServerId: chainId }));
+    setQueryConds(prev =>
+      prev.chainServerId === chainId
+        ? prev
+        : { ...prev, chainServerId: chainId },
+    );
   }, [chainId]);
 
   useLayoutEffect(() => {
-    setQueryConds(prev => ({ ...prev, account: accountInScreen }));
+    setQueryConds(prev =>
+      prev.account === accountInScreen
+        ? prev
+        : { ...prev, account: accountInScreen },
+    );
   }, [accountInScreen]);
 
   const { t } = useTranslation();
