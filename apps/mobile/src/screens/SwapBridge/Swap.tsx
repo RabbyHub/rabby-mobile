@@ -3,7 +3,6 @@ import { SWAP_BRIDGE_TAG } from '@/constant/swapBridgeTag';
 import {
   KeyboardAccessoryOverlay,
   useBlurKeyboardAccessoryOnRouteBlur,
-  useKeyboardAccessoryInset,
 } from '@/components/KeyboardAccessory';
 import { RabbyFeePopup } from '@/components/RabbyFeePopup';
 import { CompareFee } from '@/components/RabbyFeePopup/CompareFee';
@@ -36,7 +35,7 @@ import React, {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, View } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import { FormScrollView } from './FormScrollView';
 import { ChainInfo2024 } from '../Send/components/ChainInfo2024';
 import { LowCreditModal } from '../Swap/components/LowCreditModal';
 import { QuoteList, Quotes } from '../Swap/components/Quotes';
@@ -46,7 +45,6 @@ import { useStore } from 'zustand';
 import { TwpStepApproveModal } from '../Swap/components/TwoStepApproveModal';
 import {
   useDetectLoss,
-  useSlippageStore,
   useSwapScreenRenderState,
   useTokenPair,
   isMEVProtectionSupported,
@@ -257,8 +255,6 @@ const Swap = ({
   const { t } = useTranslation();
   const { colors2024, styles } = useTheme2024({ getStyle });
   const { safeOffBottom } = useSafeSizes();
-  const keyboardAwareRef = useRef<KeyboardAwareScrollView>(null);
-  const accessoryInset = useKeyboardAccessoryInset();
   useBlurKeyboardAccessoryOnRouteBlur();
   const pendingTransactionsRef =
     useRef<SwapPendingTransactionsControllerRef>(null);
@@ -292,6 +288,10 @@ const Swap = ({
     isWrapToken,
     inSufficient,
     slippageState,
+    autoSlippage,
+    isCustomSlippage,
+    setAutoSlippage,
+    setIsCustomSlippage,
     slippage: _slippage,
     setSlippage,
     payTokenIsNativeToken,
@@ -380,12 +380,6 @@ const Swap = ({
   const chainServerId = useMemo(() => {
     return findChainByEnum(chain)!.serverId;
   }, [chain]);
-  const {
-    autoSlippage,
-    isCustomSlippage,
-    setAutoSlippage,
-    setIsCustomSlippage,
-  } = useSlippageStore();
   const slippage = useMemo(
     () => (autoSlippage ? autoSuggestSlippage : _slippage),
     [_slippage, autoSlippage, autoSuggestSlippage],
@@ -1956,6 +1950,28 @@ const Swap = ({
     [chain, payToken?.id, receiveToken?.id],
   );
 
+  const chainSelector = useMemo(
+    () => (
+      <ChainInfo2024
+        style={styles.chainSelector}
+        chainEnum={chain}
+        onChange={switchChain}
+        hideTestnetTab
+        account={currentAccount!}
+        rightArrowIcon={
+          <View style={styles.chainArrowIconContainer}>
+            <ArrowDownSVG
+              width={16}
+              height={16}
+              color={colors2024['neutral-body']}
+            />
+          </View>
+        }
+      />
+    ),
+    [chain, colors2024, currentAccount, styles, switchChain],
+  );
+
   const footerBottomOffset = getBottomButtonBottomOffset(safeOffBottom);
   const footerReserveHeight =
     BOTTOM_BUTTON_TOP_OFFSET + BOTTOM_BUTTON_SINGLE_HEIGHT + footerBottomOffset;
@@ -1972,35 +1988,15 @@ const Swap = ({
             receiveTokenId={receiveToken?.id}
           />
         ) : null}
-        <KeyboardAwareScrollView
+        <FormScrollView
           style={[
             styles.container,
             {
               marginBottom: footerReserveHeight,
             },
-          ]}
-          contentContainerStyle={{ paddingBottom: accessoryInset }}
-          ref={keyboardAwareRef}
-          enableOnAndroid
-          extraHeight={200}
-          keyboardOpeningTime={0}>
+          ]}>
           <View style={styles.content}>
-            <ChainInfo2024
-              style={styles.chainSelector}
-              chainEnum={chain}
-              onChange={switchChain}
-              hideTestnetTab
-              account={currentAccount!}
-              rightArrowIcon={
-                <View style={styles.chainArrowIconContainer}>
-                  <ArrowDownSVG
-                    width={16}
-                    height={16}
-                    color={colors2024['neutral-body']}
-                  />
-                </View>
-              }
-            />
+            {chainSelector}
             <View style={styles.swapTokenContainer}>
               <View style={styles.swapTokenCard}>
                 <SwapTokenItem
@@ -2128,7 +2124,7 @@ const Swap = ({
               </>
             ) : null}
           </View>
-        </KeyboardAwareScrollView>
+        </FormScrollView>
         <KeyboardAccessoryOverlay />
         <SwapQuoteStateScope
           store={quoteUiStore}

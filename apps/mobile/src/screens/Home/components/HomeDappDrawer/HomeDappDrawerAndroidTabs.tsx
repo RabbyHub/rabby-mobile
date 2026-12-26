@@ -77,6 +77,31 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   const focusedTab = useSharedValue(
     (tabs[initialIndex]?.id ?? tabs[0]?.id) as T,
   );
+  // Keep the first page ready and spread the hidden FlatList mounts across
+  // commits, even if the drawer opens halfway through. A tab press or a
+  // horizontal drag still takes priority over the background work.
+  const [mountedCount, setMountedCount] = useState(initialIndex === 0 ? 1 : 0);
+  const mountAll = useCallback(
+    () => setMountedCount(tabs.length),
+    [tabs.length],
+  );
+  useEffect(() => {
+    if (mountedCount >= tabs.length) {
+      return;
+    }
+    const mountNext = () =>
+      setMountedCount(count => Math.max(count, mountedCount + 1));
+    if (mountedCount <= 1) {
+      // Keep the immediate neighbour ready for a swipe during opening.
+      const frame = requestAnimationFrame(mountNext);
+      return () => cancelAnimationFrame(frame);
+    }
+    // Leave room for the previous FlatList's native layout and first
+    // offscreen batch. A drag or a jump still mounts all pages immediately.
+    const timer = setTimeout(() => React.startTransition(mountNext), 100);
+    return () => clearTimeout(timer);
+  }, [mountedCount, tabs.length]);
+
   useAnimatedReaction(
     () => isShown.value,
     (shown, wasShown) => {
@@ -91,19 +116,6 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
     [currentIndex, focusedTab, indexDecimal, initialIndex, isShown, tabs],
   );
   const touchStartX = useSharedValue(0);
-
-  // The page the floor opens on is mounted first and alone, the website
-  // lists a frame later. Mounting every page in one go kept the second floor
-  // empty for as long as all the lists took to mount (about 0.8 s on a
-  // phone), when the floor was opened right after launch.
-  const [mountsEveryPage, setMountsEveryPage] = useState(false);
-  useEffect(() => {
-    if (mountsEveryPage) {
-      return;
-    }
-    const frame = requestAnimationFrame(() => setMountsEveryPage(true));
-    return () => cancelAnimationFrame(frame);
-  }, [mountsEveryPage]);
 
   const tabNames = useMemo(() => tabs.map(tab => tab.id), [tabs]);
   const tabProps = useMemo(
@@ -126,10 +138,11 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
       if (!tab) {
         return;
       }
-      focusedTab.value = tab.id;
+      // The press or gesture already moved focus. JS may receive this
+      // notification after a newer press or a drawer reset.
       onTabChange?.(tab.id);
     },
-    [focusedTab, onTabChange, tabs],
+    [onTabChange, tabs],
   );
 
   const syncTab = useCallback(
@@ -138,6 +151,7 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
         return;
       }
 
+      mountAll();
       currentIndex.value = targetIndex;
       focusedTab.value = tabs[targetIndex].id;
       indexDecimal.value = withTiming(
@@ -150,7 +164,7 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
         },
       );
     },
-    [currentIndex, focusedTab, indexDecimal, notifyTabChange, tabs],
+    [currentIndex, focusedTab, indexDecimal, mountAll, notifyTabChange, tabs],
   );
 
   const onTabPress = useCallback(
@@ -183,9 +197,15 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
     ],
   );
 
-  const setPagerSwipeActive = useCallback((next: boolean) => {
-    setIsSwipingPager(prev => (prev === next ? prev : next));
-  }, []);
+  const setPagerSwipeActive = useCallback(
+    (next: boolean) => {
+      if (next) {
+        mountAll();
+      }
+      setIsSwipingPager(prev => (prev === next ? prev : next));
+    },
+    [mountAll],
+  );
 
   const androidSwipeGesture = useMemo(
     () =>
@@ -318,7 +338,7 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
               collapsable={false}
               pointerEvents={isSwipingPager ? 'none' : 'box-none'}
               style={[styles.androidPagerPage, { width: pageWidth }]}>
-              {mountsEveryPage || index === initialIndex
+              {index < mountedCount || index === initialIndex
                 ? renderTabContent(tab.id)
                 : null}
             </View>

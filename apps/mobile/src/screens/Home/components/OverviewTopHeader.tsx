@@ -223,9 +223,11 @@ const handleSwitchToTokenTab = (index: number) => {
 
 const HeaderNetWorthTicker = React.memo(function HeaderNetWorthTicker({
   value,
+  digitTemplate,
   style,
 }: {
   value: { value: string };
+  digitTemplate?: string;
   style: React.ComponentProps<typeof RefreshNudgedTickerText>['style'];
 }) {
   const isAssetTab = useIsHomeAssetTab();
@@ -233,7 +235,9 @@ const HeaderNetWorthTicker = React.memo(function HeaderNetWorthTicker({
   return (
     <RefreshNudgedTickerText
       value={value}
+      digitTemplate={isAssetTab ? digitTemplate : undefined}
       active={isAssetTab}
+      retainDigitsOnPause={IS_ANDROID}
       animateWidth={false}
       maxLength={16}
       lineHeight={22}
@@ -435,6 +439,13 @@ export function TabsTopHeader(): JSX.Element {
             ) : (
               <HeaderNetWorthTicker
                 value={netWorthValue}
+                // Keep price ticks on the shared value. React only needs to
+                // know when the set of columns that can roll changes.
+                digitTemplate={
+                  IS_ANDROID
+                    ? netWorth.replace(/[^0-9]/g, ' ').replace(/[0-9]/g, '0')
+                    : undefined
+                }
                 style={styles.balanceTextBox}
               />
             )}

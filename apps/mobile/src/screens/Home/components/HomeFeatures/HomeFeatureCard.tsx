@@ -4,8 +4,10 @@ import { View } from 'react-native';
 import RcIconMoveDownCC from '@/assets2024/icons/home/IconMoveDownCC.svg';
 import { FastTouchable } from '@/components/Perf/FastTouchable';
 import { Text } from '@/components/Typography';
-import { MultiHomeFeatTitle } from '@/constant/newStyle';
-import { useAppLanguage } from '@/hooks/lang';
+import {
+  HOME_FEATURE_NEW_TAG_CONFIG,
+  MultiHomeFeatTitle,
+} from '@/constant/newStyle';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useHomeFeatureNewTag } from '../../hooks/useHomeFeatureNewTag';
@@ -19,7 +21,21 @@ import {
 import { useHomeFeatureLongPressArea } from './HomeFeatureLongPressArea';
 import type { HomeFeatureItem } from './useHomeFeatureMenu';
 
+export function useHomeFeatureCardAppearance() {
+  const { styles, colors2024, isLight, language } = useTheme2024({ getStyle });
+  return React.useMemo(
+    () => ({
+      styles,
+      colors2024,
+      isLight,
+      isZhLang: language === 'zh-CN' || language === 'zh-Hant',
+    }),
+    [styles, colors2024, isLight, language],
+  );
+}
+
 type HomeFeatureCardProps = {
+  appearance: ReturnType<typeof useHomeFeatureCardAppearance>;
   item: HomeFeatureItem;
   /**
    * Edit mode is on: a tap on the card moves it to the other floor instead of
@@ -41,7 +57,25 @@ type HomeFeatureCardProps = {
   onMove: () => void;
 };
 
-export const HomeFeatureCard = React.memo(function HomeFeatureCard({
+export const HomeFeatureCard = React.memo(function HomeFeatureCard(
+  props: HomeFeatureCardProps,
+) {
+  return HOME_FEATURE_NEW_TAG_CONFIG[props.item.key]?.enableNewTag ? (
+    <TaggedHomeFeatureCard {...props} />
+  ) : (
+    <HomeFeatureCardBody {...props} />
+  );
+});
+
+function TaggedHomeFeatureCard(props: HomeFeatureCardProps) {
+  const tag = useHomeFeatureNewTag(props.item.key);
+  return <HomeFeatureCardBody {...props} {...tag} />;
+}
+
+function HomeFeatureCardBody({
+  appearance: { styles, colors2024, isLight, isZhLang },
+  shouldShowNewTag,
+  markVisited,
   item,
   editing,
   moveDirection,
@@ -49,17 +83,13 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
   onLongPress,
   onLongPressEnd,
   onMove,
-}: HomeFeatureCardProps) {
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
-  const { currentLanguage } = useAppLanguage();
-  const isZhLang = currentLanguage === 'zh-CN' || currentLanguage === 'zh-Hant';
-  const { shouldShowNewTag, markVisited } = useHomeFeatureNewTag(item.key);
+}: HomeFeatureCardProps & Partial<ReturnType<typeof useHomeFeatureNewTag>>) {
   const longPressArea = useHomeFeatureLongPressArea();
 
   const handlePress = useCallback(() => {
     console.debug('[perf] touched menu', item.key);
     onPress(item.key);
-    markVisited();
+    markVisited?.();
   }, [item.key, markVisited, onPress]);
 
   return (
@@ -124,7 +154,7 @@ export const HomeFeatureCard = React.memo(function HomeFeatureCard({
       ) : null}
     </FastTouchable>
   );
-});
+}
 
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   card: {

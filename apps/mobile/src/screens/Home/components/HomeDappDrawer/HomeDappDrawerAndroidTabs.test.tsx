@@ -1,8 +1,10 @@
 import 'react-native-gesture-handler/jestSetup';
 import React from 'react';
-import { View } from 'react-native';
-import { render } from '@testing-library/react-native';
+import { Pressable, View } from 'react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 import { Gesture } from 'react-native-gesture-handler';
+import type { TabBarProps } from 'react-native-collapsible-tab-view';
+import { makeMutable } from 'react-native-reanimated';
 
 import { HomeDappDrawerAndroidTabs } from './HomeDappDrawerAndroidTabs';
 
@@ -16,6 +18,14 @@ jest.mock('@/utils/styles', () => ({
 }));
 
 const START = { x: 200, y: 400 };
+
+beforeEach(() => {
+  jest.useFakeTimers();
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 /** Moves one finger through `path` (offsets from where it went down). */
 const drag = (path: [dx: number, dy: number][]) => {
@@ -84,5 +94,99 @@ describe('HomeDappDrawerAndroidTabs swipe', () => {
         [-30, 70],
       ]),
     ).toBe('left to the list');
+  });
+});
+
+describe('HomeDappDrawerAndroidTabs page mounting', () => {
+  const names = ['more', 'favorite', 'all', 'defi', 'nft'];
+  const renderPager = () => {
+    const isShown = makeMutable(false);
+    const onTabChange = jest.fn();
+    let tabBar: TabBarProps<string>;
+    const view = render(
+      <HomeDappDrawerAndroidTabs
+        tabs={names.map(id => ({ id }))}
+        isShown={isShown}
+        onTabChange={onTabChange}
+        renderTabBar={props => {
+          tabBar = props;
+          return (
+            <Pressable testID="jump" onPress={() => props.onTabPress('nft')} />
+          );
+        }}
+        renderTabContent={id => <View testID={id} />}
+      />,
+    );
+    return {
+      isShown,
+      onTabChange,
+      getFocus: () => tabBar.focusedTab.value,
+      first: () => act(() => tabBar.onTabPress('more')),
+      pages: () => names.filter(id => view.queryByTestId(id)),
+      jump: () => fireEvent.press(view.getByTestId('jump')),
+    };
+  };
+
+  const nextBatch = () =>
+    act(() => {
+      jest.runOnlyPendingTimers();
+    });
+
+  it('keeps the neighbour ready and spaces out more distant lists', () => {
+    const { pages } = renderPager();
+    expect(pages()).toEqual(['more']);
+    nextBatch();
+    expect(pages()).toEqual(names.slice(0, 2));
+    act(() => {
+      jest.advanceTimersByTime(50);
+    });
+    expect(pages()).toEqual(names.slice(0, 2));
+    for (let count = 3; count <= names.length; count++) {
+      nextBatch();
+      expect(pages()).toEqual(names.slice(0, count));
+    }
+  });
+
+  it('continues mounting one page at a time on open and keeps them on close', () => {
+    const { pages, isShown } = renderPager();
+    nextBatch();
+    act(() => {
+      isShown.value = true;
+      jest.runAllTicks();
+    });
+    expect(pages()).toEqual(names.slice(0, 2));
+    for (let count = 3; count <= names.length; count++) {
+      nextBatch();
+      expect(pages()).toEqual(names.slice(0, count));
+    }
+    act(() => {
+      isShown.value = false;
+    });
+    nextBatch();
+    expect(pages()).toEqual(names);
+  });
+
+  it('keeps a tab jump mounted when a pending background update runs', () => {
+    const { pages, jump } = renderPager();
+    nextBatch();
+    act(() => {
+      jump();
+      // Let the old timer run before the jump's effect cleanup cancels it.
+      jest.runOnlyPendingTimers();
+    });
+    expect(pages()).toEqual(names);
+    nextBatch();
+    expect(pages()).toEqual(names);
+  });
+
+  it('does not let a queued JS notification undo the next press', () => {
+    const { first, jump, getFocus, onTabChange } = renderPager();
+    // Pressing the current tab settles immediately and queues runOnJS.
+    first();
+    jump();
+    expect(getFocus()).toBe('nft');
+    act(() => jest.runAllTicks());
+    expect(onTabChange).toHaveBeenCalledWith('more');
+    expect(getFocus()).toBe('nft');
   });
 });

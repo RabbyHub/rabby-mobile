@@ -10,6 +10,8 @@ import { useAmountSliderInput } from './hooks/useAmountSliderPreview';
 
 let mockSliderMounts = 0;
 let mockSliderUnmounts = 0;
+const mockTokenPickerRender = jest.fn();
+const mockChainPickerRender = jest.fn();
 
 // Component contract only: native view recycling still needs iOS verification.
 jest.mock('@/components/GestureSlider', () => ({
@@ -49,10 +51,6 @@ jest.mock('@/components/AutoShrinkAmountTextInput', () => ({
   AutoShrinkAmountText: require('react-native').Text,
   AutoShrinkAmountTextInput: require('react-native').TextInput,
 }));
-jest.mock('@/hooks/useAutoFocusInput', () => () => ({
-  inputCallbackRef: jest.fn(),
-  inputRef: { current: null },
-}));
 jest.mock('@/utils/chain', () => ({ findChainByEnum: () => undefined }));
 jest.mock('@/utils/number', () => ({
   formatTokenAmount: String,
@@ -64,9 +62,17 @@ jest.mock('../Swap/utils', () => ({
     new (require('bignumber.js'))(token.amount),
 }));
 jest.mock('../Bridge/hooks', () => ({ useBridgeSupportedChains: () => [] }));
-jest.mock('../Bridge/components/ChainInfo', () => ({ ChainInfo: () => null }));
+jest.mock('../Bridge/components/ChainInfo', () => ({
+  ChainInfo: () => {
+    mockChainPickerRender();
+    return null;
+  },
+}));
 jest.mock('../Bridge/components/BridgeToTokenSelect', () => () => null);
-jest.mock('../Swap/components/TokenSelect', () => () => null);
+jest.mock('../Swap/components/TokenSelect', () => () => {
+  mockTokenPickerRender();
+  return null;
+});
 jest.mock('../Swap/components/SwapToTokenSelect', () => () => null);
 jest.mock('@/assets2024/icons/swap/wallet-cc.svg', () => () => null);
 
@@ -227,6 +233,8 @@ it.each(['swap', 'bridge'] as const)(
     const input = ui.UNSAFE_getByType(AutoShrinkAmountTextInput);
     act(() => slider.props.onSlidingStart(0));
     pageRender.mockClear();
+    mockTokenPickerRender.mockClear();
+    mockChainPickerRender.mockClear();
     for (let v = 1; v <= 75; v++) {
       act(() => slider.props.onValueChange(v));
     }
@@ -235,6 +243,8 @@ it.each(['swap', 'bridge'] as const)(
     expect(ui.getByText('600')).toBeTruthy();
     expect(finish).not.toHaveBeenCalled();
     expect(pageRender).not.toHaveBeenCalled();
+    expect(mockTokenPickerRender).not.toHaveBeenCalled();
+    expect(mockChainPickerRender).not.toHaveBeenCalled();
     act(() => slider.props.onSlidingComplete(75));
     expect(finish.mock.calls).toEqual([[75]]);
     expect(input.props.value).toBe('150');

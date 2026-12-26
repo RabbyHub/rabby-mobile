@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text } from 'react-native';
-import { act, render } from '@testing-library/react-native';
+import { act, render, renderHook } from '@testing-library/react-native';
 
 const mockGetTokenList = jest.fn();
 const mockBatchGetTokenList = jest.fn();
@@ -8,6 +8,14 @@ const mockGetSwapTokenList = jest.fn();
 const mockSearchToken = jest.fn();
 const mockSyncFromTokenListMap = jest.fn();
 const mockUseDebouncedValue = jest.fn((value: unknown) => value);
+const mockFetchAccounts = jest.fn();
+const mockTopAddresses = ['0xEa', '0xAC', '0xD4', '0xBC', '0x1a'];
+const mockEmptyAddresses: string[] = [];
+const mockUseAccountInfo = jest.fn((options?: { enabled?: boolean }) => ({
+  myTop10Addresses:
+    options?.enabled === false ? mockEmptyAddresses : mockTopAddresses,
+  fetchAccounts: mockFetchAccounts,
+}));
 
 let mockIndexRows: Array<{ type: 'token'; tokenId: string }> = [];
 let mockIsLoadingByAddress: Record<
@@ -20,16 +28,14 @@ jest.mock('@/screens/Home/utils/token', () => ({
   tagTokenItemFavorite: (token: unknown) => token,
 }));
 jest.mock('@/screens/Address/components/MultiAssets/hooks', () => ({
-  useAccountInfo: () => ({ myTop10Addresses: [] }),
+  useAccountInfo: (options?: { enabled?: boolean }) =>
+    mockUseAccountInfo(options),
 }));
 jest.mock('@/hooks/common/delayLikeValue', () => ({
   useDebouncedValue: <T>(value: T) => mockUseDebouncedValue(value) as T,
 }));
-jest.mock('@/components/Token/hooks/selectToken', () => ({
-  useSelectTokensThreadSafe: () => ({
-    fetchAccountsAndTokenSettings: jest.fn(),
-    userTokenSettings: {},
-  }),
+jest.mock('@/hooks/useTokenSettings', () => ({
+  getDisplayUserTokenSettingsSync: () => ({ pinedQueue: [] }),
 }));
 jest.mock('@/utils/token', () => ({
   tokenItemToITokenItem: (token: unknown) => token,
@@ -92,6 +98,82 @@ describe('useSelectTokens lazy remote load', () => {
     mockIsLoadingByAddress = {};
     mockGetTokenList.mockResolvedValue([]);
     mockGetSwapTokenList.mockResolvedValue([]);
+    mockSearchToken.mockResolvedValue([]);
+  });
+
+  it('uses a single account subscription and preserves address scope across clear, search and close', async () => {
+    const account = { address: '0xAbC', type: 'HD' } as any;
+    let renders = 0;
+    const { result, rerender } = renderHook(
+      (props: Parameters<typeof useSelectTokens>[0]) => {
+        renders++;
+        return useSelectTokens({
+          ...props,
+          chain_server_id: 'eth',
+          autoLoadInitialTokens: false,
+          enableRecommendedTokens: false,
+        });
+      },
+      { initialProps: { currentAccount: account } },
+    );
+    await act(async () => {
+      await result.current.checkIsExpireAndUpdate();
+    });
+    expect(mockSyncFromTokenListMap).toHaveBeenLastCalledWith({}, ['0xAbC']);
+    expect(mockBatchGetTokenList).not.toHaveBeenCalled();
+
+    rerender({ currentAccount: null });
+    await act(async () => {
+      await result.current.checkIsExpireAndUpdate();
+    });
+    expect(mockSyncFromTokenListMap).toHaveBeenLastCalledWith(
+      {},
+      mockTopAddresses,
+    );
+    expect(mockBatchGetTokenList).toHaveBeenCalledWith(mockTopAddresses);
+
+    rerender({ currentAccount: null, keyword: ' usdc ' });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(mockSyncFromTokenListMap).toHaveBeenLastCalledWith({}, ['0xAbC']);
+    expect(mockSearchToken).toHaveBeenCalledWith('0xAbC', 'usdc', 'eth');
+    result.current.loadOnVisibleChanged(true);
+    expect(mockFetchAccounts).not.toHaveBeenCalled();
+    result.current.loadOnVisibleChanged(false);
+    expect(mockFetchAccounts).toHaveBeenCalledTimes(1);
+    expect(mockUseAccountInfo).toHaveBeenCalledTimes(renders);
+    expect(mockUseAccountInfo).toHaveBeenNthCalledWith(1, { enabled: false });
+  });
+
+  it('keeps the ordered wallet list on first entry without an account', async () => {
+    const { result } = renderHook(() => useSelectTokens({}));
+    await act(async () => {
+      await result.current.checkIsExpireAndUpdate();
+    });
+    expect(mockSyncFromTokenListMap).toHaveBeenLastCalledWith(
+      {},
+      mockTopAddresses,
+    );
+    expect(mockBatchGetTokenList).toHaveBeenCalledWith(mockTopAddresses);
+    expect(mockGetTokenList).not.toHaveBeenCalled();
+    expect(mockGetSwapTokenList).not.toHaveBeenCalled();
+  });
+
+  it('retains the batch refresh while the first account choice is still debouncing', async () => {
+    mockUseDebouncedValue.mockReturnValue(undefined);
+    const { result } = renderHook(() =>
+      useSelectTokens({
+        currentAccount: { address: '0xAbC', type: 'HD' } as any,
+        autoLoadInitialTokens: false,
+        enableRecommendedTokens: false,
+      }),
+    );
+    await act(async () => {
+      await result.current.checkIsExpireAndUpdate();
+    });
+    expect(mockSyncFromTokenListMap).toHaveBeenLastCalledWith({}, ['0xAbC']);
+    expect(mockBatchGetTokenList).toHaveBeenCalledWith(mockTopAddresses);
   });
 
   it('skips mount token fetch and recommended token fetch when disabled, but allows explicit ensureInitialTokenLoad', async () => {

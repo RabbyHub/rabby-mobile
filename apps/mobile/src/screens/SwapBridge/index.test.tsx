@@ -14,6 +14,9 @@ import { RootNames, ScreenLayouts } from '@/constant/layout';
 const mockSetNavigationOptions = jest.fn();
 const mockRegressionActions = new Map<string, () => Promise<void>>();
 const mockSceneMounts = { swap: 0, bridge: 0 };
+const mockAccountModalRender = jest.fn();
+const mockAccountPillRender = jest.fn();
+const mockTokenPopupRender = jest.fn();
 const mockCommittedScenes = new Map<string, boolean>();
 let mockServiceReady = true;
 let mockProbeAllPagerKeys = false;
@@ -107,11 +110,15 @@ jest.mock('@/hooks/useRootScenePagerBackGesture', () => ({
   useRootScenePagerBackGesture: () => undefined,
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: ({ getStyle }: { getStyle: Function }) => ({
-    styles: getStyle({
-      colors2024: require('@/constant/theme').ThemeColors2024.light,
-    }),
-  }),
+  useTheme2024: ({ getStyle }: { getStyle: Function }) =>
+    require('react').useMemo(
+      () => ({
+        styles: getStyle({
+          colors2024: require('@/constant/theme').ThemeColors2024.light,
+        }),
+      }),
+      [getStyle],
+    ),
 }));
 jest.mock('@/utils/styles', () => ({
   createGetStyles2024: (getStyle: Function) => getStyle,
@@ -128,13 +135,18 @@ jest.mock('@/hooks/navigation', () => ({
   HeaderBackPressable: () => null,
 }));
 jest.mock('@/components/AccountSwitcher/Modal', () => ({
-  AccountSwitcherModal: () =>
-    require('react').createElement(require('react-native').View, {
+  AccountSwitcherModal: ({ title }: { title: string }) => {
+    mockAccountModalRender(title);
+    return require('react').createElement(require('react-native').View, {
       testID: 'account-modal-host',
-    }),
+    });
+  },
 }));
 jest.mock('@/components/AccountSwitcher/HeaderAccountSwitcher', () => ({
-  HeaderAccountSwitcher: () => null,
+  HeaderAccountSwitcher: () => {
+    mockAccountPillRender();
+    return null;
+  },
 }));
 jest.mock('../Swap/components/Header', () => ({
   SwapHeader: () =>
@@ -149,7 +161,10 @@ jest.mock('../Bridge/components/BridgeHeader', () => ({
     }),
 }));
 jest.mock('../Swap/components/TokenInfoPopup', () => ({
-  TokenInfoPopup: () => null,
+  TokenInfoPopup: () => {
+    mockTokenPopupRender();
+    return null;
+  },
 }));
 jest.mock('@/core/utils/diagnosticEnv', () => ({
   isNonProductionDiagnosticsEnabled: false,
@@ -387,6 +402,25 @@ function RouteWithHeader({
 }
 
 describe('SwapBridge configured header', () => {
+  it('keeps shared account and token hosts stable across tab changes while updating the switcher title', () => {
+    const context = routeProps('swap');
+    const view = render(<RouteWithHeader context={context} />);
+    const bridge = {
+      ...context,
+      route: { ...context.route, params: { activeTab: 'bridge' as const } },
+    };
+    view.rerender(<RouteWithHeader context={bridge} />);
+    expect(view.getByTestId('bridge-header-actions')).toBeTruthy();
+    view.rerender(<RouteWithHeader context={context} />);
+    expect(view.getByTestId('swap-header-actions')).toBeTruthy();
+    expect(mockAccountModalRender.mock.calls).toEqual([
+      ['component.AccountSelector.selectWalletToSwap'],
+      ['component.AccountSelector.selectWalletToBridge'],
+      ['component.AccountSelector.selectWalletToSwap'],
+    ]);
+    expect(mockAccountPillRender).toHaveBeenCalledTimes(1);
+    expect(mockTokenPopupRender).toHaveBeenCalledTimes(1);
+  });
   it('renders before the service is ready and uses the latest tab once content mounts', () => {
     mockServiceReady = false;
     const context = routeProps();
@@ -591,6 +625,8 @@ describe('SwapBridge configured header', () => {
         view.getByTestId('bridge-scene', { includeHiddenElements: true }),
       ).toBeTruthy();
       expect(mockSceneMounts).toEqual({ swap: 1, bridge: 1 });
+      expect(mockAccountModalRender).toHaveBeenCalledTimes(1);
+      expect(mockTokenPopupRender).toHaveBeenCalledTimes(1);
     } finally {
       if (originalRequestIdleCallback !== undefined) {
         (globalThis as any).requestIdleCallback = originalRequestIdleCallback;

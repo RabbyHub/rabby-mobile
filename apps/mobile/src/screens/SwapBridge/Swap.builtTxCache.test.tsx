@@ -125,12 +125,6 @@ jest.mock('../Swap/hooks', () => {
   const renderMod = jest.requireActual('../Swap/hooks/render');
   return {
     useDetectLoss: () => false,
-    useSlippageStore: () => ({
-      autoSlippage: false,
-      isCustomSlippage: false,
-      setAutoSlippage: jest.fn(),
-      setIsCustomSlippage: jest.fn(),
-    }),
     useSwapScreenRenderState: renderMod.useSwapScreenRenderState,
     useTokenPair: () => mockTokenPairState,
     isMEVProtectionSupported: renderMod.isMEVProtectionSupported,
@@ -425,6 +419,10 @@ describe('Swap built tx cache consistency', () => {
       isWrapToken: false,
       inSufficient: false,
       slippageState: '0.5',
+      autoSlippage: false,
+      isCustomSlippage: false,
+      setAutoSlippage: jest.fn(),
+      setIsCustomSlippage: jest.fn(),
       slippage: '0.5',
       setSlippage: jest.fn(),
       payTokenIsNativeToken: false,

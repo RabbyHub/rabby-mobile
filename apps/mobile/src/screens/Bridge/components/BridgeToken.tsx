@@ -28,9 +28,8 @@ import {
   KeyboardAccessoryHost,
   useKeyboardAccessoryInput,
 } from '@/components/KeyboardAccessory';
-import useAutoFocusInput from '@/hooks/useAutoFocusInput';
 import { SliderBubblePortal } from '@/screens/Swap/components/Slider';
-import { Text } from '@/components/Typography';
+import { Text, type TextInput } from '@/components/Typography';
 import {
   AutoShrinkAmountText,
   AutoShrinkAmountTextInput,
@@ -38,6 +37,10 @@ import {
 
 /** iOS accessory id prefix; `useKeyboardAccessoryInput` adds the per-input suffix. */
 const BRIDGE_AMOUNT_ACCESSORY_ID = 'bridge-amount-accessory';
+
+const FromTokenSelect = React.memo(TokenSelect);
+const ToTokenSelect = React.memo(BridgeToTokenSelect);
+const ChainPicker = React.memo(ChainInfo);
 
 const BridgeTokenInner = ({
   type = 'from',
@@ -90,8 +93,9 @@ const BridgeTokenInner = ({
 
   const name = isToToken ? t('page.bridge.To') : t('page.bridge.From');
   const chainObj = findChainByEnum(chain);
-  const { inputCallbackRef, inputRef: bridgeInputRef } =
-    useAutoFocusInput(true);
+  // This input never auto-focuses. Keep a stable ref for the accessory's
+  // blur handler instead of reattaching it for each slider preview.
+  const bridgeInputRef = useRef<TextInput>(null);
   const { inputAccessoryViewID: amountAccessoryID, blurInput } =
     useKeyboardAccessoryInput({
       baseID: BRIDGE_AMOUNT_ACCESSORY_ID,
@@ -103,6 +107,11 @@ const BridgeTokenInner = ({
   const preview = useAmountSliderPreview(slider, sceneActive, !!token?.amount);
   const value = preview.amount ?? committedAmount;
   const inSufficient = !preview.visible && committedInsufficient;
+  const balance = useMemo(
+    () =>
+      token ? formatTokenAmount(tokenAmountBn(token).toString(10)) || '0' : 0,
+    [token],
+  );
   const useValue = useMemo(() => {
     if (token && value) {
       return formatUsdValue(
@@ -125,7 +134,7 @@ const BridgeTokenInner = ({
     <View style={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerText}>{name}</Text>
-        <ChainInfo
+        <ChainPicker
           type={type}
           hideTestnetTab={true}
           style={styles.chainSelector}
@@ -206,7 +215,7 @@ const BridgeTokenInner = ({
                 scrollEnabled={false}
                 value={value?.toString()}
                 onChangeText={inputChange}
-                ref={inputCallbackRef}
+                ref={bridgeInputRef}
               />
               <KeyboardAccessoryHost
                 nativeID={amountAccessoryID}
@@ -217,7 +226,7 @@ const BridgeTokenInner = ({
           <View style={styles.vecticalLine} />
           <View style={styles.tokenSelectBox}>
             {isToToken ? (
-              <BridgeToTokenSelect
+              <ToTokenSelect
                 sceneActive={sceneActive}
                 fromChainId={fromChainId!}
                 fromTokenId={fromTokenId!}
@@ -228,7 +237,7 @@ const BridgeTokenInner = ({
                 placeholder={t('page.swap.search-by-name-address')}
               />
             ) : (
-              <TokenSelect
+              <FromTokenSelect
                 deferModalMount
                 sceneActive={sceneActive}
                 accountInScreen={account}
@@ -267,9 +276,7 @@ const BridgeTokenInner = ({
                   styles.balanceText,
                   inSufficient && styles.insufficientInput,
                 ]}>
-                {token
-                  ? formatTokenAmount(tokenAmountBn(token).toString(10)) || '0'
-                  : 0}
+                {balance}
               </Text>
             </View>
           </View>

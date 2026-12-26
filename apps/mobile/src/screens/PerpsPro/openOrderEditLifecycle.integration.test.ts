@@ -1,6 +1,11 @@
 import type { Account } from '@/core/startupServices/preference';
 import type { PerpsModifyOpenOrderDependencies } from '@/hooks/perps/actions/modifyOpenOrder';
-import { ExchangeClient, type OpenOrder } from '@rabby-wallet/hyperliquid-sdk';
+import {
+  ExchangeClient,
+  HttpClient,
+  InfoType,
+  type OpenOrder,
+} from '@rabby-wallet/hyperliquid-sdk';
 import {
   recoverTypedSignature,
   SignTypedDataVersion,
@@ -176,25 +181,25 @@ describe('Perps Pro open order edit lifecycle integration', () => {
     jest.spyOn(Date, 'now').mockReturnValue(nonce);
 
     let captured: CapturedModifyRequest | null = null;
+    // ExchangeClient starts loading the asset map in its constructor.
+    jest
+      .spyOn(HttpClient.prototype, 'info')
+      .mockImplementation(async request => {
+        if (request.type !== InfoType.ALL_PERP_METAS) {
+          throw new Error(`Unexpected info request: ${request.type}`);
+        }
+        return [{ universe: [{ name: 'BTC', szDecimals: 3 }] }];
+      });
+    jest
+      .spyOn(HttpClient.prototype, 'exchange')
+      .mockImplementation(async (request: CapturedModifyRequest) => {
+        captured = request;
+        return { response: { type: 'default' }, status: 'ok' };
+      });
     const exchange = new ExchangeClient({
       agentPrivateKey,
       masterAddress: account.address,
     });
-    const sdkBoundaries = exchange as unknown as {
-      httpClient: {
-        exchange: (request: CapturedModifyRequest) => Promise<unknown>;
-      };
-      symbolConversion: { getAssetIndex: (coin: string) => Promise<number> };
-    };
-    sdkBoundaries.symbolConversion = {
-      getAssetIndex: async coin => (coin === 'BTC' ? 0 : -1),
-    };
-    sdkBoundaries.httpClient = {
-      exchange: async request => {
-        captured = request;
-        return { response: { type: 'default' }, status: 'ok' };
-      },
-    };
 
     const liveOrder = makeTriggerLimitOrder();
     const command = buildPerpsModifyOpenOrderCommand({
@@ -238,6 +243,7 @@ describe('Perps Pro open order edit lifecycle integration', () => {
     expect(captured).not.toBeNull();
 
     const request = captured!;
+    expect(request.action.order.a).toBe(0);
     expect(Object.keys(request.action.order.t.trigger)).toEqual([
       'isMarket',
       'triggerPx',

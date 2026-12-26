@@ -39,7 +39,7 @@ import type { DrawerGestureRef } from './drawerGestureRef';
 
 const AnimatedFlatList: any = Animated.createAnimatedComponent(RNGHFlatList);
 
-export const DappFavoriteList: React.FC<{
+const DappFavoriteListImpl: React.FC<{
   drawerGestureRef: DrawerGestureRef;
   drawerScrollOffsetY: Animated.SharedValue<number>;
   scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
@@ -64,7 +64,7 @@ export const DappFavoriteList: React.FC<{
     [drawerGestureRef],
   );
   const { t } = useTranslation();
-  const { openTab, setPartialBrowserState } = useBrowser();
+  const { setPartialBrowserState } = useBrowser();
   const { height: windowHeight } = useWindowDimensions();
   const { safeHeaderTop } = useSafeSizes();
   // The design centres the empty state on the screen, as on "More
@@ -199,6 +199,8 @@ export const DappFavoriteList: React.FC<{
     />
   );
 };
+
+export const DappFavoriteList = React.memo(DappFavoriteListImpl);
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   list: {

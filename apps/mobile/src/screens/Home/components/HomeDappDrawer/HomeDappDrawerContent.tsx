@@ -405,7 +405,7 @@ export const HomeDappDrawerContent: React.FC<{
 
   const resetEditing = useCallback(() => {
     setIsEditing(false);
-    setRemovedItems([]);
+    setRemovedItems(prev => (prev.length ? [] : prev));
   }, []);
 
   // The pager stays mounted while the floor is closed, so put it back on

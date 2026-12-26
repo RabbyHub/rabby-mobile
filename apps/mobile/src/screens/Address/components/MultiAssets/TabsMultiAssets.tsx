@@ -25,7 +25,7 @@ import { isTabsSwiping } from './hooks';
 import { NFTList } from './NFTList';
 import { ProtocolList } from './ProtocolList';
 import { TokenList } from './TokenList';
-import { IS_IOS } from '@/core/native/utils';
+import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
 import { HomeOverview } from '@/screens/Home/components/HomeOverview';
 import { OngoingPage } from '@/screens/Home/components/OngoingPage';
 import { useIsHomeFeatureEditing } from '@/screens/Home/hooks/homeFeatureLayout';
@@ -333,6 +333,12 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
           lazy
           cancelLazyFadeIn
           pagerProps={{
+            // Detaching the overview recycles its SVG bitmaps on Android.
+            // Keep the four native slots attached. Lazy still controls first
+            // render and the activity boundaries still freeze inactive lists.
+            ...(IS_ANDROID && {
+              offscreenPageLimit: TabbarLabels[HomeTabName.nft].index,
+            }),
             onPageScrollStateChanged: event => {
               isTabsSwiping.value =
                 event.nativeEvent.pageScrollState !== 'idle';

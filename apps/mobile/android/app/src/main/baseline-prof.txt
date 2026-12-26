@@ -1,0 +1,44 @@
+# Android 16 arm64 traces of cold Home, asset paging, Bridge and Perps.
+# Use source names so AGP can rewrite the profile for each R8 mapping.
+# Initial host creation and screen attachment
+Lcom/facebook/react/runtime/ReactHostImpl;
+Lcom/facebook/react/fabric/FabricUIManager;
+Lcom/facebook/react/fabric/mounting/SurfaceMountingManager;
+Lcom/facebook/react/views/view/ReactViewGroup;
+Lcom/facebook/react/views/text/ReactTextView;
+HSPLcom/facebook/soloader/SoLoader;->**(**)**
+HSPLcom/facebook/react/runtime/ReactHostImpl;->**(**)**
+HSPLcom/facebook/react/runtime/ReactSurfaceView;->**(**)**
+HSPLcom/facebook/react/internal/turbomodule/core/TurboModuleManager;->**(**)**
+HSPLcom/swmansion/rnscreens/Screen;->**(**)**
+HSPLcom/swmansion/rnscreens/ScreenContainer;->**(**)**
+HSPLcom/swmansion/rnscreens/ScreenStack;->**(**)**
+HSPLcom/swmansion/rnscreens/ScreenViewManager;->**(**)**
+
+# Fabric dispatch, view creation and prop updates
+HSPLcom/facebook/react/fabric/FabricUIManager;->**(**)**
+HSPLcom/facebook/react/fabric/FabricUIManager$DispatchUIFrameCallback;->**(**)**
+HSPLcom/facebook/react/fabric/mounting/**->**(**)**
+HSPLcom/facebook/react/bridge/ReadableNativeMap;->**(**)**
+HSPLcom/facebook/react/bridge/ReadableNativeArray;->**(**)**
+HSPLcom/facebook/react/common/mapbuffer/ReadableMapBuffer;->**(**)**
+HSPLcom/facebook/react/uimanager/BaseViewManager;->**(**)**
+HSPLcom/facebook/react/uimanager/ViewManager;->**(**)**
+HSPLcom/facebook/react/uimanager/ViewGroupManager;->**(**)**
+HSPLcom/facebook/react/uimanager/ReactStylesDiffMap;->**(**)**
+HSPLcom/facebook/react/uimanager/drawable/BorderDrawable;->**(**)**
+HSPLcom/facebook/react/views/view/ReactViewGroup;->**(**)**
+HSPLcom/facebook/react/views/view/ReactViewManager;->**(**)**
+
+# Text measurement, scroll, forms and vector drawing
+HSPLcom/facebook/react/views/text/ReactTextView;->**(**)**
+HSPLcom/facebook/react/views/text/ReactTextViewManager;->**(**)**
+HSPLcom/facebook/react/views/text/TextLayoutManager;->**(**)**
+HSPLcom/facebook/react/views/scroll/ReactScrollView;->**(**)**
+HSPLcom/facebook/react/views/scroll/ReactScrollViewManager;->**(**)**
+HPLcom/facebook/react/views/textinput/ReactEditText;->**(**)**
+HPLcom/facebook/react/views/textinput/ReactTextInputManager;->**(**)**
+HSPLcom/swmansion/reanimated/NodesManager;->**(**)**
+HSPLcom/horcrux/svg/VirtualView;->**(**)**
+HSPLcom/horcrux/svg/RenderableView;->**(**)**
+HSPLcom/horcrux/svg/SvgView;->**(**)**

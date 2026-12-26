@@ -307,7 +307,7 @@ function useSwapToken(options: SelectedTokenOptions) {
 }
 
 const useSlippage = () => {
-  const { slippage: slippageState, setSlippage } = useSlippageStore();
+  const { slippage: slippageState, ...settings } = useSlippageStore();
   const slippage = useMemo(() => slippageState || '0.1', [slippageState]);
 
   const [isSlippageLow, isSlippageHigh] = useMemo(() => {
@@ -318,9 +318,9 @@ const useSlippage = () => {
   }, [slippageState]);
 
   return {
+    ...settings,
     slippageState,
     slippage,
-    setSlippage,
     isSlippageLow,
     isSlippageHigh,
   };
@@ -399,9 +399,11 @@ export const useTokenPair = ({
       updateQuoteList(quoteUiStore, next),
   );
 
-  const { autoSlippage, setAutoSlippage } = useSlippageStore();
-
   const {
+    autoSlippage,
+    setAutoSlippage,
+    isCustomSlippage,
+    setIsCustomSlippage,
     slippageState,
     slippage,
     setSlippage,
@@ -1483,6 +1485,10 @@ export const useTokenPair = ({
     isWrapToken,
     inSufficient,
     quoteBlockedByClosedMarket,
+    autoSlippage,
+    setAutoSlippage,
+    isCustomSlippage,
+    setIsCustomSlippage,
     slippageState,
     slippage,
     setSlippage,

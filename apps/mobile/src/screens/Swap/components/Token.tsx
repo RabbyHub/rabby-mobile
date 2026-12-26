@@ -38,6 +38,11 @@ import {
 /** iOS accessory id prefix; `useKeyboardAccessoryInput` adds the per-input suffix. */
 const SWAP_AMOUNT_ACCESSORY_ID = 'swap-amount-accessory';
 
+// Amount and quote updates don't change the picker. Keep its own account,
+// token and visibility subscriptions live while skipping parent-only updates.
+const FromTokenSelect = React.memo(TokenSelect);
+const ToTokenSelect = React.memo(SwapToTokenSelect);
+
 type SwapTokenItemProps = (
   | { type: 'from'; slider: AmountSlider }
   | { type: 'to'; slider?: never }
@@ -181,7 +186,7 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
       <View style={styles.inputContainer}>
         <View style={styles.tokenSelectBox}>
           {isFrom ? (
-            <TokenSelect
+            <FromTokenSelect
               ref={openTokenModalRef}
               deferModalMount
               sceneActive={sceneActive}
@@ -193,7 +198,7 @@ const SwapTokenItemInner = (props: SwapTokenItemProps) => {
               placeholder={t('page.swap.search-by-name-address')}
             />
           ) : (
-            <SwapToTokenSelect
+            <ToTokenSelect
               ref={openTokenModalRef}
               token={token}
               onTokenChange={onTokenSelect}

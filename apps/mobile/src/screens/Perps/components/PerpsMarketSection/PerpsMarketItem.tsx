@@ -1,14 +1,11 @@
 import { AssetAvatar } from '@/components';
-import { MarketData } from '@/hooks/perps/usePerpsStore';
+import type { MarketData } from '@/hooks/perps/usePerpsStore';
 import { useTheme2024 } from '@/hooks/theme';
 import { formatUsdValueKMB } from '@/screens/Home/utils/price';
 import { splitNumberByStep } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
 import React from 'react';
-import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
-import { FavoriteTag } from '@/components2024/Favorite';
-import RcIconFavorite from '@/assets2024/icons/home/favorite.svg';
 import { Text } from '@/components/Typography';
 import { PerpsDisplayCoinName } from '../PerpsDisplayCoinName';
 import { PerpsRankBadge } from './PerpsRankBadge';
@@ -20,8 +17,7 @@ const PerpsMarketItemComponent: React.FC<{
   rank?: number;
   onPress?(): void;
 }> = ({ item, onPress, rank }) => {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
-  const { t } = useTranslation();
+  const { styles } = useTheme2024({ getStyle });
 
   // markPx/prevDayPx are '' until the first ticker lands (fresh fetch or
   // hydrated cache) — render placeholders instead of $NaN.
@@ -84,38 +80,14 @@ const PerpsMarketItemComponent: React.FC<{
             </Text>
           </View>
         </View>
-        {/* {isFavorite && (
-          <RcIconFavorite
-            width={13}
-            height={12}
-            style={styles.favoriteTag}
-            color={colors2024['orange-default']}
-          />
-        )} */}
       </View>
     </TouchableOpacity>
   );
 };
 
-export const PerpsMarketItem = React.memo(
-  PerpsMarketItemComponent,
-  (prev, next) => {
-    // Only re-render when visible data actually changes
-    return (
-      prev.item.name === next.item.name &&
-      prev.item.markPx === next.item.markPx &&
-      prev.item.prevDayPx === next.item.prevDayPx &&
-      prev.item.dayNtlVlm === next.item.dayNtlVlm &&
-      prev.item.maxLeverage === next.item.maxLeverage &&
-      prev.item.logoUrl === next.item.logoUrl &&
-      prev.item.quoteAsset === next.item.quoteAsset &&
-      prev.item.dexId === next.item.dexId &&
-      prev.rank === next.rank
-    );
-  },
-);
+export const PerpsMarketItem = React.memo(PerpsMarketItemComponent);
 
-const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+const getStyle = createGetStyles2024(({ colors2024 }) => ({
   card: {
     paddingVertical: 14,
     paddingHorizontal: 12,
@@ -222,10 +194,5 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   },
   priceChangeMuted: {
     color: colors2024['neutral-secondary'],
-  },
-  favoriteTag: {
-    position: 'absolute',
-    right: 8,
-    top: 0,
   },
 }));

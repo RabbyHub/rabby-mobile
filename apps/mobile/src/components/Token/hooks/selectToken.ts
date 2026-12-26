@@ -1,5 +1,4 @@
 import { useCallback } from 'react';
-import { useAccountInfo } from '@/screens/Address/components/MultiAssets/hooks';
 import { getDisplayUserTokenSettingsSync } from '@/hooks/useTokenSettings';
 import { zCreate } from '@/core/utils/reexports';
 import { resolveValFromUpdater, UpdaterOrPartials } from '@/core/utils/store';
@@ -33,9 +32,7 @@ const loadUserTokenSettings = () => {
   });
 };
 
-export const useSelectTokensThreadSafe = () => {
-  const { fetchAccounts } = useAccountInfo();
-
+export const useSelectTokensThreadSafe = (fetchAccounts: () => void) => {
   const userTokenSettings = userTokenSettingsState(s => s);
 
   const fetchAccountsAndTokenSettings = useCallback(async () => {

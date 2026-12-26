@@ -24,6 +24,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useSceneAccountInfo } from '@/hooks/accountsSwitcher';
 import { useBridgeHistoryPendingStore } from '../hooks/historyPending';
+import type { BridgeHistoryPendingStatus } from '../utils/status';
 import { useLazyMounted } from '@/screens/SwapBridge/hooks/useLazyMounted';
 
 const getStyle = createGetStyles2024(() => ({
@@ -51,6 +52,42 @@ const getStyle = createGetStyles2024(() => ({
     justifyContent: 'center',
   },
 }));
+// Switching tabs remounts the history action. Only allocate a worklet and
+// shared value when there is an actual pending transfer to animate.
+function PendingHistoryIcon({
+  pending,
+  styles,
+}: {
+  pending: NonNullable<BridgeHistoryPendingStatus>;
+  styles: ReturnType<typeof getStyle.getStyles>;
+}) {
+  const rotation = useSharedValue(0);
+  const rotationStyle = useAnimatedStyle(() => ({
+    transform: [{ rotate: `${rotation.value}deg` }],
+  }));
+  useEffect(() => {
+    rotation.value = 0;
+    rotation.value = withRepeat(
+      withTiming(360, {
+        duration: 1500,
+        easing: Easing.linear,
+      }),
+      -1,
+      false,
+    );
+    return () => cancelAnimation(rotation);
+  }, [rotation]);
+  return (
+    <Animated.View style={[styles.pendingIcon, rotationStyle]}>
+      {pending === 'processing' ? (
+        <RcIconHistoryPendingBlue style={styles.icon} />
+      ) : (
+        <RcIconHistoryPendingYellow style={styles.icon} />
+      )}
+    </Animated.View>
+  );
+}
+
 export const BridgeHeader = ({
   isForMultipleAddress = false,
 }: {
@@ -66,27 +103,6 @@ export const BridgeHeader = ({
   const pending = useBridgeHistoryPendingStore(
     state => state.pendingByScene[sceneKey] ?? null,
   );
-  const spinning = !!pending;
-  const rotation = useSharedValue(0);
-  const rotationStyle = useAnimatedStyle(() => ({
-    transform: [{ rotate: `${rotation.value}deg` }],
-  }));
-  useEffect(() => {
-    if (!spinning) {
-      return;
-    }
-    rotation.value = 0;
-    rotation.value = withRepeat(
-      withTiming(360, {
-        duration: 1500,
-        easing: Easing.linear,
-      }),
-      -1,
-      false,
-    );
-    return () => cancelAnimation(rotation);
-  }, [spinning, rotation]);
-
   const {
     visible: feePopupVisible,
     compareVisible,
@@ -125,13 +141,7 @@ export const BridgeHeader = ({
       <View style={styles.container}>
         <TouchableOpacity onPress={openHistory} style={styles.iconContainer}>
           {pending ? (
-            <Animated.View style={[styles.pendingIcon, rotationStyle]}>
-              {pending === 'processing' ? (
-                <RcIconHistoryPendingBlue style={styles.icon} />
-              ) : (
-                <RcIconHistoryPendingYellow style={styles.icon} />
-              )}
-            </Animated.View>
+            <PendingHistoryIcon pending={pending} styles={styles} />
           ) : (
             <RcIconSwapHistory color={colors2024['neutral-body']} />
           )}

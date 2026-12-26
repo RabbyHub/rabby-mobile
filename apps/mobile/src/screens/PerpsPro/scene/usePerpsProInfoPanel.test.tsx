@@ -29,6 +29,9 @@ const mockAccount = {
   },
   mode: 'standard',
 };
+const mockBuildAccount = jest.fn(
+  (_input: { marketDataMap: unknown }) => mockAccount,
+);
 const mockPerpsState = {
   currentClearinghouseState: {
     assetPositions: [],
@@ -45,7 +48,12 @@ const mockPerpsState = {
   isSpotStateReady: true,
   isUserDataReady: true,
   localLoadingHistory: [],
-  marketData: [],
+  marketData: [] as Array<{
+    name: string;
+    dexId: string;
+    quoteAsset: string;
+    markPx: string;
+  }>,
   marketDataStatus: 'ready',
   openOrders: [],
   spotAssetCtxs: {},
@@ -95,7 +103,7 @@ jest.mock('@/hooks/perps/funding/fundingJournal', () => ({
 }));
 
 jest.mock('../model/account', () => ({
-  buildPerpsAccountViewModel: () => mockAccount,
+  buildPerpsAccountViewModel: mockBuildAccount,
   getPerpsAccountMarginRatio: () => null,
   getSpotPriceDependencyKeys: () => [],
   getStakedHypeAmount: () => '0',
@@ -183,6 +191,7 @@ describe('usePerpsProInfoPanel', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockAccount.mode = 'standard';
+    mockPerpsState.marketData = [];
     mockPerpsState.currentClearinghouseState.marginSummary = {
       accountValue: '101',
     };
@@ -199,6 +208,39 @@ describe('usePerpsProInfoPanel', () => {
     mockRuntimeIdentity = 'runtime-account';
     mockRuntimeStatus = 'ready';
     mockUserAbstractionReady = true;
+  });
+
+  it('skips redundant catalogue reads and updates account metadata when a market changes', () => {
+    const readCoin = jest.fn(() => 'BTC');
+    const market = {
+      get name() {
+        return readCoin();
+      },
+      dexId: '',
+      markPx: '100',
+      quoteAsset: 'USDC',
+    };
+    mockPerpsState.marketData = [market];
+    const hook = renderHook(() => usePerpsProInfoPanel('BTC'));
+    const getMap = () => mockBuildAccount.mock.calls.at(-1)?.[0].marketDataMap;
+    const initial = getMap();
+    expect(initial).toEqual({
+      BTC: { coin: 'BTC', dexId: '', quoteAsset: 'USDC' },
+    });
+    readCoin.mockClear();
+    hook.rerender({});
+    expect(readCoin).not.toHaveBeenCalled();
+    mockPerpsState.marketData = [{ ...market, markPx: '101' }];
+    hook.rerender({});
+    expect(getMap()).toBe(initial);
+    mockPerpsState.marketData = [{ ...market, quoteAsset: 'USDT' }];
+    hook.rerender({});
+    expect(getMap()).toEqual({
+      BTC: { coin: 'BTC', dexId: '', quoteAsset: 'USDT' },
+    });
+    mockPerpsState.marketData = [];
+    hook.rerender({});
+    expect(getMap()).toEqual({});
   });
 
   it('uses aggregate clearinghouse account value for a ready Standard account', () => {

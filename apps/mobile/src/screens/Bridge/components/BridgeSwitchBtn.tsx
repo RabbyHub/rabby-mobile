@@ -199,4 +199,4 @@ const styles = StyleSheet.create({
   },
 });
 
-export default BridgeSwitchBtn;
+export default React.memo(BridgeSwitchBtn);

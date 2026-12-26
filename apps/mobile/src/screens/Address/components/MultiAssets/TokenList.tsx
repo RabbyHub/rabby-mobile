@@ -97,13 +97,34 @@ import {
 import { resolveAssetProjectionViewState } from '@/store/assetProjectionAvailability';
 
 const MemoizedItemLoader = React.memo(ItemLoader);
-// SectionList counts its synthetic section cells against initialNumToRender.
-// Inside the collapsible tab, follow-up batches can wait for the first scroll
-// event, so cover one tall-device viewport (plus section overhead) up front.
-const TOKEN_LIST_INITIAL_RENDER_COUNT = 16;
-const TOKEN_LIST_RENDER_BATCH_SIZE = 6;
+const TOKEN_ROW_GAP = 8;
 const TOKEN_LIST_WINDOW_SIZE = 7;
-const TOKEN_LIST_BATCHING_PERIOD_MS = 32;
+const DEFAULT_RENDER_BATCH = {
+  initialNumToRender: 16,
+  maxToRenderPerBatch: 6,
+  updateCellsBatchingPeriod: 32,
+};
+
+// Follow-up batches can wait for the first scroll event in a collapsible tab.
+// Only size the first batch from row height when the whole viewport is in
+// the primary section. Include its synthetic header and ignore safe insets
+// and the tab strip so even a partially visible last row is mounted.
+export function getTokenListRenderBatch(
+  windowHeight: number,
+  primaryCount: number,
+) {
+  const viewport = windowHeight - HOME_TOP_HEADER_SIZES.topHeaderHeight;
+  const rows = Math.ceil(viewport / (ASSETS_ITEM_HEIGHT_NEW + TOKEN_ROW_GAP));
+  if (!(rows > 0) || primaryCount < rows) {
+    return DEFAULT_RENDER_BATCH;
+  }
+  return {
+    initialNumToRender: rows + 1,
+    // Spread offscreen mounts across smaller commits at the same fill rate.
+    maxToRenderPerBatch: 3,
+    updateCellsBatchingPeriod: 16,
+  };
+}
 
 // 首页资产页不再读取或覆盖 tokenDisplayMode 缓存：多地址固定平铺按地址，单地址按单币展示
 const FIXED_TOKEN_PROJECTION_MODE = 'byAddress' as const;
@@ -219,7 +240,7 @@ const LOADING_ITEMS: TokenListExtraItem[] = Array.from(
 );
 
 export const TokenList = () => {
-  const { styles } = useTheme2024({ getStyle: getStyles });
+  const { styles, windowHeight } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
   const regressionScenario = useRegressionScenario<'Home'>();
   const regressionScenarioActive = regressionScenario.active;
@@ -1024,10 +1045,10 @@ export const TokenList = () => {
         keyExtractor={keyExtractor}
         renderItem={renderItem}
         stickySectionHeadersEnabled={false}
-        initialNumToRender={TOKEN_LIST_INITIAL_RENDER_COUNT}
+        {...(IS_ANDROID && !isSingleMode
+          ? getTokenListRenderBatch(windowHeight, primaryTokenCount)
+          : DEFAULT_RENDER_BATCH)}
         windowSize={TOKEN_LIST_WINDOW_SIZE}
-        maxToRenderPerBatch={TOKEN_LIST_RENDER_BATCH_SIZE}
-        updateCellsBatchingPeriod={TOKEN_LIST_BATCHING_PERIOD_MS}
         removeClippedSubviews={IS_ANDROID}
         maintainVisibleContentPosition={
           suspendVisibleAnchor ||
@@ -1070,7 +1091,7 @@ const getStyles = createGetStyles2024(({ safeAreaInsets }) => ({
   },
   rowWrap: {
     height: ASSETS_ITEM_HEIGHT_NEW,
-    marginBottom: 8,
+    marginBottom: TOKEN_ROW_GAP,
   },
   lastRowWrap: {
     marginBottom: 12,
