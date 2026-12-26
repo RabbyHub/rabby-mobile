@@ -9,6 +9,7 @@ import {
 } from './HomeFeatureBadge';
 
 let mockStartupReady = true;
+const mockUseStartupReady = jest.fn(() => mockStartupReady);
 let mockFeedbackUnreadCount = 0;
 let mockPendingTxCount = 0;
 let mockApprovalAlertCount = 0;
@@ -29,7 +30,7 @@ jest.mock('@/utils/styles', () => ({
 }));
 
 jest.mock('@/core/utils/homeStartupReady', () => ({
-  useHomePostStartupReady: () => mockStartupReady,
+  useHomePostStartupReady: () => mockUseStartupReady(),
 }));
 
 jest.mock('@/components/Screenshot/useFeedbackUnreadCount', () => ({
@@ -81,10 +82,33 @@ jest.mock('../PerpsPnl', () => ({ PerpsPnl: () => null }));
 describe('HomeFeatureBadge & SupportTitleUnreadDot', () => {
   beforeEach(() => {
     mockStartupReady = true;
+    mockUseStartupReady.mockClear();
     mockFeedbackUnreadCount = 0;
     mockPendingTxCount = 0;
     mockApprovalAlertCount = 0;
     mockCouldUpgrade = false;
+  });
+
+  it.each([
+    MultiHomeFeatTitle.Swap,
+    MultiHomeFeatTitle.Approvals,
+    MultiHomeFeatTitle.Settings,
+  ])(
+    'skips the startup subscription for a %s card without a figure',
+    featureKey => {
+      render(<HomeFeatureBadge featureKey={featureKey} />);
+      expect(mockUseStartupReady).not.toHaveBeenCalled();
+    },
+  );
+
+  it('waits for startup before mounting a pending badge', () => {
+    mockStartupReady = false;
+    mockPendingTxCount = 2;
+    render(<HomeFeatureBadge featureKey={MultiHomeFeatTitle.History} />);
+    expect(mockUseStartupReady).toHaveBeenCalled();
+    expect(
+      screen.queryByTestId('home-feature-history-pending-badge'),
+    ).toBeNull();
   });
 
   it('renders History pending badge from active scope pendingTxCount', () => {

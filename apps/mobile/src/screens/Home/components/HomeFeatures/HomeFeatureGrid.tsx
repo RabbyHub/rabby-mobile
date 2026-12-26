@@ -36,7 +36,10 @@ import {
   HOME_FEATURE_CARD_HEIGHT,
   HOME_FEATURE_MOVE_DURATION,
 } from './constants';
-import { HomeFeatureCard } from './HomeFeatureCard';
+import {
+  HomeFeatureCard,
+  useHomeFeatureCardAppearance,
+} from './HomeFeatureCard';
 import { useHomeFeatureLongPressArea } from './HomeFeatureLongPressArea';
 import {
   useHomeFeatureItems,
@@ -83,6 +86,7 @@ function getGridHeight(count: number) {
 }
 
 type SlotProps = {
+  appearance: ReturnType<typeof useHomeFeatureCardAppearance>;
   item: HomeFeatureItem;
   index: number;
   itemWidth: number;
@@ -107,6 +111,7 @@ type SlotProps = {
  * animation's first value, and the grid behaves the same on both platforms.
  */
 const HomeFeatureGridSlot = React.memo(function HomeFeatureGridSlot({
+  appearance,
   item,
   index,
   itemWidth,
@@ -213,6 +218,7 @@ const HomeFeatureGridSlot = React.memo(function HomeFeatureGridSlot({
         slotStyle,
       ]}>
       <HomeFeatureCard
+        appearance={appearance}
         item={item}
         editing={editing}
         moveDirection={place === 'home' ? 'down' : 'up'}
@@ -238,6 +244,7 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
   const featureKeys = useHomeFeatures(place);
   const editing = useIsHomeFeatureEditing();
   const featureItems = useHomeFeatureItems();
+  const appearance = useHomeFeatureCardAppearance();
   const handlePress = useHomeFeaturePress(place);
   const { width: windowWidth, height: windowHeight } = useWindowDimensions();
   // The area around the grid finds the row a press off the cards was held
@@ -349,6 +356,7 @@ export const HomeFeatureGrid = React.memo(function HomeFeatureGrid({
       {items.map((item, index) => (
         <HomeFeatureGridSlot
           key={item.key}
+          appearance={appearance}
           item={item}
           index={index}
           itemWidth={itemWidth}

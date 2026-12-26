@@ -69,14 +69,14 @@ import { useLegacyHomeChromeBridge } from '../debugHomeChromeBridge';
 const { editingFloorTravel } = homeDrawerAnimateMutable;
 
 type IndicatorProps = {
-  indexDecimal: Animated.SharedValue<number>;
+  progress: Animated.SharedValue<number>;
   fadeIn?: boolean;
   onLeftPress?: () => void;
   onRightPress?: () => void;
 };
 
 const Indicator = ({
-  indexDecimal,
+  progress,
   fadeIn = false,
   onLeftPress,
   onRightPress,
@@ -106,7 +106,7 @@ const Indicator = ({
   const slotWidth = getHomeTabIndicatorWidth(width);
   // Only Overview → Token moves the bar. DeFi and NFT share the same rail.
   const movingBarStyle = useAnimatedStyle(() => {
-    const x = 20 + clamp(indexDecimal.value, 0, 1) * (slotWidth + 12);
+    const x = 20 + progress.value * (slotWidth + 12);
     return {
       transform: [{ translateX: Math.round(x * STRIP_PIXEL) / STRIP_PIXEL }],
       opacity: opacity.value,
@@ -528,9 +528,11 @@ function AssetsTabBarRightControl() {
 }
 
 function AssetsTabBar({
-  indexDecimal,
+  progress,
+  labelIndex,
 }: {
-  indexDecimal: Animated.SharedValue<number>;
+  progress: Animated.SharedValue<number>;
+  labelIndex: Animated.SharedValue<number>;
 }) {
   const { styles } = useTheme2024({ getStyle: getStyles });
   const { width: winWidth } = useWindowDimensions();
@@ -539,18 +541,18 @@ function AssetsTabBar({
   // same rate as the pages, so the tab row and the list below look like one
   // sheet instead of the labels fading in over the overview.
   const stylez = useAnimatedStyle(() => {
-    const progress = clamp(indexDecimal.value, 0, 1);
     return {
       transform: [
         {
           translateX:
-            Math.round((1 - progress) * winWidth * STRIP_PIXEL) / STRIP_PIXEL,
+            Math.round((1 - progress.value) * winWidth * STRIP_PIXEL) /
+            STRIP_PIXEL,
         },
       ],
       // Fallback version: the row still rides in 1:1 with the pager, and the
       // fade hides the fast-fling tail where the event stream trails the page.
       opacity: interpolate(
-        progress,
+        progress.value,
         [0, 0.45, 0.85, 1],
         [0, 0.3, 0.8, 1],
         Extrapolation.CLAMP,
@@ -559,9 +561,8 @@ function AssetsTabBar({
   }, [winWidth]);
 
   const tabbarContainerStyle = useAnimatedStyle(() => {
-    const progress = clamp(indexDecimal.value, 0, 1);
     return {
-      pointerEvents: progress > 0.99 ? 'auto' : 'none',
+      pointerEvents: progress.value > 0.99 ? 'auto' : 'none',
     };
   });
 
@@ -580,7 +581,7 @@ function AssetsTabBar({
               }}>
               <CustomLabel
                 index={index}
-                indexDecimal={indexDecimal}
+                indexDecimal={labelIndex}
                 text={label}
               />
             </Pressable>
@@ -780,6 +781,10 @@ export const HomeCustomMaterialTabBar = () => {
     const raw = rawIndexDecimal.value;
     return IS_ANDROID && Number.isInteger(raw) ? raw : indexDecimal.value;
   });
+  // All asset pages share one rail. Keep unchanged transforms out of Fabric
+  // and update the three stepped labels only at the existing midpoint.
+  const progress = useDerivedValue(() => clamp(visibleIndex.value, 0, 1));
+  const labelIndex = useDerivedValue(() => Math.round(visibleIndex.value));
 
   // Keep the native sibling order stable while PagerView is settling. Changing
   // zIndex here can detach/reinsert the pager under Fabric and stop its scroll.
@@ -817,7 +822,7 @@ export const HomeCustomMaterialTabBar = () => {
   return (
     <Animated.View style={[styles.container, containerStyle]}>
       <Indicator
-        indexDecimal={visibleIndex}
+        progress={progress}
         fadeIn
         onLeftPress={() => {
           apisHomeTabIndex.setTabIndex(0);
@@ -828,7 +833,7 @@ export const HomeCustomMaterialTabBar = () => {
           }
         }}
       />
-      <AssetsTabBar indexDecimal={visibleIndex} />
+      <AssetsTabBar progress={progress} labelIndex={labelIndex} />
     </Animated.View>
   );
 };

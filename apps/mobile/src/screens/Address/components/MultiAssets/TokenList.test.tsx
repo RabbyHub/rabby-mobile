@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import { getHomeBottomBarSpace } from '@/constant/layout';
-import { TokenList } from './TokenList';
+import { getTokenListRenderBatch, TokenList } from './TokenList';
 
 const mockUseScrollToTopOnChainChange = jest.fn((_args?: unknown) => false);
 const mockBatchGetTokenList = jest.fn();
@@ -413,6 +413,28 @@ jest.mock('@/core/utils/assetDataLoadDiagnostics', () => ({
 jest.mock('@/utils/navigation', () => ({
   navigateDeprecated: jest.fn(),
 }));
+
+describe('Android multi-wallet TokenList batches', () => {
+  it.each([640, 780, 838, 839, 872, 960, 1440])(
+    'covers a %i dp window including the synthetic header and a partial row',
+    height => {
+      const batch = getTokenListRenderBatch(height, 100);
+      const rows = batch.initialNumToRender - 1;
+      expect(rows * 78).toBeGreaterThanOrEqual(height - 58);
+      expect((rows - 1) * 78).toBeLessThan(height - 58);
+      expect(batch.maxToRenderPerBatch).toBeLessThan(6);
+      expect(batch.maxToRenderPerBatch / batch.updateCellsBatchingPeriod).toBe(
+        6 / 32,
+      );
+    },
+  );
+
+  it('keeps the mixed-section batch for missing measurements or short primary segments', () => {
+    expect(getTokenListRenderBatch(0, 100).initialNumToRender).toBe(16);
+    expect(getTokenListRenderBatch(872, 10).initialNumToRender).toBe(16);
+    expect(getTokenListRenderBatch(872, 11).initialNumToRender).toBe(12);
+  });
+});
 
 describe('TokenList LP-only empty state & scope scroll reset', () => {
   beforeEach(() => {

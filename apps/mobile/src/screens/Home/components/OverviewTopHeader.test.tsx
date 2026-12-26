@@ -575,6 +575,22 @@ it('keeps balance and currency live through the same shared value', () => {
   expect(mockTickerRender).toHaveBeenCalledTimes(1);
 });
 
+it('only changes the active Android digit template when digit positions move', () => {
+  mockTabIndex = 1;
+  const { rerender } = render(<TabsTopHeader />);
+  const { value, digitTemplate } = mockTickerRender.mock.calls[0][0];
+  expect(digitTemplate).toBe('    000');
+  mockTotalBalance = 123;
+  rerender(<TabsTopHeader />);
+  expect(mockTickerRender).toHaveBeenCalledTimes(1);
+  expect(value.value).toBe('USD 123');
+  mockTotalBalance = 12.5;
+  rerender(<TabsTopHeader />);
+  expect(mockTickerRender.mock.lastCall?.[0].digitTemplate).toBe('    00 0');
+  expect(mockTickerRender.mock.lastCall?.[0].value).toBe(value);
+  expect(value.value).toBe('USD 12.5');
+});
+
 it('updates the ticker style when the theme changes without replacing its value', () => {
   const { rerender } = render(<TabsTopHeader />);
   const initialProps = mockTickerRender.mock.calls[0][0];

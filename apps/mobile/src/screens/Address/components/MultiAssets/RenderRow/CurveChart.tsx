@@ -667,6 +667,13 @@ const ChartHeader = React.memo(
             <TabFocusedTickerText
               tabName={tabName}
               value={formatNetWorth}
+              digitTemplate={
+                hideType === 'HIDE'
+                  ? '******'
+                  : data.length
+                  ? undefined
+                  : netWorth
+              }
               active={!showNetWorthLoading}
               animateWidth={false}
               fitWidth

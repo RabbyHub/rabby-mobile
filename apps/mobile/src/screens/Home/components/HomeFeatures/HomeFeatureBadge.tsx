@@ -7,10 +7,7 @@ import { useHomePostStartupReady } from '@/core/utils/homeStartupReady';
 import { useTheme2024 } from '@/hooks/theme';
 import { useCouldUpgrade } from '@/hooks/version';
 import { createGetStyles2024 } from '@/utils/styles';
-// 后端 /v1/user/approval_status 已置空返回 []，暂停触发
-// import { useHomeApprovalAlertCount } from '../../hooks/approvals';
 import { useHomePendingTxCount } from '../../hooks/history';
-// import { BadgeText } from '../BadgeText';
 import { HomePendingBadge } from '../HomePending';
 import { LendingHF } from '../LendingHF';
 import { PerpsPnl } from '../PerpsPnl';
@@ -21,14 +18,6 @@ function HistoryBadge() {
   return pendingTxCount > 0 ? (
     <HomePendingBadge number={pendingTxCount} />
   ) : null;
-}
-
-function ApprovalBadge() {
-  // 后端 /v1/user/approval_status 已置空返回 []，暂停触发
-  // const approvalTotal = useHomeApprovalAlertCount();
-  //
-  // return approvalTotal > 0 ? <BadgeText count={approvalTotal} /> : null;
-  return null;
 }
 
 function SupportUnreadDotInner() {
@@ -83,6 +72,10 @@ export const SettingsTitleUpgradeDot = React.memo(
   },
 );
 
+function AfterHomeStartup({ Badge }: { Badge: React.ComponentType }) {
+  return useHomePostStartupReady() ? <Badge /> : null;
+}
+
 /**
  * The top-right figure of a feature card. Every badge subscribes on its own,
  * so a balance or a pending count changing repaints one card, not the grid.
@@ -93,21 +86,16 @@ export const HomeFeatureBadge = React.memo(function HomeFeatureBadge({
 }: {
   featureKey: MultiHomeFeatTitle;
 }) {
-  const startupReady = useHomePostStartupReady();
-
-  if (!startupReady) {
-    return null;
-  }
-
   switch (featureKey) {
     case MultiHomeFeatTitle.Perps:
-      return <PerpsPnl />;
+      return <AfterHomeStartup Badge={PerpsPnl} />;
     case MultiHomeFeatTitle.History:
-      return <HistoryBadge />;
+      return <AfterHomeStartup Badge={HistoryBadge} />;
     case MultiHomeFeatTitle.Approvals:
-      return <ApprovalBadge />;
+      // 后端 /v1/user/approval_status 已置空返回 []，暂停触发
+      return null;
     case MultiHomeFeatTitle.Lending:
-      return <LendingHF />;
+      return <AfterHomeStartup Badge={LendingHF} />;
     default:
       return null;
   }

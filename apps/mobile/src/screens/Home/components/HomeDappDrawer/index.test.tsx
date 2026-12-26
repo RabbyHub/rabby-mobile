@@ -1,8 +1,22 @@
-import { render } from '@testing-library/react-native';
+import { act, render } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import React from 'react';
 
 import { HomeDappDrawer } from './index';
+import { homeDrawerAnimateMutable } from '../../hooks/useHomeDrawerAnimate';
+
+let mockSlot = 0;
+let mockFocused = true;
+jest.mock('@/hooks/navigation', () => ({
+  useHomeBottomBarSlot: () => mockSlot,
+}));
+jest.mock('@react-navigation/native', () => ({
+  useIsFocused: () => mockFocused,
+}));
+jest.mock('@/core/native/utils', () => ({
+  ...jest.requireActual('@/core/native/utils'),
+  IS_ANDROID: true,
+}));
 
 // Duo: `screen` reports the 678pt cover display, the panel must use the
 // 979pt window.
@@ -93,9 +107,10 @@ jest.mock('@/assets2024/icons/common/delete-cc.svg', () => () => null);
 jest.mock('@/assets/icons/dapp/dapp-favorite-empty.svg', () => () => null);
 jest.mock('@/assets/icons/dapp/dapp-favorite-empty-dark.svg', () => () => null);
 
-jest.mock('./HomeDappDrawerContent', () => ({
-  HomeDappDrawerContent: () => null,
-}));
+jest.mock('./HomeDappDrawerContent', () => {
+  const { View } = require('react-native');
+  return { HomeDappDrawerContent: () => <View testID="drawer-content" /> };
+});
 
 jest.mock('./DappDrawerTabsButton', () => ({
   DappDrawerTabsButton: () => null,
@@ -138,6 +153,55 @@ const publishWindowHeight = (height: number) => {
   mockWindowHeight = height;
   mockAppHeight.value = height;
 };
+
+describe('Android drawer background preload', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockSlot = 0;
+    mockFocused = true;
+  });
+
+  afterEach(() => {
+    homeDrawerAnimateMutable.translateY.value = 0;
+    jest.useRealTimers();
+  });
+
+  it('restarts the idle window on return and keeps mounted content', () => {
+    const view = render(<HomeDappDrawer />);
+    const advance = (ms: number) =>
+      act(() => {
+        jest.advanceTimersByTime(ms);
+      });
+    advance(2500);
+    mockSlot = 1;
+    view.rerender(<HomeDappDrawer />);
+    advance(3500);
+    expect(view.queryByTestId('drawer-content')).toBeNull();
+    mockSlot = 0;
+    mockFocused = false;
+    view.rerender(<HomeDappDrawer />);
+    advance(3500);
+    expect(view.queryByTestId('drawer-content')).toBeNull();
+    mockFocused = true;
+    view.rerender(<HomeDappDrawer />);
+    advance(2999);
+    expect(view.queryByTestId('drawer-content')).toBeNull();
+    advance(1);
+    expect(view.queryByTestId('drawer-content')).toBeTruthy();
+    mockSlot = 2;
+    view.rerender(<HomeDappDrawer />);
+    expect(view.queryByTestId('drawer-content')).toBeTruthy();
+  });
+
+  it('mounts on the first pull even before the timer fires', async () => {
+    const view = render(<HomeDappDrawer />);
+    await act(async () => {
+      homeDrawerAnimateMutable.translateY.value = -1;
+      await jest.advanceTimersByTimeAsync(16);
+    });
+    expect(view.queryByTestId('drawer-content')).toBeTruthy();
+  });
+});
 
 describe('HomeDappDrawer screen sizing', () => {
   beforeEach(() => {
