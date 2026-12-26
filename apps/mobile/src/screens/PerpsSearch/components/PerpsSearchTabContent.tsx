@@ -2,15 +2,15 @@ import React, { useCallback } from 'react';
 import { View } from 'react-native';
 import { Tabs, useFocusedTab } from 'react-native-collapsible-tab-view';
 import { useSimpleChartPreload } from '@/hooks/perps/candles/useSimpleChartPreload';
-import { MarketData } from '@/hooks/perps/usePerpsStore';
+import type { PerpsMarketListEntry } from '../../Perps/hooks/groupPerpsMarkets';
 import { PerpsCategoryId } from '../../Perps/constants/perpsCategories';
-import { PerpsMarketItem } from '../../Perps/components/PerpsMarketSection/PerpsMarketItem';
+import { PerpsMarketListRow } from '../../Perps/components/PerpsMarketSection/PerpsMarketListRow';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 
 export const PerpsSearchTabContent: React.FC<{
   categoryId: PerpsCategoryId;
-  items: MarketData[];
+  items: PerpsMarketListEntry[];
   showRank: boolean;
   onSelect: (coin: string) => void;
 }> = ({ categoryId, items, showRank, onSelect }) => {
@@ -21,11 +21,11 @@ export const PerpsSearchTabContent: React.FC<{
   );
 
   const renderItem = useCallback(
-    ({ item, index }: { item: MarketData; index: number }) => (
-      <PerpsMarketItem
-        item={item}
+    ({ item, index }: { item: PerpsMarketListEntry; index: number }) => (
+      <PerpsMarketListRow
+        name={item.name}
         rank={showRank ? index + 1 : undefined}
-        onPress={() => onSelect(item.name)}
+        onSelect={onSelect}
       />
     ),
     [showRank, onSelect],

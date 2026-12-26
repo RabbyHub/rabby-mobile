@@ -1,5 +1,6 @@
 import type { MarketData } from '@/hooks/perps/usePerpsStore';
 
+import { buildPerpsProMarkets, sortPerpsProMarkets } from './market';
 import {
   buildPerpsProMarketSlotOrders,
   reconcilePerpsProMarketSelectorProjection,
@@ -91,6 +92,26 @@ describe('Perps Pro market selector projection', () => {
       ]);
       expect(order.every(slot => slot.canonicalCoin.length > 0)).toBe(true);
     });
+  });
+
+  it('matches both sort directions across collation ties and missing volumes', () => {
+    const sources = Array.from({ length: 296 }, (_, index) =>
+      createMarketData(index, {
+        displayName: ['BTC', 'btc', 'éth', 'ETH', 'SOL'][index % 5],
+        dayNtlVlm: ['', 'invalid', '0', '100', '100', '0.1'][index % 6],
+      }),
+    ).reverse();
+    const markets = buildPerpsProMarkets(sources);
+    const { orders } = reconcilePerpsProMarketSelectorProjection(sources);
+    for (const field of ['name', 'volume'] as const) {
+      for (const direction of ['asc', 'desc'] as const) {
+        expect(orders[field][direction]).toEqual(
+          sortPerpsProMarkets(markets, field, direction).map(
+            item => item.marketKey,
+          ),
+        );
+      }
+    }
   });
 
   it('invalidates only the indexes affected by a live field change', () => {

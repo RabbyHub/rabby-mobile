@@ -44,17 +44,13 @@ const mockPerpsState = {
   currentPerpsAccount: null as { address: string; type: string } | null,
   isUserDataReady: false,
   marketData: [btc, sui, eth],
-  marketDataMap: { BTC: btc, ETH: eth, SUI: sui },
+  marketDataMap: { BTC: btc, ETH: eth, SUI: sui } as Record<string, MarketData>,
   marketDataStatus: 'ready' as const,
 };
 
 jest.mock('@react-navigation/native', () => ({
   useIsFocused: () => true,
   useRoute: () => ({ params: undefined }),
-}));
-
-jest.mock('zustand/react/shallow', () => ({
-  useShallow: (selector: unknown) => selector,
 }));
 
 jest.mock('@/hooks/perps/runtime/usePerpsRuntimeStatus', () => ({
@@ -157,6 +153,47 @@ describe('usePerpsProScene prepared market selection', () => {
       value: 20,
     });
     expect(mockPrepareSources).not.toHaveBeenCalled();
+  });
+
+  it('keeps the selected quote live and skips the catalogue on unrelated events', () => {
+    mockReadBaseline.mockReturnValue({ type: 'cross', value: 20 });
+    const initialMarkets = mockPerpsState.marketData;
+    const initialByCoin = mockPerpsState.marketDataMap;
+    const readDisplayName = jest.fn(() => 'ETH');
+    const trackedEth = Object.defineProperty({ ...eth }, 'displayName', {
+      get: readDisplayName,
+    });
+    mockPerpsState.marketData = [btc, sui, trackedEth];
+    mockPerpsState.marketDataMap = { ...initialByCoin, ETH: trackedEth };
+    const hook = renderHook(() => usePerpsProScene());
+    try {
+      expect(hook.result.current.currentMarket?.price).toBe(10);
+      readDisplayName.mockClear();
+      hook.rerender({});
+      const updated = { ...btc, markPx: '12' };
+      mockPerpsState.marketData = [updated, sui, trackedEth];
+      mockPerpsState.marketDataMap = {
+        ...mockPerpsState.marketDataMap,
+        BTC: updated,
+      };
+      hook.rerender({});
+      expect(hook.result.current.currentMarket?.price).toBe(12);
+      expect(readDisplayName).not.toHaveBeenCalled();
+
+      const renamed = { ...updated, displayName: 'Bitcoin' };
+      mockPerpsState.marketData = [renamed, sui, trackedEth];
+      mockPerpsState.marketDataMap = {
+        ...mockPerpsState.marketDataMap,
+        BTC: renamed,
+      };
+      hook.rerender({});
+      expect(hook.result.current.currentMarket?.displayBase).toBe('Bitcoin');
+      expect(readDisplayName).toHaveBeenCalled();
+    } finally {
+      hook.unmount();
+      mockPerpsState.marketData = initialMarkets;
+      mockPerpsState.marketDataMap = initialByCoin;
+    }
   });
 
   it('uses a cached current-account configuration in the first visible frame', () => {
@@ -477,6 +514,48 @@ describe('usePerpsProScene prepared market selection', () => {
     await expect(
       hook.result.current.selectMarketByCoin('UNKNOWN'),
     ).resolves.toBe(false);
+  });
+
+  it('prewarms a card selection with the latest tick even when the catalogue did not change', async () => {
+    mockReadBaseline.mockReturnValue({ type: 'cross', value: 20 });
+    const initialMarkets = mockPerpsState.marketData;
+    const initialByCoin = mockPerpsState.marketDataMap;
+    const hook = renderHook(() => usePerpsProScene());
+    try {
+      const live = { ...sui, markPx: '0.75' };
+      mockPerpsState.marketData = [btc, live, eth];
+      mockPerpsState.marketDataMap = { ...initialByCoin, SUI: live };
+      hook.rerender({});
+      await act(async () => {
+        await hook.result.current.selectMarketByCoin('SUI');
+      });
+      expect(mockPrewarmRealtimeIntent).toHaveBeenCalledWith(
+        expect.objectContaining({ canonicalCoin: 'SUI', price: 0.75 }),
+      );
+      expect(hook.result.current.currentMarket?.price).toBe(0.75);
+    } finally {
+      hook.unmount();
+      mockPerpsState.marketData = initialMarkets;
+      mockPerpsState.marketDataMap = initialByCoin;
+    }
+  });
+
+  it('still selects a catalogue market when its live quote is missing', async () => {
+    mockReadBaseline.mockReturnValue({ type: 'cross', value: 20 });
+    const initialByCoin = mockPerpsState.marketDataMap;
+    mockPerpsState.marketDataMap = { BTC: btc, ETH: eth };
+    const hook = renderHook(() => usePerpsProScene());
+    try {
+      await act(async () => {
+        await expect(
+          hook.result.current.selectMarketByCoin('SUI'),
+        ).resolves.toBe(true);
+      });
+      expect(hook.result.current.currentMarket?.marketData).toBe(sui);
+    } finally {
+      hook.unmount();
+      mockPerpsState.marketDataMap = initialByCoin;
+    }
   });
 
   it('keeps the logical order-book subscription across AppState background while pausing publication', async () => {

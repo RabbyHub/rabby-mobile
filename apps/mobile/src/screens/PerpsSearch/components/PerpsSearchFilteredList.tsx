@@ -4,16 +4,16 @@ import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import { MarketData } from '@/hooks/perps/usePerpsStore';
+import type { PerpsMarketListEntry } from '../../Perps/hooks/groupPerpsMarkets';
 import { formatPerpsCoin, formatPerpsDisplayName } from '@/utils/perps';
-import { PerpsMarketItem } from '../../Perps/components/PerpsMarketSection/PerpsMarketItem';
+import { PerpsMarketListRow } from '../../Perps/components/PerpsMarketSection/PerpsMarketListRow';
 import IconEmpty from '@/assets2024/icons/perps/PerpsProEmptyLight.svg';
 import IconEmptyDark from '@/assets2024/icons/perps/PerpsProEmptyDark.svg';
 import { useSimpleChartPreload } from '@/hooks/perps/candles/useSimpleChartPreload';
 
 export const PerpsSearchFilteredList: React.FC<{
   query: string;
-  marketData: MarketData[];
+  marketData: PerpsMarketListEntry[];
   onSelect: (coin: string) => void;
 }> = ({ query, marketData, onSelect }) => {
   const { styles, isLight } = useTheme2024({ getStyle });
@@ -41,8 +41,8 @@ export const PerpsSearchFilteredList: React.FC<{
   }, [query, marketData]);
 
   const renderItem = useCallback(
-    ({ item }: { item: MarketData }) => (
-      <PerpsMarketItem item={item} onPress={() => onSelect(item.name)} />
+    ({ item }: { item: PerpsMarketListEntry }) => (
+      <PerpsMarketListRow name={item.name} onSelect={onSelect} />
     ),
     [onSelect],
   );

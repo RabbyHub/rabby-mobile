@@ -48,11 +48,15 @@ describe('usePerpsBookPrecision', () => {
     );
 
     expect(hook.result.current.selectedTickOption).toBe(tickOptions[0]);
+    const precision = hook.result.current.precision;
+    hook.rerender({ marketKey: 'hyperliquid::BTC' });
+    expect(hook.result.current.precision).toBe(precision);
 
     act(() => {
       hook.result.current.selectTickOption(tickOptions[1]!);
     });
     expect(hook.result.current.selectedTickOption).toBe(tickOptions[1]);
+    expect(hook.result.current.precision).not.toBe(precision);
 
     hook.rerender({ marketKey: 'hyperliquid::ETH' });
     expect(hook.result.current.selectedTickOption).toBe(tickOptions[0]);
