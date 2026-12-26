@@ -68,6 +68,7 @@ import {
 import type { Account } from '@/core/startupServices/preference';
 import { isSameAccount } from '@/hooks/accountsSwitcher';
 import { AccountInfoInTokenRow } from './AccountWidgets';
+import { TokenSelectorSkeleton } from './TokenSelectorSkeleton';
 import { findAccountByPriority, isWatchOrSafeAccount } from '@/utils/account';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type {
@@ -88,7 +89,7 @@ import {
 } from '@/utils/navigation';
 import { isFromBackAtom } from '@/screens/Swap/hooks/atom';
 import { useAtom } from 'jotai';
-import { useRefState } from '@/hooks/common/useRefState';
+import type { TokenSelectorSheetModalInst } from './hooks/useTokenSelectorModalVisible';
 import { useHandleBackPressClosable } from '@/hooks/useAppGesture';
 import { ExchangeLogos } from '@/screens/Home/components/AssetRenderItems/ExchangeLogos';
 import { useCexSupportList } from '@/hooks/useCexSupportList';
@@ -356,65 +357,8 @@ export interface TokenSelectorProps<
 
 const isAndroid = Platform.OS === 'android';
 
-export function useTokenSelectorModalVisible(options?: {
-  onVisibleChanged?: (visible: boolean) => void;
-}) {
-  const {
-    state: visible,
-    stateRef: visibleRef,
-    setRefState: setVisible,
-  } = useRefState(false);
-
-  const { onVisibleChanged } = options || {};
-  const onVisibleChangedRef = useRef(onVisibleChanged);
-  useEffect(() => {
-    onVisibleChangedRef.current = onVisibleChanged;
-  }, [onVisibleChanged]);
-
-  const tokenSelectorModalRef = useRef<TokenSelectorSheetModalInst>(null);
-  const setTokenSelectorVisible = useCallback(
-    (
-      visible: boolean,
-      options?: {
-        delayShowModal?: number;
-        delaySetState?: number;
-        noTriggerRerender?: boolean;
-      },
-    ) => {
-      onVisibleChangedRef.current?.(visible);
-
-      const {
-        delayShowModal = 0,
-        delaySetState = 100,
-        noTriggerRerender = false,
-      } = options || {};
-      if (delayShowModal) {
-        setTimeout(() => {
-          tokenSelectorModalRef.current?.toggleShow(visible);
-        }, delayShowModal);
-      } else {
-        tokenSelectorModalRef.current?.toggleShow(visible);
-      }
-
-      // setVisible(visible, !noTriggerRerender);
-      const delayMs = Math.max(delaySetState, 100);
-      setTimeout(() => {
-        setVisible(visible, !noTriggerRerender);
-      }, delayMs);
-    },
-    [onVisibleChangedRef, setVisible],
-  );
-
-  return {
-    visible,
-    visibleRef,
-    setTokenSelectorVisible,
-    tokenSelectorModalRef,
-  };
-}
-export type TokenSelectorSheetModalInst = {
-  toggleShow: (nextShown: SheetModalShowType) => void;
-};
+export { useTokenSelectorModalVisible } from './hooks/useTokenSelectorModalVisible';
+export type { TokenSelectorSheetModalInst } from './hooks/useTokenSelectorModalVisible';
 
 type TokenSelectorSheetModalProps = RNViewProps &
   TokenSelectorProps & { ref?: Ref<TokenSelectorSheetModalInst> };
@@ -504,6 +448,13 @@ const TokenSelectorSheetModalContent = ({
     ref,
     () => {
       return {
+        // The parent ref can already be false before React commits the close.
+        // Let that commit reset the search and filters before batching a reopen.
+        canReopen: () =>
+          !visible &&
+          isSheetMountedRef.current &&
+          !needsCancelRef.current &&
+          isFromBack,
         toggleShow: nextShown => {
           if (nextShown === true) {
             needsCancelRef.current = true;
@@ -524,7 +475,13 @@ const TokenSelectorSheetModalContent = ({
         },
       };
     },
-    [onActivityVisibleChange, toggleShowSheetModal, tokenSelectorModalRef],
+    [
+      isFromBack,
+      onActivityVisibleChange,
+      toggleShowSheetModal,
+      tokenSelectorModalRef,
+      visible,
+    ],
   );
 
   useFocusEffect(
@@ -794,19 +751,21 @@ const TokenSelectorSheetModalContent = ({
     [isInInitialRoute, onCancel],
   );
 
+  // An empty source list can load again on every open. Reuse the fixed
+  // placeholders only until the first real rows arrive.
+  const keepEmptySkeleton =
+    (type === 'swapFrom' || type === 'bridgeFrom') && !dataList.length;
   const ListHeader = useMemo(() => {
+    if (isAndroid && (isLoading || keepEmptySkeleton)) {
+      return <TokenSelectorSkeleton styles={styles} active={!!isLoading} />;
+    }
     return (
       <>
-        {isLoading ? (
-          <>
-            {Array.from({ length: 10 }).map((_, index) => (
-              <LoadingItem key={index} />
-            ))}
-          </>
-        ) : null}
+        {isLoading &&
+          Array.from({ length: 10 }, (_, index) => <LoadingItem key={index} />)}
       </>
     );
-  }, [isLoading]);
+  }, [isLoading, keepEmptySkeleton, styles]);
 
   const confirmTokenSelection = useCallback(
     (token: ITokenItem) => {
@@ -1372,10 +1331,71 @@ const TokenSelectorSheetModalContent = ({
     return [];
   }, [list, tokenRows, type, visible]);
 
+  // Keep the list and detents stable while the sheet is already moving.
+  const snapHeight = getDimensionsSnapshot('window').height - 120;
+  const snapPoints = useMemo(() => [snapHeight], [snapHeight]);
+  const tokenList = useMemo(
+    () => (
+      <BottomSheetFlatList
+        contentContainerStyle={styles.tokenListContent}
+        keyboardShouldPersistTaps="handled"
+        style={[styles.scrollView]}
+        onScrollBeginDrag={() => Keyboard.dismiss()}
+        windowSize={5}
+        ref={listRef}
+        data={dataList}
+        showsVerticalScrollIndicator={false}
+        keyExtractor={item => {
+          if (item.type === 'unfold_token') {
+            if (item.row) {
+              return `${item.type}-${getTokenSelectIndexRowKey(item.row)}`;
+            }
+            if (item.data) {
+              return `${item.type}-${item.data.owner_addr}-${item.data.chain}-${item.data.id}`;
+            }
+          }
+          if (item.type === 'empty-assets') {
+            return `empty-assets-${item.data}`;
+          }
+          return item.type;
+        }}
+        ListHeaderComponent={ListHeader}
+        ListEmptyComponent={
+          isLoading ? null : (
+            <NotMatchedHolder
+              style={{
+                height: 400,
+              }}
+              text={
+                isLpTokenEnabled
+                  ? t('component.TokenSelector.placeholders.noLpTokens')
+                  : t('component.TokenSelector.placeholders.noTokens')
+              }
+            />
+          )
+        }
+        extraData={isLoading}
+        initialNumToRender={10}
+        maxToRenderPerBatch={10}
+        onEndReachedThreshold={0.3}
+        renderItem={renderItemRenderComponent}
+      />
+    ),
+    [
+      ListHeader,
+      dataList,
+      isLoading,
+      isLpTokenEnabled,
+      renderItemRenderComponent,
+      styles,
+      t,
+    ],
+  );
+
   return (
     <AppBottomSheetModal
       ref={tokenSelectorModalRef}
-      snapPoints={[getDimensionsSnapshot('window').height - 120]}
+      snapPoints={snapPoints}
       enableContentPanningGesture
       enableDismissOnClose={false}
       onDismiss={() => {
@@ -1583,50 +1603,7 @@ const TokenSelectorSheetModalContent = ({
           </View>
         </View>
         {(!isSwapTo || (query && !list.length)) && <>{customHeaderTitle}</>}
-        <BottomSheetFlatList
-          contentContainerStyle={styles.tokenListContent}
-          keyboardShouldPersistTaps="handled"
-          style={[styles.scrollView]}
-          onScrollBeginDrag={() => Keyboard.dismiss()}
-          windowSize={5}
-          ref={listRef}
-          data={dataList}
-          showsVerticalScrollIndicator={false}
-          keyExtractor={item => {
-            if (item.type === 'unfold_token') {
-              if (item.row) {
-                return `${item.type}-${getTokenSelectIndexRowKey(item.row)}`;
-              }
-              if (item.data) {
-                return `${item.type}-${item.data.owner_addr}-${item.data.chain}-${item.data.id}`;
-              }
-            }
-            if (item.type === 'empty-assets') {
-              return `empty-assets-${item.data}`;
-            }
-            return item.type;
-          }}
-          ListHeaderComponent={ListHeader}
-          ListEmptyComponent={
-            isLoading ? null : (
-              <NotMatchedHolder
-                style={{
-                  height: 400,
-                }}
-                text={
-                  isLpTokenEnabled
-                    ? t('component.TokenSelector.placeholders.noLpTokens')
-                    : t('component.TokenSelector.placeholders.noTokens')
-                }
-              />
-            )
-          }
-          extraData={isLoading}
-          initialNumToRender={10}
-          maxToRenderPerBatch={10}
-          onEndReachedThreshold={0.3}
-          renderItem={renderItemRenderComponent}
-        />
+        {tokenList}
       </AutoLockView>
     </AppBottomSheetModal>
   );

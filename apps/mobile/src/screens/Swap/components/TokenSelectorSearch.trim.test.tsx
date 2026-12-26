@@ -244,6 +244,25 @@ describe('Token selector search keyword trimming', () => {
     expect(mockSwapToSheetProps.list[0].id).toBe(targetAddr);
   });
 
+  it('SwapToTokenSelect keeps the current chain on a null chain echo', () => {
+    render(
+      <SwapToTokenSelect
+        chainId="eth"
+        accountInScreen={null}
+        onTokenChange={mockEmpty}
+      />,
+    );
+    const initial = mockSwapToSheetProps;
+    act(() => {
+      mockSwapToSheetProps.onSearch({
+        keyword: '',
+        chainServerId: null,
+        filterAccountItem: null,
+      });
+    });
+    expect(mockSwapToSheetProps).toBe(initial);
+  });
+
   it('SwapToTokenSelect ignores whitespace-only search queries', async () => {
     const view = render(
       <SwapToTokenSelect
@@ -291,9 +310,16 @@ describe('Token selector search keyword trimming', () => {
     expect(mockGetBridgeToTokenList).not.toHaveBeenCalled();
     expect(mockFetchUserTokenSettings).not.toHaveBeenCalled();
 
+    const initial = mockBridgeToSheetProps;
+    act(() => {
+      mockBridgeToSheetProps.onSearch('');
+    });
+    expect(mockBridgeToSheetProps).toBe(initial);
+
     fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
     await flushAsync();
 
+    expect(mockBridgeToSheetProps.onConfirm).toBe(initial.onConfirm);
     expect(mockFetchUserTokenSettings).toHaveBeenCalledTimes(1);
 
     expect(mockGetBridgeToTokenList).toHaveBeenCalledTimes(1);

@@ -96,13 +96,14 @@ const BridgeToTokenSelect = ({
     return _favoriteFilterValue;
   }, [_favoriteFilterValue, hasSearchKeyword]);
 
-  const handleCurrentTokenChange = (nextToken: TokenItem) => {
-    onTokenChange(nextToken);
-    // Close the modal without triggering state update
-    // The state update will be handled by handleTokenSelectorClose (via onCancel)
-    // when the modal finishes closing, which avoids a race condition
-    setTokenSelectorVisible(false, { noTriggerRerender: true });
-  };
+  const handleCurrentTokenChange = useCallback(
+    (nextToken: TokenItem) => {
+      onTokenChange(nextToken);
+      // Let onCancel update controlled visibility after the native close.
+      setTokenSelectorVisible(false, { noTriggerRerender: true });
+    },
+    [onTokenChange, setTokenSelectorVisible],
+  );
 
   const { userTokenSettings, fetchUserTokenSettings } = useUserTokenSettings();
   const pinedQueue = useMemo(
@@ -213,10 +214,8 @@ const BridgeToTokenSelect = ({
     tokenListLoading,
   ]);
 
-  const handleSearchTokens = React.useCallback(async keyword => {
-    setQueryConds({
-      keyword,
-    });
+  const handleSearchTokens = useCallback(async keyword => {
+    setQueryConds(prev => (prev.keyword === keyword ? prev : { keyword }));
   }, []);
 
   const handleTokenSelectorClose = useCallback(() => {
@@ -228,7 +227,7 @@ const BridgeToTokenSelect = ({
     if (tokenListStatus === 'error') {
       setRetryNonce(prev => prev + 1);
     }
-    setTokenSelectorVisible(true);
+    setTokenSelectorVisible(true, { batchReopen: true });
   }, [setTokenSelectorVisible, tokenListStatus]);
 
   useRegressionScenarioComponentAction(

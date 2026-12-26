@@ -1,3 +1,4 @@
+import { isEqual } from 'lodash';
 import {
   getUserTokenSettings,
   getUserTokenSettingsSnapshot,
@@ -34,13 +35,15 @@ function setUserTokenSettings(
       strict: false,
     });
 
-    return filterCustomTestnetUserTokenSettings(newVal);
+    // Preference reads return fresh arrays. A sheet opening shouldn't rebuild
+    // every mounted selector's list when the displayed pins haven't changed.
+    const next = filterCustomTestnetUserTokenSettings(newVal);
+    return isEqual(prev, next) ? prev : next;
   });
 }
 
 const fetchUserTokenSettings = async () => {
-  const data = await getDisplayUserTokenSettings();
-  setUserTokenSettings(data);
+  setUserTokenSettings(await getUserTokenSettings());
 };
 
 const pinToken = <T extends { id: string; chain: string }>(token: T) => {

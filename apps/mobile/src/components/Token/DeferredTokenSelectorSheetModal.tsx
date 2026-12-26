@@ -30,6 +30,7 @@ export const DeferredTokenSelectorSheetModal = ({
   useImperativeHandle(
     ref,
     () => ({
+      canReopen: () => modalRef.current?.canReopen() ?? false,
       toggleShow: command => {
         if (commandQueueRef.current.handle(command, modalRef.current)) {
           setMounted(true);
