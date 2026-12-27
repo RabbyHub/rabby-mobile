@@ -8,6 +8,13 @@
       }
     }
   },
+  "@notifee/react-native": {
+    "global": {
+      "allow": {
+        "console": "r"
+      }
+    }
+  },
   "@onekeyfe/hd-core > axios": {
     "global": {
       "allow": {
