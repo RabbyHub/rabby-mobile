@@ -124,3 +124,6 @@ tsconfig.worker.tsbuildinfo
 # Unsigned builds produced by scripts/unsigned/*.sh
 dist/unsigned/
 .reproduce/
+
+# Warden writes a per-platform report after successful serialization.
+Warden-RN/policy.*.json
