@@ -45,9 +45,6 @@ public class MainActivity extends ReactActivity {
         RabbyStartupTrace.endSection();
       }
       requestHighRefreshRate("onCreate");
-      // Warm the engine after the launch window is attached. This never gates
-      // navigation, account readiness or the existing WebView self-check.
-      getWindow().getDecorView().post(() -> WebViewWarmup.startOnce(getApplicationContext()));
     } finally {
       RabbyStartupTrace.endSection();
     }

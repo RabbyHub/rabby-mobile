@@ -1,7 +1,7 @@
 import { perpsServiceApi } from '@/core/serviceApi/perps';
 import { perpsStore, type PerpsState } from '@/hooks/perps/usePerpsStore';
 
-import { buildPerpsProCatalogue, buildPerpsProMarket } from '../model/market';
+import { buildPerpsProMarkets, type PerpsProMarket } from '../model/market';
 import {
   resolveInitialPerpsProMarket,
   resolvePerpsProNavigationMarketCandidates,
@@ -42,9 +42,9 @@ const defaultDependencies: PerpsProHomeWarmupDependencies = {
 const resolveHomeTarget = (
   state: PerpsProHomeWarmupState,
   sessionMarketKey: string | null,
-) =>
+): PerpsProMarket | null =>
   resolveInitialPerpsProMarket({
-    markets: buildPerpsProCatalogue(state.marketData),
+    markets: buildPerpsProMarkets(state.marketData),
     sessionMarketKey,
   });
 
@@ -96,7 +96,7 @@ export const prewarmPerpsProHomeNavigationIntent = async (
   }
   dependencies.prewarmEntryIntent({
     accountAddress: state.currentPerpsAccount?.address,
-    market: buildPerpsProMarket(target.marketData),
+    market: target,
   });
   return true;
 };
@@ -106,7 +106,7 @@ export const prewarmPerpsProExternalNavigationIntent = async (
   dependencies: PerpsProHomeWarmupDependencies = defaultDependencies,
 ) => {
   const state = dependencies.getState();
-  const markets = buildPerpsProCatalogue(state.marketData);
+  const markets = buildPerpsProMarkets(state.marketData);
   const target = intent.market
     ? markets.find(market => market.canonicalCoin === intent.market) ?? null
     : resolvePerpsProNavigationMarketCandidates({
@@ -119,7 +119,7 @@ export const prewarmPerpsProExternalNavigationIntent = async (
   dependencies.prewarmEntryIntent({
     accountAddress:
       intent.accountAddress ?? state.currentPerpsAccount?.address ?? undefined,
-    market: buildPerpsProMarket(target.marketData),
+    market: target,
   });
   return true;
 };

@@ -1,9 +1,4 @@
-import {
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-} from '@testing-library/react-native';
+import { fireEvent, render, screen } from '@testing-library/react-native';
 import React from 'react';
 import { StyleSheet } from 'react-native';
 
@@ -44,7 +39,6 @@ import {
   PerpsProOrderBookDepth,
   PerpsProOrderBookModeIcon,
   PerpsProOrderBookRow,
-  useOrderBookRowStyles,
 } from './PerpsProOrderBookPrimitives';
 
 describe('PerpsProOrderBookModeIcon', () => {
@@ -91,9 +85,7 @@ describe('PerpsProOrderBookModeIcon', () => {
 });
 
 describe('PerpsProOrderBookRow', () => {
-  let styles: ReturnType<typeof useOrderBookRowStyles>;
   beforeEach(() => {
-    styles = renderHook(useOrderBookRowStyles).result.current;
     mockCancelAnimation.mockClear();
     mockWithTiming.mockClear();
   });
@@ -102,7 +94,6 @@ describe('PerpsProOrderBookRow', () => {
     const onSelectPrice = jest.fn();
     render(
       <PerpsProOrderBookRow
-        styles={styles}
         onSelectPrice={onSelectPrice}
         priceDecimals={2}
         side="ask"
@@ -123,7 +114,6 @@ describe('PerpsProOrderBookRow', () => {
   it('keeps the Figma row inset and shared platform font', () => {
     render(
       <PerpsProOrderBookRow
-        styles={styles}
         level={{
           price: '100',
           priceNumber: 100,
@@ -156,7 +146,6 @@ describe('PerpsProOrderBookRow', () => {
   it('uses market size precision below 1K and fixed K/M/B precision', () => {
     const view = render(
       <PerpsProOrderBookRow
-        styles={styles}
         amountDecimals={1}
         amountUnit="base"
         level={{
@@ -175,7 +164,6 @@ describe('PerpsProOrderBookRow', () => {
     expect(screen.getByText('20')).toBeTruthy();
     view.rerender(
       <PerpsProOrderBookRow
-        styles={styles}
         amountDecimals={1}
         amountUnit="base"
         level={{
@@ -194,7 +182,6 @@ describe('PerpsProOrderBookRow', () => {
 
     view.rerender(
       <PerpsProOrderBookRow
-        styles={styles}
         amountDecimals={1}
         amountUnit="base"
         level={{
@@ -223,7 +210,6 @@ describe('PerpsProOrderBookRow', () => {
     };
     const view = render(
       <PerpsProOrderBookDepth
-        styles={styles}
         animationIdentity="BTC:5:null|both|6|content"
         level={level}
         maxTotal={4}
@@ -237,7 +223,6 @@ describe('PerpsProOrderBookRow', () => {
 
     view.rerender(
       <PerpsProOrderBookDepth
-        styles={styles}
         animationIdentity="BTC:5:null|both|6|content"
         level={{ ...level, size: 3, total: 3, totalUsd: 300, usdSize: 300 }}
         maxTotal={4}
@@ -255,7 +240,6 @@ describe('PerpsProOrderBookRow', () => {
 
     view.rerender(
       <PerpsProOrderBookDepth
-        styles={styles}
         animationIdentity="BTC:5:null|both|6|content"
         level={{
           ...level,
@@ -276,7 +260,6 @@ describe('PerpsProOrderBookRow', () => {
 
     view.rerender(
       <PerpsProOrderBookDepth
-        styles={styles}
         animationIdentity="ETH:5:null|both|6|content"
         level={{
           ...level,

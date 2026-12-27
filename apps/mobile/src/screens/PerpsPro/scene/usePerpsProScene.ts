@@ -2,22 +2,18 @@ import { useIsFocused, useRoute } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, type AppStateStatus } from 'react-native';
+import { useShallow } from 'zustand/react/shallow';
 
 import { RootNames } from '@/constant/layout';
 import { getPerpsRuntimeIdentity } from '@/hooks/perps/runtime/perpsRuntimeState';
 import { usePerpsRuntimeStatus } from '@/hooks/perps/runtime/usePerpsRuntimeStatus';
 import { PERPS_BOOK_ATOMIC_SWITCH_BUDGET_MS } from '@/hooks/perps/subscriptions/perpsBookTypes';
-import {
-  perpsStore,
-  usePerpsStore,
-  type MarketData,
-} from '@/hooks/perps/usePerpsStore';
+import { perpsStore, usePerpsStore } from '@/hooks/perps/usePerpsStore';
 import type { TransactionNavigatorParamList } from '@/navigation-type';
 
 import {
   buildPerpsProMarket,
-  buildPerpsProCatalogue,
-  buildPerpsProMarketKey,
+  buildPerpsProMarkets,
   type PerpsProMarket,
 } from '../model/market';
 import type { PerpsProLeverageConfiguration } from '../model/leverage';
@@ -40,50 +36,26 @@ import {
 } from './perpsProEntryIntent';
 import { usePerpsBookPrecision } from './usePerpsBookPrecision';
 
-// Keep only the catalogue's existing invalidation fields. A price-only
-// update still reaches the selected market through marketDataMap below.
-const sameCatalogueEntry = (item: MarketData, other: MarketData) =>
-  item === other ||
-  (item.name === other.name &&
-    item.dexId === other.dexId &&
-    item.displayName === other.displayName &&
-    item.quoteAsset === other.quoteAsset &&
-    item.szDecimals === other.szDecimals &&
-    item.logoUrl === other.logoUrl &&
-    (item.categoryId ?? '') === (other.categoryId ?? '') &&
-    (item.brief ?? '') === (other.brief ?? ''));
-
-const createCatalogueSelector = () => {
-  let previous: MarketData[] = [];
-  let catalogue: ReturnType<typeof buildPerpsProCatalogue> = [];
-  return ({ marketData }: { marketData: MarketData[] }) => {
-    if (marketData !== previous) {
-      if (
-        marketData.length !== previous.length ||
-        !marketData.every((item, index) =>
-          sameCatalogueEntry(item, previous[index]!),
-        )
-      ) {
-        catalogue = buildPerpsProCatalogue(marketData);
-      }
-      previous = marketData;
-    }
-    return catalogue;
-  };
-};
-
-// The catalogue deliberately ignores price ticks. Use the latest quote for
-// this exact market, retaining the catalogue fallback while the map hydrates.
-const resolveCatalogueMarket = (
-  target: Pick<PerpsProMarket, 'canonicalCoin' | 'marketKey' | 'marketData'>,
-) => {
-  const live = perpsStore.getState().marketDataMap[target.canonicalCoin];
-  return buildPerpsProMarket(
-    live && buildPerpsProMarketKey(live.dexId, live.name) === target.marketKey
-      ? live
-      : target.marketData,
-  );
-};
+const getStaticMarketSignature = (market: {
+  brief?: string;
+  categoryId?: string;
+  dexId: string;
+  displayName: string;
+  logoUrl: string;
+  name: string;
+  quoteAsset: string;
+  szDecimals: number;
+}) =>
+  [
+    market.name,
+    market.dexId,
+    market.displayName,
+    market.quoteAsset,
+    market.szDecimals,
+    market.logoUrl,
+    market.categoryId ?? '',
+    market.brief ?? '',
+  ].join('|');
 
 type PreparedMarketSelection = {
   accountIdentity: string | null;
@@ -134,9 +106,17 @@ export const usePerpsProScene = () => {
   );
   const navigationMarketConsumedRef = useRef(false);
 
-  const selectCatalogue = useMemo(createCatalogueSelector, []);
-  const catalogue = perpsStore(selectCatalogue);
+  const marketCatalogueSignature = perpsStore(
+    useShallow(state => state.marketData.map(getStaticMarketSignature)),
+  );
   const marketDataStatus = perpsStore(state => state.marketDataStatus);
+
+  const catalogue = useMemo(() => {
+    const currentMarketData = perpsStore.getState().marketData;
+    return currentMarketData.length === marketCatalogueSignature.length
+      ? buildPerpsProMarkets(currentMarketData)
+      : [];
+  }, [marketCatalogueSignature]);
 
   const catalogueRef = useRef(catalogue);
   catalogueRef.current = catalogue;
@@ -373,12 +353,12 @@ export const usePerpsProScene = () => {
 
   const selectMarketByCoin = useCallback(
     (coin: string) => {
-      const target = catalogueRef.current.find(
+      const market = catalogueRef.current.find(
         item => item.canonicalCoin === coin,
       );
-      if (!target) return Promise.resolve(false);
+      if (!market) return Promise.resolve(false);
       navigationMarketConsumedRef.current = true;
-      return prepareMarketSelection(resolveCatalogueMarket(target), true);
+      return prepareMarketSelection(market, true);
     },
     [prepareMarketSelection],
   );
@@ -437,11 +417,9 @@ export const usePerpsProScene = () => {
       (resolved.marketKey !== pendingMarketSelectionRef.current?.marketKey ||
         accountIdentity !== pendingMarketSelectionRef.current?.accountIdentity)
     ) {
-      void prepareMarketSelection(resolveCatalogueMarket(resolved), false).then(
-        success => {
-          if (success) navigationMarketConsumedRef.current = true;
-        },
-      );
+      void prepareMarketSelection(resolved, false).then(success => {
+        if (success) navigationMarketConsumedRef.current = true;
+      });
     }
   }, [
     accountIdentity,
@@ -505,11 +483,7 @@ export const usePerpsProScene = () => {
   );
   const currentMarket = useMemo<PerpsProMarket | null>(
     () =>
-      liveMarketData
-        ? buildPerpsProMarket(liveMarketData)
-        : catalogueMarket
-        ? buildPerpsProMarket(catalogueMarket.marketData)
-        : null,
+      liveMarketData ? buildPerpsProMarket(liveMarketData) : catalogueMarket,
     [catalogueMarket, liveMarketData],
   );
   const hasAuthoritativeCurrentPosition = perpsStore(state => {

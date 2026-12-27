@@ -1,19 +1,5 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import enLocale from '@/assets/locales/en/messages.json';
-import zh_CNLocale from '@/assets/locales/zh-CN/messages.json';
-import zh_Hant from '@/assets/locales/zh-Hant/messages.json';
-import ko_KR from '@/assets/locales/ko-KR/messages.json';
-import ja_JP from '@/assets/locales/ja-JP/messages.json';
-import th_TH from '@/assets/locales/th-TH/messages.json';
-import ru_RU from '@/assets/locales/ru-RU/messages.json';
-import vi_VN from '@/assets/locales/vi-VN/messages.json';
-import fr_FR from '@/assets/locales/fr-FR/messages.json';
-import es_ES from '@/assets/locales/es-ES/messages.json';
-import de_DE from '@/assets/locales/de-DE/messages.json';
-import pt_PT from '@/assets/locales/pt-PT/messages.json';
-import id_ID from '@/assets/locales/id-ID/messages.json';
-import tr_TR from '@/assets/locales/tr-TR/messages.json';
 import codeConfig from '@/assets/locales/index.json';
 import { APP_RUNTIME_ENV } from '@/constant/env';
 
@@ -40,21 +26,24 @@ export enum SupportedLang {
 
 export const DEFAULT_LANG = SupportedLang['en-US'];
 
-const locales = {
-  [SupportedLang['en-US']]: enLocale,
-  [SupportedLang['zh-CN']]: zh_CNLocale,
-  [SupportedLang['zh-Hant']]: zh_Hant,
-  [SupportedLang['ko-KR']]: ko_KR,
-  [SupportedLang['ja-JP']]: ja_JP,
-  [SupportedLang['th-TH']]: th_TH,
-  [SupportedLang['ru-RU']]: ru_RU,
-  [SupportedLang['vi-VN']]: vi_VN,
-  [SupportedLang['fr-FR']]: fr_FR,
-  [SupportedLang['es-ES']]: es_ES,
-  [SupportedLang['de-DE']]: de_DE,
-  [SupportedLang['pt-PT']]: pt_PT,
-  [SupportedLang['id-ID']]: id_ID,
-  [SupportedLang['tr-TR']]: tr_TR,
+// Keep registration synchronous (including before i18next.init resolves).
+// Static paths let Metro bundle every language without evaluating the unused
+// message trees on the startup path.
+const loadLocale: Record<SupportedLang, () => object> = {
+  'en-US': () => require('@/assets/locales/en/messages.json'),
+  'zh-CN': () => require('@/assets/locales/zh-CN/messages.json'),
+  'zh-Hant': () => require('@/assets/locales/zh-Hant/messages.json'),
+  'ko-KR': () => require('@/assets/locales/ko-KR/messages.json'),
+  'ja-JP': () => require('@/assets/locales/ja-JP/messages.json'),
+  'th-TH': () => require('@/assets/locales/th-TH/messages.json'),
+  'ru-RU': () => require('@/assets/locales/ru-RU/messages.json'),
+  'vi-VN': () => require('@/assets/locales/vi-VN/messages.json'),
+  'fr-FR': () => require('@/assets/locales/fr-FR/messages.json'),
+  'es-ES': () => require('@/assets/locales/es-ES/messages.json'),
+  'de-DE': () => require('@/assets/locales/de-DE/messages.json'),
+  'pt-PT': () => require('@/assets/locales/pt-PT/messages.json'),
+  'id-ID': () => require('@/assets/locales/id-ID/messages.json'),
+  'tr-TR': () => require('@/assets/locales/tr-TR/messages.json'),
 };
 
 export const SupportedLangs = (
@@ -102,8 +91,12 @@ export async function waitForI18nInitialized() {
 export const I18N_NS = 'translations';
 
 export function addResourceBundle(locale: SupportedLang) {
-  if (i18n.hasResourceBundle(locale, I18N_NS)) return;
-  const bundle = locales[locale];
+  if (i18n.hasResourceBundle(locale, I18N_NS)) {
+    return;
+  }
+  const bundle = SupportedLang.hasOwnProperty(locale)
+    ? loadLocale[locale]()
+    : undefined;
 
   i18n.addResourceBundle(locale, I18N_NS, bundle);
 }

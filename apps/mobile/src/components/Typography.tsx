@@ -6,7 +6,7 @@ import {
   TextInput as RNGHTextInputImpl,
 } from 'react-native-gesture-handler';
 import AnimateableTextImpl from 'react-native-animateable-text';
-import { Text as RNEUITextImpl } from '@rneui/base';
+import { Text as RNEUITextImpl } from '@rneui/base/dist/Text';
 import Animated from 'react-native-reanimated';
 
 // Since createAnimatedComponent return type is ComponentClass that has the props of the argument,

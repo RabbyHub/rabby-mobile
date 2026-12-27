@@ -328,26 +328,18 @@ const PerpsProMarketSelectorComponent = forwardRef<
       }
       return result;
     }, [preparedTabIndex, tabIdsKey]);
-    const searchSlots = useMemo(
+    const searchSlotOrders = useMemo(
       () =>
-        isSearchMode
-          ? buildPerpsProMarketSlotOrders(
-              {
-                orders: projection.orders,
-                recordsByKey: projection.recordsByKey,
-              },
-              'all',
-              favoriteMarkets,
-              query,
-            ).volume.desc
-          : [],
-      [
-        favoriteMarkets,
-        isSearchMode,
-        projection.orders,
-        projection.recordsByKey,
-        query,
-      ],
+        buildPerpsProMarketSlotOrders(
+          {
+            orders: projection.orders,
+            recordsByKey: projection.recordsByKey,
+          },
+          'all',
+          favoriteMarkets,
+          query,
+        ),
+      [favoriteMarkets, projection.orders, projection.recordsByKey, query],
     );
     const slotOrdersByPreparedTab = useMemo(() => {
       const result = new Map<
@@ -373,6 +365,7 @@ const PerpsProMarketSelectorComponent = forwardRef<
       projection.orders,
       projection.recordsByKey,
     ]);
+    const searchSlots = searchSlotOrders.volume.desc;
     const dismissSelector = useCallback(() => {
       Keyboard.dismiss();
       modalRef.current?.dismiss();

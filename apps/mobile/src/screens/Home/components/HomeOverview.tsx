@@ -7,7 +7,7 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { useFocusEffect } from '@react-navigation/native';
 import React, { useCallback, useEffect, useRef } from 'react';
 import type { ScrollView, ViewProps } from 'react-native';
-import { Platform, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
@@ -118,6 +118,7 @@ import { svsLayout } from '@/hooks/useAppLayout';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 
 import { getHomeBottomBarTravel } from '@/constant/layout';
+import type { ScrollHandlerProps } from '@/components/customized/react-native-collapsible-tab-view/hooks';
 import { triggerImpact } from '@/utils/common';
 import type { WorkletFunction } from 'react-native-reanimated/lib/typescript/commonTypes';
 import {
@@ -175,7 +176,7 @@ async function warmReceiveAddressListAfterStartup() {
   await Promise.all([
     storeApiAccounts.fetchAccounts(),
     fetchTop5TokensForAllAccountsOnce(),
-    Platform.OS !== 'android' ? preloadTransactionHotNavigator() : undefined,
+    preloadTransactionHotNavigator(),
     import('@/screens/Address/ReceiveAddressListSheet'),
     import('@/components/AccountSelector/AccountsPanel'),
   ]);
@@ -828,6 +829,32 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
     [scrollToEnd],
   );
 
+  const onScrollHandlers = {
+    onAnimatedScrollBeginDrag: useCallback<
+      ScrollHandlerProps['onAnimatedScrollBeginDrag'] & object
+    >(() => {
+      // // leave here for debug on some android devices
+      // console.debug(
+      //   '[onScrollHandlers] onAnimatedScrollBeginDrag:: event.nativeEvent',
+      //   event.nativeEvent,
+      // );
+    }, []),
+    onScroll: useCallback<ScrollHandlerProps['onScroll'] & object>(() => {
+      // console.debug(
+      //   '[onScrollHandlers] onScroll:: event.nativeEvent',
+      //   event.nativeEvent,
+      // );
+    }, []),
+    onAnimatedScrollEndDrag: useCallback<
+      ScrollHandlerProps['onAnimatedScrollEndDrag'] & object
+    >(() => {
+      // console.debug(
+      //   '[onScrollHandlers] onAnimatedScrollEndDrag:: event.nativeEvent',
+      //   event.nativeEvent,
+      // );
+    }, []),
+  };
+
   const startValues = useSharedValue({
     startedAtTop: scrollY.value <= 5,
     /**
@@ -1025,6 +1052,7 @@ const usePulldownRefreshGesture = <T extends ScrollView | RNGHScrollView>({
   return {
     panGestureRef,
 
+    onScrollHandlers,
     uiOnScrollBack,
     scrollableRef,
 
@@ -1238,13 +1266,6 @@ function HomeOverviewPostStartupEffects({
   // }, [isAtFirstTab]);
 
   useEffect(() => {
-    const navigatorWarmupHandle =
-      Platform.OS === 'android'
-        ? scheduleStartupTask(
-            preloadTransactionHotNavigator,
-            STARTUP_TASKS.homeTransactionNavigatorWarmup,
-          )
-        : undefined;
     const historyWarmupHandle = scheduleStartupTask(
       () => warmHomeHistoryAfterStartup(),
       STARTUP_TASKS.homeHistoryWarmup,
@@ -1259,7 +1280,6 @@ function HomeOverviewPostStartupEffects({
     );
 
     return () => {
-      cancelStartupTaskHandle(navigatorWarmupHandle);
       cancelStartupTaskHandle(historyWarmupHandle);
       cancelStartupTaskHandle(bridgeHistoryWarmupHandle);
       cancelStartupTaskHandle(receiveAddressListWarmupHandle);
@@ -1629,6 +1649,7 @@ export const HomeOverview = React.memo(() => {
   );
 
   const {
+    onScrollHandlers,
     uiOnScrollBack,
     scrollableRef,
     panGestureRef,
@@ -1686,6 +1707,12 @@ export const HomeOverview = React.memo(() => {
             scrollEventThrottle={16}
             onContentSizeChange={tabsScrollHandlers.onContentSizeChange}
             onLayout={tabsScrollHandlers.onLayout}
+            onAnimatedScrollBeginDrag={
+              onScrollHandlers.onAnimatedScrollBeginDrag
+            }
+            onAnimatedScrollEndDrag={onScrollHandlers.onAnimatedScrollEndDrag}
+            onScroll={onScrollHandlers.onScroll}
+            // scrollableEnabled={scrollableEnabled}
             simultaneousHandlers={[panGestureRef]}
             {...(!SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING && {
               refreshControl: (

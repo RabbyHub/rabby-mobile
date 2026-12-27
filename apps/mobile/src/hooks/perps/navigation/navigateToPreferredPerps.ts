@@ -1,9 +1,6 @@
 import { RootNames } from '@/constant/layout';
 import type { Account } from '@/core/startupServices/preference';
-import {
-  preparePerpsHomeMarkets,
-  switchPerpsAccountBeforeNavigate,
-} from '@/hooks/perps/usePerpsStore';
+import { switchPerpsAccountBeforeNavigate } from '@/hooks/perps/usePerpsStore';
 import {
   preparePerpsViewMode,
   type PerpsViewModeSnapshot,
@@ -34,7 +31,6 @@ export type PreferredPerpsNavigationRequest = {
 
 type PreferredPerpsNavigationDependencies = {
   prepareNavigator: () => Promise<void>;
-  prepareHomeMarkets: typeof preparePerpsHomeMarkets;
   prepareViewMode: () => Promise<PerpsViewModeSnapshot>;
   startHomeProIntent: () => void;
   startProIntent: (request: {
@@ -47,7 +43,6 @@ type PreferredPerpsNavigationDependencies = {
 
 const defaultDependencies: PreferredPerpsNavigationDependencies = {
   prepareNavigator: prepareTransactionNavigatorForPerpsNavigation,
-  prepareHomeMarkets: preparePerpsHomeMarkets,
   prepareViewMode: preparePerpsViewMode,
   startHomeProIntent: () => {
     void import('@/startup/deferredTasks/perpsProAffinityWarmup')
@@ -230,9 +225,6 @@ export const runPerpsHomeNavigation = async (
     request.navigation.push(RootNames.StackTransaction, {
       screen: RootNames.Perps,
       params: {},
-    });
-    void dependencies.prepareHomeMarkets().catch(error => {
-      console.error('[perpsHomeNavigation] market preparation failed', error);
     });
     return viewMode;
   } catch (error) {

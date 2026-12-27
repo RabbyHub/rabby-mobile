@@ -1,0 +1,27 @@
+// The Home lending badge needs the persisted key before it needs contract addresses.
+export enum CustomMarket {
+  // v3 mainnets, only v3
+  proto_mainnet_v3 = 'proto_mainnet_v3',
+  proto_optimism_v3 = 'proto_optimism_v3',
+  proto_avalanche_v3 = 'proto_avalanche_v3',
+  proto_polygon_v3 = 'proto_polygon_v3',
+  proto_arbitrum_v3 = 'proto_arbitrum_v3',
+  proto_metis_v3 = 'proto_metis_v3',
+  proto_base_v3 = 'proto_base_v3',
+  proto_gnosis_v3 = 'proto_gnosis_v3',
+  proto_bnb_v3 = 'proto_bnb_v3',
+  proto_scroll_v3 = 'proto_scroll_v3',
+  proto_lido_v3 = 'proto_lido_v3',
+  proto_zksync_v3 = 'proto_zksync_v3',
+  proto_linea_v3 = 'proto_linea_v3',
+  proto_sonic_v3 = 'proto_sonic_v3',
+  proto_celo_v3 = 'proto_celo_v3',
+  proto_soneium_v3 = 'proto_soneium_v3',
+  proto_horizon_v3 = 'proto_horizon_v3',
+  proto_plasma_v3 = 'proto_plasma_v3',
+  proto_ink_v3 = 'proto_ink_v3',
+  proto_xlayer_v3 = 'proto_xlayer_v3',
+  proto_mantle_v3 = 'proto_mantle_v3',
+  proto_megaeth_v3 = 'proto_megaeth_v3',
+  proto_monad_v3 = 'proto_monad_v3',
+}

@@ -37,6 +37,7 @@ import { RNGHRefreshControl } from '@/components/customized/reexports';
 import { NftItemWithCollection } from '@/screens/Home/hooks/nft';
 import { useIsFocused } from '@react-navigation/native';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
+import { useFocusedTab } from 'react-native-collapsible-tab-view';
 import { TabsFlatList } from '@/components/customized/react-native-collapsible-tab-view/FlatList';
 import { HomeTabName as TabName } from '@/hooks/navigation';
 import { ListRenderSeparator } from './RenderRow/Common';
@@ -175,10 +176,7 @@ const getNftListItemId = (item: NftListItem) => {
   return `${item.type}/${'data' in item ? item.data : ''}`;
 };
 
-const NFTListInner = ({
-  isFocused,
-  isFocusing,
-}: ReturnType<typeof useIsFocusedCurrentTab>) => {
+const NFTListInner = () => {
   const { t } = useTranslation();
   const { styles, isLight, colors2024 } = useTheme2024({ getStyle: getStyles });
   const regressionScenario = useRegressionScenario<'Home'>();
@@ -199,6 +197,7 @@ const NFTListInner = ({
   const selectedChainItem = useSelectedChainItem();
   const chain = selectedChainItem?.chain;
 
+  const { isFocused, isFocusing } = useIsFocusedCurrentTab(TabName.nft);
   const isScreenFocused = useIsFocused();
 
   const { triggerUpdate } = addressBalanceStore.useAccountsBalanceTrigger();
@@ -619,13 +618,17 @@ const NFTListInner = ({
 };
 
 export const NFTList = () => {
-  // Mount on first focus, then keep the list and its scroll position alive.
-  const focus = useIsFocusedCurrentTab(TabName.nft);
-  if (!focus.isFocused) {
+  const focusedTab = useFocusedTab();
+  const hasBeenFocusedRef = useRef(false);
+  if (focusedTab === TabName.nft) {
+    hasBeenFocusedRef.current = true;
+  }
+
+  if (!hasBeenFocusedRef.current) {
     return null;
   }
 
-  return <NFTListInner {...focus} />;
+  return <NFTListInner />;
 };
 
 const getStyles = createGetStyles2024(ctx => ({

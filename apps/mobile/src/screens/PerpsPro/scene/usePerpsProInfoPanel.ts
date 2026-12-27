@@ -39,7 +39,6 @@ import {
   getSpotPriceDependencyKeys,
   getStakedHypeAmount,
   STAKING_TOKEN_NAME,
-  type PerpsAccountMarketFact,
 } from '../model/account';
 import {
   buildPerpsOpenOrdersFromTopology,
@@ -66,42 +65,11 @@ export type PerpsProAccountPanelState =
   | 'error'
   | 'ready';
 
-// Keep the same account facts across price ticks. Build them directly from
-// the three fields consumed by the account panel when the catalogue changes.
-const createMarketFactSelector = () => {
-  let previous: PerpsState['marketData'] = [];
-  let facts: Record<string, PerpsAccountMarketFact> = {};
-  return ({ marketData }: PerpsState) => {
-    if (previous === marketData) return facts;
-    if (
-      previous.length !== marketData.length ||
-      !marketData.every((market, index) => {
-        const last = previous[index]!;
-        return (
-          market === last ||
-          (market.name === last.name &&
-            market.dexId === last.dexId &&
-            market.quoteAsset === last.quoteAsset)
-        );
-      })
-    ) {
-      facts = {};
-      for (const { name: coin, dexId, quoteAsset } of marketData) {
-        if (
-          coin &&
-          (quoteAsset === 'USDC' ||
-            quoteAsset === 'USDT' ||
-            quoteAsset === 'USDH' ||
-            quoteAsset === 'USDE')
-        ) {
-          facts[coin] = { coin, dexId: dexId || '', quoteAsset };
-        }
-      }
-    }
-    previous = marketData;
-    return facts;
-  };
-};
+const marketFactSignature = (market: {
+  dexId: string;
+  name: string;
+  quoteAsset: string;
+}) => `${market.name}\u0000${market.dexId}\u0000${market.quoteAsset}`;
 
 export const usePerpsProInfoPanel = (
   canonicalCoin: string,
@@ -154,8 +122,33 @@ export const usePerpsProInfoPanel = (
   const pendingFundingCount = perpsStore(state =>
     getPerpsPendingFundingCount(state.localLoadingHistory),
   );
-  const selectMarketFacts = useMemo(createMarketFactSelector, []);
-  const marketDataMap = perpsStore(selectMarketFacts);
+  const marketFactSignatures = perpsStore(
+    useShallow(state => state.marketData.map(marketFactSignature)),
+  );
+
+  const marketDataMap = useMemo(() => {
+    const result: Record<
+      string,
+      {
+        coin: string;
+        dexId: string;
+        quoteAsset: 'USDC' | 'USDT' | 'USDH' | 'USDE';
+      }
+    > = {};
+    for (const signature of marketFactSignatures) {
+      const [coin, dexId, quoteAsset] = signature.split('\u0000');
+      if (
+        coin &&
+        (quoteAsset === 'USDC' ||
+          quoteAsset === 'USDT' ||
+          quoteAsset === 'USDH' ||
+          quoteAsset === 'USDE')
+      ) {
+        result[coin] = { coin, dexId: dexId || '', quoteAsset };
+      }
+    }
+    return result;
+  }, [marketFactSignatures]);
 
   const allTwaps = useMemo(
     () =>

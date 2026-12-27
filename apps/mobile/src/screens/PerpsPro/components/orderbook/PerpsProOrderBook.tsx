@@ -35,7 +35,6 @@ import {
   PerpsProOrderBookDepth,
   PerpsProOrderBookModeIcon,
   PerpsProOrderBookRow,
-  useOrderBookRowStyles,
 } from './PerpsProOrderBookPrimitives';
 import {
   PerpsProOrderBookBodySkeleton,
@@ -114,7 +113,6 @@ export const PerpsProOrderBook: React.FC<{
   tickOptions,
 }) => {
   const { colors2024, styles } = useTheme2024({ getStyle });
-  const rowStyles = useOrderBookRowStyles();
   const { t } = useTranslation();
   const openFieldExplanation = usePerpsProFieldExplanation();
   const [mode, setMode] = useState<PerpsOrderBookMode>('both');
@@ -134,7 +132,7 @@ export const PerpsProOrderBook: React.FC<{
     [book, mode, rowCount],
   );
   const maxVisibleTotal = getVisiblePerpsOrderBookMaxTotal(visible);
-  const buyRatio = useMemo(() => calculatePerpsBuyRatio(book), [book]);
+  const buyRatio = calculatePerpsBuyRatio(book);
   const hasRatio = buyRatio.buy + buyRatio.sell > 0;
   const orderBookPriceDecimals =
     selectedTickOption?.priceDecimals ?? market?.marketData.pxDecimals ?? 2;
@@ -219,8 +217,12 @@ export const PerpsProOrderBook: React.FC<{
 
   const renderRows = (
     side: 'ask' | 'bid',
-    displayRows: PerpsOrderBookDisplayRow[],
+    rows: PerpsOrderBookDisplayRow[],
   ) => {
+    const displayRows = Array.from(
+      { length: rowCount },
+      (_, index) => rows[index] ?? null,
+    );
     return (
       <View style={styles.bookSide}>
         <View pointerEvents="none" style={styles.bookDepthLayer}>
@@ -233,7 +235,6 @@ export const PerpsProOrderBook: React.FC<{
                 maxTotal={maxVisibleTotal}
                 rowIndex={index}
                 side={side}
-                styles={rowStyles}
               />
             ) : null,
           )}
@@ -256,7 +257,6 @@ export const PerpsProOrderBook: React.FC<{
             }
             priceDecimals={orderBookPriceDecimals}
             side={side}
-            styles={rowStyles}
           />
         ))}
       </View>

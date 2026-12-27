@@ -29,7 +29,7 @@ import {
   type PerpsTickOption,
 } from '../model/orderBook';
 
-const RealtimeOrderBook: React.FC<{
+export const PerpsProRealtimeOrderBook: React.FC<{
   amountUnit?: PerpsProTradeAmountUnit;
   enabled: boolean;
   height?: number;
@@ -264,5 +264,3 @@ const RealtimeOrderBook: React.FC<{
     </>
   );
 };
-
-export const PerpsProRealtimeOrderBook = React.memo(RealtimeOrderBook);

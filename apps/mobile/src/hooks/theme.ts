@@ -24,7 +24,7 @@ import {
 } from '@/core/storage/mmkv';
 import { createGetStyles2024 } from '@/utils/styles';
 import { devLog } from '@/utils/logger';
-import { useThemeMode } from '@rneui/themed';
+import { useThemeMode } from '@rneui/themed/dist/config/ThemeProvider';
 import { TFunction } from 'i18next';
 import { useMemoizedFn } from 'ahooks';
 import { runDevIIFEFunc } from '@/core/utils/store';

@@ -62,16 +62,12 @@ export const usePerpsBookPrecision = ({
     [marketKey, tickOptions],
   );
 
-  const precision = useMemo<PerpsBookPrecision | null>(
-    () =>
-      selectedTickOption
-        ? {
-            nSigFigs: selectedTickOption.nSigFigs,
-            mantissa: selectedTickOption.mantissa,
-          }
-        : null,
-    [selectedTickOption],
-  );
+  const precision: PerpsBookPrecision | null = selectedTickOption
+    ? {
+        nSigFigs: selectedTickOption.nSigFigs,
+        mantissa: selectedTickOption.mantissa,
+      }
+    : null;
 
   return {
     precision,

@@ -12,6 +12,7 @@ import {
   useFocusedTab,
 } from 'react-native-collapsible-tab-view';
 import { useTranslation } from 'react-i18next';
+import { useShallow } from 'zustand/react/shallow';
 
 import {
   NextSearchBar,
@@ -24,7 +25,7 @@ import {
   getPerpsProTabIndicatorStyle,
   PERPS_MARKET_TAB_LAYOUT,
 } from '@/components2024/PerpsTab/visual';
-import { usePerpsMarketListInputs } from '../../Perps/hooks/usePerpsMarketListInputs';
+import { perpsStore } from '@/hooks/perps/usePerpsStore';
 import { PerpsCategoryId } from '../../Perps/constants/perpsCategories';
 import { usePerpsGroupedMarketData } from '../../Perps/hooks/usePerpsGroupedMarketData';
 import { PerpsSearchTabLabel } from './PerpsSearchTabLabel';
@@ -62,8 +63,18 @@ export const PerpsSearchPanel: React.FC<{
   const { t } = useTranslation();
   const inputRef = useRef<NextSearchBarMethods | null>(null);
 
-  const inputs = usePerpsMarketListInputs();
-  const { visibleSearchTabs } = usePerpsGroupedMarketData(inputs);
+  const { marketData, favoriteMarkets, backendCategories } = perpsStore(
+    useShallow(s => ({
+      marketData: s.marketData,
+      favoriteMarkets: s.favoriteMarkets,
+      backendCategories: s.categories,
+    })),
+  );
+  const { visibleSearchTabs } = usePerpsGroupedMarketData({
+    marketData,
+    favoriteMarkets,
+    backendCategories,
+  });
 
   const visibleTabIds = useMemo(
     () => visibleSearchTabs.map(tab => tab.id),
@@ -140,7 +151,7 @@ export const PerpsSearchPanel: React.FC<{
       {isSearching ? (
         <PerpsSearchFilteredList
           query={search}
-          marketData={inputs.marketData}
+          marketData={marketData}
           onSelect={onSelect}
         />
       ) : (

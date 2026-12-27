@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { View, StyleProp, ViewStyle } from 'react-native';
 import { useTheme2024 } from '@/hooks/theme';
-import { Skeleton } from '@rneui/themed';
+import Skeleton from '@rneui/themed/dist/Skeleton';
 import { createGetStyles2024 } from '@/utils/styles';
 import { ASSETS_ITEM_HEIGHT_NEW, DEFI_ITEM_HEIGHT } from '@/constant/layout';
 

@@ -45,16 +45,11 @@ type AnimatedStringValue = {
 
 type AnimatedTickerTextProps = {
   value: AnimatedStringValue;
-  /** Formatted text when the owner supplies all digit positions on each React
-   * render. Omit for UI-thread sources that can move digits between renders. */
-  digitTemplate?: string;
   maxLength?: number;
   duration?: number;
   animate?: boolean;
   /** Pause rolling digits without changing the animated ticker's glyph layout. */
   active?: boolean;
-  /** Reuse previously visible digit views across frequent tab switches. */
-  retainDigitsOnPause?: boolean;
   /** Listen to React Navigation screen focus/blur automatically when true. */
   trackScreenFocus?: boolean;
   lineHeight: number;
@@ -69,7 +64,6 @@ type AnimatedTickerTextProps = {
 };
 
 type TickerColumnProps = {
-  canRoll: boolean;
   value: AnimatedStringValue;
   isFallbackMode: SharedValue<boolean>;
   fontSizeValue: SharedValue<number>;
@@ -85,12 +79,11 @@ type TickerColumnProps = {
   textProps?: TextProps;
   animateWidth: boolean;
   active: boolean;
-  retainDigitsOnPause: boolean;
 };
 
 type DigitRollingProps = Pick<
   TickerColumnProps,
-  'value' | 'slotIndex' | 'maxLength' | 'lineHeight' | 'durationSv' | 'active'
+  'value' | 'slotIndex' | 'maxLength' | 'lineHeight' | 'durationSv'
 >;
 
 type DigitRollingStripBaseProps = DigitRollingProps &
@@ -409,7 +402,6 @@ const FallbackTickerText = memo(
 );
 
 const useDigitRollingStyle = ({
-  active,
   value,
   slotIndex,
   maxLength,
@@ -426,12 +418,6 @@ const useDigitRollingStyle = ({
   useAnimatedReaction(
     () => getDigitIndex(getSlotChar(value.value || '', slotIndex, maxLength)),
     (nextDigit, previousDigit) => {
-      if (!active) {
-        // Interrupt a roll even if the target hasn't changed. Keep paused
-        // digits aligned so the first visible frame needs no catch-up.
-        digitPosition.value = nextDigit < 0 ? 0 : -nextDigit * lineHeight;
-        return;
-      }
       if (nextDigit < 0 || nextDigit === previousDigit) {
         return;
       }
@@ -446,15 +432,7 @@ const useDigitRollingStyle = ({
         easing: TICKER_ROLL_EASING,
       });
     },
-    [
-      active,
-      digitPosition,
-      durationSv,
-      lineHeight,
-      maxLength,
-      slotIndex,
-      value,
-    ],
+    [digitPosition, durationSv, lineHeight, maxLength, slotIndex, value],
   );
 
   return useAnimatedStyle(() => {
@@ -478,11 +456,7 @@ const StaticDigitRollingStrip = memo(
     const rollingStyle = useDigitRollingStyle(rollingProps);
 
     return (
-      <Animated.View
-        importantForAccessibility={
-          rollingProps.active ? 'auto' : 'no-hide-descendants'
-        }
-        style={[styles.rollingColumn, rollingStyle]}>
+      <Animated.View style={[styles.rollingColumn, rollingStyle]}>
         {DIGITS.map(digit => (
           <Text
             key={digit}
@@ -517,11 +491,7 @@ const DynamicDigitRollingStrip = memo(
     }, [fontSizeValue]);
 
     return (
-      <Animated.View
-        importantForAccessibility={
-          rollingProps.active ? 'auto' : 'no-hide-descendants'
-        }
-        style={[styles.rollingColumn, rollingStyle]}>
+      <Animated.View style={[styles.rollingColumn, rollingStyle]}>
         {DIGITS.map(digit => (
           <AnimatedText
             key={digit}
@@ -611,20 +581,7 @@ const TickerColumn = memo(
     textProps,
     animateWidth,
     active,
-    retainDigitsOnPause,
-    canRoll,
   }: TickerColumnProps) => {
-    // Keep one owner for the digit across a tab switch. Changing the glyph
-    // layer before the UI worklet runs could briefly draw the digit twice.
-    const hasRolled = useRef(false);
-    // Android can omit ten hidden native texts for a symbol. Once a strip
-    // exists, keep it when a separator moves so ownership never lags a tick.
-    const showStrip =
-      (active && canRoll) ||
-      (hasRolled.current && (active || retainDigitsOnPause));
-    useLayoutEffect(() => {
-      hasRolled.current = showStrip;
-    }, [showStrip]);
     const shouldAnimateWidth = animateWidth && active;
     const wasAnimatingWidthRef = useRef(shouldAnimateWidth);
     const columnWidth = useSharedValue(
@@ -704,10 +661,9 @@ const TickerColumn = memo(
             durationSv={durationSv}
           />
         ) : null}
-        {showStrip ? (
+        {active ? (
           hasDynamicFontSize ? (
             <DynamicDigitRollingStrip
-              active={active}
               value={value}
               slotIndex={slotIndex}
               maxLength={maxLength}
@@ -720,7 +676,6 @@ const TickerColumn = memo(
             />
           ) : (
             <StaticDigitRollingStrip
-              active={active}
               value={value}
               slotIndex={slotIndex}
               maxLength={maxLength}
@@ -734,11 +689,11 @@ const TickerColumn = memo(
           )
         ) : null}
         <GlyphText
-          key={showStrip ? 'active' : 'paused'}
+          key={active ? 'active' : 'paused'}
           value={value}
           slotIndex={slotIndex}
           maxLength={maxLength}
-          active={showStrip}
+          active={active}
           fontSizeValue={fontSizeValue}
           lineHeightStyle={lineHeightStyle}
           style={style}
@@ -751,12 +706,10 @@ const TickerColumn = memo(
 
 const AnimatedTickerText = ({
   value,
-  digitTemplate,
   maxLength = 16,
   duration = 300,
   animate = true,
   active = true,
-  retainDigitsOnPause = false,
   trackScreenFocus = true,
   lineHeight,
   style,
@@ -943,11 +896,6 @@ const AnimatedTickerText = ({
         ? columns.map(index => (
             <TickerColumn
               key={index}
-              canRoll={
-                Platform.OS !== 'android' ||
-                digitTemplate === undefined ||
-                getDigitIndex(digitTemplate.charAt(index)) >= 0
-              }
               value={value}
               isFallbackMode={isFallbackMode}
               fontSizeValue={fontSizeValue}
@@ -963,7 +911,6 @@ const AnimatedTickerText = ({
               textProps={textProps}
               animateWidth={animateWidth}
               active={effectiveActive}
-              retainDigitsOnPause={retainDigitsOnPause}
             />
           ))
         : null}

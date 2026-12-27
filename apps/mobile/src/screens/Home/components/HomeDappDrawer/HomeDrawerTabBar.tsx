@@ -9,7 +9,6 @@ import Animated, {
   runOnJS,
   useAnimatedReaction,
   useAnimatedStyle,
-  useDerivedValue,
   useSharedValue,
 } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
@@ -245,28 +244,27 @@ export function HomeDrawerTabBar({
     [placeSelectedTab],
   );
 
-  // All three pieces use the same pixel-snapped span for this frame.
-  const underline = useDerivedValue(() => {
-    const layouts = labelLayouts.value;
-    return layouts.length ? underlineSpan(layouts, indexDecimal.value) : null;
-  });
+  // Transform only. Each piece reads the shared values itself: a value read
+  // only inside a helper worklet would not make the style update.
   const underlineStyle = useAnimatedStyle(() => ({
     opacity: labelLayouts.value.length === 0 ? 0 : 1,
   }));
   const underlineStartStyle = useAnimatedStyle(() => {
-    if (!underline.value) {
+    const layouts = labelLayouts.value;
+    if (layouts.length === 0) {
       return {};
     }
-    const { left } = underline.value;
+    const { left } = underlineSpan(layouts, indexDecimal.value);
     return { transform: [{ translateX: left }] };
   });
   // From the centre of one cap to the centre of the other, under both. The
   // stretch works from the middle's centre, so the shift makes up for it.
   const underlineMiddleStyle = useAnimatedStyle(() => {
-    if (!underline.value) {
+    const layouts = labelLayouts.value;
+    if (layouts.length === 0) {
       return {};
     }
-    const { left, width } = underline.value;
+    const { left, width } = underlineSpan(layouts, indexDecimal.value);
     const span = width - UNDERLINE_HEIGHT;
     return {
       transform: [
@@ -281,10 +279,11 @@ export function HomeDrawerTabBar({
     };
   });
   const underlineEndStyle = useAnimatedStyle(() => {
-    if (!underline.value) {
+    const layouts = labelLayouts.value;
+    if (layouts.length === 0) {
       return {};
     }
-    const { left, width } = underline.value;
+    const { left, width } = underlineSpan(layouts, indexDecimal.value);
     return { transform: [{ translateX: left + width - UNDERLINE_HEIGHT }] };
   });
 

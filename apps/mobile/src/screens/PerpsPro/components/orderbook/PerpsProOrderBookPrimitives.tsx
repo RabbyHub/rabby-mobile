@@ -55,12 +55,7 @@ export const PerpsProOrderBookModeIcon: React.FC<{
   );
 };
 
-// The two sides share one subscription to theme, language, dimensions and insets.
-export const useOrderBookRowStyles = () => useTheme2024({ getStyle }).styles;
-type RowStyles = ReturnType<typeof useOrderBookRowStyles>;
-
-const OrderBookRow: React.FC<{
-  styles: RowStyles;
+export const PerpsProOrderBookRow: React.FC<{
   amountUnit?: PerpsProTradeAmountUnit;
   amountDecimals?: number;
   level?: PerpsOrderBookLevel;
@@ -76,8 +71,9 @@ const OrderBookRow: React.FC<{
   onSelectPriceIntentStart,
   priceDecimals,
   side,
-  styles,
 }) => {
+  const { styles } = useTheme2024({ getStyle });
+
   return (
     <Pressable
       accessibilityRole={onSelectPrice ? 'button' : undefined}
@@ -112,16 +108,14 @@ const OrderBookRow: React.FC<{
   );
 };
 
-export const PerpsProOrderBookRow = React.memo(OrderBookRow);
-
-const OrderBookDepth: React.FC<{
-  styles: RowStyles;
+export const PerpsProOrderBookDepth: React.FC<{
   animationIdentity: string;
   level: PerpsOrderBookLevel;
   maxTotal: number;
   rowIndex: number;
   side: 'ask' | 'bid';
-}> = ({ animationIdentity, level, maxTotal, rowIndex, side, styles }) => {
+}> = ({ animationIdentity, level, maxTotal, rowIndex, side }) => {
+  const { styles } = useTheme2024({ getStyle });
   const animatedDepth = usePerpsProOrderBookPercentAnimation({
     animationIdentity,
     hasValue: true,
@@ -145,8 +139,6 @@ const OrderBookDepth: React.FC<{
     />
   );
 };
-
-export const PerpsProOrderBookDepth = React.memo(OrderBookDepth);
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   modeIcon: {

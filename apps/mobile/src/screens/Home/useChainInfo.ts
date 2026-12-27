@@ -1,3 +1,4 @@
+import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { zCreate } from '@/core/utils/reexports';
 import { resolveValFromUpdater, UpdaterOrPartials } from '@/core/utils/store';
 import { assetsMapStore, computeAssetsApis } from './hooks/store';
@@ -292,15 +293,30 @@ const getSelectionAddressesKey = (addresses: readonly string[]) =>
     .sort()
     .join('|');
 
-let previousSelectionAddressesKey = getSelectionAddressesKey(
-  getSelectedBalanceAddressesSnapshot(),
-);
+let previousSelection = getSelectedBalanceAddressesSnapshot();
+let previousSelectionAddressesKey = getSelectionAddressesKey(previousSelection);
 
 // 首页生效地址集合变化（含 1 钱包删/替、多钱包删至 1 钱包等未改 homeActiveAddressStore 的场景）同步清空残留链筛选
 balanceAccountsStore.subscribe(() => {
-  const nextSelectionAddressesKey = getSelectionAddressesKey(
-    getSelectedBalanceAddressesSnapshot(),
-  );
+  const selection = getSelectedBalanceAddressesSnapshot();
+  // Balances and their loading flags aren't inputs to computeChainsListV2.
+  // Preserve the first computation, ordering changes and chain validation.
+  // Restored projections can also be invalidated before the full lists arrive.
+  const tokenListMap = tokenStore.getState().tokenListMap;
+  if (
+    chainProjectionState.getState().hasComputed &&
+    !otherStore.getState().selectedChainItem &&
+    selection.length === previousSelection.length &&
+    selection.every(
+      (address, i) =>
+        isSameAddress(address, previousSelection[i]) &&
+        Array.isArray(tokenListMap[address.toLowerCase()]),
+    )
+  ) {
+    return;
+  }
+  previousSelection = selection;
+  const nextSelectionAddressesKey = getSelectionAddressesKey(selection);
   if (nextSelectionAddressesKey !== previousSelectionAddressesKey) {
     previousSelectionAddressesKey = nextSelectionAddressesKey;
     if (otherStore.getState().selectedChainItem !== undefined) {

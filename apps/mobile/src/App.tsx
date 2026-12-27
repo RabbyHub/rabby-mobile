@@ -15,7 +15,10 @@ if (isNonProductionDiagnosticsEnabled) {
 import AppNavigation from '@/AppNavigation';
 import AppErrorBoundary from '@/components/ErrorBoundary';
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet';
-import { ThemeProvider, createTheme } from '@rneui/themed';
+import {
+  ThemeProvider,
+  createTheme,
+} from '@rneui/themed/dist/config/ThemeProvider';
 import React, { Suspense, useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { RootSiblingParent } from 'react-native-root-siblings';

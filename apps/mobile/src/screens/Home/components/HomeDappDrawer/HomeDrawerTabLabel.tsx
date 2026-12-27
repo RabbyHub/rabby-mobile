@@ -1,9 +1,6 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  useAnimatedStyle,
-  useDerivedValue,
-} from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import type { SharedValue } from 'react-native-reanimated';
 
 import RcIconFavoriteChipCC from '@/assets2024/icons/home/favorite-chip-cc.svg';
@@ -37,17 +34,18 @@ export const HomeDrawerTabLabel = React.memo(function HomeDrawerTabLabel({
 }: HomeDrawerTabLabelProps) {
   const { styles, colors2024 } = useTheme2024({ getStyle });
 
-  // Only the two labels bracketing the swipe have changing opacities.
-  const distance = useDerivedValue(
-    () => Math.min(1, Math.abs(index - indexDecimal.value)),
+  const selectedStyle = useAnimatedStyle(
+    () => ({
+      opacity: Math.max(0, 1 - Math.abs(index - indexDecimal.value)),
+    }),
     [index],
   );
-  const selectedStyle = useAnimatedStyle(() => ({
-    opacity: 1 - distance.value,
-  }));
-  const unselectedStyle = useAnimatedStyle(() => ({
-    opacity: distance.value,
-  }));
+  const unselectedStyle = useAnimatedStyle(
+    () => ({
+      opacity: Math.min(1, Math.abs(index - indexDecimal.value)),
+    }),
+    [index],
+  );
 
   return (
     <View>

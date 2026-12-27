@@ -5,7 +5,6 @@ import {
   buildPerpsProMarketDescriptor,
   buildPerpsProMarketKey,
   comparePerpsProMarketOrder,
-  comparePerpsProPrimaryOrder,
   getPerpsProMarketVolume24h,
   type PerpsProMarket,
   type PerpsProSortDirection,
@@ -202,42 +201,16 @@ const canReuseOrder = (
   return true;
 };
 
-const buildOrders = (
+const buildOrder = (
   records: ReadonlyMap<string, PerpsProMarketSelectorRecord>,
   field: PerpsProSortField,
-) => {
-  const sorted = Array.from(records.values()).sort((left, right) =>
-    comparePerpsProMarketOrder(left, right, field, 'asc'),
-  );
-  const asc = sorted.map(record => record.marketKey);
-  // Descending reverses groups, not individual rows. Preserve the original
-  // ascending tie-breaker within a group and keep missing volumes last.
-  let end = sorted.length;
-  if (field === 'volume') {
-    while (end && sorted[end - 1]!.volume24h == null) end--;
-  }
-  const desc = asc.slice();
-  let write = 0;
-  while (end > 0) {
-    let start = end - 1;
-    while (
-      start > 0 &&
-      comparePerpsProPrimaryOrder(
-        sorted[start - 1]!,
-        sorted[start]!,
-        field,
-        'asc',
-      ) === 0
-    ) {
-      start--;
-    }
-    for (let index = start; index < end; index++) {
-      desc[write++] = asc[index]!;
-    }
-    end = start;
-  }
-  return { asc, desc };
-};
+  direction: PerpsProSortDirection,
+) =>
+  Array.from(records.values())
+    .sort((left, right) =>
+      comparePerpsProMarketOrder(left, right, field, direction),
+    )
+    .map(record => record.marketKey);
 
 const canReuseProjection = (
   marketData: readonly MarketData[],
@@ -303,10 +276,16 @@ export const reconcilePerpsProMarketSelectorProjection = (
   );
   const nameOrders = reuseNameOrder
     ? previous.orders.name
-    : buildOrders(nextRecordsByKey, 'name');
+    : {
+        asc: buildOrder(nextRecordsByKey, 'name', 'asc'),
+        desc: buildOrder(nextRecordsByKey, 'name', 'desc'),
+      };
   const volumeOrders = reuseVolumeOrder
     ? previous.orders.volume
-    : buildOrders(nextRecordsByKey, 'volume');
+    : {
+        asc: buildOrder(nextRecordsByKey, 'volume', 'asc'),
+        desc: buildOrder(nextRecordsByKey, 'volume', 'desc'),
+      };
   const orders =
     nameOrders === previous.orders.name &&
     volumeOrders === previous.orders.volume

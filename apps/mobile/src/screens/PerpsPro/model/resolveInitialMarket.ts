@@ -1,16 +1,11 @@
 import type { PerpsProMarket } from './market';
 
-type MarketCandidate = Pick<
-  PerpsProMarket,
-  'canonicalCoin' | 'marketKey' | 'displayBase' | 'displayPair' | 'marketData'
->;
-
 const normalizeMarketCandidate = (candidate: string) =>
   candidate.trim().toLowerCase();
 
-const getFirstUniqueCandidateMatch = <T extends MarketCandidate>(
-  markets: T[],
-  predicate: (market: T, candidate: string) => boolean,
+const getFirstUniqueCandidateMatch = (
+  markets: PerpsProMarket[],
+  predicate: (market: PerpsProMarket, candidate: string) => boolean,
   candidates: readonly string[],
 ) => {
   for (const candidate of candidates) {
@@ -22,15 +17,13 @@ const getFirstUniqueCandidateMatch = <T extends MarketCandidate>(
   return null;
 };
 
-export const resolvePerpsProNavigationMarketCandidates = <
-  T extends MarketCandidate,
->({
+export const resolvePerpsProNavigationMarketCandidates = ({
   markets,
   navigationMarketCandidates,
 }: {
-  markets: T[];
+  markets: PerpsProMarket[];
   navigationMarketCandidates?: readonly string[];
-}): T | null => {
+}): PerpsProMarket | null => {
   const candidates = Array.from(
     new Set(
       (navigationMarketCandidates ?? [])
@@ -79,19 +72,19 @@ export const resolvePerpsProNavigationMarketCandidates = <
   );
 };
 
-export const resolveInitialPerpsProMarket = <T extends MarketCandidate>({
+export const resolveInitialPerpsProMarket = ({
   markets,
   navigationMarket,
   navigationMarketCandidates,
   sessionMarketKey,
   requireExactMarket = false,
 }: {
-  markets: T[];
+  markets: PerpsProMarket[];
   navigationMarket?: string;
   navigationMarketCandidates?: readonly string[];
   sessionMarketKey?: string | null;
   requireExactMarket?: boolean;
-}): T | null => {
+}): PerpsProMarket | null => {
   if (navigationMarket) {
     const navigationMatch = markets.find(
       market => market.canonicalCoin === navigationMarket,

@@ -322,16 +322,15 @@ function useRenderDeferredGlobalsAfterFirstUnlock(isAppUnlocked: boolean) {
   return hasUnlockedOnce;
 }
 
-// Only the warmup needs this milestone. Keep its subscription off the
-// navigator so the entire stack isn't reconfigured during first interaction.
-function ReadableAccountWarmups({
+function useReadableAccountWarmupsOnHomeVisible({
   shouldWarmupReadableAccounts,
   hasVisibleAccounts,
+  homePostStartupReady,
 }: {
   shouldWarmupReadableAccounts: boolean;
   hasVisibleAccounts: boolean;
+  homePostStartupReady: boolean;
 }) {
-  const homePostStartupReady = useHomePostStartupReady();
   const startedRef = React.useRef(false);
 
   React.useEffect(() => {
@@ -347,10 +346,9 @@ function ReadableAccountWarmups({
     startedRef.current = true;
     startReadableAccountBootstrapWarmups().catch(error => {
       startedRef.current = false;
-      console.error('ReadableAccountWarmups::error', error);
+      console.error('useReadableAccountWarmupsOnHomeVisible::error', error);
     });
   }, [shouldWarmupReadableAccounts, hasVisibleAccounts, homePostStartupReady]);
-  return null;
 }
 
 function AppNavigationDeferredGlobals({
@@ -465,6 +463,7 @@ export default function AppNavigation() {
     hasVisibleAccounts,
     accountState,
   } = useAppUnlocked();
+  const homePostStartupReady = useHomePostStartupReady();
   const entryDestination = resolveWalletEntryDestination({
     accountState,
     isAppUnlocked,
@@ -498,12 +497,11 @@ export default function AppNavigation() {
     return () => sub.remove();
   }, []);
 
-  const accountWarmups = (
-    <ReadableAccountWarmups
-      shouldWarmupReadableAccounts={!isAppUnlocked && isUnlockSessionValid}
-      hasVisibleAccounts={hasVisibleAccounts}
-    />
-  );
+  useReadableAccountWarmupsOnHomeVisible({
+    shouldWarmupReadableAccounts: !isAppUnlocked && isUnlockSessionValid,
+    hasVisibleAccounts,
+    homePostStartupReady,
+  });
 
   const onReady = useCallback<
     React.ComponentProps<typeof NavigationContainer>['onReady'] & object
@@ -532,7 +530,6 @@ export default function AppNavigation() {
       <AutoLockView.ForAppNav
         style={{ flex: 1, backgroundColor: appNavBackgroundColor }}>
         <AppStatusBar />
-        {accountWarmups}
       </AutoLockView.ForAppNav>
     );
   }
@@ -541,7 +538,6 @@ export default function AppNavigation() {
     <AutoLockView.ForAppNav
       style={{ flex: 1, backgroundColor: appNavBackgroundColor }}>
       <AppStatusBar />
-      {accountWarmups}
       <GlobalBottomSheetModal2024 />
       {/* <GlobalAccountSwitcherStub /> */}
       <View style={appNavigationStyles.layout}>

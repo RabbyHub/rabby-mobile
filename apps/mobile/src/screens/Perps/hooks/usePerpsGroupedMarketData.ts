@@ -1,16 +1,14 @@
 import { useMemo } from 'react';
 import { sortBy } from 'lodash';
 import { useTranslation } from 'react-i18next';
+import type { MarketData } from '@/hooks/perps/usePerpsStore';
 import type { PerpTopTokenCategory } from '@rabby-wallet/rabby-api/dist/types';
 import { useAppLanguage } from '@/hooks/lang';
 import {
   PerpsCategoryConfig,
   PerpsCategoryId,
 } from '../constants/perpsCategories';
-import {
-  groupPerpsMarkets,
-  type PerpsMarketListEntry,
-} from './groupPerpsMarkets';
+import { groupPerpsMarkets } from './groupPerpsMarkets';
 export type { VisibleCategory } from './groupPerpsMarkets';
 
 type BuiltinSpec = {
@@ -42,11 +40,11 @@ const BUILTIN_SPECS: BuiltinSpec[] = [
   },
 ];
 
-const sortByVolDesc = (list: PerpsMarketListEntry[]) =>
+const sortByVolDesc = (list: MarketData[]) =>
   sortBy(list, item => -(Number(item.dayNtlVlm) || 0));
 
 export function usePerpsGroupedMarketData(params: {
-  marketData: PerpsMarketListEntry[];
+  marketData: MarketData[];
   favoriteMarkets: string[];
   backendCategories: PerpTopTokenCategory[];
 }) {

@@ -80,6 +80,16 @@ export const formatSmallCurrencyValue = (
   });
 };
 
+function formatCurveTime(timestamp: number) {
+  const time = dayjs.unix(timestamp);
+  const dateTimeString = time.format('MM DD, HH:mm');
+  return {
+    dateString: dateTimeString,
+    clockTimeString: time.format('HH:mm'),
+    dateTimeString,
+  };
+}
+
 export const formChartData = (
   data: CurveList,
   options: {
@@ -132,9 +142,7 @@ export const formChartData = (
           isLoss: change < 0,
           changePercent,
           timestamp: x.timestamp,
-          dateString: dayjs.unix(x.timestamp).format('MM DD, HH:mm'),
-          clockTimeString: dayjs.unix(x.timestamp).format('HH:mm'),
-          dateTimeString: dayjs.unix(x.timestamp).format('MM DD, HH:mm'),
+          ...formatCurveTime(x.timestamp),
         };
       }) || [];
 
@@ -152,11 +160,7 @@ export const formChartData = (
       isLoss: realtimeChange < 0,
       changePercent: realtimeChangePercent,
       timestamp: Math.floor(realtimeTimestamp / 1000),
-      dateString: dayjs.unix(realtimeTimestamp / 1000).format('MM DD, HH:mm'),
-      clockTimeString: dayjs.unix(realtimeTimestamp / 1000).format('HH:mm'),
-      dateTimeString: dayjs
-        .unix(realtimeTimestamp / 1000)
-        .format('MM DD, HH:mm'),
+      ...formatCurveTime(realtimeTimestamp / 1000),
     });
   }
 
@@ -199,60 +203,41 @@ export function combineMultiCurve(curves: CurveList[]) {
 
   const startTime = curves[0]?.[0]?.timestamp ?? 0;
   const interval = 30 * 60;
-  const windows: CurveList = Array(48)
-    .fill(null)
-    .map((_, index) => ({
-      timestamp: startTime + index * interval,
+  const lastIndex = 47;
+  // The two endpoints use the original samples, not the latest sample in
+  // their window. Interior points are labelled by the end of their window.
+  const result: CurveList = Array.from(
+    { length: lastIndex + 1 },
+    (_, index) => ({
+      timestamp: startTime + index * interval + interval,
       usd_value: 0,
-    }));
+    }),
+  );
+  result[0]!.timestamp = startTime;
+  result[lastIndex]!.timestamp = startTime + lastIndex * interval;
 
-  const result = windows.map(window => {
-    const windowStart = window.timestamp;
-    const windowEnd = windowStart + interval;
-    let sum = 0;
-    let count = 0;
+  curves.forEach(curve => {
+    result[0]!.usd_value += curve[0]?.usd_value ?? 0;
+    result[lastIndex]!.usd_value += curve[curve.length - 1]?.usd_value ?? 0;
 
-    curves.forEach(addressData => {
-      const pointsInWindow = addressData.filter(
-        point => point.timestamp >= windowStart && point.timestamp < windowEnd,
-      );
-
-      if (pointsInWindow.length > 0) {
-        const latestPoint = pointsInWindow.reduce((latest, current) =>
-          current.timestamp > latest.timestamp ? current : latest,
-        );
-        sum += latestPoint.usd_value;
-        count++;
+    // Each point belongs to just one half-open window. Keep the first
+    // occurrence of a tied timestamp, even for out-of-order samples.
+    const latest = new Array<CurveList[number]>(lastIndex);
+    curve.forEach(point => {
+      const index = Math.floor((point.timestamp - startTime) / interval);
+      if (index > 0 && index < lastIndex) {
+        const previous = latest[index];
+        if (!previous || point.timestamp > previous.timestamp) {
+          latest[index] = point;
+        }
       }
     });
 
-    return {
-      timestamp: windowEnd,
-      usd_value: count > 0 ? sum : 0,
-    };
+    // Add each address separately to preserve floating-point summation order.
+    latest.forEach((point, index) => {
+      result[index]!.usd_value += point.usd_value;
+    });
   });
-
-  const firstPoints = curves.map(data => data[0]);
-  const lastPoints = curves.map(data => data[data.length - 1]);
-
-  const firstSum = firstPoints.reduce(
-    (sum, point) => sum + (point?.usd_value ?? 0),
-    0,
-  );
-  const lastSum = lastPoints.reduce(
-    (sum, point) => sum + (point?.usd_value ?? 0),
-    0,
-  );
-
-  result[0] = {
-    timestamp: startTime,
-    usd_value: firstSum,
-  };
-
-  result[result.length - 1] = {
-    timestamp: startTime + (48 - 1) * interval,
-    usd_value: lastSum,
-  };
 
   return result;
 }
