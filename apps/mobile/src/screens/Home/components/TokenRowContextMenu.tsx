@@ -1,4 +1,6 @@
 import React, { memo, useCallback, type ReactElement } from 'react';
+import { View } from 'react-native';
+import { IS_ANDROID } from '@/core/native/utils';
 import { ContextMenuView } from '@/components2024/ContextMenuView/ContextMenuView';
 import { apisTheme } from '@/hooks/theme';
 import {
@@ -78,7 +80,7 @@ export const TokenRowContextMenu = memo(
         getMenuConfig={getMenuConfig}
         preViewBorderRadius={14}
         triggerProps={TOKEN_MENU_TRIGGER_PROPS}>
-        {children}
+        {IS_ANDROID ? <View collapsable={false}>{children}</View> : children}
       </ContextMenuView>
     );
   },

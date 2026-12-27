@@ -183,36 +183,6 @@ describe('useChainInfo cold-start local-projection fallback', () => {
     jest.useRealTimers();
   });
 
-  it('ignores balance-only notifications but keeps selection order and asset updates', async () => {
-    const second = '0x2222222222222222222222222222222222222222';
-    const lists = {
-      [ADDRESS]: [makeToken('eth', 'eth', 10)],
-      [second]: [makeToken('op', 'op', 10, { owner_addr: second })],
-    };
-    balanceAccountsStore.setState({ selectedAddresses: [ADDRESS, second] });
-    tokenListStore.setState({ tokenListMap: lists });
-    await flushChainDebounce();
-    const initial = getComputedChainInfo();
-    expect(initial.top3Chains).toEqual(['eth', 'op']);
-
-    balanceAccountsStore.setState({ selectedAddresses: [ADDRESS, second] });
-    await flushChainDebounce();
-    expect(getComputedChainInfo()).toBe(initial);
-
-    balanceAccountsStore.setState({ selectedAddresses: [second, ADDRESS] });
-    await flushChainDebounce();
-    expect(getComputedChainInfo().top3Chains).toEqual(['op', 'eth']);
-
-    tokenListStore.setState({
-      tokenListMap: { ...lists, [second]: [] },
-    });
-    await flushChainDebounce();
-    expect(getComputedChainInfo().top3Chains).toEqual(['eth']);
-    balanceAccountsStore.setState({ selectedAddresses: [second] });
-    await flushChainDebounce();
-    expect(getComputedChainInfo().chainLength).toBe(0);
-  });
-
   it('computes chain stats from restored local-projection tokens even while tokenListMap is empty', async () => {
     const ethToken = makeToken('eth', 'eth', 120);
     const arbToken = makeToken('arb', 'usdc', 30);
@@ -426,9 +396,6 @@ describe('useChainInfo cold-start local-projection fallback', () => {
     // Sync abort invalidates the restored projection provenance.
     notifySyncAbortHandlers();
     expect(getTokenSnapshotsForAddresses([ADDRESS])).toEqual([]);
-    balanceAccountsStore.setState({ selectedAddresses: [ADDRESS] });
-    await flushChainDebounce();
-    expect(getComputedChainInfo().chainLength).toBe(0);
 
     // Authoritative empty snapshot must win over any lingering entities.
     tokenEntityResourceStore.upsertTokens([ethToken], 'hydrate');

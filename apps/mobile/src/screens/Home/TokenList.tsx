@@ -17,7 +17,6 @@ import { useTranslation } from 'react-i18next';
 import { Tabs, useFocusedTab } from 'react-native-collapsible-tab-view';
 import { useIsFocused } from '@react-navigation/native';
 import { useShallow } from 'zustand/shallow';
-import { isEqual } from 'lodash';
 
 import { navigateDeprecated } from '@/utils/navigation';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -122,8 +121,7 @@ const TokenResourceRowContent = React.memo(
     const token = useActivityStore(
       tokenEntityResourceStore.useStore,
       state => state.valueMap[tokenId],
-      // Compare only this mounted row. Refreshes recreate nested arrays.
-      isEqual,
+      Object.is,
       { storeLabel: 'single-address-token-entities' },
     );
 

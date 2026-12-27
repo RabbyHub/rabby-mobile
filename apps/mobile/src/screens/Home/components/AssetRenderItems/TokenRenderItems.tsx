@@ -103,6 +103,12 @@ export const TokenRowV2 = memo(
       return onTokenPress?.(data);
     }, [data, onTokenPress]);
 
+    const amountContent = (
+      <Text numberOfLines={1} ellipsizeMode="tail" style={styles.amountStr}>
+        {formatAmount(data.amount, 4, true)}
+      </Text>
+    );
+
     return (
       <TouchableOpacity
         style={StyleSheet.flatten([styles.tokenRowWrap, style])}
@@ -137,12 +143,7 @@ export const TokenRowV2 = memo(
             {showAccount ? (
               <AccountOverview textStyle={styles.aliasName} account={account} />
             ) : (
-              <Text
-                numberOfLines={1}
-                ellipsizeMode="tail"
-                style={styles.amountStr}>
-                {formatAmount(data.amount, 4, true)}
-              </Text>
+              amountContent
             )}
           </View>
         </View>
