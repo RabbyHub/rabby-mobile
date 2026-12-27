@@ -9,6 +9,7 @@ import {
 } from './RefreshPlaceholderIOS';
 
 const mockCallbacks: Record<string, (...args: any[]) => void> = {};
+const mockPanEnabled = jest.fn();
 const mockFailOffsetX = jest.fn();
 const mockJsRefreshTasks: Promise<void>[] = [];
 jest.mock('react-native-reanimated', () => ({
@@ -47,6 +48,7 @@ jest.mock('react-native-gesture-handler', () => ({
     Pan: () => {
       const gesture: Record<string, any> = {};
       for (const name of [
+        'enabled',
         'shouldCancelWhenOutside',
         'activeOffsetY',
         'maxPointers',
@@ -59,6 +61,9 @@ jest.mock('react-native-gesture-handler', () => ({
         gesture[name] = (value: any) => {
           if (name.startsWith('on')) {
             mockCallbacks[name] = value;
+          }
+          if (name === 'enabled') {
+            mockPanEnabled(value);
           }
           if (name === 'failOffsetX') {
             mockFailOffsetX(value);
@@ -90,6 +95,40 @@ jest.mock('@/constant/home', () => ({
 
 beforeEach(() => {
   mockJsRefreshTasks.length = 0;
+  mockPanEnabled.mockClear();
+});
+
+it('disables the extra pan when the platform uses native refresh', () => {
+  const home = jest.requireMock('@/constant/home');
+  home.SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING = false;
+  try {
+    renderHook(() =>
+      usePulldownRefreshGesture({ scrollViewYValue: { value: 0 } as any }),
+    );
+    expect(mockPanEnabled).toHaveBeenCalledWith(false);
+  } finally {
+    home.SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING = true;
+  }
+});
+
+it('samples the scroll position only at the start of a custom pull', () => {
+  const readPosition = jest.fn(() => 90);
+  const scrollViewYValue = {
+    get value() {
+      return readPosition();
+    },
+  };
+  const { result } = renderHook(() =>
+    usePulldownRefreshGesture({ scrollViewYValue: scrollViewYValue as any }),
+  );
+  expect(mockPanEnabled).toHaveBeenCalledWith(true);
+  expect(readPosition).not.toHaveBeenCalled();
+  act(() => {
+    mockCallbacks.onStart({});
+    mockCallbacks.onUpdate({ translationY: 80 });
+  });
+  expect(readPosition).toHaveBeenCalledTimes(1);
+  expect(result.current.svs.pullDistance.value).toBe(0);
 });
 
 it('returns a cancelled pull to zero and leaves horizontal intent to the pager', () => {

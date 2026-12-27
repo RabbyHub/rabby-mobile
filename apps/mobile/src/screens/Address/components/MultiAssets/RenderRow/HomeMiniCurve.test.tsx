@@ -11,7 +11,9 @@ jest.mock('react-native-svg', () => ({
   Rect: require('react-native').View,
   Stop: require('react-native').View,
 }));
-jest.mock('@rneui/base', () => ({ Skeleton: require('react-native').View }));
+jest.mock('@rneui/base/dist/Skeleton', () => ({
+  Skeleton: require('react-native').View,
+}));
 jest.mock('@/assets2024/images/home/mini-curve-up.png', () => 'up.png');
 jest.mock('@/assets2024/images/home/mini-curve-loss.png', () => 'loss.png');
 jest.mock('@/core/dimensions', () => ({

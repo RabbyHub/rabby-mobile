@@ -480,6 +480,24 @@ const PerpsProInfoPagerInner = <Row,>(
       onPreview: publishPagePreview,
     });
 
+  // Reanimated re-registers all five native scroll events each time an
+  // animated ref receives a list, even when it is the same instance.
+  const bindListRefs = useMemo(
+    () =>
+      PERPS_PRO_INFO_TABS.map(tab => (list: PerpsProInfoListHandle | null) => {
+        listRefs.current[tab] = list;
+        if (scrollBridge) {
+          getPerpsProInfoScrollTarget(scrollBridge, tab)?.ref(list as never);
+        }
+      }),
+    [scrollBridge],
+  );
+
+  // The former inline refs retried an outstanding correction on every commit.
+  // Keep that timing separately from observer attachment.
+  useLayoutEffect(() => {
+    applyPendingActiveCorrection(activeTab);
+  });
   useEffect(() => {
     applyPendingActiveCorrection(activeTab);
   }, [activeTab, applyPendingActiveCorrection]);
@@ -1298,7 +1316,7 @@ const PerpsProInfoPagerInner = <Row,>(
       ref={pagerRef}
       style={style}
       testID="perps-pro-info-pager">
-      {PERPS_PRO_INFO_TABS.map(tab => {
+      {PERPS_PRO_INFO_TABS.map((tab, pageIndex) => {
         const active = tab === activeTab;
         const pageStickyHeaderIndices = stickyHeaderIndices?.[tab];
         const hasStickyHeader = !!pageStickyHeaderIndices?.length;
@@ -1348,16 +1366,7 @@ const PerpsProInfoPagerInner = <Row,>(
                   // and only then turns it off, which never re-attaches them.
                   // Keep clipping off so the sticky toggle cannot flip it.
                   removeClippedSubviews={false}
-                  ref={list => {
-                    listRefs.current[tab] =
-                      list as unknown as PerpsProInfoListHandle;
-                    if (scrollBridge) {
-                      getPerpsProInfoScrollTarget(scrollBridge, tab)?.ref(
-                        list as never,
-                      );
-                    }
-                    applyPendingActiveCorrection(tab);
-                  }}
+                  ref={bindListRefs[pageIndex]}
                   renderItem={renderItem}
                   scrollEnabled={active && nativeVerticalScrollEnabled}
                   scrollEventThrottle={16}

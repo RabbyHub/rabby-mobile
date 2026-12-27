@@ -547,6 +547,24 @@ describe('PerpsProInfoPager', () => {
     expect(scrollBridge.targets[2].ref).toHaveBeenCalledWith(expect.anything());
   });
 
+  it('keeps the native scroll observers attached on scene updates and releases them with their lists', () => {
+    const scrollBridge = createScrollBridge();
+    const view = renderPager({ keepAllTabsMounted: true, scrollBridge });
+    const props = screen.UNSAFE_getByType(PerpsProInfoPager).props;
+    for (const target of scrollBridge.targets) {
+      expect(target.ref).toHaveBeenCalledWith(expect.anything());
+      jest.mocked(target.ref).mockClear();
+    }
+    view.rerender(<PerpsProInfoPager {...props} data={{ ...data }} />);
+    for (const target of scrollBridge.targets) {
+      expect(jest.mocked(target.ref).mock.calls.length).toBe(0);
+    }
+    view.unmount();
+    for (const target of scrollBridge.targets) {
+      expect(target.ref).toHaveBeenCalledWith(null);
+    }
+  });
+
   it('forwards Android native page retention without changing the default', () => {
     const defaultPager = renderPager();
     expect(

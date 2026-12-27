@@ -29,7 +29,7 @@ import React, {
   useState,
 } from 'react';
 import { useTranslation } from 'react-i18next';
-import { BackHandler, Pressable, View } from 'react-native';
+import { BackHandler, Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { buildPerpsProKlineOverlayLines } from '../../model/klineOverlay';
@@ -325,6 +325,7 @@ type PerpsProKlineHeaderState = {
   interval: PerpsCandleDataInterval;
   onClose: () => void;
   onSelect: (interval: PerpsCandleDataInterval) => void;
+  painted: boolean;
 };
 
 const PerpsProKlineHeaderContext =
@@ -336,6 +337,25 @@ const PerpsProKlineHeader = React.memo(() => {
   const state = useContext(PerpsProKlineHeaderContext);
   const { colors2024, styles: themedStyles } = useTheme2024({ getStyle });
   const { t } = useTranslation();
+  // The handle has a fixed height. An initially parked Android sheet can
+  // prepare its interval labels outside the Pro scene's first Fabric mount.
+  // Keep the chart preloading, and always include the toolbar on first paint.
+  const painted = !!state?.painted;
+  const [toolbarReady, setToolbarReady] = useState(
+    Platform.OS !== 'android' || painted,
+  );
+  useEffect(() => {
+    if (toolbarReady) {
+      return;
+    }
+    if (painted) {
+      setToolbarReady(true);
+      return;
+    }
+    const frame = requestAnimationFrame(() => setToolbarReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, [painted, toolbarReady]);
+
   if (!state) {
     return null;
   }
@@ -357,11 +377,13 @@ const PerpsProKlineHeader = React.memo(() => {
           width={20}
         />
       </Pressable>
-      <PerpsProKlineToolbar
-        disabled={disabled}
-        interval={interval}
-        onSelect={onSelect}
-      />
+      {toolbarReady || painted ? (
+        <PerpsProKlineToolbar
+          disabled={disabled}
+          interval={interval}
+          onSelect={onSelect}
+        />
+      ) : null}
     </View>
   );
 });
@@ -484,8 +506,15 @@ export const PerpsProKlineSheet: React.FC<{
       interval: kline.interval,
       onClose: closeSheet,
       onSelect: kline.selectInterval,
+      painted: isPanelPainted,
     }),
-    [kline.hydrated, kline.interval, kline.selectInterval, closeSheet],
+    [
+      kline.hydrated,
+      kline.interval,
+      kline.selectInterval,
+      closeSheet,
+      isPanelPainted,
+    ],
   );
 
   useEffect(() => {

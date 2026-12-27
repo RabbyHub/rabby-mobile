@@ -1,10 +1,12 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { getHomeBottomBarSpace } from '@/constant/layout';
-import { TokenList } from './TokenList';
+import { navigateDeprecated } from '@/utils/navigation';
+import { getTokenListRenderBatch, TokenList } from './TokenList';
 
+const mockTokenRow = jest.fn();
 const mockUseScrollToTopOnChainChange = jest.fn((_args?: unknown) => false);
 const mockBatchGetTokenList = jest.fn();
 const mockUsePulldownRefreshGesture = jest.fn((_args?: unknown) => ({
@@ -34,7 +36,7 @@ let mockScope = {
   getAccountByAddress: jest.fn(),
 };
 
-let mockProjectionState: {
+const lpOnlyProjection: {
   availability: 'unresolved' | 'restoring' | 'ready';
   result: {
     additionalCoreUsdValue: number;
@@ -70,6 +72,8 @@ let mockProjectionState: {
     },
   },
 };
+
+let mockProjectionState = lpOnlyProjection;
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -178,7 +182,9 @@ jest.mock('@/store/tokens', () => {
     getTokenAssetsIndexRowKey: (row: { tokenId?: string }) =>
       row.tokenId || 'row',
     tokenEntityResourceStore: {
-      useStore: jest.fn(),
+      useStore: require('zustand/vanilla').createStore(() => ({
+        valueMap: {},
+      })),
     },
     useTokenAssetsIndexStore: Object.assign(jest.fn(), {
       getState: () => ({
@@ -196,7 +202,11 @@ jest.mock('@/store/tokens', () => {
 });
 
 jest.mock('@/hooks/storeActivity/useActivityStore', () => ({
-  useActivityStore: (store: any, selector: (state: any) => any) => {
+  useActivityStore: (
+    store: any,
+    selector: (state: any) => any,
+    equal: (a: unknown, b: unknown) => boolean,
+  ) => {
     const tokensMod = require('@/store/tokens');
     if (store === tokensMod.useTokenAssetsIndexStore) {
       return selector({
@@ -212,16 +222,11 @@ jest.mock('@/hooks/storeActivity/useActivityStore', () => ({
       return selector({ isLoading: false });
     }
     if (store === tokensMod.tokenEntityResourceStore.useStore) {
-      return selector({
-        valueMap: {
-          'lp-1': {
-            id: 'lp-1',
-            chain: 'eth',
-            symbol: 'UNI-V2',
-            owner_addr: mockScope.scopedAddresses[0],
-          },
-        },
-      });
+      return require('zustand/traditional').useStoreWithEqualityFn(
+        store,
+        selector,
+        equal,
+      );
     }
     return undefined;
   },
@@ -306,12 +311,14 @@ jest.mock('@/screens/Home/components/AssetRenderItems', () => {
             )
           : null,
       ),
-    TokenRowV2: ({ data }: any) =>
-      ReactModule.createElement(
+    TokenRowV2: ({ data, onTokenPress }: any) => {
+      mockTokenRow(data);
+      return ReactModule.createElement(
         Text,
-        { testID: `token-row-${data.id}` },
+        { testID: `token-row-${data.id}`, onPress: onTokenPress },
         data.symbol,
-      ),
+      );
+    },
   };
 });
 
@@ -414,7 +421,30 @@ jest.mock('@/utils/navigation', () => ({
   navigateDeprecated: jest.fn(),
 }));
 
+describe('Android multi-wallet TokenList batches', () => {
+  it.each([640, 780, 838, 839, 872, 960, 1440])(
+    'covers a %i dp window including the synthetic header and a partial row',
+    height => {
+      const batch = getTokenListRenderBatch(height, 100);
+      const rows = batch.initialNumToRender - 1;
+      expect(rows * 78).toBeGreaterThanOrEqual(height - 58);
+      expect((rows - 1) * 78).toBeLessThan(height - 58);
+      expect(batch.maxToRenderPerBatch).toBeLessThan(6);
+      expect(batch.maxToRenderPerBatch / batch.updateCellsBatchingPeriod).toBe(
+        6 / 32,
+      );
+    },
+  );
+
+  it('keeps the mixed-section batch for missing measurements or short primary segments', () => {
+    expect(getTokenListRenderBatch(0, 100).initialNumToRender).toBe(16);
+    expect(getTokenListRenderBatch(872, 10).initialNumToRender).toBe(16);
+    expect(getTokenListRenderBatch(872, 11).initialNumToRender).toBe(12);
+  });
+});
+
 describe('TokenList LP-only empty state & scope scroll reset', () => {
+  const rowStore = require('@/store/tokens').tokenEntityResourceStore.useStore;
   beforeEach(() => {
     jest.clearAllMocks();
     mockScope = {
@@ -430,30 +460,46 @@ describe('TokenList LP-only empty state & scope scroll reset', () => {
         'single:HD Key Tree:Mnemonic:0x1111111111111111111111111111111111111111',
       getAccountByAddress: jest.fn(),
     };
+    mockProjectionState = lpOnlyProjection;
+    rowStore.setState({
+      valueMap: {
+        'lp-1': {
+          id: 'lp-1',
+          chain: 'eth',
+          symbol: 'UNI-V2',
+          owner_addr: mockScope.scopedAddresses[0],
+          cex_ids: ['a'],
+        },
+      },
+    });
+  });
+
+  it('skips an equal response and opens the latest token after a real update', () => {
+    mockScope.getAccountByAddress.mockReturnValue(mockScope.singleAccount);
+    render(<TokenList />);
+    fireEvent.press(screen.getByTestId('toggle-fold-btn'));
+    fireEvent.press(screen.getByTestId('toggle-lp-btn'));
+    const token = rowStore.getState().valueMap['lp-1'];
+    const publish = (next: unknown) => {
+      act(() => rowStore.setState({ valueMap: { 'lp-1': next } }));
+    };
+    expect(screen.getByTestId('token-row-lp-1')).toBeTruthy();
+    mockTokenRow.mockClear();
+    publish({ ...token, cex_ids: ['a'] });
+    expect(mockTokenRow).not.toHaveBeenCalled();
+    const updated = { ...token, amount: 12, price: 3, usd_value: 36 };
+    publish(updated);
+    expect(mockTokenRow).toHaveBeenCalledWith(updated);
+    const latest = { ...updated, cex_ids: ['b'] };
+    publish(latest);
+    fireEvent.press(screen.getByTestId('token-row-lp-1'));
+    expect(navigateDeprecated).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ token: latest }),
+    );
   });
 
   it('hides No Tokens placeholder when only LP tokens exist and reveals LP tokens on toggle', () => {
-    mockProjectionState = {
-      availability: 'ready',
-      result: {
-        additionalCoreUsdValue: 0,
-        lowValueTokenPreviewLogoUrls: [],
-        lpLowValueTokenPreviewLogoUrls: [],
-        hasAdditionalTokens: true,
-        hasLpTokens: true,
-        segments: {
-          primary: { tokenIds: [], rows: [] },
-          additionalDefault: { tokenIds: [], rows: [] },
-          additionalLp: {
-            tokenIds: ['lp-1'],
-            rows: [{ type: 'token', tokenId: 'lp-1' }],
-          },
-          lowValueDefault: { tokenIds: [], rows: [] },
-          lowValueLp: { tokenIds: [], rows: [] },
-        },
-      },
-    };
-
     render(<TokenList />);
 
     expect(screen.queryByTestId('empty-assets-placeholder')).toBeNull();

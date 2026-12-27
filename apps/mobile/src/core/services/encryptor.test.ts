@@ -1,4 +1,6 @@
+import { Platform } from 'react-native';
 import Aes from 'react-native-aes-crypto';
+import QuickCrypto from 'react-native-quick-crypto';
 import RNEncryptor, {
   DEFAULT_KDF_VERSION,
   DERIVATION_OPTIONS_OWASP2023,
@@ -58,6 +60,10 @@ jest.mock('react-native-aes-crypto', () => {
     ),
   };
 });
+
+jest.mock('react-native-quick-crypto', () => ({
+  pbkdf2: jest.fn(require('node:crypto').pbkdf2),
+}));
 
 const password = 'test-only password 🔐';
 const vault = { mnemonic: 'test-only mnemonic', accounts: [] };
@@ -436,6 +442,81 @@ describe('RNEncryptor KDF version registry', () => {
       expect(Aes.decrypt).not.toHaveBeenCalled();
     },
   );
+});
+
+describe('Android worker reads', () => {
+  const ascii = 'fixture only: +/0123=';
+  const encryptor = new RNEncryptor();
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    jest.replaceProperty(Platform, 'OS', 'android');
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('reads the original provider output, including its exact exported key', async () => {
+    const written = await encryptor.encryptWithDetail(ascii, vault);
+    expect(QuickCrypto.pbkdf2).not.toHaveBeenCalled();
+    const read = await encryptor.decryptWithDetail(ascii, written.vault);
+    expect(read.vault).toEqual(vault);
+    expect(read.exportedKeyString).toEqual(written.exportedKeyString);
+    expect(QuickCrypto.pbkdf2).toHaveBeenCalledWith(
+      ascii,
+      JSON.parse(written.vault).salt,
+      DERIVATION_OPTIONS_OWASP2023.iterations,
+      32,
+      'sha256',
+      expect.any(Function),
+    );
+    await expect(
+      encryptor.decrypt(ascii + 'x', written.vault),
+    ).rejects.toThrow();
+    expect(Aes.pbkdf2).toHaveBeenCalledTimes(1);
+  });
+
+  it('falls back only on provider failure with identical envelope parameters', async () => {
+    const payload = await encryptor.encrypt(ascii, vault);
+    jest
+      .mocked(QuickCrypto.pbkdf2)
+      .mockImplementationOnce(
+        (_password, _salt, _count, _length, _digest, callback) => {
+          callback(new Error('worker unavailable'));
+        },
+      );
+    await expect(encryptor.decrypt(ascii, payload)).resolves.toEqual(vault);
+    expect(jest.mocked(Aes.pbkdf2).mock.calls[1]).toEqual(
+      jest.mocked(Aes.pbkdf2).mock.calls[0],
+    );
+  });
+
+  it('clears incomplete worker output and reads through the original provider', async () => {
+    const payload = await encryptor.encrypt(ascii, vault);
+    const incomplete = require('node:buffer').Buffer.alloc(31, 1);
+    jest
+      .mocked(QuickCrypto.pbkdf2)
+      .mockImplementationOnce(
+        (_password, _salt, _count, _length, _digest, callback) => {
+          callback(null, incomplete);
+        },
+      );
+    await expect(encryptor.decrypt(ascii, payload)).resolves.toEqual(vault);
+    expect(incomplete.every((byte: number) => byte === 0)).toBe(true);
+    expect(Aes.pbkdf2).toHaveBeenCalledTimes(2);
+  });
+
+  it('preserves legacy, non-ASCII and iOS reads on the original provider', async () => {
+    const legacy = await encryptor.encryptInheriting(ascii, vault, '{}');
+    await expect(encryptor.decrypt(ascii, legacy)).resolves.toEqual(vault);
+    const current = JSON.stringify(fixtures[1].encrypted);
+    await expect(encryptor.decrypt(password, current)).resolves.toEqual(vault);
+    jest.replaceProperty(Platform, 'OS', 'ios');
+    const ios = await encryptor.encrypt(ascii, vault);
+    await expect(encryptor.decrypt(ascii, ios)).resolves.toEqual(vault);
+    expect(QuickCrypto.pbkdf2).not.toHaveBeenCalled();
+  });
 });
 
 describe('RNEncryptor upgrade policy', () => {

@@ -283,6 +283,11 @@ const PerpsSimpleScreenContent: React.FC<PerpsSimpleScreenProps> = ({
       topSpacing={PERPS_REGION_ALERT_HEADER_SPACING}
     />
   ) : null;
+  const showActions = hasPermission && isLogin;
+  const footerPadding = getBottomButtonBottomOffset(bottom);
+  const footerHeight = showActions
+    ? BOTTOM_BUTTON_TOP_OFFSET + BOTTOM_BUTTON_DOUBLE_HEIGHT + footerPadding
+    : 0;
 
   return (
     <>
@@ -335,16 +340,15 @@ const PerpsSimpleScreenContent: React.FC<PerpsSimpleScreenProps> = ({
                 onCloseAllPositions={onCloseAllPositions}
               />
 
-              <PerpsMarketHomeList onItemPress={handleHomeItemPress} />
+              <PerpsMarketHomeList
+                onItemPress={handleHomeItemPress}
+                footerHeight={footerHeight}
+              />
               <View style={styles.emptyPadding} />
             </ScrollView>
 
-            {hasPermission && isLogin && (
-              <View
-                style={[
-                  styles.footer,
-                  { paddingBottom: getBottomButtonBottomOffset(bottom) },
-                ]}>
+            {showActions && (
+              <View style={[styles.footer, { paddingBottom: footerPadding }]}>
                 <View style={styles.footerBtns}>
                   <PerpsActionButton direction="Long" />
                   <PerpsActionButton direction="Short" />

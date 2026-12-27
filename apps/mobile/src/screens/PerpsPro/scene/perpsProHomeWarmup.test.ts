@@ -129,6 +129,36 @@ describe('Perps Pro Home warmup', () => {
     });
   });
 
+  it('does not compute ticker changes for unselected markets while warming and entering', async () => {
+    const readClose = jest.fn(() => '9');
+    const dependencies = createDependencies();
+    const others = Array.from({ length: 200 }, (_, index) =>
+      Object.defineProperty(createMarketData(`COIN${index}`), 'prevDayPx', {
+        get: readClose,
+      }),
+    );
+    const selected = { ...SOL, prevDayPx: '8' };
+    dependencies.getState.mockReturnValue({
+      ...dependencies.getState(),
+      marketData: [...others, selected],
+    });
+
+    await prewarmPerpsProHomeAffinity(dependencies);
+    await prewarmPerpsProHomeNavigationIntent(dependencies);
+
+    expect(readClose).not.toHaveBeenCalled();
+    expect(dependencies.prewarmEntryIntent).toHaveBeenCalledWith({
+      accountAddress: LIVE_ADDRESS,
+      market: expect.objectContaining({
+        canonicalCoin: 'SOL',
+        price: 10,
+        change24h: 0.25,
+        volume24h: 100000,
+        marketData: selected,
+      }),
+    });
+  });
+
   it('prewarms the explicit external market and account without session fallback', async () => {
     const dependencies = createDependencies();
 

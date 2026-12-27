@@ -1,35 +1,13 @@
-import { Skeleton, SkeletonProps } from '@rneui/themed';
-import { useEffect, useRef } from 'react';
+import Skeleton, { type SkeletonProps } from '@rneui/themed/dist/Skeleton';
 import { Animated } from 'react-native';
+import { useSkeletonPulse } from './useSkeletonPulse';
 
 interface CustomSkeletonProps extends SkeletonProps {
   speed?: number;
 }
 
-export const CustomSkeleton = ({
-  speed = 300,
-  ...props
-}: CustomSkeletonProps) => {
-  const opacity = useRef(new Animated.Value(0.3)).current;
-
-  useEffect(() => {
-    const pulseAnimation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(opacity, {
-          toValue: 1,
-          duration: speed, // 控制动画速度
-          useNativeDriver: true,
-        }),
-        Animated.timing(opacity, {
-          toValue: 0.3,
-          duration: speed,
-          useNativeDriver: true,
-        }),
-      ]),
-    );
-    pulseAnimation.start();
-    return () => pulseAnimation.stop();
-  }, [speed, opacity]);
+export const CustomSkeleton = ({ speed, ...props }: CustomSkeletonProps) => {
+  const opacity = useSkeletonPulse(speed);
 
   return (
     <Animated.View style={{ opacity }}>

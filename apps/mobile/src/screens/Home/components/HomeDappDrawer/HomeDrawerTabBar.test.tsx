@@ -29,6 +29,7 @@ jest.mock('react-native-reanimated', () => {
     default: { View: NativeView },
     interpolate,
     Extrapolate: { CLAMP: 'clamp' },
+    useDerivedValue: (callback: () => unknown) => ({ value: callback() }),
     useAnimatedStyle: (callback: () => object) => callback(),
     useSharedValue: (value: unknown) => ReactModule.useRef({ value }).current,
     // Shared layout values made when modules load.

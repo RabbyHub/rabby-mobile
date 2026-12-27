@@ -8,6 +8,7 @@ jest.mock('@/core/serviceApi/perps', () => ({
 }));
 
 jest.mock('@/hooks/perps/usePerpsStore', () => ({
+  preparePerpsHomeMarkets: jest.fn(),
   switchPerpsAccountBeforeNavigate: jest.fn(),
 }));
 
@@ -30,6 +31,7 @@ const createHarness = (viewMode: 'simple' | 'pro' = 'pro') => {
   const push = jest.fn();
   const dependencies = {
     prepareNavigator: jest.fn(async () => undefined),
+    prepareHomeMarkets: jest.fn(async () => undefined),
     prepareViewMode: jest.fn(async () => ({
       error: null,
       hasVisitedPro: viewMode === 'pro',
@@ -301,9 +303,42 @@ describe('preferred Perps external navigation', () => {
     expect(harness.dependencies.prepareViewMode).toHaveBeenCalledTimes(1);
     expect(harness.dependencies.prepareNavigator).toHaveBeenCalledTimes(1);
     expect(harness.push).not.toHaveBeenCalled();
+    expect(harness.dependencies.prepareHomeMarkets).not.toHaveBeenCalled();
 
     finishNavigator();
     await expect(navigation).resolves.toBe('simple');
+    expect(harness.push).toHaveBeenCalledTimes(1);
+    expect(harness.dependencies.prepareHomeMarkets).toHaveBeenCalledTimes(1);
+    expect(harness.push.mock.invocationCallOrder[0]).toBeLessThan(
+      harness.dependencies.prepareHomeMarkets.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('does not start market work for a failed Home push', async () => {
+    const harness = createHarness();
+    harness.push.mockImplementation(() => {
+      throw new Error('navigation failed');
+    });
+    await expect(
+      runPerpsHomeNavigation(
+        { navigation: harness.navigation, source: 'home-main' },
+        harness.dependencies,
+      ),
+    ).resolves.toBe(false);
+    expect(harness.dependencies.prepareHomeMarkets).not.toHaveBeenCalled();
+  });
+
+  it('keeps the pushed route when public market preparation fails', async () => {
+    const harness = createHarness();
+    harness.dependencies.prepareHomeMarkets.mockRejectedValue(
+      new Error('offline'),
+    );
+    await expect(
+      runPerpsHomeNavigation(
+        { navigation: harness.navigation, source: 'home-main' },
+        harness.dependencies,
+      ),
+    ).resolves.toBe('pro');
     expect(harness.push).toHaveBeenCalledTimes(1);
   });
 

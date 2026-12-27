@@ -15,7 +15,10 @@ import {
   PerpsModeProgressProvider,
   usePerpsModeTransition,
 } from '../PerpsShared/perpsModeTransition';
-import { buildPerpsProMarkets } from '../PerpsPro/model/market';
+import {
+  buildPerpsProCatalogue,
+  buildPerpsProMarket,
+} from '../PerpsPro/model/market';
 import { resolveInitialPerpsProMarket } from '../PerpsPro/model/resolveInitialMarket';
 import { getPerpsProMarketSession } from '../PerpsPro/session/perpsProMarketSession';
 import { prefetchPerpsProZeroAddressLeverageBaseline } from '../PerpsPro/scene/perpsProZeroAddressLeverageBaseline';
@@ -89,7 +92,7 @@ export const PerpsOriginScreen = () => {
 
   const resolveProTarget = useCallback(() => {
     const state = perpsStore.getState();
-    const markets = buildPerpsProMarkets(state.marketData);
+    const markets = buildPerpsProCatalogue(state.marketData);
     return resolveInitialPerpsProMarket({
       markets,
       navigationMarket: route.params?.market,
@@ -111,7 +114,7 @@ export const PerpsOriginScreen = () => {
     }
     proIntentCancelRef.current = prewarmPerpsProEntryIntent({
       accountAddress: perpsStore.getState().currentPerpsAccount?.address,
-      market: target,
+      market: buildPerpsProMarket(target.marketData),
     });
   }, [cancelProIntent, resolveProTarget]);
 

@@ -1,11 +1,11 @@
 import dappList from '@/constant/hot-dapp.json';
 import type { DappInfo } from '@/core/services/dappService';
 import { useTheme2024 } from '@/hooks/theme';
-import { useDapps } from '@/hooks/useDapps';
+import { useDappsValue } from '@/hooks/useDapps';
 import { createGetStyles2024 } from '@/utils/styles';
 import React, { useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { FlatList as RNGHFlatList } from 'react-native-gesture-handler';
 import Animated, {
   runOnUI,
@@ -26,6 +26,12 @@ import type { DrawerGestureRef } from './drawerGestureRef';
 type HotDappListItem = (typeof dappList)[number];
 
 const AnimatedFlatList: any = Animated.createAnimatedComponent(RNGHFlatList);
+
+// The Android pager preloads several lists while the drawer is offscreen.
+// Keep one viewport of overscan on either side, even after selection.
+// Expanding the window on activation mounts the rest of All during the swipe.
+const ANDROID_LIST_PROPS = { windowSize: 3 };
+const BACKGROUND_LIST_PROPS = { ...ANDROID_LIST_PROPS, maxToRenderPerBatch: 3 };
 
 const mapHotDappListToDappInfo = ({
   dapps,
@@ -61,7 +67,7 @@ const mapHotDappListToDappInfo = ({
   });
 };
 
-export const DappList: React.FC<{
+const DappListImpl: React.FC<{
   drawerGestureRef: DrawerGestureRef;
   drawerScrollOffsetY: Animated.SharedValue<number>;
   scrollableStatus: Animated.SharedValue<SCROLLABLE_STATUS>;
@@ -82,18 +88,15 @@ export const DappList: React.FC<{
     [drawerGestureRef],
   );
   const lang = useTranslation().i18n.language;
-  const { dapps } = useDapps();
-  const hotDappInfoList = useMemo(
-    () => mapHotDappListToDappInfo({ dapps, list: dappList, lang }),
-    [dapps, lang],
-  );
-
+  const { dapps } = useDappsValue();
   const list = useMemo(() => {
-    if (category === 'all') {
-      return hotDappInfoList;
-    }
-    return hotDappInfoList.filter(item => item.info?.tags?.includes(category));
-  }, [category, hotDappInfoList]);
+    // Only the All page needs a full set of localized cards.
+    const items =
+      category === 'all'
+        ? dappList
+        : dappList.filter(item => item.category === category);
+    return mapHotDappListToDappInfo({ dapps, list: items, lang });
+  }, [category, dapps, lang]);
 
   const scrollableRef = useAnimatedRef<Animated.FlatList<DappInfo>>();
   const localScrollOffsetY = useSharedValue(0);
@@ -138,6 +141,8 @@ export const DappList: React.FC<{
 
   return (
     <AnimatedFlatList
+      {...(Platform.OS === 'android' &&
+        (isActive ? ANDROID_LIST_PROPS : BACKGROUND_LIST_PROPS))}
       simultaneousHandlers={simultaneousHandlers}
       disallowInterruption={false}
       data={list}
@@ -172,6 +177,8 @@ export const DappList: React.FC<{
     />
   );
 };
+
+export const DappList = React.memo(DappListImpl);
 
 const getStyle = createGetStyles2024(() => ({
   list: {},

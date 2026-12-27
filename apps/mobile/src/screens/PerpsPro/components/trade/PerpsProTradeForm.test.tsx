@@ -1,11 +1,3 @@
-jest.mock('./PerpsProTwapDurationSheet', () => ({
-  PerpsProTwapDurationSheet: ({ visible }: { visible: boolean }) =>
-    visible
-      ? require('react').createElement(require('react-native').View, {
-          testID: 'twap-duration-sheet',
-        })
-      : null,
-}));
 import {
   act,
   fireEvent,
@@ -15,11 +7,6 @@ import {
 } from '@testing-library/react-native';
 import React from 'react';
 import { Keyboard, Platform, StyleSheet } from 'react-native';
-
-// This form unit suite tests field/keyboard behavior, not the native help sheet.
-jest.mock('./PerpsProScaleDistributionSheet', () => ({
-  PerpsProScaleDistributionSheet: () => null,
-}));
 
 jest.mock(
   '@/assets2024/icons/perps/PerpsProScaleAscending.svg',
@@ -169,7 +156,6 @@ jest.mock('../common/PerpsProDottedUnderlineText', () => ({
 
 const mockDismissKeyboardThen = jest.fn((action: () => void) => action());
 const mockOpenFieldExplanation = jest.fn();
-const mockBboSheetProps = jest.fn();
 
 jest.mock('../common/PerpsProFieldExplanationContext', () => ({
   usePerpsProFieldExplanation: () => mockOpenFieldExplanation,
@@ -179,34 +165,37 @@ jest.mock('../common/usePerpsProDismissKeyboard', () => ({
   usePerpsProDismissKeyboard: () => mockDismissKeyboardThen,
 }));
 
-jest.mock('../positions/PerpsProLeverageSheet', () => ({
-  PerpsProLeverageSheet: () => null,
-}));
-
-jest.mock('./PerpsProBboSheet', () => {
-  const ReactModule = require('react');
-  const { View } = require('react-native');
-  return {
-    PerpsProBboSheet: (props: object) => {
-      mockBboSheetProps(props);
-      return ReactModule.createElement(View, {
-        ...props,
-        testID: 'bbo-sheet',
-      });
-    },
+// Keep a host even when hidden so the tests can observe the form's actual
+// mount, dismiss and reopen boundaries independently of the native portal.
+function mockSheet(testID: string) {
+  return function Sheet(props: object) {
+    return require('react').createElement(require('react-native').View, {
+      ...props,
+      testID,
+    });
   };
-});
+}
 
+jest.mock('./PerpsProTwapDurationSheet', () => ({
+  PerpsProTwapDurationSheet: mockSheet('twap-duration-sheet'),
+}));
+jest.mock('./PerpsProScaleDistributionSheet', () => ({
+  PerpsProScaleDistributionSheet: mockSheet('distribution-sheet'),
+}));
+jest.mock('../positions/PerpsProLeverageSheet', () => ({
+  PerpsProLeverageSheet: mockSheet('leverage-sheet'),
+}));
+jest.mock('./PerpsProBboSheet', () => ({
+  PerpsProBboSheet: mockSheet('bbo-sheet'),
+}));
 jest.mock('./PerpsProTifSheet', () => ({
-  PerpsProTifSheet: () => null,
+  PerpsProTifSheet: mockSheet('tif-sheet'),
 }));
-
 jest.mock('./PerpsProMarginModeSheet', () => ({
-  PerpsProMarginModeSheet: () => null,
+  PerpsProMarginModeSheet: mockSheet('margin-sheet'),
 }));
-
 jest.mock('./PerpsProOrderTypeSheet', () => ({
-  PerpsProOrderTypeSheet: () => null,
+  PerpsProOrderTypeSheet: mockSheet('order-type-sheet'),
 }));
 
 jest.mock('./PerpsProTpSlModeSheet', () => ({
@@ -308,6 +297,109 @@ describe('PerpsProTradeForm order matrix', () => {
     mockDismissKeyboardThen.mockImplementation(action => action());
     mockCancelAnimation.mockClear();
     mockWithTiming.mockClear();
+  });
+
+  it.each([
+    ['margin-sheet', {}, () => screen.getByText('isolated')],
+    ['leverage-sheet', {}, () => screen.getByText('25x')],
+    [
+      'order-type-sheet',
+      { orderType: 'market' },
+      () => screen.getByText('market'),
+    ],
+    [
+      'distribution-sheet',
+      { orderType: 'scale' },
+      () => screen.getByText('distribution'),
+    ],
+    [
+      'tif-sheet',
+      { orderType: 'limit' },
+      () => screen.getByTestId('perps-pro-trade-tif-trigger'),
+    ],
+    [
+      'bbo-sheet',
+      { orderType: 'limit', bboEnabled: true },
+      () => screen.getByLabelText('Counterparty 1'),
+    ],
+    [
+      'twap-duration-sheet',
+      { orderType: 'twap' },
+      () => screen.getByLabelText('durationFieldLabel'),
+    ],
+  ] as const)(
+    'mounts only %s on demand and keeps its host through dismissal and reopening',
+    (id, overrides, trigger) => {
+      const trade = controller(overrides);
+      render(<PerpsProTradeForm controller={trade} onAddFunds={jest.fn()} />);
+      expect(screen.queryAllByTestId(/-sheet$/)).toHaveLength(0);
+      fireEvent.press(trigger());
+      const sheet = screen.getByTestId(id);
+      expect(sheet.props.visible).toBe(true);
+      expect(screen.getAllByTestId(/-sheet$/)).toHaveLength(1);
+      act(() => sheet.props.onClose());
+      expect(screen.getByTestId(id)).toBe(sheet);
+      expect(sheet.props.visible).toBe(false);
+      fireEvent.press(trigger());
+      expect(screen.getByTestId(id)).toBe(sheet);
+      expect(sheet.props.visible).toBe(true);
+    },
+  );
+
+  it('keeps the latest leverage and confirmation handler through market and configuration updates', async () => {
+    const trade = controller();
+    const view = render(
+      <PerpsProTradeForm controller={trade} onAddFunds={jest.fn()} />,
+    );
+    fireEvent.press(screen.getByText('25x'));
+    const sheet = screen.getByTestId('leverage-sheet');
+    const confirmLeverage = jest
+      .fn()
+      .mockResolvedValueOnce(false)
+      .mockResolvedValueOnce(true);
+    const latest = {
+      ...trade,
+      leverage: 10,
+      confirmLeverage,
+      market: {
+        ...trade.market!,
+        marketData: {
+          ...trade.market!.marketData,
+          maxLeverage: 20,
+          markPx: '64000',
+        },
+      },
+    };
+    const form = (ready: boolean) => (
+      <PerpsProTradeForm
+        configurationReady={ready}
+        controller={latest}
+        onAddFunds={jest.fn()}
+      />
+    );
+    view.rerender(form(true));
+    expect(sheet.props).toMatchObject({
+      currentLeverage: 10,
+      maxLeverage: 20,
+      visible: true,
+    });
+    await act(async () => {
+      await sheet.props.onConfirm(8);
+    });
+    expect(trade.confirmLeverage).not.toHaveBeenCalled();
+    expect(confirmLeverage).toHaveBeenCalledWith(8);
+    expect(sheet.props.visible).toBe(true);
+    view.rerender(form(false));
+    expect(sheet.props.visible).toBe(false);
+    view.rerender(form(true));
+    expect(sheet.props.visible).toBe(false);
+    fireEvent.press(screen.getByText('10x'));
+    expect(screen.getByTestId('leverage-sheet')).toBe(sheet);
+    await act(async () => {
+      await sheet.props.onConfirm(5);
+    });
+    expect(confirmLeverage).toHaveBeenLastCalledWith(5);
+    expect(sheet.props.visible).toBe(false);
   });
 
   it('opens TWAP time from the whole field and writes presets in minutes', () => {
@@ -767,7 +859,7 @@ describe('PerpsProTradeForm order matrix', () => {
     expect(trade.enableBbo).toHaveBeenCalledTimes(1);
     expect(trade.enableBbo).toHaveBeenCalledWith('cp1');
     expect(mockDismissKeyboardThen).not.toHaveBeenCalled();
-    expect(mockBboSheetProps.mock.lastCall?.[0].visible).toBe(false);
+    expect(screen.queryByTestId('bbo-sheet')).toBeNull();
 
     view.rerender(
       <PerpsProTradeForm
@@ -779,16 +871,16 @@ describe('PerpsProTradeForm order matrix', () => {
       />,
     );
     expect(screen.getByText('Counterparty 1')).toBeTruthy();
-    expect(mockBboSheetProps.mock.lastCall?.[0].visible).toBe(false);
+    expect(screen.queryByTestId('bbo-sheet')).toBeNull();
 
     fireEvent.press(screen.getByTestId('perps-pro-trade-price-suffix-BBO'));
     expect(trade.disableBbo).toHaveBeenCalledTimes(1);
 
     fireEvent.press(screen.getByLabelText('Counterparty 1'));
     expect(mockDismissKeyboardThen).toHaveBeenCalledTimes(1);
-    expect(mockBboSheetProps.mock.lastCall?.[0].visible).toBe(true);
+    expect(screen.getByTestId('bbo-sheet').props.visible).toBe(true);
 
-    act(() => mockBboSheetProps.mock.lastCall?.[0].onSelect('q5'));
+    act(() => screen.getByTestId('bbo-sheet').props.onSelect('q5'));
     expect(trade.enableBbo).toHaveBeenLastCalledWith('q5');
   });
 

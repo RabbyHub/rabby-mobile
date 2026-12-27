@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { NavigationContext } from '@react-navigation/native';
 import AnimatedTickerText from './AnimatedTickerText';
 
@@ -172,6 +172,47 @@ it('mounts rolling strips before the first digit change and animates only change
   ]);
 });
 
+it('allocates Android rolling strips on first numeric use and preserves them across separator moves', () => {
+  const os = jest.replaceProperty(Platform, 'OS', 'android');
+  try {
+    const ticker = (text: string, interactive = false) => (
+      <AnimatedTickerText
+        digitTemplate={interactive ? undefined : text}
+        lineHeight={28}
+        maxLength={18}
+        animateWidth={false}
+        fontSizeByLength={{ maxFontSize: 24, minFontSize: 18, threshold: 11 }}
+        value={{ value: text }}
+      />
+    );
+    const screen = render(ticker('$0.56'));
+    expect(getStaticGlyphString(screen)).toBe('$.');
+    expect(screen.UNSAFE_getAllByType(MockAnimatedText)).toHaveLength(30);
+    mockWithTiming.mockClear();
+    screen.rerender(ticker('$01.6'));
+    expect(getStaticGlyphString(screen)).toBe('$.');
+    expect(screen.UNSAFE_getAllByType(MockAnimatedText)).toHaveLength(40);
+    expect(mockWithTiming).not.toHaveBeenCalled();
+    screen.rerender(ticker('$02.6'));
+    expect(mockWithTiming.mock.calls.map(([target]) => target)).toEqual([
+      -2 * 28,
+    ]);
+    screen.rerender(ticker('$0.56'));
+    expect(getStaticGlyphString(screen)).toBe('$.');
+    expect(getRollingContainers(screen)).toHaveLength(4);
+    screen.rerender(ticker('*****'));
+    expect(getStaticGlyphString(screen)).toBe('*****');
+    for (const strip of getRollingContainers(screen)) {
+      expect(StyleSheet.flatten(strip.props.style).opacity).toBe(0);
+    }
+    // Interactive charts can change every slot without a React render.
+    screen.rerender(ticker('$0.56', true));
+    expect(getRollingContainers(screen)).toHaveLength(5);
+  } finally {
+    os.restore();
+  }
+});
+
 it('uses plain Text instead of AnimatedText inside rolling strips when fontSize is fixed', () => {
   const props = {
     value: { value: '$12.34' },
@@ -188,6 +229,57 @@ it('uses plain Text instead of AnimatedText inside rolling strips when fontSize 
     StyleSheet.flatten(view.UNSAFE_getAllByType(MockPlainText)[0]?.props.style),
   ).toMatchObject({ fontSize: 18, lineHeight: 22, height: 22 });
 });
+
+it.each([false, true])(
+  'reuses paused digit views without rolling hidden balances (fitWidth %s)',
+  fitWidth => {
+    const ticker = (active: boolean, value: string, retain = true) => (
+      <AnimatedTickerText
+        active={active}
+        retainDigitsOnPause={retain}
+        value={{ value }}
+        lineHeight={22}
+        animateWidth={false}
+        fitWidth={fitWidth}
+        fontSizeByLength={{ maxFontSize: 18, minFontSize: 18, threshold: 16 }}
+      />
+    );
+    const view = render(ticker(false, '$1.23'));
+    expect(getRollingContainers(view)).toHaveLength(0);
+    view.rerender(ticker(true, '$1.23'));
+    const strips = getRollingContainers(view);
+    expect(strips).toHaveLength(5);
+    mockWithTiming.mockClear();
+
+    view.rerender(ticker(false, '$1.23'));
+    view.rerender(ticker(false, '****'));
+    expect(getStaticGlyphString(view)).toBe('****');
+    getRollingContainers(view).forEach((strip, index) => {
+      expect(strip).toBe(strips[index]);
+      expect(StyleSheet.flatten(strip.props.style).opacity).toBe(0);
+      expect(strip.props.importantForAccessibility).toBe('no-hide-descendants');
+    });
+    view.rerender(ticker(false, '$8.32'));
+    // Digits remain in their original strips, with punctuation in the
+    // static layer. Re-read the styles after the reaction has aligned them.
+    view.rerender(ticker(false, '$8.32'));
+    expect(getStaticGlyphString(view)).toBe('$.');
+    expect(
+      getRollingContainers(view)
+        .map(node => StyleSheet.flatten(node.props.style))
+        .filter(style => style.opacity === 1)
+        .map(style => style.transform[0].translateY),
+    ).toEqual([-8 * 22, -3 * 22, -2 * 22]);
+    view.rerender(ticker(true, '$8.32'));
+    expect(getStaticGlyphString(view)).toBe('$.');
+    expect(mockWithTiming).not.toHaveBeenCalled();
+    expect(getRollingContainers(view)).toEqual(strips);
+    view.rerender(ticker(true, '$8.33'));
+    expect(mockWithTiming.mock.calls).toEqual([[-3 * 22]]);
+    view.rerender(ticker(false, '$8.33', false));
+    expect(getRollingContainers(view)).toHaveLength(0);
+  },
+);
 
 it('leaves non-opted-in ticker sizing and layout callback unchanged', () => {
   const onLayout = jest.fn();

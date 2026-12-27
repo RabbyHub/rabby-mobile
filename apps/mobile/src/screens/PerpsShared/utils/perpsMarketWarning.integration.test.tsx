@@ -1,6 +1,9 @@
 import { act, cleanupAsync, renderHook } from '@testing-library/react-native';
 import { AppState } from 'react-native';
-import type { WsActiveAssetCtx } from '@rabby-wallet/hyperliquid-sdk';
+import {
+  InfoClient,
+  type WsActiveAssetCtx,
+} from '@rabby-wallet/hyperliquid-sdk';
 import { resolvePerpsMarketWarning } from './perpsMarketWarning';
 
 jest.mock('react-native-inappbrowser-reborn', () => ({ InAppBrowser: {} }));
@@ -22,6 +25,12 @@ it('uses only the current live display context across switching, reconnecting an
     configurable: true,
     value: 'active',
   });
+  // The SDK also requests metadata when first constructed for a WS feed.
+  jest
+    .spyOn(InfoClient.prototype, 'getPerpsAllMetas')
+    .mockResolvedValue([
+      { collateralToken: 0, universe: [], marginTables: [] },
+    ]);
   const ws = apisPerps.getPerpsSDK().ws;
   const subscriptions: Array<{
     coin: string;

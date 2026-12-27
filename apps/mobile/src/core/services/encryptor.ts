@@ -1,8 +1,10 @@
+import { Platform } from 'react-native';
 import Aes from 'react-native-aes-crypto';
+import QuickCrypto, { type Buffer } from 'react-native-quick-crypto';
 import type { EncryptorAdapter } from '@rabby-wallet/service-keyring';
 
 const algorithms = 'aes-256-cbc';
-const algorithms_pbkdf2 = 'sha256';
+const KEY_BYTES = 32;
 
 export const KDF_VERSION_ORIGINAL = 'original' as const;
 export const KDF_VERSION_PBKDF2_600000 = '20261022' as const;
@@ -205,7 +207,63 @@ async function _keyFromPassword(
   salt: string,
   options: KeyDerivationOptions,
 ) {
-  return Aes.pbkdf2(password, salt, options.iterations, 256, algorithms_pbkdf2);
+  return Aes.pbkdf2(
+    password,
+    salt,
+    options.iterations,
+    KEY_BYTES * 8,
+    options.hash,
+  );
+}
+
+// Android's AES module runs PBKDF2 on RN's shared native modules queue.
+// Keep long reads off that queue. Both providers consume the literal salt as
+// UTF-8 (not decoded base64). Keep the original provider for legacy envelopes
+// and inputs where JS and Android string conversion could differ.
+async function deriveReadKey(
+  password: string,
+  salt: string,
+  options: KeyDerivationOptions,
+) {
+  if (
+    Platform.OS === 'android' &&
+    options.version === KDF_VERSION_PBKDF2_600000 &&
+    typeof password === 'string' &&
+    typeof salt === 'string' &&
+    /^[ -~]+$/.test(password) &&
+    /^[ -~]+$/.test(salt)
+  ) {
+    try {
+      const bytes = await new Promise<Buffer>((resolve, reject) => {
+        // QuickCrypto takes bytes, whereas Aes.pbkdf2 takes bits.
+        QuickCrypto.pbkdf2(
+          password,
+          salt,
+          options.iterations,
+          KEY_BYTES,
+          options.hash,
+          (error, result) => {
+            if (error || !result) {
+              reject(error || new Error('Missing derived key'));
+              return;
+            }
+            resolve(result);
+          },
+        );
+      });
+      try {
+        if (bytes.length !== KEY_BYTES) {
+          throw new Error('Unexpected derived key length');
+        }
+        return bytes.toString('hex');
+      } finally {
+        bytes.fill(0);
+      }
+    } catch {
+      // Provider failure only. Decryption and password errors never retry here.
+    }
+  }
+  return _keyFromPassword(password, salt, options);
 }
 
 async function _encryptWithKey(text: string, key: string) {
@@ -228,7 +286,7 @@ async function decryptWithCandidates(
   let lastError: unknown;
   for (const options of resolvePayloadKdfCandidates(encryptedData)) {
     try {
-      const key = await _keyFromPassword(password, encryptedData.salt, options);
+      const key = await deriveReadKey(password, encryptedData.salt, options);
       const data = await _decryptWithKey(encryptedData, key);
       return { data: JSON.parse(data), options, key };
     } catch (error) {

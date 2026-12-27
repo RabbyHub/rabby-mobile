@@ -56,6 +56,7 @@ const RefreshNudgedTickerText = ({
   value,
   maxLength = 16,
   active = true,
+  retainDigitsOnPause,
   animate = true,
   trackScreenFocus = true,
   ...props
@@ -111,6 +112,7 @@ const RefreshNudgedTickerText = ({
       value={isNudgeActive ? displayValue : value}
       maxLength={maxLength}
       active={effectiveActive}
+      retainDigitsOnPause={retainDigitsOnPause && isScreenFocused}
       animate={animate}
       trackScreenFocus={false}
     />

@@ -76,20 +76,17 @@ jest.mock('@/hooks/perps/usePerpsPermissionRefresh', () => ({
 }));
 
 jest.mock('@/hooks/perps/usePerpsStore', () => {
-  const state = { currentPerpsAccount: null, marketData: [{}] };
+  const state = {
+    currentPerpsAccount: null,
+    marketData: [
+      { name: 'SUI', displayName: 'SUI', dexId: '', quoteAsset: 'USDC' },
+    ],
+  };
   const perpsStore = (selector: (value: object) => unknown) =>
     selector({ ...state, marketDataStatus: mockMarketDataStatus });
   perpsStore.getState = () => state;
   return { perpsStore };
 });
-
-jest.mock('../PerpsPro/model/market', () => ({
-  buildPerpsProMarkets: () => [{ canonicalCoin: 'SUI' }],
-}));
-
-jest.mock('../PerpsPro/model/resolveInitialMarket', () => ({
-  resolveInitialPerpsProMarket: () => ({ canonicalCoin: 'SUI' }),
-}));
 
 jest.mock('../PerpsPro/session/perpsProMarketSession', () => ({
   getPerpsProMarketSession: () => ({ marketKey: 'hyperliquid::SUI' }),
@@ -342,7 +339,11 @@ describe('PerpsOriginScreen', () => {
     fireEvent(screen.getByTestId('switch-to-pro'), 'pressIn');
     expect(mockPrewarmEntryIntent).toHaveBeenCalledWith({
       accountAddress: undefined,
-      market: { canonicalCoin: 'SUI' },
+      market: expect.objectContaining({
+        canonicalCoin: 'SUI',
+        marketKey: 'hyperliquid::SUI',
+        displayPair: 'SUIUSDC',
+      }),
     });
 
     fireEvent(screen.getByTestId('switch-to-pro'), 'pressOut');

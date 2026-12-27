@@ -10,7 +10,7 @@ import {
   View,
   type ViewProps,
 } from 'react-native';
-import Animated, { clamp, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
 
@@ -36,8 +36,7 @@ import {
   useHomeBottomBarSlot,
 } from '@/hooks/navigation';
 import { useIsHomeFeatureEditing } from '@/screens/Home/hooks/homeFeatureLayout';
-import { homeBottomBarOffset } from '@/screens/Home/hooks/useHomeBottomBarScroll';
-import { homeDrawerAnimateMutable } from '@/screens/Home/hooks/useHomeDrawerAnimate';
+import { HomeBottomBarMotion } from './HomeBottomBarMotion';
 import { useTheme2024 } from '@/hooks/theme';
 import { navigateToPerpsHome } from '@/hooks/perps/navigation/navigateToPreferredPerps';
 import { naviPush } from '@/utils/navigation';
@@ -176,29 +175,16 @@ export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
     HOME_BOTTOM_BAR_CAPSULE_MAX_WIDTH,
     barWidth - HOME_BOTTOM_BAR_GAP - HOME_BOTTOM_BAR_HEIGHT,
   );
-  const containerStyle = useAnimatedStyle(() => {
-    const drawer = -homeDrawerAnimateMutable.pullPercent.value / 100;
-    const y = clamp(
-      Math.max(homeBottomBarOffset.value, drawer * travel),
-      0,
-      travel,
-    );
-    return {
-      transform: [{ translateY: y }],
-      opacity: hasGlass ? 1 : Math.max(0, 1 - y / (travel * 0.85)),
-      pointerEvents: y > 0.5 ? 'none' : 'box-none',
-    };
-  });
 
   if (editing) {
     return null;
   }
 
   return (
-    <Animated.View
+    <HomeBottomBarMotion
+      travel={travel}
       style={[
         styles.container,
-        containerStyle,
         {
           width: barWidth,
           bottom: getHomeBottomBarBottomOffset(insets.bottom),
@@ -237,7 +223,7 @@ export function HomeBottomBar({ insets }: Pick<BottomTabBarProps, 'insets'>) {
           </GlassSurface>
         </>
       )}
-    </Animated.View>
+    </HomeBottomBarMotion>
   );
 }
 

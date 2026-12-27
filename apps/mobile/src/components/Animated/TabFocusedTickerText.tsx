@@ -1,4 +1,5 @@
 import React from 'react';
+import { Platform } from 'react-native';
 import { useIsFocused } from '@react-navigation/native';
 import { useFocusedTab } from 'react-native-collapsible-tab-view';
 
@@ -18,13 +19,15 @@ const TabFocusedTickerText = ({
   const isScreenFocused = useIsFocused();
 
   // Observe focus at this leaf even when parents are render-gated. Keep the
-  // ticker and its measured glyph layout mounted during transitions, releasing
-  // only the hidden rolling digit trees.
+  // ticker and its measured glyph layout mounted during transitions.
   return (
     <RefreshNudgedTickerText
       {...props}
       animate={animate}
       active={active && isScreenFocused && focusedTab === tabName}
+      retainDigitsOnPause={
+        Platform.OS === 'android' && isScreenFocused && active
+      }
       trackScreenFocus={false}
     />
   );

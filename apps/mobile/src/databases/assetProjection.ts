@@ -93,17 +93,27 @@ const parseMetadata = (metadataJson: string) => {
   }
 };
 
-const insertInBatches = async <T>(
-  values: readonly T[],
-  insert: (batch: T[]) => Promise<unknown>,
+// Both detail tables store six plain columns with no transforms or generated
+// values. Bind them directly to avoid TypeORM entity and query building per row.
+type ProjectionValues = [string, string, number, number, string, string];
+
+const insertInBatches = async (
+  manager: EntityManager,
+  tableName: string,
+  valueColumns: '"row_type", "row_id"' | '"group_id", "member_id"',
+  values: ProjectionValues[],
 ) => {
-  for (
-    let start = 0;
-    start < values.length;
-    start += ASSET_PROJECTION_INSERT_BATCH_SIZE
-  ) {
-    await insert(
-      values.slice(start, start + ASSET_PROJECTION_INSERT_BATCH_SIZE),
+  const table = manager.connection.driver.escape(tableName);
+  const insert = `INSERT INTO ${table} ("_db_id", "projection_key", "generation", "position", ${valueColumns}) VALUES `;
+  const sqlForSize = (size: number) =>
+    insert + Array(size).fill('(?, ?, ?, ?, ?, ?)').join(', ');
+  const batchSize = Math.min(values.length, ASSET_PROJECTION_INSERT_BATCH_SIZE);
+  const batchSql = sqlForSize(batchSize);
+  for (let start = 0; start < values.length; start += batchSize) {
+    const batch = values.slice(start, start + batchSize);
+    await manager.query(
+      batch.length === batchSize ? batchSql : sqlForSize(batch.length),
+      batch.flat(),
     );
   }
 };
@@ -135,44 +145,50 @@ export async function persistAssetProjection(
       .getRawOne<{ maxGeneration?: number | string | null }>();
     const generation = Number(rawGeneration?.maxGeneration || 0) + 1;
 
-    const items = input.rows.map((row, position) =>
-      itemRepository.create({
-        _db_id: AssetProjectionItemEntity.buildDbId(
+    const items = input.rows.map<ProjectionValues>(
+      ({ type = 'token', id }, position) => [
+        AssetProjectionItemEntity.buildDbId(
           input.projectionKey,
           generation,
           position,
         ),
-        projection_key: input.projectionKey,
+        input.projectionKey,
         generation,
         position,
-        row_type: row.type,
-        row_id: row.id,
-      }),
+        type,
+        id,
+      ],
     );
     if (items.length) {
-      await insertInBatches(items, batch => itemRepository.insert(batch));
+      await insertInBatches(
+        manager,
+        itemRepository.metadata.tableName,
+        '"row_type", "row_id"',
+        items,
+      );
     }
 
     const groupItems = (input.groups || []).flatMap(group =>
-      group.memberIds.map((memberId, position) =>
-        groupItemRepository.create({
-          _db_id: AssetProjectionGroupItemEntity.buildDbId(
-            input.projectionKey,
-            generation,
-            group.id,
-            position,
-          ),
-          projection_key: input.projectionKey,
+      group.memberIds.map<ProjectionValues>((memberId, position) => [
+        AssetProjectionGroupItemEntity.buildDbId(
+          input.projectionKey,
           generation,
-          group_id: group.id,
+          group.id,
           position,
-          member_id: memberId,
-        }),
-      ),
+        ),
+        input.projectionKey,
+        generation,
+        position,
+        group.id,
+        memberId,
+      ]),
     );
     if (groupItems.length) {
-      await insertInBatches(groupItems, batch =>
-        groupItemRepository.insert(batch),
+      await insertInBatches(
+        manager,
+        groupItemRepository.metadata.tableName,
+        '"group_id", "member_id"',
+        groupItems,
       );
     }
 

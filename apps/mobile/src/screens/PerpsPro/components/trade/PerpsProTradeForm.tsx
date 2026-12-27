@@ -5,7 +5,13 @@ import { PERPS_MINI_USD_VALUE } from '@/constant/perps';
 import { Text, type TextInput } from '@/components/Typography';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
@@ -107,6 +113,28 @@ const PerpsProTradeFormComponent: React.FC<PerpsProTradeFormProps> = ({
   const { form, market } = controller;
   const canEditOrder =
     configurationReady || (form.orderType === 'scale' && !!market);
+  const closeSheet = useCallback(() => setSheet(null), []);
+  const visibleSheets = {
+    duration: sheet === 'duration' && form.orderType === 'twap',
+    orderType: !!market && sheet === 'orderType',
+    distribution: canEditOrder && sheet === 'distribution',
+    margin: configurationReady && sheet === 'margin',
+    tif: canEditOrder && sheet === 'tif',
+    bbo: configurationReady && sheet === 'bbo',
+    leverage: configurationReady && sheet === 'leverage',
+  };
+  // Mount in the opening render. Keep each committed sheet in its original
+  // slot afterwards so it can finish dismissing and safely reopen.
+  const retainedSheets = useRef<Partial<typeof visibleSheets>>({});
+  const visibleSheet = sheet && visibleSheets[sheet] ? sheet : null;
+  useLayoutEffect(() => {
+    if (visibleSheet) {
+      retainedSheets.current[visibleSheet] = true;
+    }
+  }, [visibleSheet]);
+  const shouldMountSheet = (name: NonNullable<Sheet>) =>
+    visibleSheets[name] || retainedSheets.current[name];
+
   const priceSzDecimals = market?.marketData.szDecimals ?? 0;
   const priceInputMaxDecimals =
     getPerpsProPriceInputMaxDecimals(priceSzDecimals);
@@ -614,60 +642,74 @@ const PerpsProTradeFormComponent: React.FC<PerpsProTradeFormProps> = ({
         })}
       </View>
 
-      <PerpsProTwapDurationSheet
-        visible={sheet === 'duration' && form.orderType === 'twap'}
-        value={form.twapDuration}
-        onClose={() => setSheet(null)}
-        onConfirm={twapDuration => controller.patchForm({ twapDuration })}
-      />
-      <PerpsProOrderTypeSheet
-        onClose={() => setSheet(null)}
-        onSelect={controller.setOrderType}
-        selected={form.orderType}
-        visible={!!market && sheet === 'orderType'}
-      />
-      <PerpsProScaleDistributionSheet
-        visible={canEditOrder && sheet === 'distribution'}
-        onClose={() => setSheet(null)}
-      />
-      <PerpsProMarginModeSheet
-        disabledValues={
-          controller.marginModeDisabledReason
-            ? [controller.marginMode === 'cross' ? 'isolated' : 'cross']
-            : []
-        }
-        marketName={market?.displayBase ?? '-'}
-        onClose={() => setSheet(null)}
-        onSelect={controller.setMarginMode}
-        pending={controller.leveragePending}
-        selected={controller.marginMode}
-        visible={configurationReady && sheet === 'margin'}
-      />
-      <PerpsProTifSheet
-        onClose={() => setSheet(null)}
-        onSelect={controller.setTif}
-        selected={form.tif}
-        visible={canEditOrder && sheet === 'tif'}
-      />
-      <PerpsProBboSheet
-        onClose={() => setSheet(null)}
-        onSelect={controller.enableBbo}
-        options={bboOptions}
-        selected={form.bboStrategy}
-        visible={configurationReady && sheet === 'bbo'}
-      />
-      <PerpsProLeverageSheet
-        currentLeverage={controller.leverage}
-        maxLeverage={market?.marketData.maxLeverage ?? 1}
-        onClose={() => setSheet(null)}
-        onConfirm={async value => {
-          if (await controller.confirmLeverage(value)) {
-            setSheet(null);
+      {shouldMountSheet('duration') ? (
+        <PerpsProTwapDurationSheet
+          visible={visibleSheets.duration}
+          value={form.twapDuration}
+          onClose={closeSheet}
+          onConfirm={twapDuration => controller.patchForm({ twapDuration })}
+        />
+      ) : null}
+      {shouldMountSheet('orderType') ? (
+        <PerpsProOrderTypeSheet
+          onClose={closeSheet}
+          onSelect={controller.setOrderType}
+          selected={form.orderType}
+          visible={visibleSheets.orderType}
+        />
+      ) : null}
+      {shouldMountSheet('distribution') ? (
+        <PerpsProScaleDistributionSheet
+          visible={visibleSheets.distribution}
+          onClose={closeSheet}
+        />
+      ) : null}
+      {shouldMountSheet('margin') ? (
+        <PerpsProMarginModeSheet
+          disabledValues={
+            controller.marginModeDisabledReason
+              ? [controller.marginMode === 'cross' ? 'isolated' : 'cross']
+              : []
           }
-        }}
-        pending={controller.leveragePending}
-        visible={configurationReady && sheet === 'leverage'}
-      />
+          marketName={market?.displayBase ?? '-'}
+          onClose={closeSheet}
+          onSelect={controller.setMarginMode}
+          pending={controller.leveragePending}
+          selected={controller.marginMode}
+          visible={visibleSheets.margin}
+        />
+      ) : null}
+      {shouldMountSheet('tif') ? (
+        <PerpsProTifSheet
+          onClose={closeSheet}
+          onSelect={controller.setTif}
+          selected={form.tif}
+          visible={visibleSheets.tif}
+        />
+      ) : null}
+      {shouldMountSheet('bbo') ? (
+        <PerpsProBboSheet
+          onClose={closeSheet}
+          onSelect={controller.enableBbo}
+          options={bboOptions}
+          selected={form.bboStrategy}
+          visible={visibleSheets.bbo}
+        />
+      ) : null}
+      {shouldMountSheet('leverage') ? (
+        <PerpsProLeverageSheet
+          currentLeverage={controller.leverage}
+          maxLeverage={market?.marketData.maxLeverage ?? 1}
+          onClose={closeSheet}
+          onConfirm={async value => {
+            if (await controller.confirmLeverage(value)) {
+              setSheet(null);
+            }
+          }}
+          pending={controller.leveragePending}
+          visible={visibleSheets.leverage}
+        />
+      ) : null}
     </View>
   );
 };

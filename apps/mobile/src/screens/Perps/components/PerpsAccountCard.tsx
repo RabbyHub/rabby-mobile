@@ -342,6 +342,7 @@ export const PerpsAccountCard: React.FC = () => {
                 ) : (
                   <AnimatedTickerText
                     value={displayValueSV}
+                    digitTemplate={displayValueText}
                     lineHeight={28}
                     duration={750}
                     maxLength={18}

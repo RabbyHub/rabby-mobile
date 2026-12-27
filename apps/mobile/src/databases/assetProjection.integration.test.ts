@@ -250,38 +250,93 @@ describe('asset projection persistence', () => {
     });
   });
 
-  it('persists large rows and group members below SQLite variable limits', async () => {
+  it('preserves keys, order and literal IDs across full and partial batches', async () => {
     dataSource = await createMemoryAppDataSource();
-    const rows = Array.from({ length: 200 }, (_, index) => ({
-      type: 'token' as const,
-      id: `token-${index}`,
-    }));
-    const memberIds = Array.from(
-      { length: 200 },
-      (_, index) => `group-member-${index}`,
-    );
+    const literal = `'"); -- ? :name\n代币`;
+    const projectionKey = `token::multi::${literal}`;
+    const firstGroup = {
+      id: `z-${literal}`,
+      memberIds: Array.from({ length: 103 }, (_, i) => `first-${i}`),
+    };
+    const secondGroup = {
+      id: `a-${literal}`,
+      memberIds: Array.from({ length: 106 }, (_, i) => `${literal}-${i}`),
+    };
+    const groups = [firstGroup, secondGroup];
+    const rows = [
+      ...Array.from({ length: 99 }, (_, i) => ({
+        type: 'token' as const,
+        id: `token-${i}`,
+      })),
+      ...groups.map(group => ({ type: 'token-group' as const, id: group.id })),
+      ...Array.from({ length: 110 }, (_, i) => ({
+        type: 'token' as const,
+        id: `${literal}-${i}`,
+      })),
+    ];
 
-    await persistAssetProjection(
-      {
-        projectionKey: 'token::multi::large-projection',
-        kind: 'token',
-        scene: 'multi-address',
-        rows,
-        groups: [{ id: 'large-token-group', memberIds }],
-      },
+    const persisted = await persistAssetProjection(
+      { projectionKey, kind: 'token', scene: 'multi-address', rows, groups },
       dataSource,
     );
 
     await expect(
-      restoreLatestAssetProjection(
-        'token::multi::large-projection',
-        { kind: 'token', scene: 'multi-address' },
+      restoreLatestAssetProjection(projectionKey, {}, dataSource),
+    ).resolves.toMatchObject({ ...persisted, rows, groups });
+    await expect(
+      dataSource.getRepository(AssetProjectionItemEntity).findOneBy({
+        _db_id: AssetProjectionItemEntity.buildDbId(projectionKey, 1, 100),
+      }),
+    ).resolves.toMatchObject({ row_id: secondGroup.id, position: 100 });
+    await expect(
+      dataSource.getRepository(AssetProjectionGroupItemEntity).findOneBy({
+        _db_id: AssetProjectionGroupItemEntity.buildDbId(
+          projectionKey,
+          1,
+          secondGroup.id,
+          105,
+        ),
+      }),
+    ).resolves.toMatchObject({
+      member_id: secondGroup.memberIds[105],
+      position: 105,
+    });
+  });
+
+  it('rolls back earlier batches when a later group member violates uniqueness', async () => {
+    dataSource = await createMemoryAppDataSource();
+    const input: PersistAssetProjectionInput = {
+      projectionKey: PROJECTION_KEY,
+      kind: 'token',
+      scene: 'multi-address',
+      rows: [{ type: 'token-group', id: 'group' }],
+      groups: [{ id: 'group', memberIds: ['stable'] }],
+    };
+    await persistAssetProjection(input, dataSource);
+    const memberIds = Array.from({ length: 100 }, (_, i) => `member-${i}`);
+    await expect(
+      persistAssetProjection(
+        {
+          ...input,
+          groups: [
+            { id: 'group', memberIds },
+            // The second batch repeats position zero within the same group.
+            { id: 'group', memberIds: ['duplicate'] },
+          ],
+        },
         dataSource,
       ),
-    ).resolves.toMatchObject({
-      rows,
-      groups: [{ id: 'large-token-group', memberIds }],
-    });
+    ).rejects.toThrow(/UNIQUE constraint failed/);
+
+    await expect(
+      dataSource.getRepository(AssetProjectionItemEntity).count(),
+    ).resolves.toBe(1);
+    await expect(
+      dataSource.getRepository(AssetProjectionGroupItemEntity).count(),
+    ).resolves.toBe(1);
+    await expect(
+      restoreLatestAssetProjection(PROJECTION_KEY, {}, dataSource),
+    ).resolves.toMatchObject({ generation: 1, groups: input.groups });
   });
 
   it('rolls back unpublished rows when snapshot creation fails', async () => {

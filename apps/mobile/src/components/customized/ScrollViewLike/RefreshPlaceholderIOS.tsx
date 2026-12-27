@@ -136,12 +136,16 @@ export const usePulldownRefreshGesture = <
   });
 
   const startValues = useSharedValue({
-    startedAtTop: scrollViewYValue.value <= 5,
+    // Sample the position in onStart on the UI thread, never during render.
+    startedAtTop: false,
     hasImpactOnPanup: false,
   });
 
   const panGestureRef = useRef(
     Gesture.Pan()
+      // Android handles the pull in its native refresh control. Avoid
+      // dispatching a second stream of pan updates for the custom indicator.
+      .enabled(SHOULD_SHOW_CUSTOM_INDICATOR_WHEN_LOADING)
       .shouldCancelWhenOutside(false)
       .activeOffsetY([-8, 8])
       .failOffsetX([-24, 24])

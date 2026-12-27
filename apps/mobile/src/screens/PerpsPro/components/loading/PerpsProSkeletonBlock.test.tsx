@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react-native';
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { Animated, Platform, StyleSheet } from 'react-native';
 
 import { PerpsProMarketBarSkeleton } from './PerpsProSceneSkeleton';
 import { PerpsProSkeletonBlock } from './PerpsProSkeletonBlock';
@@ -38,6 +38,50 @@ jest.mock('../orderbook/PerpsProOrderBookSkeleton', () => ({
 }));
 
 describe('PerpsProSkeletonBlock', () => {
+  it('pulses fixed Android shapes directly and keeps percentage layout nested', () => {
+    const platform = Platform.OS;
+    const loop = jest.spyOn(Animated, 'loop');
+    const timing = jest.spyOn(Animated, 'timing');
+    try {
+      Platform.OS = 'android';
+      const view = render(
+        <PerpsProSkeletonBlock
+          height={12}
+          style={{ borderRadius: 4 }}
+          testID="depth"
+          width={52}
+        />,
+      );
+      const shape = screen.getByTestId('depth');
+      expect(screen.queryByTestId('custom-skeleton')).toBeNull();
+      expect(StyleSheet.flatten(shape.props.style)).toMatchObject({
+        backgroundColor: '#c5c5cf',
+        borderRadius: 4,
+        height: 12,
+        overflow: 'hidden',
+        width: 52,
+      });
+      expect(shape.props).toMatchObject({
+        accessibilityLabel: 'loading...',
+        accessible: false,
+      });
+      expect(shape.props.onLayout).toBeUndefined();
+      expect(loop).toHaveBeenCalledTimes(1);
+      expect(timing.mock.calls.map(([, config]) => config)).toEqual([
+        { duration: 300, toValue: 1, useNativeDriver: true },
+        { duration: 300, toValue: 0.3, useNativeDriver: true },
+      ]);
+      const stop = jest.spyOn(loop.mock.results[0]!.value, 'stop');
+      view.rerender(<PerpsProSkeletonBlock height={4} width="100%" />);
+      expect(stop).toHaveBeenCalled();
+      expect(screen.getByTestId('custom-skeleton').props.width).toBe('100%');
+    } finally {
+      loop.mockRestore();
+      timing.mockRestore();
+      Platform.OS = platform;
+    }
+  });
+
   it('keeps one pulse animation and uses a visible token-backed base', () => {
     render(
       <PerpsProSkeletonBlock

@@ -9,7 +9,7 @@ import Svg, {
   Rect,
   Stop,
 } from 'react-native-svg';
-import { Skeleton } from '@rneui/base';
+import { Skeleton } from '@rneui/base/dist/Skeleton';
 
 import ImgMiniCurveUp from '@/assets2024/images/home/mini-curve-up.png';
 import ImgMiniCurveLoss from '@/assets2024/images/home/mini-curve-loss.png';

@@ -159,6 +159,18 @@ export const STARTUP_TASKS = {
     idleTimeoutMs: 5000,
     budgetMs: 120,
   }),
+  homeTransactionNavigatorWarmup: defineStartupTask({
+    label: 'home.transactionNavigatorWarmup',
+    owner: 'home',
+    reason:
+      'resolve the shared Android transaction navigator separately from receive list hydration, before a first push needs it',
+    stage: 'homePostStartupIdle',
+    priority: 'normal',
+    delayMs: 400,
+    fallbackMs: 8000,
+    idleTimeoutMs: 5000,
+    budgetMs: 80,
+  }),
   homeReceiveAddressListWarmup: defineStartupTask({
     label: 'home.receiveAddressListWarmup',
     owner: 'home-receive',

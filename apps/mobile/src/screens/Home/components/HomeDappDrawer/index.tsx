@@ -1,4 +1,6 @@
 import { useBrowser } from '@/hooks/browser/useBrowser';
+import { useHomeBottomBarSlot } from '@/hooks/navigation';
+import { useIsFocused } from '@react-navigation/native';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import React, { useCallback, useEffect, useMemo, useRef } from 'react';
@@ -90,6 +92,23 @@ function hasPulledDrawerBack(screenHeight: number) {
   return pulledOnScreen > getPullThreshold(screenHeight);
 }
 
+// Only the background preload waits for a quiet overview. Keep these
+// subscriptions out of the pager and discard them once it has mounted.
+function DrawerContentPreload({ onReady }: { onReady: () => void }) {
+  const focused = useIsFocused();
+  const slot = useHomeBottomBarSlot();
+  const enabled = !IS_ANDROID || (focused && slot === 0);
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+    const timer = setTimeout(onReady, DRAWER_CONTENT_IDLE_MOUNT_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [enabled, onReady]);
+
+  return null;
+}
+
 export const HomeDappDrawer: React.FC<{
   onScrollBack?: WorkletFunction;
 }> = ({ onScrollBack }) => {
@@ -117,20 +136,6 @@ export const HomeDappDrawer: React.FC<{
     },
     [mountContent],
   );
-
-  useEffect(() => {
-    if (shouldMountContent) {
-      return;
-    }
-
-    const timeoutId = setTimeout(() => {
-      setShouldMountContent(true);
-    }, DRAWER_CONTENT_IDLE_MOUNT_DELAY_MS);
-
-    return () => {
-      clearTimeout(timeoutId);
-    };
-  }, [shouldMountContent]);
 
   const handleScrollBack = useCallback(() => {
     'worklet';
@@ -504,7 +509,9 @@ export const HomeDappDrawer: React.FC<{
                     drawerScrollOffsetY={drawerScrollOffsetY}
                     scrollableStatus={scrollableStatus}
                   />
-                ) : null}
+                ) : (
+                  <DrawerContentPreload onReady={mountContent} />
+                )}
                 {/* <GestureDetector gesture={drawerScrollableGesture}>
                   <AnimatedFlatList
                     data={list}

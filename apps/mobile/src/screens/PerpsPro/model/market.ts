@@ -201,6 +201,14 @@ export const buildPerpsProMarket = (marketData: MarketData): PerpsProMarket => {
   };
 };
 
+// Navigation and warm-up only need market identity. Build the expensive
+// decimal price and 24h change for the selected market, not every candidate.
+export const buildPerpsProCatalogue = (markets: MarketData[]) =>
+  markets.map(marketData => ({
+    ...buildPerpsProMarketDescriptor(marketData),
+    marketData,
+  }));
+
 export const buildPerpsProMarkets = (marketData: MarketData[]) =>
   marketData.map(buildPerpsProMarket);
 
@@ -320,19 +328,25 @@ const compareNullableNumber = (
   return direction === 'asc' ? left - right : right - left;
 };
 
+export const comparePerpsProPrimaryOrder = (
+  left: PerpsProSortableMarket,
+  right: PerpsProSortableMarket,
+  field: PerpsProSortField,
+  direction: PerpsProSortDirection,
+) =>
+  field === 'volume'
+    ? compareNullableNumber(left.volume24h, right.volume24h, direction)
+    : (direction === 'asc' ? 1 : -1) *
+      compareBaseText(left.displayPair, right.displayPair);
+
 export const comparePerpsProMarketOrder = (
   left: PerpsProSortableMarket,
   right: PerpsProSortableMarket,
   field: PerpsProSortField,
   direction: PerpsProSortDirection,
-) => {
-  const primary =
-    field === 'volume'
-      ? compareNullableNumber(left.volume24h, right.volume24h, direction)
-      : (direction === 'asc' ? 1 : -1) *
-        compareBaseText(left.displayPair, right.displayPair);
-  return primary || compareCaseText(left.marketKey, right.marketKey);
-};
+) =>
+  comparePerpsProPrimaryOrder(left, right, field, direction) ||
+  compareCaseText(left.marketKey, right.marketKey);
 
 export const sortPerpsProMarkets = (
   markets: PerpsProMarket[],

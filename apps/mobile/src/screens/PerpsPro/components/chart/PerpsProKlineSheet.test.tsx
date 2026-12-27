@@ -6,6 +6,7 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import React from 'react';
+import { Platform } from 'react-native';
 
 import type { PerpsProMarket } from '../../model/market';
 import type { PerpsPositionViewModel } from '../../model/position';
@@ -288,6 +289,61 @@ describe('PerpsProKlineSheet', () => {
     act(() => props.onChange(-1));
     expect(onClose).toHaveBeenCalledTimes(2);
   });
+
+  it.each(['frame', 'open', 'unmount'])(
+    'keeps Android chart preload and prepares the parked toolbar on %s',
+    action => {
+      const platform = Platform.OS;
+      const schedule = jest
+        .spyOn(global, 'requestAnimationFrame')
+        .mockReturnValue(123);
+      const cancel = jest
+        .spyOn(global, 'cancelAnimationFrame')
+        .mockImplementation(() => {});
+      try {
+        Platform.OS = 'android';
+        const props = {
+          enabled: false,
+          market,
+          onClose: jest.fn(),
+          preloadEnabled: true,
+        };
+        const view = render(<PerpsProKlineSheet {...props} visible={false} />);
+        expect(mockChartMount).toHaveBeenCalledTimes(1);
+        expect(mockUsePerpsProKline).toHaveBeenCalledWith({
+          coin: market.canonicalCoin,
+          enabled: false,
+          preloadEnabled: true,
+        });
+        expect(
+          screen.getByTestId('perps-pro-kline-header').props.style.height,
+        ).toBe(58);
+        expect(screen.queryByTestId('kline-toolbar')).toBeNull();
+        if (action === 'unmount') {
+          view.unmount();
+          expect(cancel).toHaveBeenCalledWith(123);
+          return;
+        }
+        if (action === 'frame') {
+          act(() => schedule.mock.calls[0]![0](16));
+          expect(screen.getByTestId('kline-toolbar')).toBeTruthy();
+        }
+        view.rerender(<PerpsProKlineSheet {...props} visible />);
+        expect(screen.getByTestId('kline-toolbar')).toBeTruthy();
+        if (action === 'open') {
+          expect(cancel).toHaveBeenCalledWith(123);
+        }
+        view.rerender(<PerpsProKlineSheet {...props} visible={false} />);
+        expect(mockToolbarMount).toHaveBeenCalledTimes(1);
+        expect(mockToolbarUnmount).not.toHaveBeenCalled();
+        expect(mockChartMount).toHaveBeenCalledTimes(1);
+      } finally {
+        schedule.mockRestore();
+        cancel.mockRestore();
+        Platform.OS = platform;
+      }
+    },
+  );
 
   it('updates header state without remounting the interval toolbar', () => {
     const onClose = jest.fn();

@@ -3,12 +3,14 @@ import React from 'react';
 import { StyleSheet, View as NativeView } from 'react-native';
 
 const mockOpenFieldExplanation = jest.fn();
+const mockFundingSummary = jest.fn();
 const mockCancelAnimation = jest.fn();
 const mockWithTiming = jest.fn((value: number) => value);
 
 import type { MarketData } from '@/hooks/perps/usePerpsStore';
 
 import { buildPerpsProMarket } from '../../model/market';
+import * as priceFormats from '../../utils/format';
 import { getPerpsProColumnLayout } from '../../model/layout';
 import { PerpsProOrderBookRatioSkeleton } from './PerpsProOrderBookSkeleton';
 import { processPerpsOrderBook } from '../../model/orderBook';
@@ -72,8 +74,10 @@ jest.mock('../funding/PerpsProFundingSummary', () => {
   const ReactModule = require('react');
   const { View } = require('react-native');
   return {
-    PerpsProFundingSummary: () =>
-      ReactModule.createElement(View, { testID: 'funding-summary' }),
+    PerpsProFundingSummary: (props: object) => {
+      mockFundingSummary(props);
+      return ReactModule.createElement(View, { testID: 'funding-summary' });
+    },
   };
 });
 
@@ -160,6 +164,55 @@ describe('PerpsProOrderBook display shell', () => {
   beforeEach(() => {
     jest.clearAllMocks();
   });
+  it('updates the funding clock without formatting an unchanged book again', () => {
+    const formatPrice = jest.spyOn(priceFormats, 'formatPerpsProPrice');
+    const props = {
+      ...defaultProps,
+      book: processPerpsOrderBook({
+        coin: 'BTC',
+        levels: [[{ n: 1, px: '31.04', sz: '2' }], []],
+        time: 100,
+      }),
+      market: btcMarket,
+      bookStatus: 'ready' as const,
+      hasBookSnapshot: true,
+      onSelectBookPrice: jest.fn(),
+    };
+    try {
+      const view = render(<PerpsProOrderBook {...props} />);
+      expect(screen.getByText('31.04')).toBeTruthy();
+      expect(formatPrice).toHaveBeenCalled();
+      formatPrice.mockClear();
+      const serverClock = { receivedAt: 102, serverTime: 100 };
+      const onOpenFunding = jest.fn();
+      view.rerender(
+        <PerpsProOrderBook
+          {...props}
+          serverClock={serverClock}
+          onOpenFunding={onOpenFunding}
+        />,
+      );
+      expect(mockFundingSummary).toHaveBeenLastCalledWith(
+        expect.objectContaining({ serverClock, onPress: onOpenFunding }),
+      );
+      expect(formatPrice).not.toHaveBeenCalled();
+      view.rerender(
+        <PerpsProOrderBook
+          {...props}
+          book={processPerpsOrderBook({
+            coin: 'BTC',
+            levels: [[{ n: 1, px: '31.05', sz: '3' }], []],
+            time: 105,
+          })}
+        />,
+      );
+      expect(screen.getByText('31.05')).toBeTruthy();
+      expect(screen.queryByText('31.04')).toBeNull();
+    } finally {
+      formatPrice.mockRestore();
+    }
+  });
+
   it('keeps the fixed body mounted while display state changes', () => {
     const view = render(<PerpsProOrderBook {...defaultProps} />);
 

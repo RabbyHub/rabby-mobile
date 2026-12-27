@@ -1,11 +1,12 @@
-import { APP_DB_PREFIX } from '@/databases/constant';
+import { APP_DB_PREFIX, ORM_TABLE_NAMES } from '@/databases/constant';
+import { getSqliteVariableBatchSize } from '@/core/databases/sqliteVariableLimit';
 import { stringUtils } from '@rabby-wallet/base-utils';
 import {
   BaseEntity,
   ColumnType,
   getMetadataArgsStorage,
 } from 'typeorm/browser';
-import { Scalar } from '@op-engineering/op-sqlite';
+import type { Scalar, SQLBatchTuple } from '@op-engineering/op-sqlite';
 import { ColumnMetadataArgs } from 'typeorm/browser/metadata-args/ColumnMetadataArgs';
 
 type ColumnInfo = {
@@ -28,6 +29,7 @@ type ParsedEntityInfo = {
   propMapToColumn: Record<string, ColumnInfo>;
   orderedPropertyNames: string[];
   upsertSql: string;
+  getUpsertSql: (rowCount: number) => string;
 };
 
 type EntityConstructor = typeof BaseEntity;
@@ -60,7 +62,6 @@ export function parseEntityColumns<T extends EntityConstructor>(
     columns: [] as ParsedEntityInfo['columns'],
     propMapToColumn: {} as ParsedEntityInfo['propMapToColumn'],
     orderedPropertyNames: [] as ParsedEntityInfo['orderedPropertyNames'],
-    upsertSql: '' as ParsedEntityInfo['upsertSql'],
   };
 
   let currentProto = entityCls.prototype;
@@ -78,7 +79,6 @@ export function parseEntityColumns<T extends EntityConstructor>(
     maybeConflictColumns: [] as ColumnInfo[],
     updateSetColumns: [] as ColumnInfo[],
     columnNames: [] as string[],
-    placeholders: '',
   };
 
   // const metadata = entityCls.getRepository().metadata;
@@ -115,15 +115,59 @@ export function parseEntityColumns<T extends EntityConstructor>(
     .map(col => `"${col.databaseName}"`)
     .join(', ');
 
-  parseResult.upsertSql = `
-INSERT INTO "${tableName}" (${insertGenerator.columnNames.join(', ')})
-VALUES (${insertGenerator.columnNames.map(() => '?').join(', ')})
+  const columnNames = insertGenerator.columnNames.join(', ');
+  const values = `(${insertGenerator.columnNames.map(() => '?').join(', ')})`;
+  const statements = new Map<number, string>();
+  function getUpsertSql(rowCount: number) {
+    let sql = statements.get(rowCount);
+    if (!sql) {
+      sql = `
+INSERT INTO "${tableName}" (${columnNames})
+VALUES ${values}${`, ${values}`.repeat(rowCount - 1)}
 ON CONFLICT (${conflictColumns}) DO UPDATE SET ${updateSet}
   `;
+      statements.set(rowCount, sql);
+    }
+    return sql;
+  }
 
-  // console.debug(`[codestub][${tableName}] parseResult.upsertSql`, parseResult.upsertSql);
+  return { ...parseResult, upsertSql: getUpsertSql(1), getUpsertSql };
+}
 
-  return parseResult;
+// op-sqlite prepares a statement for every parameter row, even when the SQL
+// text is shared. Keep all statements in the caller's single executeBatch.
+export function buildTokenUpsertCommands(
+  entityCls: EntityConstructor,
+  sql: string,
+  rows: Scalar[][],
+): SQLBatchTuple[] {
+  const parsed = ParsedMap.get(entityCls);
+  const width = parsed?.orderedPropertyNames.length;
+  if (
+    rows.length < 2 ||
+    parsed?.tableName !== APP_DB_PREFIX + ORM_TABLE_NAMES.cache_tokenitem ||
+    parsed.upsertSql !== sql ||
+    !width ||
+    rows.some(row => row.length !== width)
+  ) {
+    return [[sql, rows]];
+  }
+
+  const limit = getSqliteVariableBatchSize({ variablesPerItem: width });
+  const commands: SQLBatchTuple[] = [];
+  for (let start = 0; start < rows.length; start += limit) {
+    const count = Math.min(limit, rows.length - start);
+    const params = new Array<Scalar>(count * width);
+    let index = 0;
+    for (let i = start; i < start + count; i++) {
+      const row = rows[i];
+      for (let j = 0; j < row.length; j++) {
+        params[index++] = row[j];
+      }
+    }
+    commands.push([parsed.getUpsertSql(count), params]);
+  }
+  return commands;
 }
 
 export function ParseEntity() {

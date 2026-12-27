@@ -29,7 +29,7 @@ import Animated, {
 import { CurveLoader } from '@/screens/TokenDetail/components/TokenPriceChart/CurveLoader';
 import { useCurrency } from '@/hooks/useCurrency';
 import { BALANCE_HIDE_TYPE } from '@/screens/Home/hooks/useHideBalance';
-import { Skeleton } from '@rneui/base';
+import { Skeleton } from '@rneui/base/dist/Skeleton';
 import { LoadingLinear } from '@/screens/TokenDetail/components/TokenPriceChart/LoadingLinear';
 import { ArrowCircleCC } from '@/assets2024/icons/address';
 import { E2E_ID } from '@/constant/e2e';
@@ -667,6 +667,13 @@ const ChartHeader = React.memo(
             <TabFocusedTickerText
               tabName={tabName}
               value={formatNetWorth}
+              digitTemplate={
+                hideType === 'HIDE'
+                  ? '******'
+                  : data.length
+                  ? undefined
+                  : netWorth
+              }
               active={!showNetWorthLoading}
               animateWidth={false}
               fitWidth

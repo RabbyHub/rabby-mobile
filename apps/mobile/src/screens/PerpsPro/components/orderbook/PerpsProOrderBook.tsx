@@ -35,6 +35,7 @@ import {
   PerpsProOrderBookDepth,
   PerpsProOrderBookModeIcon,
   PerpsProOrderBookRow,
+  useOrderBookRowStyles,
 } from './PerpsProOrderBookPrimitives';
 import {
   PerpsProOrderBookBodySkeleton,
@@ -65,7 +66,7 @@ type PendingPriceSelection = Readonly<{
   source: PerpsProOrderBookPriceSelectionSource;
 }>;
 
-export const PerpsProOrderBook: React.FC<{
+type OrderBookProps = {
   amountUnit?: PerpsProTradeAmountUnit;
   bookIdentity: string;
   book: ProcessedPerpsOrderBook;
@@ -92,27 +93,50 @@ export const PerpsProOrderBook: React.FC<{
   selectedTickOption: PerpsTickOption | null;
   serverClock: PerpsServerClockSample | null;
   tickOptions: PerpsTickOption[];
-}> = ({
+};
+
+const columnStyle = { gap: 8, minWidth: 0 };
+
+export const PerpsProOrderBook: React.FC<OrderBookProps> = ({
+  serverClock,
+  onOpenFunding,
+  height = PERPS_PRO_MAIN_COLUMN_HEIGHT,
+  ...content
+}) => (
+  <View style={[columnStyle, { height }]} testID="perps-pro-order-book-column">
+    <PerpsProFundingSummary
+      market={content.market}
+      onPress={onOpenFunding}
+      serverClock={serverClock}
+    />
+    <MemoizedOrderBookContent {...content} height={height} />
+  </View>
+);
+
+// The server clock is sampled in an effect after book/trade publication.
+// Keep that second update out of the depth rows and price handlers.
+const OrderBookContent: React.FC<
+  Omit<OrderBookProps, 'serverClock' | 'onOpenFunding'> & { height: number }
+> = ({
   amountUnit = 'quote',
   bookIdentity,
   book,
   bookStatus,
   hasBookSnapshot,
-  height = PERPS_PRO_MAIN_COLUMN_HEIGHT,
+  height,
   latestTrade,
   latestTradeIdentity,
   market,
-  onOpenFunding,
   onPrecisionIntentStart,
   onSelectBookPrice,
   onSelectLatestTradePrice,
   onSelectPriceIntentStart,
   onSelectTickOption,
   selectedTickOption,
-  serverClock,
   tickOptions,
 }) => {
   const { colors2024, styles } = useTheme2024({ getStyle });
+  const rowStyles = useOrderBookRowStyles();
   const { t } = useTranslation();
   const openFieldExplanation = usePerpsProFieldExplanation();
   const [mode, setMode] = useState<PerpsOrderBookMode>('both');
@@ -132,7 +156,7 @@ export const PerpsProOrderBook: React.FC<{
     [book, mode, rowCount],
   );
   const maxVisibleTotal = getVisiblePerpsOrderBookMaxTotal(visible);
-  const buyRatio = calculatePerpsBuyRatio(book);
+  const buyRatio = useMemo(() => calculatePerpsBuyRatio(book), [book]);
   const hasRatio = buyRatio.buy + buyRatio.sell > 0;
   const orderBookPriceDecimals =
     selectedTickOption?.priceDecimals ?? market?.marketData.pxDecimals ?? 2;
@@ -217,12 +241,8 @@ export const PerpsProOrderBook: React.FC<{
 
   const renderRows = (
     side: 'ask' | 'bid',
-    rows: PerpsOrderBookDisplayRow[],
+    displayRows: PerpsOrderBookDisplayRow[],
   ) => {
-    const displayRows = Array.from(
-      { length: rowCount },
-      (_, index) => rows[index] ?? null,
-    );
     return (
       <View style={styles.bookSide}>
         <View pointerEvents="none" style={styles.bookDepthLayer}>
@@ -235,6 +255,7 @@ export const PerpsProOrderBook: React.FC<{
                 maxTotal={maxVisibleTotal}
                 rowIndex={index}
                 side={side}
+                styles={rowStyles}
               />
             ) : null,
           )}
@@ -257,6 +278,7 @@ export const PerpsProOrderBook: React.FC<{
             }
             priceDecimals={orderBookPriceDecimals}
             side={side}
+            styles={rowStyles}
           />
         ))}
       </View>
@@ -291,14 +313,7 @@ export const PerpsProOrderBook: React.FC<{
   );
 
   return (
-    <View
-      style={[styles.container, { height }]}
-      testID="perps-pro-order-book-column">
-      <PerpsProFundingSummary
-        market={market}
-        onPress={onOpenFunding}
-        serverClock={serverClock}
-      />
+    <>
       <View style={styles.bookContent}>
         <View
           style={styles.columnHeader}
@@ -441,15 +456,13 @@ export const PerpsProOrderBook: React.FC<{
           selected={selectedTickOption}
         />
       ) : null}
-    </View>
+    </>
   );
 };
 
+const MemoizedOrderBookContent = React.memo(OrderBookContent);
+
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
-  container: {
-    gap: 8,
-    minWidth: 0,
-  },
   bookContent: {
     flex: 1,
     gap: 4,

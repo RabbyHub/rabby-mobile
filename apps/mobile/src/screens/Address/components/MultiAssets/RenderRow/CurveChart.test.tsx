@@ -193,7 +193,7 @@ jest.mock(
   '@/assets2024/images/home/mini-curve-loss.png',
   () => 'mini-curve-loss.png',
 );
-jest.mock('@rneui/base', () => ({
+jest.mock('@rneui/base/dist/Skeleton', () => ({
   Skeleton: require('react-native').View,
 }));
 jest.mock('@/assets2024/icons/address', () => ({

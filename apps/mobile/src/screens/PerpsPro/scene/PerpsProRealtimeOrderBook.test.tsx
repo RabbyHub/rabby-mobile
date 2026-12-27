@@ -87,6 +87,24 @@ describe('PerpsProRealtimeOrderBook reconnect display cache', () => {
     mockWaitForHttpSnapshot.mockReset().mockResolvedValue(true);
   });
 
+  it('skips unrelated scene renders and forwards a change of amount unit', () => {
+    const props = {
+      enabled: true,
+      market,
+      onSelectTickOption: jest.fn(),
+      precision: null,
+      selectedTickOption: null,
+      tickOptions: [],
+    };
+    const view = render(<PerpsProRealtimeOrderBook {...props} />);
+    const rendered = mockRenderedOrderBookProps;
+    expect(rendered?.amountUnit).toBe('quote');
+    view.rerender(<PerpsProRealtimeOrderBook {...props} />);
+    expect(mockRenderedOrderBookProps).toBe(rendered);
+    view.rerender(<PerpsProRealtimeOrderBook {...props} amountUnit="base" />);
+    expect(mockRenderedOrderBookProps?.amountUnit).toBe('base');
+  });
+
   it('keeps display caches visible but gates each price source by its own readiness', () => {
     const onSelectPrice = jest.fn();
     const onSelectPriceIntentStart = jest.fn(() => ({

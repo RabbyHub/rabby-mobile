@@ -1,4 +1,5 @@
 import { BaseEntity } from 'typeorm/browser';
+import { Platform } from 'react-native';
 import type { SQLBatchTuple, Scalar } from '@op-engineering/op-sqlite';
 
 import { type EntityAddressAssetBase } from '../entities/base';
@@ -11,6 +12,7 @@ import {
 import { logger } from '@/utils/logger';
 import { isNonPublicProductionEnv } from '@/constant';
 import { getSqliteVariableBatchSize } from '@/core/databases/sqliteVariableLimit';
+import { buildTokenUpsertCommands } from '@/core/utils/typeorm';
 import {
   beginDbSyncTask,
   endDbSyncTask,
@@ -591,6 +593,14 @@ export async function batchSaveWithPQueueAndTransaction<
                 return getUpsertParams.call(item) as Scalar[];
               });
               paramsPayload = estimateParamsPayload(paramsRows);
+              const commands: SQLBatchTuple[] =
+                Platform.OS === 'android' && taskFor === 'token'
+                  ? buildTokenUpsertCommands(
+                      entityCls,
+                      upsertMethod.stmSql,
+                      paramsRows,
+                    )
+                  : [[upsertMethod.stmSql, paramsRows]];
               paramsBuildMs = Date.now() - paramsBuildStartedAt;
               markDbSyncTaskStage(diagTaskId, 'params_built', {
                 schedulerTaskId,
@@ -600,9 +610,6 @@ export async function batchSaveWithPQueueAndTransaction<
                 ...(paramsPayload || {}),
               });
 
-              const commands: SQLBatchTuple[] = [
-                [upsertMethod.stmSql, paramsRows],
-              ];
               const executeStartedAt = Date.now();
               ctx.setStage('execute_batch', {
                 round,

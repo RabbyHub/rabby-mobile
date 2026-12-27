@@ -49,7 +49,7 @@ import {
   runStartupTask,
   scheduleStartupTask,
 } from '@/core/utils/startupScheduler';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { useShallow } from 'zustand/react/shallow';
 import { perpsServiceApi } from '@/core/serviceApi/perps';
 import type {
@@ -3376,11 +3376,42 @@ runStartupTask(
   hydrateMarketDataCache,
   STARTUP_TASKS.perpsHydrateMarketDataCache,
 );
-runStartupTask(
+const scheduledMarketSnapshot = runStartupTask(
   startMarketSnapshotSubscription,
   STARTUP_TASKS.perpsMarketSnapshotSubscription,
 );
-runStartupTask(fetchMarketDataIfNeeded, STARTUP_TASKS.perpsFetchMarketData);
+const scheduledMarketData = runStartupTask(
+  fetchMarketDataIfNeeded,
+  STARTUP_TASKS.perpsFetchMarketData,
+);
+
+// A cold Home entry can beat both the Home content milestone and the first
+// Perps account. Move only the two public startup reads into that gap. The
+// normal login still owns the user and fast feeds and waits for real data.
+export const preparePerpsHomeMarkets = async () => {
+  if (
+    Platform.OS !== 'android' ||
+    AppState.currentState !== 'active' ||
+    marketSnapshotUnsubscribe ||
+    marketDataPromise ||
+    perpsStore.getState().marketDataStatus !== 'idle'
+  ) {
+    return;
+  }
+
+  startMarketSnapshotSubscription();
+  const request = fetchMarketDataIfNeeded();
+  // Consume the scheduled work, including the fallback timers. A later
+  // logout must not let the deferred callback restart the subscription.
+  if (typeof scheduledMarketSnapshot === 'object') {
+    scheduledMarketSnapshot.cancel();
+  }
+  if (scheduledMarketData && 'cancel' in scheduledMarketData) {
+    scheduledMarketData.cancel();
+  }
+  return request;
+};
+
 runStartupTask(fetchFavoriteMarkets, STARTUP_TASKS.perpsFetchFavoriteMarkets);
 runStartupTask(fetchMarginModeByCoin, STARTUP_TASKS.perpsFetchMarginModeByCoin);
 runStartupTask(
