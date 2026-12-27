@@ -871,6 +871,8 @@ turbo_compute_android_build_artifacts_key() {
       apps/mobile/package.json \
       apps/mobile/babel.config.js \
       apps/mobile/metro.config.js \
+      apps/mobile/Warden-RN/check.json \
+      apps/mobile/Warden-RN/policy-over.json \
       apps/mobile/react-native.config.js \
       apps/mobile/tsconfig.worker.json \
       apps/mobile/scripts/fns.sh \
@@ -926,6 +928,8 @@ turbo_compute_ios_build_artifacts_key() {
       apps/mobile/package.json \
       apps/mobile/babel.config.js \
       apps/mobile/metro.config.js \
+      apps/mobile/Warden-RN/check.json \
+      apps/mobile/Warden-RN/policy-over.json \
       apps/mobile/react-native.config.js \
       apps/mobile/tsconfig.worker.json \
       apps/mobile/scripts/fns.sh \

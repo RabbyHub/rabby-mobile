@@ -366,11 +366,15 @@ nodeTest('reads the repository npm preapproved package list', () => {
 npmPreapprovedPackages:
   - '@rabby-wallet/*'
   - '@debank/*'
-  - warden.rn
+  - example-package
 
 nodeLinker: node-modules
 `);
-  assert.deepEqual(exemptions, ['@rabby-wallet/*', '@debank/*', 'warden.rn']);
+  assert.deepEqual(exemptions, [
+    '@rabby-wallet/*',
+    '@debank/*',
+    'example-package',
+  ]);
 });
 
 nodeTest(

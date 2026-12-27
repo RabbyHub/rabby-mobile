@@ -73,6 +73,8 @@ const PATCHABLE_PAYLOAD_INCLUDE_PATTERNS = [
   `${projectDir}/app.json`,
   `${projectDir}/babel.config.js`,
   `${projectDir}/metro.config.js`,
+  `${projectDir}/Warden-RN/check.json`,
+  `${projectDir}/Warden-RN/policy-over.json`,
   `${projectDir}/react-native.config.js`,
   `${projectDir}/tsconfig.worker.json`,
   `${projectDir}/scripts/fns.sh`,
