@@ -646,18 +646,34 @@ const getChangedTokenKeys = (
   if (!previousToken) {
     return null;
   }
+  if (previousToken === nextToken) {
+    return [];
+  }
 
-  const keys = new Set([
-    ...Object.keys(previousToken),
-    ...Object.keys(nextToken),
-  ] as Array<keyof ITokenItem>);
   const changedKeys: Array<keyof ITokenItem> = [];
-
-  keys.forEach(key => {
-    if (!Object.is(previousToken[key], nextToken[key])) {
+  const previousKeys = Object.keys(previousToken) as Array<keyof ITokenItem>;
+  for (const key of previousKeys) {
+    const before = previousToken[key];
+    const after = nextToken[key];
+    // Skip Object.is for matching fields except signed zero. NaN still falls through.
+    if ((before !== after || before === 0) && !Object.is(before, after)) {
       changedKeys.push(key);
     }
-  });
+  }
+  // Most snapshots retain field order. Only check ownership for unmatched
+  // keys, preserving the previous-then-new order of the enumerable key union.
+  let index = 0;
+  for (const field in nextToken) {
+    const key = field as keyof ITokenItem;
+    if (
+      previousKeys[index++] !== key &&
+      !Object.prototype.propertyIsEnumerable.call(previousToken, key) &&
+      Object.prototype.hasOwnProperty.call(nextToken, key) &&
+      !Object.is(previousToken[key], nextToken[key])
+    ) {
+      changedKeys.push(key);
+    }
+  }
 
   return changedKeys;
 };
@@ -711,69 +727,103 @@ class TokenEntityResourceStore extends ResourceBaseStore<ITokenItem> {
 
     const now = Date.now();
     const prev = this.getState();
-    const changedTokens: Array<{
-      tokenId: TokenEntityId;
-      token: ITokenItem;
-      changedKeys: Array<keyof ITokenItem> | null;
-      meta: (typeof prev.metaMap)[string];
-    }> = [];
+    // Build the two next snapshots off-store, copying each map only on its
+    // first write. A large remote batch otherwise creates a draft proxy per
+    // token and commits every changed field through its proxy traps.
+    let valueMap = prev.valueMap;
+    let metaMap = prev.metaMap;
+    const changedTokenIds: TokenEntityId[] = [];
 
     entries.forEach((token, tokenId) => {
       const prevToken = prev.valueMap[tokenId];
       const prevMeta = prev.metaMap[tokenId];
       const changedKeys = getChangedTokenKeys(prevToken, token);
-      const isTokenChanged = !prevToken || !!changedKeys?.length;
-
-      if (!prevMeta || isTokenChanged) {
-        changedTokens.push({
-          tokenId,
-          token,
-          changedKeys,
-          meta: {
-            family: TOKEN_ENTITY_RESOURCE_FAMILY,
-            resourceKey: tokenId,
-            hasValue: true,
-            version: Math.max(prevMeta?.version || 0, 0) + 1,
-            sourceOfCurrentValue: source,
-            isHydrating: false,
-            isFetchingRemote: false,
-            persistStatus: prevMeta?.persistStatus || 'idle',
-            localTargets: prevMeta?.localTargets || [],
-            activeRemoteRequestId: undefined,
-            lastHydratedAt:
-              source === 'hydrate' ? now : prevMeta?.lastHydratedAt,
-            lastRemoteAt: source === 'remote' ? now : prevMeta?.lastRemoteAt,
-            lastPersistAt: prevMeta?.lastPersistAt,
-            lastError: prevMeta?.lastError,
-          },
-        });
+      if (prevMeta && prevToken && !changedKeys?.length) {
+        return;
       }
+
+      if (!prevToken || changedKeys?.length) {
+        if (valueMap === prev.valueMap) {
+          valueMap = { ...prev.valueMap };
+        }
+        if (!prevToken || !changedKeys) {
+          valueMap[tokenId] = token;
+        } else {
+          // Preserve the previous field order and missing-vs-undefined
+          // ownership of fields that compared equal.
+          const updated = { ...prevToken };
+          changedKeys.forEach(key => {
+            if (Object.prototype.hasOwnProperty.call(token, key)) {
+              updated[key] = token[key] as never;
+            } else {
+              delete updated[key];
+            }
+          });
+          valueMap[tokenId] = updated;
+        }
+      }
+
+      if (metaMap === prev.metaMap) {
+        metaMap = { ...prev.metaMap };
+      }
+      metaMap[tokenId] = {
+        family: TOKEN_ENTITY_RESOURCE_FAMILY,
+        resourceKey: tokenId,
+        hasValue: true,
+        version: Math.max(prevMeta?.version || 0, 0) + 1,
+        sourceOfCurrentValue: source,
+        isHydrating: false,
+        isFetchingRemote: false,
+        persistStatus: prevMeta?.persistStatus || 'idle',
+        localTargets: prevMeta?.localTargets || [],
+        activeRemoteRequestId: undefined,
+        lastHydratedAt: source === 'hydrate' ? now : prevMeta?.lastHydratedAt,
+        lastRemoteAt: source === 'remote' ? now : prevMeta?.lastRemoteAt,
+        lastPersistAt: prevMeta?.lastPersistAt,
+        lastError: prevMeta?.lastError,
+      };
+      changedTokenIds.push(tokenId);
     });
 
     const pruneMissingAddresses = options?.pruneMissingAddresses;
-    const previousTokenIds = Array.from(
-      new Set([...Object.keys(prev.valueMap), ...Object.keys(prev.metaMap)]),
-    );
-    const removedTokenIds = options?.pruneMissing
-      ? previousTokenIds.filter(
-          tokenId => !entries.has(tokenId as TokenEntityId),
-        )
-      : pruneMissingAddresses?.size
-      ? previousTokenIds.filter(
-          tokenId =>
-            pruneMissingAddresses.has(getTokenEntityIdAddress(tokenId)) &&
-            !entries.has(tokenId as TokenEntityId),
-        )
-      : [];
+    if (options?.pruneMissing || pruneMissingAddresses?.size) {
+      const prune = (tokenId: string) => {
+        if (
+          entries.has(tokenId as TokenEntityId) ||
+          (!options?.pruneMissing &&
+            !pruneMissingAddresses?.has(getTokenEntityIdAddress(tokenId)))
+        ) {
+          return;
+        }
+        if (prev.valueMap[tokenId]) {
+          if (valueMap === prev.valueMap) {
+            valueMap = { ...prev.valueMap };
+          }
+          delete valueMap[tokenId];
+        }
+        if (prev.metaMap[tokenId]) {
+          if (metaMap === prev.metaMap) {
+            metaMap = { ...prev.metaMap };
+          }
+          delete metaMap[tokenId];
+        }
+        changedTokenIds.push(tokenId as TokenEntityId);
+      };
 
-    if (!changedTokens.length && !removedTokenIds.length) {
+      // Keep the value-first removal order, including metadata-only keys,
+      // without allocating the union of both complete maps for each address.
+      Object.keys(prev.valueMap).forEach(prune);
+      Object.keys(prev.metaMap).forEach(tokenId => {
+        if (!prev.valueMap[tokenId]) {
+          prune(tokenId);
+        }
+      });
+    }
+
+    if (!changedTokenIds.length) {
       return;
     }
 
-    const changedTokenIds = [
-      ...changedTokens.map(({ tokenId }) => tokenId),
-      ...removedTokenIds.map(tokenId => tokenId as TokenEntityId),
-    ];
     // Update the per-address revisions before notifying store subscribers so
     // selectors that only watch address revisions observe the new value during
     // the same commit, without scanning every token in the address.
@@ -784,29 +834,7 @@ class TokenEntityResourceStore extends ResourceBaseStore<ITokenItem> {
       );
     });
 
-    this.mutateState(draft => {
-      changedTokens.forEach(({ tokenId, token, changedKeys, meta }) => {
-        const previousToken = draft.valueMap[tokenId];
-        if (!previousToken || !changedKeys) {
-          draft.valueMap[tokenId] = token;
-        } else {
-          changedKeys.forEach(key => {
-            if (Object.prototype.hasOwnProperty.call(token, key)) {
-              previousToken[key] = token[key] as never;
-            } else {
-              delete previousToken[key];
-            }
-          });
-        }
-        draft.metaMap[tokenId] = meta;
-      });
-
-      removedTokenIds.forEach(tokenId => {
-        delete draft.valueMap[tokenId];
-        delete draft.metaMap[tokenId];
-      });
-    });
-
+    this.store.setState({ valueMap, metaMap });
     this.tokenChangeListeners.forEach(listener => listener(changedTokenIds));
   };
 
@@ -1118,29 +1146,43 @@ export const useTokenIndexStore = zCreate(
       if (!targetAddresses.length) {
         return;
       }
-      const updates = targetAddresses.map(address => {
+      const updates = new Map<
+        string,
+        {
+          nextTokenIds: TokenEntityId[];
+          nextStaticItems: Map<string, TokenStaticIndexItem>;
+          removedIds: string[];
+        }
+      >();
+      targetAddresses.forEach(address => {
         const tokens = tokenListMap[address] || [];
         const nextTokenIds = buildStableTokenEntityIds(
           sortByUsdValueDesc(tokens),
           currentState.addressTokenIds[address],
         );
-        const nextStaticItems = tokens.map(buildTokenStaticIndexItem);
-
-        return {
-          address,
-          nextTokenIds,
-          nextStaticItems,
-          nextStaticTokenIds: new Set(
-            nextStaticItems.map(item => item.tokenId),
-          ),
-        };
+        // Keep duplicate ids in the sorted list, but the last input owns the
+        // static fields, just as it does in the entity store.
+        const nextStaticItems = new Map<string, TokenStaticIndexItem>();
+        tokens.forEach(token => {
+          const item = buildTokenStaticIndexItem(token);
+          nextStaticItems.set(item.tokenId, item);
+        });
+        updates.set(address, { nextTokenIds, nextStaticItems, removedIds: [] });
+      });
+      // Include orphaned static entries, scanning the original map once per batch.
+      Object.keys(currentState.tokenStaticMap).forEach(tokenId => {
+        const update = updates.get(getTokenEntityIdAddress(tokenId));
+        if (update && !update.nextStaticItems.has(tokenId)) {
+          update.removedIds.push(tokenId);
+        }
       });
 
       set(draft => {
         updates.forEach(
-          ({ address, nextTokenIds, nextStaticItems, nextStaticTokenIds }) => {
-            let didChange = false;
-            if (draft.addressTokenIds[address] !== nextTokenIds) {
+          ({ nextTokenIds, nextStaticItems, removedIds }, address) => {
+            let didChange = !!removedIds.length;
+            // Draft arrays are proxies even when the original ids were reused.
+            if (currentState.addressTokenIds[address] !== nextTokenIds) {
               draft.addressTokenIds[address] = nextTokenIds;
               didChange = true;
             }
@@ -1148,7 +1190,7 @@ export const useTokenIndexStore = zCreate(
             nextStaticItems.forEach(item => {
               if (
                 !isTokenStaticIndexItemSame(
-                  draft.tokenStaticMap[item.tokenId],
+                  currentState.tokenStaticMap[item.tokenId],
                   item,
                 )
               ) {
@@ -1157,14 +1199,8 @@ export const useTokenIndexStore = zCreate(
               }
             });
 
-            Object.keys(draft.tokenStaticMap).forEach(tokenId => {
-              if (
-                getTokenEntityIdAddress(tokenId) === address &&
-                !nextStaticTokenIds.has(tokenId as TokenEntityId)
-              ) {
-                delete draft.tokenStaticMap[tokenId];
-                didChange = true;
-              }
+            removedIds.forEach(tokenId => {
+              delete draft.tokenStaticMap[tokenId];
             });
 
             if (didChange) {

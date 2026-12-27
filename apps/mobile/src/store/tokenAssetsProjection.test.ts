@@ -332,6 +332,257 @@ describe('single-address token assets projection', () => {
     }
   });
 
+  it('keeps the static index stable when five addresses refresh without changing membership, order or static fields', () => {
+    const addresses = Array.from({ length: 5 }, (_, i) => `0xabc${i}`);
+    const tokens = addresses.map(owner_addr =>
+      createToken('eth', { owner_addr, usd_value: 10, price: 10 }),
+    );
+    const publish = (items: ITokenItem[]) => {
+      tokenListStore.setState({
+        tokenListMap: Object.fromEntries(
+          items.map(token => [token.owner_addr, [token]]),
+        ),
+      });
+    };
+    publish(tokens);
+    const key = prepareMultiAddressTokenAssetsProjection({
+      addresses,
+      tokenDisplayMode: 'byAddress',
+    });
+    const originalIndex = useTokenIndexStore.getState();
+    const indexListener = jest.fn();
+    const entityListener = jest.fn();
+    const stopIndex = useTokenIndexStore.subscribe(indexListener);
+    const stopEntities =
+      tokenEntityResourceStore.subscribeTokenChanges(entityListener);
+    try {
+      publish(tokens.map(token => ({ ...token })));
+      expect(entityListener).not.toHaveBeenCalled();
+      const updated = tokens.map((token, index) =>
+        index === 2 ? { ...token, amount: 2, price: 12, usd_value: 24 } : token,
+      );
+      publish(updated);
+      const changedId = buildTokenEntityId(updated[2]!);
+      expect(entityListener).toHaveBeenCalledTimes(1);
+      expect(entityListener).toHaveBeenCalledWith([changedId]);
+      expect(tokenEntityResourceStore.getValue(changedId)).toMatchObject({
+        amount: 2,
+        price: 12,
+      });
+      expect(
+        useTokenAssetsIndexStore.getState().multiAssetsResultByKey[key]
+          ?.tokenIds[0],
+      ).toBe(changedId);
+      expect(useTokenIndexStore.getState()).toBe(originalIndex);
+      expect(indexListener).not.toHaveBeenCalled();
+    } finally {
+      stopEntities();
+      stopIndex();
+    }
+  });
+
+  it('keeps duplicate ids in sorted order and uses the last input for static fields and entity values', () => {
+    const first = createToken('first', { symbol: 'first', price: 2 });
+    const last = { ...first, symbol: 'last', price: 12 };
+    const other = createToken('other', { price: 6 });
+    const id = buildTokenEntityId(first);
+    const otherId = buildTokenEntityId(other);
+    replaceAddressTokens([first, last, other]);
+    const original = useTokenIndexStore.getState();
+    expect(original.addressTokenIds[NORMALIZED_ADDRESS]).toEqual([
+      id,
+      otherId,
+      id,
+    ]);
+    expect(original.tokenStaticMap[id]?.symbol).toBe('last');
+    expect(tokenEntityResourceStore.getValue(id)?.price).toBe(12);
+    replaceAddressTokens([first, last, other]);
+    expect(useTokenIndexStore.getState()).toBe(original);
+    const renamed = { ...last, symbol: 'updated' };
+    replaceAddressTokens([first, renamed, other]);
+    const changed = useTokenIndexStore.getState();
+    expect(changed.tokenStaticMap[id]?.symbol).toBe('updated');
+    expect(changed.addressVersions[NORMALIZED_ADDRESS]).toBe(2);
+    expect(changed.addressTokenIds).toBe(original.addressTokenIds);
+    replaceAddressTokens([first, { ...renamed, amount: 0.1 }, other]);
+    const reordered = useTokenIndexStore.getState();
+    expect(reordered.addressTokenIds[NORMALIZED_ADDRESS]).toEqual([
+      otherId,
+      id,
+      id,
+    ]);
+    expect(reordered.addressVersions[NORMALIZED_ADDRESS]).toBe(3);
+    expect(reordered.tokenStaticMap).toBe(changed.tokenStaticMap);
+  });
+
+  it('prunes only requested owners after hydration and preserves incremental updates', () => {
+    const first = createToken('first');
+    const second = createToken('second', {
+      owner_addr: NORMALIZED_SECOND_ADDRESS,
+    });
+    const firstId = buildTokenEntityId(first);
+    const secondId = buildTokenEntityId(second);
+    tokenEntityResourceStore.upsertTokens([first], 'hydrate');
+    tokenEntityResourceStore.upsertTokens([second], 'hydrate');
+    expect(
+      tokenEntityResourceStore.getMeta(firstId)?.sourceOfCurrentValue,
+    ).toBe('hydrate');
+    useTokenIndexStore.getState().syncFromTokenListMap({
+      [NORMALIZED_ADDRESS]: [first],
+      [NORMALIZED_SECOND_ADDRESS]: [second],
+    });
+    const secondMeta = tokenEntityResourceStore.getMeta(secondId);
+    const listener = jest.fn();
+    const stop = tokenEntityResourceStore.subscribeTokenChanges(listener);
+    try {
+      replaceAddressTokens([]);
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(listener).toHaveBeenCalledWith([firstId]);
+      expect(tokenEntityResourceStore.getValue(firstId)).toBeUndefined();
+      expect(tokenEntityResourceStore.getMeta(firstId)).toBeUndefined();
+      expect(tokenEntityResourceStore.getMeta(secondId)).toBe(secondMeta);
+      const index = useTokenIndexStore.getState();
+      expect(index.addressVersions).toEqual({
+        [NORMALIZED_ADDRESS]: 2,
+        [NORMALIZED_SECOND_ADDRESS]: 1,
+      });
+      expect(index.tokenStaticMap[firstId]).toBeUndefined();
+      expect(index.tokenStaticMap[secondId]).toBeDefined();
+      replaceAddressTokens([]);
+      expect(useTokenIndexStore.getState()).toBe(index);
+    } finally {
+      stop();
+    }
+  });
+
+  it('publishes one consistent snapshot for mixed replacements, additions and pruned tokens', () => {
+    const retained = createToken('retained', { owner_addr: SECOND_ADDRESS });
+    const updated = createToken('updated');
+    const removed = createToken('removed');
+    const added = createToken('added');
+    const retainedId = buildTokenEntityId(retained);
+    const updatedId = buildTokenEntityId(updated);
+    const removedId = buildTokenEntityId(removed);
+    const addedId = buildTokenEntityId(added);
+    const store = tokenEntityResourceStore;
+    store.upsertTokens([retained, updated, removed], 'hydrate');
+    const metadataOnly = buildTokenEntityId(createToken('pending'));
+    store.markHydrateStarted(metadataOnly);
+    const before = store.getState();
+    const revision = store.getAddressVersion(ADDRESS);
+    const otherRevision = store.getAddressVersion(SECOND_ADDRESS);
+    const events: string[] = [];
+    const stopState = store.subscribe((current, previous) => {
+      expect(previous).toBe(before);
+      expect(store.getAddressVersion(NORMALIZED_ADDRESS)).toBe(revision + 1);
+      expect(current.valueMap[updatedId]?.price).toBe(4);
+      expect(current.metaMap[updatedId]?.version).toBe(2);
+      expect(current.valueMap[addedId]).toBe(added);
+      expect(current.metaMap[addedId]?.version).toBe(1);
+      expect(current.valueMap[removedId]).toBeUndefined();
+      expect(current.metaMap[removedId]).toBeUndefined();
+      expect(current.metaMap[metadataOnly]).toBeUndefined();
+      events.push('snapshot');
+    });
+    const stopChanges = store.subscribeTokenChanges(ids => {
+      events.push(...ids);
+    });
+    try {
+      store.upsertTokens(
+        [{ ...updated, price: 3 }, added, { ...updated, price: 4 }],
+        'remote',
+        { pruneMissingAddresses: new Set([NORMALIZED_ADDRESS]) },
+      );
+      expect(events).toEqual([
+        'snapshot',
+        updatedId,
+        addedId,
+        removedId,
+        metadataOnly,
+      ]);
+      expect(store.getAddressVersion(SECOND_ADDRESS)).toBe(otherRevision);
+      expect(store.getValue(retainedId)).toBe(before.valueMap[retainedId]);
+      expect(store.getMeta(retainedId)).toBe(before.metaMap[retainedId]);
+      expect(before.valueMap[updatedId]?.price).toBe(1);
+      expect(before.valueMap[removedId]).toBe(removed);
+      expect(before.metaMap[metadataOnly]?.isHydrating).toBe(true);
+    } finally {
+      stopChanges();
+      stopState();
+    }
+  });
+
+  it('retains map identity when only metadata changes', () => {
+    const store = tokenEntityResourceStore;
+    const token = createToken('retained');
+    const id = buildTokenEntityId(token);
+    const pendingId = buildTokenEntityId(createToken('pending'));
+    store.upsertTokens([token]);
+    const valueMap = store.getValueMap();
+    store.markHydrateStarted(pendingId);
+    store.upsertTokens([token], 'remote', { pruneMissing: true });
+    expect(store.getValueMap()).toBe(valueMap);
+    expect(store.getMeta(pendingId)).toBeUndefined();
+    store.useStore.setState({ metaMap: {} });
+    store.upsertTokens([{ ...token }]);
+    expect(store.getValueMap()).toBe(valueMap);
+    expect(store.getMeta(id)?.version).toBe(1);
+  });
+
+  it('preserves field ownership, key order and metadata when patching a hydrated entity', () => {
+    const token = createToken('patch', {
+      price: 0,
+      price_24h_change: NaN,
+      low_credit_score: undefined,
+      raw_amount: '100',
+      fdv: 5,
+    });
+    const id = buildTokenEntityId(token);
+    tokenEntityResourceStore.upsertTokens([token], 'hydrate');
+    const hydrated = tokenEntityResourceStore.getMeta(id);
+    const previous = tokenEntityResourceStore.getValue(id)!;
+    const { symbol, ...rest } = token;
+    const next = { symbol, ...rest };
+    delete next.low_credit_score;
+    next.is_suspicious = undefined;
+    tokenEntityResourceStore.upsertTokens([next], 'remote');
+    // Missing and explicitly undefined still compare equal, as do two NaNs.
+    expect(tokenEntityResourceStore.getValue(id)).toBe(previous);
+    expect(tokenEntityResourceStore.getMeta(id)).toBe(hydrated);
+
+    delete next.raw_amount;
+    next.fdv = undefined;
+    next.price = -0;
+    next.credit_score = 12;
+    tokenEntityResourceStore.upsertTokens([next], 'remote');
+    const updated = tokenEntityResourceStore.getValue(id)!;
+    expect(previous.raw_amount).toBe('100');
+    expect(updated).not.toBe(previous);
+    expect(updated.price).toBe(-0);
+    expect(updated.credit_score).toBe(12);
+    expect(updated.fdv).toBeUndefined();
+    expect(updated.cex_ids).toBe(previous.cex_ids);
+    expect(Object.keys(updated)).toEqual([
+      ...Object.keys(previous).filter(key => key !== 'raw_amount'),
+      'credit_score',
+    ]);
+    expect(tokenEntityResourceStore.getMeta(id)).toMatchObject({
+      version: hydrated!.version + 1,
+      sourceOfCurrentValue: 'remote',
+      lastHydratedAt: hydrated!.lastHydratedAt,
+      lastRemoteAt: expect.any(Number),
+    });
+
+    const refreshed = { ...updated, cex_ids: [] };
+    tokenEntityResourceStore.upsertTokens([refreshed], 'remote');
+    expect(tokenEntityResourceStore.getValue(id)?.cex_ids).toBe(
+      refreshed.cex_ids,
+    );
+    expect(tokenEntityResourceStore.getMeta(id)?.version).toBe(
+      hydrated!.version + 2,
+    );
+  });
+
   it('keeps the token index current without mounting a token consumer', () => {
     const token = createToken('runtime-token', { usd_value: 7 });
 
