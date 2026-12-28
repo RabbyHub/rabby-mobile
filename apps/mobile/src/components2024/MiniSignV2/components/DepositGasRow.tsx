@@ -23,8 +23,8 @@ type Props = {
   hasCurrentGasResult: boolean;
   instance: SignatureManager;
   onRetry: () => void;
-  /** When true, hide loading/ready gas rows (including silent gasless) and only render blocking errors or insufficient-gas controls. */
-  onlyShowIssues?: boolean;
+  /** When true, hide loading placeholders and genuinely zero sponsored-gas rows, while always keeping non-zero payable fees (native / Gas Account) and errors visible before signing. */
+  hideSponsored?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -116,15 +116,14 @@ function PreparedDepositGasRow(props: Props) {
     }
   }
 
-  if (props.onlyShowIssues) {
-    const showGasShortageControl =
-      estimated && !sponsored && !!ctx.disabledProcess && !message;
-    if (!showGasShortageControl && !message) {
+  if (props.hideSponsored) {
+    const showPayableGasControl = estimated && !sponsored;
+    if (!showPayableGasControl && !message) {
       return null;
     }
     return (
       <View style={[styles.settings, props.style]}>
-        {showGasShortageControl ? (
+        {showPayableGasControl ? (
           <SignatureInstanceProvider instance={instance}>
             <DirectSignGasInfo
               supportDirectSign
@@ -175,7 +174,7 @@ function PreparedDepositGasRow(props: Props) {
 export const DepositGasRow = (props: Props) =>
   props.hasCurrentGasResult ? (
     <PreparedDepositGasRow {...props} />
-  ) : props.onlyShowIssues ? null : (
+  ) : props.hideSponsored ? null : (
     <StaticGasRow loading={props.loading} />
   );
 

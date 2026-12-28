@@ -52,7 +52,7 @@ const setup = (
   status: SignatureStatus = 'ready',
   hasCurrentGasResult = true,
   loading = false,
-  onlyShowIssues = false,
+  hideSponsored = false,
 ) => {
   const state = {
     status,
@@ -75,7 +75,7 @@ const setup = (
         loading={loading}
         onRetry={onRetry}
         hasCurrentGasResult={hasCurrentGasResult}
-        onlyShowIssues={onlyShowIssues}
+        hideSponsored={hideSponsored}
       />,
     ),
   };
@@ -199,18 +199,9 @@ it('keeps simulation errors visible even if gas is sponsored', () => {
   expect(onRetry).toHaveBeenCalledTimes(1);
 });
 
-describe('onlyShowIssues', () => {
-  it('hides the row when loading, payable with native gas, or silently sponsored', () => {
+describe('hideSponsored', () => {
+  it('hides the row when loading or silently sponsored ($0)', () => {
     expect(setup({}, 'idle', false, true, true).view.toJSON()).toBeNull();
-    expect(
-      setup(
-        { isGasNotEnough: false },
-        'ready',
-        true,
-        false,
-        true,
-      ).view.toJSON(),
-    ).toBeNull();
     expect(
       setup(
         { isGasNotEnough: true, useGasless: true },
@@ -220,6 +211,33 @@ describe('onlyShowIssues', () => {
         true,
       ).view.toJSON(),
     ).toBeNull();
+  });
+
+  it('keeps payable native gas and GasAccount fees visible before signing', () => {
+    const nativeView = setup(
+      { isGasNotEnough: false },
+      'ready',
+      true,
+      false,
+      true,
+    ).view;
+    expect(nativeView.getByText(feeLabel)).toBeTruthy();
+    expect(nativeView.getByRole('button', { name: '$0.23' })).toBeTruthy();
+
+    const gasAccountView = setup(
+      {
+        gasMethod: 'gasAccount',
+        gasAccount: { is_gas_account: true, balance_is_enough: true },
+        noCustomRPC: true,
+        isGasNotEnough: true,
+      },
+      'ready',
+      true,
+      false,
+      true,
+    ).view;
+    expect(gasAccountView.getByText(feeLabel)).toBeTruthy();
+    expect(gasAccountView.getByRole('button', { name: '$0.23' })).toBeTruthy();
   });
 
   it('shows gas shortage controls when gas is insufficient and not sponsored', () => {

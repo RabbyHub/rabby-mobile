@@ -672,7 +672,7 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
                 </Text>
               ) : (
                 <DepositGasRow
-                  onlyShowIssues
+                  hideSponsored
                   style={styles.gasRow}
                   loading={walletPreparing}
                   instance={signer.instance}
