@@ -1,5 +1,6 @@
 import React from 'react';
 import { useNavigationContainerRef } from '@react-navigation/native';
+import type { InitialState } from '@react-navigation/native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { EVENTS } from '@/utils/events';
@@ -185,12 +186,13 @@ const account = {
 } as React.ComponentProps<typeof BrowserHistoryNavigator>['account'];
 const onClose = jest.fn();
 
-function Layer() {
+function Layer({ initialState }: { initialState?: InitialState }) {
   const navigationRef = useNavigationContainerRef<HistoryLayerParamList>();
   return (
     <BrowserHistoryNavigator
       account={account}
       navigationRef={navigationRef}
+      initialState={initialState}
       onClose={onClose}
     />
   );
@@ -221,6 +223,27 @@ it('opens a detail inside the layer and goes back to the list', async () => {
   expect(screen.queryByText('detail')).toBeNull();
   expect(screen.getByText('list')).toBeTruthy();
   expect(onClose).not.toHaveBeenCalled();
+});
+
+it('starts on the pages it was left on, with the way back intact', async () => {
+  render(
+    <Layer
+      initialState={{
+        index: 2,
+        routes: [
+          { name: 'History' },
+          { name: 'HistoryDetail', params: { title: 'Swap' } },
+          { name: 'TokenDetail', params: { token: { id: 'mega' } } },
+        ],
+      }}
+    />,
+  );
+  expect(screen.getByText('token page')).toBeTruthy();
+
+  await press('back from token');
+  expect(screen.getByText('detail')).toBeTruthy();
+  await press('back from Swap');
+  expect(screen.getByText('list')).toBeTruthy();
 });
 
 it('returns to a refreshed list after an action finishes a detail', async () => {

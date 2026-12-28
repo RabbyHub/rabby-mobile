@@ -10,7 +10,9 @@ import { RootNames, makeTxPageBackgroundColors } from '@/constant/layout';
 import { useAccounts } from '@/hooks/account';
 import {
   browserApis,
+  getBrowserStateSnapshot,
   useBrowserActiveTabState,
+  useBrowserHistoryPages,
   useIsBrowserHistoryShown,
 } from '@/hooks/browser/useBrowser';
 import { useTheme2024 } from '@/hooks/theme';
@@ -24,6 +26,11 @@ import {
   type BrowserHistoryNavigationRef,
 } from './BrowserHistoryNavigator';
 import { BrowserHistoryNotConnected } from './BrowserHistoryNotConnected';
+import {
+  getCoveredRootPageKey,
+  reopenHistoryLayerOnReturn,
+} from './returnToHistoryLayer';
+import { useShowAtOnceOnReturn } from './useShowAtOnceOnReturn';
 
 const SNAP_POINTS = ['100%'];
 // The sheet is already inset to the content column on the iPhone Duo outer
@@ -49,11 +56,18 @@ function useActiveDappAccount() {
 /**
  * Some actions in the layer start another flow (send, swap, bridge, receive).
  * They push on the root navigation, which the browser covers, so the browser
- * gives way and keeps its tab for later.
+ * gives way, and comes back with the layer when the user goes back.
  */
-function useYieldToRootNavigation() {
+function useYieldToRootNavigation(
+  accountKey: string | undefined,
+  navigationRef: BrowserHistoryNavigationRef,
+) {
+  const accountKeyRef = useRef(accountKey);
+  accountKeyRef.current = accountKey;
+
   useEffect(() => {
     const openedOn = rootNavigationRef.getCurrentRoute()?.key;
+    const coveredPageKey = getCoveredRootPageKey();
 
     return rootNavigationRef.addListener('state', () => {
       const current = rootNavigationRef.getCurrentRoute();
@@ -64,6 +78,20 @@ function useYieldToRootNavigation() {
       ) {
         return;
       }
+      const layerState = navigationRef.isReady()
+        ? navigationRef.getRootState()
+        : undefined;
+      // Still shown: nothing else, like a notification, has closed it already.
+      if (
+        getBrowserStateSnapshot().isShowHistory &&
+        accountKeyRef.current &&
+        layerState
+      ) {
+        reopenHistoryLayerOnReturn({
+          coveredPageKey,
+          pages: { accountKey: accountKeyRef.current, state: layerState },
+        });
+      }
       browserApis.setPartialBrowserState({
         isShowBrowser: false,
         isShowSearch: false,
@@ -72,7 +100,7 @@ function useYieldToRootNavigation() {
         trigger: '',
       });
     });
-  }, []);
+  }, [navigationRef]);
 }
 
 function BrowserHistoryContent({
@@ -81,7 +109,11 @@ function BrowserHistoryContent({
   navigationRef: BrowserHistoryNavigationRef;
 }) {
   const account = useActiveDappAccount();
-  useYieldToRootNavigation();
+  const accountKey = account
+    ? `${account.address.toLowerCase()}-${account.type}-${account.brandName}`
+    : undefined;
+  const leftPages = useBrowserHistoryPages();
+  useYieldToRootNavigation(accountKey, navigationRef);
 
   if (!account) {
     return <BrowserHistoryNotConnected onClose={closeHistoryLayer} />;
@@ -91,10 +123,11 @@ function BrowserHistoryContent({
     <BrowserHistoryNavigator
       // Another wallet starts over: no rows, page cursor or late response of
       // the previous one can reach its list.
-      key={`${account.address.toLowerCase()}-${account.type}-${
-        account.brandName
-      }`}
+      key={accountKey}
       account={account}
+      initialState={
+        leftPages?.accountKey === accountKey ? leftPages?.state : undefined
+      }
       navigationRef={navigationRef}
       onClose={closeHistoryLayer}
     />
@@ -144,8 +177,18 @@ function useSheetInStep(isShown: boolean) {
 
 export function BrowserHistoryPopup() {
   const isShown = useIsBrowserHistoryShown();
+  const { animationConfigs, onSheetUp } = useShowAtOnceOnReturn();
   const { styles } = useTheme2024({ getStyle });
   const { modalRef, onChange, onDismiss } = useSheetInStep(isShown);
+  const handleChange = useCallback(
+    (index: number) => {
+      if (index >= 0) {
+        onSheetUp();
+      }
+      onChange(index);
+    },
+    [onSheetUp, onChange],
+  );
   const navigationRef = useNavigationContainerRef<HistoryLayerParamList>();
 
   const handleBackPress = useCallback(() => {
@@ -175,6 +218,7 @@ export function BrowserHistoryPopup() {
       index={0}
       snapPoints={SNAP_POINTS}
       handleComponent={null}
+      animationConfigs={animationConfigs}
       // A sheet is one accessibility element by default, which would hide the
       // whole page from screen readers.
       accessible={false}
@@ -182,7 +226,7 @@ export function BrowserHistoryPopup() {
       enableHandlePanningGesture={false}
       enableContentPanningGesture={false}
       backgroundStyle={styles.background}
-      onChange={onChange}
+      onChange={handleChange}
       onDismiss={onDismiss}>
       <AutoLockView as="View" style={styles.container}>
         <SystemColumnInsetContext.Provider value={NO_COLUMN_INSET}>
