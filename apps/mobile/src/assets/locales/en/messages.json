@@ -3194,7 +3194,8 @@
         "orderTypeMarket": "Market",
         "orderTypeLimit": "Limit",
         "limitPrice": "Limit Price",
-        "currentPrice": "Current Price"
+        "currentPrice": "Current Price",
+        "payWithWalletAssets": "Pay with wallet assets"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Estimated Slippage",
@@ -3251,6 +3252,27 @@
       },
       "PerpsAbout": {
         "title": "About"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Pay with",
+        "perpsBalance": "Perps balance",
+        "walletAssets": "Select from wallet",
+        "emptyWalletAssets": "No assets available. Please fund your wallet.",
+        "depositEntry": "Deposit",
+        "minimumDepositError": "The minimum deposit amount is $5.",
+        "costsFootnote": "May incur bridge slippage.",
+        "estDepositReceive": "Est. Receive",
+        "activationFeeIncludedNote": "Includes Hyperliquid's one-time $1 new account activation fee.",
+        "costsFootnoteShort": "May incur bridge slippage and",
+        "activationFeeShort": "$1 fee",
+        "activationFeeTipTitle": "New Account Activation Fee",
+        "activationFeeTipDesc": "New Hyperliquid accounts incur a one-time $1 activation fee on the first cross-chain deposit, which is automatically deducted from the received amount."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Depositing...",
+        "submittingOrder": "Submitting order...",
+        "submitted": "Order submitted.",
+        "timedOut": "Order timed out. Please resubmit."
       }
     },
     "perpsHistory": {

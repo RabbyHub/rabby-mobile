@@ -3223,7 +3223,8 @@
         "minMargin": "Ký quỹ tối thiểu là {{amount}}",
         "maxMargin": "Ký quỹ tối đa là {{amount}}",
         "upTo": "Lên đến",
-        "onlyIsolated": "Token này chỉ hỗ trợ ký quỹ cô lập"
+        "onlyIsolated": "Token này chỉ hỗ trợ ký quỹ cô lập",
+        "payWithWalletAssets": "Thanh toán bằng tài sản ví"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Trượt giá ước tính",
@@ -3291,6 +3292,27 @@
       },
       "PerpsAbout": {
         "title": "Giới thiệu"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Thanh toán bằng",
+        "perpsBalance": "Số dư Perps",
+        "walletAssets": "Chọn từ ví",
+        "emptyWalletAssets": "Không có tài sản khả dụng. Vui lòng nạp tiền vào ví.",
+        "depositEntry": "Nạp tiền",
+        "minimumDepositError": "Số tiền nạp tối thiểu là $5.",
+        "costsFootnote": "Có thể phát sinh trượt giá cầu nối.",
+        "estDepositReceive": "Ước tính nhận",
+        "activationFeeIncludedNote": "Đã bao gồm phí kích hoạt tài khoản mới $1 một lần của Hyperliquid.",
+        "costsFootnoteShort": "Có thể phát sinh trượt giá cầu nối và",
+        "activationFeeShort": "phí $1",
+        "activationFeeTipTitle": "Phí kích hoạt tài khoản mới",
+        "activationFeeTipDesc": "Tài khoản Hyperliquid mới sẽ chịu phí kích hoạt một lần $1 cho lần nạp xuyên chuỗi đầu tiên, khoản phí này được tự động khấu trừ vào số tiền nhận được."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Đang nạp tiền...",
+        "submittingOrder": "Đang gửi lệnh...",
+        "submitted": "Đã gửi lệnh.",
+        "timedOut": "Lệnh đã hết thời gian. Vui lòng gửi lại."
       }
     },
     "devUIBuiltInPages": {

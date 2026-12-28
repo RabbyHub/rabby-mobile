@@ -1,5 +1,11 @@
 import React from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import {
+  View,
+  Pressable,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 import { DirectSignGasInfo } from '@/screens/Bridge/components/BridgeShowMore';
@@ -17,6 +23,9 @@ type Props = {
   hasCurrentGasResult: boolean;
   instance: SignatureManager;
   onRetry: () => void;
+  /** When true, hide loading placeholders and genuinely zero sponsored-gas rows, while always keeping non-zero payable fees (native / Gas Account) and errors visible before signing. */
+  hideSponsored?: boolean;
+  style?: StyleProp<ViewStyle>;
 };
 
 function StaticGasRow({
@@ -107,8 +116,34 @@ function PreparedDepositGasRow(props: Props) {
     }
   }
 
+  if (props.hideSponsored) {
+    const showPayableGasControl = estimated && !sponsored;
+    if (!showPayableGasControl && !message) {
+      return null;
+    }
+    return (
+      <View style={[styles.settings, props.style]}>
+        {showPayableGasControl ? (
+          <SignatureInstanceProvider instance={instance}>
+            <DirectSignGasInfo
+              supportDirectSign
+              loading={false}
+              chainServeId={findChain({ id: ctx.chainId })?.serverId ?? ''}
+            />
+          </SignatureInstanceProvider>
+        ) : null}
+        {message && (
+          <InlineMessage
+            message={message}
+            onRetry={preparationFailed && !blocked ? onRetry : undefined}
+          />
+        )}
+      </View>
+    );
+  }
+
   return (
-    <View style={styles.settings}>
+    <View style={[styles.settings, props.style]}>
       {estimated && !sponsored ? (
         <SignatureInstanceProvider instance={instance}>
           <DirectSignGasInfo
@@ -139,7 +174,7 @@ function PreparedDepositGasRow(props: Props) {
 export const DepositGasRow = (props: Props) =>
   props.hasCurrentGasResult ? (
     <PreparedDepositGasRow {...props} />
-  ) : (
+  ) : props.hideSponsored ? null : (
     <StaticGasRow loading={props.loading} />
   );
 

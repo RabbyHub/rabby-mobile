@@ -3105,7 +3105,8 @@
         "maxMargin": "최대 마진은 {{amount}}입니다.",
         "minMargin": "최소 마진은 {{amount}}입니다.",
         "upTo": "최대",
-        "onlyIsolated": "이 토큰에 대해서는 격리 마진만 지원됩니다."
+        "onlyIsolated": "이 토큰에 대해서는 격리 마진만 지원됩니다.",
+        "payWithWalletAssets": "지갑 자산으로 결제"
       },
       "MarketSlippage": {
         "estimatedSlippage": "예상 슬리피지",
@@ -3173,6 +3174,27 @@
       },
       "PerpsAbout": {
         "title": "소개"
+      },
+      "PerpsPayWithPopup": {
+        "title": "결제 수단",
+        "perpsBalance": "Perps 잔액",
+        "walletAssets": "지갑에서 선택",
+        "emptyWalletAssets": "사용 가능한 자산이 없습니다. 지갑에 자금을 입금하세요.",
+        "depositEntry": "입금",
+        "minimumDepositError": "최소 입금 금액은 $5입니다.",
+        "costsFootnote": "브리지 슬리피지가 발생할 수 있습니다.",
+        "estDepositReceive": "예상 수령액",
+        "activationFeeIncludedNote": "Hyperliquid 신규 계정 1회 활성화 수수료 $1가 포함됩니다.",
+        "costsFootnoteShort": "브리지 슬리피지 및",
+        "activationFeeShort": "$1 수수료",
+        "activationFeeTipTitle": "신규 계정 활성화 수수료",
+        "activationFeeTipDesc": "신규 Hyperliquid 계정은 첫 크로스체인 입금 시 1회성 $1 활성화 수수료가 발생하며, 수령 금액에서 자동으로 차감됩니다."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "입금 중...",
+        "submittingOrder": "주문 제출 중...",
+        "submitted": "주문이 제출되었습니다.",
+        "timedOut": "주문 시간이 초과되었습니다. 다시 제출해 주세요."
       }
     },
     "devUIBuiltInPages": {

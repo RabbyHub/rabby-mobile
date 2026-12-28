@@ -4,7 +4,11 @@ import {
 } from './components/account/model';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { apisPerps } from '@/core/apis';
-import { useRabbyAppNavigation } from '@/hooks/navigation';
+import {
+  resetNavigationOnTopOfHome,
+  useRabbyAppNavigation,
+} from '@/hooks/navigation';
+import { RootNames } from '@/constant/layout';
 import type { Account } from '@/core/startupServices/preference';
 import {
   hasCurrentPerpPermission,
@@ -347,7 +351,43 @@ export const PerpsMarketDetailScreen = () => {
   const [isShowEnableUnifiedPopup, setIsShowEnableUnifiedPopup] =
     useState(false);
 
-  const unifiedEnableSourceRef = useRef<'swap' | 'other'>('swap');
+  const unifiedEnableSourceRef = useRef<'swap' | 'walletOpen' | 'other'>(
+    'swap',
+  );
+  const isScreenMountedRef = useRef(true);
+  const pendingUnifiedConfirmResolverRef = useRef<
+    ((confirmed: boolean) => void) | null
+  >(null);
+
+  useEffect(() => {
+    isScreenMountedRef.current = true;
+    return () => {
+      isScreenMountedRef.current = false;
+      pendingUnifiedConfirmResolverRef.current?.(false);
+      pendingUnifiedConfirmResolverRef.current = null;
+    };
+  }, []);
+
+  const requestConfirmEnableUnifiedAccount = useCallback(() => {
+    if (!isScreenMountedRef.current) {
+      return Promise.resolve(false);
+    }
+    pendingUnifiedConfirmResolverRef.current?.(false);
+    unifiedEnableSourceRef.current = 'walletOpen';
+    setIsShowEnableUnifiedPopup(true);
+    return new Promise<boolean>(resolve => {
+      pendingUnifiedConfirmResolverRef.current = resolve;
+    });
+  }, []);
+
+  const canUseWalletFundedOpen = useMemo(() => {
+    return (
+      (quoteAsset || 'USDC') === 'USDC' &&
+      Number(availableBalance || 0) <= 0 &&
+      !!currentPerpsAccount &&
+      apisPerps.isSelfSignPerpsAccount(currentPerpsAccount.type)
+    );
+  }, [quoteAsset, availableBalance, currentPerpsAccount]);
 
   const gateUnifiedForNonDefaultDex = useCallback((): boolean => {
     if (needEnableUnifiedAccount) {
@@ -387,9 +427,22 @@ export const PerpsMarketDetailScreen = () => {
     setIsShowSwapPopup(true);
   }, [isUnifiedAccount, handleActionApproveStatus, accountNeedApproveAgent]);
 
+  const handleEnableUnifiedClose = useCallback(() => {
+    setIsShowEnableUnifiedPopup(false);
+    const resolver = pendingUnifiedConfirmResolverRef.current;
+    pendingUnifiedConfirmResolverRef.current = null;
+    resolver?.(false);
+  }, []);
+
   const handleEnableUnifiedConfirm = useCallback(async () => {
     const success = await handleEnableUnifiedAccount();
     setIsShowEnableUnifiedPopup(false);
+    const resolver = pendingUnifiedConfirmResolverRef.current;
+    pendingUnifiedConfirmResolverRef.current = null;
+    if (resolver) {
+      resolver(!!success);
+      return;
+    }
     if (success && unifiedEnableSourceRef.current === 'swap') {
       setIsShowSwapPopup(true);
     }
@@ -638,6 +691,11 @@ export const PerpsMarketDetailScreen = () => {
               setAddPositionVisible(true);
             }}
             onLongPress={async () => {
+              if (canUseWalletFundedOpen) {
+                setPositionDirection('Long');
+                setOpenPositionVisible(true);
+                return;
+              }
               if (needDepositFirst) {
                 showToast(t('page.perpsDetail.needDepositFirst'), 'error');
                 return;
@@ -651,6 +709,11 @@ export const PerpsMarketDetailScreen = () => {
               setOpenPositionVisible(true);
             }}
             onShortPress={async () => {
+              if (canUseWalletFundedOpen) {
+                setPositionDirection('Short');
+                setOpenPositionVisible(true);
+                return;
+              }
               if (needDepositFirst) {
                 showToast(t('page.perpsDetail.needDepositFirst'), 'error');
                 return;
@@ -724,6 +787,24 @@ export const PerpsMarketDetailScreen = () => {
         onSwapPress={() => {
           setOpenPositionVisible(false);
           handleSwapPress();
+        }}
+        onEnsureApproveStatus={() =>
+          handleActionApproveStatus({ isHideToast: true })
+        }
+        onRequestConfirmEnableUnifiedAccount={
+          requestConfirmEnableUnifiedAccount
+        }
+        onNavigateToReceive={() => {
+          if (!currentPerpsAccount) {
+            return;
+          }
+          setOpenPositionVisible(false);
+          resetNavigationOnTopOfHome(RootNames.StackTransaction, {
+            screen: RootNames.Receive,
+            params: {
+              account: currentPerpsAccount,
+            },
+          });
         }}
         onConfirm={() => {
           setOpenPositionVisible(false);
@@ -825,7 +906,7 @@ export const PerpsMarketDetailScreen = () => {
 
       <EnableUnifiedAccountPopup
         visible={isShowEnableUnifiedPopup}
-        onClose={() => setIsShowEnableUnifiedPopup(false)}
+        onClose={handleEnableUnifiedClose}
         onConfirm={handleEnableUnifiedConfirm}
       />
       <PerpsSpotSwapPopup

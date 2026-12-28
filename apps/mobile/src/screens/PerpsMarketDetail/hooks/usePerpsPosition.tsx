@@ -313,6 +313,7 @@ export const usePerpsPosition = () => {
       direction: 'Long' | 'Short';
       orderType?: PerpsOpenOrderType;
       limitPx?: string;
+      silentToast?: boolean;
     }) => {
       return runPerpsAction(
         { fallback: null, label: 'close position', context: params },
@@ -418,6 +419,7 @@ export const usePerpsPosition = () => {
       isAddingPosition?: boolean;
       orderType?: PerpsOpenOrderType;
       limitPx?: string;
+      silentToast?: boolean;
     }) => {
       return runPerpsAction(
         { fallback: undefined, label: 'open position', context: params },
@@ -506,7 +508,9 @@ export const usePerpsPosition = () => {
               coin,
             )}: Size ${totalSz} at Price $${avgPx}`;
             fetchClearinghouseStateHttp(dex);
-            showToast(msg, 'success');
+            if (!params.silentToast) {
+              showToast(msg, 'success');
+            }
             return res?.response?.data?.statuses[0]?.filled as {
               totalSz: string;
               avgPx: string;
@@ -519,18 +523,20 @@ export const usePerpsPosition = () => {
             // success and surface a "placed" toast; downstream stats code keys off
             // the returned shape so we fake an avgPx using limitPx.
             fetchPositionOpenOrdersHttp(dex);
-            showToast(
-              t(
-                'page.perpsDetail.PerpsOpenPositionPopup.limitOrderPlacedToast',
-                {
-                  direction,
-                  coin: formatPerpsCoin(coin),
-                  size,
-                  price: limitPx,
-                },
-              ),
-              'success',
-            );
+            if (!params.silentToast) {
+              showToast(
+                t(
+                  'page.perpsDetail.PerpsOpenPositionPopup.limitOrderPlacedToast',
+                  {
+                    direction,
+                    coin: formatPerpsCoin(coin),
+                    size,
+                    price: limitPx,
+                  },
+                ),
+                'success',
+              );
+            }
             return {
               totalSz: size,
               avgPx: limitPx ?? '0',
