@@ -2159,6 +2159,12 @@
       "clearBrowserData": "Limpar dados do navegador",
       "currency": "Moeda",
       "searchCurrency": "Pesquisar moeda",
+      "push": {
+        "types": "Tipos de notificação",
+        "market": "Alertas de mercado",
+        "perps": "Alertas da conta Perps",
+        "retry": "Falha ao sincronizar. Toque para tentar novamente."
+      },
       "transactionNotification": "Notificações",
       "screenshotReportSwitch": "Captura de ecrã para comunicar um erro",
       "dataAnalysis": "Ajudar a melhorar a Rabby",

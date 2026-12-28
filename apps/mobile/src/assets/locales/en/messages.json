@@ -2072,6 +2072,12 @@
       "screenshotReportSwitch": "Screenshot to report bug",
       "currency": "Currency",
       "searchCurrency": "Search Currency",
+      "push": {
+        "types": "Notifications Types",
+        "market": "Market Alerts",
+        "perps": "Perps Account Alerts",
+        "retry": "Couldn’t sync notifications. Tap to retry."
+      },
       "transactionNotification": "Notifications",
       "dataAnalysis": "Help improve Rabby",
       "dataAnalysisDesc": "Share anonymous usage data to help improve Rabby. Collected data is not associated with you or your account.",

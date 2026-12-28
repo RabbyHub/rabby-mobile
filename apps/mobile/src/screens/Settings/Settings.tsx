@@ -170,12 +170,7 @@ import {
 } from './sheetModals/CurrencySelectorPopup';
 import { isOnlineWorkerThreadEnabled } from '@/core/config/online';
 import { isWorkerThreadRunning } from '@/perfs/thread';
-import {
-  setEnableTransactionNofification,
-  useAppNotificationEnabled,
-} from '@/hooks/appNotification';
 import type { SwitchToggleType } from '@/components/customized/Switch2024';
-import { AppSwitch2024 } from '@/components/customized/Switch2024';
 import { Text } from '@/components/Typography';
 import { useAppSecurityChain } from '@/hooks/global';
 import { useToggleShowUnlockStatusBar } from '@/hooks/appSettings';
@@ -205,23 +200,6 @@ const LAYOUTS = {
 const CLEAR_APP_CACHE_EXIT_DELAY_MS = 2000;
 
 const isIOS = Platform.OS === 'ios';
-
-function TransactionNotificationSwitch() {
-  const { value } = useAppNotificationEnabled();
-
-  const handleToggle = useCallback(async (nextEnabled: boolean) => {
-    await setEnableTransactionNofification(nextEnabled);
-  }, []);
-
-  return (
-    <AppSwitch2024
-      circleSize={20}
-      changeValueImmediately={false}
-      value={!!value}
-      onValueChange={handleToggle}
-    />
-  );
-}
 
 function getBuildInfoErrorMessage(error: unknown) {
   if (error instanceof Error) {
@@ -622,14 +600,6 @@ function SettingsBlocks() {
   const { clearBrowserData } = useClearBrowserData();
 
   const { toggleScreenshotToReport } = useScreenshotToReportEnabled();
-  const handleTransactionNotificationToggle = useCallback(async () => {
-    if (!APP_FEATURE_SWITCH.transactionNotification) {
-      return;
-    }
-
-    await setEnableTransactionNofification(prev => !prev);
-  }, []);
-
   const handleScreenshotToBugToggle = useCallback(
     (enabled?: boolean) => {
       toggleScreenshotToReport(enabled);
@@ -738,10 +708,13 @@ function SettingsBlocks() {
           {
             label: t('page.setting.transactionNotification'),
             icon: RcNotification,
-            rightNode: <TransactionNotificationSwitch />,
             visible: APP_FEATURE_SWITCH.transactionNotification,
             onPress: () => {
-              handleTransactionNotificationToggle();
+              navigation.dispatch(
+                StackActions.push(RootNames.StackSettings, {
+                  screen: RootNames.NotificationSettings,
+                }),
+              );
             },
           },
           {
