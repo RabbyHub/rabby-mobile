@@ -10,14 +10,10 @@ export const useWithdrawData = () => {
 
   const { accounts: accountsList } = useAccounts({ disableAutoFetch: true });
 
-  const { value, loading } = useAsync(async () => {
-    const data = await openapi.getWithdrawList({
-      sig: sig!,
-      id: accountId!,
-    });
-    console.log('useWithdrawData', data, sig, accountId);
-    return data;
-  }, [sig, accountId]);
+  const { value, loading } = useAsync(
+    () => openapi.getWithdrawList({ sig: sig!, id: accountId! }),
+    [sig, accountId],
+  );
 
   const withdrawList = useMemo(() => {
     return value

@@ -3,6 +3,11 @@ import type { AxiosError, AxiosRequestConfig, AxiosResponse } from 'axios';
 import { isNonProductionDiagnosticsEnabled } from '@/core/utils/diagnosticEnv';
 import { shouldSuppressPerfCaptureConsoleNoise } from '@/core/utils/perfCaptureConsole';
 import { recordStartupPerformanceEvent } from '@/startup/performance/recorder';
+import {
+  isCredentialKey,
+  REDACTED_CREDENTIAL,
+  redactCredentialText,
+} from './credentialRedaction';
 import { logger } from './logger';
 import {
   openApiDebugEvents,
@@ -175,7 +180,8 @@ function makeRequestId(source: OpenApiFailureSource) {
   return `${source}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 }
 
-function truncateString(value: string, max = 1200) {
+function sanitizeText(text: string, max = 1200) {
+  const value = redactCredentialText(text);
   if (value.length <= max) {
     return value;
   }
@@ -183,9 +189,22 @@ function truncateString(value: string, max = 1200) {
   return `${value.slice(0, max - 3)}...`;
 }
 
-function isSensitiveKey(key: string) {
+function sanitizeField(
+  key: string,
+  value: unknown,
+  depth = 0,
+  seen?: WeakSet<object>,
+): unknown {
   const normalized = key.toLowerCase();
-  return SENSITIVE_KEYWORDS.some(keyword => normalized.includes(keyword));
+  if (
+    isCredentialKey(key) ||
+    SENSITIVE_KEYWORDS.some(keyword => normalized.includes(keyword))
+  ) {
+    // MaskedLogValue keeps its input until serialization. Never retain the
+    // original credential (including Gas Account's `sig`) in a snapshot.
+    return logger.mask(REDACTED_CREDENTIAL);
+  }
+  return sanitizeValue(value, depth, seen);
 }
 
 function normalizeErrorMessage(error: unknown) {
@@ -210,7 +229,7 @@ function sanitizeValue(
   }
 
   if (typeof value === 'string') {
-    return truncateString(value);
+    return sanitizeText(value);
   }
 
   if (typeof value === 'undefined') {
@@ -232,8 +251,8 @@ function sanitizeValue(
   if (value instanceof Error) {
     return {
       name: value.name,
-      message: truncateString(value.message),
-      ...(value.stack ? { stack: truncateString(value.stack, 2400) } : {}),
+      message: sanitizeText(value.message),
+      ...(value.stack ? { stack: sanitizeText(value.stack, 2400) } : {}),
     };
   }
 
@@ -267,9 +286,7 @@ function sanitizeValue(
     const entries = Object.entries(value as Record<string, unknown>);
 
     entries.slice(0, 40).forEach(([key, item]) => {
-      output[key] = isSensitiveKey(key)
-        ? logger.mask(String(item ?? ''))
-        : sanitizeValue(item, depth + 1, seen);
+      output[key] = sanitizeField(key, item, depth + 1, seen);
     });
 
     if (entries.length > 40) {
@@ -290,9 +307,7 @@ function sanitizeHeaders(
   return Object.fromEntries(
     Object.entries(headerObject).map(([key, value]) => [
       key,
-      isSensitiveKey(key)
-        ? logger.mask(String(value ?? ''))
-        : sanitizeValue(value),
+      sanitizeField(key, value),
     ]),
   );
 }
@@ -328,9 +343,9 @@ function buildRequestPath(config?: AxiosRequestConfig) {
 
   try {
     const url = new URL(fullUrl);
-    return truncateString(`${url.pathname}${url.search}` || url.pathname, 240);
+    return sanitizeText(`${url.pathname}${url.search}` || url.pathname, 240);
   } catch (_error) {
-    return truncateString(config.url || fullUrl, 240);
+    return sanitizeText(config.url || fullUrl, 240);
   }
 }
 
@@ -367,7 +382,7 @@ function markOpenApiRequestStarted(config: InstrumentedRequestConfig) {
     source: meta.source,
     requestId: meta.requestId,
     method: normalizeRequestMethod(config),
-    baseURL: config.baseURL || '',
+    baseURL: redactCredentialText(config.baseURL || ''),
     path: buildRequestPath(config),
     startedAt: meta.startedAt,
   });
@@ -517,8 +532,10 @@ function buildOpenApiRequestDiagnosticRecord(args: {
     source,
     requestId: meta?.requestId || 'unknown',
     method: normalizeRequestMethod(config),
-    baseURL: config?.baseURL || '',
-    url: config ? buildRequestUrl(config) : '[missing-url]',
+    baseURL: redactCredentialText(config?.baseURL || ''),
+    url: config
+      ? redactCredentialText(buildRequestUrl(config))
+      : '[missing-url]',
     path: buildRequestPath(config),
     params: sanitizeValue(config?.params),
     startedAt,
@@ -529,7 +546,7 @@ function buildOpenApiRequestDiagnosticRecord(args: {
     outcome,
     isSlow,
     errorCode: typeof axiosError?.code === 'string' ? axiosError.code : '',
-    errorMessage: error ? truncateString(normalizeErrorMessage(error)) : '',
+    errorMessage: error ? sanitizeText(normalizeErrorMessage(error)) : '',
   };
 }
 
@@ -607,9 +624,9 @@ function toToastUrl(config?: AxiosRequestConfig) {
   try {
     const url = new URL(fullUrl);
     const pathWithSearch = `${url.pathname}${url.search}`;
-    return truncateString(pathWithSearch || url.pathname || fullUrl, 160);
+    return sanitizeText(pathWithSearch || url.pathname || fullUrl, 160);
   } catch (_error) {
-    return truncateString(fullUrl, 160);
+    return sanitizeText(fullUrl, 160);
   }
 }
 
@@ -662,8 +679,8 @@ export function buildOpenApiFailurePayload(args: {
     request: config
       ? {
           method: String(config.method || 'GET').toUpperCase(),
-          url: buildRequestUrl(config),
-          baseURL: config.baseURL || '',
+          url: redactCredentialText(buildRequestUrl(config)),
+          baseURL: redactCredentialText(config.baseURL || ''),
           timeout: config.timeout || 0,
           headers: sanitizeHeaders(config.headers),
           params: sanitizeValue(config.params),
@@ -682,9 +699,9 @@ export function buildOpenApiFailurePayload(args: {
     error: error
       ? {
           name: error instanceof Error ? error.name : 'Error',
-          message: truncateString(normalizeErrorMessage(error)),
+          message: sanitizeText(normalizeErrorMessage(error)),
           ...(error instanceof Error && error.stack
-            ? { stack: truncateString(error.stack, 2400) }
+            ? { stack: sanitizeText(error.stack, 2400) }
             : {}),
           ...(typeof (error as AxiosError).code === 'string'
             ? { code: (error as AxiosError).code }
