@@ -45,6 +45,8 @@ import {
   getPerpsWalletTokenUsdValue,
   isPerpsDirectDepositToken,
   resolveEstimatedDepositReceiveUsd,
+  resolveWalletDepositUsd,
+  resolveWalletOrderMarginUsd,
   WALLET_DEPOSIT_MIN_USD,
 } from './walletFunding/walletFundingMath';
 import {
@@ -344,17 +346,34 @@ export const PerpsOpenPositionPopup: React.FC<{
     leverage,
   ]);
 
+  const walletDepositUsd = React.useMemo(() => {
+    if (!isWalletFunding) {
+      return 0;
+    }
+    return resolveWalletDepositUsd(Number(margin) || 0);
+  }, [isWalletFunding, margin]);
+
   const effectiveMarginForSize = React.useMemo(() => {
     const marginValue = Number(margin) || 0;
     if (isWalletFunding && activeWalletToken) {
-      return resolveEstimatedDepositReceiveUsd({
+      const estimatedReceiveUsd = resolveEstimatedDepositReceiveUsd({
         token: activeWalletToken,
-        depositUsdValue: marginValue,
+        depositUsdValue: walletDepositUsd,
         isNewAccount,
+      });
+      return resolveWalletOrderMarginUsd({
+        marginUsd: marginValue,
+        estimatedReceiveUsd,
       });
     }
     return marginValue;
-  }, [margin, isWalletFunding, activeWalletToken, isNewAccount]);
+  }, [
+    margin,
+    isWalletFunding,
+    activeWalletToken,
+    walletDepositUsd,
+    isNewAccount,
+  ]);
 
   // Calculate slider percentage
   const sliderPercentage = React.useMemo(() => {
@@ -519,7 +538,7 @@ export const PerpsOpenPositionPopup: React.FC<{
     }
 
     if (isWalletFunding) {
-      if (marginValue < WALLET_DEPOSIT_MIN_USD) {
+      if (activeWalletRawUsd < WALLET_DEPOSIT_MIN_USD) {
         return {
           isValid: false,
           error: 'minimum_deposit',
@@ -528,7 +547,7 @@ export const PerpsOpenPositionPopup: React.FC<{
           ),
         };
       }
-      if (marginValue > activeWalletRawUsd) {
+      if (walletDepositUsd > activeWalletRawUsd) {
         return {
           isValid: false,
           error: 'insufficient_balance',
@@ -580,6 +599,7 @@ export const PerpsOpenPositionPopup: React.FC<{
     effectivePx,
     maxNtlValue,
     isWalletFunding,
+    walletDepositUsd,
     activeWalletRawUsd,
     availableBalance,
     t,
@@ -716,7 +736,7 @@ export const PerpsOpenPositionPopup: React.FC<{
       return {
         account: currentPerpsAccount,
         token: activeWalletToken,
-        depositUsdValue: Number(margin) || 0,
+        depositUsdValue: walletDepositUsd,
         isNewAccount,
         onDepositAndOpen: async ({ broadcastDeposit, expectedReceiveUsd }) => {
           return executeWalletFundedOpen({
@@ -755,7 +775,7 @@ export const PerpsOpenPositionPopup: React.FC<{
       isWalletFunding,
       activeWalletToken,
       currentPerpsAccount,
-      margin,
+      walletDepositUsd,
       isNewAccount,
       executeWalletFundedOpen,
       coin,
