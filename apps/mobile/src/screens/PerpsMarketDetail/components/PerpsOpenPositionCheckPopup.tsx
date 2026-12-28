@@ -236,6 +236,10 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
 
   const canShowDirectSubmit =
     isWalletMode && isAccountSupportDirectSign(walletAccount?.type);
+  const walletPreparing =
+    isWalletMode &&
+    signer.supported &&
+    (quoteLoading || (hasBatch && !signer.hasCurrentGasResult));
   const walletSubmitDisabled =
     !hasBatch || (signer.supported && signer.disabled);
   const authenticatingBatch = useRef<Tx[] | undefined>(undefined);
@@ -616,30 +620,29 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
         </BottomSheetScrollView>
         <View style={styles.footer}>
           {isWalletMode && visible ? (
-            <View style={styles.gasRow}>
+            <>
               {quoteError ? (
-                <Text style={styles.quoteErrorText}>
+                <Text style={[styles.quoteErrorText, styles.gasRow]}>
                   {t('page.perps.PerpsDepositPopup.fetchQuoteFailed')}
                 </Text>
               ) : (
                 <DepositGasRow
-                  loading={
-                    signer.supported &&
-                    (quoteLoading || (hasBatch && !signer.hasCurrentGasResult))
-                  }
+                  onlyShowIssues
+                  style={styles.gasRow}
+                  loading={walletPreparing}
                   instance={signer.instance}
                   hasCurrentGasResult={signer.hasCurrentGasResult}
                   onRetry={signer.retry}
                 />
               )}
               {!isDirectDeposit && walletIsNewAccount ? (
-                <Text style={styles.activationFeeNote}>
+                <Text style={[styles.activationFeeNote, styles.gasRow]}>
                   {t(
                     'page.perpsDetail.PerpsPayWithPopup.activationFeeIncludedNote',
                   )}
                 </Text>
               ) : null}
-            </View>
+            </>
           ) : null}
           {isMarketable ? (
             <Text style={styles.marketableWarning}>
@@ -665,7 +668,7 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
                 }
                 onFinished={handleWalletConfirm}
                 disabled={walletSubmitDisabled || loading}
-                loading={loading || twoStepApprovePending}
+                loading={loading || twoStepApprovePending || walletPreparing}
                 type={'hyperliquid'}
                 iconColor={'#040601'}
                 height={BOTTOM_BUTTON_SINGLE_HEIGHT}
@@ -697,7 +700,7 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
                 }
                 onPress={handleWalletConfirm}
                 disabled={walletSubmitDisabled || loading}
-                loading={loading || twoStepApprovePending}
+                loading={loading || twoStepApprovePending || walletPreparing}
               />
             )
           ) : (

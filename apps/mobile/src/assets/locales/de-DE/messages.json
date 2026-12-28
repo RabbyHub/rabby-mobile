@@ -3472,7 +3472,7 @@
         "emptyWalletAssets": "Keine Assets verfügbar. Bitte lade deine Wallet auf.",
         "depositEntry": "Einzahlen",
         "minimumDepositError": "Der Mindesteinzahlungsbetrag beträgt $5.",
-        "costsFootnote": "Die Kosten beinhalten Gasgebühren und Slippage.",
+        "costsFootnote": "Es kann zu Bridge-Slippage kommen.",
         "estDepositReceive": "Gesch. Erhalt",
         "activationFeeIncludedNote": "Beinhaltet die einmalige $1-Aktivierungsgebühr von Hyperliquid für neue Konten."
       },

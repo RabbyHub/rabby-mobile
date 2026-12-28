@@ -3473,7 +3473,7 @@
         "emptyWalletAssets": "Sem ativos disponíveis. Por favor, adicione fundos à sua carteira.",
         "depositEntry": "Depositar",
         "minimumDepositError": "O valor mínimo de depósito é $5.",
-        "costsFootnote": "Os custos incluem taxas de gas e slippage.",
+        "costsFootnote": "Pode ocorrer derrapagem na ponte.",
         "estDepositReceive": "Recebimento est.",
         "activationFeeIncludedNote": "Inclui a taxa única de ativação de $1 da Hyperliquid para novas contas."
       },

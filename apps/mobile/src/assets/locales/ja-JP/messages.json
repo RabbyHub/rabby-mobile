@@ -3229,7 +3229,7 @@
         "emptyWalletAssets": "利用可能な資産がありません。ウォレットに入金してください。",
         "depositEntry": "入金",
         "minimumDepositError": "最低入金額は $5 です。",
-        "costsFootnote": "費用にはガス代とスリッページが含まれます。",
+        "costsFootnote": "ブリッジのスリッページが発生する場合があります。",
         "estDepositReceive": "受取予定",
         "activationFeeIncludedNote": "Hyperliquidの新規アカウント初回有効化手数料 $1 が含まれます。"
       },

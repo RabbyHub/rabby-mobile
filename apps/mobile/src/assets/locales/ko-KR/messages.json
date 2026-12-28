@@ -3179,7 +3179,7 @@
         "emptyWalletAssets": "사용 가능한 자산이 없습니다. 지갑에 자금을 입금하세요.",
         "depositEntry": "입금",
         "minimumDepositError": "최소 입금 금액은 $5입니다.",
-        "costsFootnote": "비용에는 가스비와 슬리피지가 포함됩니다.",
+        "costsFootnote": "브리지 슬리피지가 발생할 수 있습니다.",
         "estDepositReceive": "예상 수령액",
         "activationFeeIncludedNote": "Hyperliquid 신규 계정 1회 활성화 수수료 $1가 포함됩니다."
       },

@@ -3330,7 +3330,7 @@
         "emptyWalletAssets": "暂无可用资产，请先向钱包充值。",
         "depositEntry": "充值",
         "minimumDepositError": "最低充值金额为 $5。",
-        "costsFootnote": "费用包含 Gas 费和滑点。",
+        "costsFootnote": "可能存在跨链滑点。",
         "estDepositReceive": "预计收到",
         "activationFeeIncludedNote": "包含 Hyperliquid 新账户一次性 $1 激活费。"
       },

@@ -114,10 +114,10 @@ export const PerpsPayWithPopup: React.FC<{
 
   const isBelowMinDeposit =
     !!selectedWalletRow && selectedWalletRow.usdValue < WALLET_DEPOSIT_MIN_USD;
-  const needsActivationFee =
-    isNewAccount &&
+  const isBridgeWalletToken =
     draftSource?.type === 'wallet' &&
     !isPerpsDirectDepositToken(draftSource.token);
+  const needsActivationFee = isNewAccount && isBridgeWalletToken;
 
   const canConfirm = useMemo(() => {
     if (!draftSource || checkingSupport) {
@@ -337,9 +337,11 @@ export const PerpsPayWithPopup: React.FC<{
             loading={checkingSupport}
             onPress={handleConfirm}
           />
-          <Text style={styles.footerTip}>
-            {t('page.perpsDetail.PerpsPayWithPopup.costsFootnote')}
-          </Text>
+          {isBridgeWalletToken ? (
+            <Text style={styles.footerTip}>
+              {t('page.perpsDetail.PerpsPayWithPopup.costsFootnote')}
+            </Text>
+          ) : null}
         </View>
       </AutoLockView>
     </AppBottomSheetModal>
