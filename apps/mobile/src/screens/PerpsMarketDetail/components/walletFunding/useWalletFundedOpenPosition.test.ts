@@ -312,4 +312,42 @@ describe('useWalletFundedOpenPosition', () => {
       }),
     );
   });
+
+  it('opens with $3 target margin after a $5 minimum deposit settles', async () => {
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '5.00' });
+    const handleOpenPosition = jest.fn(async () => ({
+      oid: 4,
+      avgPx: '2000',
+      totalSz: '0.0150',
+    }));
+
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({
+        handleOpenPosition,
+      }),
+    );
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        broadcastDeposit: async () => '0xhash-min5-use3',
+        order: {
+          ...baseOrder,
+          targetMargin: 3,
+          expectedReceiveUsd: 5,
+        },
+      });
+    });
+
+    expect(ok).toBe(true);
+    // 3 * 10 / 2000 = 0.0150 (uses $3 margin, leaves ~$2 in Perps balance)
+    expect(handleOpenPosition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        coin: 'ETH',
+        size: '0.0150',
+        silentToast: true,
+      }),
+    );
+  });
 });

@@ -14,6 +14,33 @@ export const WALLET_DEPOSIT_MIN_USD = 5;
 export const WALLET_DEPOSIT_ACTIVATION_FEE_USD = 1;
 export const WALLET_DEPOSIT_SLIPPAGE_ESTIMATE_RATIO = 0.01;
 
+/**
+ * Resolves the actual USD amount to deposit from the wallet.
+ * All wallet-funded deposits enforce a $5 floor (matching Hyperliquid's
+ * Bridge2 minimum and existing Perps deposit flow), so when a user enters
+ * a smaller margin (e.g. $3), we deposit $5 and open with $3, leaving the
+ * remainder in their Perps balance.
+ */
+export const resolveWalletDepositUsd = (marginUsd: number) => {
+  if (!marginUsd || marginUsd <= 0) {
+    return 0;
+  }
+  return Math.max(marginUsd, WALLET_DEPOSIT_MIN_USD);
+};
+
+export const resolveWalletOrderMarginUsd = ({
+  marginUsd,
+  estimatedReceiveUsd,
+}: {
+  marginUsd: number;
+  estimatedReceiveUsd: number;
+}) => {
+  if (!marginUsd || marginUsd <= 0 || estimatedReceiveUsd <= 0) {
+    return 0;
+  }
+  return Math.min(marginUsd, estimatedReceiveUsd);
+};
+
 export const isPerpsHypeDepositToken = (
   token?: Pick<ITokenItem, 'chain' | 'id'> | null,
 ) =>

@@ -10,6 +10,8 @@ import {
   getPerpsWalletTokenUsdValue,
   isPerpsDirectDepositToken,
   resolveEstimatedDepositReceiveUsd,
+  resolveWalletDepositUsd,
+  resolveWalletOrderMarginUsd,
 } from './walletFundingMath';
 
 describe('walletFunding/walletFundingMath', () => {
@@ -77,5 +79,45 @@ describe('walletFunding/walletFundingMath', () => {
     // maxSafeMargin = floor(8.9 / (1 + 0.008 + 0.001), 2) = 8.82
     // size = floor(8.82 * 10 / 2000, 4) = 0.0441
     expect(size).toBe('0.0441');
+  });
+
+  it('deposits $5 minimum and opens with $3 margin when margin is below $5', () => {
+    const depositUsd = resolveWalletDepositUsd(3);
+    expect(depositUsd).toBe(5);
+
+    const directReceive = resolveEstimatedDepositReceiveUsd({
+      token: arbUsdc,
+      depositUsdValue: depositUsd,
+      isNewAccount: true,
+    });
+    expect(directReceive).toBe(5);
+    expect(
+      resolveWalletOrderMarginUsd({
+        marginUsd: 3,
+        estimatedReceiveUsd: directReceive,
+      }),
+    ).toBe(3);
+
+    const crossChainNewAccountReceive = resolveEstimatedDepositReceiveUsd({
+      token: bscUsdt,
+      depositUsdValue: depositUsd,
+      isNewAccount: true,
+    });
+    expect(crossChainNewAccountReceive).toBe(3.95);
+    expect(
+      resolveWalletOrderMarginUsd({
+        marginUsd: 3,
+        estimatedReceiveUsd: crossChainNewAccountReceive,
+      }),
+    ).toBe(3);
+    expect(
+      resolveWalletOrderMarginUsd({
+        marginUsd: 4.5,
+        estimatedReceiveUsd: crossChainNewAccountReceive,
+      }),
+    ).toBe(3.95);
+
+    expect(resolveWalletDepositUsd(10)).toBe(10);
+    expect(resolveWalletDepositUsd(0)).toBe(0);
   });
 });
