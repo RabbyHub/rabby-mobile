@@ -351,7 +351,28 @@ export const PerpsMarketDetailScreen = () => {
   const [isShowEnableUnifiedPopup, setIsShowEnableUnifiedPopup] =
     useState(false);
 
-  const unifiedEnableSourceRef = useRef<'swap' | 'other'>('swap');
+  const unifiedEnableSourceRef = useRef<'swap' | 'walletOpen' | 'other'>(
+    'swap',
+  );
+  const pendingUnifiedConfirmResolverRef = useRef<
+    ((confirmed: boolean) => void) | null
+  >(null);
+
+  useEffect(() => {
+    return () => {
+      pendingUnifiedConfirmResolverRef.current?.(false);
+      pendingUnifiedConfirmResolverRef.current = null;
+    };
+  }, []);
+
+  const requestConfirmEnableUnifiedAccount = useCallback(() => {
+    pendingUnifiedConfirmResolverRef.current?.(false);
+    unifiedEnableSourceRef.current = 'walletOpen';
+    setIsShowEnableUnifiedPopup(true);
+    return new Promise<boolean>(resolve => {
+      pendingUnifiedConfirmResolverRef.current = resolve;
+    });
+  }, []);
 
   const canUseWalletFundedOpen = useMemo(() => {
     return (
@@ -400,9 +421,22 @@ export const PerpsMarketDetailScreen = () => {
     setIsShowSwapPopup(true);
   }, [isUnifiedAccount, handleActionApproveStatus, accountNeedApproveAgent]);
 
+  const handleEnableUnifiedClose = useCallback(() => {
+    setIsShowEnableUnifiedPopup(false);
+    const resolver = pendingUnifiedConfirmResolverRef.current;
+    pendingUnifiedConfirmResolverRef.current = null;
+    resolver?.(false);
+  }, []);
+
   const handleEnableUnifiedConfirm = useCallback(async () => {
     const success = await handleEnableUnifiedAccount();
     setIsShowEnableUnifiedPopup(false);
+    const resolver = pendingUnifiedConfirmResolverRef.current;
+    pendingUnifiedConfirmResolverRef.current = null;
+    if (resolver) {
+      resolver(!!success);
+      return;
+    }
     if (success && unifiedEnableSourceRef.current === 'swap') {
       setIsShowSwapPopup(true);
     }
@@ -751,6 +785,9 @@ export const PerpsMarketDetailScreen = () => {
         onEnsureApproveStatus={() =>
           handleActionApproveStatus({ isHideToast: true })
         }
+        onRequestConfirmEnableUnifiedAccount={
+          requestConfirmEnableUnifiedAccount
+        }
         onNavigateToReceive={() => {
           if (!currentPerpsAccount) {
             return;
@@ -863,7 +900,7 @@ export const PerpsMarketDetailScreen = () => {
 
       <EnableUnifiedAccountPopup
         visible={isShowEnableUnifiedPopup}
-        onClose={() => setIsShowEnableUnifiedPopup(false)}
+        onClose={handleEnableUnifiedClose}
         onConfirm={handleEnableUnifiedConfirm}
       />
       <PerpsSpotSwapPopup

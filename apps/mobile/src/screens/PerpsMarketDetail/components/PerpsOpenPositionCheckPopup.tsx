@@ -25,7 +25,7 @@ import {
   formatUsdValue,
   splitNumberByStep,
 } from '@/utils/number';
-import { PerpsOpenOrderType } from '@/constant/perps';
+import { PERPS_MINI_USD_VALUE, PerpsOpenOrderType } from '@/constant/perps';
 import { formatPerpsCoin } from '@/utils/perps';
 import { createGetStyles2024 } from '@/utils/styles';
 import { getTokenSymbol } from '@/utils/token';
@@ -52,6 +52,7 @@ import {
 } from '@/constant/layout';
 import {
   buildPerpsWalletDepositTxs,
+  computeSettledOpenPositionSize,
   isPerpsDirectDepositToken,
   isPerpsHypeDepositToken,
   resolveEstimatedDepositReceiveUsd,
@@ -64,6 +65,9 @@ export type WalletFundingCheckConfig = {
   account: Account;
   token: ITokenItem;
   depositUsdValue: number;
+  baselineAvailableUsd: number;
+  effectivePx: number;
+  szDecimals: number;
   isNewAccount: boolean;
   onDepositAndOpen: (params: {
     broadcastDeposit: () => Promise<string | undefined>;
@@ -234,6 +238,41 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
     });
   }, [walletToken, walletDepositUsd, currentBuild?.quote, walletIsNewAccount]);
 
+  const liveTradeSize = useMemo(() => {
+    if (!isWalletMode || !walletFunding) {
+      return summary.tradeSize;
+    }
+    return computeSettledOpenPositionSize({
+      targetMargin: Math.min(Number(summary.margin) || 0, estReceiveUsd),
+      settledAvailable: walletFunding.baselineAvailableUsd + estReceiveUsd,
+      leverage: summary.leverage,
+      bothFee: summary.bothFee,
+      effectivePx: walletFunding.effectivePx,
+      szDecimals: walletFunding.szDecimals,
+    });
+  }, [
+    isWalletMode,
+    walletFunding,
+    estReceiveUsd,
+    summary.tradeSize,
+    summary.margin,
+    summary.leverage,
+    summary.bothFee,
+  ]);
+
+  const liveTradeAmount = useMemo(() => {
+    if (!isWalletMode || !walletFunding) {
+      return summary.tradeAmount;
+    }
+    return Number(liveTradeSize) * walletFunding.effectivePx;
+  }, [isWalletMode, walletFunding, liveTradeSize, summary.tradeAmount]);
+
+  const isBelowMinOrderNotional =
+    isWalletMode &&
+    !quoteLoading &&
+    !quoteError &&
+    liveTradeAmount < PERPS_MINI_USD_VALUE;
+
   const canShowDirectSubmit =
     isWalletMode && isAccountSupportDirectSign(walletAccount?.type);
   const walletPreparing =
@@ -241,7 +280,9 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
     signer.supported &&
     (quoteLoading || (hasBatch && !signer.hasCurrentGasResult));
   const walletSubmitDisabled =
-    !hasBatch || (signer.supported && signer.disabled);
+    !hasBatch ||
+    isBelowMinOrderNotional ||
+    (signer.supported && signer.disabled);
   const authenticatingBatch = useRef<Tx[] | undefined>(undefined);
   const latestBatch = useLatest(txsToSign);
   const submittingRef = useRef(false);
@@ -326,8 +367,6 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
     margin,
     direction,
     leverage,
-    tradeAmount,
-    tradeSize,
     markPrice,
     providerFee,
     bothFee,
@@ -475,7 +514,7 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
               </View>
               <View>
                 <Text style={styles.value}>
-                  {tradeSize} {formatPerpsCoin(coin)}
+                  {liveTradeSize} {formatPerpsCoin(coin)}
                 </Text>
               </View>
             </View>
@@ -503,7 +542,7 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
               </TouchableOpacity>
               <View>
                 <Text style={styles.value}>
-                  {formatPerpsNumber(Number(tradeAmount))}{' '}
+                  {formatPerpsNumber(Number(liveTradeAmount))}{' '}
                   {summary.quoteAsset || 'USDC'}
                 </Text>
               </View>
@@ -606,7 +645,7 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
           </View>
           {orderType === 'market' &&
           slippageReady &&
-          Number(tradeSize) > 0 &&
+          Number(liveTradeSize) > 0 &&
           shouldShowSlippage ? (
             <View style={styles.list}>
               <MarketSlippage
@@ -624,6 +663,12 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
               {quoteError ? (
                 <Text style={[styles.quoteErrorText, styles.gasRow]}>
                   {t('page.perps.PerpsDepositPopup.fetchQuoteFailed')}
+                </Text>
+              ) : isBelowMinOrderNotional ? (
+                <Text style={[styles.quoteErrorText, styles.gasRow]}>
+                  {t(
+                    'page.perpsDetail.PerpsOpenPositionPopup.minimumOrderSize',
+                  )}
                 </Text>
               ) : (
                 <DepositGasRow

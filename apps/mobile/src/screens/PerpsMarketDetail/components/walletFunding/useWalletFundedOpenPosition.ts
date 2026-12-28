@@ -1,10 +1,7 @@
 import { toast, toastIndicator } from '@/components2024/Toast';
-import { PerpsOpenOrderType } from '@/constant/perps';
+import { PERPS_MINI_USD_VALUE, PerpsOpenOrderType } from '@/constant/perps';
 import { apisPerps } from '@/core/apis';
-import {
-  executeEnablePerpsUnifiedAccount,
-  isPerpsUnifiedCollateralMode,
-} from '@/hooks/perps/actions/enableUnifiedAccount';
+import { isPerpsUnifiedCollateralMode } from '@/hooks/perps/actions/enableUnifiedAccount';
 import { setPerpsAgentUnifiedAccount } from '@/hooks/perps/actions/setAgentUnifiedAccount';
 import {
   fetchClearinghouseStateHttp,
@@ -15,6 +12,10 @@ import {
 } from '@/hooks/perps/usePerpsStore';
 import { sleep } from '@/utils/async';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
+import {
+  USDC_TOKEN_ID,
+  UserAbstractionResp,
+} from '@rabby-wallet/hyperliquid-sdk';
 import { useMemoizedFn } from 'ahooks';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -59,62 +60,57 @@ export type PendingWalletOrderParams = {
 
 export const readLiveUsdcAvailableUsd = async (
   address: string,
-  coin: string,
 ): Promise<number> => {
   const sdk = apisPerps.getPerpsSDK();
-  const isUnified = isPerpsUnifiedCollateralMode(
-    perpsStore.getState().userAbstraction,
-  );
-  // Wallet deposits (Bridge2 / Relay / CoreDepositWallet) settle into default
-  // Perps USDC (or Spot USDC in unified mode), even when opening a HIP-3 market.
-  const dex = getDexByCoin(coin);
+  const userAbstraction = perpsStore.getState().userAbstraction;
 
-  const [defaultClearinghouse, dexClearinghouse, spotState] = await Promise.all(
-    [
-      sdk.info.getClearingHouseState(address).catch(() => null),
-      dex
-        ? sdk.info.getClearingHouseState(address, dex).catch(() => null)
-        : Promise.resolve(null),
-      sdk.info.getSpotClearingHouseState(address).catch(() => null),
-    ],
-  );
-
-  if (isUnified && spotState?.balances) {
-    const usdc = spotState.balances.find(
-      item => item.coin?.toUpperCase() === 'USDC',
+  if (userAbstraction === UserAbstractionResp.portfolioMargin) {
+    const spotState = await sdk.info.getSpotClearingHouseState(address);
+    const entry = spotState?.tokenToAvailableAfterMaintenance?.find(
+      ([tokenId]) => tokenId === USDC_TOKEN_ID,
     );
-    if (usdc) {
-      const avail = Math.max(
-        0,
-        Number(usdc.total || 0) - Number(usdc.hold || 0),
-      );
-      if (avail > 0) {
-        return avail;
-      }
-    }
+    return entry ? Math.max(0, Number(entry[1]) || 0) : 0;
   }
 
-  const defaultWithdrawable = Number(defaultClearinghouse?.withdrawable || 0);
-  const dexWithdrawable = Number(dexClearinghouse?.withdrawable || 0);
-  const spotUsdc = spotState?.balances?.find(
-    item => item.coin?.toUpperCase() === 'USDC',
-  );
-  const spotAvailable = spotUsdc
-    ? Math.max(0, Number(spotUsdc.total || 0) - Number(spotUsdc.hold || 0))
-    : 0;
+  if (userAbstraction === UserAbstractionResp.unifiedAccount) {
+    const [defaultClearinghouse, spotState] = await Promise.all([
+      sdk.info.getClearingHouseState(address),
+      sdk.info.getSpotClearingHouseState(address),
+    ]);
+    const spotUsdc = spotState?.balances?.find(
+      item => item.coin?.toUpperCase() === 'USDC',
+    );
+    const spotAvailable = spotUsdc
+      ? Math.max(0, Number(spotUsdc.total || 0) - Number(spotUsdc.hold || 0))
+      : 0;
+    const defaultWithdrawable = Math.max(
+      0,
+      Number(defaultClearinghouse?.withdrawable || 0),
+    );
+    return spotAvailable + defaultWithdrawable;
+  }
 
-  return Math.max(defaultWithdrawable, dexWithdrawable, spotAvailable);
+  // Manual / default mode: deposits settle into default Perps USDC.
+  // Never include unrelated Spot balances that cannot fund a Perps order.
+  const defaultClearinghouse = await sdk.info.getClearingHouseState(address);
+  return Math.max(0, Number(defaultClearinghouse?.withdrawable || 0));
 };
 
-const ensureHip3UnifiedAccountSilently = async (
-  isCurrent: () => boolean,
-): Promise<void> => {
+const ensureHip3UnifiedAccount = async ({
+  isCurrent,
+  onBeforePromptUser,
+  onRequestConfirmEnableUnifiedAccount,
+}: {
+  isCurrent: () => boolean;
+  onBeforePromptUser: () => void;
+  onRequestConfirmEnableUnifiedAccount?: () => Promise<boolean>;
+}): Promise<boolean> => {
   const account = perpsStore.getState().currentPerpsAccount;
   if (!account) {
     throw new Error('No currentPerpsAccount');
   }
   if (isPerpsUnifiedCollateralMode(perpsStore.getState().userAbstraction)) {
-    return;
+    return true;
   }
 
   const sdk = apisPerps.getPerpsSDK();
@@ -124,30 +120,44 @@ const ensureHip3UnifiedAccountSilently = async (
     for (const delay of [100, 250, 500]) {
       await sleep(delay);
       if (!isCurrent()) {
-        return;
+        return false;
       }
       await fetchUserAbstraction(account).catch(() => undefined);
       if (isPerpsUnifiedCollateralMode(perpsStore.getState().userAbstraction)) {
-        return;
+        return true;
       }
     }
   } catch {
-    // Fall back to user-signed unified account enablement (silent for self-sign accounts).
+    // Agent enablement failed; require explicit user confirmation before any
+    // user-signed userSetAbstraction typed-data signature.
   }
 
   if (!isCurrent()) {
-    return;
+    return false;
   }
-  if (!isPerpsUnifiedCollateralMode(perpsStore.getState().userAbstraction)) {
-    await executeEnablePerpsUnifiedAccount(account);
+  if (isPerpsUnifiedCollateralMode(perpsStore.getState().userAbstraction)) {
+    return true;
   }
+
+  if (!onRequestConfirmEnableUnifiedAccount) {
+    return false;
+  }
+
+  onBeforePromptUser();
+  const confirmed = await onRequestConfirmEnableUnifiedAccount();
+  if (!confirmed || !isCurrent()) {
+    return false;
+  }
+  return isPerpsUnifiedCollateralMode(perpsStore.getState().userAbstraction);
 };
 
 export const useWalletFundedOpenPosition = ({
   onEnsureApproveStatus,
+  onRequestConfirmEnableUnifiedAccount,
   handleOpenPosition,
 }: {
   onEnsureApproveStatus?: () => Promise<unknown>;
+  onRequestConfirmEnableUnifiedAccount?: () => Promise<boolean>;
   handleOpenPosition: (params: {
     coin: string;
     size: string;
@@ -210,6 +220,15 @@ export const useWalletFundedOpenPosition = ({
         );
       };
 
+      // Capture baseline using the exact same mode-aware reader used during
+      // settlement polling so pre-existing balances never trigger false arrival.
+      let baselineAvailableUsd = order.baselineAvailableUsd;
+      try {
+        baselineAvailableUsd = await readLiveUsdcAvailableUsd(accountAddress);
+      } catch {
+        // Fall back to caller-supplied baseline if pre-broadcast fetch fails.
+      }
+
       // For direct-sign accounts, biometrics already completed before entering
       // this callback so we can show "Depositing..." immediately. For hardware /
       // external signers, wait until broadcast finishes so the toast does not
@@ -249,11 +268,8 @@ export const useWalletFundedOpenPosition = ({
 
       while (Date.now() < deadline && isCurrent()) {
         try {
-          const liveAvailable = await readLiveUsdcAvailableUsd(
-            accountAddress,
-            order.coin,
-          );
-          const delta = liveAvailable - order.baselineAvailableUsd;
+          const liveAvailable = await readLiveUsdcAvailableUsd(accountAddress);
+          const delta = liveAvailable - baselineAvailableUsd;
           if (delta >= minExpectedIncrease && liveAvailable > 0) {
             settledAvailable = liveAvailable;
             arrived = true;
@@ -344,10 +360,21 @@ export const useWalletFundedOpenPosition = ({
       }
 
       // HIP-3 (non-default DEX) requires Unified Account to collateralize with
-      // USDC; silently enable it after deposit settles and approval succeeds.
+      // USDC. Try agent-based enablement first; if user-signed enablement is
+      // needed, route through explicit EnableUnifiedAccountPopup confirmation
+      // and abort order placement if declined (leaving deposited funds intact).
       if (getDexByCoin(order.coin)) {
+        let unifiedReady = false;
+        let promptedUser = false;
         try {
-          await ensureHip3UnifiedAccountSilently(isCurrent);
+          unifiedReady = await ensureHip3UnifiedAccount({
+            isCurrent,
+            onBeforePromptUser: () => {
+              promptedUser = true;
+              dismissCurrentToast();
+            },
+            onRequestConfirmEnableUnifiedAccount,
+          });
         } catch (error) {
           dismissCurrentToast();
           if (isCurrent()) {
@@ -358,6 +385,24 @@ export const useWalletFundedOpenPosition = ({
             });
           }
           return false;
+        }
+
+        if (!unifiedReady || !isCurrent()) {
+          dismissCurrentToast();
+          return false;
+        }
+
+        if (promptedUser) {
+          showTopLoading(
+            t('page.perpsDetail.PerpsWalletOrderStatus.submittingOrder'),
+          );
+        }
+
+        const postUnifiedAvailable = await readLiveUsdcAvailableUsd(
+          accountAddress,
+        ).catch(() => null);
+        if (postUnifiedAvailable != null && postUnifiedAvailable > 0) {
+          settledAvailable = postUnifiedAvailable;
         }
       }
 
@@ -381,10 +426,13 @@ export const useWalletFundedOpenPosition = ({
         szDecimals: order.szDecimals,
       });
 
-      if (Number(finalSize) <= 0) {
+      const finalNotional = Number(finalSize) * order.effectivePx;
+      if (Number(finalSize) <= 0 || finalNotional < PERPS_MINI_USD_VALUE) {
         dismissCurrentToast();
         toast.error(
-          t('page.perpsDetail.PerpsOpenPositionPopup.insufficientBalance'),
+          Number(finalSize) <= 0
+            ? t('page.perpsDetail.PerpsOpenPositionPopup.insufficientBalance')
+            : t('page.perpsDetail.PerpsOpenPositionPopup.minimumOrderSize'),
           {
             position: toast.positions.TOP + 80,
           },
