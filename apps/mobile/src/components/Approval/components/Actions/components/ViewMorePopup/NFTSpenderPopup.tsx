@@ -196,7 +196,9 @@ export const NFTSpenderPopup: React.FC<Props> = ({ data }) => {
         {data.isDanger && (
           <Col>
             <Row style={styles.firstRow}>
-              <Text>{t('page.signTx.tokenApprove.flagByRabby')}</Text>
+              <Text style={commonStyle.detailRowTitleText}>
+                {t('page.signTx.tokenApprove.flagByRabby')}
+              </Text>
             </Row>
             <Row>
               <Values.Boolean

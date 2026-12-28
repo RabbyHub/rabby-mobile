@@ -6,11 +6,7 @@ export const getStyle = (colors: AppColorsVariants) =>
     mainView: {
       paddingHorizontal: 20,
       paddingTop: 4,
-      backgroundColor: colors['neutral-bg2'],
       height: '100%',
-    },
-    handle: {
-      backgroundColor: colors['neutral-bg2'],
     },
     popupContainer: {},
     title: {

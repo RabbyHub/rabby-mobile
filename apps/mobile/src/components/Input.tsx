@@ -27,6 +27,7 @@ const getStyle = (colors: AppColorsVariants) =>
       height: 48,
       width: '100%',
       fontSize: 14,
+      color: colors['neutral-title-1'],
       padding: 15,
       borderRadius: 6,
       borderCurve: 'continuous',
@@ -48,6 +49,7 @@ const getStyle = (colors: AppColorsVariants) =>
     inputWithAddOn: {
       flex: 1,
       fontSize: 14,
+      color: colors['neutral-title-1'],
       lineHeight: 18,
       padding: 0,
       paddingRight: 10,
@@ -78,6 +80,7 @@ export const BottomSheetInput = ({
             ...styles.inputWithAddOn,
             ...(customStyle || {}),
           }}
+          placeholderTextColor={colors['neutral-foot']}
           {...props}
         />
         <View style={styles.addOnAfter}>{addonAfter}</View>
@@ -91,6 +94,7 @@ export const BottomSheetInput = ({
         ...styles.input,
         ...(customStyle || {}),
       }}
+      placeholderTextColor={colors['neutral-foot']}
       {...props}
     />
   );

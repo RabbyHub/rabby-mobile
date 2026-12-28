@@ -61,7 +61,7 @@ const CoboSafeModificationRule = ({
 
         <Col>
           <Row isTitle style={{ flex: 0, marginRight: 10 }}>
-            <Text>
+            <Text style={commonStyle.rowTitleText}>
               {t('page.signTx.coboSafeModificationRole.descriptionTitle')}
             </Text>
           </Row>
