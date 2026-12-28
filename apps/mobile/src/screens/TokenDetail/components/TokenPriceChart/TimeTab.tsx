@@ -1,6 +1,7 @@
 import { ThemeColors2024 } from '@/constant/theme';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
+import { getUtcStartOfDayUnix } from '@/utils/time';
 import dayjs from 'dayjs';
 import { View } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
@@ -36,8 +37,8 @@ export const TIME_TAB_LIST = [
   return {
     ...item,
     value: [
-      typeof v0 === 'number' ? v0 : v0.utcOffset(0).startOf('day').unix(),
-      typeof v1 === 'number' ? v1 : v1.utcOffset(0).startOf('day').unix(),
+      typeof v0 === 'number' ? v0 : getUtcStartOfDayUnix(v0),
+      typeof v1 === 'number' ? v1 : getUtcStartOfDayUnix(v1),
     ],
   };
 });
