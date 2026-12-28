@@ -334,11 +334,12 @@ android {
             applicationIdSuffix ".fptest"
             matchingFallbacks = ['release']
         }
-        // Unsigned regression-like variant used by the sign-only workflow.
+        // Unsigned variant that rabby-ci builds and signs. On this branch it is
+        // the fingerprint test app, so the normal Android workflow packages it.
         signonly {
-            initWith regression
+            initWith fptest
             signingConfig null
-            matchingFallbacks = ['regression', 'release']
+            matchingFallbacks = ['release']
         }
     }
     def requestedTasks = gradle.startParameter.taskNames.join(' ').toLowerCase()
@@ -374,12 +375,12 @@ android {
         buildType.buildConfigField 'String', 'rabbitCode', "\"${rabbitCode}\""
     }
     sourceSets {
-        // The sign-only variant must keep the regression identity (name, icon,
-        // deep links); build types do not inherit another build type's source
-        // set, so point it at the regression resources explicitly.
+        // The sign-only variant must keep the test app's identity (name, no deep
+        // links); build types do not inherit another build type's source set, so
+        // point it at the test app's resources explicitly.
         signonly {
-            res.srcDirs += "src/regression/res"
-            manifest.srcFile "src/regression/AndroidManifest.xml"
+            res.srcDirs += "src/fptest/res"
+            manifest.srcFile "src/fptest/AndroidManifest.xml"
         }
         main {
             assets.srcDir generatedBuildInfoAssetsDir
@@ -401,13 +402,13 @@ tasks.configureEach {
     }
 }
 
-// The signonly build type reuses the regression identity, but the Google
+// The signonly build type reuses the test app's identity, but the Google
 // Services plugin resolves google-services.json by the literal build-type
-// name. Point the signonly task at the already-tracked regression file instead
+// name. Point the signonly task at the already-tracked fptest file instead
 // of committing a second plaintext copy of the same client configuration.
 gradle.projectsEvaluated {
     tasks.matching { it.name == "processSignonlyGoogleServices" }.configureEach {
-        it.googleServicesJsonFiles.set([file("src/regression/google-services.json")])
+        it.googleServicesJsonFiles.set([file("src/fptest/google-services.json")])
     }
 }
 
