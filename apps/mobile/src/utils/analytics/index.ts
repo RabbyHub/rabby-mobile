@@ -43,8 +43,11 @@ export type HomeEntryId =
   | 'search_website';
 
 export type HomeEntryClickedProperties = {
-  /** `home` is the Home's first floor, `home_more_features` the second. */
-  screen_id: 'home' | 'home_more_features';
+  /**
+   * `home` is the Home's first floor, `home_more_features` the second.
+   * `ongoing` is the Ongoing tab, which shows the same Perps cards.
+   */
+  screen_id: 'home' | 'home_more_features' | 'ongoing';
   entry_section:
     | 'header'
     | 'balance_card'
@@ -60,9 +63,12 @@ export type HomeEntryClickedProperties = {
   balance_change_24h_after?: 'expanded' | 'collapsed';
 };
 
-/** Only the Home reports so far; widen a type when another entry starts to. */
+/**
+ * Only the Perps cards of the Home and the Ongoing tab report so far; widen a
+ * type when another entry starts to.
+ */
 export type PerpsCloseOrderPlacedProperties = {
-  close_source: 'home_card';
+  close_source: 'home_card' | 'ongoing_card';
   /** One position, as opposed to a close-all. */
   close_scope: 'single';
   order_type: 'market';

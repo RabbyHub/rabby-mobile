@@ -1,4 +1,4 @@
-import { MaskedLogValue } from '@rabby-wallet/rabby-logger';
+import { MaskedLogValue, serializeLogValue } from '@rabby-wallet/rabby-logger';
 
 jest.mock('@/constant', () => ({
   isNonPublicProductionEnv: true,
@@ -124,6 +124,37 @@ describe('openapi request diagnostics', () => {
       MaskedLogValue,
     );
     expect(payload.response?.apiCode).toBe(503);
+  });
+
+  it('removes Gas Account sig values before serializing failure logs', () => {
+    const sig = 'synthetic-gas-session';
+    const headers = { sig, 'X-Trace-Id': 'trace-123' };
+    const payload = buildOpenApiFailurePayload({
+      source: 'openapi',
+      config: {
+        url: `/v1/gas_account?sig=${sig}`,
+        headers,
+        params: { nested: [{ SiG: sig, signal: 'keep' }] },
+        data: JSON.stringify({ sig }),
+      },
+      response: {
+        status: 403,
+        statusText: 'Forbidden',
+        headers: { SIG: sig },
+        data: { err_code: 403, sig, access_token: sig },
+        config: {},
+      },
+      error: new Error(`Rejected request sig=${sig}`),
+    });
+
+    expect(headers.sig).toBe(sig);
+    expect(payload.request?.headers['X-Trace-Id']).toBe('trace-123');
+    expect(payload.request?.params).toMatchObject({
+      nested: [{ signal: 'keep' }],
+    });
+    expect(payload.response?.apiCode).toBe(403);
+    expect(JSON.stringify(payload)).not.toContain(sig);
+    expect(JSON.stringify(serializeLogValue(payload))).not.toContain(sig);
   });
 
   it('suppresses diagnostic console output during performance capture windows', () => {
