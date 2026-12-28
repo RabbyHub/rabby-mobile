@@ -358,6 +358,77 @@ describe('useWalletFundedOpenPosition', () => {
     expect(mockToastError).not.toHaveBeenCalled();
   });
 
+  it('keeps host mounted after deposit broadcast so HIP-3 Unified Account confirmation can succeed before navigating back', async () => {
+    mockGetClearinghouseState
+      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+      .mockResolvedValue({ withdrawable: '9.50' });
+    mockGetSpotClearinghouseState.mockResolvedValue({
+      balances: [{ coin: 'USDC', total: '9.50', hold: '0' }],
+    });
+    mockSetPerpsAgentUnifiedAccount.mockRejectedValueOnce(
+      new Error('agent rejected'),
+    );
+
+    const events: string[] = [];
+    const onCloseSheetOnly = jest.fn(() => {
+      events.push('closeSheet');
+    });
+    const onNavigateBackAfterConfirm = jest.fn(() => {
+      events.push('navigateBack');
+    });
+    const onRequestConfirmEnableUnifiedAccount = jest.fn(async () => {
+      events.push('confirmUnifiedPopup');
+      // Host screen is still mounted when fallback confirmation runs;
+      // user confirms and enables Unified Account.
+      expect(onNavigateBackAfterConfirm).not.toHaveBeenCalled();
+      mockUserAbstraction = 'unifiedAccount';
+      return true;
+    });
+    const handleOpenPosition = jest.fn(async () => {
+      events.push('submitOrder');
+      return {
+        oid: 6,
+        avgPx: '100',
+        totalSz: '0.9',
+      };
+    });
+
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({
+        onRequestConfirmEnableUnifiedAccount,
+        handleOpenPosition,
+      }),
+    );
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        isSelfSign: true,
+        broadcastDeposit: async () => '0xhash-hip3-confirm-fallback',
+        order: {
+          ...baseOrder,
+          coin: 'xyz:NVDA',
+          midPx: '100',
+          effectivePx: 100,
+          szDecimals: 2,
+        },
+        onDepositBroadcasted: onCloseSheetOnly,
+      });
+      if (ok) {
+        onNavigateBackAfterConfirm();
+      }
+    });
+
+    expect(ok).toBe(true);
+    expect(events).toEqual([
+      'closeSheet',
+      'confirmUnifiedPopup',
+      'submitOrder',
+      'navigateBack',
+    ]);
+  });
+
   it('ignores pre-existing spot USDC in manual mode until default perps withdrawable increases', async () => {
     mockUserAbstraction = 'disabled';
     mockGetSpotClearinghouseState.mockResolvedValue({

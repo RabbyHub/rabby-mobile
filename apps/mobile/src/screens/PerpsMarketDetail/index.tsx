@@ -354,18 +354,24 @@ export const PerpsMarketDetailScreen = () => {
   const unifiedEnableSourceRef = useRef<'swap' | 'walletOpen' | 'other'>(
     'swap',
   );
+  const isScreenMountedRef = useRef(true);
   const pendingUnifiedConfirmResolverRef = useRef<
     ((confirmed: boolean) => void) | null
   >(null);
 
   useEffect(() => {
+    isScreenMountedRef.current = true;
     return () => {
+      isScreenMountedRef.current = false;
       pendingUnifiedConfirmResolverRef.current?.(false);
       pendingUnifiedConfirmResolverRef.current = null;
     };
   }, []);
 
   const requestConfirmEnableUnifiedAccount = useCallback(() => {
+    if (!isScreenMountedRef.current) {
+      return Promise.resolve(false);
+    }
     pendingUnifiedConfirmResolverRef.current?.(false);
     unifiedEnableSourceRef.current = 'walletOpen';
     setIsShowEnableUnifiedPopup(true);
