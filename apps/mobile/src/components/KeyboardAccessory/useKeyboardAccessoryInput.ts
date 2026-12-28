@@ -9,6 +9,15 @@ type AccessoryInput = {
 /** Inputs whose scene currently hosts an accessory bar. */
 const sceneInputs = new Set<AccessoryInput>();
 
+export function hasKeyboardAccessory(input: { blur(): void }) {
+  for (const ref of sceneInputs) {
+    if (ref.current === input) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
  * The native accessory outlives its JS host: an input still first responder when
  * its route goes away keeps the (by then empty) container above whatever
@@ -30,6 +39,7 @@ export const useBlurKeyboardAccessoryOnRouteBlur = () => {
       blurKeyboardAccessoryInputs();
     }
   }, [isFocused]);
+  return isFocused;
 };
 
 /**
