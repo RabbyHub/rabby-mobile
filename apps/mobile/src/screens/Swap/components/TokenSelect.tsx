@@ -31,7 +31,7 @@ import type { Account } from '@/core/startupServices/preference';
 import { useCustomTestnetStore } from '@/store/customTestnet';
 import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
-import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
+import { useDebouncedSearchKeyword } from '@/hooks/common/delayLikeValue';
 import { useScreenSceneAccountContext } from '@/hooks/accountsSwitcher';
 import { RootNames } from '@/constant/layout';
 import { isWatchOrSafeAccount } from '@/utils/account';
@@ -100,7 +100,6 @@ type TokenSelectModalHostInst = {
 
 type TokenSelectModalHostProps = Pick<
   TokenSelectProps,
-  | 'token'
   | 'onChange'
   | 'onTokenChange'
   | 'onTokenSelectionClosed'
@@ -119,7 +118,6 @@ type TokenSelectModalHostProps = Pick<
 };
 
 const TokenSelectModalHostInner = ({
-  token,
   onChange,
   onTokenChange,
   onTokenSelectionClosed,
@@ -148,13 +146,11 @@ const TokenSelectModalHostInner = ({
   const [_favoriteFilterValue, setFavoriteFilterValue] =
     useState<FavoriteFilterType>('all');
 
-  const debouncedKeyword = useDebouncedValue(_queryConds.keyword, 250);
+  const debouncedKeyword = useDebouncedSearchKeyword(_queryConds.keyword, 250);
   const queryConds = useMemo(
     () => ({
       ..._queryConds,
-      // Clearing/reopening (or whitespace-only input) must not keep the
-      // previous search alive for another debounce interval or fire a blank search.
-      keyword: _queryConds.keyword.trim() ? debouncedKeyword.trim() : '',
+      keyword: debouncedKeyword,
     }),
     [_queryConds, debouncedKeyword],
   );
@@ -238,6 +234,7 @@ const TokenSelectModalHostInner = ({
     visibleRef: tokenSelectorVisibleRef,
     tokenSelectorModalRef,
     setTokenSelectorVisible,
+    clearPendingTimers: clearPendingVisibleTimers,
   } = useTokenSelectorModalVisible({
     onVisibleChanged: visible => {
       if (visible) {
@@ -420,13 +417,30 @@ const TokenSelectModalHostInner = ({
     ],
   );
 
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearPendingCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+  useEffect(() => clearPendingCloseTimer, [clearPendingCloseTimer]);
+
   const handleTokenSelectorClose = useCallback(() => {
+    clearPendingCloseTimer();
+    clearPendingVisibleTimers?.();
     //FIXME: snap to close will retrigger render
-    setTimeout(() => {
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
       setTokenSelectorVisible(false);
       setIsLpTokenEnabled(false);
     }, 0);
-  }, [setTokenSelectorVisible, setIsLpTokenEnabled]);
+  }, [
+    clearPendingCloseTimer,
+    clearPendingVisibleTimers,
+    setTokenSelectorVisible,
+    setIsLpTokenEnabled,
+  ]);
 
   const resetQueryConds = useCallback(() => {
     setQueryConds(prev => {
@@ -451,22 +465,34 @@ const TokenSelectModalHostInner = ({
   }, [chainId, accountInScreen]);
 
   const handleSelectToken = useCallback(() => {
+    clearPendingCloseTimer();
     resetQueryConds();
     onActivityActiveChange(true);
     setTokenSelectorVisible(true);
-  }, [onActivityActiveChange, resetQueryConds, setTokenSelectorVisible]);
+  }, [
+    clearPendingCloseTimer,
+    onActivityActiveChange,
+    resetQueryConds,
+    setTokenSelectorVisible,
+  ]);
 
   useImperativeHandle(
     ref,
     () => ({
       openFromTrigger: handleSelectToken,
       openTokenModal: conds => {
+        clearPendingCloseTimer();
         setQueryConds(prev => ({ ...prev, ...conds }));
         onActivityActiveChange(true);
         setTokenSelectorVisible(true, { noTriggerRerender: false });
       },
     }),
-    [handleSelectToken, onActivityActiveChange, setTokenSelectorVisible],
+    [
+      clearPendingCloseTimer,
+      handleSelectToken,
+      onActivityActiveChange,
+      setTokenSelectorVisible,
+    ],
   );
 
   const regressionSelectorActionPrefix =
@@ -605,7 +631,6 @@ const TokenSelectModalHostInner = ({
       onFavoriteFilterChange={setFavoriteFilterValue}
       type={type}
       disableItemCheck={disableItemCheck}
-      selectToken={token}
       placeholder={placeholder}
       displayAccountFilter={allowClearAccountFilter}
       filterAccount={queryConds.account}
@@ -761,7 +786,6 @@ const TokenSelectInner = ({
         <TokenSelectModalHost
           ref={modalHostRef}
           onActivityActiveChange={handleActivityActiveChange}
-          token={token}
           onChange={onChange}
           onTokenChange={onTokenChange}
           onTokenSelectionClosed={onTokenSelectionClosed}

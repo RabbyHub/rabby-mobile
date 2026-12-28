@@ -98,6 +98,30 @@ describe('useFindChain', () => {
     expect(findChainInListState(state, {})).toBeUndefined();
   });
 
+  it('does not false-match undefined fields in multi-field lookup', () => {
+    const incompleteCustomChain = {
+      id: 77777,
+      enum: 'CUSTOM_77777',
+      serverId: 'custom_77777',
+      hex: undefined,
+      network: undefined,
+      name: 'Incomplete Custom',
+      isTestnet: true,
+    };
+    const state = {
+      mainnetList: [incompleteCustomChain, mockEthChain] as any,
+      testnetList: [] as any,
+    };
+
+    // 传入 enum + id（hex/network 为 undefined），不得因 undefined === undefined 误命中自定义链
+    expect(findChainInListState(state, { enum: 'ETH', id: 1 })).toBe(
+      mockEthChain,
+    );
+    expect(
+      findChainInListState(state, { enum: 'MISSING', id: 88888 }),
+    ).toBeUndefined();
+  });
+
   it('does not rerender when unrelated chains are added to chainListStore', () => {
     let renderCount = 0;
     const { result } = renderHook(() => {

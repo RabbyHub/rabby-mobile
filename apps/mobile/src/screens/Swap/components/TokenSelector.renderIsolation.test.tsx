@@ -465,14 +465,20 @@ describe('TokenSelector P0-1 hidden sheet render isolation', () => {
     let triggerParentTick!: () => void;
 
     function Host() {
-      const [, setTick] = useState(0);
+      const [tick, setTick] = useState(0);
       triggerParentTick = () => setTick(prev => prev + 1);
+      // 模拟余额/价格刷新产生新 token 引用，不得击穿隐藏弹窗的 React.memo
+      const refreshedToken = {
+        ...sampleToken,
+        price: sampleToken.price + tick,
+        amount: sampleToken.amount + tick * 0.01,
+      };
       return (
         <>
           <TokenSelect
             deferModalMount
             sceneActive
-            token={sampleToken}
+            token={refreshedToken}
             onTokenChange={onTokenChange}
             accountInScreen={sampleAccount}
             chainId="eth"
@@ -480,7 +486,7 @@ describe('TokenSelector P0-1 hidden sheet render isolation', () => {
             placeholder="Search"
           />
           <SwapToTokenSelect
-            token={sampleToken}
+            token={refreshedToken}
             onTokenChange={onTokenChange}
             accountInScreen={sampleAccount}
             chainId="eth"
@@ -490,7 +496,7 @@ describe('TokenSelector P0-1 hidden sheet render isolation', () => {
             sceneActive
             fromChainId="eth"
             fromTokenId="eth"
-            token={sampleToken}
+            token={refreshedToken}
             address={sampleAccount.address}
             onTokenChange={onTokenChange}
             chainId="arb"
@@ -530,6 +536,7 @@ describe('TokenSelector P0-1 hidden sheet render isolation', () => {
     const bridgeToButton = buttons[2];
     expect(bridgeToButton).toBeDefined();
     fireEvent.press(bridgeToButton!);
+    await flushPending();
     expect(latestRenderByType('bridgeTo')?.visible).toBe(true);
     expect(latestRenderByType('bridgeTo')?.onConfirm).toBe(
       bridgeOnConfirmBefore,
@@ -638,5 +645,62 @@ describe('TokenSelector P0-1 hidden sheet render isolation', () => {
 
     expect(latestRenderByType('swapFrom')?.tokenRows).toHaveLength(1);
     expect(mockGetSwapTokenList).not.toHaveBeenCalled();
+  });
+
+  it('cancels pending close timer when reopened immediately so StoreActivityBoundary stays active', async () => {
+    const view = render(
+      <>
+        <TokenSelect
+          deferModalMount
+          sceneActive
+          token={sampleToken}
+          onTokenChange={jest.fn()}
+          accountInScreen={sampleAccount}
+          chainId="eth"
+          type="swapFrom"
+          placeholder="Search"
+        />
+        <SwapToTokenSelect
+          token={sampleToken}
+          onTokenChange={jest.fn()}
+          accountInScreen={sampleAccount}
+          chainId="eth"
+          searchPlaceholder="Search"
+        />
+      </>,
+    );
+
+    const [swapFromBtn, swapToBtn] = view.UNSAFE_getAllByType(TouchableOpacity);
+    expect(swapFromBtn).toBeDefined();
+    expect(swapToBtn).toBeDefined();
+    fireEvent.press(swapFromBtn!);
+    fireEvent.press(swapToBtn!);
+
+    // 在延迟 setTimeout(..., 0) 触发前立刻关闭并重开
+    act(() => {
+      latestRenderByType('swapFrom')?.onCancel?.();
+      latestRenderByType('swapTo')?.onCancel?.();
+    });
+    fireEvent.press(swapFromBtn!);
+    fireEvent.press(swapToBtn!);
+    await flushPending();
+
+    expect(latestRenderByType('swapFrom')?.visible).toBe(true);
+    expect(latestRenderByType('swapTo')?.visible).toBe(true);
+
+    // StoreActivityBoundary 需保持活跃并立刻同步后台 Store 更新
+    act(() => {
+      mockTokenIndexStore.setState({
+        result: {
+          tokenIds: ['0x1111:eth:eth', '0x1111:eth:usdc'],
+          rows: [
+            { type: 'token', tokenId: '0x1111:eth:eth' },
+            { type: 'token', tokenId: '0x1111:eth:usdc' },
+          ],
+        },
+      });
+    });
+
+    expect(latestRenderByType('swapFrom')?.tokenRows).toHaveLength(2);
   });
 });
