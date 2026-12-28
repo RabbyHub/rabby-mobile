@@ -148,16 +148,394 @@ type TokenListItem =
 
 type UnfoldTokenListItem = Extract<TokenListItem, { type: 'unfold_token' }>;
 
+type TokenSelectorRowContext = {
+  cexLogoById: Map<string, string>;
+  filterAccountItem: Account | null;
+  colors2024: ReturnType<typeof useTheme2024>['colors2024'];
+  confirmTokenSelection: (token: ITokenItem) => void;
+  debouncedQuery: string;
+  disableItemCheck?: ITokenCheck;
+  disabledTips?: string;
+  isBridgeTo: boolean;
+  longPressTriggeredRef: React.MutableRefObject<boolean>;
+  needToTokenMarketInfo: boolean;
+  ownerAccountByAddress: Map<string, Account>;
+  selectTab?: 'mainnet' | 'testnet';
+  styles: ReturnType<typeof getStyle.getStyles>;
+  supportChainServerIdSet: Set<string> | null;
+  t: ReturnType<typeof useTranslation>['t'];
+  testnetChainServerIdSet: Set<string>;
+  type?: TokenSelectType;
+};
+
 type TokenSelectorTokenRowProps = {
   item: UnfoldTokenListItem;
-  children: (token: ITokenItem) => React.ReactNode;
   showRenderProbe: boolean;
-  // renderItem creates a new child function; this tracks its real captures.
-  renderRevision: object;
+  rowContext: TokenSelectorRowContext;
+};
+
+const TokenSelectorRowBody = ({
+  token,
+  rowContext,
+}: {
+  token: ITokenItem;
+  rowContext: TokenSelectorRowContext;
+}) => {
+  const {
+    cexLogoById,
+    filterAccountItem,
+    colors2024,
+    confirmTokenSelection,
+    debouncedQuery,
+    disableItemCheck,
+    disabledTips,
+    isBridgeTo,
+    longPressTriggeredRef,
+    needToTokenMarketInfo,
+    ownerAccountByAddress,
+    selectTab,
+    styles,
+    supportChainServerIdSet,
+    t,
+    testnetChainServerIdSet,
+    type,
+  } = rowContext;
+
+  const {
+    disable: lightDisable,
+    reason: disableReason,
+    simpleReason: disableSimpleReason,
+  } = disableItemCheck?.(token) || {};
+
+  const ownerAccount = ownerAccountByAddress.get(
+    token.owner_addr.toLowerCase(),
+  );
+  const showOwnerAccount = !filterAccountItem;
+  const disabled =
+    !!supportChainServerIdSet && !supportChainServerIdSet.has(token.chain);
+  const isCustomTestnetToken =
+    selectTab === 'testnet' || testnetChainServerIdSet.has(token.chain);
+
+  let percentColor = colors2024['red-default'];
+  if (
+    !token.price_24h_change ||
+    Math.abs(Number(token.price_24h_change)) < 0.00001
+  ) {
+    percentColor = colors2024['neutral-secondary'];
+  }
+  if (Number(token.price_24h_change) > 0) {
+    percentColor = colors2024['green-default'];
+  }
+  const cexLogos = token?.cex_ids?.length
+    ? token.cex_ids.map(id => cexLogoById.get(id) || '').filter(i => !!i) || []
+    : (token as TokenItemWithEntity).identity?.cex_list?.map(
+        _item => _item.logo_url,
+      ) || [];
+
+  const alertDisabledToken = () => {
+    if (disabled) {
+      disabledTips && toast.info(disabledTips);
+      return true;
+    } else if (lightDisable) {
+      Alert.alert(
+        t('component.TokenSelector.riskDetected.title'),
+        disableReason,
+        [
+          { text: t('global.cancel'), style: 'cancel' },
+          {
+            text: t('component.TokenSelector.riskDetected.proceedBtn'),
+            onPress: () => {
+              confirmTokenSelection(token);
+            },
+          },
+        ],
+      );
+      return true;
+    }
+    return false;
+  };
+
+  if (debouncedQuery) {
+    return (
+      <View style={styles.tokenRowContainer}>
+        <TokenItemContextMenu
+          token={token}
+          needToTokenMarketInfo={needToTokenMarketInfo}
+          isCustomTestnetToken={isCustomTestnetToken}
+          type={type}>
+          <TouchableOpacity
+            style={[
+              styles.tokenItemOuter,
+              (disabled || lightDisable) && styles.tokenItemDisabled,
+            ]}
+            delayLongPress={200}
+            onLongPress={() => {
+              longPressTriggeredRef.current = true;
+              touchedFeedback();
+            }}
+            onPressOut={() => {
+              longPressTriggeredRef.current = false;
+            }}
+            onPress={() => {
+              if (longPressTriggeredRef.current) {
+                longPressTriggeredRef.current = false;
+                return;
+              }
+              if (alertDisabledToken()) {
+                return true;
+              }
+              confirmTokenSelection(token);
+            }}>
+            <View
+              pointerEvents="none"
+              style={styles.tokenItemOuterInnerBorder}
+            />
+            <ExternalTokenRow
+              decimalPrecision
+              data={token}
+              cexLogoById={cexLogoById}
+              logoSize={40}
+              rightInfoMode="balance"
+              touchable={false}
+              style={styles.tokenSelectorExternalTokenRow}
+              onPressBottomRow={() => {
+                if (needToTokenMarketInfo) {
+                  navigateDeprecated(RootNames.TokenMarketInfo, {
+                    token,
+                    needUseCacheToken: true,
+                    tokenSelectType: type,
+                    account: ownerAccount,
+                  });
+                  return;
+                }
+                navigateDeprecated(RootNames.TokenDetail, {
+                  token,
+                  needUseCacheToken: true,
+                  tokenSelectType: type,
+                  account: ownerAccount,
+                  isCustomTestnetToken,
+                });
+              }}
+              afterNode={
+                lightDisable && (
+                  <View style={styles.lightDisableBadge}>
+                    <RcIconWarningCircleCC
+                      width={20}
+                      height={20}
+                      color={colors2024['red-default']}
+                      style={styles.lightDisableIcon}
+                    />
+                    <Text style={styles.lightDisableText}>
+                      {disableSimpleReason ||
+                        t(
+                          'component.TokenSelector.riskDetected.simpleExplanation',
+                        )}
+                    </Text>
+                  </View>
+                )
+              }
+            />
+            <TokenFavoriteTag token={token} />
+          </TouchableOpacity>
+        </TokenItemContextMenu>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.tokenRowContainer}>
+      <TokenItemContextMenu
+        token={token}
+        needToTokenMarketInfo={needToTokenMarketInfo}
+        isCustomTestnetToken={isCustomTestnetToken}
+        type={type}>
+        <TouchableOpacity
+          delayLongPress={200}
+          onLongPress={() => {
+            longPressTriggeredRef.current = true;
+            touchedFeedback();
+          }}
+          onPressOut={() => {
+            longPressTriggeredRef.current = false;
+          }}
+          onPress={async () => {
+            if (longPressTriggeredRef.current) {
+              longPressTriggeredRef.current = false;
+              return;
+            }
+
+            if (alertDisabledToken()) {
+              return true;
+            }
+            confirmTokenSelection(token);
+          }}
+          style={[
+            styles.tokenItemOuter,
+            (disabled || lightDisable) && styles.tokenItemDisabled,
+          ]}>
+          <View pointerEvents="none" style={styles.tokenItemOuterInnerBorder} />
+          <View style={styles.tokenItem}>
+            <View style={[styles.tokenLeft, styles.tokenLeftLoaded]}>
+              <AssetAvatar
+                logo={token?.logo_url}
+                size={40}
+                chain={token?.chain}
+                chainSize={18}
+                innerChainStyle={styles.avatarLogo}
+                style={styles.tokenAvatarCol}
+              />
+            </View>
+            <View style={styles.tokenCenter}>
+              <View style={[styles.tokenCenterFloor, styles.tokenCenterFloor1]}>
+                <View
+                  style={[styles.tokenInfoCol, styles.tokenInfoColLeftFlex]}>
+                  <View style={styles.tokenNameBox}>
+                    <Text
+                      style={styles.tokenName}
+                      ellipsizeMode="tail"
+                      numberOfLines={1}>
+                      {token?.symbol}
+                    </Text>
+                    {isLpToken(token) && (
+                      <View style={styles.lpTokenIconContainer}>
+                        <LpTokenIcon protocolId={token.protocol_id || ''} />
+                      </View>
+                    )}
+                    {needToTokenMarketInfo && cexLogos.length > 0 && (
+                      <View style={styles.exchangeLogosContainer}>
+                        <ExchangeLogos logos={cexLogos} />
+                      </View>
+                    )}
+                  </View>
+                </View>
+                <View
+                  style={[
+                    styles.tokenInfoCol,
+                    styles.tokenInfoColRightFixed,
+                    styles.tokenInfoColRight,
+                  ]}>
+                  <Text style={[styles.tokenHeaderNetworth]}>
+                    {formatAssetNetworth(token.usd_value)}
+                  </Text>
+                </View>
+              </View>
+              <View style={[styles.tokenCenterFloor, styles.tokenCenterFloor2]}>
+                <View
+                  style={[styles.tokenInfoCol, styles.tokenInfoColLeftFlex]}>
+                  {showOwnerAccount ? (
+                    !ownerAccount ? null : (
+                      <AccountInfoInTokenRow ownerAccount={ownerAccount} />
+                    )
+                  ) : (
+                    <Text
+                      numberOfLines={1}
+                      ellipsizeMode="tail"
+                      style={[styles.tokenHeaderAmount]}>
+                      {formatTokenAmount(token.amount)}
+                    </Text>
+                  )}
+                  {isBridgeTo && (
+                    <View
+                      style={[
+                        styles.tokenInfoColRight,
+                        styles.tardeLevel,
+                        {
+                          backgroundColor:
+                            token.trade_volume_level === 'low'
+                              ? colors2024['orange-light-1']
+                              : colors2024['green-light-1'],
+                        },
+                      ]}>
+                      <Text
+                        style={[
+                          styles.tardeLevelText,
+                          {
+                            color:
+                              token.trade_volume_level === 'low'
+                                ? colors2024['orange-default']
+                                : colors2024['green-default'],
+                          },
+                        ]}>
+                        {token.trade_volume_level === 'low'
+                          ? t('component.TokenSelector.bridgeTo.low')
+                          : t('component.TokenSelector.bridgeTo.high')}
+                      </Text>
+                    </View>
+                  )}
+                </View>
+
+                <View
+                  style={[
+                    styles.tokenInfoCol,
+                    styles.tokenInfoColRightFixed,
+                    styles.tokenInfoColRight,
+                  ]}>
+                  <View style={styles.priceInfo}>
+                    <Text style={styles.tokenPrice} numberOfLines={1}>
+                      {`$${formatPrice(token.price)}`}
+                    </Text>
+                    {isNumber(token.price_24h_change) && (
+                      <Text
+                        style={StyleSheet.compose(styles.percent, {
+                          ...(!token.is_core && (token.usd_value || 0) > 0
+                            ? styles.exclude
+                            : {}),
+                          color: percentColor,
+                        })}>
+                        {formatPercentage(Number(token.price_24h_change) || 0)}
+                      </Text>
+                    )}
+                  </View>
+                </View>
+              </View>
+            </View>
+            {needToTokenMarketInfo && (
+              <TouchableOpacity
+                accessibilityLabel={t(
+                  'component.TokenSelector.contextMenu.viewDetail',
+                )}
+                hitSlop={8}
+                onPress={event => {
+                  event.stopPropagation();
+                  gotoTokenDetail({
+                    token,
+                    type,
+                    needToTokenMarketInfo,
+                    isCustomTestnetToken,
+                  });
+                }}
+                style={styles.tokenDetailButton}>
+                <RcIconTokenDetailInfoCC
+                  width={20}
+                  height={20}
+                  color={colors2024['neutral-secondary']}
+                />
+              </TouchableOpacity>
+            )}
+          </View>
+          {lightDisable && (
+            <View style={[styles.lightDisableBadge, { marginBottom: 12 }]}>
+              <RcIconWarningCircleCC
+                width={20}
+                height={20}
+                color={colors2024['red-default']}
+                style={styles.lightDisableIcon}
+              />
+              <Text style={styles.lightDisableText}>
+                {disableSimpleReason ||
+                  t('component.TokenSelector.riskDetected.simpleExplanation')}
+              </Text>
+            </View>
+          )}
+          <TokenFavoriteTag token={token} />
+        </TouchableOpacity>
+      </TokenItemContextMenu>
+    </View>
+  );
 };
 
 const TokenSelectorTokenRow = React.memo(
-  ({ item, children, showRenderProbe }: TokenSelectorTokenRowProps) => {
+  ({ item, showRenderProbe, rowContext }: TokenSelectorTokenRowProps) => {
     const resourceToken = useActivityStore(
       tokenEntityResourceStore.useStore,
       state =>
@@ -175,7 +553,7 @@ const TokenSelectorTokenRow = React.memo(
 
     return (
       <View style={stylesForRenderProbe.rowWrapper}>
-        {children(token)}
+        <TokenSelectorRowBody token={token} rowContext={rowContext} />
         {showRenderProbe ? (
           <TokenSelectorRowRenderCountOverlay tokenId={tokenId} />
         ) : null}
@@ -185,7 +563,7 @@ const TokenSelectorTokenRow = React.memo(
   (prev, next) =>
     prev.item === next.item &&
     prev.showRenderProbe === next.showRenderProbe &&
-    prev.renderRevision === next.renderRevision,
+    prev.rowContext === next.rowContext,
 );
 
 function TokenSelectorRowRenderCountOverlay({ tokenId }: { tokenId?: string }) {
@@ -226,6 +604,41 @@ const tokenFavoriteStyles = StyleSheet.create({
 const hiddenZIndex = -9999;
 
 const ITEM_HEIGHT = 70;
+const ITEM_ROW_MARGIN_TOP = 8;
+const ITEM_ROW_HEIGHT = ITEM_HEIGHT + ITEM_ROW_MARGIN_TOP;
+
+const tokenSelectorBaseKeyExtractor = (item: TokenListItem) => {
+  if (item.type === 'unfold_token') {
+    if (item.row) {
+      return `${item.type}-${getTokenSelectIndexRowKey(item.row)}`;
+    }
+    if (item.data) {
+      return `${item.type}-${item.data.owner_addr}-${item.data.chain}-${item.data.id}`;
+    }
+  }
+  if (item.type === 'empty-assets') {
+    return `empty-assets-${item.data}`;
+  }
+  return item.type;
+};
+
+// Keep fixed-layout and dynamic-layout cells in separate ListMetricsAggregator
+// metric buckets so measured heights from loading/search/risk rows are never
+// reused when getItemLayout is re-enabled.
+const tokenSelectorFixedKeyExtractor = (item: TokenListItem) =>
+  `fixed-${tokenSelectorBaseKeyExtractor(item)}`;
+
+const tokenSelectorDynamicKeyExtractor = (item: TokenListItem) =>
+  `dynamic-${tokenSelectorBaseKeyExtractor(item)}`;
+
+const getFixedTokenItemLayout = (
+  _data: ArrayLike<TokenListItem> | null | undefined,
+  index: number,
+) => ({
+  length: ITEM_ROW_HEIGHT,
+  offset: ITEM_ROW_HEIGHT * index,
+  index,
+});
 
 const stylesForRenderProbe = StyleSheet.create({
   rowWrapper: {
@@ -819,7 +1232,7 @@ const TokenSelectorSheetModalContentInner = ({
   );
 
   const longPressTriggered = useRef(false);
-  const tokenRowRenderRevision = useMemo(
+  const tokenRowContext = useMemo<TokenSelectorRowContext>(
     () => ({
       cexLogoById,
       filterAccountItem: chainSearchCtx.filterAccountItem,
@@ -829,6 +1242,7 @@ const TokenSelectorSheetModalContentInner = ({
       disableItemCheck,
       disabledTips,
       isBridgeTo,
+      longPressTriggeredRef: longPressTriggered,
       needToTokenMarketInfo,
       ownerAccountByAddress,
       selectTab,
@@ -836,7 +1250,6 @@ const TokenSelectorSheetModalContentInner = ({
       supportChainServerIdSet,
       t,
       testnetChainServerIdSet,
-      toggleShowSheetModal,
       type,
     }),
     [
@@ -855,7 +1268,6 @@ const TokenSelectorSheetModalContentInner = ({
       supportChainServerIdSet,
       t,
       testnetChainServerIdSet,
-      toggleShowSheetModal,
       type,
     ],
   );
@@ -873,432 +1285,35 @@ const TokenSelectorSheetModalContentInner = ({
             <TokenSelectorTokenRow
               item={item}
               showRenderProbe={shouldShowRenderProbe}
-              renderRevision={tokenRowRenderRevision}>
-              {token => {
-                const {
-                  disable: lightDisable,
-                  reason: disableReason,
-                  simpleReason: disableSimpleReason,
-                } = disableItemCheck?.(token) || {};
-
-                const ownerAccount = ownerAccountByAddress.get(
-                  token.owner_addr.toLowerCase(),
-                );
-                const ownerKey = !ownerAccount
-                  ? ''
-                  : `${ownerAccount.type}-${ownerAccount.address}`;
-
-                const showOwnerAccount = !chainSearchCtx.filterAccountItem;
-
-                const token_key = [
-                  ownerKey,
-                  `${token.id}-${token.symbol}-${token.chain}`,
-                ]
-                  .filter(Boolean)
-                  .join('-');
-                const disabled =
-                  !!supportChainServerIdSet &&
-                  !supportChainServerIdSet.has(token.chain);
-                const isCustomTestnetToken =
-                  selectTab === 'testnet' ||
-                  testnetChainServerIdSet.has(token.chain);
-
-                let percentColor = colors2024['red-default'];
-                if (
-                  !token.price_24h_change ||
-                  Math.abs(Number(token.price_24h_change)) < 0.00001
-                ) {
-                  percentColor = colors2024['neutral-secondary'];
-                }
-                if (Number(token.price_24h_change) > 0) {
-                  percentColor = colors2024['green-default'];
-                }
-                const cexLogos = token?.cex_ids?.length
-                  ? token.cex_ids
-                      .map(id => cexLogoById.get(id) || '')
-                      .filter(i => !!i) || []
-                  : (token as TokenItemWithEntity).identity?.cex_list?.map(
-                      _item => _item.logo_url,
-                    ) || [];
-                const alertDisabledToken = () => {
-                  if (disabled) {
-                    disabledTips && toast.info(disabledTips);
-                    return true;
-                  } else if (lightDisable) {
-                    Alert.alert(
-                      t('component.TokenSelector.riskDetected.title'),
-                      disableReason,
-                      [
-                        { text: t('global.cancel'), style: 'cancel' },
-                        {
-                          text: t(
-                            'component.TokenSelector.riskDetected.proceedBtn',
-                          ),
-                          onPress: () => {
-                            confirmTokenSelection(token);
-                          },
-                        },
-                      ],
-                    );
-                    return true;
-                  }
-                };
-
-                if (debouncedQuery) {
-                  return (
-                    <View style={{ marginTop: 8, marginHorizontal: 16 }}>
-                      <TokenItemContextMenu
-                        token={token}
-                        needToTokenMarketInfo={needToTokenMarketInfo}
-                        isCustomTestnetToken={isCustomTestnetToken}
-                        type={type}>
-                        <TouchableOpacity
-                          style={[
-                            styles.tokenItemOuter,
-                            (disabled || lightDisable) &&
-                              styles.tokenItemDisabled,
-                          ]}
-                          delayLongPress={200}
-                          onLongPress={() => {
-                            longPressTriggered.current = true;
-                            touchedFeedback();
-                          }}
-                          onPressOut={() => {
-                            longPressTriggered.current = false;
-                          }}
-                          onPress={() => {
-                            if (longPressTriggered.current) {
-                              longPressTriggered.current = false;
-                              return;
-                            }
-                            if (alertDisabledToken()) {
-                              return true;
-                            }
-                            confirmTokenSelection(token);
-                          }}>
-                          <View
-                            pointerEvents="none"
-                            style={styles.tokenItemOuterInnerBorder}
-                          />
-                          <ExternalTokenRow
-                            decimalPrecision
-                            data={token}
-                            logoSize={40}
-                            rightInfoMode="balance"
-                            touchable={false}
-                            style={styles.tokenSelectorExternalTokenRow}
-                            onPressBottomRow={() => {
-                              // setTimeout(() => {
-                              //   toggleShowSheetModal('destroy');
-                              // }, 100);
-                              if (needToTokenMarketInfo) {
-                                navigateDeprecated(RootNames.TokenMarketInfo, {
-                                  token,
-                                  needUseCacheToken: true,
-                                  tokenSelectType: type,
-                                  account: ownerAccount,
-                                });
-                                return;
-                              }
-                              navigateDeprecated(RootNames.TokenDetail, {
-                                token,
-                                needUseCacheToken: true,
-                                tokenSelectType: type,
-                                account: ownerAccount,
-                                isCustomTestnetToken,
-                              });
-                            }}
-                            afterNode={
-                              lightDisable && (
-                                <View style={styles.lightDisableBadge}>
-                                  <RcIconWarningCircleCC
-                                    width={20}
-                                    height={20}
-                                    color={colors2024['red-default']}
-                                    style={styles.lightDisableIcon}
-                                  />
-                                  <Text style={styles.lightDisableText}>
-                                    {disableSimpleReason ||
-                                      t(
-                                        'component.TokenSelector.riskDetected.simpleExplanation',
-                                      )}
-                                  </Text>
-                                </View>
-                              )
-                            }
-                          />
-                          <TokenFavoriteTag token={token} />
-                        </TouchableOpacity>
-                      </TokenItemContextMenu>
-                    </View>
-                  );
-                }
-
-                return (
-                  <View style={{ marginTop: 8, marginHorizontal: 16 }}>
-                    <TokenItemContextMenu
-                      token={token}
-                      needToTokenMarketInfo={needToTokenMarketInfo}
-                      isCustomTestnetToken={isCustomTestnetToken}
-                      type={type}>
-                      <TouchableOpacity
-                        key={token_key}
-                        delayLongPress={200}
-                        onLongPress={() => {
-                          longPressTriggered.current = true;
-                          touchedFeedback();
-                        }}
-                        onPressOut={() => {
-                          longPressTriggered.current = false;
-                        }}
-                        onPress={async () => {
-                          if (longPressTriggered.current) {
-                            longPressTriggered.current = false;
-                            return;
-                          }
-
-                          if (alertDisabledToken()) {
-                            return true;
-                          }
-                          confirmTokenSelection(token);
-                        }}
-                        style={[
-                          styles.tokenItemOuter,
-                          // isSwapTo && { paddingRight: 0, paddingVertical: 0 },
-                          (disabled || lightDisable) &&
-                            styles.tokenItemDisabled,
-                        ]}>
-                        <View
-                          pointerEvents="none"
-                          style={styles.tokenItemOuterInnerBorder}
-                        />
-                        <View style={styles.tokenItem}>
-                          <View
-                            style={[styles.tokenLeft, styles.tokenLeftLoaded]}>
-                            <AssetAvatar
-                              logo={token?.logo_url}
-                              size={40}
-                              chain={token?.chain}
-                              chainSize={18}
-                              innerChainStyle={styles.avatarLogo}
-                              style={styles.tokenAvatarCol}
-                            />
-                          </View>
-                          <View style={styles.tokenCenter}>
-                            <View
-                              style={[
-                                styles.tokenCenterFloor,
-                                styles.tokenCenterFloor1,
-                              ]}>
-                              <View
-                                style={[
-                                  styles.tokenInfoCol,
-                                  styles.tokenInfoColLeftFlex,
-                                ]}>
-                                <View style={styles.tokenNameBox}>
-                                  <Text
-                                    style={styles.tokenName}
-                                    ellipsizeMode="tail"
-                                    numberOfLines={1}>
-                                    {token?.symbol}
-                                  </Text>
-                                  {isLpToken(token) && (
-                                    <View style={styles.lpTokenIconContainer}>
-                                      <LpTokenIcon
-                                        protocolId={token.protocol_id || ''}
-                                      />
-                                    </View>
-                                  )}
-                                  {needToTokenMarketInfo && (
-                                    <View style={styles.exchangeLogosContainer}>
-                                      <ExchangeLogos logos={cexLogos} />
-                                    </View>
-                                  )}
-                                </View>
-                              </View>
-                              <View
-                                style={[
-                                  styles.tokenInfoCol,
-                                  styles.tokenInfoColRightFixed,
-                                  styles.tokenInfoColRight,
-                                ]}>
-                                <Text style={[styles.tokenHeaderNetworth]}>
-                                  {formatAssetNetworth(token.usd_value)}
-                                </Text>
-                              </View>
-                            </View>
-                            <View
-                              style={[
-                                styles.tokenCenterFloor,
-                                styles.tokenCenterFloor2,
-                              ]}>
-                              <View
-                                style={[
-                                  styles.tokenInfoCol,
-                                  styles.tokenInfoColLeftFlex,
-                                ]}>
-                                {showOwnerAccount ? (
-                                  !ownerAccount ? null : (
-                                    <AccountInfoInTokenRow
-                                      ownerAccount={ownerAccount}
-                                    />
-                                  )
-                                ) : (
-                                  <Text
-                                    numberOfLines={1}
-                                    ellipsizeMode="tail"
-                                    style={[
-                                      styles.tokenHeaderAmount,
-                                      // isExcludeBalanceShowTips && styles.textSecondary,
-                                    ]}>
-                                    {formatTokenAmount(token.amount)}
-                                  </Text>
-                                )}
-                                {isBridgeTo && (
-                                  <View
-                                    style={[
-                                      styles.tokenInfoColRight,
-                                      styles.tardeLevel,
-                                      {
-                                        backgroundColor:
-                                          token.trade_volume_level === 'low'
-                                            ? colors2024['orange-light-1']
-                                            : colors2024['green-light-1'],
-                                      },
-                                    ]}>
-                                    <Text
-                                      style={[
-                                        styles.tardeLevelText,
-                                        {
-                                          color:
-                                            token.trade_volume_level === 'low'
-                                              ? colors2024['orange-default']
-                                              : colors2024['green-default'],
-                                        },
-                                      ]}>
-                                      {token.trade_volume_level === 'low'
-                                        ? t(
-                                            'component.TokenSelector.bridgeTo.low',
-                                          )
-                                        : t(
-                                            'component.TokenSelector.bridgeTo.high',
-                                          )}
-                                    </Text>
-                                  </View>
-                                )}
-                              </View>
-
-                              <View
-                                style={[
-                                  styles.tokenInfoCol,
-                                  styles.tokenInfoColRightFixed,
-                                  styles.tokenInfoColRight,
-                                ]}>
-                                <View style={styles.priceInfo}>
-                                  <Text
-                                    style={styles.tokenPrice}
-                                    numberOfLines={1}>
-                                    {`$${formatPrice(token.price)}`}
-                                  </Text>
-                                  {isNumber(token.price_24h_change) && (
-                                    <Text
-                                      style={StyleSheet.compose(
-                                        styles.percent,
-                                        {
-                                          ...(!token.is_core &&
-                                          (token.usd_value || 0) > 0
-                                            ? styles.exclude
-                                            : {}),
-                                          color: percentColor,
-                                        },
-                                      )}>
-                                      {formatPercentage(
-                                        Number(token.price_24h_change) || 0,
-                                      )}
-                                    </Text>
-                                  )}
-                                </View>
-                              </View>
-                            </View>
-                          </View>
-                          {needToTokenMarketInfo && (
-                            <TouchableOpacity
-                              accessibilityLabel={t(
-                                'component.TokenSelector.contextMenu.viewDetail',
-                              )}
-                              hitSlop={8}
-                              onPress={event => {
-                                event.stopPropagation();
-                                gotoTokenDetail({
-                                  token,
-                                  type,
-                                  needToTokenMarketInfo,
-                                  isCustomTestnetToken,
-                                });
-                              }}
-                              style={styles.tokenDetailButton}>
-                              <RcIconTokenDetailInfoCC
-                                width={20}
-                                height={20}
-                                color={colors2024['neutral-secondary']}
-                              />
-                            </TouchableOpacity>
-                          )}
-                        </View>
-                        {lightDisable && (
-                          <View
-                            style={[
-                              styles.lightDisableBadge,
-                              { marginBottom: 12 },
-                            ]}>
-                            <RcIconWarningCircleCC
-                              width={20}
-                              height={20}
-                              color={colors2024['red-default']}
-                              style={styles.lightDisableIcon}
-                            />
-                            <Text style={styles.lightDisableText}>
-                              {disableSimpleReason ||
-                                t(
-                                  'component.TokenSelector.riskDetected.simpleExplanation',
-                                )}
-                            </Text>
-                          </View>
-                        )}
-                        <TokenFavoriteTag token={token} />
-                      </TouchableOpacity>
-                    </TokenItemContextMenu>
-                  </View>
-                );
-              }}
-            </TokenSelectorTokenRow>
+              rowContext={tokenRowContext}
+            />
           );
         }
         default:
           return null;
       }
     },
-    [
-      isLoading,
-      disableItemCheck,
-      ownerAccountByAddress,
-      chainSearchCtx.filterAccountItem,
-      supportChainServerIdSet,
-      debouncedQuery,
-      needToTokenMarketInfo,
-      selectTab,
-      type,
-      styles,
-      isBridgeTo,
-      colors2024,
-      t,
-      cexLogoById,
-      disabledTips,
-      confirmTokenSelection,
-      shouldShowRenderProbe,
-      testnetChainServerIdSet,
-      tokenRowRenderRevision,
-    ],
+    [isLoading, shouldShowRenderProbe, tokenRowContext],
+  );
+
+  const canUseFixedItemLayout =
+    !isLoading && !debouncedQuery && !disableItemCheck;
+
+  const listEmptyComponent = useMemo(
+    () =>
+      isLoading ? null : (
+        <NotMatchedHolder
+          style={{
+            height: 400,
+          }}
+          text={
+            isLpTokenEnabled
+              ? t('component.TokenSelector.placeholders.noLpTokens')
+              : t('component.TokenSelector.placeholders.noTokens')
+          }
+        />
+      ),
+    [isLoading, isLpTokenEnabled, t],
   );
 
   const inputNotActiveAndNoQuery = useMemo(() => {
@@ -1592,35 +1607,16 @@ const TokenSelectorSheetModalContentInner = ({
           ref={listRef}
           data={dataList}
           showsVerticalScrollIndicator={false}
-          keyExtractor={item => {
-            if (item.type === 'unfold_token') {
-              if (item.row) {
-                return `${item.type}-${getTokenSelectIndexRowKey(item.row)}`;
-              }
-              if (item.data) {
-                return `${item.type}-${item.data.owner_addr}-${item.data.chain}-${item.data.id}`;
-              }
-            }
-            if (item.type === 'empty-assets') {
-              return `empty-assets-${item.data}`;
-            }
-            return item.type;
-          }}
-          ListHeaderComponent={ListHeader}
-          ListEmptyComponent={
-            isLoading ? null : (
-              <NotMatchedHolder
-                style={{
-                  height: 400,
-                }}
-                text={
-                  isLpTokenEnabled
-                    ? t('component.TokenSelector.placeholders.noLpTokens')
-                    : t('component.TokenSelector.placeholders.noTokens')
-                }
-              />
-            )
+          keyExtractor={
+            canUseFixedItemLayout
+              ? tokenSelectorFixedKeyExtractor
+              : tokenSelectorDynamicKeyExtractor
           }
+          getItemLayout={
+            canUseFixedItemLayout ? getFixedTokenItemLayout : undefined
+          }
+          ListHeaderComponent={ListHeader}
+          ListEmptyComponent={listEmptyComponent}
           extraData={isLoading}
           initialNumToRender={10}
           maxToRenderPerBatch={10}
@@ -1850,6 +1846,10 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
     },
     tokenListContent: {
       paddingBottom: 30,
+    },
+    tokenRowContainer: {
+      marginTop: ITEM_ROW_MARGIN_TOP,
+      marginHorizontal: 16,
     },
     noTopBorder: {
       borderTopWidth: 0,
