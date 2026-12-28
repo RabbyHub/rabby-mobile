@@ -345,4 +345,51 @@ describe('FullDefiRenderItem & ProtocolMoreItem', () => {
     expect(view.getByText('component.portfolios.manage')).toBeTruthy();
     expect(mockUseMyAccounts).not.toHaveBeenCalled();
   });
+
+  it('falls back to unsupported template when detail_types contains Object.prototype keys', () => {
+    const account = createAccount();
+    const protocol = createProtocol([
+      createPortfolio('proto-1', 100, ['toString', 'constructor']),
+    ]);
+
+    const view = render(
+      <FullDefiRenderItem data={protocol} account={account} defaultExpand />,
+    );
+
+    expect(view.getByText('unsupported:proto-1:100')).toBeTruthy();
+  });
+
+  it('keeps portfolio mounted when only account address casing changes', () => {
+    const checksumAccount = {
+      ...createAccount(),
+      address: '0xAaAa111111111111111111111111111111111111',
+    };
+    const lowerAccount = {
+      ...createAccount(),
+      address: '0xaaaa111111111111111111111111111111111111',
+    };
+    const protocol = createProtocol([createPortfolio('pool-1', 100)]);
+
+    const view = render(
+      <FullDefiRenderItem
+        data={protocol}
+        account={checksumAccount}
+        defaultExpand
+      />,
+    );
+
+    expect(mockPortfolioMounts).toHaveBeenCalledTimes(1);
+    expect(mockPortfolioUnmounts).not.toHaveBeenCalled();
+
+    view.rerender(
+      <FullDefiRenderItem
+        data={protocol}
+        account={lowerAccount}
+        defaultExpand
+      />,
+    );
+
+    expect(mockPortfolioMounts).toHaveBeenCalledTimes(1);
+    expect(mockPortfolioUnmounts).not.toHaveBeenCalled();
+  });
 });

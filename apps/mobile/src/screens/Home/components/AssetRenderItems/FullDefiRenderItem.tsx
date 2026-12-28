@@ -224,7 +224,7 @@ export const FullDefiRenderItem = ({
       (a, b) => b.netWorth - a.netWorth,
     );
     const seenKeyCounts = new Map<string, number>();
-    const addressKey = account?.address || '';
+    const addressKey = account?.address?.toLowerCase() || '';
     return sorted.map(item => {
       const baseKey = `${item.id}-${addressKey}`;
       const occurrence = seenKeyCounts.get(baseKey) || 0;
