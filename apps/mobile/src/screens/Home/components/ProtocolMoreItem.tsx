@@ -42,7 +42,10 @@ export const MemoItem = memo(({ item }: { item: IProtocolPortfolio }) => {
   if (detailTypes?.length) {
     for (let i = detailTypes.length - 1; i >= 0; i--) {
       const candidate = detailTypes[i];
-      if (candidate && candidate in TemplateDict) {
+      if (
+        candidate &&
+        Object.prototype.hasOwnProperty.call(TemplateDict, candidate)
+      ) {
         type = candidate as keyof typeof TemplateDict;
         break;
       }

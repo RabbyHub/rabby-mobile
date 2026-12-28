@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { zCreate } from '@/core/utils/reexports';
 import { resolveValFromUpdater, UpdaterOrPartials } from '@/core/utils/store';
 import { assetsMapStore } from './hooks/store';
@@ -199,6 +200,15 @@ export function getChainProjectionReady() {
 
 /** `false` until the aggregate projection has produced its first result. */
 export function useChainProjectionReady() {
+  useEffect(() => {
+    if (
+      balanceAccountsStore.getState().hasResolvedSelection &&
+      !chainProjectionState.getState().hasComputed
+    ) {
+      debounceComputeChainList();
+    }
+  }, []);
+
   return useActivityStore(
     chainProjectionState,
     state => state.hasComputed,
@@ -352,13 +362,6 @@ balanceAccountsStore.subscribe(state => {
     debounceComputeChainList();
   }
 });
-
-if (
-  balanceAccountsStore.getState().hasResolvedSelection &&
-  !chainProjectionState.getState().hasComputed
-) {
-  debounceComputeChainList();
-}
 
 let previousHomeActiveScopeKey = getHomeActiveStateKey(
   homeActiveAddressStore.getState(),

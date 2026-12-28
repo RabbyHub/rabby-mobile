@@ -522,4 +522,62 @@ describe('useChainInfo cold-start local-projection fallback', () => {
       isolatedNftComputeSpy.mockRestore();
     }
   });
+
+  it('does not schedule chain computation on import when selection is already resolved, and settles once useChainProjectionReady mounts', async () => {
+    jest.clearAllTimers();
+    let isolatedGetChainProjectionReady!: () => boolean;
+    let isolatedUseChainProjectionReady!: () => boolean;
+    let isolatedNftComputeSpy!: jest.SpyInstance;
+    let isolatedRenderHook!: typeof import('@testing-library/react-native/pure').renderHook;
+    let isolatedAct!: typeof import('@testing-library/react-native/pure').act;
+    let isolatedCleanup!: typeof import('@testing-library/react-native/pure').cleanup;
+
+    jest.isolateModules(() => {
+      const balanceModule = require('@/store/balance');
+      balanceModule.balanceAccountsStore.setState({
+        selectedAddresses: [ADDRESS],
+        hasResolvedSelection: true,
+        totalBalance: 0,
+      });
+
+      const distributionModule = require('./singleAddressChainDistribution');
+      isolatedNftComputeSpy = jest.spyOn(
+        distributionModule,
+        'computeNftMapChainAssets',
+      );
+
+      const testingLibrary = require('@testing-library/react-native/pure');
+      isolatedRenderHook = testingLibrary.renderHook;
+      isolatedAct = testingLibrary.act;
+      isolatedCleanup = testingLibrary.cleanup;
+
+      const chainInfoModule = require('./useChainInfo');
+      isolatedGetChainProjectionReady = chainInfoModule.getChainProjectionReady;
+      isolatedUseChainProjectionReady = chainInfoModule.useChainProjectionReady;
+    });
+
+    try {
+      await flushChainDebounce();
+      expect(isolatedNftComputeSpy).not.toHaveBeenCalled();
+      expect(isolatedGetChainProjectionReady()).toBe(false);
+
+      const { result, unmount } = isolatedRenderHook(() =>
+        isolatedUseChainProjectionReady(),
+      );
+      expect(result.current).toBe(false);
+
+      isolatedAct(() => {
+        jest.advanceTimersByTime(150);
+      });
+
+      expect(isolatedNftComputeSpy).toHaveBeenCalledTimes(1);
+      expect(isolatedGetChainProjectionReady()).toBe(true);
+      expect(result.current).toBe(true);
+
+      unmount();
+    } finally {
+      isolatedCleanup();
+      isolatedNftComputeSpy.mockRestore();
+    }
+  });
 });
