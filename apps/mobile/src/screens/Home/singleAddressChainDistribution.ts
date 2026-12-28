@@ -66,14 +66,25 @@ export const computePortfolioChainAssets = (portfolios: IProtocolItem[]) => {
   return chainUnit;
 };
 
-export const computeNftChainAssets = (
-  nftList: Array<Pick<DisplayNftItem, 'chain' | 'id'>>,
+export const computeNftMapChainAssets = (
+  nftsMap: Record<
+    string,
+    Array<Pick<DisplayNftItem, 'chain' | 'id'>> | undefined
+  >,
+  caredAddresses: readonly string[],
 ) => {
   const chainUnit: ChainAssetsUnit = {};
-  nftList.forEach(nft => {
-    if (nft.id && nft.chain && !chainUnit[nft.chain]) {
-      chainUnit[nft.chain] = new BigNumber(0);
+  caredAddresses.forEach(address => {
+    const lowerAddr = address.toLowerCase();
+    const nftList = nftsMap[lowerAddr] || nftsMap[address];
+    if (!nftList?.length) {
+      return;
     }
+    nftList.forEach(nft => {
+      if (nft.id && nft.chain && !chainUnit[nft.chain]) {
+        chainUnit[nft.chain] = new BigNumber(0);
+      }
+    });
   });
   return chainUnit;
 };

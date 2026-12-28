@@ -357,20 +357,6 @@ class AddressCurve24hStore extends ResourceBaseStore<AddressCurveValue> {
       return `refreshAddressCurve-${address}-${force ? 'force' : 'noforce'}`;
     },
   );
-
-  warmupAddressCurve = (
-    address: string,
-    options?: {
-      force?: boolean;
-      trace?: AddressCurveTraceContext;
-    },
-  ) => {
-    return this.refreshAddressCurve(
-      address,
-      options?.force ?? true,
-      options?.trace,
-    );
-  };
 }
 
 const sceneQueues: Record<CurveScene, PQueue> = {
