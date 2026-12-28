@@ -9,12 +9,14 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import {
   FeedbackChatScreen,
+  FingerprintTestScreen,
   ProviderControllerTester,
   SetPasswordScreen,
   SettingsScreen,
   WalletConnectScreen,
   CustomTestnetScreen,
 } from '@/perfs/loadables/settingsNavigatorScreens';
+import { isFingerprintTestApp } from '@/screens/Settings/FingerprintTest/native';
 import { I18nRouteScreenTitle } from '@/components2024/i18n/RouteScreen';
 import { withScreenRenderActivityAudit } from '@/hooks/storeActivity/withScreenRenderActivityAudit';
 
@@ -120,6 +122,15 @@ export function SettingNavigator() {
           headerShown: false,
         }}
       />
+      {isFingerprintTestApp() && (
+        <SettingsStack.Screen
+          name={RootNames.FingerprintTest}
+          component={withScreenPropsInjection(FingerprintTestScreen)}
+          options={mergeScreenOptions2024([
+            { title: 'Fingerprint test', headerTitle: 'Fingerprint test' },
+          ])}
+        />
+      )}
       {__DEV__ && (
         <SettingsStack.Screen
           name={RootNames.ProviderControllerTester}

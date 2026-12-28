@@ -327,6 +327,13 @@ android {
             applicationIdSuffix ".regression"
             matchingFallbacks = ['release']
         }
+        // Standalone fingerprint test app: installs next to the wallet and has
+        // no way to create or import one. Lives on its own branch only.
+        fptest {
+            initWith release
+            applicationIdSuffix ".fptest"
+            matchingFallbacks = ['release']
+        }
         // Unsigned regression-like variant used by the sign-only workflow.
         signonly {
             initWith regression
@@ -441,4 +448,6 @@ dependencies {
     // implementation project(':isudaji_react-native-install-apk')
 
     implementation 'pl.droidsonroids.gif:android-gif-drawable:1.2.29'
+    // Fingerprint test only. Same artifact the keychain fork already ships.
+    implementation 'androidx.biometric:biometric:1.1.0@aar'
 }

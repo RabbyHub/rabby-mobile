@@ -1,6 +1,7 @@
 package com.debank.rabbymobile
 
 import android.app.Application
+import com.debank.rabbymobile.authprobe.AuthProbePackage
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
@@ -28,6 +29,8 @@ class MainApplication : Application(), ReactApplication {
               add(RNHelpersPackage())
               add(RNFileHelpersPackage())
               add(RNThreadPackage())
+              // Empty unless this is the standalone fingerprint test app.
+              add(AuthProbePackage())
             }
 
         override fun getJSMainModuleName(): String = "index"

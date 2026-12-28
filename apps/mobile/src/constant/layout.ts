@@ -181,6 +181,7 @@ export const RootNames = {
   FeedbackChat: 'FeedbackChat',
   SetPassword: 'SetPassword',
   WalletConnect: 'WalletConnect',
+  FingerprintTest: 'FingerprintTest',
   CustomTestnet: 'CustomTestnet',
   GetStarted: 'GetStarted',
   /* warning: dev only ------ start */
@@ -405,6 +406,7 @@ function makeScreenSpecConfig() {
       [RootNames.FeedbackChat]: bg1Default2024Conf,
       [RootNames.SetPassword]: blueLightConf,
       [RootNames.WalletConnect]: transparentDefault2024Conf,
+      [RootNames.FingerprintTest]: bg1Default2024Conf,
       [RootNames.CustomTestnet]: card2DefaultConf,
       [RootNames.ProviderControllerTester]: bg1Default2024Conf,
 

@@ -444,6 +444,7 @@ export type SettingNavigatorParamList = {
   [RootNames.FeedbackChat]?: {};
   [RootNames.ProviderControllerTester]?: {};
   [RootNames.WalletConnect]?: {};
+  [RootNames.FingerprintTest]?: {};
   [RootNames.SetPassword]?:
     | {
         actionAfterSetup: 'backScreen';

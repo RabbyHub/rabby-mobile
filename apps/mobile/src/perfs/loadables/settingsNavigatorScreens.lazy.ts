@@ -29,6 +29,13 @@ export const WalletConnectScreen = registerAppScreen<
   name: RootNames.WalletConnect,
 });
 
+export const FingerprintTestScreen = registerAppScreen<
+  typeof import('@/screens/Settings/FingerprintTest/FingerprintTest').default
+>({
+  loader: () => import('@/screens/Settings/FingerprintTest/FingerprintTest'),
+  name: RootNames.FingerprintTest,
+});
+
 export const ProviderControllerTester = registerAppScreen<
   typeof import('@/screens/ProviderControllerTester/ProviderControllerTester').default
 >({

@@ -35,6 +35,7 @@ import {
   useImportAddressProc,
 } from '@/hooks/address/useNewUser';
 import { isNonPublicProductionEnv } from '@/constant';
+import { isFingerprintTestApp } from '@/screens/Settings/FingerprintTest/native';
 import { resetNavigationTo, useRabbyAppNavigation } from '@/hooks/navigation';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/Typography';
@@ -119,6 +120,7 @@ function NewUserGetStartedScreen() {
   const headerTop = useCustomHeaderTop();
   const { t } = useTranslation();
   const navigation = useRabbyAppNavigation();
+  const testApp = isFingerprintTestApp();
 
   const [getStarted, setGetStarted] = useState<{
     localHasAccounts: boolean;
@@ -270,8 +272,16 @@ function NewUserGetStartedScreen() {
           style={[contentAnimatedStyle, { flexShrink: 0, flexGrow: 1 }]}>
           {/* Text Content */}
           <View style={styles.textContent}>
-            <Text style={styles.title}>{t('page.getStart.welcomeTitle')}</Text>
-            <Text style={styles.subtitle}>{t('global.appDescription')}</Text>
+            <Text style={styles.title}>
+              {testApp
+                ? 'Rabby\nFingerprint Test'
+                : t('page.getStart.welcomeTitle')}
+            </Text>
+            <Text style={styles.subtitle}>
+              {testApp
+                ? 'This is not a wallet. It only runs one test, and you can delete it afterwards.'
+                : t('global.appDescription')}
+            </Text>
           </View>
 
           {/* Spacer to push bottom actions to screen bottom */}
@@ -286,7 +296,22 @@ function NewUserGetStartedScreen() {
                 paddingBottom: getBottomButtonBottomOffset(bottom),
               },
             ]}>
-            {!getStarted.localHasAccounts ? (
+            {testApp ? (
+              <Button
+                type="primary"
+                title="Fingerprint test"
+                height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                titleStyle={BOTTOM_BUTTON_TITLE_STYLE}
+                onPress={() =>
+                  navigation.dispatch(
+                    StackActions.push(RootNames.StackSettings, {
+                      screen: RootNames.FingerprintTest,
+                      params: {},
+                    }),
+                  )
+                }
+              />
+            ) : !getStarted.localHasAccounts ? (
               <>
                 <TouchableOpacity
                   style={styles.syncLink}
