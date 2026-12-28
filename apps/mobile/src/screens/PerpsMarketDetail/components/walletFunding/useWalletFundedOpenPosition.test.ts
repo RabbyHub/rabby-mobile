@@ -4,18 +4,17 @@ import {
   WALLET_DEPOSIT_TIMEOUT_MS,
 } from './useWalletFundedOpenPosition';
 
-const mockToastSuccess = jest.fn();
-const mockToastError = jest.fn();
-const mockHideIndicator = jest.fn();
-const mockToastIndicator = jest.fn(() => mockHideIndicator);
+const mockShowSuccessToast = jest.fn();
+const mockShowErrorToast = jest.fn();
+const mockHideLoadingToast = jest.fn();
+const mockShowLoadingToast = jest.fn(() => mockHideLoadingToast);
 
-jest.mock('@/components2024/Toast', () => ({
-  toast: {
-    success: (...args: any[]) => mockToastSuccess(...args),
-    error: (...args: any[]) => mockToastError(...args),
-    positions: { TOP: 20, CENTER: 0 },
-  },
-  toastIndicator: (...args: any[]) => mockToastIndicator(...args),
+jest.mock('./walletFundingToast', () => ({
+  showWalletOrderLoadingToast: (...args: any[]) =>
+    mockShowLoadingToast(...args),
+  showWalletOrderSuccessToast: (...args: any[]) =>
+    mockShowSuccessToast(...args),
+  showWalletOrderErrorToast: (...args: any[]) => mockShowErrorToast(...args),
 }));
 
 const mockGetClearinghouseState = jest.fn();
@@ -134,15 +133,15 @@ describe('useWalletFundedOpenPosition', () => {
     expect(ok).toBe(true);
     expect(onDepositBroadcasted).toHaveBeenCalledTimes(1);
     expect(onEnsureApproveStatus).toHaveBeenCalledTimes(1);
-    expect(mockToastIndicator).toHaveBeenNthCalledWith(
+    expect(mockShowLoadingToast).toHaveBeenNthCalledWith(
       1,
       'page.perpsDetail.PerpsWalletOrderStatus.depositing',
-      expect.objectContaining({ isTop: true }),
+      expect.any(Number),
     );
-    expect(mockToastIndicator).toHaveBeenNthCalledWith(
+    expect(mockShowLoadingToast).toHaveBeenNthCalledWith(
       2,
       'page.perpsDetail.PerpsWalletOrderStatus.submittingOrder',
-      expect.objectContaining({ isTop: true }),
+      expect.any(Number),
     );
     expect(handleOpenPosition).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -150,9 +149,8 @@ describe('useWalletFundedOpenPosition', () => {
         silentToast: true,
       }),
     );
-    expect(mockToastSuccess).toHaveBeenCalledWith(
+    expect(mockShowSuccessToast).toHaveBeenCalledWith(
       'page.perpsDetail.PerpsWalletOrderStatus.submitted',
-      expect.any(Object),
     );
   });
 
@@ -184,9 +182,8 @@ describe('useWalletFundedOpenPosition', () => {
     nowSpy.mockRestore();
     expect(ok).toBe(false);
     expect(handleOpenPosition).not.toHaveBeenCalled();
-    expect(mockToastError).toHaveBeenCalledWith(
+    expect(mockShowErrorToast).toHaveBeenCalledWith(
       'page.perpsDetail.PerpsWalletOrderStatus.timedOut',
-      expect.any(Object),
     );
   });
 
@@ -226,9 +223,8 @@ describe('useWalletFundedOpenPosition', () => {
     expect(ok).toBe(true);
     expect(onEnsureApproveStatus).toHaveBeenCalledTimes(2);
     expect(handleOpenPosition).toHaveBeenCalledTimes(1);
-    expect(mockToastSuccess).toHaveBeenCalledWith(
+    expect(mockShowSuccessToast).toHaveBeenCalledWith(
       'page.perpsDetail.PerpsWalletOrderStatus.submitted',
-      expect.any(Object),
     );
   });
 
@@ -261,7 +257,7 @@ describe('useWalletFundedOpenPosition', () => {
     expect(ok).toBe(false);
     expect(onEnsureApproveStatus).toHaveBeenCalledTimes(1);
     expect(handleOpenPosition).not.toHaveBeenCalled();
-    expect(mockToastError).not.toHaveBeenCalled();
+    expect(mockShowErrorToast).not.toHaveBeenCalled();
   });
 
   it('enables Unified Account via agent after deposit settles for HIP-3 markets', async () => {
@@ -355,7 +351,7 @@ describe('useWalletFundedOpenPosition', () => {
     expect(ok).toBe(false);
     expect(onRequestConfirmEnableUnifiedAccount).toHaveBeenCalledTimes(1);
     expect(handleOpenPosition).not.toHaveBeenCalled();
-    expect(mockToastError).not.toHaveBeenCalled();
+    expect(mockShowErrorToast).not.toHaveBeenCalled();
   });
 
   it('keeps host mounted after deposit broadcast so HIP-3 Unified Account confirmation can succeed before navigating back', async () => {
@@ -502,9 +498,8 @@ describe('useWalletFundedOpenPosition', () => {
 
     expect(ok).toBe(false);
     expect(handleOpenPosition).not.toHaveBeenCalled();
-    expect(mockToastError).toHaveBeenCalledWith(
+    expect(mockShowErrorToast).toHaveBeenCalledWith(
       'page.perpsDetail.PerpsOpenPositionPopup.minimumOrderSize',
-      expect.any(Object),
     );
   });
 

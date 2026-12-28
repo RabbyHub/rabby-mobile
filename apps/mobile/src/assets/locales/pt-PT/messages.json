@@ -3466,13 +3466,17 @@
       "PerpsPayWithPopup": {
         "title": "Pagar com",
         "perpsBalance": "Saldo Perps",
-        "walletAssets": "Ativos da carteira",
+        "walletAssets": "Selecionar da carteira",
         "emptyWalletAssets": "Sem ativos disponíveis. Por favor, adicione fundos à sua carteira.",
         "depositEntry": "Depositar",
         "minimumDepositError": "O valor mínimo de depósito é $5.",
         "costsFootnote": "Pode ocorrer derrapagem na ponte.",
         "estDepositReceive": "Recebimento est.",
-        "activationFeeIncludedNote": "Inclui a taxa única de ativação de $1 da Hyperliquid para novas contas."
+        "activationFeeIncludedNote": "Inclui a taxa única de ativação de $1 da Hyperliquid para novas contas.",
+        "costsFootnoteShort": "Pode ocorrer derrapagem na ponte e",
+        "activationFeeShort": "taxa de $1",
+        "activationFeeTipTitle": "Taxa de ativação de nova conta",
+        "activationFeeTipDesc": "Novas contas Hyperliquid incorrem numa taxa única de ativação de $1 no primeiro depósito cross-chain, deduzida automaticamente do montante recebido."
       },
       "PerpsWalletOrderStatus": {
         "depositing": "Depositando...",

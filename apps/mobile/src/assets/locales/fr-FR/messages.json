@@ -3182,13 +3182,17 @@
       "PerpsPayWithPopup": {
         "title": "Payer avec",
         "perpsBalance": "Solde Perps",
-        "walletAssets": "Actifs du portefeuille",
+        "walletAssets": "Sélectionner depuis le portefeuille",
         "emptyWalletAssets": "Aucun actif disponible. Veuillez approvisionner votre portefeuille.",
         "depositEntry": "Déposer",
         "minimumDepositError": "Le montant minimum de dépôt est de 5 $.",
         "costsFootnote": "Un glissement de pont peut survenir.",
         "estDepositReceive": "Réception est.",
-        "activationFeeIncludedNote": "Inclut les frais uniques d'activation de 1 $ de Hyperliquid pour les nouveaux comptes."
+        "activationFeeIncludedNote": "Inclut les frais uniques d'activation de 1 $ de Hyperliquid pour les nouveaux comptes.",
+        "costsFootnoteShort": "Peut entraîner un glissement de pont et",
+        "activationFeeShort": "des frais de 1 $",
+        "activationFeeTipTitle": "Frais d'activation de nouveau compte",
+        "activationFeeTipDesc": "Les nouveaux comptes Hyperliquid entraînent des frais uniques d'activation de 1 $ lors du premier dépôt cross-chain, automatiquement déduits du montant reçu."
       },
       "PerpsWalletOrderStatus": {
         "depositing": "Dépôt en cours...",

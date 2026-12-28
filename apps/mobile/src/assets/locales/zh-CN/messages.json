@@ -3323,13 +3323,17 @@
       "PerpsPayWithPopup": {
         "title": "支付方式",
         "perpsBalance": "永续合约余额",
-        "walletAssets": "钱包资产",
+        "walletAssets": "从钱包选择",
         "emptyWalletAssets": "暂无可用资产，请先向钱包充值。",
         "depositEntry": "充值",
         "minimumDepositError": "最低充值金额为 $5。",
         "costsFootnote": "可能存在跨链滑点。",
         "estDepositReceive": "预计收到",
-        "activationFeeIncludedNote": "包含 Hyperliquid 新账户一次性 $1 激活费。"
+        "activationFeeIncludedNote": "包含 Hyperliquid 新账户一次性 $1 激活费。",
+        "costsFootnoteShort": "可能存在跨链滑点及",
+        "activationFeeShort": "$1 激活费",
+        "activationFeeTipTitle": "新账户激活费",
+        "activationFeeTipDesc": "新的 Hyperliquid 账户在首次跨链充值时需支付一次性 $1 激活费，该费用将从到账金额中自动扣除。"
       },
       "PerpsWalletOrderStatus": {
         "depositing": "充值中...",

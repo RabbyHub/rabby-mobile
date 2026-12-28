@@ -3345,13 +3345,17 @@
       "PerpsPayWithPopup": {
         "title": "支付方式",
         "perpsBalance": "永續合約餘額",
-        "walletAssets": "錢包資產",
+        "walletAssets": "從錢包選擇",
         "emptyWalletAssets": "暫無可用資產，請先向錢包充值。",
         "depositEntry": "充值",
         "minimumDepositError": "最低充值金額為 $5。",
         "costsFootnote": "可能存在跨鏈滑點。",
         "estDepositReceive": "預計收到",
-        "activationFeeIncludedNote": "包含 Hyperliquid 新帳戶一次性 $1 啟動費。"
+        "activationFeeIncludedNote": "包含 Hyperliquid 新帳戶一次性 $1 啟動費。",
+        "costsFootnoteShort": "可能存在跨鏈滑點及",
+        "activationFeeShort": "$1 啟動費",
+        "activationFeeTipTitle": "新帳戶啟動費",
+        "activationFeeTipDesc": "新的 Hyperliquid 帳戶在首次跨鏈充值時需支付一次性 $1 啟動費，該費用將從到帳金額中自動扣除。"
       },
       "PerpsWalletOrderStatus": {
         "depositing": "充值中...",

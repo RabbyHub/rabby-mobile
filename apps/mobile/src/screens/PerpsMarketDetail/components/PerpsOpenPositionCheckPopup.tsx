@@ -695,13 +695,6 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
                   onRetry={signer.retry}
                 />
               )}
-              {!isDirectDeposit && walletIsNewAccount ? (
-                <Text style={[styles.activationFeeNote, styles.gasRow]}>
-                  {t(
-                    'page.perpsDetail.PerpsPayWithPopup.activationFeeIncludedNote',
-                  )}
-                </Text>
-              ) : null}
             </>
           ) : null}
           {isMarketable ? (
@@ -836,13 +829,6 @@ const getStyle = createGetStyles2024(ctx => {
       lineHeight: 18,
       fontWeight: '500',
       color: colors2024['red-default'],
-    },
-    activationFeeNote: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 12,
-      lineHeight: 16,
-      fontWeight: '400',
-      color: colors2024['neutral-secondary'],
     },
     marketableWarning: {
       fontFamily: 'SF Pro Rounded',

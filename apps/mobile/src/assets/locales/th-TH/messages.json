@@ -3347,13 +3347,17 @@
       "PerpsPayWithPopup": {
         "title": "ชำระด้วย",
         "perpsBalance": "ยอดคงเหลือ Perps",
-        "walletAssets": "สินทรัพย์ในกระเป๋า",
+        "walletAssets": "เลือกจากกระเป๋า",
         "emptyWalletAssets": "ไม่มีสินทรัพย์ที่ใช้งานได้ กรุณาเติมเงินเข้ากระเป๋าของคุณ",
         "depositEntry": "ฝากเงิน",
         "minimumDepositError": "ยอดฝากขั้นต่ำคือ $5",
         "costsFootnote": "อาจมีสลิปเพจจากการข้ามเชน",
         "estDepositReceive": "ยอดที่คาดว่าจะได้รับ",
-        "activationFeeIncludedNote": "รวมค่าธรรมเนียมเปิดใช้งานบัญชีใหม่ของ Hyperliquid ครั้งเดียว $1"
+        "activationFeeIncludedNote": "รวมค่าธรรมเนียมเปิดใช้งานบัญชีใหม่ของ Hyperliquid ครั้งเดียว $1",
+        "costsFootnoteShort": "อาจมีสลิปเพจจากการข้ามเชนและ",
+        "activationFeeShort": "ค่าธรรมเนียม $1",
+        "activationFeeTipTitle": "ค่าธรรมเนียมเปิดใช้งานบัญชีใหม่",
+        "activationFeeTipDesc": "บัญชี Hyperliquid ใหม่จะมีค่าธรรมเนียมเปิดใช้งานครั้งเดียว $1 ในการฝากข้ามเชนครั้งแรก โดยจะหักจากยอดที่ได้รับโดยอัตโนมัติ"
       },
       "PerpsWalletOrderStatus": {
         "depositing": "กำลังฝากเงิน...",

@@ -3292,13 +3292,17 @@
       "PerpsPayWithPopup": {
         "title": "Оплатить через",
         "perpsBalance": "Баланс Perps",
-        "walletAssets": "Активы кошелька",
+        "walletAssets": "Выбрать из кошелька",
         "emptyWalletAssets": "Нет доступных активов. Пожалуйста, пополните кошелек.",
         "depositEntry": "Пополнить",
         "minimumDepositError": "Минимальная сумма пополнения — $5.",
         "costsFootnote": "Возможно проскальзывание при переводе через мост.",
         "estDepositReceive": "Ожид. получение",
-        "activationFeeIncludedNote": "Включает разовую комиссию $1 за активацию нового аккаунта Hyperliquid."
+        "activationFeeIncludedNote": "Включает разовую комиссию $1 за активацию нового аккаунта Hyperliquid.",
+        "costsFootnoteShort": "Возможно проскальзывание моста и",
+        "activationFeeShort": "комиссия $1",
+        "activationFeeTipTitle": "Комиссия за активацию нового аккаунта",
+        "activationFeeTipDesc": "Для новых аккаунтов Hyperliquid при первом кроссчейн-пополнении взимается разовая комиссия $1 за активацию, которая автоматически вычитается из полученной суммы."
       },
       "PerpsWalletOrderStatus": {
         "depositing": "Пополнение...",

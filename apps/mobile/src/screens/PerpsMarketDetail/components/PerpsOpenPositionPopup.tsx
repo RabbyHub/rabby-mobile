@@ -82,6 +82,7 @@ import {
   WsActiveAssetData,
 } from '@rabby-wallet/hyperliquid-sdk';
 import IconSwitchMode from '@/assets2024/icons/perps/icon-switch-mode.svg';
+import RcPerpsChevronRight from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
 import { PERPS_PRO_ANDROID_SINGLE_LINE_INPUT_STYLE } from '@/screens/PerpsPro/components/common/perpsProSingleLineInput';
 import { SIMPLE_ACCOUNT_COLORS } from './account/visual';
 import { PerpMarginModePopup } from './PerpMarginModePopup';
@@ -1014,7 +1015,13 @@ export const PerpsOpenPositionPopup: React.FC<{
                       ? styles.error
                       : null,
                   ]}
-                  placeholderTextColor={colors2024['neutral-info']}
+                  placeholderTextColor={
+                    supportsWalletFunding &&
+                    !isWalletFunding &&
+                    isPerpsBalanceZero
+                      ? colors2024['red-default']
+                      : colors2024['neutral-info']
+                  }
                   placeholder="$0"
                   value={marginText}
                   onChangeText={setMargin}
@@ -1034,13 +1041,16 @@ export const PerpsOpenPositionPopup: React.FC<{
                           Keyboard.dismiss();
                           setIsShowPayWithPopup(true);
                         }}>
-                        <Text style={[styles.hintValue, styles.error]}>0</Text>
                         <Text style={styles.payWithWalletLink}>
                           {t(
                             'page.perpsDetail.PerpsOpenPositionPopup.payWithWalletAssets',
-                          )}{' '}
-                          {'>'}
+                          )}
                         </Text>
+                        <RcPerpsChevronRight
+                          width={12}
+                          height={12}
+                          color={SIMPLE_ACCOUNT_COLORS.accent}
+                        />
                       </TouchableOpacity>
                     ) : (
                       <>
@@ -1051,29 +1061,34 @@ export const PerpsOpenPositionPopup: React.FC<{
                             Keyboard.dismiss();
                             setIsShowPayWithPopup(true);
                           }}>
-                          {isWalletFunding && activeWalletToken ? (
-                            <AssetAvatar
-                              size={16}
-                              chain={activeWalletToken.chain}
-                              logo={activeWalletToken.logo_url}
-                              chainSize={8}
-                            />
-                          ) : null}
                           <Text style={styles.hint}>
                             {t(
                               'page.perpsDetail.PerpsOpenPositionPopup.available',
                             )}
-                            :{' '}
-                            <Text style={styles.hintValue}>
-                              {formatPerpsNumber(
-                                activeAvailableBalance,
-                                2,
-                                undefined,
-                                BigNumber.ROUND_DOWN,
-                              )}
-                            </Text>
+                            :
                           </Text>
-                          <Text style={styles.payWithChevron}>{'>'}</Text>
+                          {isWalletFunding && activeWalletToken ? (
+                            <AssetAvatar
+                              size={15}
+                              chain={activeWalletToken.chain}
+                              logo={activeWalletToken.logo_url}
+                              chainSize={7}
+                            />
+                          ) : null}
+                          <Text style={styles.hintValue}>
+                            $
+                            {formatPerpsNumber(
+                              activeAvailableBalance,
+                              2,
+                              undefined,
+                              BigNumber.ROUND_DOWN,
+                            )}
+                          </Text>
+                          <RcPerpsChevronRight
+                            width={12}
+                            height={12}
+                            color={colors2024['neutral-secondary']}
+                          />
                         </TouchableOpacity>
                         {!isWalletFunding &&
                           marginValidation.error === 'insufficient_balance' && (
@@ -1603,22 +1618,15 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
   payWithTriggerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 4,
     paddingVertical: 2,
   },
   payWithWalletLink: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: '600',
-    color: colors2024['red-default'],
-  },
-  payWithChevron: {
-    fontFamily: 'SF Pro Rounded',
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: '600',
-    color: colors2024['neutral-secondary'],
+    fontWeight: '700',
+    color: SIMPLE_ACCOUNT_COLORS.accent,
   },
   hint: {
     fontFamily: 'SF Pro Rounded',
