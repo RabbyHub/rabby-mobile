@@ -16,8 +16,8 @@ import {
   USDC_TOKEN_ID,
   UserAbstractionResp,
 } from '@rabby-wallet/hyperliquid-sdk';
-import { useMemoizedFn } from 'ahooks';
-import { useRef } from 'react';
+import { useMemoizedFn, useUnmountedRef } from 'ahooks';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { computeSettledOpenPositionSize } from './walletFundingMath';
 
@@ -180,6 +180,7 @@ export const useWalletFundedOpenPosition = ({
   >;
 }) => {
   const { t } = useTranslation();
+  const unmounted = useUnmountedRef();
   const activeRunIdRef = useRef(0);
   const hideToastRef = useRef<(() => void) | null>(null);
 
@@ -187,6 +188,14 @@ export const useWalletFundedOpenPosition = ({
     hideToastRef.current?.();
     hideToastRef.current = null;
   });
+
+  useEffect(() => {
+    return () => {
+      activeRunIdRef.current += 1;
+      hideToastRef.current?.();
+      hideToastRef.current = null;
+    };
+  }, []);
 
   const showTopLoading = useMemoizedFn((message: string) => {
     dismissCurrentToast();
@@ -212,6 +221,9 @@ export const useWalletFundedOpenPosition = ({
     }): Promise<boolean> => {
       const runId = ++activeRunIdRef.current;
       const isCurrent = () => {
+        if (unmounted.current) {
+          return false;
+        }
         const currentAddr =
           perpsStore.getState().currentPerpsAccount?.address || '';
         return (

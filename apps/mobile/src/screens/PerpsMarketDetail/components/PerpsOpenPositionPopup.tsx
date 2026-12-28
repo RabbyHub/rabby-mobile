@@ -767,7 +767,7 @@ export const PerpsOpenPositionPopup: React.FC<{
         szDecimals,
         isNewAccount,
         onDepositAndOpen: async ({ broadcastDeposit, expectedReceiveUsd }) => {
-          return executeWalletFundedOpen({
+          const succeeded = await executeWalletFundedOpen({
             accountAddress: currentPerpsAccount.address,
             isSelfSign: apisPerps.isSelfSignPerpsAccount(
               currentPerpsAccount.type,
@@ -793,10 +793,17 @@ export const PerpsOpenPositionPopup: React.FC<{
               limitPx: orderType === 'limit' ? limitPx : undefined,
             },
             onDepositBroadcasted: () => {
+              // Close the order sheets immediately while keeping the host
+              // screen mounted so post-deposit approve / Unified Account
+              // confirmation can still present if needed.
               setIsReviewMode(false);
-              onConfirm();
+              onCancel();
             },
           });
+          if (succeeded) {
+            onConfirm();
+          }
+          return succeeded;
         },
       };
     }, [
@@ -820,6 +827,7 @@ export const PerpsOpenPositionPopup: React.FC<{
       slTriggerPx,
       orderType,
       limitPx,
+      onCancel,
       onConfirm,
     ]);
 
