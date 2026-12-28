@@ -20,7 +20,10 @@ import { calculateDistanceToLiquidation } from '../PerpsPositionSection/utils';
 import { PerpsRiskLevelPopup } from '../PerpsPositionSection/PerpsRiskLevelPopup';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { navigateToPreferredPerps } from '@/hooks/perps/navigation/navigateToPreferredPerps';
-import { trackHomeControlClick } from '@/screens/Home/utils/homeEntryAnalytics';
+import {
+  trackPerpsCardClick,
+  type PerpsCardPlace,
+} from '@/screens/Home/utils/homeEntryAnalytics';
 import { formatPerpsCoin, getFallbackCoinLogoUrl } from '@/utils/perps';
 import { Text } from '@/components/Typography';
 import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
@@ -53,9 +56,11 @@ interface AssetPositionWithAccount {
 
 const AssetPositionItemInner = ({
   item,
+  place,
   onShowRiskPopup,
 }: {
   item: AssetPositionWithAccount;
+  place: PerpsCardPlace;
   onShowRiskPopup: (item: AssetPositionWithAccount) => void;
 }) => {
   const { styles, colors2024 } = useTheme2024({ getStyle });
@@ -81,8 +86,8 @@ const AssetPositionItemInner = ({
   const pnlText = `${isUp ? '+' : '-'}${formatUsdValue(absPnlUsd)}`;
 
   const handleHyperliquidPress = useCallback(() => {
-    // The cards are only on the Home. Their risk tag is not reported.
-    trackHomeControlClick('perps_card');
+    // The card's risk tag is not reported.
+    trackPerpsCardClick('perps_card', place);
     void navigateToPreferredPerps({
       account: item.account,
       canonicalMarket: coin,
@@ -93,12 +98,12 @@ const AssetPositionItemInner = ({
       },
       source: 'home-position-card',
     });
-  }, [item, navigation, coin]);
+  }, [item, navigation, coin, place]);
 
   const handleClosePress = useCallback(() => {
-    trackHomeControlClick('perps_card_close');
-    openHomePerpsClose({ account: item.account, coin });
-  }, [item, coin]);
+    trackPerpsCardClick('perps_card_close', place);
+    openHomePerpsClose({ account: item.account, coin, place });
+  }, [item, coin, place]);
 
   return (
     <TouchableOpacity style={styles.card} onPress={handleHyperliquidPress}>
@@ -229,6 +234,7 @@ const AssetPositionItem = React.memo(
     previous.item.logoUrl === next.item.logoUrl &&
     previous.item.quoteAsset === next.item.quoteAsset &&
     previous.item.displayName === next.item.displayName &&
+    previous.place === next.place &&
     previous.onShowRiskPopup === next.onShowRiskPopup,
 );
 AssetPositionItem.displayName = 'AssetPositionItem';
@@ -263,8 +269,10 @@ export function useHasHomePerpsPositions() {
  * applies to the list.
  */
 export const PerpsMultiAssetPosition: React.FC<{
+  /** The screen the cards are on, for analytics. */
+  place: PerpsCardPlace;
   style?: StyleProp<ViewStyle>;
-}> = ({ style }) => {
+}> = ({ place, style }) => {
   const getAccountByAddress = useFindHomePositionAccount();
   const { clearinghouseStateMap, marketMetadataByCoin } = useActivityStore(
     perpsStore,
@@ -383,6 +391,7 @@ export const PerpsMultiAssetPosition: React.FC<{
               <AssetPositionItem
                 key={`${item.account.address}-${item.assetPositions.position.coin}`}
                 item={item}
+                place={place}
                 onShowRiskPopup={handleShowRiskPopup}
               />
             );

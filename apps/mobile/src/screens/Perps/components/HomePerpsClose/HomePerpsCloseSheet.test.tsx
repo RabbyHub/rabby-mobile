@@ -97,9 +97,9 @@ const setPositions = (szi?: string) =>
     },
   } as never);
 
-const setup = () => {
+const setup = (place: 'home' | 'ongoing' = 'home') => {
   const view = render(
-    <HomePerpsCloseSheet target={{ account, coin: 'BTC' }} />,
+    <HomePerpsCloseSheet target={{ account, coin: 'BTC', place }} />,
   );
   const popup = () => view.getByTestId('popup').props;
   const confirm = () => {
@@ -161,6 +161,20 @@ it.each([
     });
   },
 );
+
+it('reports a close from the Ongoing tab as its own source', async () => {
+  mockClose.mockResolvedValue({
+    fill: { acceptance: 'filled', price: '120', size: '1' },
+    kind: 'closed',
+  } as Awaited<ReturnType<typeof closeHomePosition>>);
+  const { confirm } = setup('ongoing');
+  await act(async () => confirm());
+  expect(track).toHaveBeenCalledTimes(1);
+  expect(track).toHaveBeenCalledWith(
+    'perps_close_order_placed',
+    expect.objectContaining({ close_source: 'ongoing_card' }),
+  );
+});
 
 it('stays open for a retry when the close failed', async () => {
   mockClose.mockResolvedValue({
