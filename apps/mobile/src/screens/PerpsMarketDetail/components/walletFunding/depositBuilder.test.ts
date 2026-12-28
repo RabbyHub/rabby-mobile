@@ -120,4 +120,17 @@ describe('walletFunding/walletFundingMath', () => {
     expect(resolveWalletDepositUsd(10)).toBe(10);
     expect(resolveWalletDepositUsd(0)).toBe(0);
   });
+
+  it('reveals when a $10 1x direct deposit rounds below the $10 minimum notional after fee buffer', () => {
+    const size = computeSettledOpenPositionSize({
+      targetMargin: 10,
+      settledAvailable: 10,
+      leverage: 1,
+      bothFee: 0.0008,
+      effectivePx: 2000,
+      szDecimals: 4,
+    });
+    expect(size).toBe('0.0049');
+    expect(Number(size) * 2000).toBeLessThan(10);
+  });
 });

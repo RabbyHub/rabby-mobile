@@ -41,6 +41,7 @@ import {
 import { AssetAvatar } from '@/components';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import {
+  computeSettledOpenPositionSize,
   estimateWalletAvailableBalance,
   getPerpsWalletTokenUsdValue,
   isPerpsDirectDepositToken,
@@ -144,6 +145,7 @@ export const PerpsOpenPositionPopup: React.FC<{
   onDepositPress?(): void;
   onSwapPress?(): void;
   onEnsureApproveStatus?(): Promise<unknown>;
+  onRequestConfirmEnableUnifiedAccount?(): Promise<boolean>;
   onNavigateToReceive?(): void;
 }> = ({
   visible,
@@ -169,6 +171,7 @@ export const PerpsOpenPositionPopup: React.FC<{
   onDepositPress,
   onSwapPress,
   onEnsureApproveStatus,
+  onRequestConfirmEnableUnifiedAccount,
   onNavigateToReceive,
 }) => {
   const currentPerpsAccount = perpsStore(
@@ -223,6 +226,7 @@ export const PerpsOpenPositionPopup: React.FC<{
   });
   const { executeWalletFundedOpen } = useWalletFundedOpenPosition({
     onEnsureApproveStatus,
+    onRequestConfirmEnableUnifiedAccount,
     handleOpenPosition,
   });
   const isWalletFunding =
@@ -353,27 +357,27 @@ export const PerpsOpenPositionPopup: React.FC<{
     return resolveWalletDepositUsd(Number(margin) || 0);
   }, [isWalletFunding, margin]);
 
+  const estimatedDepositReceiveUsd = React.useMemo(() => {
+    if (!isWalletFunding || !activeWalletToken) {
+      return 0;
+    }
+    return resolveEstimatedDepositReceiveUsd({
+      token: activeWalletToken,
+      depositUsdValue: walletDepositUsd,
+      isNewAccount,
+    });
+  }, [isWalletFunding, activeWalletToken, walletDepositUsd, isNewAccount]);
+
   const effectiveMarginForSize = React.useMemo(() => {
     const marginValue = Number(margin) || 0;
     if (isWalletFunding && activeWalletToken) {
-      const estimatedReceiveUsd = resolveEstimatedDepositReceiveUsd({
-        token: activeWalletToken,
-        depositUsdValue: walletDepositUsd,
-        isNewAccount,
-      });
       return resolveWalletOrderMarginUsd({
         marginUsd: marginValue,
-        estimatedReceiveUsd,
+        estimatedReceiveUsd: estimatedDepositReceiveUsd,
       });
     }
     return marginValue;
-  }, [
-    margin,
-    isWalletFunding,
-    activeWalletToken,
-    walletDepositUsd,
-    isNewAccount,
-  ]);
+  }, [margin, isWalletFunding, activeWalletToken, estimatedDepositReceiveUsd]);
 
   // Calculate slider percentage
   const sliderPercentage = React.useMemo(() => {
@@ -389,13 +393,34 @@ export const PerpsOpenPositionPopup: React.FC<{
     return effectiveMarginForSize * leverage;
   }, [effectiveMarginForSize, leverage]);
 
-  // 计算交易数量
+  // 计算交易数量：钱包资产开仓复用与成交后一致的含手续费缓冲与向下取整算法，
+  // 避免预估通过最小下单额（$10）但扣缓冲取整后被交易所拒绝。
   const tradeSize = React.useMemo(() => {
     if (!effectivePx || !tradeAmount) {
       return '0';
     }
+    if (isWalletFunding) {
+      return computeSettledOpenPositionSize({
+        targetMargin: effectiveMarginForSize,
+        settledAvailable: availableBalance + estimatedDepositReceiveUsd,
+        leverage,
+        bothFee,
+        effectivePx,
+        szDecimals,
+      });
+    }
     return Number(tradeAmount / effectivePx).toFixed(szDecimals);
-  }, [effectivePx, tradeAmount, szDecimals]);
+  }, [
+    effectivePx,
+    tradeAmount,
+    isWalletFunding,
+    effectiveMarginForSize,
+    availableBalance,
+    estimatedDepositReceiveUsd,
+    leverage,
+    bothFee,
+    szDecimals,
+  ]);
 
   const {
     slippage,
@@ -737,6 +762,9 @@ export const PerpsOpenPositionPopup: React.FC<{
         account: currentPerpsAccount,
         token: activeWalletToken,
         depositUsdValue: walletDepositUsd,
+        baselineAvailableUsd: availableBalance,
+        effectivePx,
+        szDecimals,
         isNewAccount,
         onDepositAndOpen: async ({ broadcastDeposit, expectedReceiveUsd }) => {
           return executeWalletFundedOpen({

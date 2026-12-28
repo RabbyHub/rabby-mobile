@@ -16,11 +16,13 @@ import useTokenList, {
   useTokenIndexStore,
 } from '@/store/tokens';
 import { tokenItemToITokenItem } from '@/utils/token';
-import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { useRequest } from 'ahooks';
 import { useEffect, useMemo } from 'react';
 import { useShallow } from 'zustand/shallow';
-import { getPerpsWalletTokenUsdValue } from './walletFundingMath';
+import {
+  getPerpsWalletTokenUsdValue,
+  isPerpsDirectDepositToken,
+} from './walletFundingMath';
 
 export type PerpsWalletFundingTokenRow = {
   tokenId: TokenEntityId;
@@ -50,11 +52,33 @@ export const usePerpsWalletDepositTokens = ({
     useTokenList.getState().getTokenList(address, true);
   }, [enabled, address]);
 
-  const { data: directUsdcTokens } = useRequest(
+  const directUsdcTokenIds = useMemo<TokenEntityId[]>(() => {
+    if (!enabled || !normalizedAddress) {
+      return EMPTY_TOKEN_ENTITY_IDS;
+    }
+    return [
+      buildTokenEntityId({
+        owner_addr: normalizedAddress,
+        chain: ARB_USDC_TOKEN_SERVER_CHAIN,
+        id: ARB_USDC_TOKEN_ID,
+      }),
+      buildTokenEntityId({
+        owner_addr: normalizedAddress,
+        chain: HYPE_USDC_TOKEN_SERVER_CHAIN,
+        id: HYPE_USDC_TOKEN_ID,
+      }),
+    ];
+  }, [enabled, normalizedAddress]);
+
+  useRequest(
     async () => {
-      if (!address) {
+      if (!address || !normalizedAddress) {
         return null;
       }
+      const initialMetaMap = tokenEntityResourceStore.getState().metaMap;
+      const initialVersions = new Map<TokenEntityId, number>(
+        directUsdcTokenIds.map(id => [id, initialMetaMap[id]?.version || 0]),
+      );
       const [arbRes, hypeRes] = await Promise.all([
         openapi
           .getToken(address, ARB_USDC_TOKEN_SERVER_CHAIN, ARB_USDC_TOKEN_ID)
@@ -63,15 +87,24 @@ export const usePerpsWalletDepositTokens = ({
           .getToken(address, HYPE_USDC_TOKEN_SERVER_CHAIN, HYPE_USDC_TOKEN_ID)
           .catch(() => null),
       ]);
-      const arbUsdc = arbRes ? tokenItemToITokenItem(arbRes, '') : null;
-      const hypeUsdc = hypeRes ? tokenItemToITokenItem(hypeRes, '') : null;
-      const toUpsert = [arbUsdc, hypeUsdc].filter(
-        (item): item is ITokenItem => !!item,
-      );
+      const candidates = [
+        arbRes ? tokenItemToITokenItem(arbRes, normalizedAddress) : null,
+        hypeRes ? tokenItemToITokenItem(hypeRes, normalizedAddress) : null,
+      ].filter((item): item is ITokenItem => !!item);
+
+      // Avoid overwriting newer account-scoped balances observed while the
+      // direct-token request was in flight.
+      const metaMap = tokenEntityResourceStore.getState().metaMap;
+      const toUpsert = candidates.filter(token => {
+        const tokenId = buildTokenEntityId(token);
+        const initialVersion = initialVersions.get(tokenId) || 0;
+        const currentVersion = metaMap[tokenId]?.version || 0;
+        return currentVersion <= initialVersion;
+      });
       if (toUpsert.length) {
         tokenEntityResourceStore.upsertTokens(toUpsert);
       }
-      return { arbUsdc, hypeUsdc };
+      return null;
     },
     {
       ready: enabled && !!address,
@@ -107,12 +140,23 @@ export const usePerpsWalletDepositTokens = ({
     }),
   );
 
+  const allTokenIds = useMemo<TokenEntityId[]>(() => {
+    if (!enabled || !normalizedAddress) {
+      return EMPTY_TOKEN_ENTITY_IDS;
+    }
+    const merged = new Set<TokenEntityId>(tokenIds);
+    for (const id of directUsdcTokenIds) {
+      merged.add(id);
+    }
+    return Array.from(merged);
+  }, [enabled, normalizedAddress, tokenIds, directUsdcTokenIds]);
+
   const tokenVersions = tokenEntityResourceStore.useStore(
     useShallow(state => {
-      if (!enabled || !tokenIds.length) {
+      if (!enabled || !allTokenIds.length) {
         return '';
       }
-      return tokenIds
+      return allTokenIds
         .map(tokenId => state.metaMap[tokenId]?.version || 0)
         .join(',');
     }),
@@ -123,31 +167,16 @@ export const usePerpsWalletDepositTokens = ({
       return [];
     }
     const items: ITokenItem[] = [];
-    for (const tokenId of tokenIds) {
+    for (const tokenId of allTokenIds) {
       const token = tokenEntityResourceStore.getValue(tokenId);
-      if (token?.is_core && getPerpsWalletTokenUsdValue(token) > 0) {
+      if (
+        token &&
+        (token.is_core || isPerpsDirectDepositToken(token)) &&
+        getPerpsWalletTokenUsdValue(token) > 0
+      ) {
         items.push(token);
       }
     }
-
-    const upsertDirectIfPositive = (directToken?: ITokenItem | null) => {
-      if (!directToken || getPerpsWalletTokenUsdValue(directToken) <= 0) {
-        return;
-      }
-      const existingIdx = items.findIndex(
-        item =>
-          item.chain === directToken.chain &&
-          isSameAddress(item.id, directToken.id),
-      );
-      if (existingIdx >= 0) {
-        items[existingIdx] = directToken;
-      } else {
-        items.push(directToken);
-      }
-    };
-
-    upsertDirectIfPositive(directUsdcTokens?.arbUsdc);
-    upsertDirectIfPositive(directUsdcTokens?.hypeUsdc);
 
     return items
       .map(token => ({
@@ -158,7 +187,7 @@ export const usePerpsWalletDepositTokens = ({
       .sort((a, b) => b.usdValue - a.usdValue);
     // tokenVersions invalidates memo when resource store entries update in place
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, normalizedAddress, tokenIds, tokenVersions, directUsdcTokens]);
+  }, [enabled, normalizedAddress, allTokenIds, tokenVersions]);
 
   return {
     walletTokenRows,

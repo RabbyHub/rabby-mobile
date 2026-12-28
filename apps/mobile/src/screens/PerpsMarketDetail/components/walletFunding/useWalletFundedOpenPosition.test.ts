@@ -21,7 +21,6 @@ jest.mock('@/components2024/Toast', () => ({
 const mockGetClearinghouseState = jest.fn();
 const mockGetSpotClearinghouseState = jest.fn();
 const mockSetPerpsAgentUnifiedAccount = jest.fn(async () => ({ status: 'ok' }));
-const mockExecuteEnablePerpsUnifiedAccount = jest.fn(async () => undefined);
 const mockFetchUserAbstraction = jest.fn(async () => undefined);
 const mockInvalidateUserAbstractionCache = jest.fn(async () => undefined);
 let mockUserAbstraction = 'disabled';
@@ -48,8 +47,6 @@ jest.mock('@/hooks/perps/actions/setAgentUnifiedAccount', () => ({
 jest.mock('@/hooks/perps/actions/enableUnifiedAccount', () => ({
   isPerpsUnifiedCollateralMode: (value: string) =>
     value === 'unifiedAccount' || value === 'portfolioMargin',
-  executeEnablePerpsUnifiedAccount: (...args: any[]) =>
-    mockExecuteEnablePerpsUnifiedAccount(...args),
 }));
 
 const mockFetchClearinghouseStateHttp = jest.fn(async () => undefined);
@@ -105,8 +102,9 @@ describe('useWalletFundedOpenPosition', () => {
 
   it('transitions Depositing -> Submitting order -> Order submitted when funds arrive', async () => {
     mockGetClearinghouseState
-      .mockResolvedValueOnce({ withdrawable: '0' })
-      .mockResolvedValueOnce({ withdrawable: '8.95' });
+      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+      .mockResolvedValueOnce({ withdrawable: '0' }) // poll 1
+      .mockResolvedValueOnce({ withdrawable: '8.95' }); // poll 2
 
     const handleOpenPosition = jest.fn(async () => ({
       oid: 1,
@@ -193,7 +191,9 @@ describe('useWalletFundedOpenPosition', () => {
   });
 
   it('retries post-deposit Hyperliquid approval on transient failure and succeeds', async () => {
-    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '9.00' });
+    mockGetClearinghouseState
+      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+      .mockResolvedValue({ withdrawable: '9.00' });
     const onEnsureApproveStatus = jest
       .fn()
       .mockRejectedValueOnce(
@@ -233,7 +233,9 @@ describe('useWalletFundedOpenPosition', () => {
   });
 
   it('aborts order submission when post-deposit approval is rejected by user', async () => {
-    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '9.00' });
+    mockGetClearinghouseState
+      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+      .mockResolvedValue({ withdrawable: '9.00' });
     const onEnsureApproveStatus = jest
       .fn()
       .mockRejectedValue({ code: 4001, message: 'User rejected' });
@@ -262,16 +264,19 @@ describe('useWalletFundedOpenPosition', () => {
     expect(mockToastError).not.toHaveBeenCalled();
   });
 
-  it('silently enables Unified Account after deposit settles for HIP-3 markets', async () => {
-    mockGetClearinghouseState.mockImplementation(
-      async (_addr: string, dex?: string) =>
-        dex ? { withdrawable: '0' } : { withdrawable: '9.50' },
-    );
+  it('enables Unified Account via agent after deposit settles for HIP-3 markets', async () => {
+    mockGetClearinghouseState
+      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+      .mockResolvedValue({ withdrawable: '9.50' });
+    mockGetSpotClearinghouseState.mockResolvedValue({
+      balances: [{ coin: 'USDC', total: '9.50', hold: '0' }],
+    });
     mockFetchUserAbstraction.mockImplementation(async () => {
       mockUserAbstraction = 'unifiedAccount';
       return undefined;
     });
     const onEnsureApproveStatus = jest.fn(async () => undefined);
+    const onRequestConfirmEnableUnifiedAccount = jest.fn(async () => true);
     const handleOpenPosition = jest.fn(async () => ({
       oid: 3,
       avgPx: '100',
@@ -281,6 +286,7 @@ describe('useWalletFundedOpenPosition', () => {
     const { result } = renderHook(() =>
       useWalletFundedOpenPosition({
         onEnsureApproveStatus,
+        onRequestConfirmEnableUnifiedAccount,
         handleOpenPosition,
       }),
     );
@@ -304,7 +310,7 @@ describe('useWalletFundedOpenPosition', () => {
     expect(ok).toBe(true);
     expect(onEnsureApproveStatus).toHaveBeenCalledTimes(1);
     expect(mockSetPerpsAgentUnifiedAccount).toHaveBeenCalledTimes(1);
-    expect(mockExecuteEnablePerpsUnifiedAccount).not.toHaveBeenCalled();
+    expect(onRequestConfirmEnableUnifiedAccount).not.toHaveBeenCalled();
     expect(handleOpenPosition).toHaveBeenCalledWith(
       expect.objectContaining({
         coin: 'xyz:NVDA',
@@ -313,8 +319,128 @@ describe('useWalletFundedOpenPosition', () => {
     );
   });
 
+  it('requires explicit confirmation when HIP-3 agent enablement fails and aborts order on decline', async () => {
+    mockGetClearinghouseState
+      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+      .mockResolvedValue({ withdrawable: '9.50' });
+    mockSetPerpsAgentUnifiedAccount.mockRejectedValueOnce(
+      new Error('agent rejected'),
+    );
+    const onRequestConfirmEnableUnifiedAccount = jest.fn(async () => false);
+    const handleOpenPosition = jest.fn();
+
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({
+        onRequestConfirmEnableUnifiedAccount,
+        handleOpenPosition,
+      }),
+    );
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        isSelfSign: true,
+        broadcastDeposit: async () => '0xhash-hip3-decline',
+        order: {
+          ...baseOrder,
+          coin: 'xyz:NVDA',
+          midPx: '100',
+          effectivePx: 100,
+          szDecimals: 2,
+        },
+      });
+    });
+
+    expect(ok).toBe(false);
+    expect(onRequestConfirmEnableUnifiedAccount).toHaveBeenCalledTimes(1);
+    expect(handleOpenPosition).not.toHaveBeenCalled();
+    expect(mockToastError).not.toHaveBeenCalled();
+  });
+
+  it('ignores pre-existing spot USDC in manual mode until default perps withdrawable increases', async () => {
+    mockUserAbstraction = 'disabled';
+    mockGetSpotClearinghouseState.mockResolvedValue({
+      balances: [{ coin: 'USDC', total: '20', hold: '0' }],
+    });
+    mockGetClearinghouseState
+      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+      .mockResolvedValueOnce({ withdrawable: '0' }) // poll 1: still pending
+      .mockResolvedValueOnce({ withdrawable: '10' }); // poll 2: arrived
+
+    const handleOpenPosition = jest.fn(async () => ({
+      oid: 5,
+      avgPx: '2000',
+      totalSz: '0.0445',
+    }));
+
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({
+        handleOpenPosition,
+      }),
+    );
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        broadcastDeposit: async () => '0xhash-manual-spot',
+        order: {
+          ...baseOrder,
+          targetMargin: 9,
+          expectedReceiveUsd: 10,
+        },
+      });
+    });
+
+    expect(ok).toBe(true);
+    // Must not stop on poll 1 despite 20 USDC in spot.
+    expect(mockGetClearinghouseState).toHaveBeenCalledTimes(3);
+    expect(mockGetSpotClearinghouseState).not.toHaveBeenCalled();
+    expect(handleOpenPosition).toHaveBeenCalledTimes(1);
+  });
+
+  it('aborts order submission when settled fee-buffered notional falls below $10 minimum', async () => {
+    mockGetClearinghouseState
+      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+      .mockResolvedValueOnce({ withdrawable: '10' }); // settled
+    const handleOpenPosition = jest.fn();
+
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({
+        handleOpenPosition,
+      }),
+    );
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        broadcastDeposit: async () => '0xhash-below-min-notional',
+        order: {
+          ...baseOrder,
+          targetMargin: 10,
+          expectedReceiveUsd: 10,
+          leverage: 1,
+          bothFee: 0.0008,
+          effectivePx: 2000,
+          szDecimals: 4,
+        },
+      });
+    });
+
+    expect(ok).toBe(false);
+    expect(handleOpenPosition).not.toHaveBeenCalled();
+    expect(mockToastError).toHaveBeenCalledWith(
+      'page.perpsDetail.PerpsOpenPositionPopup.minimumOrderSize',
+      expect.any(Object),
+    );
+  });
+
   it('opens with $3 target margin after a $5 minimum deposit settles', async () => {
-    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '5.00' });
+    mockGetClearinghouseState
+      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+      .mockResolvedValueOnce({ withdrawable: '5.00' }); // settled
     const handleOpenPosition = jest.fn(async () => ({
       oid: 4,
       avgPx: '2000',
