@@ -3253,7 +3253,7 @@
         "emptyWalletAssets": "No assets available. Please fund your wallet.",
         "depositEntry": "Deposit",
         "minimumDepositError": "The minimum deposit amount is $5.",
-        "costsFootnote": "Costs include gas fees and slippage.",
+        "costsFootnote": "May incur bridge slippage.",
         "estDepositReceive": "Est. Receive",
         "activationFeeIncludedNote": "Includes Hyperliquid's one-time $1 new account activation fee."
       },

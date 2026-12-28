@@ -3176,7 +3176,7 @@
         "emptyWalletAssets": "Kullanılabilir varlık yok. Lütfen cüzdanınıza bakiye yükleyin.",
         "depositEntry": "Yatır",
         "minimumDepositError": "Minimum yatırma tutarı $5'tır.",
-        "costsFootnote": "Maliyetlere gas ücretleri ve kayma dahildir.",
+        "costsFootnote": "Köprü kayması (slippage) oluşabilir.",
         "estDepositReceive": "Tahmini Alınacak",
         "activationFeeIncludedNote": "Hyperliquid'in yeni hesaplar için tek seferlik $1 aktivasyon ücretini içerir."
       },

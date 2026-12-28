@@ -1,5 +1,11 @@
 import React from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import {
+  View,
+  Pressable,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 import { DirectSignGasInfo } from '@/screens/Bridge/components/BridgeShowMore';
@@ -17,6 +23,9 @@ type Props = {
   hasCurrentGasResult: boolean;
   instance: SignatureManager;
   onRetry: () => void;
+  /** When true, hide loading/ready gas rows (including silent gasless) and only render blocking errors or insufficient-gas controls. */
+  onlyShowIssues?: boolean;
+  style?: StyleProp<ViewStyle>;
 };
 
 function StaticGasRow({
@@ -107,8 +116,35 @@ function PreparedDepositGasRow(props: Props) {
     }
   }
 
+  if (props.onlyShowIssues) {
+    const showGasShortageControl =
+      estimated && !sponsored && !!ctx.disabledProcess && !message;
+    if (!showGasShortageControl && !message) {
+      return null;
+    }
+    return (
+      <View style={[styles.settings, props.style]}>
+        {showGasShortageControl ? (
+          <SignatureInstanceProvider instance={instance}>
+            <DirectSignGasInfo
+              supportDirectSign
+              loading={false}
+              chainServeId={findChain({ id: ctx.chainId })?.serverId ?? ''}
+            />
+          </SignatureInstanceProvider>
+        ) : null}
+        {message && (
+          <InlineMessage
+            message={message}
+            onRetry={preparationFailed && !blocked ? onRetry : undefined}
+          />
+        )}
+      </View>
+    );
+  }
+
   return (
-    <View style={styles.settings}>
+    <View style={[styles.settings, props.style]}>
       {estimated && !sponsored ? (
         <SignatureInstanceProvider instance={instance}>
           <DirectSignGasInfo
@@ -139,7 +175,7 @@ function PreparedDepositGasRow(props: Props) {
 export const DepositGasRow = (props: Props) =>
   props.hasCurrentGasResult ? (
     <PreparedDepositGasRow {...props} />
-  ) : (
+  ) : props.onlyShowIssues ? null : (
     <StaticGasRow loading={props.loading} />
   );
 

@@ -52,6 +52,7 @@ const setup = (
   status: SignatureStatus = 'ready',
   hasCurrentGasResult = true,
   loading = false,
+  onlyShowIssues = false,
 ) => {
   const state = {
     status,
@@ -74,6 +75,7 @@ const setup = (
         loading={loading}
         onRetry={onRetry}
         hasCurrentGasResult={hasCurrentGasResult}
+        onlyShowIssues={onlyShowIssues}
       />,
     ),
   };
@@ -195,4 +197,47 @@ it('keeps simulation errors visible even if gas is sponsored', () => {
   expect(view.queryByText(insufficientGas)).toBeNull();
   fireEvent.press(view.getByText(retryLabel));
   expect(onRetry).toHaveBeenCalledTimes(1);
+});
+
+describe('onlyShowIssues', () => {
+  it('hides the row when loading, payable with native gas, or silently sponsored', () => {
+    expect(setup({}, 'idle', false, true, true).view.toJSON()).toBeNull();
+    expect(
+      setup(
+        { isGasNotEnough: false },
+        'ready',
+        true,
+        false,
+        true,
+      ).view.toJSON(),
+    ).toBeNull();
+    expect(
+      setup(
+        { isGasNotEnough: true, useGasless: true },
+        'ready',
+        true,
+        false,
+        true,
+      ).view.toJSON(),
+    ).toBeNull();
+  });
+
+  it('shows gas shortage controls when gas is insufficient and not sponsored', () => {
+    const { view } = setup(
+      { gasMethod: 'native', isGasNotEnough: true, disabledProcess: true },
+      'ready',
+      true,
+      false,
+      true,
+    );
+    expect(view.getByRole('button', { name: '$0.23' })).toBeTruthy();
+  });
+
+  it('shows inline error with retry when simulation fails', () => {
+    const { view, onRetry } = setup({}, 'prefetch_failure', true, false, true);
+    expect(view.getByText('page.signTx.swap.simulationFailed')).toBeTruthy();
+    expect(view.queryByText(feeLabel)).toBeNull();
+    fireEvent.press(view.getByText(retryLabel));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
 });

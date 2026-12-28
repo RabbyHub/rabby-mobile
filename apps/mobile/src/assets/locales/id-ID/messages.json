@@ -3176,7 +3176,7 @@
         "emptyWalletAssets": "Tidak ada aset tersedia. Silakan isi saldo dompet Anda.",
         "depositEntry": "Deposit",
         "minimumDepositError": "Jumlah deposit minimum adalah $5.",
-        "costsFootnote": "Biaya mencakup biaya gas dan slippage.",
+        "costsFootnote": "Mungkin terdapat slippage bridge.",
         "estDepositReceive": "Estimasi Diterima",
         "activationFeeIncludedNote": "Termasuk biaya aktivasi akun baru Hyperliquid satu kali sebesar $1."
       },

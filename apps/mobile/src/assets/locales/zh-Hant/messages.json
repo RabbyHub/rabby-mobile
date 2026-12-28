@@ -3349,7 +3349,7 @@
         "emptyWalletAssets": "暫無可用資產，請先向錢包充值。",
         "depositEntry": "充值",
         "minimumDepositError": "最低充值金額為 $5。",
-        "costsFootnote": "費用包含 Gas 費和滑點。",
+        "costsFootnote": "可能存在跨鏈滑點。",
         "estDepositReceive": "預計收到",
         "activationFeeIncludedNote": "包含 Hyperliquid 新帳戶一次性 $1 啟動費。"
       },

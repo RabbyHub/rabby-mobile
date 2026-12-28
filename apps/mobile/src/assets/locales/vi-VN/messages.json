@@ -3294,7 +3294,7 @@
         "emptyWalletAssets": "Không có tài sản khả dụng. Vui lòng nạp tiền vào ví.",
         "depositEntry": "Nạp tiền",
         "minimumDepositError": "Số tiền nạp tối thiểu là $5.",
-        "costsFootnote": "Chi phí bao gồm phí gas và trượt giá.",
+        "costsFootnote": "Có thể phát sinh trượt giá cầu nối.",
         "estDepositReceive": "Ước tính nhận",
         "activationFeeIncludedNote": "Đã bao gồm phí kích hoạt tài khoản mới $1 một lần của Hyperliquid."
       },

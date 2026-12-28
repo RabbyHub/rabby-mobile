@@ -3351,7 +3351,7 @@
         "emptyWalletAssets": "ไม่มีสินทรัพย์ที่ใช้งานได้ กรุณาเติมเงินเข้ากระเป๋าของคุณ",
         "depositEntry": "ฝากเงิน",
         "minimumDepositError": "ยอดฝากขั้นต่ำคือ $5",
-        "costsFootnote": "ค่าใช้จ่ายรวมค่าแก๊สและสลิปเพจแล้ว",
+        "costsFootnote": "อาจมีสลิปเพจจากการข้ามเชน",
         "estDepositReceive": "ยอดที่คาดว่าจะได้รับ",
         "activationFeeIncludedNote": "รวมค่าธรรมเนียมเปิดใช้งานบัญชีใหม่ของ Hyperliquid ครั้งเดียว $1"
       },

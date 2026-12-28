@@ -3186,7 +3186,7 @@
         "emptyWalletAssets": "Aucun actif disponible. Veuillez approvisionner votre portefeuille.",
         "depositEntry": "Déposer",
         "minimumDepositError": "Le montant minimum de dépôt est de 5 $.",
-        "costsFootnote": "Les frais incluent le gas et le slippage.",
+        "costsFootnote": "Un glissement de pont peut survenir.",
         "estDepositReceive": "Réception est.",
         "activationFeeIncludedNote": "Inclut les frais uniques d'activation de 1 $ de Hyperliquid pour les nouveaux comptes."
       },

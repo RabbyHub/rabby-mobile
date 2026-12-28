@@ -3367,7 +3367,7 @@
         "emptyWalletAssets": "No hay activos disponibles. Por favor, deposita fondos en tu billetera.",
         "depositEntry": "Depositar",
         "minimumDepositError": "El monto mínimo de depósito es $5.",
-        "costsFootnote": "Los costos incluyen tarifas de gas y deslizamiento.",
+        "costsFootnote": "Puede haber deslizamiento del puente.",
         "estDepositReceive": "Recepción est.",
         "activationFeeIncludedNote": "Incluye la tarifa única de activación de $1 de Hyperliquid para nuevas cuentas."
       },
