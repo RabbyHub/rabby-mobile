@@ -3396,7 +3396,8 @@
         "maxMargin": "A margem máxima é {{amount}}",
         "upTo": "Até",
         "minMargin": "A margem mínima é {{amount}}",
-        "onlyIsolated": "Apenas margem isolada é suportada para este token."
+        "onlyIsolated": "Apenas margem isolada é suportada para este token.",
+        "payWithWalletAssets": "Pagar com ativos da carteira"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Slippage estimado",
@@ -3464,6 +3465,23 @@
       },
       "PerpsAbout": {
         "title": "Sobre"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Pagar com",
+        "perpsBalance": "Saldo Perps",
+        "walletAssets": "Ativos da carteira",
+        "emptyWalletAssets": "Sem ativos disponíveis. Por favor, adicione fundos à sua carteira.",
+        "depositEntry": "Depositar",
+        "minimumDepositError": "O valor mínimo de depósito é $5.",
+        "costsFootnote": "Os custos incluem taxas de gas e slippage.",
+        "estDepositReceive": "Recebimento est.",
+        "activationFeeIncludedNote": "Inclui a taxa única de ativação de $1 da Hyperliquid para novas contas."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Depositando...",
+        "submittingOrder": "Enviando ordem...",
+        "submitted": "Ordem enviada.",
+        "timedOut": "A ordem expirou. Por favor, envie novamente."
       }
     },
     "devUIBuiltInPages": {

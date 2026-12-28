@@ -3190,7 +3190,8 @@
         "orderTypeMarket": "Market",
         "orderTypeLimit": "Limit",
         "limitPrice": "Limit Price",
-        "currentPrice": "Current Price"
+        "currentPrice": "Current Price",
+        "payWithWalletAssets": "Pay with wallet assets"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Estimated Slippage",
@@ -3247,6 +3248,23 @@
       },
       "PerpsAbout": {
         "title": "About"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Pay with",
+        "perpsBalance": "Perps balance",
+        "walletAssets": "Wallet assets",
+        "emptyWalletAssets": "No assets available. Please fund your wallet.",
+        "depositEntry": "Deposit",
+        "minimumDepositError": "The minimum deposit amount is $5.",
+        "costsFootnote": "Costs include gas fees and slippage.",
+        "estDepositReceive": "Est. Receive",
+        "activationFeeIncludedNote": "Includes Hyperliquid's one-time $1 new account activation fee."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Depositing...",
+        "submittingOrder": "Submitting order...",
+        "submitted": "Order submitted.",
+        "timedOut": "Order timed out. Please resubmit."
       }
     },
     "perpsHistory": {

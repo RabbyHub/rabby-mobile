@@ -3102,7 +3102,8 @@
         "upTo": "En fazla",
         "maxMargin": "Maksimum marj {{amount}}'dır.",
         "minMargin": "Minimum marj {{amount}}'dir.",
-        "onlyIsolated": "Bu token için yalnızca izole marj desteklenmektedir."
+        "onlyIsolated": "Bu token için yalnızca izole marj desteklenmektedir.",
+        "payWithWalletAssets": "Cüzdan varlıklarıyla öde"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Tahmini Kayma",
@@ -3170,6 +3171,23 @@
       },
       "PerpsAbout": {
         "title": "Hakkında"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Ödeme yöntemi",
+        "perpsBalance": "Perps bakiyesi",
+        "walletAssets": "Cüzdan varlıkları",
+        "emptyWalletAssets": "Kullanılabilir varlık yok. Lütfen cüzdanınıza bakiye yükleyin.",
+        "depositEntry": "Yatır",
+        "minimumDepositError": "Minimum yatırma tutarı $5'tır.",
+        "costsFootnote": "Maliyetlere gas ücretleri ve kayma dahildir.",
+        "estDepositReceive": "Tahmini Alınacak",
+        "activationFeeIncludedNote": "Hyperliquid'in yeni hesaplar için tek seferlik $1 aktivasyon ücretini içerir."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Yatırılıyor...",
+        "submittingOrder": "Emir gönderiliyor...",
+        "submitted": "Emir gönderildi.",
+        "timedOut": "Emir zaman aşımına uğradı. Lütfen tekrar gönderin."
       }
     },
     "devUIBuiltInPages": {

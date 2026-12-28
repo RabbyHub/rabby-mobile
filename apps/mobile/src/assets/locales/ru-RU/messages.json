@@ -3222,7 +3222,8 @@
         "upTo": "До",
         "maxMargin": "Максимальный размер маржи составляет {{amount}}",
         "minMargin": "Минимальная маржа составляет {{amount}}",
-        "onlyIsolated": "Для этого токена поддерживается только изолированная маржа"
+        "onlyIsolated": "Для этого токена поддерживается только изолированная маржа",
+        "payWithWalletAssets": "Оплатить активами кошелька"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Ожидаемое проскальзывание",
@@ -3290,6 +3291,23 @@
       },
       "PerpsAbout": {
         "title": "О нас"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Оплатить через",
+        "perpsBalance": "Баланс Perps",
+        "walletAssets": "Активы кошелька",
+        "emptyWalletAssets": "Нет доступных активов. Пожалуйста, пополните кошелек.",
+        "depositEntry": "Пополнить",
+        "minimumDepositError": "Минимальная сумма пополнения — $5.",
+        "costsFootnote": "Расходы включают комиссию за газ и проскальзывание.",
+        "estDepositReceive": "Ожид. получение",
+        "activationFeeIncludedNote": "Включает разовую комиссию $1 за активацию нового аккаунта Hyperliquid."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Пополнение...",
+        "submittingOrder": "Отправка ордера...",
+        "submitted": "Ордер отправлен.",
+        "timedOut": "Время ордера истекло. Пожалуйста, отправьте снова."
       }
     },
     "devUIBuiltInPages": {
