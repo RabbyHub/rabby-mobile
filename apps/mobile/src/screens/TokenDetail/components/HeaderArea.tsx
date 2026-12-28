@@ -351,12 +351,15 @@ export const TokenDetailHeader = ({
   routeParams,
   isCustomTestnetToken = false,
   showAccountSwitcher = false,
+  onBack,
 }: {
   token?: ITokenItem;
   account?: KeyringAccountWithAlias | null;
   routeParams?: unknown;
   isCustomTestnetToken?: boolean;
   showAccountSwitcher?: boolean;
+  /** Defaults to going back in the app's root navigation. */
+  onBack?: () => void;
 }) => {
   const { styles, colors2024 } = useTheme2024({ getStyle: getHeaderStyles });
   const headerTop = useCustomHeaderTop();
@@ -379,6 +382,7 @@ export const TokenDetailHeader = ({
             // The box already fills the row height and the free space on the
             // left; keep the default 10pt slop from reaching into the logo.
             hitSlop={{ left: 0, right: 0, top: 0, bottom: 0 }}
+            onPress={onBack}
             tintColor={colors2024['neutral-title-1']}
           />
         </View>

@@ -24,7 +24,6 @@ import useBalanceChange from '@/components/Approval/hooks/useBalanceChange';
 import { Media } from '@/components/Media';
 import { useTokenDetailSheetModalOnApprovals } from '@/components/TokenDetailPopup/hooks';
 import { RootNames } from '@/constant/layout';
-import { naviPush } from '@/utils/navigation';
 import { createGetStyles2024 } from '@/utils/styles';
 import { makeHistoryDetailColors } from '../../detailColors';
 import { useMemoizedFn } from 'ahooks';
@@ -33,6 +32,7 @@ import type { Account } from '@/core/startupServices/preference';
 import { ellipsisOverflowedText } from '@/utils/text';
 import { Text } from '@/components/Typography';
 import { ChainIconFastImage } from '@/components/Chain/ChainIconImage';
+import { useAssetPageNavigation } from '../../../historyLayerNavigation';
 
 const NFTBalanceChange = ({
   data,
@@ -46,8 +46,9 @@ const NFTBalanceChange = ({
   const { t } = useTranslation();
   const { styles, colors2024 } = useTheme2024({ getStyle });
 
+  const assetPages = useAssetPageNavigation();
   const handleGotoDetail = useMemoizedFn((nft: TransferingNFTItem) => {
-    naviPush(RootNames.NftDetail, {
+    assetPages.push(RootNames.NftDetail, {
       token: nft,
       isSingleAddress,
     });
@@ -216,8 +217,9 @@ export const BalanceChange = ({
       };
     }, [data]);
 
+  const assetPages = useAssetPageNavigation();
   const handleGotoDetail = useMemoizedFn((token: TokenItem) => {
-    naviPush(RootNames.TokenDetail, {
+    assetPages.push(RootNames.TokenDetail, {
       token: {
         ...tokenItemToITokenItem(token as TokenItem, ''),
         amount: 0,

@@ -54,6 +54,7 @@ import { ProjectItemInDetail } from '../ProjectItemInDetail';
 import { ChainIconFastImage } from '@/components/Chain/ChainIconImage';
 import { useSyncedHistoryReceives } from '../../hooks/useSyncedHistoryReceives';
 import { pickLocalSwapReceiveToken } from '../../utils/localSwapReceive';
+import { useAssetPageNavigation } from '../../historyLayerNavigation';
 
 interface Props {
   data: TransactionGroup;
@@ -115,8 +116,9 @@ export const Swap: React.FC<Props> = ({ data, isSingleAddress, account }) => {
     }
   });
 
+  const assetPages = useAssetPageNavigation();
   const handleGotoDetail = useMemoizedFn((token: TokenItem) => {
-    naviPush(RootNames.TokenDetail, {
+    assetPages.push(RootNames.TokenDetail, {
       token: {
         ...tokenItemToITokenItem(token as TokenItem, ''),
         amount: 0,

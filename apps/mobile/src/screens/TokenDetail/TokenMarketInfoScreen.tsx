@@ -1,5 +1,4 @@
 /* eslint-disable react-native/no-inline-styles */
-import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
 import { Button } from '@/components2024/Button';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import {
@@ -56,7 +55,8 @@ import {
 } from './components/RemovedToken';
 import { useRemovedTokens } from '@/hooks/useRemovedTokens';
 import HeaderBalanceCard from './components/HeaderBalanceCard';
-import { navigateDeprecated } from '@/utils/navigation';
+import { naviPush } from '@/utils/navigation';
+import { useAssetPageNavigation } from '@/screens/Transaction/historyLayerNavigation';
 import { Tabs } from 'react-native-collapsible-tab-view';
 import { DynamicCustomMaterialTabBar } from './components/CustomTabBar';
 import CustomLabel from './components/CustomLabel';
@@ -156,8 +156,6 @@ export const TokenMarketInfoScreen = () => {
     return account || accounts[0] || getFallbackAccountSnapshot();
   }, [account, accounts]);
 
-  const { navigation } = useSafeSetNavigationOptions();
-
   const {
     data: tokenWithAmount,
     refreshAsync,
@@ -250,7 +248,7 @@ export const TokenMarketInfoScreen = () => {
       // 关闭弹窗隐藏
       setIsFromBack(false);
 
-      navigation.push(RootNames.StackTransaction, {
+      naviPush(RootNames.StackTransaction, {
         screen: account ? RootNames.SwapBridge : RootNames.MultiSwapBridge,
         params: {
           activeTab: 'swap',
@@ -279,7 +277,7 @@ export const TokenMarketInfoScreen = () => {
       await switchSceneCurrentAccount('MakeTransactionAbout', toAccount);
       // 关闭弹窗隐藏
       setIsFromBack(false);
-      navigation.push(RootNames.StackTransaction, {
+      naviPush(RootNames.StackTransaction, {
         screen: account ? RootNames.SwapBridge : RootNames.MultiSwapBridge,
         params: {
           activeTab: 'bridge',
@@ -297,11 +295,12 @@ export const TokenMarketInfoScreen = () => {
 
   const { t } = useTranslation();
 
+  const assetPages = useAssetPageNavigation();
   const handleOpenTokenDetail = useCallback(() => {
-    navigateDeprecated(RootNames.TokenDetail, {
+    assetPages.navigate(RootNames.TokenDetail, {
       ...route.params,
     });
-  }, [route.params]);
+  }, [assetPages, route.params]);
 
   const externalContent = useMemo(() => {
     return (

@@ -16,7 +16,6 @@ import { RootNames, getBottomButtonBottomOffset } from '@/constant/layout';
 import type { Account } from '@/core/startupServices/preference';
 import { useAccounts } from '@/hooks/account';
 import { useSortAddressList } from '@/screens/Address/useSortAddressList';
-import { naviPush } from '@/utils/navigation';
 import type { RevokeTokenApproveRequireData } from '@rabby-wallet/rabby-action';
 import { useMemoizedFn } from 'ahooks';
 import { unionBy } from 'lodash';
@@ -29,6 +28,7 @@ import {
   ActionDetailText,
 } from './components/ActionDetailSection';
 import { ActionSpenderView } from './components/ActionSpenderView';
+import { useAssetPageNavigation } from '../../historyLayerNavigation';
 
 interface Props {
   data: TransactionGroup;
@@ -70,8 +70,9 @@ export const RevokeToken: React.FC<Props> = ({
     return unionBy(list, account => account.address.toLowerCase());
   }, [list]);
 
+  const assetPages = useAssetPageNavigation();
   const handleGotoTokenDetail = useMemoizedFn(() => {
-    naviPush(RootNames.TokenDetail, {
+    assetPages.push(RootNames.TokenDetail, {
       token: {
         ...tokenItemToITokenItem(actionData.token as TokenItem, ''),
         amount: 0,

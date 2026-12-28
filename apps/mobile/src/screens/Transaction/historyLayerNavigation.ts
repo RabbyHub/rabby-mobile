@@ -1,22 +1,49 @@
 import React from 'react';
 
-import type { TransactionNavigatorParamList } from '@/navigation-type';
+import type {
+  RootStackParamsList,
+  TransactionNavigatorParamList,
+} from '@/navigation-type';
+import { navigateDeprecated, naviPush } from '@/utils/navigation';
 
-type HistoryDetailRouteName =
-  | 'HistoryDetail'
-  | 'HistoryLocalDetail'
-  | 'BridgeDetail';
+/** Asset pages that history details, and these pages themselves, link to. */
+type AssetPageParamList = Pick<
+  RootStackParamsList,
+  'TokenDetail' | 'TokenMarketInfo' | 'NftDetail'
+>;
+
+type HistoryDetailParamList = Pick<
+  TransactionNavigatorParamList,
+  'HistoryDetail' | 'HistoryLocalDetail' | 'BridgeDetail'
+>;
+
+/** Every page of the layer's own stack. */
+export type HistoryLayerParamList = Pick<
+  TransactionNavigatorParamList,
+  'History'
+> &
+  HistoryDetailParamList &
+  AssetPageParamList;
+
+type OpenPage<ParamList> = <Name extends keyof ParamList>(
+  name: Name,
+  params: ParamList[Name],
+) => void;
+
+type AssetPageNavigation = {
+  push: OpenPage<AssetPageParamList>;
+  /** Goes back to the page when it is already open, as `navigateDeprecated`. */
+  navigate: OpenPage<AssetPageParamList>;
+};
 
 /**
  * Set only while the history screens are shown in the layer above the dapp
- * browser. The layer owns its own small stack, so opening a detail or leaving
- * it must stay inside that stack: the root stack is covered by the browser.
+ * browser. The layer owns its own small stack, so opening a page or leaving it
+ * must stay inside that stack: the root stack is covered by the browser.
  */
 export type HistoryLayerNavigation = {
-  openDetail: <Name extends HistoryDetailRouteName>(
-    name: Name,
-    params: TransactionNavigatorParamList[Name],
-  ) => void;
+  openDetail: OpenPage<HistoryDetailParamList>;
+  assetPages: AssetPageNavigation;
   /** Where the history screens would otherwise reset the app to Home. */
   backToList: () => void;
 };
@@ -27,4 +54,19 @@ export const HistoryLayerNavigationContext =
 /** `null` everywhere except inside the browser's history layer. */
 export function useHistoryLayerNavigation() {
   return React.useContext(HistoryLayerNavigationContext);
+}
+
+const rootAssetPageNavigation: AssetPageNavigation = {
+  // Its parameters are a conditional type, which TypeScript cannot match here.
+  push: naviPush as OpenPage<AssetPageParamList>,
+  navigate: navigateDeprecated,
+};
+
+/**
+ * Opens a token, market or NFT page on top of the current page: in the root
+ * stack, or in the layer's stack so that going back returns to the transaction
+ * and not to whatever the browser covers.
+ */
+export function useAssetPageNavigation(): AssetPageNavigation {
+  return useHistoryLayerNavigation()?.assetPages ?? rootAssetPageNavigation;
 }

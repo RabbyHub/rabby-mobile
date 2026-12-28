@@ -1,5 +1,6 @@
 import React from 'react';
 import {
+  CommonActions,
   DarkTheme,
   DefaultTheme,
   NavigationContainer,
@@ -7,42 +8,45 @@ import {
   StackActions,
 } from '@react-navigation/native';
 import type { NavigationContainerRefWithCurrent } from '@react-navigation/native';
+import type { NFTItem } from '@rabby-wallet/rabby-api/dist/types';
 
 import { ScreenHeaderAccountTitle } from '@/components/AccountSwitcher/OnScreenHeader';
 import { renderAppStackHeader } from '@/components/AppStackHeader';
 import { RootNames, makeTxPageBackgroundColors } from '@/constant/layout';
 import { useStackScreenConfig } from '@/hooks/navigation';
 import { useTheme2024 } from '@/hooks/theme';
-import type { TransactionNavigatorParamList } from '@/navigation-type';
 import {
   BridgeDetailScreen,
   HistoryDetailScreen,
   HistoryLocalDetailScreen,
   HistoryScreen,
 } from '@/perfs/loadables/navigatorScreens';
+import {
+  NFTDetailScreen,
+  TokenDetailScreen,
+  TokenMarketInfoScreen,
+} from '@/perfs/loadables/screens';
 import { BridgeDetailHeaderNode } from '@/screens/Bridge/BridgeDetailHeaderNode';
+import { NftDetailHeader } from '@/screens/NftDetail/NftDetailHeader';
+import { TokenDetailHeader } from '@/screens/TokenDetail/components/HeaderArea';
+import { getTokenPageRouteId } from '@/screens/TokenDetail/routeId';
 import { HistoryDetailHeader } from '@/screens/Transaction/components/HistoryDetailHeader';
 import { HistoryFilterMenu } from '@/screens/Transaction/components/HistoryFilterMenu';
 import { HISTORY_LIST_TITLE } from '@/screens/Transaction/historyListTitle';
 import {
   HistoryLayerNavigationContext,
   type HistoryLayerNavigation,
+  type HistoryLayerParamList,
 } from '@/screens/Transaction/historyLayerNavigation';
 import type { KeyringAccountWithAlias } from '@/types/account';
 import { createCustomNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import { EVENTS, eventBus } from '@/utils/events';
 import { BrowserHistoryCloseButton } from './BrowserHistoryCloseButton';
 
-export type BrowserHistoryParamList = Pick<
-  TransactionNavigatorParamList,
-  'History' | 'HistoryDetail' | 'HistoryLocalDetail' | 'BridgeDetail'
->;
-
 export type BrowserHistoryNavigationRef =
-  NavigationContainerRefWithCurrent<BrowserHistoryParamList>;
+  NavigationContainerRefWithCurrent<HistoryLayerParamList>;
 
-const HistoryStack =
-  createCustomNativeStackNavigator<BrowserHistoryParamList>();
+const HistoryStack = createCustomNativeStackNavigator<HistoryLayerParamList>();
 
 // Every header below draws its own back control.
 const JS_HEADER_OPTIONS = {
@@ -52,11 +56,13 @@ const JS_HEADER_OPTIONS = {
 };
 
 /**
- * The history list and its detail screens in a stack of their own.
+ * The history list, its detail screens and the asset pages they link to, in a
+ * stack of their own.
  *
- * The browser sheet covers the app's root navigation, so a detail pushed there
- * would open behind the dapp page. A separate tree keeps the list -> detail
- * push, the iOS back swipe and every route hook the screens use, above it.
+ * The browser sheet covers the app's root navigation, so a page pushed there
+ * would open behind the dapp page, and going back from it would end on Home. A
+ * separate tree keeps every push, the iOS back swipe and the route hooks the
+ * screens use, above it.
  */
 export function BrowserHistoryNavigator({
   account,
@@ -80,6 +86,20 @@ export function BrowserHistoryNavigator({
         if (navigationRef.isReady()) {
           navigationRef.dispatch(StackActions.push(name, params));
         }
+      },
+      assetPages: {
+        push: (name, params) => {
+          if (navigationRef.isReady()) {
+            navigationRef.dispatch(StackActions.push(name, params));
+          }
+        },
+        navigate: (name, params) => {
+          if (navigationRef.isReady()) {
+            navigationRef.dispatch(
+              CommonActions.navigateDeprecated({ name, params }),
+            );
+          }
+        },
       },
       backToList: () => {
         if (navigationRef.isReady() && navigationRef.canGoBack()) {
@@ -200,6 +220,57 @@ export function BrowserHistoryNavigator({
                     ),
                     onBack: goBack,
                   })),
+                })
+              }
+            />
+            <HistoryStack.Screen
+              name={RootNames.TokenDetail}
+              component={TokenDetailScreen}
+              getId={getTokenPageRouteId}
+              options={({ route }) =>
+                mergeScreenOptions({
+                  ...JS_HEADER_OPTIONS,
+                  header: () => (
+                    <TokenDetailHeader
+                      token={route.params?.token}
+                      account={route.params?.account}
+                      routeParams={route.params}
+                      isCustomTestnetToken={route.params?.isCustomTestnetToken}
+                      showAccountSwitcher
+                      onBack={goBack}
+                    />
+                  ),
+                })
+              }
+            />
+            <HistoryStack.Screen
+              name={RootNames.TokenMarketInfo}
+              component={TokenMarketInfoScreen}
+              getId={getTokenPageRouteId}
+              options={({ route }) =>
+                mergeScreenOptions({
+                  ...JS_HEADER_OPTIONS,
+                  header: () => (
+                    <TokenDetailHeader
+                      token={route.params?.token}
+                      onBack={goBack}
+                    />
+                  ),
+                })
+              }
+            />
+            <HistoryStack.Screen
+              name={RootNames.NftDetail}
+              component={NFTDetailScreen}
+              options={({ route }) =>
+                mergeScreenOptions({
+                  ...JS_HEADER_OPTIONS,
+                  header: () => (
+                    <NftDetailHeader
+                      token={route.params?.token as NFTItem}
+                      onBack={goBack}
+                    />
+                  ),
                 })
               }
             />
