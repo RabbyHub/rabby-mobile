@@ -1,8 +1,13 @@
-import { AppState, PermissionsAndroid, Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 
 import { getPreferenceSnapshot } from '@/core/serviceApi/preference';
 import DeviceUtils from '@/core/utils/device';
-import { PerAndroid } from '@/core/utils/permissions';
+import {
+  checkNotifications,
+  openSettings,
+  requestNotifications,
+  RESULTS,
+} from 'react-native-permissions';
 import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
 import type { PushNotificationPermissions } from '@react-native-community/push-notification-ios';
 import PushNotificationIOS from '@react-native-community/push-notification-ios';
@@ -27,43 +32,41 @@ export const checkNotificationPermission = async (): Promise<boolean> => {
     return settings.alert === true;
   }
 
-  if (DeviceUtils.isGteAndroid(13)) {
-    const status = await PermissionsAndroid.check(
-      PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+  return (await checkNotifications()).status === RESULTS.GRANTED;
+};
+
+export async function requestUngrantedNotificationPermission() {
+  if (!APP_FEATURE_SWITCH.transactionNotification) return false;
+  if (IS_IOS) {
+    const status = await iosCheckPermission();
+    if (status.authorizationStatus !== 0) return false;
+  }
+  if (IS_ANDROID && !DeviceUtils.isGteAndroid(13)) return false;
+  // A second Android denial can return BLOCKED even when the prompt was
+  // shown. Only redirect if the system skipped the dialog altogether.
+  let prompted = false;
+  const listener = IS_ANDROID
+    ? AppState.addEventListener('blur', () => {
+        prompted = true;
+      })
+    : AppState.addEventListener('change', state => {
+        if (state !== 'active') prompted = true;
+      });
+  try {
+    const result = await requestNotifications(['alert', 'sound', 'badge']);
+    return (
+      prompted ||
+      result.status === RESULTS.GRANTED ||
+      result.status === RESULTS.DENIED
     );
-    return status;
+  } finally {
+    listener.remove();
   }
+}
 
-  return true;
-};
-
-export const requestUngrantedNotificationPermission = async () => {
-  if (!APP_FEATURE_SWITCH.transactionNotification) {
-    return 'denied';
-  }
-
-  if (IS_ANDROID) {
-    if (DeviceUtils.isGteAndroid(13)) {
-      return PerAndroid.applyAndroidPermission(
-        PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
-      );
-    } else {
-      return 'granted';
-    }
-  } else {
-    const authStatus = await PushNotificationIOS.requestPermissions({
-      alert: true,
-      badge: true,
-      sound: true,
-    });
-
-    if (authStatus.alert || authStatus.badge || authStatus.sound) {
-      return 'granted';
-    }
-
-    return 'denied';
-  }
-};
+export function openNotificationSettings() {
+  return openSettings('notifications').catch(() => openSettings('application'));
+}
 
 export async function checkIfEnabledNotificationWithPermission(
   inputAppEnabled?: boolean,

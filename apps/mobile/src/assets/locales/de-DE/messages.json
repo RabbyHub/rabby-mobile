@@ -2186,6 +2186,12 @@
       "clearBrowserData": "Browser-Daten löschen",
       "currency": "Währung",
       "searchCurrency": "Währung suchen",
+      "push": {
+        "types": "Benachrichtigungen",
+        "market": "Marktalarme",
+        "perps": "Perps-Kontowarnungen",
+        "retry": "Synchronisierung fehlgeschlagen. Zum Wiederholen tippen."
+      },
       "transactionNotification": "Benachrichtigungen",
       "screenshotReportSwitch": "Screenshot, um einen Fehler zu melden",
       "dataAnalysis": "Rabby verbessern helfen",

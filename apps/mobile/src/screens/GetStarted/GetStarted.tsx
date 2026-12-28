@@ -1,3 +1,4 @@
+import { notificationPreferences } from '@/core/notifications/preferences';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { getDimensionsSnapshot, useWindowDimensions } from '@/core/dimensions';
@@ -188,6 +189,12 @@ function NewUserGetStartedScreen() {
     try {
       const accounts = await keyringServiceApi.getAllVisibleAccountsArray();
       setGetStarted(prev => ({ ...prev, localHasAccounts: !!accounts.length }));
+      if (
+        !accounts.length &&
+        notificationPreferences.getState().firstHomePrompt === 'unseen'
+      ) {
+        notificationPreferences.setState({ firstHomePrompt: 'pending' });
+      }
       if (accounts?.length) {
         resetNavigationTo(navigation, 'Home');
       }

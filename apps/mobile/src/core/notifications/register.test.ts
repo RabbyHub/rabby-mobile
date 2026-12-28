@@ -45,7 +45,9 @@ function loadRegisterModule({
     isKeyringUnlockedSnapshot: () => unlocked,
   }));
   jest.doMock('../native/utils', () => ({ IS_IOS: true }));
+  jest.doMock('../serviceApi/preference', () => ({}));
   jest.doMock('../storage/mmkv', () => ({
+    zustandByMMKV: jest.fn(),
     zMutativeByMMKV: () => ({ setState: jest.fn() }),
   }));
   jest.doMock('../utils/reexports', () => ({
@@ -69,7 +71,7 @@ function loadRegisterModule({
     iosCheckPermission: async () => ({ alert: true }),
   }));
   jest.doMock('./data', () => ({
-    notificationEvents: { emit: mockPublishTap },
+    notificationEvents: { emit: mockPublishTap, subscribe: jest.fn() },
     parseRemoteData: () => ({ _parseSuccess: true }),
   }));
   jest.doMock('./utils', () => ({
@@ -140,7 +142,7 @@ describe('core/notifications/register', () => {
     expect(mockBindDevice).not.toHaveBeenCalled();
   });
 
-  it('binds and reports the device active once the user enables notifications', async () => {
+  it('binds without repeating the activation request once the user enables notifications', async () => {
     const {
       startBindPushServerOnDemand,
       perfEvents,
@@ -161,7 +163,7 @@ describe('core/notifications/register', () => {
     await flushPromises();
 
     expect(mockBindDevice).toHaveBeenCalledTimes(1);
-    expect(mockSetDeviceActiveStatus).toHaveBeenCalledWith({ isActive: true });
+    expect(mockSetDeviceActiveStatus).not.toHaveBeenCalled();
   });
 
   it('reads the APNs token Firebase already holds', async () => {

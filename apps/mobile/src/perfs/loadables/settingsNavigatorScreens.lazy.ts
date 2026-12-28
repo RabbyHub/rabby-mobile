@@ -8,6 +8,13 @@ export const SettingsScreen = registerAppScreen<
   name: RootNames.Settings,
 });
 
+export const NotificationSettingsScreen = registerAppScreen<
+  typeof import('@/screens/Settings/NotificationSettings').default
+>({
+  loader: () => import('@/screens/Settings/NotificationSettings'),
+  name: RootNames.NotificationSettings,
+});
+
 export const FeedbackChatScreen = registerAppScreen<
   typeof import('@/screens/FeedbackChat').default
 >({
