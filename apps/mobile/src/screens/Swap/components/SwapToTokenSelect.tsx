@@ -43,6 +43,7 @@ import {
 } from '@/components/Token/hooks/useTokenListAsyncResource';
 import { isAddress } from 'viem';
 import { Text } from '@/components/Typography';
+import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
 import { useRegressionScenarioComponentAction } from '@/devtools/regressionScenarios/react';
 
 type SwapToTokenSelectProps = {
@@ -62,14 +63,30 @@ type QueryConditions = {
 export type TokenSelectInst = {
   openTokenModal: (conds?: Partial<QueryConditions>) => void;
 };
-const SwapToTokenSelect = ({
+
+const EMPTY_UNSHIFT_LIST: NonNullable<
+  React.ComponentProps<typeof TokenSelectorSheetModal>['unshiftList']
+> = [];
+
+type SwapToTokenSelectModalHostInst = {
+  openFromTrigger: () => void;
+  openTokenModal: TokenSelectInst['openTokenModal'];
+};
+
+type SwapToTokenSelectModalHostProps = Omit<SwapToTokenSelectProps, 'ref'> & {
+  onActivityActiveChange: (active: boolean) => void;
+  ref?: Ref<SwapToTokenSelectModalHostInst>;
+};
+
+const SwapToTokenSelectModalHostInner = ({
   token,
   onTokenChange,
   accountInScreen,
   chainId,
   searchPlaceholder,
+  onActivityActiveChange,
   ref,
-}: SwapToTokenSelectProps) => {
+}: SwapToTokenSelectModalHostProps) => {
   const [_queryConds, setQueryConds] = useState<QueryConditions>({
     keyword: '',
     account: accountInScreen,
@@ -79,7 +96,6 @@ const SwapToTokenSelect = ({
   const [_favoriteFilterValue, setFavoriteFilterValue] =
     useState<FavoriteFilterType>('all');
 
-  const [, setLongPressToken] = useLongPressTokenAtom();
   const debouncedKeyword = useDebouncedValue(_queryConds.keyword, 250);
   const queryConds = useMemo(
     () => ({
@@ -105,14 +121,9 @@ const SwapToTokenSelect = ({
     visible: tokenSelectorVisible,
     tokenSelectorModalRef,
     setTokenSelectorVisible,
-  } = useTokenSelectorModalVisible();
-
-  useImperativeHandle(ref, () => ({
-    openTokenModal: conds => {
-      setQueryConds(prev => ({ ...prev, ...conds }));
-      setTokenSelectorVisible(true, { noTriggerRerender: false });
-    },
-  }));
+  } = useTokenSelectorModalVisible({
+    onVisibleChanged: onActivityActiveChange,
+  });
 
   const currentAddress = currentAccount?.address;
   const tokenListRequestKey = useMemo(
@@ -248,17 +259,19 @@ const SwapToTokenSelect = ({
       // Close the modal without triggering state update
       // The state update will be handled by handleTokenSelectorClose (via onCancel)
       // when the modal finishes closing, which avoids a race condition
+      onActivityActiveChange(false);
       setTokenSelectorVisible(false, { noTriggerRerender: true });
     },
-    [onTokenChange, setTokenSelectorVisible],
+    [onActivityActiveChange, onTokenChange, setTokenSelectorVisible],
   );
 
   const handleTokenSelectorClose = useCallback(() => {
+    onActivityActiveChange(false);
     //FIXME: snap to close will retrigger render
     setTimeout(() => {
       setTokenSelectorVisible(false);
     }, 0);
-  }, [setTokenSelectorVisible]);
+  }, [onActivityActiveChange, setTokenSelectorVisible]);
 
   const resetQueryConds = useCallback(() => {
     setQueryConds(prev => ({
@@ -274,8 +287,22 @@ const SwapToTokenSelect = ({
     // }
 
     resetQueryConds();
+    onActivityActiveChange(true);
     setTokenSelectorVisible(true);
-  }, [resetQueryConds, setTokenSelectorVisible]);
+  }, [onActivityActiveChange, resetQueryConds, setTokenSelectorVisible]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      openFromTrigger: handleSelectToken,
+      openTokenModal: conds => {
+        setQueryConds(prev => ({ ...prev, ...conds }));
+        onActivityActiveChange(true);
+        setTokenSelectorVisible(true, { noTriggerRerender: false });
+      },
+    }),
+    [handleSelectToken, onActivityActiveChange, setTokenSelectorVisible],
+  );
 
   useRegressionScenarioComponentAction(
     'token-selector.swapTo.open',
@@ -293,9 +320,6 @@ const SwapToTokenSelect = ({
   useLayoutEffect(() => {
     setQueryConds(prev => ({ ...prev, account: accountInScreen }));
   }, [accountInScreen]);
-
-  const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
 
   useEffect(() => {
     if (tokenSelectorVisible && currentAccount?.address) {
@@ -321,6 +345,67 @@ const SwapToTokenSelect = ({
     return tokensWithPinStatus;
   }, [availableToken, favoriteFilterValue, favoriteTokens, pinedQueue]);
 
+  return (
+    <DeferredTokenSelectorSheetModal
+      searchPlaceholder={searchPlaceholder}
+      ref={tokenSelectorModalRef}
+      visible={tokenSelectorVisible}
+      unshiftList={EMPTY_UNSHIFT_LIST}
+      list={list}
+      onConfirm={handleCurrentTokenChange}
+      onCancel={handleTokenSelectorClose}
+      onSearch={handleSearchTokens}
+      isLoading={isListLoading}
+      showFavoriteFilter={!hasSearchKeyword}
+      favoriteFilterValue={favoriteFilterValue}
+      onFavoriteFilterChange={setFavoriteFilterValue}
+      type="swapTo"
+      selectToken={token}
+      filterAccount={queryConds.account}
+      chainServerId={queryConds.chainServerId}
+      disabledTips={'Not supported'}
+      hideChainFilter={true}
+      showTestNetSwitch={false}
+    />
+  );
+};
+
+const SwapToTokenSelectModalHost = React.memo(SwapToTokenSelectModalHostInner);
+
+const SwapToTokenSelectInner = ({
+  token,
+  onTokenChange,
+  accountInScreen,
+  chainId,
+  searchPlaceholder,
+  ref,
+}: SwapToTokenSelectProps) => {
+  const { t } = useTranslation();
+  const { styles } = useTheme2024({ getStyle });
+  const [, setLongPressToken] = useLongPressTokenAtom();
+  const [isModalActivityActive, setIsModalActivityActive] = useState(false);
+  const modalHostRef = useRef<SwapToTokenSelectModalHostInst>(null);
+
+  const handleActivityActiveChange = useCallback((active: boolean) => {
+    setIsModalActivityActive(prev => (prev === active ? prev : active));
+  }, []);
+
+  const handlePressSelectToken = useCallback(() => {
+    setIsModalActivityActive(true);
+    modalHostRef.current?.openFromTrigger();
+  }, []);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      openTokenModal: conds => {
+        setIsModalActivityActive(true);
+        modalHostRef.current?.openTokenModal(conds);
+      },
+    }),
+    [],
+  );
+
   const handleTokenChange = useMemoizedFn(async (tokenItem?: TokenItem) => {
     if (!tokenItem || !tokenItem.id) {
       return;
@@ -336,7 +421,7 @@ const SwapToTokenSelect = ({
   });
 
   const tokenPressRef = useRef<typeof TouchableOpacity & View>(null);
-  const handleLongPressToken = () => {
+  const handleLongPressToken = useCallback(() => {
     if (!token) {
       return;
     }
@@ -355,7 +440,7 @@ const SwapToTokenSelect = ({
         }));
       });
     });
-  };
+  }, [handleTokenChange, setLongPressToken, token]);
 
   useUnmount(() => {
     setLongPressToken({
@@ -369,7 +454,7 @@ const SwapToTokenSelect = ({
   return (
     <>
       <TouchableOpacity
-        onPress={handleSelectToken}
+        onPress={handlePressSelectToken}
         onLongPress={handleLongPressToken}
         ref={tokenPressRef}>
         <View style={styles.wrapper}>
@@ -397,30 +482,24 @@ const SwapToTokenSelect = ({
         </View>
       </TouchableOpacity>
 
-      <DeferredTokenSelectorSheetModal
-        searchPlaceholder={searchPlaceholder}
-        ref={tokenSelectorModalRef}
-        visible={tokenSelectorVisible}
-        unshiftList={[]}
-        list={list}
-        onConfirm={handleCurrentTokenChange}
-        onCancel={handleTokenSelectorClose}
-        onSearch={handleSearchTokens}
-        isLoading={isListLoading}
-        showFavoriteFilter={!hasSearchKeyword}
-        favoriteFilterValue={favoriteFilterValue}
-        onFavoriteFilterChange={setFavoriteFilterValue}
-        type="swapTo"
-        selectToken={token}
-        filterAccount={queryConds.account}
-        chainServerId={queryConds.chainServerId}
-        disabledTips={'Not supported'}
-        hideChainFilter={true}
-        showTestNetSwitch={false}
-      />
+      <StoreActivityBoundary
+        active={isModalActivityActive}
+        label="swap-to-token-select">
+        <SwapToTokenSelectModalHost
+          ref={modalHostRef}
+          onActivityActiveChange={handleActivityActiveChange}
+          token={token}
+          onTokenChange={onTokenChange}
+          accountInScreen={accountInScreen}
+          chainId={chainId}
+          searchPlaceholder={searchPlaceholder}
+        />
+      </StoreActivityBoundary>
     </>
   );
 };
+
+const SwapToTokenSelect = React.memo(SwapToTokenSelectInner);
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   wrapper: {
     borderRadius: 100,

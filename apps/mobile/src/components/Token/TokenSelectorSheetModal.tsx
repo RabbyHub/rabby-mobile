@@ -423,7 +423,7 @@ type TokenSelectorSheetModalContentProps = TokenSelectorSheetModalProps & {
   onActivityVisibleChange(visible: boolean): void;
 };
 
-const TokenSelectorSheetModalContent = ({
+const TokenSelectorSheetModalContentInner = ({
   visible,
   list = [],
   tokenRows,
@@ -1632,7 +1632,11 @@ const TokenSelectorSheetModalContent = ({
   );
 };
 
-export const TokenSelectorSheetModal = ({
+const TokenSelectorSheetModalContent = React.memo(
+  TokenSelectorSheetModalContentInner,
+);
+
+const TokenSelectorSheetModalInner = ({
   visible,
   onCancel,
   ...props
@@ -1683,6 +1687,8 @@ export const TokenSelectorSheetModal = ({
     </StoreActivityBoundary>
   );
 };
+
+export const TokenSelectorSheetModal = React.memo(TokenSelectorSheetModalInner);
 
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
   const tokenItemBorderRadius = 16;
