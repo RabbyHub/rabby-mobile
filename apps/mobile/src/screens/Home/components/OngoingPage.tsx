@@ -77,7 +77,7 @@ const OngoingHeader = React.memo(function OngoingHeader({
     <View style={styles.header}>
       <Text style={styles.title}>{t('page.ongoing.title')}</Text>
       {hasPositions ? (
-        <PerpsMultiAssetPosition />
+        <PerpsMultiAssetPosition place="ongoing" />
       ) : showEmptyPositions ? (
         <EmptyCard
           illustration={<EmptyPerps width={98} height={79} />}
