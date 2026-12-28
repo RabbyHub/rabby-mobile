@@ -3175,13 +3175,17 @@
       "PerpsPayWithPopup": {
         "title": "Bayar dengan",
         "perpsBalance": "Saldo Perps",
-        "walletAssets": "Aset dompet",
+        "walletAssets": "Pilih dari dompet",
         "emptyWalletAssets": "Tidak ada aset tersedia. Silakan isi saldo dompet Anda.",
         "depositEntry": "Deposit",
         "minimumDepositError": "Jumlah deposit minimum adalah $5.",
         "costsFootnote": "Mungkin terdapat slippage bridge.",
         "estDepositReceive": "Estimasi Diterima",
-        "activationFeeIncludedNote": "Termasuk biaya aktivasi akun baru Hyperliquid satu kali sebesar $1."
+        "activationFeeIncludedNote": "Termasuk biaya aktivasi akun baru Hyperliquid satu kali sebesar $1.",
+        "costsFootnoteShort": "Mungkin terdapat slippage bridge dan",
+        "activationFeeShort": "biaya $1",
+        "activationFeeTipTitle": "Biaya Aktivasi Akun Baru",
+        "activationFeeTipDesc": "Akun Hyperliquid baru dikenakan biaya aktivasi satu kali sebesar $1 pada deposit lintas jaringan pertama, yang otomatis dipotong dari jumlah yang diterima."
       },
       "PerpsWalletOrderStatus": {
         "depositing": "Sedang deposit...",

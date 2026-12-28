@@ -1,4 +1,3 @@
-import { toast, toastIndicator } from '@/components2024/Toast';
 import { PERPS_MINI_USD_VALUE, PerpsOpenOrderType } from '@/constant/perps';
 import { apisPerps } from '@/core/apis';
 import { isPerpsUnifiedCollateralMode } from '@/hooks/perps/actions/enableUnifiedAccount';
@@ -20,6 +19,11 @@ import { useMemoizedFn, useUnmountedRef } from 'ahooks';
 import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { computeSettledOpenPositionSize } from './walletFundingMath';
+import {
+  showWalletOrderErrorToast,
+  showWalletOrderLoadingToast,
+  showWalletOrderSuccessToast,
+} from './walletFundingToast';
 
 export const WALLET_DEPOSIT_POLL_INTERVAL_MS = 2000;
 export const WALLET_DEPOSIT_TIMEOUT_MS = 60_000;
@@ -199,10 +203,10 @@ export const useWalletFundedOpenPosition = ({
 
   const showTopLoading = useMemoizedFn((message: string) => {
     dismissCurrentToast();
-    hideToastRef.current = toastIndicator(message, {
-      isTop: true,
-      duration: WALLET_DEPOSIT_TIMEOUT_MS + 30_000,
-    });
+    hideToastRef.current = showWalletOrderLoadingToast(
+      message,
+      WALLET_DEPOSIT_TIMEOUT_MS + 30_000,
+    );
   });
 
   const executeWalletFundedOpen = useMemoizedFn(
@@ -304,10 +308,9 @@ export const useWalletFundedOpenPosition = ({
 
       if (!arrived) {
         dismissCurrentToast();
-        toast.error(t('page.perpsDetail.PerpsWalletOrderStatus.timedOut'), {
-          position: toast.positions.TOP + 80,
-          duration: 4000,
-        });
+        showWalletOrderErrorToast(
+          t('page.perpsDetail.PerpsWalletOrderStatus.timedOut'),
+        );
         return false;
       }
 
@@ -357,10 +360,7 @@ export const useWalletFundedOpenPosition = ({
               approveError instanceof Error
                 ? approveError.message
                 : String(approveError);
-            toast.error(msg, {
-              position: toast.positions.TOP + 80,
-              duration: 4000,
-            });
+            showWalletOrderErrorToast(msg);
           }
           return false;
         }
@@ -391,10 +391,7 @@ export const useWalletFundedOpenPosition = ({
           dismissCurrentToast();
           if (isCurrent()) {
             const msg = error instanceof Error ? error.message : String(error);
-            toast.error(msg, {
-              position: toast.positions.TOP + 80,
-              duration: 4000,
-            });
+            showWalletOrderErrorToast(msg);
           }
           return false;
         }
@@ -441,13 +438,10 @@ export const useWalletFundedOpenPosition = ({
       const finalNotional = Number(finalSize) * order.effectivePx;
       if (Number(finalSize) <= 0 || finalNotional < PERPS_MINI_USD_VALUE) {
         dismissCurrentToast();
-        toast.error(
+        showWalletOrderErrorToast(
           Number(finalSize) <= 0
             ? t('page.perpsDetail.PerpsOpenPositionPopup.insufficientBalance')
             : t('page.perpsDetail.PerpsOpenPositionPopup.minimumOrderSize'),
-          {
-            position: toast.positions.TOP + 80,
-          },
         );
         return false;
       }
@@ -473,10 +467,9 @@ export const useWalletFundedOpenPosition = ({
 
       dismissCurrentToast();
       if (openRes) {
-        toast.success(t('page.perpsDetail.PerpsWalletOrderStatus.submitted'), {
-          position: toast.positions.TOP + 80,
-          duration: 3000,
-        });
+        showWalletOrderSuccessToast(
+          t('page.perpsDetail.PerpsWalletOrderStatus.submitted'),
+        );
         return true;
       }
 

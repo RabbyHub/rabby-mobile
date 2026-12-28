@@ -3175,13 +3175,17 @@
       "PerpsPayWithPopup": {
         "title": "Ödeme yöntemi",
         "perpsBalance": "Perps bakiyesi",
-        "walletAssets": "Cüzdan varlıkları",
+        "walletAssets": "Cüzdandan seç",
         "emptyWalletAssets": "Kullanılabilir varlık yok. Lütfen cüzdanınıza bakiye yükleyin.",
         "depositEntry": "Yatır",
         "minimumDepositError": "Minimum yatırma tutarı $5'tır.",
         "costsFootnote": "Köprü kayması (slippage) oluşabilir.",
         "estDepositReceive": "Tahmini Alınacak",
-        "activationFeeIncludedNote": "Hyperliquid'in yeni hesaplar için tek seferlik $1 aktivasyon ücretini içerir."
+        "activationFeeIncludedNote": "Hyperliquid'in yeni hesaplar için tek seferlik $1 aktivasyon ücretini içerir.",
+        "costsFootnoteShort": "Köprü kayması ve",
+        "activationFeeShort": "$1 ücret",
+        "activationFeeTipTitle": "Yeni Hesap Aktivasyon Ücreti",
+        "activationFeeTipDesc": "Yeni Hyperliquid hesapları, ilk zincirler arası yatırmada tek seferlik $1 aktivasyon ücretine tabidir ve bu ücret alınan tutardan otomatik olarak düşülür."
       },
       "PerpsWalletOrderStatus": {
         "depositing": "Yatırılıyor...",
