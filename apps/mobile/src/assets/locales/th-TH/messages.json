@@ -3274,7 +3274,8 @@
         "upTo": "สูงสุดถึง",
         "minMargin": "มาร์จิ้นขั้นต่ำคือ {{amount}}",
         "maxMargin": "มาร์จิ้นสูงสุดคือ {{amount}}",
-        "onlyIsolated": "โทเค็นนี้รองรับเฉพาะ Isolated Margin"
+        "onlyIsolated": "โทเค็นนี้รองรับเฉพาะ Isolated Margin",
+        "payWithWalletAssets": "ชำระด้วยสินทรัพย์ในกระเป๋า"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Slippage โดยประมาณ",
@@ -3342,6 +3343,23 @@
       },
       "PerpsAbout": {
         "title": "เกี่ยวกับ"
+      },
+      "PerpsPayWithPopup": {
+        "title": "ชำระด้วย",
+        "perpsBalance": "ยอดคงเหลือ Perps",
+        "walletAssets": "สินทรัพย์ในกระเป๋า",
+        "emptyWalletAssets": "ไม่มีสินทรัพย์ที่ใช้งานได้ กรุณาเติมเงินเข้ากระเป๋าของคุณ",
+        "depositEntry": "ฝากเงิน",
+        "minimumDepositError": "ยอดฝากขั้นต่ำคือ $5",
+        "costsFootnote": "ค่าใช้จ่ายรวมค่าแก๊สและสลิปเพจแล้ว",
+        "estDepositReceive": "ยอดที่คาดว่าจะได้รับ",
+        "activationFeeIncludedNote": "รวมค่าธรรมเนียมเปิดใช้งานบัญชีใหม่ของ Hyperliquid ครั้งเดียว $1"
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "กำลังฝากเงิน...",
+        "submittingOrder": "กำลังส่งคำสั่ง...",
+        "submitted": "ส่งคำสั่งแล้ว",
+        "timedOut": "คำสั่งหมดเวลา กรุณาส่งใหม่อีกครั้ง"
       }
     },
     "devUIBuiltInPages": {

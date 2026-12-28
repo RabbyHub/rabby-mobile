@@ -1,12 +1,25 @@
 import RcIconInfoCC from '@/assets2024/icons/perps/IconInfoCC.svg';
-import { AppSwitch, AssetAvatar } from '@/components';
+import { AssetAvatar } from '@/components';
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
+import AuthButton from '@/components2024/AuthButton';
 import { Button } from '@/components2024/Button';
 import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
+import { DepositGasRow } from '@/components2024/MiniSignV2/components/DepositGasRow';
+import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
+import { toast } from '@/components2024/Toast';
+import type { Account } from '@/core/startupServices/preference';
+import { usePerpsDeposit } from '@/hooks/perps/funding/usePerpsDeposit';
 import { useTheme2024 } from '@/hooks/theme';
 import { useTipsPopup } from '@/hooks/useTipsPopup';
-import { formatPercent } from '@/screens/Home/utils/price';
+import { useTwoStepSwap } from '@/screens/Swap/hooks/twoStepSwap';
+import type { ITokenItem } from '@/store/tokens';
+import { CHAINS_ENUM } from '@/types/chain';
+import {
+  isAccountSupportDirectSign,
+  isAccountSupportMiniApproval,
+} from '@/utils/account';
+import { findChainByServerID } from '@/utils/chain';
 import {
   formatPerpsNumber,
   formatUsdValue,
@@ -15,22 +28,48 @@ import {
 import { PerpsOpenOrderType } from '@/constant/perps';
 import { formatPerpsCoin } from '@/utils/perps';
 import { createGetStyles2024 } from '@/utils/styles';
-import {
-  BottomSheetScrollView,
-  BottomSheetTextInput,
-} from '@gorhom/bottom-sheet';
-import React, { useEffect, useMemo, useRef } from 'react';
+import { getTokenSymbol } from '@/utils/token';
+import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
+import type { Tx } from '@rabby-wallet/rabby-api/dist/types';
+import { useLatest, useMemoizedFn, useUnmountedRef } from 'ahooks';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TouchableOpacity, useWindowDimensions, View } from 'react-native';
-import { Text, TextInput } from '@/components/Typography';
+import {
+  Keyboard,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+} from 'react-native';
+import { Text } from '@/components/Typography';
 import { MarketSlippage } from './MarketSlippage';
 import { PerpsSheetTitleBar } from './PerpsSheetTitleBar';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   BOTTOM_BUTTON_TITLE_STYLE,
+  BOTTOM_BUTTON_WITH_ICON_TITLE_STYLE,
   BOTTOM_BUTTON_TOP_OFFSET,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
+import {
+  buildPerpsWalletDepositTxs,
+  isPerpsDirectDepositToken,
+  isPerpsHypeDepositToken,
+  resolveEstimatedDepositReceiveUsd,
+  type WalletDepositBuildResult,
+} from './walletFunding/depositBuilder';
+
+const EMPTY_TXS: Tx[] = [];
+
+export type WalletFundingCheckConfig = {
+  account: Account;
+  token: ITokenItem;
+  depositUsdValue: number;
+  isNewAccount: boolean;
+  onDepositAndOpen: (params: {
+    broadcastDeposit: () => Promise<string | undefined>;
+    expectedReceiveUsd: number;
+  }) => Promise<boolean>;
+};
 
 export const PerpsOpenPositionCheckPopup: React.FC<{
   visible?: boolean;
@@ -42,6 +81,7 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
   /** Sticky visibility from useMarketSlippage: stays true once slippage exceeded the display threshold. */
   shouldShowSlippage?: boolean;
   onSwitchToLimit?: () => void;
+  walletFunding?: WalletFundingCheckConfig | null;
   summary: {
     coin: string;
     coinLogo?: string;
@@ -72,6 +112,7 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
   slippageReady,
   shouldShowSlippage,
   onSwitchToLimit,
+  walletFunding,
 }) => {
   const modalRef = useRef<AppBottomSheetModal>(null);
   const [loading, setLoading] = React.useState<boolean>(false);
@@ -80,6 +121,200 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
   });
 
   const { showTipsPopup } = useTipsPopup();
+  const unmounted = useUnmountedRef();
+
+  const isWalletMode = !!walletFunding;
+  const walletToken = walletFunding?.token;
+  const walletAccount = walletFunding?.account;
+  const walletDepositUsd = walletFunding?.depositUsdValue || 0;
+  const walletIsNewAccount = !!walletFunding?.isNewAccount;
+  const isDirectDeposit = isPerpsDirectDepositToken(walletToken);
+  const isHypeDeposit = isPerpsHypeDepositToken(walletToken);
+  const walletChainInfo = useMemo(
+    () =>
+      walletToken?.chain
+        ? findChainByServerID(walletToken.chain) || null
+        : null,
+    [walletToken?.chain],
+  );
+
+  const [built, setBuilt] = useState<
+    (WalletDepositBuildResult & { key: string }) | null
+  >(null);
+
+  const buildKey =
+    visible &&
+    isWalletMode &&
+    walletAccount &&
+    walletToken &&
+    walletDepositUsd > 0
+      ? JSON.stringify([
+          walletAccount.address,
+          walletAccount.type,
+          walletToken.chain,
+          walletToken.id,
+          walletToken.decimals,
+          walletToken.price,
+          walletDepositUsd,
+        ])
+      : '';
+
+  useEffect(() => {
+    setBuilt(null);
+    if (!buildKey || !walletAccount || !walletToken) {
+      return;
+    }
+    const controller = new AbortController();
+    (async () => {
+      try {
+        const result = await buildPerpsWalletDepositTxs({
+          account: walletAccount,
+          token: walletToken,
+          usdValue: walletDepositUsd,
+          signal: controller.signal,
+        });
+        if (!controller.signal.aborted) {
+          setBuilt({ key: buildKey, ...result });
+        }
+      } catch (error) {
+        if (controller.signal.aborted) {
+          return;
+        }
+        console.error('[perpsWalletOpen] build deposit txs failed', error);
+        setBuilt({ key: buildKey, txs: [] });
+      }
+    })();
+    return () => {
+      controller.abort();
+    };
+  }, [buildKey, walletAccount, walletToken, walletDepositUsd]);
+
+  const currentBuild = buildKey && built?.key === buildKey ? built : null;
+  const quoteLoading = !!buildKey && !currentBuild;
+  const quoteError = !!currentBuild && !currentBuild.txs.length ? true : false;
+  const rawTxs = currentBuild?.txs ?? EMPTY_TXS;
+
+  const {
+    shouldTwoStep,
+    currentTxs: twoStepCurrentTxs,
+    next: twoStepNext,
+    isApprove: twoStepIsApprove,
+    approvePending: twoStepApprovePending,
+  } = useTwoStepSwap({
+    chain: (walletChainInfo?.enum || '') as CHAINS_ENUM,
+    txs: rawTxs.length > 0 ? rawTxs : undefined,
+    enable:
+      isWalletMode &&
+      isHypeDeposit &&
+      isAccountSupportMiniApproval(walletAccount?.type),
+    type: 'approveDeposit',
+  });
+
+  const txsToSign = (shouldTwoStep ? twoStepCurrentTxs : rawTxs) ?? EMPTY_TXS;
+  const hasBatch =
+    !!visible && isWalletMode && !!txsToSign.length && !twoStepApprovePending;
+
+  const { handleDeposit: submitDeposit, signer } = usePerpsDeposit({
+    currentPerpsAccount: isWalletMode ? walletAccount : null,
+    txs: txsToSign,
+    active: hasBatch,
+    chainServerId: visible && isWalletMode ? walletToken?.chain : undefined,
+    onHardwareSignFailure: () => onClose?.(),
+  });
+
+  const estReceiveUsd = useMemo(() => {
+    if (!walletToken) {
+      return 0;
+    }
+    return resolveEstimatedDepositReceiveUsd({
+      token: walletToken,
+      depositUsdValue: walletDepositUsd,
+      bridgeQuote: currentBuild?.quote,
+      isNewAccount: walletIsNewAccount,
+    });
+  }, [walletToken, walletDepositUsd, currentBuild?.quote, walletIsNewAccount]);
+
+  const canShowDirectSubmit =
+    isWalletMode && isAccountSupportDirectSign(walletAccount?.type);
+  const walletSubmitDisabled =
+    !hasBatch || (signer.supported && signer.disabled);
+  const authenticatingBatch = useRef<Tx[] | undefined>(undefined);
+  const latestBatch = useLatest(txsToSign);
+  const submittingRef = useRef(false);
+
+  const handleWalletConfirm = useMemoizedFn(async () => {
+    if (
+      !walletFunding ||
+      !walletToken ||
+      submittingRef.current ||
+      walletSubmitDisabled
+    ) {
+      return;
+    }
+    if (canShowDirectSubmit && authenticatingBatch.current !== txsToSign) {
+      return;
+    }
+    authenticatingBatch.current = undefined;
+    submittingRef.current = true;
+    setLoading(true);
+    Keyboard.dismiss();
+
+    const isApproveStep = shouldTwoStep && twoStepIsApprove;
+    const bridgeHistory = isDirectDeposit ? undefined : currentBuild?.history;
+    const receiveAmountStr = isDirectDeposit
+      ? walletDepositUsd.toString()
+      : estReceiveUsd.toString();
+
+    const runDepositBroadcast = () =>
+      submitDeposit(receiveAmountStr, bridgeHistory, {
+        history: {
+          amount: isDirectDeposit
+            ? walletDepositUsd.toString()
+            : String(bridgeHistory?.from_token_amount ?? ''),
+          asset: getTokenSymbol(walletToken),
+          settlementAmount: receiveAmountStr,
+          sourceChainId: walletToken.chain,
+          sourceTokenId: walletToken.id,
+        },
+        skipHistory: isApproveStep,
+        isHypeDeposit,
+      });
+
+    try {
+      if (isApproveStep) {
+        const hash = await runDepositBroadcast();
+        if (hash && !unmounted.current && latestBatch.current === txsToSign) {
+          twoStepNext(hash);
+        }
+        return;
+      }
+
+      await walletFunding.onDepositAndOpen({
+        broadcastDeposit: runDepositBroadcast,
+        expectedReceiveUsd: estReceiveUsd,
+      });
+    } catch (error) {
+      if (
+        !unmounted.current &&
+        error !== MINI_SIGN_ERROR.USER_CANCELLED &&
+        (error as { code?: number } | null)?.code !== 4001 &&
+        latestBatch.current === txsToSign
+      ) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : typeof error === 'string'
+            ? error
+            : t('page.convertDust.failReason.transactionFailed'),
+        );
+      }
+    } finally {
+      submittingRef.current = false;
+      if (!unmounted.current) {
+        setLoading(false);
+      }
+    }
+  });
 
   const {
     coin: coin,
@@ -177,6 +412,45 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
                 </Text>
               </View>
             </View>
+            {isWalletMode && walletToken ? (
+              <>
+                <View style={styles.listItem}>
+                  <View style={styles.listItemMain}>
+                    <Text style={styles.label}>
+                      {t('page.perpsDetail.PerpsPayWithPopup.title')}
+                    </Text>
+                  </View>
+                  <View style={styles.coinContainer}>
+                    <AssetAvatar
+                      size={20}
+                      chain={walletToken.chain}
+                      logo={walletToken.logo_url}
+                      chainSize={10}
+                    />
+                    <Text style={styles.value}>
+                      {formatUsdValue(walletDepositUsd)}{' '}
+                      {getTokenSymbol(walletToken)}
+                    </Text>
+                  </View>
+                </View>
+                {!isDirectDeposit ? (
+                  <View style={styles.listItem}>
+                    <View style={styles.listItemMain}>
+                      <Text style={styles.label}>
+                        {t(
+                          'page.perpsDetail.PerpsPayWithPopup.estDepositReceive',
+                        )}
+                      </Text>
+                    </View>
+                    <View>
+                      <Text style={styles.value}>
+                        {quoteLoading ? '...' : formatUsdValue(estReceiveUsd)}
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
+              </>
+            ) : null}
             <View style={styles.listItem}>
               <View style={styles.listItemMain}>
                 <Text style={styles.label}>
@@ -341,6 +615,32 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
           ) : null}
         </BottomSheetScrollView>
         <View style={styles.footer}>
+          {isWalletMode && visible ? (
+            <View style={styles.gasRow}>
+              {quoteError ? (
+                <Text style={styles.quoteErrorText}>
+                  {t('page.perps.PerpsDepositPopup.fetchQuoteFailed')}
+                </Text>
+              ) : (
+                <DepositGasRow
+                  loading={
+                    signer.supported &&
+                    (quoteLoading || (hasBatch && !signer.hasCurrentGasResult))
+                  }
+                  instance={signer.instance}
+                  hasCurrentGasResult={signer.hasCurrentGasResult}
+                  onRetry={signer.retry}
+                />
+              )}
+              {!isDirectDeposit && walletIsNewAccount ? (
+                <Text style={styles.activationFeeNote}>
+                  {t(
+                    'page.perpsDetail.PerpsPayWithPopup.activationFeeIncludedNote',
+                  )}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
           {isMarketable ? (
             <Text style={styles.marketableWarning}>
               {t(
@@ -348,29 +648,83 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
               )}
             </Text>
           ) : null}
-          <Button
-            type="hyperliquid"
-            height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-            titleStyle={BOTTOM_BUTTON_TITLE_STYLE}
-            title={
-              orderType === 'limit'
-                ? t(
-                    'page.perpsDetail.PerpsOpenPositionCheckPopup.setLimitOrderBtn',
-                  )
-                : direction === 'Long'
-                ? t('page.perpsDetail.action.long')
-                : t('page.perpsDetail.action.short')
-            }
-            onPress={async () => {
-              setLoading(true);
-              try {
-                await onConfirm?.();
-              } finally {
-                setLoading(false);
+          {isWalletMode ? (
+            canShowDirectSubmit ? (
+              <AuthButton
+                authTitle={t('page.whitelist.confirmPassword')}
+                title={
+                  shouldTwoStep && twoStepIsApprove
+                    ? t('page.swap.approve')
+                    : orderType === 'limit'
+                    ? t(
+                        'page.perpsDetail.PerpsOpenPositionCheckPopup.setLimitOrderBtn',
+                      )
+                    : direction === 'Long'
+                    ? t('page.perpsDetail.action.long')
+                    : t('page.perpsDetail.action.short')
+                }
+                onFinished={handleWalletConfirm}
+                disabled={walletSubmitDisabled || loading}
+                loading={loading || twoStepApprovePending}
+                type={'hyperliquid'}
+                iconColor={'#040601'}
+                height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                titleStyle={[
+                  BOTTOM_BUTTON_WITH_ICON_TITLE_STYLE,
+                  { color: '#040601' },
+                ]}
+                syncUnlockTime
+                onBeforeAuth={() => {
+                  authenticatingBatch.current = txsToSign;
+                  Keyboard.dismiss();
+                }}
+              />
+            ) : (
+              <Button
+                type="hyperliquid"
+                height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+                titleStyle={BOTTOM_BUTTON_TITLE_STYLE}
+                title={
+                  shouldTwoStep && twoStepIsApprove
+                    ? t('page.swap.approve')
+                    : orderType === 'limit'
+                    ? t(
+                        'page.perpsDetail.PerpsOpenPositionCheckPopup.setLimitOrderBtn',
+                      )
+                    : direction === 'Long'
+                    ? t('page.perpsDetail.action.long')
+                    : t('page.perpsDetail.action.short')
+                }
+                onPress={handleWalletConfirm}
+                disabled={walletSubmitDisabled || loading}
+                loading={loading || twoStepApprovePending}
+              />
+            )
+          ) : (
+            <Button
+              type="hyperliquid"
+              height={BOTTOM_BUTTON_SINGLE_HEIGHT}
+              titleStyle={BOTTOM_BUTTON_TITLE_STYLE}
+              title={
+                orderType === 'limit'
+                  ? t(
+                      'page.perpsDetail.PerpsOpenPositionCheckPopup.setLimitOrderBtn',
+                    )
+                  : direction === 'Long'
+                  ? t('page.perpsDetail.action.long')
+                  : t('page.perpsDetail.action.short')
               }
-            }}
-            loading={loading}
-          />
+              onPress={async () => {
+                setLoading(true);
+                try {
+                  await onConfirm?.();
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              loading={loading}
+            />
+          )}
         </View>
       </AutoLockView>
     </AppBottomSheetModal>
@@ -408,6 +762,24 @@ const getStyle = createGetStyles2024(ctx => {
       paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
       paddingHorizontal: 16,
       paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
+    },
+    gasRow: {
+      marginBottom: 12,
+      gap: 6,
+    },
+    quoteErrorText: {
+      fontFamily: 'SF Pro Rounded',
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: '500',
+      color: colors2024['red-default'],
+    },
+    activationFeeNote: {
+      fontFamily: 'SF Pro Rounded',
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: '400',
+      color: colors2024['neutral-secondary'],
     },
     marketableWarning: {
       fontFamily: 'SF Pro Rounded',

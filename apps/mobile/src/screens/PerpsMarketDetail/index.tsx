@@ -4,7 +4,11 @@ import {
 } from './components/account/model';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
 import { apisPerps } from '@/core/apis';
-import { useRabbyAppNavigation } from '@/hooks/navigation';
+import {
+  resetNavigationOnTopOfHome,
+  useRabbyAppNavigation,
+} from '@/hooks/navigation';
+import { RootNames } from '@/constant/layout';
 import type { Account } from '@/core/startupServices/preference';
 import {
   hasCurrentPerpPermission,
@@ -349,6 +353,15 @@ export const PerpsMarketDetailScreen = () => {
 
   const unifiedEnableSourceRef = useRef<'swap' | 'other'>('swap');
 
+  const canUseWalletFundedOpen = useMemo(() => {
+    return (
+      (quoteAsset || 'USDC') === 'USDC' &&
+      Number(availableBalance || 0) <= 0 &&
+      !!currentPerpsAccount &&
+      apisPerps.isSelfSignPerpsAccount(currentPerpsAccount.type)
+    );
+  }, [quoteAsset, availableBalance, currentPerpsAccount]);
+
   const gateUnifiedForNonDefaultDex = useCallback((): boolean => {
     if (needEnableUnifiedAccount) {
       unifiedEnableSourceRef.current = 'other';
@@ -638,6 +651,11 @@ export const PerpsMarketDetailScreen = () => {
               setAddPositionVisible(true);
             }}
             onLongPress={async () => {
+              if (canUseWalletFundedOpen) {
+                setPositionDirection('Long');
+                setOpenPositionVisible(true);
+                return;
+              }
               if (needDepositFirst) {
                 showToast(t('page.perpsDetail.needDepositFirst'), 'error');
                 return;
@@ -651,6 +669,11 @@ export const PerpsMarketDetailScreen = () => {
               setOpenPositionVisible(true);
             }}
             onShortPress={async () => {
+              if (canUseWalletFundedOpen) {
+                setPositionDirection('Short');
+                setOpenPositionVisible(true);
+                return;
+              }
               if (needDepositFirst) {
                 showToast(t('page.perpsDetail.needDepositFirst'), 'error');
                 return;
@@ -724,6 +747,21 @@ export const PerpsMarketDetailScreen = () => {
         onSwapPress={() => {
           setOpenPositionVisible(false);
           handleSwapPress();
+        }}
+        onEnsureApproveStatus={() =>
+          handleActionApproveStatus({ isHideToast: true })
+        }
+        onNavigateToReceive={() => {
+          if (!currentPerpsAccount) {
+            return;
+          }
+          setOpenPositionVisible(false);
+          resetNavigationOnTopOfHome(RootNames.StackTransaction, {
+            screen: RootNames.Receive,
+            params: {
+              account: currentPerpsAccount,
+            },
+          });
         }}
         onConfirm={() => {
           setOpenPositionVisible(false);
