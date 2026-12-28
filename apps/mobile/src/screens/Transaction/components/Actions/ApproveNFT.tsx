@@ -19,7 +19,6 @@ import { unionBy } from 'lodash';
 import { useTranslation } from 'react-i18next';
 import { HistoryItemIcon } from '../HistoryItemIcon';
 import { RootNames } from '@/constant/layout';
-import { naviPush } from '@/utils/navigation';
 import { RevokeNFTBtn } from './components/RevokeNFTBtn';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
@@ -34,6 +33,7 @@ import {
 } from './components/ActionDetailSection';
 import { ActionSpenderView } from './components/ActionSpenderView';
 import { ProjectItemInDetail } from '../ProjectItemInDetail';
+import { useAssetPageNavigation } from '../../historyLayerNavigation';
 
 interface Props {
   data: TransactionGroup;
@@ -91,8 +91,9 @@ export const ApproveNFT: React.FC<Props> = ({
     return account;
   }, [accounts, data.address, data.keyringType]);
 
+  const assetPages = useAssetPageNavigation();
   const handleGotoDetail = useMemoizedFn(() => {
-    naviPush(RootNames.NftDetail, {
+    assetPages.push(RootNames.NftDetail, {
       token: actionData.nft,
       isSingleAddress,
       account,

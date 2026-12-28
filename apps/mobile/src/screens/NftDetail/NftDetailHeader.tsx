@@ -8,7 +8,7 @@ import { Text } from '@/components';
 import { Media } from '@/components/Media';
 import { IconDefaultNFT } from '@/assets/icons/nft';
 import { getCHAIN_ID_LIST } from '@/constant/projectLists';
-import { HeaderBackPressable } from '@/hooks/navigation';
+import { HeaderBackButton } from '@/hooks/navigation';
 import { useTheme2024 } from '@/hooks/theme';
 import { useCustomHeaderTop } from '@/hooks/useAppLayout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
@@ -23,7 +23,14 @@ import { createGetStyles2024 } from '@/utils/styles';
  * back chevron at the content edge on every device, including the Duo outer
  * screen where the JS replica header gives the row the full content width.
  */
-export const NftDetailHeader = ({ token }: { token?: NFTItem }) => {
+export const NftDetailHeader = ({
+  token,
+  onBack,
+}: {
+  token?: NFTItem;
+  /** Defaults to going back in the app's root navigation. */
+  onBack?: () => void;
+}) => {
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const headerTop = useCustomHeaderTop();
@@ -39,8 +46,9 @@ export const NftDetailHeader = ({ token }: { token?: NFTItem }) => {
         paddingRight: 16 + columnInset.right,
       }}>
       <View style={styles.headerArea}>
-        <HeaderBackPressable
+        <HeaderBackButton
           style={styles.headerBack}
+          onPress={onBack}
           tintColor={colors2024['neutral-title-1']}
         />
         <View style={styles.avator}>

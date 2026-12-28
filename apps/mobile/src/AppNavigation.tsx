@@ -56,6 +56,7 @@ import {
 } from '@/perfs/loadables/screens';
 import { NftDetailHeader } from '@/screens/NftDetail/NftDetailHeader';
 import { TokenDetailHeader } from '@/screens/TokenDetail/components/HeaderArea';
+import { getTokenPageRouteId } from '@/screens/TokenDetail/routeId';
 import { AutoFitCenterHeader } from '@/components/AutoFitCenterHeader';
 import BiometricsStubModal from './components/AuthenticationModal/BiometricsStubModal';
 import { ScreenshotFeedbackHost } from './components/Screenshot/SubmitFeedback/GlobalHost';
@@ -859,16 +860,7 @@ export default function AppNavigation() {
                           },
                         })
                       }
-                      getId={({ params }) => {
-                        const idStr = [
-                          params.token.id,
-                          params.isSwapToTokenDetail ? 'swapTo' : 'normal',
-                          params.tokenSelectType,
-                        ]
-                          .filter(Boolean)
-                          .join('-');
-                        return idStr || undefined;
-                      }}
+                      getId={getTokenPageRouteId}
                     />
                     <RootStack.Screen
                       name={RootNames.TokenMarketInfo}
@@ -906,16 +898,7 @@ export default function AppNavigation() {
                           },
                         })
                       }
-                      getId={({ params }) => {
-                        const idStr = [
-                          params.token.id,
-                          params.isSwapToTokenDetail ? 'swapTo' : 'normal',
-                          params.tokenSelectType,
-                        ]
-                          .filter(Boolean)
-                          .join('-');
-                        return idStr || undefined;
-                      }}
+                      getId={getTokenPageRouteId}
                     />
                     <RootStack.Screen
                       name={RootNames.Scanner}

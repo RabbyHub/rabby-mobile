@@ -3,20 +3,20 @@ import { useNavigationContainerRef } from '@react-navigation/native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { EVENTS } from '@/utils/events';
-import {
-  BrowserHistoryNavigator,
-  type BrowserHistoryParamList,
-} from './BrowserHistoryNavigator';
+import type { HistoryLayerParamList } from '@/screens/Transaction/historyLayerNavigation';
+import { BrowserHistoryNavigator } from './BrowserHistoryNavigator';
 
 // Component contract: real React Navigation state and the real layer context. The
-// history screens, their headers and the theme are test doubles.
+// history and asset screens, their headers and the theme are test doubles.
 const mockEmit = jest.fn();
+const mockRootNavigation = jest.fn();
 let mockListParams: unknown;
 
 jest.mock('@/perfs/loadables/navigatorScreens', () => {
   const RN = require('react-native');
   const { useRoute } = require('@react-navigation/native');
   const {
+    useAssetPageNavigation,
     useHistoryLayerNavigation,
   } = require('@/screens/Transaction/historyLayerNavigation');
   return {
@@ -32,12 +32,55 @@ jest.mock('@/perfs/loadables/navigatorScreens', () => {
     },
     HistoryDetailScreen: () => {
       const layer = useHistoryLayerNavigation();
-      return <RN.Text onPress={() => layer.backToList()}>detail</RN.Text>;
+      const assetPages = useAssetPageNavigation();
+      return (
+        <>
+          <RN.Text onPress={() => layer.backToList()}>detail</RN.Text>
+          <RN.Text
+            onPress={() =>
+              assetPages.push('TokenDetail', { token: { id: 'mega' } })
+            }>
+            open token
+          </RN.Text>
+          <RN.Text
+            onPress={() =>
+              assetPages.push('NftDetail', { token: { id: 'nft' } })
+            }>
+            open nft
+          </RN.Text>
+        </>
+      );
     },
     HistoryLocalDetailScreen: () => null,
     BridgeDetailScreen: () => null,
   };
 });
+// The token page and its market page link to each other, as the real ones do.
+jest.mock('@/perfs/loadables/screens', () => {
+  const RN = require('react-native');
+  const { useRoute } = require('@react-navigation/native');
+  const {
+    useAssetPageNavigation,
+  } = require('@/screens/Transaction/historyLayerNavigation');
+  const linkTo = (label: string, target: string) => () => {
+    const assetPages = useAssetPageNavigation();
+    const { params } = useRoute();
+    return (
+      <RN.Text onPress={() => assetPages.navigate(target, params)}>
+        {label}
+      </RN.Text>
+    );
+  };
+  return {
+    TokenDetailScreen: linkTo('token page', 'TokenMarketInfo'),
+    TokenMarketInfoScreen: linkTo('market page', 'TokenDetail'),
+    NFTDetailScreen: () => <RN.Text>nft page</RN.Text>,
+  };
+});
+jest.mock('@/utils/navigation', () => ({
+  naviPush: (...args: unknown[]) => mockRootNavigation(...args),
+  navigateDeprecated: (...args: unknown[]) => mockRootNavigation(...args),
+}));
 // The real stack router behind a view that shows the focused screen: the native
 // stack view does not render under Jest.
 jest.mock('@/utils/CustomNativeStackNavigator', () => {
@@ -78,6 +121,9 @@ jest.mock('@/constant/layout', () => ({
     HistoryDetail: 'HistoryDetail',
     HistoryLocalDetail: 'HistoryLocalDetail',
     BridgeDetail: 'BridgeDetail',
+    TokenDetail: 'TokenDetail',
+    TokenMarketInfo: 'TokenMarketInfo',
+    NftDetail: 'NftDetail',
   },
   makeTxPageBackgroundColors: () => '#fff',
 }));
@@ -106,6 +152,22 @@ jest.mock('@/screens/Transaction/components/HistoryDetailHeader', () => {
     ),
   };
 });
+jest.mock('@/screens/TokenDetail/components/HeaderArea', () => {
+  const RN = require('react-native');
+  return {
+    TokenDetailHeader: (props: { onBack: () => void }) => (
+      <RN.Text onPress={props.onBack}>back from token</RN.Text>
+    ),
+  };
+});
+jest.mock('@/screens/NftDetail/NftDetailHeader', () => {
+  const RN = require('react-native');
+  return {
+    NftDetailHeader: (props: { onBack: () => void }) => (
+      <RN.Text onPress={props.onBack}>back from nft</RN.Text>
+    ),
+  };
+});
 jest.mock('@/components/AccountSwitcher/OnScreenHeader', () => ({
   ScreenHeaderAccountTitle: () => null,
 }));
@@ -124,7 +186,7 @@ const account = {
 const onClose = jest.fn();
 
 function Layer() {
-  const navigationRef = useNavigationContainerRef<BrowserHistoryParamList>();
+  const navigationRef = useNavigationContainerRef<HistoryLayerParamList>();
   return (
     <BrowserHistoryNavigator
       account={account}
@@ -133,6 +195,9 @@ function Layer() {
     />
   );
 }
+
+const press = (label: string) =>
+  act(async () => fireEvent.press(screen.getByText(label)));
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -167,4 +232,38 @@ it('returns to a refreshed list after an action finishes a detail', async () => 
   expect(mockEmit).toHaveBeenCalledWith(EVENTS.RELOAD_TX, {
     addressList: ['0xA'],
   });
+});
+
+it.each([
+  { link: 'open token', page: 'token page', back: 'back from token' },
+  { link: 'open nft', page: 'nft page', back: 'back from nft' },
+])(
+  'goes back from the $page to the transaction it was opened from',
+  async ({ link, page, back }) => {
+    render(<Layer />);
+    await press('list');
+    await press(link);
+    expect(screen.getByText(page)).toBeTruthy();
+
+    await press(back);
+    expect(screen.getByText('detail')).toBeTruthy();
+    await press('back from Swap');
+    expect(screen.getByText('list')).toBeTruthy();
+    // The root navigation is behind the browser, which closes when it moves.
+    expect(mockRootNavigation).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  },
+);
+
+it('returns to the open token page from its market page', async () => {
+  render(<Layer />);
+  await press('list');
+  await press('open token');
+  await press('token page');
+  await press('market page');
+  expect(screen.getByText('token page')).toBeTruthy();
+
+  // Not stacked a second time: one step back is the transaction again.
+  await press('back from token');
+  expect(screen.getByText('detail')).toBeTruthy();
 });

@@ -21,7 +21,6 @@ import { formatTokenAmount } from '@/utils/number';
 import { HistoryItemIcon } from './HistoryItemIcon';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
 import { useTranslation } from 'react-i18next';
-import { navigateDeprecated, naviPush } from '@/utils/navigation';
 import { RootNames } from '@/constant/layout';
 import type { HistoryDisplayItem } from '../MultiAddressHistory';
 import { HistoryItemTokenPrice } from './HistoryItemTokenPrice';
@@ -33,6 +32,7 @@ import { getDimensionsSnapshot } from '@/core/dimensions';
 
 import { Text } from '@/components/Typography';
 import { ChainIconFastImage } from '@/components/Chain/ChainIconImage';
+import { useAssetPageNavigation } from '../historyLayerNavigation';
 
 interface ItemProps {
   status: number;
@@ -155,6 +155,7 @@ export const HistoryTokenList = ({
   const { styles } = useTheme2024({ getStyle });
 
   const isFail = useMemo(() => status !== 1, [status]);
+  const assetPages = useAssetPageNavigation();
   const handlePress = useCallback(
     (singeToken: TokenItem | NFTItem, tokenIsNft: boolean) => {
       if (!token) {
@@ -162,13 +163,13 @@ export const HistoryTokenList = ({
       }
 
       if (tokenIsNft) {
-        naviPush(RootNames.NftDetail, {
+        assetPages.push(RootNames.NftDetail, {
           token: { ...token },
           isSingleAddress: !isForMultipleAddress,
           account: currentAccount,
         });
       } else {
-        navigateDeprecated(RootNames.TokenDetail, {
+        assetPages.navigate(RootNames.TokenDetail, {
           token: {
             ...tokenItemToITokenItem(singeToken as TokenItem, ''),
             amount: 0,
@@ -179,7 +180,7 @@ export const HistoryTokenList = ({
         });
       }
     },
-    [currentAccount, isForMultipleAddress, token],
+    [assetPages, currentAccount, isForMultipleAddress, token],
   );
 
   switch (type) {

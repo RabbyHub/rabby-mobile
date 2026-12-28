@@ -17,11 +17,11 @@ import { useTheme2024 } from '@/hooks/theme';
 import { useDapps } from '@/hooks/useDapps';
 import { navigationRef as rootNavigationRef } from '@/utils/navigation';
 import { createGetStyles2024 } from '@/utils/styles';
+import type { HistoryLayerParamList } from '@/screens/Transaction/historyLayerNavigation';
 import { resolveConnectedDappAccount } from './activeDappAccount';
 import {
   BrowserHistoryNavigator,
   type BrowserHistoryNavigationRef,
-  type BrowserHistoryParamList,
 } from './BrowserHistoryNavigator';
 import { BrowserHistoryNotConnected } from './BrowserHistoryNotConnected';
 
@@ -47,9 +47,9 @@ function useActiveDappAccount() {
 }
 
 /**
- * Some history actions leave for another page (send or swap again, token and
- * NFT details). They push on the root navigation, which the browser covers, so
- * the browser gives way and keeps its tab for later.
+ * Some actions in the layer start another flow (send, swap, bridge, receive).
+ * They push on the root navigation, which the browser covers, so the browser
+ * gives way and keeps its tab for later.
  */
 function useYieldToRootNavigation() {
   useEffect(() => {
@@ -146,7 +146,7 @@ export function BrowserHistoryPopup() {
   const isShown = useIsBrowserHistoryShown();
   const { styles } = useTheme2024({ getStyle });
   const { modalRef, onChange, onDismiss } = useSheetInStep(isShown);
-  const navigationRef = useNavigationContainerRef<BrowserHistoryParamList>();
+  const navigationRef = useNavigationContainerRef<HistoryLayerParamList>();
 
   const handleBackPress = useCallback(() => {
     if (navigationRef.isReady() && navigationRef.canGoBack()) {

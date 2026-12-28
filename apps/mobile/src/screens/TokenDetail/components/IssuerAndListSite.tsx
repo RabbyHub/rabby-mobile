@@ -18,7 +18,7 @@ import { Skeleton } from '@rneui/themed';
 import { LoadingLinear } from './TokenPriceChart/LoadingLinear';
 import { ellipsisOverflowedText } from '@/utils/text';
 import { RootNames } from '@/constant/layout';
-import { naviPush } from '@/utils/navigation';
+import { useAssetPageNavigation } from '@/screens/Transaction/historyLayerNavigation';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { Text } from '@/components/Typography';
 
@@ -265,6 +265,7 @@ export const IssuerAndListSite: React.FC<Props> = ({
   entityLoading,
   account,
 }) => {
+  const assetPages = useAssetPageNavigation();
   const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
   const isBridgeDomain =
@@ -347,7 +348,7 @@ export const IssuerAndListSite: React.FC<Props> = ({
                   <TouchableOpacity
                     style={styles.externalLink}
                     onPress={() => {
-                      naviPush(RootNames.TokenDetail, {
+                      assetPages.push(RootNames.TokenDetail, {
                         token: tokenItemToITokenItem(
                           tokenEntity.origin_token!,
                           '',
