@@ -2317,6 +2317,10 @@
         "desc_other": "Desconectarás {{count}} DApps conectadas.",
         "title": "¿Desconectar todo?",
         "success": "Todas las DApps desconectadas."
+      },
+      "history": {
+        "notConnectedTitle": "Ninguna cartera conectada",
+        "notConnectedDesc": "Conecta una cartera para ver sus transacciones"
       }
     },
     "browserManage": {

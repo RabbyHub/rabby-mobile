@@ -2136,6 +2136,10 @@
         "desc_other": "Vous allez déconnecter {{count}} DApps connectées.",
         "title": "Tout déconnecter ?",
         "success": "Toutes les DApps ont été déconnectées."
+      },
+      "history": {
+        "notConnectedTitle": "Aucun portefeuille connecté",
+        "notConnectedDesc": "Connectez un portefeuille pour voir ses transactions"
       }
     },
     "browserManage": {

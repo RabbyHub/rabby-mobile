@@ -8,6 +8,7 @@ export { QrCodeModal } from '@/components2024/QrCodeModal/QrCodeModal';
 export { default as ApprovalTokenDetailSheetModalStub } from '@/components/TokenDetailPopup/ApprovalTokenDetailSheetModalStub';
 export { BottomSheetBrowser } from '@/screens/Browser/BottomSheetBrowser';
 export { BrowserManagePopup } from '@/screens/Browser/BottomSheetBrowser';
+export { BrowserHistoryPopup } from '@/screens/Browser/BrowserHistoryLayer/BrowserHistoryPopup';
 export { BrowserFavoritePopup } from '@/screens/Browser/BottomSheetBrowser';
 export { BottomSheetDappInfoPopup } from '@/screens/Browser/BottomSheetBrowser';
 export { ScreenshotFeedbackSubmitModal } from '@/components/Screenshot/SubmitFeedback/SubmitModal';

@@ -2127,6 +2127,10 @@
         "desc_other": "연결된 DApp {{count}}개를 연결 해제합니다.",
         "title": "모두 연결 해제할까요?",
         "success": "모든 DApp 연결이 해제되었습니다."
+      },
+      "history": {
+        "notConnectedTitle": "연결된 지갑 없음",
+        "notConnectedDesc": "지갑을 연결하면 거래 내역을 볼 수 있습니다"
       }
     },
     "browserManage": {

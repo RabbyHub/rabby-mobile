@@ -1,0 +1,206 @@
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import { BackHandler, View } from 'react-native';
+import { useNavigationContainerRef } from '@react-navigation/native';
+import { canoicalizeDappUrl } from '@rabby-wallet/base-utils/dist/isomorphic/url';
+
+import AutoLockView from '@/components/AutoLockView';
+import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
+import { SystemColumnInsetContext } from '@/components/SafeWindowFrame/backdrop';
+import { RootNames, makeTxPageBackgroundColors } from '@/constant/layout';
+import { useAccounts } from '@/hooks/account';
+import {
+  browserApis,
+  useBrowserActiveTabState,
+  useIsBrowserHistoryShown,
+} from '@/hooks/browser/useBrowser';
+import { useTheme2024 } from '@/hooks/theme';
+import { useDapps } from '@/hooks/useDapps';
+import { navigationRef as rootNavigationRef } from '@/utils/navigation';
+import { createGetStyles2024 } from '@/utils/styles';
+import { resolveConnectedDappAccount } from './activeDappAccount';
+import {
+  BrowserHistoryNavigator,
+  type BrowserHistoryNavigationRef,
+  type BrowserHistoryParamList,
+} from './BrowserHistoryNavigator';
+import { BrowserHistoryNotConnected } from './BrowserHistoryNotConnected';
+
+const SNAP_POINTS = ['100%'];
+// The sheet is already inset to the content column on the iPhone Duo outer
+// screen, so the screens inside it must not inset themselves again.
+const NO_COLUMN_INSET = { left: 0, right: 0 };
+
+function closeHistoryLayer() {
+  browserApis.setPartialBrowserState({ isShowHistory: false });
+}
+
+function useActiveDappAccount() {
+  const [{ url }] = useBrowserActiveTabState();
+  const { dapps } = useDapps();
+  const { accounts } = useAccounts({ disableAutoFetch: true });
+  const dapp = dapps[canoicalizeDappUrl(url || '').origin];
+
+  return useMemo(
+    () => resolveConnectedDappAccount(dapp, accounts),
+    [dapp, accounts],
+  );
+}
+
+/**
+ * Some history actions leave for another page (send or swap again, token and
+ * NFT details). They push on the root navigation, which the browser covers, so
+ * the browser gives way and keeps its tab for later.
+ */
+function useYieldToRootNavigation() {
+  useEffect(() => {
+    const openedOn = rootNavigationRef.getCurrentRoute()?.key;
+
+    return rootNavigationRef.addListener('state', () => {
+      const current = rootNavigationRef.getCurrentRoute();
+      if (
+        !current ||
+        current.key === openedOn ||
+        current.name === RootNames.Unlock
+      ) {
+        return;
+      }
+      browserApis.setPartialBrowserState({
+        isShowBrowser: false,
+        isShowSearch: false,
+        searchText: '',
+        searchTabId: '',
+        trigger: '',
+      });
+    });
+  }, []);
+}
+
+function BrowserHistoryContent({
+  navigationRef,
+}: {
+  navigationRef: BrowserHistoryNavigationRef;
+}) {
+  const account = useActiveDappAccount();
+  useYieldToRootNavigation();
+
+  if (!account) {
+    return <BrowserHistoryNotConnected onClose={closeHistoryLayer} />;
+  }
+
+  return (
+    <BrowserHistoryNavigator
+      // Another wallet starts over: no rows, page cursor or late response of
+      // the previous one can reach its list.
+      key={`${account.address.toLowerCase()}-${account.type}-${
+        account.brandName
+      }`}
+      account={account}
+      navigationRef={navigationRef}
+      onClose={closeHistoryLayer}
+    />
+  );
+}
+
+/**
+ * Keeps the sheet in step with `isShown` when the two change faster than the
+ * sheet can move: gorhom drops a present() while the sheet is still closing,
+ * and a close() before it has mounted.
+ */
+function useSheetInStep(isShown: boolean) {
+  const modalRef = useRef<AppBottomSheetModal>(null);
+  const isShownRef = useRef(isShown);
+  const isPresentedRef = useRef(false);
+
+  const present = useCallback(() => {
+    isPresentedRef.current = true;
+    modalRef.current?.present();
+  }, []);
+
+  useEffect(() => {
+    isShownRef.current = isShown;
+    if (!isShown) {
+      modalRef.current?.close();
+    } else if (!isPresentedRef.current) {
+      present();
+    }
+  }, [isShown, present]);
+
+  const onChange = useCallback((index: number) => {
+    if (index >= 0 && !isShownRef.current) {
+      modalRef.current?.close();
+    }
+  }, []);
+
+  const onDismiss = useCallback(() => {
+    isPresentedRef.current = false;
+    if (isShownRef.current) {
+      // Opened again before the sheet had finished closing.
+      present();
+    }
+  }, [present]);
+
+  return { modalRef, onChange, onDismiss };
+}
+
+export function BrowserHistoryPopup() {
+  const isShown = useIsBrowserHistoryShown();
+  const { styles } = useTheme2024({ getStyle });
+  const { modalRef, onChange, onDismiss } = useSheetInStep(isShown);
+  const navigationRef = useNavigationContainerRef<BrowserHistoryParamList>();
+
+  const handleBackPress = useCallback(() => {
+    if (navigationRef.isReady() && navigationRef.canGoBack()) {
+      navigationRef.goBack();
+    } else {
+      closeHistoryLayer();
+    }
+    return true;
+  }, [navigationRef]);
+
+  useEffect(() => {
+    if (!isShown) {
+      return;
+    }
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      handleBackPress,
+    );
+    return () => subscription.remove();
+  }, [isShown, handleBackPress]);
+
+  return (
+    <AppBottomSheetModal
+      ref={modalRef}
+      name="browserHistoryLayer"
+      index={0}
+      snapPoints={SNAP_POINTS}
+      handleComponent={null}
+      // A sheet is one accessibility element by default, which would hide the
+      // whole page from screen readers.
+      accessible={false}
+      enablePanDownToClose={false}
+      enableHandlePanningGesture={false}
+      enableContentPanningGesture={false}
+      backgroundStyle={styles.background}
+      onChange={onChange}
+      onDismiss={onDismiss}>
+      <AutoLockView as="View" style={styles.container}>
+        <SystemColumnInsetContext.Provider value={NO_COLUMN_INSET}>
+          <View style={styles.container}>
+            <BrowserHistoryContent navigationRef={navigationRef} />
+          </View>
+        </SystemColumnInsetContext.Provider>
+      </AutoLockView>
+    </AppBottomSheetModal>
+  );
+}
+
+const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
+  background: {
+    borderRadius: 0,
+    backgroundColor: makeTxPageBackgroundColors({ isLight, colors2024 }),
+  },
+  container: {
+    flex: 1,
+  },
+}));

@@ -2245,6 +2245,10 @@
         "desc_other": "Вы отключите {{count}} подключенных DApp.",
         "title": "Отключить все?",
         "success": "Все DApp отключены."
+      },
+      "history": {
+        "notConnectedTitle": "Кошелек не подключен",
+        "notConnectedDesc": "Подключите кошелек, чтобы посмотреть его транзакции"
       }
     },
     "browserManage": {

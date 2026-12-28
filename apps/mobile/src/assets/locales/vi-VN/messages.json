@@ -2245,6 +2245,10 @@
         "desc_other": "Bạn sẽ ngắt kết nối {{count}} DApp đã kết nối.",
         "title": "Ngắt kết nối tất cả?",
         "success": "Đã ngắt kết nối tất cả DApp."
+      },
+      "history": {
+        "notConnectedTitle": "Chưa kết nối ví",
+        "notConnectedDesc": "Kết nối ví để xem các giao dịch"
       }
     },
     "browserManage": {

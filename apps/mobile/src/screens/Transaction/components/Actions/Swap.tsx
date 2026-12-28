@@ -35,8 +35,6 @@ import { unionBy } from 'lodash';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components2024/Button';
 import { CHAINS_ENUM } from '@/constant/chains';
-import { StackActions } from '@react-navigation/native';
-import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { ellipsisAddress } from '@/utils/address';
 import { useSwitchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
@@ -68,7 +66,6 @@ export const Swap: React.FC<Props> = ({ data, isSingleAddress, account }) => {
 
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
-  const navigation = useRabbyAppNavigation();
   const { actionData, requireData, chain } = useMemo(() => {
     const chain =
       findChain({
@@ -346,22 +343,20 @@ export const Swap: React.FC<Props> = ({ data, isSingleAddress, account }) => {
                   ? fromAddrIsImported
                   : account || null,
               );
-              navigation.dispatch(
-                StackActions.push(RootNames.StackTransaction, {
-                  screen: !isSingleAddress
-                    ? RootNames.MultiSwapBridge
-                    : RootNames.SwapBridge,
-                  params: {
-                    activeTab: 'swap',
-                    swapAgain: true,
-                    chainEnum: chain?.enum ?? CHAINS_ENUM.ETH,
-                    swapTokenId: [
-                      actionData?.payToken?.id,
-                      actionData?.receiveToken?.id,
-                    ],
-                  },
-                }),
-              );
+              naviPush(RootNames.StackTransaction, {
+                screen: !isSingleAddress
+                  ? RootNames.MultiSwapBridge
+                  : RootNames.SwapBridge,
+                params: {
+                  activeTab: 'swap',
+                  swapAgain: true,
+                  chainEnum: chain?.enum ?? CHAINS_ENUM.ETH,
+                  swapTokenId: [
+                    actionData?.payToken?.id!,
+                    actionData?.receiveToken?.id!,
+                  ],
+                },
+              });
             }}
             title={t('page.transactions.detail.SwapAgain')}
           />
