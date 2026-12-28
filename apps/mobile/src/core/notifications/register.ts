@@ -6,6 +6,7 @@ import { sleep } from '@/utils/async';
 import { IS_IOS } from '../native/utils';
 import { zMutativeByMMKV } from '../storage/mmkv';
 import { HeartbeatResponse, notificationOpenapi } from './openapi';
+import { syncDeviceActiveStatus } from './settings';
 import { perfEvents } from '../utils/perf';
 import { accountEvents } from '../apis/account';
 import {
@@ -313,29 +314,12 @@ function onHeartbeatResponse(resp: HeartbeatResponse) {
 
 const CONNECT_DURATION_MS = __DEV__ ? 5 * 1000 : 30 * 1000;
 
-const syncDeviceActiveStatus = async (appEnabled?: boolean) => {
-  const { enabled } = await checkIfEnabledNotificationWithPermission(
-    appEnabled,
-  );
-  return notificationOpenapi.setDeviceActiveStatus({
-    isActive: enabled,
-  });
-};
-
 export async function startConnectPushServerInterval() {
   if (!APP_FEATURE_SWITCH.transactionNotification) {
     return;
   }
 
-  syncDeviceActiveStatus();
-  perfEvents.subscribe('PREFERENCE_UPDATED', ctx => {
-    switch (ctx.key) {
-      case 'enabledTransactionNofification': {
-        syncDeviceActiveStatus(ctx.value as boolean);
-        break;
-      }
-    }
-  });
+  void syncDeviceActiveStatus().catch(() => undefined);
 
   const requestHeartbeat = makeAvoidParallelAsyncFunc(async () => {
     if (AppState.isAvailable && AppState.currentState !== 'active') return;
@@ -396,15 +380,12 @@ export async function startBindPushServerOnDemand(pushToken: string) {
     requestBindDevice(pushToken),
   );
 
-  // Opting in is the first moment the device may be bound, so bind right away
-  // and report the active status again once the device record exists.
+  // The settings write already activated the device before opt-in was saved.
+  const bind = () => requestBindDevice(pushToken).catch(console.error);
   perfEvents.subscribe('PREFERENCE_UPDATED', ctx => {
-    if (ctx.key !== 'enabledTransactionNofification' || !ctx.value) return;
-
-    requestBindDevice(pushToken)
-      .then(() => syncDeviceActiveStatus(true))
-      .catch(console.error);
+    if (ctx.key === 'enabledTransactionNofification' && ctx.value) void bind();
   });
+  notificationEvents.subscribe('onPermissionRestored', bind);
 
   // This starts after Home, so the unlock that triggers the first bind has
   // usually happened already.

@@ -2003,6 +2003,12 @@
       "clearPendingWarning": "削除されたトランザクションは、置き換えられない限り、オンチェーンでまだ確認される可能性があります。",
       "clearBrowserData": "ブラウザデータをクリア",
       "searchCurrency": "通貨を検索",
+      "push": {
+        "types": "通知の種類",
+        "market": "相場アラート",
+        "perps": "無期限先物口座アラート",
+        "retry": "通知の同期に失敗しました。タップして再試行。"
+      },
       "transactionNotification": "通知",
       "currency": "通貨",
       "screenshotReportSwitch": "スクリーンショットでバグを報告",

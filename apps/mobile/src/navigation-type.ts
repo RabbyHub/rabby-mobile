@@ -450,6 +450,7 @@ export type SettingNavigatorParamList = {
   };
   [RootNames.FeedbackChat]?: {};
   [RootNames.ProviderControllerTester]?: {};
+  [RootNames.NotificationSettings]?: undefined;
   [RootNames.WalletConnect]?: {};
   [RootNames.SetPassword]?:
     | {

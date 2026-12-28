@@ -1962,6 +1962,12 @@
       "clearPendingResetDesc": "Réinitialiser également mes données de nonce locales et mon enregistrement de signature.",
       "clearBrowserData": "Effacer les données du navigateur",
       "searchCurrency": "Rechercher une devise",
+      "push": {
+        "types": "Types de notifications",
+        "market": "Alertes de marché",
+        "perps": "Alertes du compte Perps",
+        "retry": "Échec de la synchronisation. Touchez pour réessayer."
+      },
       "transactionNotification": "Notifications",
       "screenshotReportSwitch": "Capture d'écran pour signaler un bug",
       "currency": "Monnaie",
