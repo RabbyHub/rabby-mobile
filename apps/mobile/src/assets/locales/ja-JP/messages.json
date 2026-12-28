@@ -2179,8 +2179,7 @@
         "success": "すべてのDAppを切断しました。"
       },
       "history": {
-        "notConnectedTitle": "ウォレットが接続されていません",
-        "notConnectedDesc": "ウォレットを接続すると取引を表示できます"
+        "notConnected": "ウォレットを接続すると取引を表示できます"
       }
     },
     "browserManage": {

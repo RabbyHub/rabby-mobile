@@ -2129,8 +2129,7 @@
         "success": "모든 DApp 연결이 해제되었습니다."
       },
       "history": {
-        "notConnectedTitle": "연결된 지갑 없음",
-        "notConnectedDesc": "지갑을 연결하면 거래 내역을 볼 수 있습니다"
+        "notConnected": "지갑을 연결하면 거래 내역을 볼 수 있습니다"
       }
     },
     "browserManage": {

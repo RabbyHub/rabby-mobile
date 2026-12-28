@@ -2129,8 +2129,7 @@
         "success": "Semua DApp telah diputuskan."
       },
       "history": {
-        "notConnectedTitle": "Tidak ada dompet terhubung",
-        "notConnectedDesc": "Sambungkan dompet untuk melihat transaksinya"
+        "notConnected": "Sambungkan dompet untuk melihat transaksinya"
       }
     },
     "browserManage": {

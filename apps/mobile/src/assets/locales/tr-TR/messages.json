@@ -2129,8 +2129,7 @@
         "success": "Tüm DApp'lerin bağlantısı kesildi."
       },
       "history": {
-        "notConnectedTitle": "Bağlı cüzdan yok",
-        "notConnectedDesc": "İşlemlerini görmek için bir cüzdan bağlayın"
+        "notConnected": "İşlemlerini görmek için bir cüzdan bağlayın"
       }
     },
     "browserManage": {

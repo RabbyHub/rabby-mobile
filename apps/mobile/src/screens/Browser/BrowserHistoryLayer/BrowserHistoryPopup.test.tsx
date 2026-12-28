@@ -13,15 +13,22 @@ const mockReadAccounts = jest.fn();
 const mockReadDapps = jest.fn();
 const mockLayerNavigation = {
   isReady: () => true,
+  getRootState: () => mockLayerPages,
   canGoBack: jest.fn(() => false),
   goBack: jest.fn(),
 };
+const mockReopenOnReturn = jest.fn();
+const mockLayerPages = {
+  routes: [{ name: 'History' }, { name: 'TokenDetail' }],
+};
 const mockSheet = {
   close: jest.fn(),
+  animationConfigs: undefined as unknown,
   finishOpening: () => {},
   finishClosing: () => {},
 };
 let mockShown = true;
+let mockLeftPages: { accountKey: string; state: unknown } | undefined;
 let mockDapps: Record<string, unknown> = {};
 let mockRootRoute = { key: 'home-1', name: 'Home' };
 let mockRootListener: (() => void) | undefined;
@@ -44,8 +51,14 @@ jest.mock('@/hooks/browser/useBrowser', () => ({
   browserApis: {
     setPartialBrowserState: (state: unknown) => mockSetState(state),
   },
+  getBrowserStateSnapshot: () => ({ isShowHistory: mockShown }),
+  useBrowserHistoryPages: () => mockLeftPages,
   useBrowserActiveTabState: () => [{ url: 'https://app.uniswap.org/swap' }],
   useIsBrowserHistoryShown: () => mockShown,
+}));
+jest.mock('./returnToHistoryLayer', () => ({
+  getCoveredRootPageKey: () => 'stack-root-1',
+  reopenHistoryLayerOnReturn: (args: unknown) => mockReopenOnReturn(args),
 }));
 jest.mock('@/hooks/useDapps', () => ({
   useDapps: () => {
@@ -84,12 +97,14 @@ jest.mock('@/components/customized/BottomSheet', () => {
       (
         props: {
           children: React.ReactNode;
+          animationConfigs?: unknown;
           onChange: (index: number) => void;
           onDismiss: () => void;
         },
         ref: unknown,
       ) => {
         const [open, setOpen] = ReactLib.useState(false);
+        mockSheet.animationConfigs = props.animationConfigs;
         mockSheet.finishOpening = () => props.onChange(0);
         mockSheet.finishClosing = () => {
           setOpen(false);
@@ -122,6 +137,7 @@ jest.mock('./BrowserHistoryNotConnected', () => {
 const mango = { address: '0xA', type: 'Simple Key Pair', brandName: 'Key' };
 const papaya = { address: '0xB', type: 'Simple Key Pair', brandName: 'Key' };
 const mockAccounts = [mango, papaya];
+const MANGO_KEY = '0xa-Simple Key Pair-Key';
 const connect = (account: typeof mango | null, isConnected = true) => {
   mockDapps = {
     'https://app.uniswap.org': { isConnected, currentAccount: account },
@@ -134,6 +150,7 @@ let pressBack: () => boolean | null | undefined;
 beforeEach(() => {
   jest.clearAllMocks();
   mockShown = true;
+  mockLeftPages = undefined;
   mockRootRoute = { key: 'home-1', name: 'Home' };
   mockLayerNavigation.canGoBack.mockReturnValue(false);
   connect(mango);
@@ -187,12 +204,66 @@ it('hides the browser when a history action opens a page under it', () => {
   expect(mockSetState).toHaveBeenCalledWith(HIDE_BROWSER);
 });
 
+it('asks to come back to the pages the user is leaving', () => {
+  render(<BrowserHistoryPopup />);
+
+  mockRootRoute = { key: 'swap-1', name: 'Swap' };
+  act(() => mockRootListener?.());
+  expect(mockReopenOnReturn.mock.calls).toEqual([
+    [
+      {
+        coveredPageKey: 'stack-root-1',
+        pages: { accountKey: MANGO_KEY, state: mockLayerPages },
+      },
+    ],
+  ]);
+});
+
+it('does not come back when the layer was closed before the page opened', () => {
+  render(<BrowserHistoryPopup />);
+
+  // The sheet is still sliding down.
+  mockShown = false;
+  mockRootRoute = { key: 'swap-1', name: 'Swap' };
+  act(() => mockRootListener?.());
+  expect(mockReopenOnReturn).not.toHaveBeenCalled();
+});
+
+it('starts on the pages the user left, for the same wallet only', () => {
+  mockLeftPages = { accountKey: MANGO_KEY, state: mockLayerPages };
+  const { rerender } = render(<BrowserHistoryPopup />);
+  expect(mockNavigator).toHaveBeenLastCalledWith(
+    expect.objectContaining({ account: mango, initialState: mockLayerPages }),
+  );
+
+  connect(papaya);
+  rerender(<BrowserHistoryPopup />);
+  expect(mockNavigator).toHaveBeenLastCalledWith(
+    expect.objectContaining({ account: papaya, initialState: undefined }),
+  );
+});
+
+it('covers the page at once on return, and still slides away when closed', () => {
+  mockLeftPages = { accountKey: MANGO_KEY, state: mockLayerPages };
+  render(<BrowserHistoryPopup />);
+  expect(mockSheet.animationConfigs).toEqual({ duration: 0 });
+
+  act(() => mockSheet.finishOpening());
+  expect(mockSheet.animationConfigs).toBeUndefined();
+});
+
+it('slides up when it is opened from the page', () => {
+  render(<BrowserHistoryPopup />);
+  expect(mockSheet.animationConfigs).toBeUndefined();
+});
+
 it('leaves the browser to the lock flow when the app locks', () => {
   render(<BrowserHistoryPopup />);
 
   mockRootRoute = { key: 'unlock-1', name: 'Unlock' };
   act(() => mockRootListener?.());
   expect(mockSetState).not.toHaveBeenCalled();
+  expect(mockReopenOnReturn).not.toHaveBeenCalled();
 });
 
 it('stops watching the root navigation once closed', () => {

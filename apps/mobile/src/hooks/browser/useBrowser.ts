@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { shallow } from 'zustand/shallow';
 import { AppState, Platform } from 'react-native';
+import type { InitialState } from '@react-navigation/native';
 import { last, omit, sortBy } from 'lodash';
 import { v4 as uuid } from 'uuid';
 import type { ContentMode } from 'react-native-webview/lib/WebViewTypes';
@@ -152,6 +153,12 @@ function setIsShowManagePopup(val: boolean) {
   }));
 }
 
+/** The pages the history layer was showing, and the wallet they belong to. */
+export type BrowserHistoryPages = {
+  accountKey: string;
+  state: InitialState;
+};
+
 type BrowserStateType = {
   isShowBrowser: boolean;
   isShowSearch: boolean;
@@ -165,6 +172,8 @@ type BrowserStateType = {
   dappInfoUrl?: string;
   /** Transaction history layer above the dapp page. */
   isShowHistory?: boolean;
+  /** Set while the layer is shown on pages it was left on, not on its list. */
+  historyPages?: BrowserHistoryPages;
 };
 
 const browserStateStore = zCreate<BrowserStateType>(() => ({
@@ -215,19 +224,27 @@ export function setBrowserState(
     // replaces that page (close, search, tab manager, lock) takes it along.
     // `newVal` holds only the changed fields when an object was passed.
     const next = { ...prev, ...newVal };
-    if (
-      next.isShowHistory &&
-      (!next.isShowBrowser || next.isShowSearch || next.isShowManage)
-    ) {
-      return { ...next, isShowHistory: false };
+    const canShowHistory =
+      next.isShowBrowser && !next.isShowSearch && !next.isShowManage;
+    if (next.isShowHistory && canShowHistory) {
+      return next;
     }
-
-    return next;
+    return next.isShowHistory || next.historyPages
+      ? { ...next, isShowHistory: false, historyPages: undefined }
+      : next;
   });
 }
 
 export function useIsBrowserHistoryShown() {
   return browserStateStore(s => !!s.isShowHistory);
+}
+
+export function useBrowserHistoryPages() {
+  return browserStateStore(s => s.historyPages);
+}
+
+export function getBrowserStateSnapshot() {
+  return browserStateStore.getState();
 }
 
 type BrowserActiveTabStateType = {

@@ -7,7 +7,10 @@ import {
   NavigationIndependentTree,
   StackActions,
 } from '@react-navigation/native';
-import type { NavigationContainerRefWithCurrent } from '@react-navigation/native';
+import type {
+  InitialState,
+  NavigationContainerRefWithCurrent,
+} from '@react-navigation/native';
 import type { NFTItem } from '@rabby-wallet/rabby-api/dist/types';
 
 import { ScreenHeaderAccountTitle } from '@/components/AccountSwitcher/OnScreenHeader';
@@ -67,10 +70,13 @@ const JS_HEADER_OPTIONS = {
 export function BrowserHistoryNavigator({
   account,
   navigationRef,
+  initialState,
   onClose,
 }: {
   account: KeyringAccountWithAlias;
   navigationRef: BrowserHistoryNavigationRef;
+  /** Pages to start on instead of the list. */
+  initialState?: InitialState;
   onClose: () => void;
 }) {
   const { colors2024, isLight } = useTheme2024();
@@ -123,6 +129,7 @@ export function BrowserHistoryNavigator({
       <NavigationIndependentTree>
         <NavigationContainer
           ref={navigationRef}
+          initialState={initialState}
           theme={isLight ? DefaultTheme : DarkTheme}>
           <HistoryStack.Navigator screenOptions={mergeScreenOptions({})}>
             <HistoryStack.Screen

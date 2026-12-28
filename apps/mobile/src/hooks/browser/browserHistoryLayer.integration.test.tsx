@@ -4,6 +4,7 @@ import { act, render, screen } from '@testing-library/react-native';
 import { Text } from '@/components/Typography';
 import {
   browserApis,
+  getBrowserStateSnapshot,
   hydrateBrowserTabs,
   resetTabsStore,
   setBrowserState,
@@ -72,6 +73,22 @@ describe('browser history layer visibility', () => {
       }),
     );
     expect(screen.getByText('page')).toBeTruthy();
+  });
+
+  it.each([
+    ['the layer closes', { isShowHistory: false }],
+    ['the browser closes', { isShowBrowser: false }],
+  ])('forgets the pages it came back to when %s', (_, next) => {
+    act(() =>
+      browserApis.setPartialBrowserState({
+        isShowHistory: true,
+        historyPages: { accountKey: '0xa', state: { routes: [] } },
+      }),
+    );
+    expect(getBrowserStateSnapshot().historyPages).toBeDefined();
+
+    act(() => setBrowserState(next));
+    expect(getBrowserStateSnapshot().historyPages).toBeUndefined();
   });
 
   it('cannot open without a visible page', () => {

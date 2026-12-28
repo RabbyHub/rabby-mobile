@@ -30,6 +30,7 @@ import React, {
   useState,
 } from 'react';
 import { BackHandler, Platform, useWindowDimensions, View } from 'react-native';
+import { useShowAtOnceOnReturn } from '../BrowserHistoryLayer/useShowAtOnceOnReturn';
 import { BrowserScreen } from '../BrowserScreen';
 import { BrowserManage } from '../BrowserScreen/components/BrowserManage';
 import { BrowserHandler } from './BrowserHandler';
@@ -103,6 +104,7 @@ export const BottomSheetBrowser = () => {
     browserState.isShowBrowser || browserState.isShowSearch;
 
   const modalRef = useRef<AppBottomSheetModal>(null);
+  const { animationConfigs, onSheetUp } = useShowAtOnceOnReturn();
   const { width } = useWindowDimensions();
   const browserHistoryCount = useBrowserHistoryCount();
 
@@ -214,6 +216,7 @@ export const BottomSheetBrowser = () => {
       ref={modalRef}
       snapPoints={snapPoints}
       enableDismissOnClose={false}
+      animationConfigs={animationConfigs}
       keyboardBehavior="extend"
       // android_keyboardInputMode="adjustResize"
       backdropComponent={renderBackdrop}
@@ -241,6 +244,8 @@ export const BottomSheetBrowser = () => {
           });
           // onHideBrowser();
           terminateTabs();
+        } else {
+          onSheetUp();
         }
       }}>
       <AutoLockView
