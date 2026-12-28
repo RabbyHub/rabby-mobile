@@ -2422,8 +2422,7 @@
         "success": "Alle DApps getrennt."
       },
       "history": {
-        "notConnectedTitle": "Keine Wallet verbunden",
-        "notConnectedDesc": "Verbinde eine Wallet, um ihre Transaktionen anzuzeigen"
+        "notConnected": "Verbinde eine Wallet, um ihre Transaktionen anzuzeigen"
       }
     },
     "browserManage": {

@@ -2422,8 +2422,7 @@
         "success": "Todas as DApps foram desligadas."
       },
       "history": {
-        "notConnectedTitle": "Nenhuma carteira ligada",
-        "notConnectedDesc": "Ligue uma carteira para ver as suas transações"
+        "notConnected": "Ligue uma carteira para ver as suas transações"
       }
     },
     "browserManage": {

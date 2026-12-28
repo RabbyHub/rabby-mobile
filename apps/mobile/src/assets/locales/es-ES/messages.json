@@ -2319,8 +2319,7 @@
         "success": "Todas las DApps desconectadas."
       },
       "history": {
-        "notConnectedTitle": "Ninguna cartera conectada",
-        "notConnectedDesc": "Conecta una cartera para ver sus transacciones"
+        "notConnected": "Conecta una cartera para ver sus transacciones"
       }
     },
     "browserManage": {

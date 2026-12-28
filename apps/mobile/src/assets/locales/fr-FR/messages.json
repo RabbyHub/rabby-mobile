@@ -2138,8 +2138,7 @@
         "success": "Toutes les DApps ont été déconnectées."
       },
       "history": {
-        "notConnectedTitle": "Aucun portefeuille connecté",
-        "notConnectedDesc": "Connectez un portefeuille pour voir ses transactions"
+        "notConnected": "Connectez un portefeuille pour voir ses transactions"
       }
     },
     "browserManage": {

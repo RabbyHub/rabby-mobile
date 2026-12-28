@@ -2247,8 +2247,7 @@
         "success": "Đã ngắt kết nối tất cả DApp."
       },
       "history": {
-        "notConnectedTitle": "Chưa kết nối ví",
-        "notConnectedDesc": "Kết nối ví để xem các giao dịch"
+        "notConnected": "Kết nối ví để xem các giao dịch"
       }
     },
     "browserManage": {
