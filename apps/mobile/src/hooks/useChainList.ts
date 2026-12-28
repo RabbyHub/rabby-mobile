@@ -24,9 +24,11 @@ type ChainLookupIndex = {
   byNetworkId: Map<string, ChainItem>;
 };
 
-let cachedMainnetList: ChainListState['mainnetList'] | null = null;
-let cachedTestnetList: ChainListState['testnetList'] | null = null;
-let cachedLookupIndex: ChainLookupIndex | null = null;
+// 按 (mainnetList, testnetList) 引用两级 WeakMap 缓存，避免不同活跃作用域快照交替击穿
+const lookupIndexCache = new WeakMap<
+  ChainListState['mainnetList'],
+  WeakMap<ChainListState['testnetList'], ChainLookupIndex>
+>();
 
 function buildChainLookupIndex(
   mainnetList: ChainListState['mainnetList'],
@@ -70,21 +72,20 @@ function buildChainLookupIndex(
 }
 
 function getChainLookupIndex(state: ChainListState): ChainLookupIndex {
-  if (
-    cachedLookupIndex &&
-    cachedMainnetList === state.mainnetList &&
-    cachedTestnetList === state.testnetList
-  ) {
-    return cachedLookupIndex;
+  let byTestnet = lookupIndexCache.get(state.mainnetList);
+  if (!byTestnet) {
+    byTestnet = new WeakMap();
+    lookupIndexCache.set(state.mainnetList, byTestnet);
   }
 
-  cachedMainnetList = state.mainnetList;
-  cachedTestnetList = state.testnetList;
-  cachedLookupIndex = buildChainLookupIndex(
-    state.mainnetList,
-    state.testnetList,
-  );
-  return cachedLookupIndex;
+  const cached = byTestnet.get(state.testnetList);
+  if (cached) {
+    return cached;
+  }
+
+  const nextIndex = buildChainLookupIndex(state.mainnetList, state.testnetList);
+  byTestnet.set(state.testnetList, nextIndex);
+  return nextIndex;
 }
 
 export function findChainInListState(
@@ -132,14 +133,14 @@ export function findChainInListState(
     return index.byNetworkId.get(networkId!);
   }
 
-  // Preserve exact array-order semantics when multiple lookup fields are combined.
+  // 多字段组合查询保留原数组遍历顺序，并复用非空守卫避免 undefined 误命中
   return index.allChains.find(
     item =>
-      item.enum === chainEnum ||
-      (id && +item.id === +id) ||
-      item.serverId === serverId ||
-      item.hex === hex ||
-      item.network === networkId,
+      (hasEnum && item.enum === chainEnum) ||
+      (hasId && +item.id === +id!) ||
+      (hasServerId && item.serverId === serverId) ||
+      (hasHex && item.hex === hex) ||
+      (hasNetworkId && item.network === networkId),
   );
 }
 

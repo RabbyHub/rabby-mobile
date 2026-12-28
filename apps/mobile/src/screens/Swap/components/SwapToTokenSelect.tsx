@@ -29,7 +29,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import { AssetAvatar } from '@/components';
 import { ellipsisOverflowedText } from '@/utils/text';
 import type { Account } from '@/core/startupServices/preference';
-import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
+import { useDebouncedSearchKeyword } from '@/hooks/common/delayLikeValue';
 import { useLongPressTokenAtom } from '../hooks';
 import { useMemoizedFn, useUnmount } from 'ahooks';
 import { useUserTokenSettings } from '@/hooks/useTokenSettings';
@@ -73,17 +73,21 @@ type SwapToTokenSelectModalHostInst = {
   openTokenModal: TokenSelectInst['openTokenModal'];
 };
 
-type SwapToTokenSelectModalHostProps = Omit<SwapToTokenSelectProps, 'ref'> & {
+type SwapToTokenSelectModalHostProps = Omit<
+  SwapToTokenSelectProps,
+  'ref' | 'token'
+> & {
+  isSelectorOpen: boolean;
   onActivityActiveChange: (active: boolean) => void;
   ref?: Ref<SwapToTokenSelectModalHostInst>;
 };
 
 const SwapToTokenSelectModalHostInner = ({
-  token,
   onTokenChange,
   accountInScreen,
   chainId,
   searchPlaceholder,
+  isSelectorOpen,
   onActivityActiveChange,
   ref,
 }: SwapToTokenSelectModalHostProps) => {
@@ -96,11 +100,11 @@ const SwapToTokenSelectModalHostInner = ({
   const [_favoriteFilterValue, setFavoriteFilterValue] =
     useState<FavoriteFilterType>('all');
 
-  const debouncedKeyword = useDebouncedValue(_queryConds.keyword, 250);
+  const debouncedKeyword = useDebouncedSearchKeyword(_queryConds.keyword, 250);
   const queryConds = useMemo(
     () => ({
       ..._queryConds,
-      keyword: _queryConds.keyword.trim() ? debouncedKeyword.trim() : '',
+      keyword: debouncedKeyword,
     }),
     [_queryConds, debouncedKeyword],
   );
@@ -121,6 +125,7 @@ const SwapToTokenSelectModalHostInner = ({
     visible: tokenSelectorVisible,
     tokenSelectorModalRef,
     setTokenSelectorVisible,
+    clearPendingTimers: clearPendingVisibleTimers,
   } = useTokenSelectorModalVisible({
     onVisibleChanged: onActivityActiveChange,
   });
@@ -194,7 +199,7 @@ const SwapToTokenSelectModalHostInner = ({
     isLoading: swapTokenListLoading,
     isSettled: isSwapTokenListSettled,
   } = useTokenListAsyncResource({
-    enabled: Boolean(currentAddress && tokenSelectorVisible),
+    enabled: Boolean(currentAddress && isSelectorOpen && tokenSelectorVisible),
     requestKey: tokenListRequestKey,
     load: loadSwapTokenList,
   });
@@ -265,13 +270,30 @@ const SwapToTokenSelectModalHostInner = ({
     [onActivityActiveChange, onTokenChange, setTokenSelectorVisible],
   );
 
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearPendingCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+  useEffect(() => clearPendingCloseTimer, [clearPendingCloseTimer]);
+
   const handleTokenSelectorClose = useCallback(() => {
+    clearPendingCloseTimer();
+    clearPendingVisibleTimers?.();
     onActivityActiveChange(false);
     //FIXME: snap to close will retrigger render
-    setTimeout(() => {
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
       setTokenSelectorVisible(false);
     }, 0);
-  }, [onActivityActiveChange, setTokenSelectorVisible]);
+  }, [
+    clearPendingCloseTimer,
+    clearPendingVisibleTimers,
+    onActivityActiveChange,
+    setTokenSelectorVisible,
+  ]);
 
   const resetQueryConds = useCallback(() => {
     setQueryConds(prev => ({
@@ -286,22 +308,34 @@ const SwapToTokenSelectModalHostInner = ({
     //   setUpdateNonce(prev => prev + 1);
     // }
 
+    clearPendingCloseTimer();
     resetQueryConds();
     onActivityActiveChange(true);
     setTokenSelectorVisible(true);
-  }, [onActivityActiveChange, resetQueryConds, setTokenSelectorVisible]);
+  }, [
+    clearPendingCloseTimer,
+    onActivityActiveChange,
+    resetQueryConds,
+    setTokenSelectorVisible,
+  ]);
 
   useImperativeHandle(
     ref,
     () => ({
       openFromTrigger: handleSelectToken,
       openTokenModal: conds => {
+        clearPendingCloseTimer();
         setQueryConds(prev => ({ ...prev, ...conds }));
         onActivityActiveChange(true);
         setTokenSelectorVisible(true, { noTriggerRerender: false });
       },
     }),
-    [handleSelectToken, onActivityActiveChange, setTokenSelectorVisible],
+    [
+      clearPendingCloseTimer,
+      handleSelectToken,
+      onActivityActiveChange,
+      setTokenSelectorVisible,
+    ],
   );
 
   useRegressionScenarioComponentAction(
@@ -360,7 +394,6 @@ const SwapToTokenSelectModalHostInner = ({
       favoriteFilterValue={favoriteFilterValue}
       onFavoriteFilterChange={setFavoriteFilterValue}
       type="swapTo"
-      selectToken={token}
       filterAccount={queryConds.account}
       chainServerId={queryConds.chainServerId}
       disabledTips={'Not supported'}
@@ -487,8 +520,8 @@ const SwapToTokenSelectInner = ({
         label="swap-to-token-select">
         <SwapToTokenSelectModalHost
           ref={modalHostRef}
+          isSelectorOpen={isModalActivityActive}
           onActivityActiveChange={handleActivityActiveChange}
-          token={token}
           onTokenChange={onTokenChange}
           accountInScreen={accountInScreen}
           chainId={chainId}

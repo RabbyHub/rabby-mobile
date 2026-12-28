@@ -24,7 +24,6 @@ import type {
   BottomSheetFlatListMethods,
 } from '@gorhom/bottom-sheet';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
-import useDebounce from 'react-use/lib/useDebounce';
 import type { CHAINS_ENUM, Chain } from '@/constant/chains';
 import type {
   TokenItem,
@@ -111,7 +110,7 @@ import { useMyAccounts } from '@/hooks/account';
 import LpTokenSwitch from '@/screens/Home/components/LpTokenSwitch';
 import LpTokenIcon from '@/screens/Home/components/LpTokenIcon';
 import { isLpToken } from '@/utils/lpToken';
-import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
+import { useDebouncedSearchKeyword } from '@/hooks/common/delayLikeValue';
 import { CustomNetworkChainPreview } from '@/screens/Send/components/CustomNetworkChainPreview';
 import { InnerModalChainInfo } from '@/screens/Send/components/InModalChainInfo';
 import { colord } from 'colord';
@@ -174,6 +173,8 @@ type TokenSelectorTokenRowProps = {
   rowContext: TokenSelectorRowContext;
 };
 
+const EMPTY_CEX_LOGOS: string[] = [];
+
 const TokenSelectorRowBody = ({
   token,
   rowContext,
@@ -226,11 +227,15 @@ const TokenSelectorRowBody = ({
   if (Number(token.price_24h_change) > 0) {
     percentColor = colors2024['green-default'];
   }
-  const cexLogos = token?.cex_ids?.length
-    ? token.cex_ids.map(id => cexLogoById.get(id) || '').filter(i => !!i) || []
-    : (token as TokenItemWithEntity).identity?.cex_list?.map(
-        _item => _item.logo_url,
-      ) || [];
+  const cexLogos =
+    needToTokenMarketInfo && !debouncedQuery
+      ? token?.cex_ids?.length
+        ? token.cex_ids.map(id => cexLogoById.get(id) || '').filter(i => !!i) ||
+          []
+        : (token as TokenItemWithEntity).identity?.cex_list?.map(
+            _item => _item.logo_url,
+          ) || []
+      : EMPTY_CEX_LOGOS;
 
   const alertDisabledToken = () => {
     if (disabled) {
@@ -358,7 +363,7 @@ const TokenSelectorRowBody = ({
           onPressOut={() => {
             longPressTriggeredRef.current = false;
           }}
-          onPress={async () => {
+          onPress={() => {
             if (longPressTriggeredRef.current) {
               longPressTriggeredRef.current = false;
               return;
@@ -606,6 +611,7 @@ const hiddenZIndex = -9999;
 const ITEM_HEIGHT = 70;
 const ITEM_ROW_MARGIN_TOP = 8;
 const ITEM_ROW_HEIGHT = ITEM_HEIGHT + ITEM_ROW_MARGIN_TOP;
+const EMPTY_LIST_ITEMS: TokenListItem[] = [];
 
 const tokenSelectorBaseKeyExtractor = (item: TokenListItem) => {
   if (item.type === 'unfold_token') {
@@ -785,6 +791,22 @@ export function useTokenSelectorModalVisible(options?: {
   }, [onVisibleChanged]);
 
   const tokenSelectorModalRef = useRef<TokenSelectorSheetModalInst>(null);
+  const showModalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const setVisibleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const clearPendingTimers = useCallback(() => {
+    if (showModalTimerRef.current !== null) {
+      clearTimeout(showModalTimerRef.current);
+      showModalTimerRef.current = null;
+    }
+    if (setVisibleTimerRef.current !== null) {
+      clearTimeout(setVisibleTimerRef.current);
+      setVisibleTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => clearPendingTimers, [clearPendingTimers]);
+
   const setTokenSelectorVisible = useCallback(
     (
       visible: boolean,
@@ -794,6 +816,7 @@ export function useTokenSelectorModalVisible(options?: {
         noTriggerRerender?: boolean;
       },
     ) => {
+      clearPendingTimers();
       onVisibleChangedRef.current?.(visible);
 
       const {
@@ -802,7 +825,8 @@ export function useTokenSelectorModalVisible(options?: {
         noTriggerRerender = false,
       } = options || {};
       if (delayShowModal) {
-        setTimeout(() => {
+        showModalTimerRef.current = setTimeout(() => {
+          showModalTimerRef.current = null;
           tokenSelectorModalRef.current?.toggleShow(visible);
         }, delayShowModal);
       } else {
@@ -811,17 +835,19 @@ export function useTokenSelectorModalVisible(options?: {
 
       // setVisible(visible, !noTriggerRerender);
       const delayMs = Math.max(delaySetState, 100);
-      setTimeout(() => {
+      setVisibleTimerRef.current = setTimeout(() => {
+        setVisibleTimerRef.current = null;
         setVisible(visible, !noTriggerRerender);
       }, delayMs);
     },
-    [onVisibleChangedRef, setVisible],
+    [clearPendingTimers, onVisibleChangedRef, setVisible],
   );
 
   return {
     visible,
     visibleRef,
     setTokenSelectorVisible,
+    clearPendingTimers,
     tokenSelectorModalRef,
   };
 }
@@ -1009,8 +1035,7 @@ const TokenSelectorSheetModalContentInner = ({
 
   const { isLight, styles, colors2024 } = useTheme2024({ getStyle });
 
-  const rawDebouncedQuery = useDebouncedValue(query, 250); // 跟外面组件用一样的 debounce，不然组件里的 UI 状态先变会导致 UI 闪一下
-  const debouncedQuery = query.trim() ? rawDebouncedQuery.trim() : '';
+  const debouncedQuery = useDebouncedSearchKeyword(query, 250); // 跟外面组件用一样的 debounce，不然组件里的 UI 状态先变会导致 UI 闪一下
   const [isInputActive, setIsInputActive] = useState(false);
 
   const [swapToTokenDetail, setSwapToTokenDetail] = useState(false);
@@ -1208,15 +1233,14 @@ const TokenSelectorSheetModalContentInner = ({
   );
 
   const ListHeader = useMemo(() => {
+    if (!isLoading) {
+      return null;
+    }
     return (
       <>
-        {isLoading ? (
-          <>
-            {Array.from({ length: 10 }).map((_, index) => (
-              <LoadingItem key={index} />
-            ))}
-          </>
-        ) : null}
+        {Array.from({ length: 10 }).map((_, index) => (
+          <LoadingItem key={index} />
+        ))}
       </>
     );
   }, [isLoading]);
@@ -1411,6 +1435,7 @@ const TokenSelectorSheetModalContentInner = ({
           onActivityVisibleChange(false);
           if (needsCancelRef.current) {
             needsCancelRef.current = false;
+            resetSheetSearchState();
             onCancel();
             onClosed?.();
           }
@@ -1605,7 +1630,7 @@ const TokenSelectorSheetModalContentInner = ({
           onScrollBeginDrag={() => Keyboard.dismiss()}
           windowSize={5}
           ref={listRef}
-          data={dataList}
+          data={isLoading ? EMPTY_LIST_ITEMS : dataList}
           showsVerticalScrollIndicator={false}
           keyExtractor={
             canUseFixedItemLayout

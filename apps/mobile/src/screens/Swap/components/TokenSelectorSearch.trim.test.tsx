@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { TouchableOpacity } from 'react-native';
+import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 
 let mockSwapToSheetProps: any;
 let mockBridgeToSheetProps: any;
@@ -273,6 +274,94 @@ describe('Token selector search keyword trimming', () => {
     await flushAsync();
 
     expect(mockSearchTokensV2).not.toHaveBeenCalled();
+  });
+
+  it('SwapToTokenSelect does not resurface the previous keyword when retyping within 250ms after clearing', async () => {
+    const view = render(
+      <SwapToTokenSelect
+        chainId="eth"
+        accountInScreen={{
+          address: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+          type: KEYRING_TYPE.HdKeyring,
+          brandName: 'Rabby',
+        }}
+        onTokenChange={mockEmpty}
+      />,
+    );
+
+    fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
+    await flushAsync();
+
+    // 先触发关键词 "AAA"
+    act(() => {
+      mockSwapToSheetProps.onSearch('AAA');
+    });
+    act(() => {
+      jest.advanceTimersByTime(250);
+    });
+    await flushAsync();
+    expect(mockSearchTokensV2).toHaveBeenCalledTimes(1);
+    expect(mockSearchTokensV2).toHaveBeenLastCalledWith({
+      q: 'AAA',
+      chain_id: 'eth',
+    });
+    mockSearchTokensV2.mockClear();
+
+    // 清空后 50ms 内（小于 250ms 防抖窗口）重新输入 "BBB"
+    act(() => {
+      mockSwapToSheetProps.onSearch('');
+    });
+    act(() => {
+      jest.advanceTimersByTime(50);
+    });
+    act(() => {
+      mockSwapToSheetProps.onSearch('BBB');
+    });
+    await flushAsync();
+
+    // 不得重新请求已清空的旧词 "AAA"
+    expect(mockSearchTokensV2).not.toHaveBeenCalled();
+
+    // 250ms 后只请求新词 "BBB"
+    act(() => {
+      jest.advanceTimersByTime(250);
+    });
+    await flushAsync();
+    expect(mockSearchTokensV2).toHaveBeenCalledTimes(1);
+    expect(mockSearchTokensV2).toHaveBeenLastCalledWith({
+      q: 'BBB',
+      chain_id: 'eth',
+    });
+
+    // 清空后重输同词 "BBB"，250ms 后仍能正常触发搜索不卡空
+    mockSearchTokensV2.mockClear();
+    act(() => {
+      mockSwapToSheetProps.onSearch('');
+    });
+    act(() => {
+      mockSwapToSheetProps.onSearch('BBB');
+    });
+    await flushAsync();
+    expect(mockSearchTokensV2).not.toHaveBeenCalled();
+
+    act(() => {
+      jest.advanceTimersByTime(250);
+    });
+    await flushAsync();
+    expect(mockSearchTokensV2).toHaveBeenCalledTimes(1);
+    expect(mockSearchTokensV2).toHaveBeenLastCalledWith({
+      q: 'BBB',
+      chain_id: 'eth',
+    });
+
+    // 搜索后关闭弹窗（同步清空关键词 + 延迟关闭），不得多发一次默认列表请求
+    mockGetSwapTokenList.mockClear();
+    act(() => {
+      mockSwapToSheetProps.onSearch('');
+      mockSwapToSheetProps.onCancel();
+    });
+    await flushAsync();
+    expect(mockGetSwapTokenList).not.toHaveBeenCalled();
   });
 
   it('BridgeToTokenSelect trims pasted address and ignores whitespace-only queries', async () => {

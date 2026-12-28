@@ -32,7 +32,7 @@ import {
   makeTokenListRequestKey,
   useTokenListAsyncResource,
 } from '@/components/Token/hooks/useTokenListAsyncResource';
-import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
+import { useDebouncedSearchKeyword } from '@/hooks/common/delayLikeValue';
 import { Text } from '@/components/Typography';
 import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
 import { useRegressionScenarioComponentAction } from '@/devtools/regressionScenarios/react';
@@ -55,7 +55,10 @@ type BridgeToTokenSelectModalHostInst = {
   openFromTrigger: () => void;
 };
 
-type BridgeToTokenSelectModalHostProps = BridgeToTokenSelectProps & {
+type BridgeToTokenSelectModalHostProps = Omit<
+  BridgeToTokenSelectProps,
+  'token'
+> & {
   onActivityActiveChange: (active: boolean) => void;
   ref?: Ref<BridgeToTokenSelectModalHostInst>;
 };
@@ -63,7 +66,6 @@ type BridgeToTokenSelectModalHostProps = BridgeToTokenSelectProps & {
 const BridgeToTokenSelectModalHostInner = ({
   fromChainId,
   fromTokenId,
-  token,
   onTokenChange,
   chainId,
   excludeTokens = defaultExcludeTokens,
@@ -76,11 +78,11 @@ const BridgeToTokenSelectModalHostInner = ({
   const [_queryConds, setQueryConds] = useState({
     keyword: '',
   });
-  const debouncedKeyword = useDebouncedValue(_queryConds.keyword, 250);
+  const debouncedKeyword = useDebouncedSearchKeyword(_queryConds.keyword, 250);
   const queryConds = useMemo(
     () => ({
       ..._queryConds,
-      keyword: _queryConds.keyword.trim() ? debouncedKeyword.trim() : '',
+      keyword: debouncedKeyword,
     }),
     [_queryConds, debouncedKeyword],
   );
@@ -287,7 +289,6 @@ const BridgeToTokenSelectModalHostInner = ({
       showFavoriteFilter={!hasSearchKeyword}
       favoriteFilterValue={favoriteFilterValue}
       onFavoriteFilterChange={setFavoriteFilterValue}
-      selectToken={token}
       headerTitle={null}
       type={'bridgeTo'}
       placeholder={placeholder}
@@ -411,7 +412,6 @@ const BridgeToTokenSelectInner = ({
           onActivityActiveChange={handleActivityActiveChange}
           fromChainId={fromChainId}
           fromTokenId={fromTokenId}
-          token={token}
           onTokenChange={onTokenChange}
           chainId={chainId}
           excludeTokens={excludeTokens}

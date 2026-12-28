@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import {
+  useDebouncedSearchKeyword,
   useDebouncedValue,
   useThrottledValueLeading,
   useThrottledValueTrailing,
@@ -101,5 +102,51 @@ describe('delayLikeValue hooks', () => {
     });
 
     expect(result.current).toBe('c');
+  });
+
+  it('useDebouncedSearchKeyword resets immediately on clear and handles new or same-keyword retyping', () => {
+    const { result, rerender } = renderHook(
+      ({ value, delay }: { value: string; delay: number }) =>
+        useDebouncedSearchKeyword(value, delay),
+      {
+        initialProps: {
+          value: '',
+          delay: 250,
+        },
+      },
+    );
+
+    expect(result.current).toBe('');
+
+    // 输入带空格关键词，防抖到期后返回裁剪值
+    rerender({ value: '  AAA  ', delay: 250 });
+    expect(result.current).toBe('');
+    act(() => {
+      jest.advanceTimersByTime(250);
+    });
+    expect(result.current).toBe('AAA');
+
+    // 清空时立即归零，防抖窗口内输新词不得复活旧词 AAA
+    rerender({ value: '   ', delay: 250 });
+    expect(result.current).toBe('');
+    act(() => {
+      jest.advanceTimersByTime(50);
+    });
+    rerender({ value: 'BBB', delay: 250 });
+    expect(result.current).toBe('');
+    act(() => {
+      jest.advanceTimersByTime(250);
+    });
+    expect(result.current).toBe('BBB');
+
+    // 清空后重输同名关键词 BBB，到期后仍正常生效不卡空
+    rerender({ value: '', delay: 250 });
+    expect(result.current).toBe('');
+    rerender({ value: 'BBB', delay: 250 });
+    expect(result.current).toBe('');
+    act(() => {
+      jest.advanceTimersByTime(250);
+    });
+    expect(result.current).toBe('BBB');
   });
 });

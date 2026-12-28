@@ -1,8 +1,10 @@
 import React from 'react';
-import { act, render } from '@testing-library/react-native';
+import { act, render, renderHook } from '@testing-library/react-native';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 
 let mockFlatListProps: any;
+let mockBottomSheetProps: any;
+let mockSearchBarProps: any;
 const mockExchangeLogosRender = jest.fn();
 const mockAddressItemRender = jest.fn();
 const mockGetWalletIcon2024 = jest.fn((..._args: any[]) => 1);
@@ -97,7 +99,10 @@ jest.mock('@gorhom/bottom-sheet', () => {
 });
 
 jest.mock('@/components/customized/BottomSheet', () => ({
-  AppBottomSheetModal: ({ children }: any) => children,
+  AppBottomSheetModal: (props: any) => {
+    mockBottomSheetProps = props;
+    return props.children;
+  },
 }));
 jest.mock('@/components/customized/BottomSheetHandle', () => ({
   BottomSheetHandlableView: ({ children }: any) => children,
@@ -175,7 +180,12 @@ jest.mock('@/components/Token/ChainFilterItem', () => ({
 }));
 jest.mock('@/components/Token/FavoriteFilterItem', () => () => null);
 jest.mock('@/components2024/PillsSwitch/NetSwitchTabs', () => () => null);
-jest.mock('@/components2024/SearchBar', () => ({ NextSearchBar: () => null }));
+jest.mock('@/components2024/SearchBar', () => ({
+  NextSearchBar: (props: any) => {
+    mockSearchBarProps = props;
+    return null;
+  },
+}));
 jest.mock('@/components2024/Favorite', () => ({ FavoriteTag: () => null }));
 jest.mock('@/screens/Approvals/components/Layout', () => ({
   NotMatchedHolder: () => null,
@@ -234,7 +244,10 @@ jest.mock('@rneui/themed', () => ({ Skeleton: () => null }));
 import accountStore from '@/store/account';
 import { AccountInfoInTokenRow } from './AccountWidgets';
 import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
-import { TokenSelectorSheetModal } from './TokenSelectorSheetModal';
+import {
+  TokenSelectorSheetModal,
+  useTokenSelectorModalVisible,
+} from './TokenSelectorSheetModal';
 
 describe('TokenSelector P0-2 row weight and fixed getItemLayout', () => {
   beforeEach(() => {
@@ -373,6 +386,7 @@ describe('TokenSelector P0-2 row weight and fixed getItemLayout', () => {
     const firstItem = mockFlatListProps.data[0];
     const fixedKey = firstKeyExtractor(firstItem, 0);
     expect(fixedKey).toMatch(/^fixed-/);
+    expect(mockFlatListProps.ListHeaderComponent).toBeNull();
 
     // Only the token with non-empty cexLogos mounts ExchangeLogos
     expect(mockExchangeLogosRender).toHaveBeenCalledTimes(1);
@@ -418,16 +432,19 @@ describe('TokenSelector P0-2 row weight and fixed getItemLayout', () => {
     );
     expect(mockFlatListProps.getItemLayout).toBeUndefined();
     expect(mockFlatListProps.keyExtractor).toBe(dynamicKeyExtractor);
+    expect(mockFlatListProps.data).toEqual([]);
+    expect(mockFlatListProps.ListHeaderComponent).not.toBeNull();
+    expect(mockFlatListProps.ListEmptyComponent).toBeNull();
 
     // Verify with real RN ListMetricsAggregator that dynamic-mode measurements
-    // (e.g. 0px during loading) never poison metrics once fixed layout resumes.
+    // (e.g. from search/disableItemCheck) never poison metrics once fixed layout resumes.
     const ListMetricsAggregator =
       require('@react-native/virtualized-lists/Lists/ListMetricsAggregator').default;
     const metrics = new ListMetricsAggregator();
     const orientation = { horizontal: false, rtl: false };
     metrics.notifyCellLayout({
       cellIndex: 0,
-      cellKey: mockFlatListProps.keyExtractor(mockFlatListProps.data[0], 0),
+      cellKey: dynamicKeyExtractor(firstItem, 0),
       orientation,
       layout: { x: 0, y: 780, width: 360, height: 0 },
     });
@@ -458,5 +475,147 @@ describe('TokenSelector P0-2 row weight and fixed getItemLayout', () => {
       offset: 0,
       isMounted: true,
     });
+  });
+
+  it('cancels stale visibility and show timers in useTokenSelectorModalVisible on rapid close-reopen and unmount', () => {
+    jest.useFakeTimers();
+    try {
+      const { result, unmount } = renderHook(() =>
+        useTokenSelectorModalVisible(),
+      );
+      const mockToggleShow = jest.fn();
+      (result.current.tokenSelectorModalRef as any).current = {
+        toggleShow: mockToggleShow,
+      };
+
+      act(() => {
+        result.current.setTokenSelectorVisible(true);
+        jest.advanceTimersByTime(100);
+      });
+      expect(result.current.visible).toBe(true);
+
+      // 长延迟关闭后短延迟重开：旧关闭定时器到期时不得把 visible 回写为 false
+      act(() => {
+        result.current.setTokenSelectorVisible(false, { delaySetState: 200 });
+        jest.advanceTimersByTime(50);
+        result.current.setTokenSelectorVisible(true, { delaySetState: 100 });
+      });
+
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
+      expect(result.current.visible).toBe(true);
+
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
+      expect(result.current.visible).toBe(true);
+
+      // 卸载时取消尚未触发的延迟展示定时器
+      mockToggleShow.mockClear();
+      act(() => {
+        result.current.setTokenSelectorVisible(false, {
+          delayShowModal: 200,
+          delaySetState: 200,
+        });
+      });
+      unmount();
+      act(() => {
+        jest.advanceTimersByTime(300);
+      });
+      expect(mockToggleShow).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('cancels pending 100ms open timer synchronously when clearPendingTimers is called before deferred close', () => {
+    jest.useFakeTimers();
+    try {
+      const { result } = renderHook(() => useTokenSelectorModalVisible());
+
+      // 打开后 100ms 延迟设 visible=true 尚未触发
+      act(() => {
+        result.current.setTokenSelectorVisible(true);
+      });
+      expect(result.current.visible).toBe(false);
+
+      // 100ms 内发生关闭入口同步取消待执行定时器，即使未立刻 setTokenSelectorVisible(false) 也不会回写 true
+      act(() => {
+        jest.advanceTimersByTime(50);
+        result.current.clearPendingTimers();
+        jest.advanceTimersByTime(100);
+      });
+      expect(result.current.visible).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('resets search state on native onChange(-1) even when reopened within 100ms', () => {
+    jest.useFakeTimers();
+    try {
+      const onSearch = jest.fn();
+
+      let triggerVisible!: (next: boolean) => void;
+      function ControlledHarness() {
+        const { visible, tokenSelectorModalRef, setTokenSelectorVisible } =
+          useTokenSelectorModalVisible();
+        triggerVisible = (next: boolean) => setTokenSelectorVisible(next);
+        return (
+          <TokenSelectorSheetModal
+            ref={tokenSelectorModalRef}
+            visible={visible}
+            list={[]}
+            onConfirm={jest.fn()}
+            onCancel={() => setTokenSelectorVisible(false)}
+            onSearch={onSearch}
+            type="swapFrom"
+          />
+        );
+      }
+
+      render(<ControlledHarness />);
+
+      // 打开弹窗并输入关键词 BBB，等待 250ms 防抖进入搜索模式
+      act(() => {
+        triggerVisible(true);
+        mockBottomSheetProps.onChange(0);
+      });
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
+      act(() => {
+        mockSearchBarProps.onChangeText('BBB');
+      });
+      act(() => {
+        jest.advanceTimersByTime(250);
+      });
+      expect(mockFlatListProps.getItemLayout).toBeUndefined();
+      onSearch.mockClear();
+
+      // 模拟原生下滑关闭并在 50ms 内（< 100ms）立刻重开
+      act(() => {
+        mockBottomSheetProps.onChange(-1);
+      });
+      act(() => {
+        jest.advanceTimersByTime(50);
+      });
+      act(() => {
+        triggerVisible(true);
+        mockBottomSheetProps.onChange(0);
+      });
+      act(() => {
+        jest.advanceTimersByTime(100);
+      });
+
+      // 搜索状态应已在 onChange(-1) 时清空，重开恢复定高默认模式
+      expect(onSearch).toHaveBeenCalledWith(
+        expect.objectContaining({ keyword: '' }),
+      );
+      expect(mockFlatListProps.getItemLayout).toBeDefined();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });
