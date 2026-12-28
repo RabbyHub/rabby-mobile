@@ -119,6 +119,7 @@ export function setNotificationCategory(
       await setPreferenceByKey('enabledTransactionNofification', true);
       return response;
     }
-    return save({ [category]: enabled });
+    const { restore } = notificationPreferences.getState();
+    return save({ ...restore, [category]: enabled });
   });
 }

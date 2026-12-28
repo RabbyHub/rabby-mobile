@@ -174,3 +174,33 @@ it('saves both categories independently and reloads each combination', async () 
   }
   expect(mockSave).not.toHaveBeenCalled();
 });
+
+it('merges an edit with a failed restore and preserves both choices on reload', async () => {
+  mockEnabled = false;
+  mockGet.mockResolvedValueOnce({ data });
+  mockPost.mockResolvedValueOnce({ data: { ...data, is_active: false } });
+  await syncDeviceActiveStatus();
+
+  mockEnabled = true;
+  const device = {
+    ...data,
+    notification_settings: { market: true, perps: true },
+  };
+  mockGet
+    .mockResolvedValueOnce({ data: { ...data, is_active: false } })
+    .mockResolvedValue({ data: device });
+  mockPost
+    .mockResolvedValueOnce({ data: device })
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockImplementationOnce(async (_path, body) => {
+      Object.assign(device.notification_settings, body.notification_settings);
+      return { data: device };
+    });
+  await expect(loadDeviceSettings()).rejects.toThrow('offline');
+
+  await setNotificationCategory('market', true);
+  expect(mockPrefs.restore).toBeNull();
+  await expect(loadDeviceSettings()).resolves.toMatchObject({
+    notification_settings: { market: true, perps: false },
+  });
+});
