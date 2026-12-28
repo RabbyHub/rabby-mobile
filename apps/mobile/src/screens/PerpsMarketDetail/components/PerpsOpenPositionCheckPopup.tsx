@@ -285,6 +285,8 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
     (signer.supported && signer.disabled);
   const authenticatingBatch = useRef<Tx[] | undefined>(undefined);
   const latestBatch = useLatest(txsToSign);
+  const latestVisible = useLatest(!!visible);
+  const confirmSessionRef = useRef(0);
   const submittingRef = useRef(false);
 
   const handleWalletConfirm = useMemoizedFn(async () => {
@@ -304,14 +306,24 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
     setLoading(true);
     Keyboard.dismiss();
 
+    const authenticatedBatch = txsToSign;
+    const confirmSessionId = confirmSessionRef.current;
     const isApproveStep = shouldTwoStep && twoStepIsApprove;
     const bridgeHistory = isDirectDeposit ? undefined : currentBuild?.history;
     const receiveAmountStr = isDirectDeposit
       ? walletDepositUsd.toString()
       : estReceiveUsd.toString();
 
-    const runDepositBroadcast = () =>
-      submitDeposit(receiveAmountStr, bridgeHistory, {
+    const runDepositBroadcast = () => {
+      if (
+        unmounted.current ||
+        !latestVisible.current ||
+        confirmSessionRef.current !== confirmSessionId ||
+        latestBatch.current !== authenticatedBatch
+      ) {
+        throw MINI_SIGN_ERROR.USER_CANCELLED;
+      }
+      return submitDeposit(receiveAmountStr, bridgeHistory, {
         history: {
           amount: isDirectDeposit
             ? walletDepositUsd.toString()
@@ -324,6 +336,7 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
         skipHistory: isApproveStep,
         isHypeDeposit,
       });
+    };
 
     try {
       if (isApproveStep) {
@@ -387,10 +400,12 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
   }, [height]);
 
   useEffect(() => {
+    confirmSessionRef.current += 1;
     if (visible) {
       modalRef.current?.present();
       setLoading(false);
     } else {
+      authenticatingBatch.current = undefined;
       modalRef.current?.close();
     }
   }, [visible]);
