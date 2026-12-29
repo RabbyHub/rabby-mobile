@@ -2208,6 +2208,7 @@
           "title": "펀딩 비율",
           "gotIt": "알겠습니다",
           "summary": "펀딩(1시간) / 카운트다운",
+          "countdown": "카운트다운",
           "openDetails": "펀딩 상세 보기",
           "interval": "간격",
           "previousRate": "이전 펀딩 비율\n/ 연환산",

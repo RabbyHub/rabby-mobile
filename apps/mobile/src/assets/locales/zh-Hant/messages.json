@@ -2381,6 +2381,7 @@
           "title": "資金費率",
           "gotIt": "我知道了",
           "summary": "資金費率（1 小時）/倒數",
+          "countdown": "倒數",
           "openDetails": "查看資金費率詳情",
           "interval": "週期",
           "previousRate": "上一期資金費率\n/ 年化",

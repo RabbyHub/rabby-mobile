@@ -2258,6 +2258,7 @@
           "title": "資金調達率",
           "gotIt": "了解しました",
           "summary": "資金調達（1時間）/ カウントダウン",
+          "countdown": "カウントダウン",
           "openDetails": "資金調達の詳細を表示",
           "interval": "間隔",
           "previousRate": "前回の資金調達率\n/ 年率換算",

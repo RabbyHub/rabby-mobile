@@ -23,11 +23,13 @@ import { formatPerpsCoin, handleDisplayFundingPayments } from '@/utils/perps';
 import { Text } from '@/components/Typography';
 import { Tip } from '@/components/Tip';
 import { PerpsProDottedUnderlineText } from '@/screens/PerpsPro/components/common/PerpsProDottedUnderlineText';
+import { FundingCountdown } from '@/screens/PerpsPro/components/funding/FundingCountdown';
 import { PerpsProFundingDetailSheet } from '@/screens/PerpsPro/components/funding/PerpsProFundingDetailSheet';
 import { buildPerpsProMarket } from '@/screens/PerpsPro/model/market';
 import { formatPerpsProFundingRate } from '@/screens/PerpsPro/utils/format';
 
 export const PerpsPosition: React.FC<{
+  focused?: boolean;
   showRiskPopup: boolean;
   setShowRiskPopup: (show: boolean) => void;
   handleActionApproveStatus: () => Promise<void>;
@@ -78,6 +80,7 @@ export const PerpsPosition: React.FC<{
     margin: number,
   ): Promise<void>;
 }> = ({
+  focused = true,
   showRiskPopup,
   setShowRiskPopup,
   handleActionApproveStatus,
@@ -165,8 +168,54 @@ export const PerpsPosition: React.FC<{
     activeAssetCtx?.oraclePx,
   ]);
 
+  const openFundingDetail = () => setFundingDetailOpen(true);
+  const fundingRows = (
+    <>
+      <View style={styles.detailRow}>
+        <PerpsProDottedUnderlineText
+          accessibilityLabel={t(
+            'page.perpsDetail.simpleAccount.nextFundingRate',
+          )}
+          containerStyle={styles.fundingLabel}
+          onPress={openFundingDetail}
+          style={styles.label}>
+          {t('page.perpsDetail.simpleAccount.nextFundingRate')}
+        </PerpsProDottedUnderlineText>
+        <Text style={styles.value}>
+          {formatPerpsProFundingRate(nextFundingRate)}
+        </Text>
+      </View>
+      <View style={styles.detailRow}>
+        <PerpsProDottedUnderlineText
+          accessibilityLabel={t('page.perps.pro.funding.countdown')}
+          containerStyle={styles.fundingLabel}
+          onPress={openFundingDetail}
+          style={styles.label}>
+          {t('page.perps.pro.funding.countdown')}
+        </PerpsProDottedUnderlineText>
+        {focused && <FundingCountdown style={styles.value} />}
+      </View>
+    </>
+  );
+  const fundingSheet =
+    fundingMarket && focused ? (
+      <PerpsProFundingDetailSheet
+        market={fundingMarket}
+        onClose={() => setFundingDetailOpen(false)}
+        serverClock={null}
+      />
+    ) : null;
+
   if (!positionData) {
-    return null;
+    return (
+      <View style={styles.section}>
+        <Text style={styles.title}>
+          {t('page.perpsDetail.PerpsInfo.title')}
+        </Text>
+        <View style={styles.tpSlCard}>{fundingRows}</View>
+        {fundingSheet}
+      </View>
+    );
   }
 
   const isFundingGains = Number(positionData.fundingPayments || 0) < 0;
@@ -440,20 +489,7 @@ export const PerpsPosition: React.FC<{
           <Text style={styles.cardTitle}>
             {t('page.perpsDetail.simpleAccount.funding')}
           </Text>
-          <View style={styles.detailRow}>
-            <PerpsProDottedUnderlineText
-              accessibilityLabel={t(
-                'page.perpsDetail.simpleAccount.nextFundingRate',
-              )}
-              containerStyle={styles.fundingLabel}
-              onPress={() => setFundingDetailOpen(true)}
-              style={styles.label}>
-              {t('page.perpsDetail.simpleAccount.nextFundingRate')}
-            </PerpsProDottedUnderlineText>
-            <Text style={styles.value}>
-              {formatPerpsProFundingRate(nextFundingRate)}
-            </Text>
-          </View>
+          {fundingRows}
           <View style={styles.detailRow}>
             <PerpsProDottedUnderlineText
               accessibilityLabel={fundingPaymentsLabel}
@@ -491,13 +527,7 @@ export const PerpsPosition: React.FC<{
         </View>
       </View>
 
-      {fundingMarket ? (
-        <PerpsProFundingDetailSheet
-          market={fundingMarket}
-          onClose={() => setFundingDetailOpen(false)}
-          serverClock={null}
-        />
-      ) : null}
+      {fundingSheet}
       <PerpsRiskLevelPopup
         isCross={positionData?.type === 'cross'}
         visible={!!showRiskPopup}
