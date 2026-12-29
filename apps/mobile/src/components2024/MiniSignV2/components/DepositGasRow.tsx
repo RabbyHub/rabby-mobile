@@ -23,8 +23,8 @@ type Props = {
   hasCurrentGasResult: boolean;
   instance: SignatureManager;
   onRetry: () => void;
-  /** When true, hide loading placeholders and genuinely zero sponsored-gas rows, while always keeping non-zero payable fees (native / Gas Account) and errors visible before signing. */
-  hideSponsored?: boolean;
+  /** When true, hide the normal gas row (both sponsored and payable) and only render red inline error messages when preparation/simulation fails or submission is blocked. */
+  errorsOnly?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
@@ -109,35 +109,27 @@ function PreparedDepositGasRow(props: Props) {
     if (
       forbidden ||
       sponsored ||
+      props.errorsOnly ||
       (!ctx.isGasNotEnough && ctx.gasMethod !== 'gasAccount')
     ) {
       message =
-        forbidden?.msg || t('page.sendToken.balanceError.insufficientBalance');
+        forbidden?.msg ||
+        (props.errorsOnly && ctx.isGasNotEnough
+          ? t('page.signFooterBar.gasless.notEnough')
+          : t('page.sendToken.balanceError.insufficientBalance'));
     }
   }
 
-  if (props.hideSponsored) {
-    const showPayableGasControl = estimated && !sponsored;
-    if (!showPayableGasControl && !message) {
+  if (props.errorsOnly) {
+    if (!message) {
       return null;
     }
     return (
       <View style={[styles.settings, props.style]}>
-        {showPayableGasControl ? (
-          <SignatureInstanceProvider instance={instance}>
-            <DirectSignGasInfo
-              supportDirectSign
-              loading={false}
-              chainServeId={findChain({ id: ctx.chainId })?.serverId ?? ''}
-            />
-          </SignatureInstanceProvider>
-        ) : null}
-        {message && (
-          <InlineMessage
-            message={message}
-            onRetry={preparationFailed && !blocked ? onRetry : undefined}
-          />
-        )}
+        <InlineMessage
+          message={message}
+          onRetry={preparationFailed && !blocked ? onRetry : undefined}
+        />
       </View>
     );
   }
@@ -174,7 +166,7 @@ function PreparedDepositGasRow(props: Props) {
 export const DepositGasRow = (props: Props) =>
   props.hasCurrentGasResult ? (
     <PreparedDepositGasRow {...props} />
-  ) : props.hideSponsored ? null : (
+  ) : props.errorsOnly ? null : (
     <StaticGasRow loading={props.loading} />
   );
 
