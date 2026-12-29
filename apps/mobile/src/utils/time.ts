@@ -210,6 +210,11 @@ export function formatIntlTimestamp(timestamp: number): string {
   return `${datePart} at ${timePart}`;
 }
 
+export function getUtcStartOfDayUnix(date: dayjs.ConfigType): number {
+  const d = dayjs(date).toDate();
+  return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) / 1000;
+}
+
 export function getLottieAnimationDurationInMS(
   animationData: any,
   options: {
