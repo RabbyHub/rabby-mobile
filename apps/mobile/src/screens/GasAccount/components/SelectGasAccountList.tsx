@@ -1,46 +1,87 @@
+import { RcIconEmptyCC } from '@/assets/icons/gnosis';
 import RcIconCheck from '@/assets/icons/select-chain/icon-checked.svg';
+import { Text } from '@/components/Typography';
 import { AddressItem } from '@/components2024/AddressItem/AddressItem';
 import { openapi } from '@/core/request';
 import type { Account } from '@/core/startupServices/preference';
+import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { useAccounts } from '@/hooks/account';
 import { useTheme2024 } from '@/hooks/theme';
+import { AddressItemShadowView } from '@/screens/Address/components/AddressItemShadowView';
 import { useSortAddressList } from '@/screens/Address/useSortAddressList';
 import { filterMyAccounts } from '@/utils/account';
+import { getAccountIdentityKey, isSameAccount } from '@/utils/isSameAccount';
 import { createGetStyles2024 } from '@/utils/styles';
-import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
+import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import type { GasAccountInfo } from '@rabby-wallet/rabby-api/dist/types';
-import { useMemoizedFn, useRequest } from 'ahooks';
+import { useRequest } from 'ahooks';
 import { sortBy } from 'lodash';
-import type { ReactNode } from 'react';
-import React, { useMemo } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
+import type { ReactElement } from 'react';
+import React, { useCallback, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
-import { GasAccountBalance } from './GasAccountBalance';
-import { AddressItemShadowView } from '@/screens/Address/components/AddressItemShadowView';
-import { Text } from '@/components/Typography';
 import {
   storeApiGasAccount,
   useAccountsWithGasAccountBalance,
 } from '../hooks/atom';
+import { GasAccountBalance } from './GasAccountBalance';
+
+const GasAccountListItem = React.memo(function GasAccountListItem({
+  account,
+  gasAccountInfo,
+  isSelected,
+  onPress,
+}: {
+  account: KeyringAccountWithAlias;
+  gasAccountInfo?: GasAccountInfo;
+  isSelected: boolean;
+  onPress?: (account: Account) => void;
+}) {
+  const { styles } = useTheme2024({ getStyle: getStyles });
+
+  return (
+    <AddressItemShadowView
+      style={[styles.accountItem, isSelected && styles.accountItemSelected]}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityState={{ selected: isSelected }}
+        onPress={() => {
+          onPress?.(account);
+        }}>
+        <AddressItem account={account} fetchAccount={false}>
+          {({ WalletIcon, WalletName, WalletBalance }) => (
+            <View style={styles.itemInner}>
+              <WalletIcon width={46} height={46} borderRadius={12} />
+              <View style={styles.itemContent}>
+                <View style={styles.walletNameContainer}>
+                  <WalletName style={styles.walletName} />
+                  {isSelected ? <RcIconCheck height={20} /> : null}
+                </View>
+
+                <WalletBalance style={styles.walletBalance} />
+              </View>
+              <View style={styles.balanceWrapper}>
+                <GasAccountBalance account={gasAccountInfo} />
+              </View>
+            </View>
+          )}
+        </AddressItem>
+      </TouchableOpacity>
+    </AddressItemShadowView>
+  );
+});
 
 export const SelectGasAccountList = ({
   onChange,
   value: selectedAccount,
-  title,
-  listFooter,
   listHeader,
-  style,
-  isGasAccount,
 }: {
   onChange?: (account: Account) => void;
   value?: Account;
-  title?: string;
-  listFooter?: ReactNode;
-  listHeader?: ReactNode;
-  style?: StyleProp<ViewStyle>;
-  isGasAccount?: boolean;
+  listHeader?: ReactElement;
 }) => {
-  const { styles } = useTheme2024({
+  const { t } = useTranslation();
+  const { styles, colors2024 } = useTheme2024({
     getStyle: getStyles,
   });
 
@@ -58,11 +99,8 @@ export const SelectGasAccountList = ({
   const cachedAccountsWithGasAccountBalance =
     useAccountsWithGasAccountBalance();
 
-  const { data: gasAccountBalanceDict } = useRequest(
+  const { data: gasAccountInfoDict } = useRequest(
     async () => {
-      if (!isGasAccount) {
-        return;
-      }
       const res = await Promise.all(
         _list.map(item => {
           return openapi
@@ -78,16 +116,14 @@ export const SelectGasAccountList = ({
         type: string;
         brandName: string;
       }[] = [];
-      res.forEach((item, index) => {
-        if (item?.account) {
-          dict[item.account.id.toLowerCase()] = item.account;
-          if (_list[index] && Number(item.account.balance || 0) > 0) {
-            updatedAccountsWithBalance.push({
-              address: _list[index].address,
-              type: _list[index].type,
-              brandName: _list[index].brandName,
-            });
-          }
+      _list.forEach(({ address, type, brandName }, index) => {
+        const info = res[index]?.account;
+        if (!info) {
+          return;
+        }
+        dict[address.toLowerCase()] = info;
+        if (Number(info.balance || 0) > 0) {
+          updatedAccountsWithBalance.push({ address, type, brandName });
         }
       });
       storeApiGasAccount.setAccountsWithGasAccountBalance(
@@ -101,112 +137,69 @@ export const SelectGasAccountList = ({
   );
 
   const list = useMemo(() => {
-    if (!isGasAccount) {
-      return _list;
-    }
-
-    const balanceAddresses = gasAccountBalanceDict
-      ? new Set(
-          Object.entries(gasAccountBalanceDict)
-            .filter(([, info]) => Number(info.balance || 0) > 0)
-            .map(([addr]) => addr),
-        )
-      : new Set(
-          cachedAccountsWithGasAccountBalance.map(acc =>
-            acc.address.toLowerCase(),
-          ),
-        );
-
-    const filtered = _list.filter(item =>
-      balanceAddresses.has(item.address.toLowerCase()),
+    const cachedAddresses = new Set(
+      cachedAccountsWithGasAccountBalance.map(item =>
+        item.address.toLowerCase(),
+      ),
     );
 
-    if (!gasAccountBalanceDict) {
-      return filtered;
-    }
-
-    return sortBy(filtered, item => {
-      const info = gasAccountBalanceDict[item.address.toLowerCase()];
-      return info ? -Number(info.balance || 0) : 0;
+    // Stable sort: addresses without a GasAccount balance keep the wallet order.
+    return sortBy(_list, item => {
+      const address = item.address.toLowerCase();
+      if (!gasAccountInfoDict) {
+        return cachedAddresses.has(address) ? -1 : 0;
+      }
+      return -Number(gasAccountInfoDict[address]?.balance || 0);
     });
-  }, [
-    _list,
-    gasAccountBalanceDict,
-    isGasAccount,
-    cachedAccountsWithGasAccountBalance,
-  ]);
+  }, [_list, gasAccountInfoDict, cachedAccountsWithGasAccountBalance]);
 
-  const renderItem = useMemoizedFn(({ item }: { item: Account }) => {
-    const isSelected =
-      isSameAddress(selectedAccount?.address || '', item.address) &&
-      selectedAccount?.type === item.type;
-    return (
-      <AddressItemShadowView
-        style={[styles.accountItem, isSelected && styles.accountItemSelected]}
-        key={`${item.type}-${item.address}`}>
-        <TouchableOpacity
-          onPress={() => {
-            onChange?.(item);
-          }}>
-          <AddressItem account={item} fetchAccount={false}>
-            {({ WalletIcon, WalletName, WalletBalance }) => (
-              <View style={styles.itemInner}>
-                <WalletIcon width={46} height={46} borderRadius={12} />
-                <View style={styles.itemContent}>
-                  <View style={styles.walletNameContainer}>
-                    <WalletName style={styles.walletName} />
-                    {isSelected ? <RcIconCheck height={20} /> : null}
-                  </View>
-
-                  <WalletBalance style={styles.walletBalance} />
-                </View>
-                <View style={styles.balanceWrapper}>
-                  {isGasAccount ? (
-                    <GasAccountBalance
-                      account={
-                        gasAccountBalanceDict?.[item.address.toLowerCase()]
-                      }
-                    />
-                  ) : null}
-                </View>
-              </View>
-            )}
-          </AddressItem>
-        </TouchableOpacity>
-      </AddressItemShadowView>
-    );
-  });
+  const renderItem = useCallback(
+    ({ item }: { item: KeyringAccountWithAlias }) => (
+      <GasAccountListItem
+        account={item}
+        gasAccountInfo={gasAccountInfoDict?.[item.address.toLowerCase()]}
+        isSelected={isSameAccount(item, selectedAccount)}
+        onPress={onChange}
+      />
+    ),
+    [gasAccountInfoDict, onChange, selectedAccount],
+  );
 
   return (
-    <View style={[styles.container, style]}>
-      <View style={styles.containerHorizontal}>
-        {title ? <Text style={styles.title}>{title}</Text> : null}
-        {listHeader}
-        {list.map(item => {
-          return renderItem({ item });
-        })}
-      </View>
-      {listFooter}
-    </View>
+    <BottomSheetFlatList
+      data={list}
+      keyExtractor={getAccountIdentityKey}
+      renderItem={renderItem}
+      contentContainerStyle={styles.listContent}
+      ListHeaderComponent={listHeader}
+      ListEmptyComponent={
+        <View style={styles.empty}>
+          <RcIconEmptyCC color={colors2024['neutral-foot']} />
+          <Text style={styles.emptyText}>
+            {t('component.AccountSelectPopup.noAvailableAddress')}
+          </Text>
+        </View>
+      }
+    />
   );
 };
 
 const getStyles = createGetStyles2024(({ colors2024 }) => ({
-  container: {
-    width: '100%',
-    flex: 1,
-  },
-  containerHorizontal: {
+  listContent: {
+    minHeight: 364,
     paddingHorizontal: 20,
+    paddingBottom: 44,
   },
-  title: {
+  empty: {
+    alignItems: 'center',
+    paddingTop: 60,
+  },
+  emptyText: {
+    marginTop: 16,
     fontFamily: 'SF Pro Rounded',
-    fontSize: 20,
-    fontStyle: 'normal',
-    fontWeight: '800',
-    color: colors2024['neutral-title-1'],
-    marginBottom: 18,
-    textAlign: 'center',
+    fontSize: 14,
+    lineHeight: 18,
+    color: colors2024['neutral-foot'],
   },
 
   accountItem: {
@@ -250,6 +243,8 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
   },
 
   walletName: {
+    // Leave room for the check next to a long name.
+    flexShrink: 1,
     fontSize: 16,
     fontWeight: '500',
     lineHeight: 20,

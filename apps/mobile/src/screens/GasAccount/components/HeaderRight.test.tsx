@@ -26,13 +26,10 @@ jest.mock('react-native-gesture-handler', () => ({
 }));
 
 const mockSetLoginVisible = jest.fn();
+const mockLoggedInAccount = { address: '0x1111', type: 'HD Key Tree' };
+let mockAccount: typeof mockLoggedInAccount | undefined;
 jest.mock('../hooks/atom', () => ({
-  useGasAccountSign: () => ({
-    account: { address: '0x1111', type: 'WatchAddressKeyring' },
-  }),
-  useAccountsWithGasAccountBalance: () => [
-    { address: '0x2222', type: 'WatchAddressKeyring' },
-  ],
+  useGasAccountSign: () => ({ account: mockAccount }),
   useGasAccountLoginVisible: () => [false, mockSetLoginVisible],
 }));
 jest.mock('@/components', () => ({
@@ -98,7 +95,10 @@ jest.mock('@/utils/modalGate', () => ({
 }));
 
 describe('GasAccountHeader native trigger contract', () => {
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockAccount = mockLoggedInAccount;
+  });
 
   it('uses the RNGH host explicitly and preserves Tip open and close', () => {
     const showWithdraw = jest.fn();
@@ -139,4 +139,14 @@ describe('GasAccountHeader native trigger contract', () => {
       }
     },
   );
+
+  it('offers only Switch Wallet when logged out', () => {
+    mockAccount = undefined;
+    render(<GasAccountHeader showWithdraw={jest.fn()} />);
+    fireEvent.press(screen.getByTestId('gas-header-trigger-icon'));
+
+    expect(screen.queryByText('page.gasAccount.withdraw')).toBeNull();
+    fireEvent.press(screen.getByText('page.gasAccount.switchAccount'));
+    expect(mockSetLoginVisible).toHaveBeenCalledWith(true);
+  });
 });
