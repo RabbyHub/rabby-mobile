@@ -182,18 +182,10 @@ export async function ensureWalletUnlocked() {
     return;
   }
 
-  if (pendingWalletUnlock) {
-    const { diagnosticsAttemptId } = pendingWalletUnlock;
-    noteJoinedWalletUnlockRequest(diagnosticsAttemptId);
-    return pendingWalletUnlock.promise.then(() =>
-      ensureRuntimeReadyAfterUnlock(
-        diagnosticsAttemptId,
-        'wallet_unlock_action_pending',
-      ),
-    );
-  }
-
-  if (getAppLockStateSnapshot().accountState === 'empty') {
+  if (
+    !pendingWalletUnlock &&
+    getAppLockStateSnapshot().accountState === 'empty'
+  ) {
     try {
       if (
         await tryUnlockAccountlessWallet(getAppLockStateSnapshot().pwdStatus)
@@ -206,6 +198,19 @@ export async function ensureWalletUnlocked() {
         error,
       );
     }
+  }
+
+  // Callers awaiting the same automatic unlock can reach the fallback together.
+  // Join or register the interactive request before awaiting anything else.
+  if (pendingWalletUnlock) {
+    const { diagnosticsAttemptId } = pendingWalletUnlock;
+    noteJoinedWalletUnlockRequest(diagnosticsAttemptId);
+    return pendingWalletUnlock.promise.then(() =>
+      ensureRuntimeReadyAfterUnlock(
+        diagnosticsAttemptId,
+        'wallet_unlock_action_pending',
+      ),
+    );
   }
 
   const unlockRequestId = nextUnlockRequestId++;
