@@ -189,6 +189,54 @@ describe('utils/walletUnlock', () => {
     expect(mockShowAuthenticationModal).not.toHaveBeenCalled();
   });
 
+  it.each(['success', 'cancel'])(
+    'shares the password fallback across concurrent empty-wallet actions on %s',
+    async outcome => {
+      const customPwdStatus = 11;
+      const {
+        walletUnlock,
+        mockEnsureAccountlessWalletUnlocked,
+        mockShowAuthenticationModal,
+      } = await setup({
+        accountState: 'empty',
+        pwdStatus: customPwdStatus,
+        isAuthenticatedByBiometrics: false,
+      });
+      const navigation =
+        require('./onboardingUnlockNavigation') as typeof import('./onboardingUnlockNavigation');
+      mockEnsureAccountlessWalletUnlocked.mockResolvedValue({
+        unlocked: false,
+        pwdStatus: customPwdStatus,
+      });
+      if (outcome === 'cancel') {
+        mockShowAuthenticationModal.mockImplementationOnce(async config => {
+          config.onCancel();
+          return { hideModal: jest.fn() };
+        });
+      }
+
+      const first = navigation.withOnboardingActionUnlockSuppressed(
+        walletUnlock.ensureWalletUnlockedForAction,
+      );
+      const second = walletUnlock.ensureWalletUnlockedForAction();
+
+      // Check for a duplicate prompt before awaiting a possibly orphaned caller.
+      const result = await second;
+      expect(mockEnsureAccountlessWalletUnlocked).toHaveBeenCalledTimes(1);
+      expect(mockShowAuthenticationModal).toHaveBeenCalledTimes(1);
+      expect(result).toBe(outcome === 'success');
+      await expect(first).resolves.toBe(result);
+      expect(navigation.isOnboardingActionUnlockSuppressed()).toBe(false);
+
+      if (outcome === 'cancel') {
+        await expect(
+          walletUnlock.ensureWalletUnlockedForAction(),
+        ).resolves.toBe(true);
+        expect(mockShowAuthenticationModal).toHaveBeenCalledTimes(2);
+      }
+    },
+  );
+
   it('warms an accountless wallet unlock without switching the UI lock state', async () => {
     const {
       walletUnlock,
