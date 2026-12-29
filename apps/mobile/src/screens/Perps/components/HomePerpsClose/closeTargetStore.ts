@@ -1,9 +1,12 @@
 import type { Account } from '@/core/startupServices/preference';
 import { zCreate } from '@/core/utils/reexports';
+import type { PerpsCardPlace } from '@/screens/Home/utils/homeEntryAnalytics';
 
 export type HomePerpsCloseTarget = Readonly<{
   account: Account;
   coin: string;
+  /** Where the card was tapped, for analytics. */
+  place: PerpsCardPlace;
 }>;
 
 /**

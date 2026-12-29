@@ -615,6 +615,147 @@ describe('sentry scrubbing', () => {
     });
   });
 
+  it('removes RPC credentials from breadcrumbs and every copy in a trace', () => {
+    const { options } = loadInitOptions();
+    const host = 'rpc-user:rpc-password@rpc.example';
+    const url = `https://${host}/v3/rpc-key?auth=query-token#fragment`;
+    const data = {
+      method: 'POST',
+      status_code: 200,
+      url,
+      'http.url': url,
+      'url.full': url,
+      'server.address': host,
+      'http.target': '/v3/rpc-key',
+      'url.path': '/v3/rpc-key',
+      'http.query': 'auth=query-token',
+      'url.fragment': 'fragment',
+    };
+    const breadcrumb = { category: 'xhr', data };
+    const scrubbed = options.beforeBreadcrumb(breadcrumb);
+    expect(scrubbed.data).toEqual({
+      method: 'POST',
+      status_code: 200,
+      url: '[redacted]',
+      'http.url': '[redacted]',
+      'url.full': '[redacted]',
+    });
+    const transaction = options.beforeSendTransaction({
+      type: 'transaction',
+      spans: [{ op: 'http.client', description: `POST ${url}`, data }],
+    });
+    expect(transaction.spans[0].description).toBe('POST [redacted]');
+    expect(transaction.spans[0].data).toEqual(scrubbed.data);
+    expect(options.beforeSendTransaction(transaction)).toEqual(transaction);
+    const event = options.beforeSend({
+      message: 'request aborted',
+      request: { url, query_string: 'auth=query-token' },
+      breadcrumbs: [breadcrumb],
+      extra: { details: `failed at ${url}` },
+    });
+    expect(event.extra.details).toBe('failed at [redacted]');
+    expect(JSON.stringify(event)).not.toMatch(/rpc-|query-token|fragment/);
+    expect(data.url).toBe(url);
+  });
+
+  it('only keeps paths for the fixed HTTPS API origin', () => {
+    const { options } = loadInitOptions();
+    for (const url of [
+      'https://api.rabby.io.evil.example/key',
+      'https://api.rabby.io@evil.example/key',
+      'http://api.rabby.io/key',
+      "https://rpc.example/a'/key",
+      'wss://rpc.example/key',
+      '//rpc.example/key',
+      '/v3/key',
+    ]) {
+      expect(options.beforeBreadcrumb({ data: { url } }).data.url).toBe(
+        '[redacted]',
+      );
+      const transaction = options.beforeSendTransaction({
+        type: 'transaction',
+        spans: [{ op: 'http.client', description: `POST ${url}` }],
+      });
+      expect(transaction.spans[0].description).toBe('POST [redacted]');
+    }
+    const data = { from: 'Home', to: 'Settings?tab=rpc' };
+    expect(options.beforeBreadcrumb({ data }).data).toEqual({
+      from: 'Home',
+      to: 'Settings',
+    });
+  });
+
+  it('scrubs Gas Account credentials across all three outgoing hooks', () => {
+    const { options } = loadInitOptions();
+    const marker = 'synthetic-session-value';
+    const auth = {
+      sig: marker,
+      signature: marker,
+      gasAccountSig: marker,
+      session: { value: marker },
+      sessionId: marker,
+      access_token: marker,
+      refreshToken: marker,
+      'X-API-Key': marker,
+      'X-Set-API-Key': marker,
+      'X-Auth-Token': marker,
+      'http.response.header.x-set-api-key': marker,
+      'http.request.header.sig': marker,
+      Authorization: `Bearer ${marker}`,
+      'Set-Cookie': `auth=${marker}`,
+    };
+    const event = options.beforeSend({
+      message: 'transaction failed',
+      extra: { __serialized__: auth, tokenId: USDC },
+      tags: { keychain_error_signature: 'invalidated' },
+    });
+    expect(event.extra.__serialized__.sig).toBe('[redacted]');
+    expect(event.extra.tokenId).toBe(USDC);
+    expect(event.tags.keychain_error_signature).toBe('invalidated');
+    const breadcrumb = options.beforeBreadcrumb({ data: auth });
+    const transaction = options.beforeSendTransaction({
+      type: 'transaction',
+      spans: [{ data: auth }],
+    });
+    expect(JSON.stringify([event, breadcrumb, transaction])).not.toContain(
+      marker,
+    );
+    expect(auth.sig).toBe(marker);
+  });
+
+  it('removes credentials in API errors, nested JSON and free text', () => {
+    const { options } = loadInitOptions();
+    const signature = 'ab'.repeat(65);
+    const json = JSON.stringify({ SiG: 'opaque-token' });
+    for (const value of [
+      `transaction failed: 0x${signature}`,
+      `login failed: ${signature}`,
+      `rejected: ${json}`,
+      JSON.stringify({ error: json }),
+      'response: {"access_token":"opaque-token',
+      'session=opaque-token',
+      'Bearer opaque-token',
+      'token rejected: eyJhbGciOiJub25lIn0.eyJpZCI6MX0.dummy',
+    ]) {
+      const event = options.beforeSend({
+        exception: { values: [{ type: 'Error', value }] },
+        extra: { serialized: value },
+      });
+      expect(event.exception.values[0].value).toBe('[redacted]');
+      expect(event.extra.serialized).toBe('[redacted]');
+    }
+  });
+
+  it('never returns an uninspected subtree at the recursion limit', () => {
+    const { sentryModule } = loadInitOptions();
+    let extra: unknown = { sig: 'deep-secret' };
+    for (let i = 0; i < 15; i++) {
+      extra = { nested: extra };
+    }
+    const scrubbed = sentryModule.scrubSentryPayload({ extra });
+    expect(JSON.stringify(scrubbed)).not.toContain('deep-secret');
+  });
+
   it('keeps unchanged payloads intact and survives cycles', () => {
     const { sentryModule } = loadInitOptions();
     const clean = {
