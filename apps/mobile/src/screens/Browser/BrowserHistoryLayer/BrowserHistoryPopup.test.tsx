@@ -262,10 +262,17 @@ it('starts on the pages the user left, for the same wallet only', () => {
 
 it('covers the page at once on return, and still slides away when closed', () => {
   mockLeftPages = { accountKey: MANGO_KEY, state: mockLayerPages };
-  render(<BrowserHistoryPopup />);
+  const { rerender } = render(<BrowserHistoryPopup />);
   expect(mockSheet.animationConfigs).toEqual({ duration: 0 });
 
   act(() => mockSheet.finishOpening());
+  expect(mockSheet.animationConfigs).toBeUndefined();
+
+  // The browser state forgets the pages as it closes the layer.
+  mockShown = false;
+  mockLeftPages = undefined;
+  rerender(<BrowserHistoryPopup />);
+  expect(mockSheet.close.mock.calls).toEqual([[undefined]]);
   expect(mockSheet.animationConfigs).toBeUndefined();
 });
 

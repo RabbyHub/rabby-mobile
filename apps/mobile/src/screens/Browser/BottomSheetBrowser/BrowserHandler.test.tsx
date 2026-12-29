@@ -42,12 +42,14 @@ jest.mock('@/utils/styles', () => ({
 }));
 jest.mock('@/assets2024/icons/browser', () => ({
   RcIconClose1CC: () => null,
-  RcIconHistoryCC: () => null,
   RcIconMore1CC: () => null,
 }));
 jest.mock('@/assets2024/icons/browser/favorite-cc.svg', () => () => null);
 jest.mock('../BrowserScreen/components/BrowserTab/DropdownMenuView', () => ({
   DropdownMenuView: () => null,
+}));
+jest.mock('./BrowserHistoryEntryIcon', () => ({
+  BrowserHistoryEntryIcon: () => null,
 }));
 jest.mock('./HyperliquidPerpsEntry', () => {
   const RN = require('react-native');

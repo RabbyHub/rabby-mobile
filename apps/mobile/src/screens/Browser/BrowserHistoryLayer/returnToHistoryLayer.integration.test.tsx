@@ -7,7 +7,7 @@ import {
   useNavigationBuilder,
 } from '@react-navigation/native';
 import type { NavigatorTypeBagBase } from '@react-navigation/native';
-import { act, render } from '@testing-library/react-native';
+import { act, render, renderHook } from '@testing-library/react-native';
 
 import { RootNames } from '@/constant/layout';
 import {
@@ -23,6 +23,7 @@ import {
   getCoveredRootPageKey,
   reopenHistoryLayerOnReturn,
 } from './returnToHistoryLayer';
+import { AT_ONCE, useShowAtOnceOnReturn } from './useShowAtOnceOnReturn';
 
 // The real browser state and root navigation, on a root stack without screens.
 const pages: BrowserHistoryPages = {
@@ -117,6 +118,28 @@ it('waits until every page above the covered one is gone', () => {
 
   goBack();
   expectReopened();
+});
+
+it('shows the sheets at once on every return, and slides them otherwise', () => {
+  // Kept while its sheet is closed, like the sheets of the browser and layer.
+  const { result } = renderHook(useShowAtOnceOnReturn);
+  const expectReturnAtOnce = () => {
+    leaveFor(openFlow);
+    expect(result.current.animationConfigs).toBeUndefined();
+    goBack();
+    expect(result.current.animationConfigs).toBe(AT_ONCE);
+    act(() => result.current.onSheetUp());
+    expect(result.current.animationConfigs).toBeUndefined();
+  };
+  expectReturnAtOnce();
+
+  act(() => setBrowserState({ isShowHistory: false }));
+  expect(result.current.animationConfigs).toBeUndefined();
+  act(() => setBrowserState({ isShowHistory: true }));
+  expect(result.current.animationConfigs).toBeUndefined();
+  act(() => result.current.onSheetUp());
+
+  expectReturnAtOnce();
 });
 
 it('comes back once: closing the browser afterwards keeps it closed', () => {
