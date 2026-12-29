@@ -16,6 +16,7 @@ import type { NFTItem } from '@rabby-wallet/rabby-api/dist/types';
 import { ScreenHeaderAccountTitle } from '@/components/AccountSwitcher/OnScreenHeader';
 import { renderAppStackHeader } from '@/components/AppStackHeader';
 import { RootNames, makeTxPageBackgroundColors } from '@/constant/layout';
+import { IS_IOS } from '@/core/native/utils';
 import { useStackScreenConfig } from '@/hooks/navigation';
 import { useTheme2024 } from '@/hooks/theme';
 import {
@@ -45,6 +46,7 @@ import type { KeyringAccountWithAlias } from '@/types/account';
 import { createCustomNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import { EVENTS, eventBus } from '@/utils/events';
 import { BrowserHistoryCloseButton } from './BrowserHistoryCloseButton';
+import { BrowserHistoryNotConnected } from './BrowserHistoryNotConnected';
 
 export type BrowserHistoryNavigationRef =
   NavigationContainerRefWithCurrent<HistoryLayerParamList>;
@@ -59,6 +61,17 @@ const JS_HEADER_OPTIONS = {
 };
 
 /**
+ * iOS only swipes back to a page below, so the list gets one that shows the
+ * dapp page. Android has no back swipe, and its back key closes the layer.
+ */
+const FIRST_PAGES: InitialState = {
+  index: 1,
+  routes: [{ name: 'DappPage' }, { name: RootNames.History }],
+};
+
+const DappPage = () => null;
+
+/**
  * The history list, its detail screens and the asset pages they link to, in a
  * stack of their own.
  *
@@ -70,14 +83,21 @@ const JS_HEADER_OPTIONS = {
 export function BrowserHistoryNavigator({
   account,
   navigationRef,
-  initialState,
+  initialState = IS_IOS ? FIRST_PAGES : undefined,
+  onReady,
   onClose,
+  onSwipedBack,
 }: {
-  account: KeyringAccountWithAlias;
+  /** The dapp's wallet. Without one, the list gives way to a guide. */
+  account: KeyringAccountWithAlias | null;
   navigationRef: BrowserHistoryNavigationRef;
   /** Pages to start on instead of the list. */
   initialState?: InitialState;
+  /** The pages are there and cover the sheet. */
+  onReady: () => void;
   onClose: () => void;
+  /** The user has swiped the list away, and sees the dapp page. */
+  onSwipedBack: () => void;
 }) {
   const { colors2024, isLight } = useTheme2024();
   const { mergeScreenOptions } = useStackScreenConfig();
@@ -86,6 +106,7 @@ export function BrowserHistoryNavigator({
     colors2024,
   });
 
+  const address = account?.address;
   const layerNavigation = React.useMemo<HistoryLayerNavigation>(
     () => ({
       openDetail: (name, params) => {
@@ -108,14 +129,20 @@ export function BrowserHistoryNavigator({
         },
       },
       backToList: () => {
-        if (navigationRef.isReady() && navigationRef.canGoBack()) {
-          navigationRef.dispatch(StackActions.popToTop());
+        const state = navigationRef.isReady() && navigationRef.getRootState();
+        const listIndex = state
+          ? state.routes.findIndex(route => route.name === RootNames.History)
+          : -1;
+        if (state && listIndex >= 0 && state.index > listIndex) {
+          navigationRef.dispatch(StackActions.pop(state.index - listIndex));
         }
         // The list stays mounted, unlike the reset to Home it replaces.
-        eventBus.emit(EVENTS.RELOAD_TX, { addressList: [account.address] });
+        if (address) {
+          eventBus.emit(EVENTS.RELOAD_TX, { addressList: [address] });
+        }
       },
     }),
-    [navigationRef, account.address],
+    [navigationRef, address],
   );
 
   const goBack = React.useCallback(() => {
@@ -130,51 +157,66 @@ export function BrowserHistoryNavigator({
         <NavigationContainer
           ref={navigationRef}
           initialState={initialState}
+          onReady={onReady}
           theme={isLight ? DefaultTheme : DarkTheme}>
           <HistoryStack.Navigator screenOptions={mergeScreenOptions({})}>
-            <HistoryStack.Screen
-              name={RootNames.History}
-              component={HistoryScreen}
-              initialParams={{
-                isForMultipleAddress: false,
-                fixedAccount: account,
-              }}
-              options={({ route, navigation }) =>
-                mergeScreenOptions({
-                  ...JS_HEADER_OPTIONS,
-                  header: renderAppStackHeader(() => {
-                    const isShowAll = route.params?.isShowAll ?? false;
-                    return {
-                      title: HISTORY_LIST_TITLE,
-                      // Same slots as the Home history header, whose filter
-                      // switch is wider than a back chevron.
-                      sideSlotWidth: 44,
-                      titleNode: (
-                        <ScreenHeaderAccountTitle
-                          titleText={HISTORY_LIST_TITLE}
-                          account={account}
-                        />
-                      ),
-                      leftSlot: <BrowserHistoryCloseButton onPress={onClose} />,
-                      right: route.params?.headerIsSupportAccount ? (
-                        <HistoryFilterMenu
-                          isShowAll={isShowAll}
-                          setIsShowAll={next =>
-                            navigation?.setParams({
-                              isShowAll:
-                                typeof next === 'function'
-                                  ? next(isShowAll)
-                                  : next,
-                            })
-                          }
-                        />
-                      ) : undefined,
-                    };
-                  }),
-                  headerStyle: { backgroundColor: listBackgroundColor },
-                })
-              }
-            />
+            {account ? (
+              <HistoryStack.Screen
+                name={RootNames.History}
+                component={HistoryScreen}
+                initialParams={{
+                  isForMultipleAddress: false,
+                  fixedAccount: account,
+                }}
+                options={({ route, navigation }) =>
+                  mergeScreenOptions({
+                    ...JS_HEADER_OPTIONS,
+                    header: renderAppStackHeader(() => {
+                      const isShowAll = route.params?.isShowAll ?? false;
+                      return {
+                        title: HISTORY_LIST_TITLE,
+                        // Same slots as the Home history header, whose filter
+                        // switch is wider than a back chevron.
+                        sideSlotWidth: 44,
+                        titleNode: (
+                          <ScreenHeaderAccountTitle
+                            titleText={HISTORY_LIST_TITLE}
+                            account={account}
+                          />
+                        ),
+                        leftSlot: (
+                          <BrowserHistoryCloseButton onPress={onClose} />
+                        ),
+                        right: route.params?.headerIsSupportAccount ? (
+                          <HistoryFilterMenu
+                            isShowAll={isShowAll}
+                            setIsShowAll={next =>
+                              navigation?.setParams({
+                                isShowAll:
+                                  typeof next === 'function'
+                                    ? next(isShowAll)
+                                    : next,
+                              })
+                            }
+                          />
+                        ) : undefined,
+                      };
+                    }),
+                    headerStyle: { backgroundColor: listBackgroundColor },
+                    contentStyle: { backgroundColor: listBackgroundColor },
+                  })
+                }
+              />
+            ) : (
+              <HistoryStack.Screen
+                name={RootNames.History}
+                options={mergeScreenOptions({
+                  headerShown: false,
+                  contentStyle: { backgroundColor: listBackgroundColor },
+                })}>
+                {() => <BrowserHistoryNotConnected onClose={onClose} />}
+              </HistoryStack.Screen>
+            )}
             <HistoryStack.Screen
               name={RootNames.HistoryDetail}
               component={HistoryDetailScreen}
@@ -280,6 +322,15 @@ export function BrowserHistoryNavigator({
                   ),
                 })
               }
+            />
+            <HistoryStack.Screen
+              name="DappPage"
+              component={DappPage}
+              listeners={{ focus: onSwipedBack }}
+              options={mergeScreenOptions({
+                headerShown: false,
+                contentStyle: { backgroundColor: 'transparent' },
+              })}
             />
           </HistoryStack.Navigator>
         </NavigationContainer>

@@ -23,7 +23,10 @@ export type HistoryLayerParamList = Pick<
   'History'
 > &
   HistoryDetailParamList &
-  AssetPageParamList;
+  AssetPageParamList & {
+    /** Nothing of its own: the page of the dapp shows through it. */
+    DappPage: undefined;
+  };
 
 type OpenPage<ParamList> = <Name extends keyof ParamList>(
   name: Name,

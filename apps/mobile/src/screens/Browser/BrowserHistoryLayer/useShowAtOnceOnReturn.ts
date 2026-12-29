@@ -5,7 +5,8 @@ import {
   type BrowserHistoryPages,
 } from '@/hooks/browser/useBrowser';
 
-const AT_ONCE = { duration: 0 };
+/** `animationConfigs` of a sheet that moves without a slide. */
+export const AT_ONCE = { duration: 0 };
 
 /**
  * Going back to the browser and its history layer is not opening them: their
