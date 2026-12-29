@@ -38,7 +38,9 @@ export const toggleShowGestureResiduePanel = (nextEnabled?: boolean) => {
     finalValue = typeof nextEnabled === 'boolean' ? nextEnabled : !prev.enabled;
     return { ...prev, enabled: finalValue };
   });
-  RNHelpers.setGestureResidueProbeEnabled(finalValue);
+  RNHelpers.setGestureResidueProbeEnabled(
+    finalValue && isAppActive(AppState.currentState),
+  );
   return finalValue;
 };
 
@@ -101,7 +103,6 @@ export function FloatingGestureResiduePanel() {
   const [appActive, setAppActive] = useState(() =>
     isAppActive(AppState.currentState),
   );
-  const pollingRef = useRef(false);
   const lastSignatureRef = useRef('');
 
   useEffect(() => {
@@ -113,8 +114,9 @@ export function FloatingGestureResiduePanel() {
 
   useEffect(() => {
     if (!enabled || !appActive) {
+      // Native probes default to enabled, even on a background launch.
+      RNHelpers.setGestureResidueProbeEnabled(false);
       if (!enabled) {
-        RNHelpers.setGestureResidueProbeEnabled(false);
         lastSignatureRef.current = '';
         setResidues([]);
       }
@@ -122,11 +124,13 @@ export function FloatingGestureResiduePanel() {
     }
     RNHelpers.setGestureResidueProbeEnabled(true);
     let cancelled = false;
+    // A request from a previous foreground session must not block resume.
+    let polling = false;
     const poll = async () => {
-      if (pollingRef.current) {
+      if (cancelled || polling) {
         return;
       }
-      pollingRef.current = true;
+      polling = true;
       try {
         let nativeResidues: readonly GestureResidueRecord[] | undefined;
         try {
@@ -150,7 +154,7 @@ export function FloatingGestureResiduePanel() {
           setResidues(nextResidues);
         }
       } finally {
-        pollingRef.current = false;
+        polling = false;
       }
     };
     void poll();

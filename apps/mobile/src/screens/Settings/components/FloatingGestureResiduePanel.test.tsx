@@ -12,7 +12,7 @@ import {
   toggleShowGestureResiduePanel,
 } from './FloatingGestureResiduePanel';
 
-const mockAppStateListeners = new Set<(state: string) => void>();
+const mockAppStateListeners = new Set<(state: AppStateStatus) => void>();
 jest.mock('@/constant', () => ({ isNonPublicProductionEnv: true }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
@@ -150,6 +150,56 @@ test('does not republish unchanged snapshots and pauses polling in background', 
     true,
   );
   expect(view.getByText(/native-residue/)).toBeTruthy();
+});
+
+test.each(['background', 'inactive'] as const)(
+  'keeps the native probe off when mounted or enabled while %s',
+  async state => {
+    Object.defineProperty(AppState, 'currentState', {
+      configurable: true,
+      value: state,
+    });
+    render(<FloatingGestureResiduePanel />);
+    await flushPromises();
+    const setProbe = jest.mocked(RNHelpers.setGestureResidueProbeEnabled);
+    expect(setProbe).toHaveBeenLastCalledWith(false);
+
+    act(() => {
+      toggleShowGestureResiduePanel(false);
+    });
+    act(() => {
+      toggleShowGestureResiduePanel(true);
+    });
+    await advance(1400);
+    expect(setProbe).not.toHaveBeenCalledWith(true);
+    expect(RNHelpers.getGestureResidueSnapshot).not.toHaveBeenCalled();
+  },
+);
+
+test('resumes immediately and ignores a late snapshot from the previous foreground session', async () => {
+  let resolveFirst!: (snapshot: ReturnType<typeof nativeSnapshot>) => void;
+  const getSnapshot = jest.mocked(RNHelpers.getGestureResidueSnapshot);
+  getSnapshot.mockReturnValueOnce(
+    new Promise<ReturnType<typeof nativeSnapshot>>(resolve => {
+      resolveFirst = resolve;
+    }),
+  );
+  const view = render(<FloatingGestureResiduePanel />);
+  await advance(700);
+  expect(getSnapshot).toHaveBeenCalledTimes(1);
+
+  act(() => {
+    mockAppStateListeners.forEach(listener => listener('background'));
+  });
+  act(() => {
+    mockAppStateListeners.forEach(listener => listener('active'));
+  });
+  await flushPromises();
+  expect(getSnapshot).toHaveBeenCalledTimes(2);
+
+  resolveFirst(nativeSnapshot());
+  await flushPromises();
+  expect(view.queryByText(/native-residue/)).toBeNull();
 });
 
 test('shows shared-gesture guard records merged with the native snapshot', async () => {
