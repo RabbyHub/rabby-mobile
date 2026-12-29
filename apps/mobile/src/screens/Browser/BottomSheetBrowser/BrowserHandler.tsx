@@ -357,6 +357,11 @@ const MIN_TOP_GAP = 10;
 const getStyle = createGetStyles2024(
   ({ colors2024, isLight, safeAreaInsets }) => {
     const topGap = Math.max(0, MIN_TOP_GAP - safeAreaInsets.top);
+    // Opaque: the page below the browser would show through behind the icons
+    // (dark neutral-bg-5 is 50% alpha).
+    const entryBackground = isLight
+      ? colors2024['neutral-bg-1']
+      : colors2024['neutral-bg-2'];
 
     return {
       handleComponent: {
@@ -385,17 +390,13 @@ const getStyle = createGetStyles2024(
         justifyContent: 'center',
         borderRadius: 17,
         borderCurve: 'continuous',
-        backgroundColor: isLight
-          ? colors2024['neutral-bg-1']
-          : colors2024['neutral-bg-5'],
+        backgroundColor: entryBackground,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: colors2024['neutral-contrast'],
       },
       handleComponentContainer: {
         display: 'flex',
-        backgroundColor: isLight
-          ? colors2024['neutral-bg-1']
-          : colors2024['neutral-bg-5'],
+        backgroundColor: entryBackground,
         alignItems: 'center',
         flexDirection: 'row',
         borderRadius: 19,
