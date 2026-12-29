@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { createStore } from 'zustand/vanilla';
 
 jest.mock('react-native-haptic-feedback', () => ({
@@ -72,7 +73,7 @@ const EXPECTED_LAUNCH_TASK_LABELS = [
 ];
 
 function createDeferred(): Deferred {
-  let resolve = () => undefined;
+  let resolve!: () => void;
   const promise = new Promise<void>(release => {
     resolve = release;
   });

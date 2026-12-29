@@ -26,6 +26,7 @@ type BootstrapScenarioName =
   | 'manual-unlock'
   | 'valid-session'
   | 'no-account'
+  | 'no-account-cold-start'
   | 'persisted-empty-wallet'
   | 'auto-unlock-failure'
   | 'security-chain-failure';
@@ -148,7 +149,7 @@ const scenarios: Record<BootstrapScenarioName, BootstrapScenario> = {
 };
 
 function createDeferred(): Deferred {
-  let resolve = () => undefined;
+  let resolve!: () => void;
   const promise = new Promise<void>(release => {
     resolve = release;
   });

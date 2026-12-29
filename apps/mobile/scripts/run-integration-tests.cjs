@@ -57,6 +57,6 @@ for (const scenario of coldStartScenarios) {
     '--runTestsByPath',
     coldStartTest,
     '--testNamePattern',
-    `app-state cold start integration: ${scenario}`,
+    `app-state cold start integration: ${scenario}(?: |$)`,
   ]);
 }

@@ -96,8 +96,7 @@ jest.mock('@/hooks/biometrics', () => ({
 }));
 jest.mock('@/hooks/useLock', () => ({
   fetchLockInfo: jest.fn(() => Promise.resolve()),
-  refreshAppLockAccountFlags: (...args: unknown[]) =>
-    mockRefreshAppLockAccountFlags(...args),
+  refreshAppLockAccountFlags: () => mockRefreshAppLockAccountFlags(),
 }));
 jest.mock('@/utils/navigation', () => ({ replace: jest.fn() }));
 jest.mock('@/constant/layout', () => ({
@@ -111,8 +110,7 @@ jest.mock('@/utils/i18n', () => ({
   default: { t: (key: string) => key },
 }));
 jest.mock('@/utils/walletUnlockGuard', () => ({
-  ensureWalletUnlocked: (...args: unknown[]) =>
-    mockEnsureWalletUnlocked(...args),
+  ensureWalletUnlocked: () => mockEnsureWalletUnlocked(),
 }));
 
 describe('wallet setup create-flow secret handling', () => {

@@ -232,8 +232,7 @@ const loadLockModule = () => {
   }));
 
   jest.doMock('../utils/homeStartupReady', () => ({
-    runAfterHomePostStartupReady: (...args: unknown[]) =>
-      mockRunAfterHomePostStartupReady(...args),
+    runAfterHomePostStartupReady: mockRunAfterHomePostStartupReady,
   }));
 
   jest.doMock('../utils/startupDiagnostics', () => ({

@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { InteractionManager } from 'react-native';
 
 import {
@@ -24,11 +25,12 @@ describe('app entry post-startup readiness', () => {
       .mockImplementation(id => clearTimeout(id as unknown as NodeJS.Timeout));
     jest
       .spyOn(InteractionManager, 'runAfterInteractions')
-      .mockImplementation(callback => {
-        callback();
-        return { cancel: jest.fn() } as ReturnType<
-          typeof InteractionManager.runAfterInteractions
-        >;
+      .mockImplementation(task => {
+        const result = typeof task === 'function' ? task() : task?.gen();
+        return Object.assign(Promise.resolve(result), {
+          cancel: jest.fn(),
+          done: jest.fn(),
+        });
       });
   });
 
