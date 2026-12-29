@@ -1959,7 +1959,12 @@
         "types": "알림 유형",
         "market": "시장 알림",
         "perps": "무기한 선물 계정 알림",
-        "retry": "동기화 실패. 탭하여 다시 시도하세요."
+        "retry": "동기화 실패. 탭하여 다시 시도하세요.",
+        "title": "Rabby에서 알림을 보내려고 합니다",
+        "description": "시장 변동, 포지션 위험 및 주문 결과를 확인하세요.",
+        "turnOn": "켜기",
+        "later": "나중에",
+        "success": "알림 켜짐"
       },
       "transactionNotification": "알림",
       "dataAnalysis": "Rabby 개선에 참여하기",

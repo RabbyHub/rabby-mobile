@@ -2008,7 +2008,12 @@
         "types": "Bildirim türleri",
         "market": "Piyasa uyarıları",
         "perps": "Perps hesabı uyarıları",
-        "retry": "Senkronizasyon başarısız. Tekrar denemek için dokunun."
+        "retry": "Senkronizasyon başarısız. Tekrar denemek için dokunun.",
+        "title": "Rabby size bildirim göndermek istiyor",
+        "description": "Piyasa hareketlerini, pozisyon riskini ve emir sonuçlarını takip edin.",
+        "turnOn": "Aç",
+        "later": "Daha sonra",
+        "success": "Bildirimler açık"
       },
       "transactionNotification": "Bildirimler",
       "screenshotReportSwitch": "Hata bildirmek için ekran görüntüsü alın",

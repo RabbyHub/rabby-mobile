@@ -41,7 +41,7 @@ function scenario(initiallyGranted: boolean, grantOnRequest: boolean) {
   return { run, request, enable, openSettings, preferences };
 }
 
-it('requests permission directly on the first Home and activates once on grant', async () => {
+it('requests permission on guide opt-in and activates once on grant', async () => {
   const { run, request, enable, openSettings } = scenario(false, true);
   await Promise.all([run('firstHome'), run('firstHome')]);
   expect(request).toHaveBeenCalledTimes(1);
@@ -49,12 +49,10 @@ it('requests permission directly on the first Home and activates once on grant',
   expect(openSettings).not.toHaveBeenCalled();
 });
 
-it('does not redirect or activate when the OS declines the first Home request', async () => {
+it('redirects to settings when the OS skips the guide permission request', async () => {
   const { run, enable, openSettings } = scenario(false, false);
   await run('firstHome');
   expect(enable).not.toHaveBeenCalled();
-  expect(openSettings).not.toHaveBeenCalled();
-  await run('enable');
   expect(openSettings).toHaveBeenCalledTimes(1);
 });
 
@@ -73,4 +71,12 @@ it('retries activation after a grant while offline', async () => {
   await run();
   expect(enable).toHaveBeenCalledTimes(2);
   expect(preferences.awaitingSettings).toBe(false);
+});
+
+it('does not redirect after a user declines a visible permission dialog', async () => {
+  const { run, request, enable, openSettings } = scenario(false, false);
+  request.mockResolvedValueOnce(true);
+  await run('firstHome');
+  expect(enable).not.toHaveBeenCalled();
+  expect(openSettings).not.toHaveBeenCalled();
 });
