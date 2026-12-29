@@ -1,3 +1,20 @@
+if (!gradle.extensions.extraProperties.has("rabbyReactNativeArchitecture")) {
+    throw new GradleException(
+        "[react-native-architecture] settings.gradle did not resolve the architecture before project configuration.",
+    )
+}
+def resolvedReactNativeArchitecture = gradle.extensions.extraProperties.get(
+    "rabbyReactNativeArchitecture",
+).toString()
+def requestedNewArchitecture = resolvedReactNativeArchitecture == "new"
+
+// settings.gradle resolves and validates the architecture before autolinking.
+// Mirror that value into the Android Gradle property before applying the React
+// plugin so native source selection uses the same dependency graph as Metro.
+def normalizedNewArchitecture = requestedNewArchitecture.toString()
+rootProject.extensions.extraProperties.set("newArchEnabled", normalizedNewArchitecture)
+project.extensions.extraProperties.set("newArchEnabled", normalizedNewArchitecture)
+
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
@@ -10,7 +27,7 @@ def metroNodeExecutableAndArgs = ["node"]
 def metroExtraPackagerArgs = []
 
 def isNewArchitectureEnabled() {
-    return (rootProject.findProperty("newArchEnabled") ?: "false").toString().toBoolean()
+    return rootProject.hasProperty("newArchEnabled") && rootProject.getProperty("newArchEnabled").toString().toBoolean()
 }
 
 if (metroNodeMaxOldSpaceSize) {
@@ -239,13 +256,6 @@ android {
           }
         }
     }
-    if (isNewArchitectureEnabled()) {
-        externalNativeBuild {
-            cmake {
-                path "src/main/jni/CMakeLists.txt"
-            }
-        }
-    }
     splits {
         abi {
             reset()
@@ -324,7 +334,6 @@ android {
             matchingFallbacks = ['regression', 'release']
         }
     }
-    def networkProxyEnabledBuildTypes = ["debug", "regression", "signonly"] as Set
     def requestedTasks = gradle.startParameter.taskNames.join(' ').toLowerCase()
     def packagingRequested = requestedTasks.contains('assemble') ||
             requestedTasks.contains('bundle') ||
@@ -356,11 +365,6 @@ android {
             rabbitCode = 'RABBY_MOBILE_CODE_DEV'
         }
         buildType.buildConfigField 'String', 'rabbitCode', "\"${rabbitCode}\""
-        // Compile-time gate for the non-production network proxy tooling.
-        // Production build types are generated with `false`, allowing R8/D8 to
-        // remove the guarded native paths from production artifacts.
-        buildType.buildConfigField 'boolean', 'NETWORK_PROXY_RULES_ENABLED',
-                networkProxyEnabledBuildTypes.contains(buildType.name).toString()
     }
     sourceSets {
         // The sign-only variant must keep the regression identity (name, icon,
@@ -372,10 +376,14 @@ android {
         }
         main {
             assets.srcDir generatedBuildInfoAssetsDir
-            java.srcDirs += [
-                "src/newarch",
-                "${project.buildDir}/generated/source/codegen/java",
-            ]
+            if (isNewArchitectureEnabled()) {
+                java.srcDirs += [
+                    "src/newarch",
+                    "${project.buildDir}/generated/source/codegen/java",
+                ]
+            } else {
+                java.srcDirs += ["src/oldarch"]
+            }
         }
     }
 }
@@ -433,9 +441,4 @@ dependencies {
     // implementation project(':isudaji_react-native-install-apk')
 
     implementation 'pl.droidsonroids.gif:android-gif-drawable:1.2.29'
-
-    // MMKV core prefab consumed by src/main/jni/CMakeLists.txt (same version as react-native-mmkv 4).
-    implementation 'io.github.zhongwuzw:mmkv:2.4.1'
-
-    testImplementation 'junit:junit:4.13.2'
 }

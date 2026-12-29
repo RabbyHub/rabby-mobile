@@ -22,21 +22,12 @@ class UserAgentClientFactory : OkHttpClientFactory {
 
         Log.d("UserAgentClientFactory", "create")
 
-        val builder = OkHttpClient.Builder()
+        return OkHttpClient.Builder()
             .dispatcher(dispatcher)
             .writeTimeout(10, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .cookieJar(ReactCookieJarContainer())
             .addInterceptor(UserAgentInterceptor())
-
-        if (BuildConfig.NETWORK_PROXY_RULES_ENABLED) {
-            builder.proxySelector(NetworkProxyManager.httpProxySelector)
-        }
-
-        val client = builder.build()
-        if (BuildConfig.NETWORK_PROXY_RULES_ENABLED) {
-            NetworkProxyManager.registerHttpClient(client)
-        }
-        return client
+            .build()
     }
 }

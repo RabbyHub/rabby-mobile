@@ -18,7 +18,6 @@ export type ExtractMethods<T extends Record<string, any>> = TrimNeverValues<{
 }>;
 
 export const enum NativeModuleNames {
-  RabbyNetworkProxy = 'RabbyNetworkProxy',
   RNFileHelpers = 'RNFileHelpers',
   RNHelpers = 'RNHelpers',
   RNThread = 'RNThread',

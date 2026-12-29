@@ -6,8 +6,6 @@ import { useTheme2024 } from '@/hooks/theme';
 import { Card } from '../Actions/components/Card';
 import { Divide } from '../Actions/components/Divide';
 import { SubTable } from '../Actions/components/SubTable';
-import { OriginInfo } from '../OriginInfo';
-import type { Chain } from '@/constant/chains';
 
 const rowStyles = StyleSheet.create({
   title: {
@@ -91,15 +89,7 @@ const RowLoading: React.FC<{
   );
 };
 
-const Loading = ({
-  origin,
-  originLogo,
-  chain,
-}: {
-  origin?: string;
-  originLogo?: string;
-  chain?: Chain;
-} = {}) => {
+const Loading = () => {
   const { styles } = useTheme2024({
     getStyle: getActionsStyle,
   });
@@ -107,26 +97,17 @@ const Loading = ({
     <>
       <View style={styles.actionWrapper}>
         <Card>
-          {origin ? (
-            <OriginInfo
-              chain={chain}
-              origin={origin}
-              originLogo={originLogo}
-              engineResults={[]}
-            />
-          ) : (
-            <View
-              style={StyleSheet.flatten({
-                flexDirection: 'row',
-                gap: 8,
-                alignItems: 'center',
-                justifyContent: 'center',
-                paddingVertical: 10,
-              })}>
-              <Skeleton style={rowStyles.item1} />
-              <Skeleton style={rowStyles.item2} />
-            </View>
-          )}
+          <View
+            style={StyleSheet.flatten({
+              flexDirection: 'row',
+              gap: 8,
+              alignItems: 'center',
+              justifyContent: 'center',
+              paddingVertical: 10,
+            })}>
+            <Skeleton style={rowStyles.item1} />
+            <Skeleton style={rowStyles.item2} />
+          </View>
           <Divide />
           <View
             style={StyleSheet.flatten({

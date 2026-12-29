@@ -1,5 +1,5 @@
 import i18n from 'i18next';
-import { createMMKV } from 'react-native-mmkv';
+import { MMKV } from 'react-native-mmkv';
 
 import { MMKV_FILE_NAMES } from '@/core/storage/mmkvConstants';
 
@@ -32,7 +32,7 @@ import {
 
 const flushPromises = () => new Promise(resolve => setTimeout(resolve, 0));
 
-const mixpanelStorage = createMMKV({ id: MMKV_FILE_NAMES.MIXPANEL });
+const mixpanelStorage = new MMKV({ id: MMKV_FILE_NAMES.MIXPANEL });
 
 describe('mixpanel tracker', () => {
   beforeEach(() => {
@@ -159,7 +159,7 @@ describe('mixpanel tracker', () => {
 
 describe('createMixpanelStorageAdapter', () => {
   it('stores SDK values in MMKV', async () => {
-    const storage = createMMKV({ id: 'mixpanel-adapter-test' });
+    const storage = new MMKV({ id: 'mixpanel-adapter-test' });
     const adapter = createMixpanelStorageAdapter(storage);
 
     await adapter.setItem('key', 'value');

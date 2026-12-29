@@ -7,9 +7,6 @@ const mockMMKVInstance = {
   delete: jest.fn((key: string) => {
     mockStore.delete(key);
   }),
-  remove: jest.fn((key: string) => {
-    mockStore.delete(key);
-  }),
   getAllKeys: jest.fn(() => Array.from(mockStore.keys())),
 };
 const mockGetNetCurve = jest.fn();
@@ -18,7 +15,6 @@ function loadCurveCacheModule() {
   jest.resetModules();
 
   jest.doMock('react-native-mmkv', () => ({
-    createMMKV: jest.fn(() => mockMMKVInstance),
     MMKV: jest.fn(() => mockMMKVInstance),
   }));
 

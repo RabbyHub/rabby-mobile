@@ -20,5 +20,5 @@ export const setTestnetAddressBalanceCache = (
 };
 
 export const removeTestnetAddressBalanceCache = (address: string) => {
-  testnetBalanceMMKV.remove(address.toLowerCase());
+  testnetBalanceMMKV.delete(address.toLowerCase());
 };

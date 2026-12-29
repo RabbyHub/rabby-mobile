@@ -141,7 +141,6 @@ import { ClearPendingPopup } from './components/ClearPendingPopup';
 import { DataAnalysisInfoPopup } from './components/DataAnalysisInfoPopup';
 import { RemovedTokenSettingItem } from './components/RemovedTokenSettingItem';
 import { OpenApiPopup } from './components/OpenApiPopup';
-import { NetworkProxyRulesPopup } from './components/NetworkProxyRulesPopup';
 import {
   getFallbackAccountSnapshot,
   setUserBehaviorTrackingOptOutSync,
@@ -1074,8 +1073,6 @@ function DevSettingsBlocks({
   }, [openLogVerificationScreen]);
 
   const [isShowOpenApiPopup, setIsShowOpenApiPopup] = useState(false);
-  const [isShowNetworkProxyRulesPopup, setIsShowNetworkProxyRulesPopup] =
-    useState(false);
   const { setDevServerSettingsModalVisible } = useDevServerModalVisible();
   const currentAccount = getFallbackAccountSnapshot();
   const { toggleShowUnlockStatusBar } = useToggleShowUnlockStatusBar();
@@ -1133,13 +1130,6 @@ function DevSettingsBlocks({
               icon: RcCode,
               onPress: async () => {
                 setIsShowOpenApiPopup(true);
-              },
-            },
-            {
-              label: 'Network Proxy Rules',
-              icon: RcCode,
-              onPress: () => {
-                setIsShowNetworkProxyRulesPopup(true);
               },
             },
             {
@@ -1409,14 +1399,6 @@ function DevSettingsBlocks({
           setIsShowOpenApiPopup(false);
         }}
       />
-      {isNonPublicProductionEnv ? (
-        <NetworkProxyRulesPopup
-          visible={isShowNetworkProxyRulesPopup}
-          onClose={() => {
-            setIsShowNetworkProxyRulesPopup(false);
-          }}
-        />
-      ) : null}
     </>
   );
 }
