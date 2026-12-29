@@ -117,21 +117,25 @@ function generateRandomPassword(): string {
  * Generates the seed phrase and derives the first address without touching
  * the keyring unlock state.
  */
-async function prepareCreateWalletData(): Promise<WalletCreationResult> {
+async function prepareCreateWalletData(
+  preparation?: PendingWalletPreparation,
+): Promise<NewUserWalletCreationPreview> {
   const Keyring = (await keyringServiceApi.getKeyringClassForType(
     KEYRING_CLASS.MNEMONIC,
   )) as any;
-  // The setup screen consumes the plaintext seed phrase directly and never
-  // reads the keyring service's pre-mnemonic cache, so there is no need to
-  // run the expensive encrypt-and-store step (600k PBKDF2) for it.
-  const generatedSeedPhrase = apiMnemonic.generateMnemonic();
-
   // Give the navigation transition a frame to paint before the CPU-heavy HD
   // derivation blocks the JS thread.
   await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
   // Let React flush passive effects that start the pending skeleton/dots
   // animations before the derivation takes over the JS thread.
   await new Promise<void>(resolve => setTimeout(resolve, 32));
+  // No async gap between checking ownership, generating the secret and
+  // registering its vault ID. A reset during either yield cancels this work.
+  if (preparation && pendingPreparation !== preparation) {
+    throw new Error('Wallet preparation cancelled');
+  }
+  // This flow does not use the keyring's encrypted pre-mnemonic cache.
+  const generatedSeedPhrase = apiMnemonic.generateMnemonic();
   const keyring = new Keyring({
     mnemonic: generatedSeedPhrase,
     passphrase: '',
@@ -146,6 +150,9 @@ async function prepareCreateWalletData(): Promise<WalletCreationResult> {
   // address preview. The plaintext mnemonic stays in the single-use in-memory
   // SecretVault until the flow consumes or discards it.
   const seedPhraseVaultId = SecretVault.store(generatedSeedPhrase);
+  if (preparation) {
+    preparation.vaultId = seedPhraseVaultId;
+  }
 
   return {
     seedPhraseVaultId,
@@ -759,11 +766,21 @@ type NewUserWalletPrepState = {
   reset: () => void;
 };
 
-let pendingPreparePromise: Promise<NewUserWalletCreationPreview | null> | null =
-  null;
-// Incremented on every reset so an in-flight preparation that belongs to an
-// abandoned flow can never write stale data back into the store.
-let prepareEpoch = 0;
+// Each attempt owns its secret until it hands the preview to the store.
+// Identity also prevents a stale completion from clearing a newer attempt.
+type PendingWalletPreparation = {
+  promise?: Promise<NewUserWalletCreationPreview | null>;
+  vaultId?: string;
+};
+
+let pendingPreparation: PendingWalletPreparation | undefined;
+
+function discardPendingPreparation() {
+  if (pendingPreparation?.vaultId) {
+    SecretVault.discard(pendingPreparation.vaultId);
+  }
+  pendingPreparation = undefined;
+}
 
 /**
  * Data-driven preparation for the onboarding "create wallet" flow.
@@ -783,8 +800,8 @@ export const useNewUserWalletCreationStore = zCreate<NewUserWalletPrepState>(
       if (current.status === 'ready' && current.walletData) {
         return current.walletData;
       }
-      if (pendingPreparePromise) {
-        return pendingPreparePromise;
+      if (pendingPreparation?.promise) {
+        return pendingPreparation.promise;
       }
 
       // Replacing a previously prepared preview: discard an unused secret.
@@ -793,57 +810,25 @@ export const useNewUserWalletCreationStore = zCreate<NewUserWalletPrepState>(
         SecretVault.discard(previousVaultId);
       }
 
-      prepareEpoch += 1;
-      const epoch = prepareEpoch;
-      set({
-        status: 'preparing',
-        walletData: null,
-        error: null,
-      });
-      const preparePromise = (async () => {
-        let pendingVaultId: string | undefined;
+      const preparation: PendingWalletPreparation = {};
+      pendingPreparation = preparation;
+      set({ status: 'preparing', walletData: null, error: null });
+      preparation.promise = (async () => {
         try {
-          const [preparedResult, unlockResult] = await Promise.allSettled([
-            prepareCreateWalletData(),
-            // The custom-password fallback emits POST_UNLOCK_UI_READY; keep
-            // the empty-wallet listener from replacing SetupWallet while the
-            // first account is being prepared.
+          const [preview] = await Promise.all([
+            prepareCreateWalletData(preparation),
+            // A custom-password fallback must not navigate away from setup.
             withOnboardingActionUnlockSuppressed(() => ensureWalletUnlocked()),
           ]);
-          if (preparedResult.status === 'rejected') {
-            throw preparedResult.reason;
-          }
-          const prepared = preparedResult.value;
-          pendingVaultId = prepared.seedPhraseVaultId;
-          if (unlockResult.status === 'rejected') {
-            throw unlockResult.reason;
-          }
-          if (!prepared.seedPhraseVaultId || !prepared.address) {
-            throw new Error('Failed to prepare wallet data');
-          }
-          if (epoch !== prepareEpoch) {
-            // The flow was abandoned or the wallet locked while preparing.
-            if (pendingVaultId) {
-              SecretVault.discard(pendingVaultId);
-            }
-            pendingVaultId = undefined;
+          if (pendingPreparation !== preparation) {
             return null;
           }
-          const preview: NewUserWalletCreationPreview = {
-            address: prepared.address,
-            addressIndex: prepared.addressIndex,
-            accountsToCreate: prepared.accountsToCreate,
-            mode: 'create',
-            seedPhraseVaultId: prepared.seedPhraseVaultId,
-          };
-          pendingVaultId = undefined;
+          pendingPreparation = undefined;
           set({ status: 'ready', walletData: preview, error: null });
           return preview;
         } catch (error) {
-          if (pendingVaultId) {
-            SecretVault.discard(pendingVaultId);
-          }
-          if (epoch === prepareEpoch) {
+          if (pendingPreparation === preparation) {
+            discardPendingPreparation();
             set({
               status: 'error',
               walletData: null,
@@ -851,19 +836,13 @@ export const useNewUserWalletCreationStore = zCreate<NewUserWalletPrepState>(
             });
           }
           return null;
-        } finally {
-          if (epoch === prepareEpoch) {
-            pendingPreparePromise = null;
-          }
         }
       })();
-      pendingPreparePromise = preparePromise;
-      return preparePromise;
+      return preparation.promise;
     },
 
     reset() {
-      prepareEpoch += 1;
-      pendingPreparePromise = null;
+      discardPendingPreparation();
       const existingVaultId = get().walletData?.seedPhraseVaultId;
       if (existingVaultId) {
         SecretVault.discard(existingVaultId);

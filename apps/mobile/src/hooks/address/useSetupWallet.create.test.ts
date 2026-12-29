@@ -174,21 +174,25 @@ describe('wallet setup create-flow secret handling', () => {
     );
   });
 
-  it('runs unlock alongside address preparation and discards the secret if unlock fails', async () => {
+  it('discards the prepared secret when a pending unlock fails', async () => {
     const storeSpy = jest.spyOn(SecretVault, 'store');
-    mockEnsureWalletUnlocked.mockRejectedValueOnce(
-      new Error('unlock cancelled'),
+    let rejectUnlock!: (error: Error) => void;
+    mockEnsureWalletUnlocked.mockReturnValueOnce(
+      new Promise<void>((_, reject) => {
+        rejectUnlock = reject;
+      }),
     );
 
-    await useNewUserWalletCreationStore.getState().prepare();
+    const preparing = useNewUserWalletCreationStore.getState().prepare();
+    await waitFor(() => expect(storeSpy).toHaveBeenCalledTimes(1));
+    const vaultId = storeSpy.mock.results[0].value as string;
+    rejectUnlock(new Error('unlock cancelled'));
+    await preparing;
 
     expect(useNewUserWalletCreationStore.getState().status).toBe('error');
     expect(useNewUserWalletCreationStore.getState().walletData).toBeNull();
     expect(mockEnsureWalletUnlocked).toHaveBeenCalledTimes(1);
-    expect(storeSpy).toHaveBeenCalledTimes(1);
-    expect(
-      SecretVault.retrieve(storeSpy.mock.results[0].value as string),
-    ).toBeNull();
+    expect(SecretVault.retrieve(vaultId) === null).toBe(true);
   });
 
   it('discards an unused secret when the preparation is reset', async () => {
@@ -202,7 +206,54 @@ describe('wallet setup create-flow secret handling', () => {
     expect(SecretVault.retrieve(vaultId)).toBeNull();
   });
 
+  it.each(['reset', 'lock', 'unmount'])(
+    'drops a pending secret on %s without waiting for unlock or affecting the next attempt',
+    async event => {
+      let finishUnlock!: () => void;
+      mockEnsureWalletUnlocked.mockReturnValueOnce(
+        new Promise<void>(resolve => {
+          finishUnlock = resolve;
+        }),
+      );
+      const storeSpy = jest.spyOn(SecretVault, 'store');
+      const store = useNewUserWalletCreationStore;
+      const first = store.getState().prepare();
+      const { unmount } = renderHook(() => useSetupWallet());
+
+      try {
+        await waitFor(() => expect(storeSpy).toHaveBeenCalledTimes(1));
+        const vaultId = storeSpy.mock.results[0].value as string;
+        if (event === 'lock') {
+          expect(capturedLockListener).not.toBeNull();
+          act(() => capturedLockListener?.());
+        } else if (event === 'reset') {
+          act(() => store.getState().reset());
+        } else {
+          unmount();
+        }
+        // Never include secret material in assertion failures.
+        expect(SecretVault.retrieve(vaultId) === null).toBe(true);
+        expect(store.getState().status).toBe('idle');
+        if (event !== 'unmount') {
+          unmount();
+        }
+        const next = await store.getState().prepare();
+        expect(next?.seedPhraseVaultId).toBeDefined();
+        finishUnlock();
+        await expect(first).resolves.toBeNull();
+        expect(store.getState().walletData).toEqual(next);
+        expect(SecretVault.retrieve(next!.seedPhraseVaultId) !== null).toBe(
+          true,
+        );
+      } finally {
+        finishUnlock();
+        await first;
+      }
+    },
+  );
+
   it('does not publish an in-flight preparation that resolves after reset', async () => {
+    const storeSpy = jest.spyOn(SecretVault, 'store');
     let resolveKeyring: ((value: unknown) => void) | undefined;
     mockGetKeyringClassForType.mockImplementationOnce(
       () =>
@@ -218,6 +269,8 @@ describe('wallet setup create-flow secret handling', () => {
     resolveKeyring!(FakeHdKeyring);
     await preparing;
 
+    expect(mockGenerateMnemonic).not.toHaveBeenCalled();
+    expect(storeSpy.mock.calls.length).toBe(0);
     expect(useNewUserWalletCreationStore.getState().status).toBe('idle');
     expect(useNewUserWalletCreationStore.getState().walletData).toBeNull();
   });
