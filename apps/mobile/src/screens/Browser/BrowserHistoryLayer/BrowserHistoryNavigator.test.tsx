@@ -1,17 +1,24 @@
 import React from 'react';
-import { useNavigationContainerRef } from '@react-navigation/native';
+import {
+  StackActions,
+  useNavigationContainerRef,
+} from '@react-navigation/native';
 import type { InitialState } from '@react-navigation/native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { EVENTS } from '@/utils/events';
 import type { HistoryLayerParamList } from '@/screens/Transaction/historyLayerNavigation';
-import { BrowserHistoryNavigator } from './BrowserHistoryNavigator';
+import {
+  BrowserHistoryNavigator,
+  type BrowserHistoryNavigationRef,
+} from './BrowserHistoryNavigator';
 
 // Component contract: real React Navigation state and the real layer context. The
 // history and asset screens, their headers and the theme are test doubles.
 const mockEmit = jest.fn();
 const mockRootNavigation = jest.fn();
 let mockListParams: unknown;
+let mockIsIOS = true;
 
 jest.mock('@/perfs/loadables/navigatorScreens', () => {
   const RN = require('react-native');
@@ -128,6 +135,11 @@ jest.mock('@/constant/layout', () => ({
   },
   makeTxPageBackgroundColors: () => '#fff',
 }));
+jest.mock('@/core/native/utils', () => ({
+  get IS_IOS() {
+    return mockIsIOS;
+  },
+}));
 jest.mock('@/utils/events', () => ({
   EVENTS: { RELOAD_TX: 'RELOAD_TX' },
   eventBus: { emit: (...args: unknown[]) => mockEmit(...args) },
@@ -142,6 +154,14 @@ jest.mock('./BrowserHistoryCloseButton', () => {
   return {
     BrowserHistoryCloseButton: ({ onPress }: { onPress: () => void }) => (
       <RN.Text onPress={onPress}>close</RN.Text>
+    ),
+  };
+});
+jest.mock('./BrowserHistoryNotConnected', () => {
+  const RN = require('react-native');
+  return {
+    BrowserHistoryNotConnected: ({ onClose }: { onClose: () => void }) => (
+      <RN.Text onPress={onClose}>connect a wallet</RN.Text>
     ),
   };
 });
@@ -185,23 +205,41 @@ const account = {
   brandName: 'Key',
 } as React.ComponentProps<typeof BrowserHistoryNavigator>['account'];
 const onClose = jest.fn();
+const onReady = jest.fn();
+const onSwipedBack = jest.fn();
+let layerNavigation: BrowserHistoryNavigationRef;
 
-function Layer({ initialState }: { initialState?: InitialState }) {
+function Layer({
+  initialState,
+  isConnected = true,
+}: {
+  initialState?: InitialState;
+  isConnected?: boolean;
+}) {
   const navigationRef = useNavigationContainerRef<HistoryLayerParamList>();
+  layerNavigation = navigationRef;
   return (
     <BrowserHistoryNavigator
-      account={account}
+      account={isConnected ? account : null}
       navigationRef={navigationRef}
       initialState={initialState}
+      onReady={onReady}
       onClose={onClose}
+      onSwipedBack={onSwipedBack}
     />
   );
 }
 
 const press = (label: string) =>
   act(async () => fireEvent.press(screen.getByText(label)));
+/** What the native stack reports once a back swipe has removed the page. */
+const swipeBack = () =>
+  act(async () => layerNavigation.dispatch(StackActions.pop()));
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockIsIOS = true;
+});
 
 it('opens the list for the given account and closes from its header', () => {
   render(<Layer />);
@@ -225,12 +263,59 @@ it('opens a detail inside the layer and goes back to the list', async () => {
   expect(onClose).not.toHaveBeenCalled();
 });
 
+it.each([
+  { page: 'list', isConnected: true },
+  { page: 'connect a wallet', isConnected: false },
+])('uncovers the dapp page when "$page" is swiped back', async props => {
+  render(<Layer isConnected={props.isConnected} />);
+  expect(screen.getByText(props.page)).toBeTruthy();
+  expect(onReady).toHaveBeenCalledTimes(1);
+  expect(onSwipedBack).not.toHaveBeenCalled();
+
+  await swipeBack();
+  expect(screen.queryByText(props.page)).toBeNull();
+  expect(onSwipedBack).toHaveBeenCalledTimes(1);
+  // Closing slides the list down, and it has already left to the side.
+  expect(onClose).not.toHaveBeenCalled();
+});
+
+it('swipes back page by page before it uncovers the dapp page', async () => {
+  render(<Layer />);
+  await press('list');
+  await press('open token');
+
+  await swipeBack();
+  expect(screen.getByText('detail')).toBeTruthy();
+  await swipeBack();
+  expect(screen.getByText('list')).toBeTruthy();
+  expect(onSwipedBack).not.toHaveBeenCalled();
+});
+
+it('has nothing below the list on Android, whose back key closes the layer', async () => {
+  mockIsIOS = false;
+  render(<Layer />);
+  expect(screen.getByText('list')).toBeTruthy();
+  expect(layerNavigation.canGoBack()).toBe(false);
+
+  await press('list');
+  expect(layerNavigation.canGoBack()).toBe(true);
+});
+
+it('guides to connect and closes from there without a wallet', () => {
+  render(<Layer isConnected={false} />);
+
+  expect(screen.queryByText('list')).toBeNull();
+  fireEvent.press(screen.getByText('connect a wallet'));
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
 it('starts on the pages it was left on, with the way back intact', async () => {
   render(
     <Layer
       initialState={{
-        index: 2,
+        index: 3,
         routes: [
+          { name: 'DappPage' },
           { name: 'History' },
           { name: 'HistoryDetail', params: { title: 'Swap' } },
           { name: 'TokenDetail', params: { token: { id: 'mega' } } },
@@ -246,16 +331,22 @@ it('starts on the pages it was left on, with the way back intact', async () => {
   expect(screen.getByText('list')).toBeTruthy();
 });
 
-it('returns to a refreshed list after an action finishes a detail', async () => {
-  render(<Layer />);
-  await act(async () => fireEvent.press(screen.getByText('list')));
-  await act(async () => fireEvent.press(screen.getByText('detail')));
+it.each([true, false])(
+  'returns to a refreshed list after an action finishes a detail (iOS: %s)',
+  async isIOS => {
+    mockIsIOS = isIOS;
+    render(<Layer />);
+    await act(async () => fireEvent.press(screen.getByText('list')));
+    await act(async () => fireEvent.press(screen.getByText('detail')));
 
-  expect(screen.queryByText('detail')).toBeNull();
-  expect(mockEmit).toHaveBeenCalledWith(EVENTS.RELOAD_TX, {
-    addressList: ['0xA'],
-  });
-});
+    expect(screen.queryByText('detail')).toBeNull();
+    expect(screen.getByText('list')).toBeTruthy();
+    expect(onSwipedBack).not.toHaveBeenCalled();
+    expect(mockEmit).toHaveBeenCalledWith(EVENTS.RELOAD_TX, {
+      addressList: ['0xA'],
+    });
+  },
+);
 
 it.each([
   { link: 'open token', page: 'token page', back: 'back from token' },

@@ -24,14 +24,22 @@ const mockLayerPages = {
 const mockSheet = {
   close: jest.fn(),
   animationConfigs: undefined as unknown,
+  backgroundStyle: undefined as unknown,
   finishOpening: () => {},
   finishClosing: () => {},
 };
+let mockIsIOS = true;
 let mockShown = true;
 let mockLeftPages: { accountKey: string; state: unknown } | undefined;
 let mockDapps: Record<string, unknown> = {};
 let mockRootRoute = { key: 'home-1', name: 'Home' };
 let mockRootListener: (() => void) | undefined;
+let mockLayer: {
+  account: { address: string } | null;
+  onReady: () => void;
+  onClose: () => void;
+  onSwipedBack: () => void;
+};
 
 jest.mock('@react-navigation/native', () => ({
   useNavigationContainerRef: () => mockLayerNavigation,
@@ -73,7 +81,7 @@ jest.mock('@/hooks/account', () => ({
   },
 }));
 jest.mock('@/hooks/theme', () => ({
-  useTheme2024: () => ({ styles: {} }),
+  useTheme2024: () => ({ styles: { background: 'page colour' } }),
 }));
 jest.mock('@/utils/styles', () => ({
   createGetStyles2024: (fn: unknown) => fn,
@@ -81,6 +89,11 @@ jest.mock('@/utils/styles', () => ({
 jest.mock('@/constant/layout', () => ({
   RootNames: { Unlock: 'Unlock' },
   makeTxPageBackgroundColors: () => '#fff',
+}));
+jest.mock('@/core/native/utils', () => ({
+  get IS_IOS() {
+    return mockIsIOS;
+  },
 }));
 jest.mock('@/components/SafeWindowFrame/backdrop', () => ({
   SystemColumnInsetContext: require('react').createContext(null),
@@ -98,6 +111,7 @@ jest.mock('@/components/customized/BottomSheet', () => {
         props: {
           children: React.ReactNode;
           animationConfigs?: unknown;
+          backgroundStyle?: unknown;
           onChange: (index: number) => void;
           onDismiss: () => void;
         },
@@ -105,6 +119,7 @@ jest.mock('@/components/customized/BottomSheet', () => {
       ) => {
         const [open, setOpen] = ReactLib.useState(false);
         mockSheet.animationConfigs = props.animationConfigs;
+        mockSheet.backgroundStyle = props.backgroundStyle;
         mockSheet.finishOpening = () => props.onChange(0);
         mockSheet.finishClosing = () => {
           setOpen(false);
@@ -123,15 +138,16 @@ jest.mock('@/components/customized/BottomSheet', () => {
 jest.mock('./BrowserHistoryNavigator', () => {
   const RN = require('react-native');
   return {
-    BrowserHistoryNavigator: (props: { account: { address: string } }) => {
+    BrowserHistoryNavigator: (props: typeof mockLayer) => {
+      mockLayer = props;
       mockNavigator(props);
-      return <RN.Text>{`history ${props.account.address}`}</RN.Text>;
+      return (
+        <RN.Text>
+          {props.account ? `history ${props.account.address}` : 'connect'}
+        </RN.Text>
+      );
     },
   };
-});
-jest.mock('./BrowserHistoryNotConnected', () => {
-  const RN = require('react-native');
-  return { BrowserHistoryNotConnected: () => <RN.Text>connect</RN.Text> };
 });
 
 const mango = { address: '0xA', type: 'Simple Key Pair', brandName: 'Key' };
@@ -149,6 +165,7 @@ let pressBack: () => boolean | null | undefined;
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockIsIOS = true;
   mockShown = true;
   mockLeftPages = undefined;
   mockRootRoute = { key: 'home-1', name: 'Home' };
@@ -176,7 +193,7 @@ it('guides to connect instead of showing another wallet', () => {
   render(<BrowserHistoryPopup />);
 
   expect(screen.getByText('connect')).toBeTruthy();
-  expect(mockNavigator).not.toHaveBeenCalled();
+  expect(screen.queryByText(/history/)).toBeNull();
 });
 
 it('goes back from a detail first, then closes the layer only', () => {
@@ -255,6 +272,47 @@ it('covers the page at once on return, and still slides away when closed', () =>
 it('slides up when it is opened from the page', () => {
   render(<BrowserHistoryPopup />);
   expect(mockSheet.animationConfigs).toBeUndefined();
+});
+
+it('goes at once after a back swipe, whose pages have left already', () => {
+  const { rerender } = render(<BrowserHistoryPopup />);
+  act(() => mockSheet.finishOpening());
+
+  act(() => mockLayer.onSwipedBack());
+  expect(mockSetState.mock.calls).toEqual([[{ isShowHistory: false }]]);
+  mockShown = false;
+  rerender(<BrowserHistoryPopup />);
+  expect(mockSheet.close.mock.calls).toEqual([[{ duration: 0 }]]);
+  act(() => mockSheet.finishClosing());
+
+  // Closed from its header the next time, it slides down again.
+  mockSheet.close.mockClear();
+  mockShown = true;
+  rerender(<BrowserHistoryPopup />);
+  act(() => mockSheet.finishOpening());
+  act(() => mockLayer.onClose());
+  mockShown = false;
+  rerender(<BrowserHistoryPopup />);
+  expect(mockSheet.close.mock.calls).toEqual([[undefined]]);
+});
+
+it('is see-through behind its pages only, for the back swipe', () => {
+  const { rerender } = render(<BrowserHistoryPopup />);
+  expect(mockSheet.backgroundStyle).toBe('page colour');
+  act(() => mockLayer.onReady());
+  expect(mockSheet.backgroundStyle).toEqual({ backgroundColor: 'transparent' });
+
+  mockShown = false;
+  rerender(<BrowserHistoryPopup />);
+  act(() => mockSheet.finishClosing());
+  expect(mockSheet.backgroundStyle).toBe('page colour');
+});
+
+it('keeps its own background on Android, which has no back swipe', () => {
+  mockIsIOS = false;
+  render(<BrowserHistoryPopup />);
+  act(() => mockLayer.onReady());
+  expect(mockSheet.backgroundStyle).toBe('page colour');
 });
 
 it('leaves the browser to the lock flow when the app locks', () => {

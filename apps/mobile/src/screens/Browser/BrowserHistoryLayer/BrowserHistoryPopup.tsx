@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { BackHandler, View } from 'react-native';
 import { useNavigationContainerRef } from '@react-navigation/native';
 import { canoicalizeDappUrl } from '@rabby-wallet/base-utils/dist/isomorphic/url';
@@ -7,6 +13,7 @@ import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { SystemColumnInsetContext } from '@/components/SafeWindowFrame/backdrop';
 import { RootNames, makeTxPageBackgroundColors } from '@/constant/layout';
+import { IS_IOS } from '@/core/native/utils';
 import { useAccounts } from '@/hooks/account';
 import {
   browserApis,
@@ -25,17 +32,19 @@ import {
   BrowserHistoryNavigator,
   type BrowserHistoryNavigationRef,
 } from './BrowserHistoryNavigator';
-import { BrowserHistoryNotConnected } from './BrowserHistoryNotConnected';
 import {
   getCoveredRootPageKey,
   reopenHistoryLayerOnReturn,
 } from './returnToHistoryLayer';
-import { useShowAtOnceOnReturn } from './useShowAtOnceOnReturn';
+import { AT_ONCE, useShowAtOnceOnReturn } from './useShowAtOnceOnReturn';
 
 const SNAP_POINTS = ['100%'];
 // The sheet is already inset to the content column on the iPhone Duo outer
 // screen, so the screens inside it must not inset themselves again.
 const NO_COLUMN_INSET = { left: 0, right: 0 };
+const CLEAR = { backgroundColor: 'transparent' };
+// The back swipe uncovers the dapp page, which must not be dimmed until then.
+const BACKDROP_PROPS = IS_IOS ? { style: CLEAR } : undefined;
 
 function closeHistoryLayer() {
   browserApis.setPartialBrowserState({ isShowHistory: false });
@@ -105,8 +114,12 @@ function useYieldToRootNavigation(
 
 function BrowserHistoryContent({
   navigationRef,
+  onReady,
+  onSwipedBack,
 }: {
   navigationRef: BrowserHistoryNavigationRef;
+  onReady: () => void;
+  onSwipedBack: () => void;
 }) {
   const account = useActiveDappAccount();
   const accountKey = account
@@ -115,10 +128,6 @@ function BrowserHistoryContent({
   const leftPages = useBrowserHistoryPages();
   useYieldToRootNavigation(accountKey, navigationRef);
 
-  if (!account) {
-    return <BrowserHistoryNotConnected onClose={closeHistoryLayer} />;
-  }
-
   return (
     <BrowserHistoryNavigator
       // Another wallet starts over: no rows, page cursor or late response of
@@ -126,10 +135,14 @@ function BrowserHistoryContent({
       key={accountKey}
       account={account}
       initialState={
-        leftPages?.accountKey === accountKey ? leftPages?.state : undefined
+        leftPages && leftPages.accountKey === accountKey
+          ? leftPages.state
+          : undefined
       }
       navigationRef={navigationRef}
+      onReady={onReady}
       onClose={closeHistoryLayer}
+      onSwipedBack={onSwipedBack}
     />
   );
 }
@@ -143,6 +156,7 @@ function useSheetInStep(isShown: boolean) {
   const modalRef = useRef<AppBottomSheetModal>(null);
   const isShownRef = useRef(isShown);
   const isPresentedRef = useRef(false);
+  const closeConfigsRef = useRef<typeof AT_ONCE>(undefined);
 
   const present = useCallback(() => {
     isPresentedRef.current = true;
@@ -152,7 +166,7 @@ function useSheetInStep(isShown: boolean) {
   useEffect(() => {
     isShownRef.current = isShown;
     if (!isShown) {
-      modalRef.current?.close();
+      modalRef.current?.close(closeConfigsRef.current);
     } else if (!isPresentedRef.current) {
       present();
     }
@@ -164,22 +178,30 @@ function useSheetInStep(isShown: boolean) {
     }
   }, []);
 
+  /** For a sheet whose pages have already left the screen. */
+  const skipCloseSlide = useCallback(() => {
+    closeConfigsRef.current = AT_ONCE;
+  }, []);
+
   const onDismiss = useCallback(() => {
     isPresentedRef.current = false;
+    closeConfigsRef.current = undefined;
     if (isShownRef.current) {
       // Opened again before the sheet had finished closing.
       present();
     }
   }, [present]);
 
-  return { modalRef, onChange, onDismiss };
+  return { modalRef, onChange, onDismiss, skipCloseSlide };
 }
 
 export function BrowserHistoryPopup() {
   const isShown = useIsBrowserHistoryShown();
   const { animationConfigs, onSheetUp } = useShowAtOnceOnReturn();
   const { styles } = useTheme2024({ getStyle });
-  const { modalRef, onChange, onDismiss } = useSheetInStep(isShown);
+  const { modalRef, onChange, onDismiss, skipCloseSlide } =
+    useSheetInStep(isShown);
+  const [hasPages, setHasPages] = useState(false);
   const handleChange = useCallback(
     (index: number) => {
       if (index >= 0) {
@@ -189,6 +211,15 @@ export function BrowserHistoryPopup() {
     },
     [onSheetUp, onChange],
   );
+  const handleDismiss = useCallback(() => {
+    setHasPages(false);
+    onDismiss();
+  }, [onDismiss]);
+  const handleReady = useCallback(() => setHasPages(true), []);
+  const handleSwipedBack = useCallback(() => {
+    skipCloseSlide();
+    closeHistoryLayer();
+  }, [skipCloseSlide]);
   const navigationRef = useNavigationContainerRef<HistoryLayerParamList>();
 
   const handleBackPress = useCallback(() => {
@@ -225,13 +256,20 @@ export function BrowserHistoryPopup() {
       enablePanDownToClose={false}
       enableHandlePanningGesture={false}
       enableContentPanningGesture={false}
-      backgroundStyle={styles.background}
+      // Once the pages cover the sheet it is clear behind them, so that the
+      // back swipe uncovers the dapp page.
+      backgroundStyle={IS_IOS && hasPages ? CLEAR : styles.background}
+      backdropProps={BACKDROP_PROPS}
       onChange={handleChange}
-      onDismiss={onDismiss}>
+      onDismiss={handleDismiss}>
       <AutoLockView as="View" style={styles.container}>
         <SystemColumnInsetContext.Provider value={NO_COLUMN_INSET}>
           <View style={styles.container}>
-            <BrowserHistoryContent navigationRef={navigationRef} />
+            <BrowserHistoryContent
+              navigationRef={navigationRef}
+              onReady={handleReady}
+              onSwipedBack={handleSwipedBack}
+            />
           </View>
         </SystemColumnInsetContext.Provider>
       </AutoLockView>
