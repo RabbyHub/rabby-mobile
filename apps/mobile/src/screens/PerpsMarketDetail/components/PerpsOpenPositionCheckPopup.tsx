@@ -471,43 +471,25 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
               </View>
             </View>
             {isWalletMode && walletToken ? (
-              <>
-                <View style={styles.listItem}>
-                  <View style={styles.listItemMain}>
-                    <Text style={styles.label}>
-                      {t('page.perpsDetail.PerpsPayWithPopup.title')}
-                    </Text>
-                  </View>
-                  <View style={styles.coinContainer}>
-                    <AssetAvatar
-                      size={20}
-                      chain={walletToken.chain}
-                      logo={walletToken.logo_url}
-                      chainSize={10}
-                    />
-                    <Text style={styles.value}>
-                      {formatUsdValue(walletDepositUsd)}{' '}
-                      {getTokenSymbol(walletToken)}
-                    </Text>
-                  </View>
+              <View style={styles.listItem}>
+                <View style={styles.listItemMain}>
+                  <Text style={styles.label}>
+                    {t('page.perpsDetail.PerpsPayWithPopup.title')}
+                  </Text>
                 </View>
-                {!isDirectDeposit ? (
-                  <View style={styles.listItem}>
-                    <View style={styles.listItemMain}>
-                      <Text style={styles.label}>
-                        {t(
-                          'page.perpsDetail.PerpsPayWithPopup.estDepositReceive',
-                        )}
-                      </Text>
-                    </View>
-                    <View>
-                      <Text style={styles.value}>
-                        {quoteLoading ? '...' : formatUsdValue(estReceiveUsd)}
-                      </Text>
-                    </View>
-                  </View>
-                ) : null}
-              </>
+                <View style={styles.coinContainer}>
+                  <AssetAvatar
+                    size={20}
+                    chain={walletToken.chain}
+                    logo={walletToken.logo_url}
+                    chainSize={10}
+                  />
+                  <Text style={styles.value}>
+                    {formatUsdValue(walletDepositUsd)}{' '}
+                    {getTokenSymbol(walletToken)}
+                  </Text>
+                </View>
+              </View>
             ) : null}
             <View style={styles.listItem}>
               <View style={styles.listItemMain}>
@@ -687,7 +669,7 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
                 </Text>
               ) : (
                 <DepositGasRow
-                  hideSponsored
+                  errorsOnly
                   style={styles.gasRow}
                   loading={walletPreparing}
                   instance={signer.instance}

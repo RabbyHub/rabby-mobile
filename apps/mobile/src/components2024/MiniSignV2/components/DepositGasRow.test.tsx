@@ -52,7 +52,7 @@ const setup = (
   status: SignatureStatus = 'ready',
   hasCurrentGasResult = true,
   loading = false,
-  hideSponsored = false,
+  errorsOnly = false,
 ) => {
   const state = {
     status,
@@ -75,7 +75,7 @@ const setup = (
         loading={loading}
         onRetry={onRetry}
         hasCurrentGasResult={hasCurrentGasResult}
-        hideSponsored={hideSponsored}
+        errorsOnly={errorsOnly}
       />,
     ),
   };
@@ -199,8 +199,8 @@ it('keeps simulation errors visible even if gas is sponsored', () => {
   expect(onRetry).toHaveBeenCalledTimes(1);
 });
 
-describe('hideSponsored', () => {
-  it('hides the row when loading or silently sponsored ($0)', () => {
+describe('errorsOnly', () => {
+  it('hides the row when loading, sponsored, or payable without errors', () => {
     expect(setup({}, 'idle', false, true, true).view.toJSON()).toBeNull();
     expect(
       setup(
@@ -211,36 +211,32 @@ describe('hideSponsored', () => {
         true,
       ).view.toJSON(),
     ).toBeNull();
+    expect(
+      setup(
+        { isGasNotEnough: false },
+        'ready',
+        true,
+        false,
+        true,
+      ).view.toJSON(),
+    ).toBeNull();
+    expect(
+      setup(
+        {
+          gasMethod: 'gasAccount',
+          gasAccount: { is_gas_account: true, balance_is_enough: true },
+          noCustomRPC: true,
+          isGasNotEnough: true,
+        },
+        'ready',
+        true,
+        false,
+        true,
+      ).view.toJSON(),
+    ).toBeNull();
   });
 
-  it('keeps payable native gas and GasAccount fees visible before signing', () => {
-    const nativeView = setup(
-      { isGasNotEnough: false },
-      'ready',
-      true,
-      false,
-      true,
-    ).view;
-    expect(nativeView.getByText(feeLabel)).toBeTruthy();
-    expect(nativeView.getByRole('button', { name: '$0.23' })).toBeTruthy();
-
-    const gasAccountView = setup(
-      {
-        gasMethod: 'gasAccount',
-        gasAccount: { is_gas_account: true, balance_is_enough: true },
-        noCustomRPC: true,
-        isGasNotEnough: true,
-      },
-      'ready',
-      true,
-      false,
-      true,
-    ).view;
-    expect(gasAccountView.getByText(feeLabel)).toBeTruthy();
-    expect(gasAccountView.getByRole('button', { name: '$0.23' })).toBeTruthy();
-  });
-
-  it('shows gas shortage controls when gas is insufficient and not sponsored', () => {
+  it('shows inline error text when gas is insufficient and blocks submission', () => {
     const { view } = setup(
       { gasMethod: 'native', isGasNotEnough: true, disabledProcess: true },
       'ready',
@@ -248,7 +244,8 @@ describe('hideSponsored', () => {
       false,
       true,
     );
-    expect(view.getByRole('button', { name: '$0.23' })).toBeTruthy();
+    expect(view.getByText(insufficientGas)).toBeTruthy();
+    expect(view.queryByText(feeLabel)).toBeNull();
   });
 
   it('shows inline error with retry when simulation fails', () => {
