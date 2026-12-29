@@ -11,7 +11,7 @@ import {
 } from '@/utils/perps';
 import { createGetStyles2024 } from '@/utils/styles';
 import type { BottomSheetScrollViewMethods } from '@gorhom/bottom-sheet';
-import { useMemoizedFn } from 'ahooks';
+import { useLatest, useMemoizedFn } from 'ahooks';
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -225,10 +225,13 @@ export const PerpsOpenPositionPopup: React.FC<{
     enabled: !!visible && supportsWalletFunding,
     perpsBalance: availableBalance,
   });
+  const latestMarkPriceRef = useLatest(markPrice);
+  const getLatestMarkPrice = useMemoizedFn(() => latestMarkPriceRef.current);
   const { executeWalletFundedOpen } = useWalletFundedOpenPosition({
     onEnsureApproveStatus,
     onRequestConfirmEnableUnifiedAccount,
     handleOpenPosition,
+    getLatestMarkPrice,
   });
   const isWalletFunding =
     supportsWalletFunding && fundingSource.type === 'wallet';

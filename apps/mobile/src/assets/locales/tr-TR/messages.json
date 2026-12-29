@@ -3203,7 +3203,8 @@
         "depositing": "Yatırılıyor...",
         "submittingOrder": "Emir gönderiliyor...",
         "submitted": "Emir gönderildi.",
-        "timedOut": "Emir zaman aşımına uğradı. Lütfen tekrar gönderin."
+        "timedOut": "Emir zaman aşımına uğradı. Lütfen tekrar gönderin.",
+        "priceChanged": "Fiyat değişti. Lütfen tekrar gönderin."
       }
     },
     "devUIBuiltInPages": {

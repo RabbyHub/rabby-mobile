@@ -3253,7 +3253,8 @@
         "depositing": "入金中...",
         "submittingOrder": "注文を送信中...",
         "submitted": "注文を送信しました。",
-        "timedOut": "注文がタイムアウトしました。再度送信してください。"
+        "timedOut": "注文がタイムアウトしました。再度送信してください。",
+        "priceChanged": "価格が変動しました。再度送信してください。"
       }
     },
     "devUIBuiltInPages": {

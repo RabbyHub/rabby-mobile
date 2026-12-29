@@ -3321,7 +3321,8 @@
         "depositing": "Đang nạp tiền...",
         "submittingOrder": "Đang gửi lệnh...",
         "submitted": "Đã gửi lệnh.",
-        "timedOut": "Lệnh đã hết thời gian. Vui lòng gửi lại."
+        "timedOut": "Lệnh đã hết thời gian. Vui lòng gửi lại.",
+        "priceChanged": "Giá đã thay đổi. Vui lòng gửi lại."
       }
     },
     "devUIBuiltInPages": {
