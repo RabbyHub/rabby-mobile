@@ -128,10 +128,20 @@ jest.mock('@/hooks/perps/usePerpsAccount', () => ({
     getSpotBalance: () => 0,
   }),
 }));
-jest.mock('@/hooks/perps/usePerpsStore', () => ({
-  perpsStore: (selector: (state: object) => unknown) =>
-    selector({ marketDataMap: {}, currentPerpsAccount: null }),
+jest.mock('@/utils/perps', () => ({
+  getSpotBalanceKey: (coin: string) => (coin === 'USDT' ? 'USDT0' : coin),
 }));
+jest.mock('@/hooks/perps/usePerpsStore', () => {
+  const state = {
+    marketDataMap: {},
+    currentPerpsAccount: null,
+    spotState: { balancesMap: {} },
+  };
+  const perpsStore = (selector: (s: typeof state) => unknown) =>
+    selector(state);
+  perpsStore.getState = () => state;
+  return { perpsStore };
+});
 jest.mock('@/core/utils/reexports', () => ({
   zCreate: require('zustand').create,
   zMutative: (creator: unknown) => creator,

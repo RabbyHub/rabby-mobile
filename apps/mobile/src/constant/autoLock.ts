@@ -1,6 +1,6 @@
 import { t } from 'i18next';
 import { isNonPublicProductionEnv } from './index';
-import { getLatestOnlineConfig } from '@/core/config/online';
+import { getOnlineConfig } from '@/core/config/online';
 export const TIME_SETTINGS: {
   key: string;
   getLabel: () => string;
@@ -62,12 +62,13 @@ function pushShortAutoLockTimeSetting() {
 }
 if (__DEV__) {
   pushShortAutoLockTimeSetting();
-} else if (isNonPublicProductionEnv) {
-  getLatestOnlineConfig().then(config => {
-    if (config.switches?.['20260116.allow_short_auto_lock_time_on_bootstrap']) {
-      pushShortAutoLockTimeSetting();
-    }
-  });
+} else if (
+  isNonPublicProductionEnv &&
+  getOnlineConfig().switches?.[
+    '20260116.allow_short_auto_lock_time_on_bootstrap'
+  ]
+) {
+  pushShortAutoLockTimeSetting();
 }
 
 export const DEFAULT_AUTO_LOCK_MINUTES = Math.floor(

@@ -8,6 +8,7 @@ import {
 } from '../../../../../packages/service-keyring/src/keyringService';
 import RNEncryptor, { LEGACY_DERIVATION_OPTIONS } from './encryptor';
 import { createKeyringStatePersistence } from '../storage/keyringStatePersistence';
+import { normalizePersistedKeyringState } from '../storage/keyringStateMigration';
 import type { KeyringStateStorage } from '../storage/keyringStateMigration';
 
 // JS integration: real encryptor, service, keyring and ObservableStore. Node
@@ -83,7 +84,7 @@ const legacyTargetEncryptor = new RNEncryptor({
 type PersistedState = ReturnType<KeyringService['store']['getState']>;
 const subscriptions: (() => void)[] = [];
 
-function memoryStorage(initial: PersistedState): KeyringStateStorage {
+function memoryStorage(initial: Partial<PersistedState>): KeyringStateStorage {
   const data = new Map<string, string>();
   if (Object.keys(initial).length) {
     data.set('keyring', JSON.stringify(initial));
@@ -168,14 +169,22 @@ function openService(
   {
     encryptor = upgradedEncryptor,
     persist = true,
-  }: { encryptor?: RNEncryptor; persist?: boolean } = {},
+    keyringStorage = memoryStorage(state),
+    checkpointStorage = memoryStorage(state),
+    initialBlocked = false,
+  }: {
+    encryptor?: RNEncryptor;
+    persist?: boolean;
+    keyringStorage?: KeyringStateStorage;
+    checkpointStorage?: KeyringStateStorage;
+    initialBlocked?: boolean;
+  } = {},
 ) {
-  const keyringStorage = memoryStorage(state);
-  const checkpointStorage = memoryStorage(state);
   const persistence = createKeyringStatePersistence({
     key: 'keyring',
     keyringStorage,
     checkpointStorage,
+    initialBlocked,
   });
   const commits: PersistedState[] = [];
   const persistState: NonNullable<
@@ -326,6 +335,169 @@ describe('keyring KDF policy and vault upgrade integration', () => {
     expectIterations(service.store.getState().vault, 5000);
     expectIterations(service.store.getState().booted, 600000);
     await expect(service.verifyPassword(nextPassword)).resolves.toBeUndefined();
+  });
+
+  it.each([
+    'startup checkpoint failure',
+    'checkpoint write failure',
+    'primary write failure',
+    'ignored primary write',
+    'corrupt primary write',
+    'success',
+  ])('rotates a generated password across reload with %s', async scenario => {
+    const { state } = await createFixture(
+      scenario === 'startup checkpoint failure'
+        ? {
+            vaultEncryptor: productionEncryptor,
+            bootedEncryptor: productionEncryptor,
+          }
+        : {},
+    );
+    state.passwordState = { version: 1, origin: 'auto-generated' };
+    const keyringStorage = memoryStorage(state);
+    const checkpointStorage = memoryStorage({});
+    const stores = {
+      key: 'keyring',
+      keyringStorage,
+      checkpointStorage,
+      legacyStorage: memoryStorage({}),
+    };
+    const failWrite = () => {
+      throw new Error('simulated storage failure');
+    };
+    const writeCheckpoint = checkpointStorage.set;
+    if (scenario === 'startup checkpoint failure') {
+      checkpointStorage.set = failWrite;
+    }
+    const boot = normalizePersistedKeyringState(stores);
+    checkpointStorage.set = writeCheckpoint;
+    expect(boot.persistenceBlocked === true).toBe(
+      scenario === 'startup checkpoint failure',
+    );
+    const { service, commits, readCheckpoint } = openService(
+      boot.keyringData as PersistedState,
+      {
+        encryptor: productionEncryptor,
+        keyringStorage,
+        checkpointStorage,
+        initialBlocked: boot.persistenceBlocked,
+      },
+    );
+    await service.submitPassword(password);
+    const before = service.store.getState();
+    const published: PersistedState[] = [];
+    const record = (value: PersistedState) => published.push(value);
+    service.store.subscribe(record);
+    subscriptions.push(() => service.store.unsubscribe(record));
+    const writePrimary = keyringStorage.set;
+    if (scenario === 'checkpoint write failure') {
+      checkpointStorage.set = failWrite;
+    } else if (scenario === 'primary write failure') {
+      keyringStorage.set = failWrite;
+    } else if (
+      scenario === 'ignored primary write' ||
+      scenario === 'corrupt primary write'
+    ) {
+      keyringStorage.set = (key, value) => {
+        if (key !== stores.key) {
+          writePrimary(key, value);
+        } else if (scenario === 'corrupt primary write') {
+          writePrimary(key, '{');
+        }
+      };
+    }
+
+    const next = 'replacement wallet password';
+    const update = service.updatePassword(password, next, {
+      passwordState: { version: 1, origin: 'user' },
+    });
+    const success = scenario === 'success';
+    if (success) {
+      await update;
+      expect(commits).toEqual([copy(service.store.getState())]);
+      expect(published).toEqual([service.store.getState()]);
+      expect(readCheckpoint()).toEqual(state);
+    } else {
+      await expect(update).rejects.toThrow();
+      expect(commits).toEqual([]);
+      expect(published).toEqual([]);
+      expect(service.store.getState()).toBe(before);
+    }
+    const valid = success ? next : password;
+    const invalid = success ? password : next;
+    await service.verifyPassword(valid);
+    await expect(service.verifyPassword(invalid)).rejects.toThrow();
+
+    keyringStorage.set = writePrimary;
+    checkpointStorage.set = writeCheckpoint;
+    const reloaded = normalizePersistedKeyringState(stores);
+    const { service: restarted } = openService(
+      reloaded.keyringData as PersistedState,
+      {
+        encryptor: productionEncryptor,
+        keyringStorage,
+        checkpointStorage,
+        initialBlocked: reloaded.persistenceBlocked,
+      },
+    );
+    await expect(restarted.verifyPassword(invalid)).rejects.toThrow();
+    await restarted.submitPassword(valid);
+    expect(restarted.getPasswordState()?.origin).toBe(
+      success ? 'user' : 'auto-generated',
+    );
+    expect(restarted.keyrings).toHaveLength(1);
+  });
+
+  it('clears temporarily restored keyrings when a locked password change fails', async () => {
+    const { state } = await createFixture();
+    const { service, readDurable } = openService(state, {
+      encryptor: productionEncryptor,
+      initialBlocked: true,
+    });
+    await expect(
+      service.updatePassword(password, 'new password'),
+    ).rejects.toThrow();
+    expect(service.isUnlocked()).toBe(false);
+    expect(service.isKeyringRuntimeReady()).toBe(false);
+    expect(service.keyrings).toEqual([]);
+    expect(await service.getAccounts()).toHaveLength(1);
+    expect(readDurable()).toEqual(state);
+    await service.submitPassword(password);
+    expect(service.keyrings).toHaveLength(1);
+  });
+
+  it('prevents an old save from overwriting the newly rotated vault', async () => {
+    const { state } = await createFixture();
+    const { service, readDurable } = openService(state, {
+      encryptor: productionEncryptor,
+    });
+    await service.submitPassword(password);
+    let release!: () => void;
+    let started!: () => void;
+    const paused = new Promise<void>(resolve => {
+      started = resolve;
+    });
+    const resume = new Promise<void>(resolve => {
+      release = resolve;
+    });
+    jest.mocked(Aes.encrypt).mockImplementationOnce(async (...args) => {
+      started();
+      await resume;
+      return nativeEncrypt(...args);
+    });
+    const save = service.persistAllKeyrings();
+    await paused;
+    const next = 'new wallet password';
+    await service.updatePassword(password, next);
+    const committed = readDurable();
+    release();
+    await expect(save).rejects.toThrow('Wallet changed');
+    expect(readDurable()).toEqual(committed);
+    const { service: restarted } = openService(readDurable(), {
+      encryptor: productionEncryptor,
+    });
+    await restarted.submitPassword(next);
+    expect(restarted.keyrings).toHaveLength(1);
   });
 
   it('does not treat an existing legacy booted-only wallet as new', async () => {
@@ -868,7 +1040,7 @@ describe('keyring KDF policy and vault upgrade integration', () => {
     await unlocking;
 
     expect(copy(service.store.getState())).toEqual(afterChange);
-    expect(commits).toEqual([]);
+    expect(commits).toEqual([afterChange]);
     await expect(service.verifyPassword(nextPassword)).resolves.toBeUndefined();
     await expect(service.verifyPassword(password)).rejects.toThrow();
   });

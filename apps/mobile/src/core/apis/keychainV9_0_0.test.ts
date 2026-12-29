@@ -70,7 +70,7 @@ describe('core/apis/keychainV9_0_0', () => {
         };
       },
     );
-    const mockSetGenericPassword = jest.fn(async () => true);
+    const mockSetGenericPassword = jest.fn(async (): Promise<unknown> => true);
     const mockResetGenericPassword = jest.fn(async () => true);
     const mockCanImplyAuthentication = jest.fn(async () => true);
     const mockDebugGetGenericPasswordStateForOptions = jest.fn(async () => ({
@@ -136,6 +136,7 @@ describe('core/apis/keychainV9_0_0', () => {
     }));
     const mockUpdateUnlockTime = jest.fn();
     const mockCaptureException = jest.fn();
+    const mockCaptureMessage = jest.fn();
     const mockSimplePrompt = jest.fn(async () => ({ success: true }));
     const mockPrepareSimplePrompt = jest.fn(async () => true);
     const mockGetSupportedBiometryType = jest.fn(async () => 'Fingerprint');
@@ -249,9 +250,10 @@ describe('core/apis/keychainV9_0_0', () => {
         AUTHENTICATION_TYPE: 'AUTHENTICATION_TYPE',
       },
     }));
+    const mockShowToast = jest.fn();
     jest.doMock('@/components2024/Toast', () => ({
       toast: {
-        show: jest.fn(),
+        show: mockShowToast,
         info: jest.fn(),
         success: jest.fn(),
         error: jest.fn(),
@@ -277,6 +279,7 @@ describe('core/apis/keychainV9_0_0', () => {
     }));
     jest.doMock('@sentry/react-native', () => ({
       captureException: (...args: unknown[]) => mockCaptureException(...args),
+      captureMessage: (...args: unknown[]) => mockCaptureMessage(...args),
     }));
 
     let module!: typeof import('./keychainV9_0_0');
@@ -300,6 +303,8 @@ describe('core/apis/keychainV9_0_0', () => {
       mockSafeVerifyPasswordAndUpdateUnlockTime,
       mockUpdateUnlockTime,
       mockCaptureException,
+      mockCaptureMessage,
+      mockShowToast,
       mockSimplePrompt,
       mockPrepareSimplePrompt,
       mockGetSupportedBiometryType,
@@ -881,6 +886,7 @@ describe('core/apis/keychainV9_0_0', () => {
     const {
       module,
       mockCaptureException,
+      mockCaptureMessage,
       mockIsPasscodeAuthAvailable,
       mockSimplePrompt,
     } = await setup({
@@ -901,6 +907,7 @@ describe('core/apis/keychainV9_0_0', () => {
 
     await module.requestGenericPassword({
       purpose: module.RequestGenericPurpose.VERIFY,
+      diagnosticFlow: 'unlock',
     });
     await Promise.resolve();
 
@@ -912,10 +919,14 @@ describe('core/apis/keychainV9_0_0', () => {
         androidUseDeviceCredentialOnly: true,
       }),
     );
-    expect(mockCaptureException).toHaveBeenCalledWith(
-      promptError,
+    expect(mockCaptureException).not.toHaveBeenCalled();
+    expect(mockCaptureMessage).toHaveBeenCalledWith(
+      'android-biometric-prompt-recovered',
       expect.objectContaining({
+        level: 'info',
         tags: expect.objectContaining({
+          keychain_flow: 'unlock',
+          fallback_succeeded: 'true',
           prompt_error_code: 'BIOMETRIC_PROMPT_ERROR_5',
           fallback_attempted: 'true',
         }),
@@ -925,6 +936,47 @@ describe('core/apis/keychainV9_0_0', () => {
         }),
       }),
     );
+  });
+
+  it('reports only the final prompt failure when the Android 10 fallback also rejects', async () => {
+    const api = await setup({
+      storage: 'KeystoreAESGCM_NoAuth',
+      authType: 4,
+      platformVersion: 29,
+      api29FingerprintPromptProbeEligible: true,
+    });
+    api.mockSimplePrompt
+      .mockRejectedValueOnce(
+        Object.assign(new Error('private-primary'), {
+          code: 'BIOMETRIC_PROMPT_ERROR_5',
+        }),
+      )
+      .mockRejectedValueOnce(
+        Object.assign(new Error('private-fallback'), {
+          code: 'BIOMETRIC_PROMPT_ERROR_7',
+        }),
+      );
+    await expect(
+      api.module.requestGenericPassword({
+        purpose: api.module.RequestGenericPurpose.VERIFY,
+        diagnosticFlow: 'set_password_guide',
+      }),
+    ).rejects.toThrow('private-fallback');
+    await new Promise(resolve => setImmediate(resolve));
+    expect(api.mockCaptureMessage).not.toHaveBeenCalled();
+    expect(api.mockCaptureException).toHaveBeenCalledTimes(1);
+    const [error, report] = api.mockCaptureException.mock.calls[0];
+    expect(error.message).not.toContain('private-');
+    expect(JSON.stringify(report)).not.toContain('private-');
+    expect(report).toMatchObject({
+      tags: {
+        scene: 'android-biometric-prompt',
+        keychain_flow: 'set_password_guide',
+        prompt_phase: 'device-credential',
+        fallback_succeeded: 'false',
+      },
+      extra: { primaryErrorCode: 5, nativeErrorCode: 7 },
+    });
   });
 
   it('does not read a keystore cause code in a native error as a user cancel', async () => {
@@ -1482,7 +1534,9 @@ describe('core/apis/keychainV9_0_0', () => {
           caught => caught as Error,
         );
 
-        expect(module.isBiometricsKeyInvalidatedError(error)).toBe(true);
+        expect(module.isBiometricsKeyInvalidatedError(error)).toBe(false);
+        expect(error).toMatchObject({ code: 'BIOMETRICS_KEY_UNAVAILABLE' });
+        expect(error).not.toHaveProperty('offerBiometricRepair');
         expect(mockResetGenericPassword).not.toHaveBeenCalled();
         expect(mmkvValues.get('AUTHENTICATION_TYPE')).toBe(
           module.KEYCHAIN_AUTH_TYPES.BIOMETRICS,
@@ -1514,7 +1568,8 @@ describe('core/apis/keychainV9_0_0', () => {
         caught => caught as Error,
       );
 
-      expect(module.isBiometricsKeyInvalidatedError(error)).toBe(true);
+      expect(module.isBiometricsKeyInvalidatedError(error)).toBe(false);
+      expect(error).toMatchObject({ code: 'BIOMETRICS_KEY_UNAVAILABLE' });
       expect(mockResetGenericPassword).not.toHaveBeenCalled();
       expect(mmkvValues.get('AUTHENTICATION_TYPE')).toBe(
         module.KEYCHAIN_AUTH_TYPES.BIOMETRICS,
@@ -1592,6 +1647,667 @@ describe('core/apis/keychainV9_0_0', () => {
     const flushSentryImport = () =>
       new Promise(resolve => setImmediate(resolve));
 
+    it('keeps a denied authorization distinct from key invalidation and reports only safe retry fields', async () => {
+      const api = await setup({
+        storage: 'KeystoreAESGCM',
+        authType: 1,
+        passwordIsAutoGenerated: false,
+      });
+      const native = Object.assign(
+        new Error(
+          'Wrapped error: IllegalBlockSizeException: private-provider-detail <- KeyStoreException: private-alias',
+        ),
+        {
+          code: 'E_CRYPTO_FAILED',
+          userInfo: {
+            keychainStorage: 'KeystoreAESGCM',
+            keyLocation: 'tee',
+            androidKeychainFailure: 'auth_required',
+            readRetry: {
+              stage: 'decrypt_second',
+              reason: 'auth_required',
+              authenticator: 'biometric',
+              callbackToFailureMs: 4,
+              retryFailure: 'auth_required',
+              alias: 'private-alias',
+            },
+          },
+        },
+      );
+      api.mockGetGenericPassword.mockRejectedValueOnce(native);
+      await expect(
+        api.module.requestGenericPassword({
+          diagnosticFlow: 'unlock',
+          purpose: api.module.RequestGenericPurpose.DECRYPT_PWD,
+        }),
+      ).rejects.toMatchObject({
+        code: 'BIOMETRICS_KEY_UNAVAILABLE',
+        offerBiometricRepair: true,
+      });
+      await flushSentryImport();
+      expect(api.mockResetGenericPassword).not.toHaveBeenCalled();
+      expect(api.mockGetGenericPassword).toHaveBeenCalledTimes(1);
+      expect(api.mockSimplePrompt).not.toHaveBeenCalled();
+      expect(api.mockCaptureMessage).not.toHaveBeenCalled();
+      expect(api.mockCaptureException).toHaveBeenCalledTimes(1);
+      const [error, report] = api.mockCaptureException.mock.calls[0];
+      expect(error).not.toBe(native);
+      expect(error.message).not.toContain('private-');
+      expect(JSON.stringify(report)).not.toContain('private-');
+      expect(report).toMatchObject({
+        fingerprint: [
+          'android-keychain-failure',
+          'read',
+          'E_CRYPTO_FAILED',
+          'IllegalBlockSizeException<-KeyStoreException',
+        ],
+        tags: {
+          keychain_failure_reason: 'auth_required',
+          keychain_flow: 'unlock',
+          keychain_auth_bound: 'true',
+          keychain_retry_stage: 'decrypt_second',
+          keychain_retry_outcome: 'failed',
+          keychain_retry_failure: 'auth_required',
+        },
+        extra: { readRetry: { callbackToFailureMs: 4 } },
+      });
+    });
+
+    it('keeps distinct failures visible to SDK deduplication in the same issue', async () => {
+      const api = await setup({
+        storage: 'KeystoreAESGCM',
+        authType: 1,
+        passwordIsAutoGenerated: false,
+      });
+      for (const [flow, first, last] of [
+        ['unlock', 'auth_required', 'auth_required'],
+        ['unlock', 'auth_required', 'permanently_invalidated'],
+        ['unlock', 'unsupported', 'unsupported'],
+        ['set_password_guide', 'unsupported', 'unsupported'],
+      ] as const) {
+        api.mockGetGenericPassword.mockRejectedValueOnce(
+          Object.assign(new Error('Wrapped error: InvalidKeyException'), {
+            code: 'E_CRYPTO_FAILED',
+            userInfo: {
+              keychainStorage: 'KeystoreAESGCM',
+              keyLocation: 'strongbox',
+              androidKeychainFailure: first,
+              readRetry: {
+                stage: 'decrypt_first',
+                reason: first,
+                authenticator: 'biometric',
+                callbackToFailureMs: 1,
+                retryFailure: last,
+              },
+            },
+          }),
+        );
+        await expect(
+          api.module.requestGenericPassword({
+            purpose: api.module.RequestGenericPurpose.DECRYPT_PWD,
+            diagnosticFlow: flow,
+          }),
+        ).rejects.toThrow();
+      }
+      await flushSentryImport();
+      const events = api.mockCaptureException.mock.calls;
+      expect(events).toHaveLength(4);
+      expect(new Set(events.map(([error]) => error.message)).size).toBe(4);
+      for (const [, report] of events) {
+        expect(report.fingerprint).toEqual(events[0][1].fingerprint);
+      }
+    });
+
+    it.each([false, true, null])(
+      'uses explicit invalidation from the retry only for known user passwords (%s)',
+      async passwordIsAutoGenerated => {
+        const api = await setup({
+          storage: 'KeystoreAESGCM',
+          authType: 1,
+          passwordIsAutoGenerated,
+        });
+        const native = Object.assign(
+          new Error('Wrapped error: UserNotAuthenticatedException'),
+          {
+            code: 'E_CRYPTO_FAILED',
+            userInfo: {
+              androidKeychainFailure: 'auth_required',
+              keychainStorage: 'KeystoreAESGCM',
+              readRetry: {
+                stage: 'decrypt_first',
+                reason: 'auth_required',
+                authenticator: 'biometric',
+                callbackToFailureMs: 2,
+                retryFailure: 'permanently_invalidated',
+              },
+            },
+          },
+        );
+        api.mockGetGenericPassword.mockRejectedValueOnce(native);
+        const error = await decryptWithUnlockFlow(api.module).catch(
+          caught => caught,
+        );
+        await flushSentryImport();
+        expect(api.module.isBiometricsKeyInvalidatedError(error)).toBe(
+          passwordIsAutoGenerated === false,
+        );
+        if (passwordIsAutoGenerated !== false) expect(error).toBe(native);
+        expect(api.mockResetGenericPassword).not.toHaveBeenCalled();
+        expect(api.mockCaptureException).toHaveBeenCalledTimes(1);
+        expect(api.mockCaptureException.mock.calls[0][1].tags).toMatchObject({
+          keychain_failure_reason: 'auth_required',
+          keychain_retry_failure: 'permanently_invalidated',
+        });
+      },
+    );
+
+    it.each([true, false])(
+      'reports a StrongBox read recovery separately from wallet verification (%s)',
+      async success => {
+        const api = await setup({
+          storage: 'KeystoreAESGCM',
+          authType: 1,
+          passwordIsAutoGenerated: false,
+          authProfile: 'biometric-strong-v1',
+        });
+        api.mockGetGenericPassword.mockResolvedValueOnce({
+          storage: 'KeystoreAESGCM',
+          password: 'enc:plain-password',
+          username: 'private-user',
+          service: 'private-alias',
+          androidReadRecovered: true,
+          keyLocation: 'strongbox',
+          readRetry: {
+            stage: 'decrypt_first',
+            reason: 'verification_failed',
+            authenticator: 'biometric',
+            callbackToFailureMs: 8,
+          },
+        });
+        api.mockSafeVerifyPasswordAndUpdateUnlockTime.mockResolvedValueOnce({
+          success,
+        });
+        const result = await api.module.requestGenericPassword({
+          purpose: api.module.RequestGenericPurpose.VERIFY,
+        });
+        await flushSentryImport();
+        expect(result).toMatchObject({ actionSuccess: success });
+        expect(api.mockSetGenericPassword).not.toHaveBeenCalled();
+        expect(api.mockSimplePrompt).not.toHaveBeenCalled();
+        expect(api.mockCaptureException).not.toHaveBeenCalled();
+        expect(api.mockCaptureMessage).toHaveBeenCalledTimes(1);
+        expect(api.mockCaptureMessage).toHaveBeenCalledWith(
+          'android-keychain-read-recovered',
+          expect.objectContaining({
+            fingerprint: [
+              'android-keychain-read-recovered',
+              'other',
+              success ? 'success' : 'verification_failed',
+              'verification_failed',
+              'decrypt_first',
+              'biometric',
+            ],
+            tags: expect.objectContaining({
+              keychain_retry_reason: 'verification_failed',
+              keychain_key_location: 'strongbox',
+              keychain_request_result: success
+                ? 'success'
+                : 'verification_failed',
+            }),
+          }),
+        );
+        expect(JSON.stringify(api.mockCaptureMessage.mock.calls)).not.toMatch(
+          /private-|plain-password/,
+        );
+      },
+    );
+
+    it.each(['auth', 'no-auth', 'skipped', 'submitted'] as const)(
+      'finishes a recovered unlock only if the caller still owns it (%s)',
+      async scenario => {
+        const noAuth = scenario === 'no-auth';
+        const storage = noAuth ? 'KeystoreAESGCM_NoAuth' : 'KeystoreAESGCM';
+        const api = await setup({ storage, authType: noAuth ? 4 : 1 });
+        let active = true;
+        api.mockGetGenericPassword.mockImplementationOnce(async () => {
+          if (scenario === 'auth') active = false;
+          return {
+            storage,
+            password: 'enc:plain-password',
+            username: 'user',
+            service: 'alias',
+            androidReadRecovered: true,
+            keyLocation: 'strongbox',
+            readRetry: {
+              stage: 'decrypt_first',
+              reason: 'verification_failed',
+              authenticator: noAuth ? 'none' : 'biometric',
+              ...(noAuth ? {} : { callbackToFailureMs: 2 }),
+            },
+          };
+        });
+        api.mockGetSupportedBiometryType.mockImplementationOnce(async () => {
+          active = false;
+          return 'Fingerprint';
+        });
+        const onPlainPassword = jest.fn(async () => {
+          if (scenario === 'skipped') return 'cancelled' as const;
+          // A real submission can unmount Unlock before the callback resolves.
+          active = false;
+          api.mockUpdateUnlockTime();
+          return 'session_updated' as const;
+        });
+        const result = await api.module.requestGenericPassword({
+          purpose: api.module.RequestGenericPurpose.DECRYPT_PWD,
+          diagnosticFlow: 'unlock',
+          isRequestActive: () => active,
+          shouldAttachTrustedVaultKeyString: false,
+          onPlainPassword,
+        });
+        await flushSentryImport();
+        const submitted = scenario === 'submitted';
+        expect(!!result && result.actionSuccess).toBe(submitted);
+        expect(api.mockUpdateUnlockTime).toHaveBeenCalledTimes(+submitted);
+        expect(api.mockSimplePrompt).not.toHaveBeenCalled();
+        expect(api.mockSetGenericPassword).not.toHaveBeenCalled();
+        expect(api.mockShowToast).not.toHaveBeenCalled();
+        expect(onPlainPassword).toHaveBeenCalledTimes(
+          scenario === 'auth' || noAuth ? 0 : 1,
+        );
+        expect(api.mockCaptureException).not.toHaveBeenCalled();
+        expect(api.mockCaptureMessage).toHaveBeenCalledTimes(1);
+        expect(api.mockCaptureMessage.mock.calls[0][1].tags).toMatchObject({
+          keychain_flow: 'unlock',
+          keychain_retry_outcome: 'recovered',
+          keychain_request_result: submitted ? 'success' : 'cancelled',
+        });
+      },
+    );
+
+    it('does not start a legacy credential rewrite after switching to password', async () => {
+      const api = await setup({
+        storage: 'KeystoreAESGCM',
+        authType: 1,
+        passwordIsAutoGenerated: false,
+      });
+      let active = true;
+      api.mockDecrypt.mockImplementationOnce(async () => {
+        active = false;
+        return { password: 'plain-password' };
+      });
+      const onPlainPassword = jest.fn();
+      const result = await api.module.requestGenericPassword({
+        purpose: api.module.RequestGenericPurpose.DECRYPT_PWD,
+        isRequestActive: () => active,
+        onPlainPassword,
+      });
+      expect(result).toBeNull();
+      expect(onPlainPassword).not.toHaveBeenCalled();
+      expect(api.mockUpdateUnlockTime).not.toHaveBeenCalled();
+      expect(api.mockSetGenericPassword).not.toHaveBeenCalled();
+      expect(api.mockCaptureMessage).not.toHaveBeenCalled();
+    });
+
+    it.each(['selected', 'error'])(
+      'skips the API 29 device credential handoff after cancellation (%s)',
+      async reason => {
+        const api = await setup({
+          storage: 'KeystoreAESGCM_NoAuth',
+          authType: 4,
+          platformVersion: 29,
+          api29FingerprintFallbackEligible: true,
+        });
+        let active = true;
+        api.mockSimplePrompt.mockImplementationOnce(async () => {
+          active = false;
+          if (reason === 'error') throw new Error('fallback');
+          return { success: false, errorCode: 13 };
+        });
+        const result = await api.module.requestGenericPassword({
+          purpose: api.module.RequestGenericPurpose.DECRYPT_PWD,
+          isRequestActive: () => active,
+        });
+        expect(result).toBeNull();
+        expect(api.mockSimplePrompt).toHaveBeenCalledTimes(1);
+        expect(api.mockUpdateUnlockTime).not.toHaveBeenCalled();
+        expect(api.mockCaptureException).not.toHaveBeenCalled();
+        expect(api.mockCaptureMessage).not.toHaveBeenCalled();
+      },
+    );
+
+    it('distinguishes a user cancellation after recovery from a failed device prompt', async () => {
+      const api = await setup({
+        storage: 'KeystoreAESGCM_NoAuth',
+        authType: 4,
+        passwordIsAutoGenerated: true,
+      });
+      api.mockGetGenericPassword.mockImplementationOnce(async () => ({
+        storage: 'KeystoreAESGCM_NoAuth',
+        password: 'enc:plain-password',
+        username: 'user',
+        service: 'alias',
+        androidReadRecovered: true,
+        keyLocation: 'strongbox',
+        readRetry: {
+          stage: 'decrypt_second',
+          reason: 'unsupported',
+          authenticator: 'none',
+        },
+      }));
+      api.mockSimplePrompt.mockImplementationOnce(async () => ({
+        success: false,
+        errorCode: 10,
+        error: 'User cancellation',
+      }));
+      await expect(decryptWithUnlockFlow(api.module)).rejects.toThrow();
+      await flushSentryImport();
+      expect(api.mockSimplePrompt).toHaveBeenCalledTimes(1);
+      expect(api.mockUpdateUnlockTime).not.toHaveBeenCalled();
+      expect(api.mockCaptureException).not.toHaveBeenCalled();
+      expect(api.mockCaptureMessage).toHaveBeenCalledTimes(1);
+      expect(api.mockCaptureMessage.mock.calls[0][1].tags).toMatchObject({
+        keychain_retry_outcome: 'recovered',
+        keychain_retry_stage: 'decrypt_second',
+        keychain_request_result: 'cancelled',
+      });
+    });
+
+    it('still prompts once after a no-auth StrongBox read recovery and never double counts a failed prompt', async () => {
+      const api = await setup({
+        storage: 'KeystoreAESGCM_NoAuth',
+        authType: 4,
+        passwordIsAutoGenerated: true,
+      });
+      api.mockGetGenericPassword.mockResolvedValueOnce({
+        storage: 'KeystoreAESGCM_NoAuth',
+        password: 'enc:plain-password',
+        username: 'user',
+        service: 'alias',
+        androidReadRecovered: true,
+        keyLocation: 'strongbox',
+        readRetry: {
+          stage: 'decrypt_first',
+          reason: 'unsupported',
+          authenticator: 'none',
+        },
+      });
+      api.mockSimplePrompt.mockRejectedValueOnce(
+        Object.assign(new Error('lockout'), {
+          code: 'BIOMETRIC_PROMPT_ERROR_7',
+        }),
+      );
+      const onPlainPassword = jest.fn();
+      await expect(
+        decryptWithUnlockFlow(api.module, onPlainPassword),
+      ).rejects.toThrow('lockout');
+      await flushSentryImport();
+      expect(api.mockSimplePrompt).toHaveBeenCalledTimes(1);
+      expect(onPlainPassword).not.toHaveBeenCalled();
+      expect(api.mockCaptureException).toHaveBeenCalledTimes(1);
+      expect(api.mockCaptureException.mock.calls[0][1].tags.scene).toBe(
+        'android-biometric-prompt',
+      );
+      expect(
+        api.mockCaptureMessage.mock.calls[0][1].tags.keychain_request_result,
+      ).toBe('prompt_incomplete');
+    });
+
+    const writeWithBiometrics = ({
+      module,
+    }: Awaited<ReturnType<typeof setup>>) =>
+      module.setGenericPassword(
+        'plain-password',
+        module.KEYCHAIN_AUTH_TYPES.BIOMETRICS,
+      );
+    const authTimes = {
+      callbackToFailureMs: 7,
+      authAgeMs: -1,
+      retryAuthAgeMs: 180,
+    };
+    const authRetry = {
+      stage: 'encrypt_second',
+      authenticator: 'biometric',
+      ...authTimes,
+      unexpected: 'discard',
+    };
+    const retryTags = {
+      keychain_retry_stage: 'encrypt_second',
+      keychain_retry_authenticator: 'biometric',
+    };
+
+    it('reports a recovered write once without another write or prompt', async () => {
+      const api = await setup();
+      api.mockSetGenericPassword.mockResolvedValueOnce({
+        androidWriteRecovered: true,
+        authRetry,
+        keyLocation: 'strongbox',
+        service: 'discard',
+      });
+      api.mockCaptureMessage.mockImplementationOnce(() => {
+        throw new Error('reporting unavailable');
+      });
+
+      await expect(writeWithBiometrics(api)).resolves.toEqual({
+        androidWriteRecovered: true,
+      });
+      await flushSentryImport();
+
+      expect(api.mockSetGenericPassword).toHaveBeenCalledTimes(1);
+      expect(api.mockSimplePrompt).not.toHaveBeenCalled();
+      expect(api.mockCaptureException).not.toHaveBeenCalled();
+      expect(api.mockCaptureMessage).toHaveBeenCalledTimes(1);
+      expect(api.mockCaptureMessage).toHaveBeenCalledWith(
+        'android-keychain-write-recovered',
+        expect.objectContaining({
+          level: 'info',
+          tags: expect.objectContaining({
+            ...retryTags,
+            keychain_key_location: 'strongbox',
+          }),
+          extra: { authRetry: authTimes },
+        }),
+      );
+      expect(JSON.stringify(api.mockCaptureMessage.mock.calls)).not.toContain(
+        'discard',
+      );
+    });
+
+    it.each([
+      true,
+      { storage: 'KeystoreAESGCM' },
+      { authRetry, androidWriteRecovered: 'true' },
+    ])(
+      'does not infer recovery from earlier native results %#',
+      async result => {
+        const api = await setup();
+        api.mockSetGenericPassword.mockResolvedValueOnce(result);
+        await expect(writeWithBiometrics(api)).resolves.toBeUndefined();
+        await flushSentryImport();
+        expect(api.mockCaptureMessage).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
+      {},
+      { authRetry: { ...authRetry, stage: 'invalid' } },
+      { authRetry: { ...authRetry, skippedExpired: true } },
+      { authRetry: { ...authRetry, retryAuthAgeMs: 60_001 } },
+      {
+        get authRetry() {
+          throw new Error('unavailable');
+        },
+      },
+    ])('ignores missing or invalid recovery diagnostics %#', async result => {
+      const api = await setup();
+      api.mockSetGenericPassword.mockResolvedValueOnce(
+        Object.assign(result, { androidWriteRecovered: true }),
+      );
+      await expect(writeWithBiometrics(api)).resolves.toEqual({
+        androidWriteRecovered: true,
+      });
+      await flushSentryImport();
+      expect(api.mockSetGenericPassword).toHaveBeenCalledTimes(1);
+      expect(api.mockCaptureMessage).not.toHaveBeenCalled();
+      expect(api.mockCaptureException).not.toHaveBeenCalled();
+    });
+
+    it.each([false, true])(
+      'preserves the failed write and reports expiry only if skipped (%s)',
+      async skippedExpired => {
+        const api = await setup();
+        const nativeError = Object.assign(
+          new Error(
+            'Wrapped error: UserNotAuthenticatedException: User not authenticated',
+          ),
+          {
+            code: 'E_CRYPTO_FAILED',
+            userInfo: {
+              keyLocation: 'tee',
+              authRetry: { ...authRetry, skippedExpired },
+            },
+          },
+        );
+        api.mockSetGenericPassword.mockRejectedValueOnce(nativeError);
+
+        await expect(writeWithBiometrics(api)).rejects.toBe(nativeError);
+        await flushSentryImport();
+
+        expect(api.mockSetGenericPassword).toHaveBeenCalledTimes(1);
+        expect(api.mockResetGenericPassword).not.toHaveBeenCalled();
+        expect(api.mockCaptureMessage).not.toHaveBeenCalled();
+        expect(api.mockCaptureException).toHaveBeenCalledTimes(1);
+        expect(
+          api.mockCaptureException.mock.calls[0][1].tags.keychain_retry_skipped,
+        ).toBe(skippedExpired ? 'expired' : undefined);
+        expect(api.mockCaptureException).toHaveBeenCalledWith(
+          expect.any(Error),
+          expect.objectContaining({
+            fingerprint: [
+              'android-keychain-failure',
+              'write',
+              'E_CRYPTO_FAILED',
+              'UserNotAuthenticatedException',
+            ],
+            tags: expect.objectContaining({
+              ...retryTags,
+              keychain_retry_reason: 'auth_required',
+              keychain_retry_outcome: skippedExpired
+                ? 'expired'
+                : 'write_failed',
+              keychain_key_location: 'tee',
+            }),
+            extra: expect.objectContaining({ authRetry: authTimes }),
+          }),
+        );
+      },
+    );
+
+    const recoveredCheck = {
+      androidVerifyRecoveredWrite: true,
+      skipPostDecryptKeychainRewrite: true,
+      androidAuthPromptPolicy: 'allow-authenticated-session-reuse',
+    } as const;
+
+    it('checks the wallet password even when the write recovered', async () => {
+      const api = await setup({ storage: 'KeystoreAESGCM' });
+      api.mockSafeVerifyPasswordAndUpdateUnlockTime.mockResolvedValueOnce({
+        success: false,
+      });
+      const result = await api.module.requestGenericPassword({
+        purpose: api.module.RequestGenericPurpose.VERIFY,
+        ...recoveredCheck,
+      });
+      expect(api.mockGetGenericPassword).toHaveBeenCalledWith(
+        expect.objectContaining({
+          androidAllowAuthenticatedSessionReuse: true,
+          androidVerifyRecoveredWrite: true,
+        }),
+      );
+      expect(
+        api.mockSafeVerifyPasswordAndUpdateUnlockTime,
+      ).toHaveBeenCalledWith('plain-password');
+      expect(result).toMatchObject({ actionSuccess: false });
+      await flushSentryImport();
+      expect(api.mockCaptureMessage).toHaveBeenCalledWith(
+        'android-keychain-recovered-write-verification',
+        expect.objectContaining({
+          tags: expect.objectContaining({
+            keychain_request_result: 'verification_failed',
+          }),
+        }),
+      );
+      expect(api.mockSimplePrompt).not.toHaveBeenCalled();
+    });
+
+    it('keeps the native verification failure silent only on the recovered setup read', async () => {
+      const api = await setup({ storage: 'KeystoreAESGCM' });
+      const error = new Error('Non-interactive decryption mode.');
+      api.mockGetGenericPassword.mockRejectedValue(error);
+      const purpose = api.module.RequestGenericPurpose.VERIFY;
+      await expect(
+        api.module.requestGenericPassword({ purpose, ...recoveredCheck }),
+      ).rejects.toBe(error);
+      await flushSentryImport();
+      expect(api.mockCaptureException).toHaveBeenCalledWith(
+        expect.any(Error),
+        expect.objectContaining({
+          tags: expect.objectContaining({ keychain_operation: 'read' }),
+        }),
+      );
+      expect(api.mockCaptureMessage).toHaveBeenCalledWith(
+        'android-keychain-recovered-write-verification',
+        expect.objectContaining({
+          tags: expect.objectContaining({
+            keychain_request_result: 'native_failed',
+          }),
+        }),
+      );
+      expect(api.mockShowToast).not.toHaveBeenCalled();
+      expect(api.mockSimplePrompt).not.toHaveBeenCalled();
+      expect(
+        api.mockSafeVerifyPasswordAndUpdateUnlockTime,
+      ).not.toHaveBeenCalled();
+      await expect(api.module.requestGenericPassword({ purpose })).rejects.toBe(
+        error,
+      );
+      expect(api.mockGetGenericPassword.mock.calls[1][0]).not.toHaveProperty(
+        'androidVerifyRecoveredWrite',
+      );
+      expect(api.mockShowToast).toHaveBeenCalledWith(error.message);
+    });
+
+    it('never sends the recovery option for other read policies or purposes', async () => {
+      const api = await setup({ storage: 'KeystoreAESGCM' });
+      const { VERIFY, DECRYPT_PWD } = api.module.RequestGenericPurpose;
+      for (const override of [
+        { purpose: VERIFY, androidAuthPromptPolicy: undefined },
+        { purpose: VERIFY, skipPostDecryptKeychainRewrite: false },
+        { purpose: DECRYPT_PWD, shouldAttachTrustedVaultKeyString: false },
+      ]) {
+        await api.module.requestGenericPassword({
+          ...recoveredCheck,
+          ...override,
+        });
+      }
+      for (const [options] of api.mockGetGenericPassword.mock.calls) {
+        expect(options).not.toHaveProperty('androidVerifyRecoveredWrite');
+      }
+    });
+
+    it('does not start a new prompt after the entry was replaced', async () => {
+      const api = await setup({ storage: 'KeystoreAESGCM_NoAuth' });
+      await expect(
+        api.module.requestGenericPassword({
+          ...recoveredCheck,
+          purpose: api.module.RequestGenericPurpose.VERIFY,
+        }),
+      ).rejects.toThrow('Recovered keychain entry');
+      expect(api.mockSimplePrompt).not.toHaveBeenCalled();
+      expect(
+        api.mockSafeVerifyPasswordAndUpdateUnlockTime,
+      ).not.toHaveBeenCalled();
+    });
+
     it('reports a native read failure to Sentry by its exception chain', async () => {
       const { module, mockGetGenericPassword, mockCaptureException } =
         await setup({
@@ -1614,7 +2330,7 @@ describe('core/apis/keychainV9_0_0', () => {
 
       expect(mockCaptureException).toHaveBeenCalledTimes(1);
       expect(mockCaptureException).toHaveBeenCalledWith(
-        nativeError,
+        expect.any(Error),
         expect.objectContaining({
           fingerprint: [
             'android-keychain-failure',
@@ -1626,7 +2342,7 @@ describe('core/apis/keychainV9_0_0', () => {
             scene: 'android-keychain-failure',
             keychain_operation: 'read',
             keychain_auth_type: 'BIOMETRICS',
-            keychain_auth_bound: 'true',
+            keychain_auth_bound: 'unknown',
             keychain_key_location: 'unknown',
           }),
         }),
@@ -1652,7 +2368,7 @@ describe('core/apis/keychainV9_0_0', () => {
       await flushSentryImport();
 
       expect(mockCaptureException).toHaveBeenCalledWith(
-        nativeError,
+        expect.any(Error),
         expect.objectContaining({
           fingerprint: [
             'android-keychain-failure',
@@ -1714,7 +2430,7 @@ describe('core/apis/keychainV9_0_0', () => {
       await flushSentryImport();
 
       expect(mockCaptureException).toHaveBeenCalledWith(
-        nativeError,
+        expect.any(Error),
         expect.objectContaining({
           fingerprint: [
             'android-keychain-failure',

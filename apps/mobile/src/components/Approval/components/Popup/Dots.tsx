@@ -1,14 +1,14 @@
 import React from 'react';
 import { StyleProp, TextStyle } from 'react-native';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import type { AppColorsVariants } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
 import { AnimatedDots } from '@/components2024/AnimatedDots';
 
 export const Dots: React.FC<{
   color?: keyof AppColorsVariants;
   style?: StyleProp<TextStyle>;
 }> = ({ color, style }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   return (
     <AnimatedDots color={color ? colors[color] : undefined} dotStyle={style} />
   );

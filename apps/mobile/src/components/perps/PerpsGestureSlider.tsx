@@ -38,6 +38,8 @@ type Props = {
   style?: StyleProp<ViewStyle>;
   thumbStyle?: StyleProp<ViewStyle>;
   thumbProps?: { children?: React.ReactNode };
+  /** Marks drawn on the track, below the thumb. */
+  trackMarks?: React.ReactNode;
   trackStyle?: StyleProp<ViewStyle>;
   value: number;
 };
@@ -80,6 +82,7 @@ export const PerpsGestureSlider = ({
   style,
   thumbStyle,
   thumbProps,
+  trackMarks,
   trackStyle,
   value,
 }: Props) => {
@@ -403,6 +406,7 @@ export const PerpsGestureSlider = ({
           trackAnimation,
         ]}
       />
+      {trackMarks}
       <Animated.View
         pointerEvents="none"
         style={[styles.thumb, thumbStyle, thumbAnimation]}>

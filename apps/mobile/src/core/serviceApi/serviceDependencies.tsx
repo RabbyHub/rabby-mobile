@@ -294,7 +294,7 @@ export function useCoreServiceDependencies<
       state: synchronousState,
     });
 
-    void resolveCoreServices(dependenciesRef.current).then(
+    resolveCoreServices(dependenciesRef.current).then(
       services => {
         if (!disposed) {
           setStateRecord({
@@ -368,6 +368,7 @@ export type WithPreparedCoreServicesOptions<
   prepare: (
     services: ResolvedCoreServices<Dependencies>,
   ) => void | Promise<void>;
+  isPrepared?: (services: ResolvedCoreServices<Dependencies>) => boolean;
 };
 
 /**
@@ -446,13 +447,26 @@ export function withPreparedCoreServices<
 
   const Prepared: React.FC<Props> = props => {
     const { coreServices } = props;
+    const isAlreadyPrepared = options.isPrepared?.(coreServices) === true;
     const [state, setState] = React.useState<
       | { status: 'preparing'; services: typeof coreServices }
       | { status: 'ready'; services: typeof coreServices }
       | { status: 'error'; services: typeof coreServices; error: Error }
-    >({ status: 'preparing', services: coreServices });
+    >(() => ({
+      status: isAlreadyPrepared ? 'ready' : 'preparing',
+      services: coreServices,
+    }));
 
     React.useLayoutEffect(() => {
+      if (options.isPrepared?.(coreServices) === true) {
+        setState(prev =>
+          prev.status === 'ready' && prev.services === coreServices
+            ? prev
+            : { status: 'ready', services: coreServices },
+        );
+        return;
+      }
+
       let disposed = false;
       setState({ status: 'preparing', services: coreServices });
 
@@ -474,7 +488,7 @@ export function withPreparedCoreServices<
       try {
         const preparation = options.prepare(coreServices);
         if (preparation) {
-          void preparation.then(markReady, markError);
+          preparation.then(markReady, markError);
         } else {
           // A synchronous persisted-state preparation is flushed from the
           // layout effect before the fallback can become visible.
@@ -495,11 +509,14 @@ export function withPreparedCoreServices<
         ? options.fallback(externalProps)
         : options.fallback;
 
-    if (state.services !== coreServices || state.status === 'preparing') {
+    if (
+      !isAlreadyPrepared &&
+      (state.services !== coreServices || state.status === 'preparing')
+    ) {
       return fallback;
     }
 
-    if (state.status === 'error') {
+    if (state.status === 'error' && state.services === coreServices) {
       if (options.renderError) {
         return options.renderError(state.error);
       }

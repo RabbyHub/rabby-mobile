@@ -1,13 +1,13 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
     questionText: {
-      color: colors['neutral-title1'],
+      color: colors['neutral-title-1'],
       fontSize: 15,
       fontWeight: '500',
       lineHeight: 18,
@@ -29,7 +29,7 @@ interface Props {
 }
 
 export const QandASection: React.FC<Props> = ({ question, answer, style }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   return (

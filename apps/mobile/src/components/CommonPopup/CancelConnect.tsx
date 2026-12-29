@@ -6,10 +6,11 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { AppBottomSheetModalTitle } from '@/components/customized/BottomSheet';
 import { CancelItem } from './CancelApproval/CancelItem';
-import type { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
 import AutoLockView from '../AutoLockView';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
@@ -38,7 +39,7 @@ export const CancelConnect = () => {
     blockCurrentNotificationDappSync();
     onCancel();
   };
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const handleCancel = () => {

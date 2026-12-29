@@ -4,6 +4,11 @@ import type { ReactNativeOptions } from '@sentry/react-native';
 import { APP_VERSIONS } from '@/constant';
 import { SENTRY_DEBUG, getSentryEnv } from '@/constant/env';
 import { createBridgeSdkSentryEvent } from '@/core/bridgeSdkReport';
+import {
+  isCredentialKey,
+  redactCredentialText,
+  REDACTED_CREDENTIAL,
+} from '@/utils/credentialRedaction';
 import { getUserBehaviorTrackingOptOut } from '@/utils/trackingOptOut';
 
 let sentryInitialized = false;
@@ -42,7 +47,7 @@ function beforeSendSentryEvent(event: SentryEvent, hint?: SentryEventHint) {
       hint.attachments = [];
     }
     // Keep only SDK-approved diagnostics, without inherited wallet/request context.
-    return {
+    return scrubSentryPayload({
       ...reportEvent,
       event_id: event.event_id,
       timestamp: event.timestamp,
@@ -50,7 +55,7 @@ function beforeSendSentryEvent(event: SentryEvent, hint?: SentryEventHint) {
       environment: event.environment,
       platform: event.platform,
       sdkProcessingMetadata: event.sdkProcessingMetadata,
-    };
+    });
   }
 
   return shouldDropSentryEvent(event, hint) ? null : scrubSentryPayload(event);
@@ -68,7 +73,7 @@ function beforeSendSentryTransaction(event: SentryTransactionEvent) {
 
 const EVM_ADDRESS_PATTERN = /\b0x[0-9a-fA-F]{40}\b/g;
 export const SENTRY_REDACTED_ADDRESS = '0x[redacted]';
-export const SENTRY_REDACTED = '[redacted]';
+export const SENTRY_REDACTED = REDACTED_CREDENTIAL;
 // A private key has the same shape as a tx/block hash, so every 32-byte hex
 // value is dropped.
 const HEX_32_BYTES_PATTERN = /\b(?:0x)?[0-9a-fA-F]{64}\b/g;
@@ -78,15 +83,26 @@ const MNEMONIC_MIN_WORDS = 12;
 // 12+ words separated only by whitespace, commas, quotes or brackets, as in a
 // typed phrase, `String(words)` or `JSON.stringify(words)`.
 const WORD_RUN_PATTERN = /[a-z]+(?:[\s,"'[\]]+[a-z]+){11,}/gi;
-// Rabby API GETs carry addresses in query params (`?id=0x…`, `?user_addr=…`).
-const URL_QUERY_IN_TEXT_PATTERN =
-  /\b((?:https?|wss?):\/\/[^\s?#"'<>]+)[?#][^\s"'<>]*/gi;
-const URL_VALUE_KEYS = new Set(['url', 'http.url', 'url.full', 'from', 'to']);
-const URL_QUERY_KEYS = new Set([
+// RPC URLs can carry credentials in userinfo, subdomains and paths. Only
+// retain paths on the fixed API origin. Sentry starts before URL polyfills.
+const API_URL = /^https:\/\/api\.rabby\.io(?:\/|$)/i;
+const URL_IN_TEXT = /(?:https?|wss?):\/\/[^\s"]*/gi;
+const HTTP_DESCRIPTION =
+  /^(GET|POST|HEAD|DELETE|PUT|PATCH|OPTIONS|CONNECT|TRACE) (\S+)$/i;
+const URL_VALUE_KEYS = new Set(['url', 'http.url', 'url.full']);
+// The SDK also copies parts of the URL into separate span attributes.
+// In particular, server.address may contain username:password@host.
+const URL_PART_KEYS = new Set([
+  'server.address',
+  'http.target',
+  'http.path',
   'http.query',
   'http.fragment',
+  'url.domain',
+  'url.path',
   'url.query',
   'url.fragment',
+  'query_string',
 ]);
 const MAX_SCRUB_DEPTH = 12;
 // Keys whose value is a token contract, never a holder, so the address is kept
@@ -181,6 +197,9 @@ function isMnemonicWordList(values: unknown[]) {
 }
 
 function isSensitiveEntry(key: string, value: unknown) {
+  if (isCredentialKey(key)) {
+    return value != null;
+  }
   return (
     SENSITIVE_KEY_PATTERN.test(key) &&
     value !== null &&
@@ -190,13 +209,25 @@ function isSensitiveEntry(key: string, value: unknown) {
   );
 }
 
+function scrubUrl(url: string) {
+  const withoutQuery = url.replace(/[?#][\s\S]*$/, '');
+  return API_URL.test(withoutQuery) ? withoutQuery : SENTRY_REDACTED;
+}
+
 function scrubSentryText(text: string) {
   return redactMnemonicRuns(
-    text
-      .replace(URL_QUERY_IN_TEXT_PATTERN, '$1')
+    redactCredentialText(text.replace(URL_IN_TEXT, scrubUrl))
       .replace(HEX_32_BYTES_PATTERN, SENTRY_REDACTED)
       .replace(EVM_ADDRESS_PATTERN, SENTRY_REDACTED_ADDRESS),
   );
+}
+
+function scrubHttpDescription(description: string) {
+  // XHR spans duplicate the request URL here, including relative URLs.
+  const match = HTTP_DESCRIPTION.exec(description);
+  return match
+    ? `${match[1]} ${scrubSentryText(scrubUrl(match[2]))}`
+    : SENTRY_REDACTED;
 }
 
 function isPlainObject(value: object): value is Record<string, unknown> {
@@ -216,20 +247,22 @@ function scrubSentryValue(
   key?: string,
 ): unknown {
   if (typeof value === 'string') {
-    const text =
-      key && URL_VALUE_KEYS.has(key)
+    if (key && URL_VALUE_KEYS.has(key)) {
+      return scrubSentryText(scrubUrl(value));
+    }
+    // Navigation breadcrumbs also use from/to for non-URL route names.
+    return scrubSentryText(
+      key === 'from' || key === 'to'
         ? value.replace(/[?#][\s\S]*$/, '')
-        : value;
-    return scrubSentryText(text);
+        : value,
+    );
   }
 
-  if (
-    !value ||
-    typeof value !== 'object' ||
-    depth > MAX_SCRUB_DEPTH ||
-    ancestors.has(value)
-  ) {
+  if (!value || typeof value !== 'object') {
     return value;
+  }
+  if (depth > MAX_SCRUB_DEPTH || ancestors.has(value)) {
+    return SENTRY_REDACTED;
   }
 
   if (value instanceof Error) {
@@ -265,18 +298,34 @@ function scrubSentryValue(
 
     let changed = false;
     const next: Record<string, unknown> = {};
+    const isHttpSpan = (value as Record<string, unknown>).op === 'http.client';
     for (const [entryKey, entryValue] of Object.entries(value)) {
-      if (URL_QUERY_KEYS.has(entryKey)) {
+      const normalizedKey = entryKey.toLowerCase();
+      if (URL_PART_KEYS.has(normalizedKey)) {
         changed = true;
         continue;
       }
 
       const scrubbedKey = scrubSentryText(entryKey);
-      const scrubbedValue = isTokenContractEntry(entryKey, entryValue)
-        ? entryValue
-        : isSensitiveEntry(entryKey, entryValue)
-        ? SENTRY_REDACTED
-        : scrubSentryValue(entryValue, depth + 1, ancestors, entryKey);
+      let scrubbedValue: unknown;
+      if (isTokenContractEntry(entryKey, entryValue)) {
+        scrubbedValue = entryValue;
+      } else if (isSensitiveEntry(entryKey, entryValue)) {
+        scrubbedValue = SENTRY_REDACTED;
+      } else if (
+        isHttpSpan &&
+        normalizedKey === 'description' &&
+        typeof entryValue === 'string'
+      ) {
+        scrubbedValue = scrubHttpDescription(entryValue);
+      } else {
+        scrubbedValue = scrubSentryValue(
+          entryValue,
+          depth + 1,
+          ancestors,
+          normalizedKey,
+        );
+      }
       changed ||= scrubbedKey !== entryKey || scrubbedValue !== entryValue;
 
       let outputKey = scrubbedKey;
@@ -296,8 +345,8 @@ function scrubSentryValue(
 }
 
 /**
- * Strips URL query strings and redacts EVM addresses, 32-byte hex values
- * (private keys), BIP39 mnemonics and values under secret-looking keys from
+ * Removes untrusted URLs, query strings, credentials, EVM addresses, 32-byte
+ * hex values (private keys), BIP39 mnemonics and sensitive fields from
  * anything that is about to leave the device (events, transactions,
  * breadcrumbs). The one exemption is a single address under a token-contract
  * key (TOKEN_CONTRACT_KEYS), kept so failures can be traced to a token.

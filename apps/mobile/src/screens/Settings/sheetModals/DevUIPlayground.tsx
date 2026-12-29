@@ -1,11 +1,12 @@
 import React, { useCallback, useEffect, useRef } from 'react';
 import { View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { RcArrowRightCC } from '@/assets/icons/common';
 
 import { AppBottomSheetModal } from '@/components';
 import { useSheetModals } from '@/hooks/useSheetModal';
-import { createGetStyles } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
 import { atom, useAtom } from 'jotai';
 import AutoLockView from '@/components/AutoLockView';
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
@@ -34,6 +35,45 @@ export function useDevUIPlaygroundModalVisible() {
   };
 }
 
+/**
+ * Deliberately shares one Gesture object between two GestureDetectors to
+ * exercise the RNGH defensive patch: DEBUG builds throw, regression builds
+ * log a warning and show a toast.
+ */
+function SharedGestureGuardCase() {
+  const sharedGesture = React.useMemo(() => Gesture.Pan(), []);
+  return (
+    <View
+      style={{
+        height: 80,
+        marginTop: 12,
+        flexDirection: 'row',
+        gap: 8,
+      }}>
+      <GestureDetector gesture={sharedGesture}>
+        <View
+          style={{
+            flex: 1,
+            height: 80,
+            borderRadius: 8,
+            backgroundColor: '#334155',
+          }}
+        />
+      </GestureDetector>
+      <GestureDetector gesture={sharedGesture}>
+        <View
+          style={{
+            flex: 1,
+            height: 80,
+            borderRadius: 8,
+            backgroundColor: '#475569',
+          }}
+        />
+      </GestureDetector>
+    </View>
+  );
+}
+
 export default function DevUIPlaygroundModal({
   onCancel,
 }: RNViewProps & {
@@ -53,7 +93,11 @@ export default function DevUIPlaygroundModal({
     toggleShowSheetModal('devUIPlayground', visible || 'destroy');
   }, [visible, toggleShowSheetModal]);
 
-  const { styles, colors } = useThemeStyles(getStyles);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
 
   const handleCancel = useCallback(() => {
     setDevUIPlaygroundModalVisible(false);
@@ -66,8 +110,18 @@ export default function DevUIPlaygroundModal({
   const { haventSetDevServer, setDevServerSettingsModalVisible } =
     useDevServerModalVisible();
 
+  const [showSharedGestureCase, setShowSharedGestureCase] =
+    React.useState(false);
+
   const Items = (() => {
     const list: DevTestItem[] = [
+      {
+        label: 'Shared Gesture Guard (defensive patch)',
+        icon: <RcCode style={styles.labelIcon} />,
+        onPress: () => {
+          setShowSharedGestureCase(true);
+        },
+      },
       {
         label: 'Upgrade Prompt Preview',
         icon: <RcCode style={styles.labelIcon} />,
@@ -251,17 +305,19 @@ export default function DevUIPlaygroundModal({
                 key={itemKey}
                 itemIndex={idx}
                 afterPress={async result => {
-                  if (!result?.keepModalVisible)
+                  if (!result?.keepModalVisible) {
                     setDevUIPlaygroundModalVisible(false);
+                  }
                 }}>
                 <View style={styles.leftCol}>
                   <View style={styles.iconWrapper}>{item.icon}</View>
                   <Text style={styles.settingItemLabel}>{item.label}</Text>
                 </View>
-                <RcArrowRightCC color={colors['neutral-foot']} />
+                <RcArrowRightCC color={colors2024['neutral-foot']} />
               </GeneralTestItem>
             );
           })}
+          {showSharedGestureCase ? <SharedGestureGuardCase /> : null}
         </BottomSheetScrollView>
       </AutoLockView>
     </AppBottomSheetModal>
@@ -287,76 +343,78 @@ function getFullHeight(itemsLen: number) {
     SIZES.containerPb
   );
 }
-const getStyles = createGetStyles((colors, ctx) => {
-  return {
-    sheet: {
-      backgroundColor: colors['neutral-bg-2'],
-    },
-    handleStyle: {
-      height: 8,
-      backgroundColor: colors['neutral-bg-2'],
-    },
-    container: {
-      flex: 1,
-      paddingVertical: 0,
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'flex-start',
-      height: '100%',
-      paddingBottom: SIZES.containerPb,
-      // ...makeDebugBorder('blue')
-    },
-    title: {
-      fontSize: 20,
-      fontWeight: '500',
-      color: colors['neutral-title-1'],
-      textAlign: 'center',
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors, isLight }) => {
+    return {
+      sheet: {
+        backgroundColor: colors['neutral-bg-2'],
+      },
+      handleStyle: {
+        height: 8,
+        backgroundColor: colors['neutral-bg-2'],
+      },
+      container: {
+        flex: 1,
+        paddingVertical: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'flex-start',
+        height: '100%',
+        paddingBottom: SIZES.containerPb,
+        // ...makeDebugBorder('blue')
+      },
+      title: {
+        fontSize: 20,
+        fontWeight: '500',
+        color: colors2024['neutral-title-1'],
+        textAlign: 'center',
 
-      marginTop: SIZES.titleMt,
-      minHeight: SIZES.titleHeight,
-      marginBottom: SIZES.titleMb,
-      // ...makeDebugBorder('red'),
-    },
-    mainContainer: {
-      width: '100%',
-      paddingHorizontal: 20,
-    },
+        marginTop: SIZES.titleMt,
+        minHeight: SIZES.titleHeight,
+        marginBottom: SIZES.titleMb,
+        // ...makeDebugBorder('red'),
+      },
+      mainContainer: {
+        width: '100%',
+        paddingHorizontal: 20,
+      },
 
-    settingItem: {
-      width: '100%',
-      height: SIZES.ITEM_HEIGHT,
-      paddingTop: 18,
-      paddingBottom: 18,
-      paddingHorizontal: 12,
-      backgroundColor: !ctx?.isLight
-        ? colors['neutral-card1']
-        : colors['neutral-bg1'],
-      borderRadius: 8,
-      borderCurve: 'continuous',
+      settingItem: {
+        width: '100%',
+        height: SIZES.ITEM_HEIGHT,
+        paddingTop: 18,
+        paddingBottom: 18,
+        paddingHorizontal: 12,
+        backgroundColor: !isLight
+          ? colors2024['neutral-card-1']
+          : colors['neutral-bg1'],
+        borderRadius: 8,
+        borderCurve: 'continuous',
 
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-    },
-    notFirstOne: {
-      marginTop: SIZES.ITEM_GAP,
-    },
-    leftCol: {
-      flexDirection: 'row',
-      alignItems: 'center',
-    },
-    labelIcon: { width: 18, height: 18 },
-    iconWrapper: {
-      width: 18,
-      height: 18,
-      marginRight: 8,
-    },
-    settingItemLabel: {
-      color: colors['neutral-title-1'],
-      fontSize: 16,
-      fontStyle: 'normal',
-      fontWeight: '500',
-    },
-  };
-});
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+      },
+      notFirstOne: {
+        marginTop: SIZES.ITEM_GAP,
+      },
+      leftCol: {
+        flexDirection: 'row',
+        alignItems: 'center',
+      },
+      labelIcon: { width: 18, height: 18 },
+      iconWrapper: {
+        width: 18,
+        height: 18,
+        marginRight: 8,
+      },
+      settingItemLabel: {
+        color: colors2024['neutral-title-1'],
+        fontSize: 16,
+        fontStyle: 'normal',
+        fontWeight: '500',
+      },
+    };
+  },
+);

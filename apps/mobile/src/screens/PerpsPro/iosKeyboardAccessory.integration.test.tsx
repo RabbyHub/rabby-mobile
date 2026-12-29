@@ -280,7 +280,9 @@ describe('Pro iOS accessory binding across renderers', () => {
 
     for (const [index, name] of positionTpSlFields.entries()) {
       const input = screen.getByTestId(name);
-      fireEvent(input, 'focus');
+      // The sheet input reads its native tag from the event.
+      const event = { nativeEvent: { target: index + 1 } };
+      fireEvent(input, 'focus', event);
       fireEvent.changeText(input, '0.');
       const owner = perpsProKeyboardSession.getSnapshot();
       expect(owner).not.toBeNull();
@@ -297,11 +299,13 @@ describe('Pro iOS accessory binding across renderers', () => {
       expect(input.props.value).toBe('0.');
       expect(hostFor(name)).toBe(hosts[index]);
       expect(screen.getByTestId(name)).toBe(input);
-      fireEvent(input, 'blur');
+      fireEvent(input, 'blur', event);
     }
     expect(Keyboard.dismiss).toHaveBeenCalledTimes(positionTpSlFields.length);
 
-    fireEvent(screen.getByTestId('tp-price'), 'focus');
+    fireEvent(screen.getByTestId('tp-price'), 'focus', {
+      nativeEvent: { target: 1 },
+    });
     view.rerender(<PositionTpSlInputs open={false} />);
     expect(perpsProKeyboardSession.getSnapshot()).toBeNull();
     expect(screen.UNSAFE_queryAllByType(InputAccessoryView)).toHaveLength(0);

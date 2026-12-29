@@ -5,6 +5,7 @@ import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHisto
 import type { Account } from '@/core/startupServices/preference';
 import { useApproval } from '@/hooks/useApproval';
 import { APPROVAL_STATUS_MAP, eventBus, EVENTS } from '@/utils/events';
+import { useUnmount } from 'ahooks';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Props as ApprovalPopupContainerProps } from '../Popup/ApprovalPopupContainer';
@@ -12,8 +13,8 @@ import { ApprovalPopupContainer } from '../Popup/ApprovalPopupContainer';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import { StyleSheet, View } from 'react-native';
 import TrezorSVG from '@/assets/icons/wallet/trezor.svg';
-import type { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
 import { adjustV } from '@/utils/gnosis';
 import { apisSafe } from '@/core/apis/safe';
 import {
@@ -23,6 +24,7 @@ import {
 import { listenForSignFinished } from '@/core/utils/signingOperation';
 import { Text } from '@/components/Typography';
 import { useRetryMinPending } from '@/components/Approval/hooks/useRetryMinPending';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface ApprovalParams {
   address: string;
@@ -36,8 +38,10 @@ interface ApprovalParams {
   safeMessage?: {
     safeMessageHash: string;
     safeAddress: string;
-    message: string;
+    message: string | Record<string, any>;
     chainId: number;
+    version: string;
+    confirmations?: Array<{ owner: string; signature: string }>;
   };
 }
 
@@ -53,7 +57,7 @@ const getStyles = (colors: AppColorsVariants) =>
       alignItems: 'center',
       marginBottom: 12,
       justifyContent: 'center',
-      marginTop: 15,
+      marginTop: 31,
     },
     title: {
       fontSize: 16,
@@ -77,7 +81,7 @@ export const TrezorHardwareWaiting = ({
   params: ApprovalParams;
   account: Account;
 }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const { setVisible, visible, closePopup } = useCommonPopupView();
   const [statusProp, setStatusProp] =
@@ -113,6 +117,14 @@ export const TrezorHardwareWaiting = ({
     cancelRef.current = true;
     rejectApproval('user cancel');
   };
+
+  // Waiting offers no Cancel, so the popup can only be swiped away; that must
+  // not leave the approval pending behind it.
+  useUnmount(() => {
+    if (!cancelRef.current) {
+      rejectApproval('user cancel');
+    }
+  });
 
   const { markRetryStarted, afterMinPending } = useRetryMinPending();
 
@@ -180,6 +192,8 @@ export const TrezorHardwareWaiting = ({
                 await apisSafe.handleGnosisMessage({
                   signature: data.data,
                   signerAddress: params.account!.address!,
+                  safeMessage,
+                  account: params.account!,
                 });
               } else {
                 const sigs = await apisSafe.getGnosisTransactionSignatures();

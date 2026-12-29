@@ -168,19 +168,42 @@ jest.mock('@/hooks/theme', () => {
   const makeColors = () =>
     new Proxy({}, { get: (_target, key) => String(key) });
   return {
-    useThemeStyles: (getStyles: (colors: object) => object) => {
-      const colors = makeColors();
-      return { styles: getStyles(colors), colors };
-    },
-    useTheme2024: ({ getStyle }: { getStyle: (input: object) => object }) => {
+    useTheme2024: (opts?: any) => {
       const colors2024 = makeColors();
-      return { styles: getStyle({ colors2024 }), colors2024 };
+      if (typeof opts === 'function') {
+        return {
+          styles: opts(colors2024),
+          colors: colors2024,
+          classicalColors: colors2024,
+          colors2024,
+        };
+      }
+      if (opts?.getStyle) {
+        return {
+          styles:
+            opts.getStyle.getStyles?.({
+              colors2024,
+              classicalColors: colors2024,
+            }) ?? colors2024,
+          colors2024,
+          classicalColors: colors2024,
+          colors: colors2024,
+        };
+      }
+      return {
+        styles: {},
+        colors2024,
+        classicalColors: colors2024,
+        colors: colors2024,
+      };
     },
   };
 });
 jest.mock('@/utils/styles', () => ({
-  createGetStyles: (getStyles: unknown) => getStyles,
-  createGetStyles2024: (getStyle: unknown) => getStyle,
+  createGetStyles2024: (getStyle: Function) => ({
+    getStyles: (ctx: any) => getStyle(ctx),
+    getReanimatedStyles: {},
+  }),
   makeDebugBorder: () => ({}),
 }));
 jest.mock('@/utils/makeTestIDProps', () => ({

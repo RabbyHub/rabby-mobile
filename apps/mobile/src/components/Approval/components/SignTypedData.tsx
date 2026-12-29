@@ -704,6 +704,8 @@ export const SignTypedData = ({
           safeAddress: safeInfo.address,
           chainId: currentChainId,
           safeMessageHash: safeMessageHash,
+          version: safeInfo.version,
+          confirmations: currentSafeMessage?.safeMessage?.confirmations || [],
         },
         extra: {
           popupProps: {

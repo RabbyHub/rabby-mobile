@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useNavigation } from '@react-navigation/native';
 import { createGetStyles2024 } from '@/utils/styles';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
@@ -67,6 +67,7 @@ import { LabelScreenshotToReport } from '../Settings/components/SwitchScreenshot
 import { useAutoLockCountDown } from '../Settings/components/LockAbout';
 import { SwitchShowFloatingAutoLockCountdown } from '../Settings/components/SwitchFloatingView';
 import { useToggleShowOpenApiSummaryPanel } from '../Settings/components/FloatingOpenApiSummaryPanel';
+import { useToggleShowGestureResiduePanel } from '../Settings/components/FloatingGestureResiduePanel';
 import { useToggleShowKeyringRuntimePanel } from '../Settings/components/FloatingKeyringRuntimePanel';
 import { useToggleShowStartupTaskSummaryPanel } from '../Settings/components/FloatingStartupTaskSummaryPanel';
 import { useToggleShowStartupRuntimePanel } from '../Settings/components/startupRuntimePanelSetting';
@@ -635,6 +636,8 @@ function DevSwitchAboutAutoLock() {
     useToggleShowStartupRuntimePanel();
   const { showEntryFreezeSlowToast, toggleEntryFreezeSlowToast } =
     useToggleEntryFreezeSlowToast();
+  const { showGestureResiduePanel, toggleShowGestureResiduePanel } =
+    useToggleShowGestureResiduePanel();
 
   return (
     <View style={styles.showCaseRowsContainer}>
@@ -727,6 +730,22 @@ function DevSwitchAboutAutoLock() {
             {showEntryFreezeSlowToast
               ? 'Hide Entry Freeze slow toast'
               : 'Show Entry Freeze slow toast'}
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.switchRowWrapper}
+          onPress={() => {
+            toggleShowGestureResiduePanel();
+          }}>
+          <AppSwitch2024
+            value={showGestureResiduePanel}
+            onPress={evt => evt.stopPropagation()}
+            onValueChange={toggleShowGestureResiduePanel}
+          />
+          <Text style={styles.switchLabel}>
+            {showGestureResiduePanel
+              ? 'Hide Floating Gesture Residue Panel'
+              : 'Show Floating Gesture Residue Panel'}
           </Text>
         </TouchableOpacity>
         <Text style={[styles.metaLabel, { marginTop: 4 }]}>
@@ -1672,7 +1691,11 @@ function DevMock() {
 }
 
 function DevSwitches(): JSX.Element {
-  const { styles, colors } = useTheme2024({
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({
     getStyle: getStyles,
     isLight: true,
   });
@@ -1683,7 +1706,7 @@ function DevSwitches(): JSX.Element {
     <NormalScreenContainer
       style={styles.screen}
       noHeader
-      overwriteStyle={{ backgroundColor: colors['neutral-card-1'] }}>
+      overwriteStyle={{ backgroundColor: colors2024['neutral-card-1'] }}>
       <ScrollView
         nestedScrollEnabled={false}
         contentContainerStyle={styles.screenScrollableView}

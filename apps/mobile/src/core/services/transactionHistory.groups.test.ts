@@ -18,7 +18,9 @@ jest.mock('@/utils/events', () => ({
 }));
 
 jest.mock('@/utils/chain', () => ({
-  findChain: jest.fn(({ id }: { id: number }) => (id === 999 ? null : { id })),
+  findChain: jest.fn(({ id }: { id: number }) =>
+    id === 999 ? null : { id, serverId: id === 4217 ? 'tempo' : 'eth' },
+  ),
 }));
 
 import {
@@ -41,22 +43,22 @@ const tx = (
     rawTx: { gasPrice: '0x1', nonce: `0x${nonce.toString(16)}` },
   } as unknown as TransactionHistoryItem);
 
-describe('TransactionHistoryService.getTransactionGroups', () => {
-  const setTransactions = (
-    service: TransactionHistoryService,
-    transactions: TransactionHistoryItem[],
-  ) => {
-    (
-      service as unknown as {
-        mutateStore: (
-          recipe: (draft: { transactions: TransactionHistoryItem[] }) => void,
-        ) => void;
-      }
-    ).mutateStore(draft => {
-      draft.transactions = transactions;
-    });
-  };
+const setTransactions = (
+  service: TransactionHistoryService,
+  transactions: TransactionHistoryItem[],
+) => {
+  (
+    service as unknown as {
+      mutateStore: (
+        recipe: (draft: { transactions: TransactionHistoryItem[] }) => void,
+      ) => void;
+    }
+  ).mutateStore(draft => {
+    draft.transactions = transactions;
+  });
+};
 
+describe('TransactionHistoryService.getTransactionGroups', () => {
   it('groups matched txs by address, chain and nonce in first-seen order', () => {
     const service = new TransactionHistoryService();
     setTransactions(service, [
@@ -110,5 +112,93 @@ describe('TransactionHistoryService.getTransactionGroups', () => {
         .getTransactionGroups({ address: '0xabc' })[0]
         .txs.map(item => item.hash),
     ).toEqual(['a1']);
+  });
+});
+
+describe('TransactionHistoryService.getNonceGroups', () => {
+  const TEMPO = 4217;
+  const keyed = (
+    chainId: number,
+    nonce: number,
+    hash: string,
+    nonceKey: unknown,
+  ) => {
+    const item = tx('0xabc', chainId, nonce, hash);
+    return { ...item, rawTx: { ...item.rawTx, nonceKey } } as never;
+  };
+  const read = (transactions: TransactionHistoryItem[], chainId = TEMPO) => {
+    const service = new TransactionHistoryService();
+    setTransactions(service, transactions);
+    return service
+      .getNonceGroups({ address: '0xABC', chainId })
+      .map(group => [group.nonce, group.txs.length]);
+  };
+
+  it('only returns the txs of the address on the chain', () => {
+    const transactions = [
+      tx('0xabc', 1, 1, 'a1'),
+      tx('0xabc', 1, 1, 'a1-speedup'),
+      tx('0xdef', 1, 2, 'other-address'),
+      tx('0xabc', 10, 3, 'other-chain'),
+      tx('0xabc', 999, 4, 'unknown-chain'),
+    ];
+    expect(read(transactions, 1)).toEqual([[1, 2]]);
+    expect(read(transactions, 999)).toEqual([]);
+  });
+
+  it('leaves out Tempo txs with a nonce key', () => {
+    expect(
+      read([
+        keyed(TEMPO, 0, 'k1', '0x1'),
+        keyed(TEMPO, 1, 'k2', 2),
+        keyed(TEMPO, 2, 'k3', 3n),
+      ]),
+    ).toEqual([]);
+  });
+
+  it('keeps the ordinary tx of a nonce shared with a keyed one', () => {
+    expect(
+      read([keyed(TEMPO, 5, 'k1', '0x1'), tx('0xabc', TEMPO, 5, 'plain')]),
+    ).toEqual([[5, 1]]);
+  });
+
+  it('keeps txs whose nonce key is the account sequence', () => {
+    expect(
+      read(
+        [undefined, null, 0, '0x0', '0x', ''].map((key, i) =>
+          keyed(TEMPO, i, `t${i}`, key),
+        ),
+      ),
+    ).toHaveLength(6);
+  });
+
+  it('ignores the nonce key off Tempo', () => {
+    expect(read([keyed(1, 5, 'a', '0x1')], 1)).toEqual([[5, 1]]);
+  });
+
+  it('keeps what the nonce depends on and drops the parsed payloads', () => {
+    const service = new TransactionHistoryService();
+    const $ctx = { ga: { source: 'swap' } };
+    setTransactions(service, [
+      {
+        ...tx('0xabc', 1, 1, 'a1'),
+        $ctx,
+        site: { origin: 'rabby' },
+        isCompleted: true,
+        explain: { big: true },
+        action: { big: true },
+      } as never,
+    ]);
+
+    const [group] = service.getNonceGroups({ address: '0xabc', chainId: 1 });
+    expect(group.txs[0]).toMatchObject({
+      nonce: 1,
+      createdAt: 1,
+      $ctx,
+      site: { origin: 'rabby' },
+      isCompleted: true,
+    });
+    expect(group.txs[0]).not.toHaveProperty('explain');
+    expect(group.txs[0]).not.toHaveProperty('action');
   });
 });

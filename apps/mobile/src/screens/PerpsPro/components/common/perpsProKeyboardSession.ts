@@ -15,10 +15,14 @@ export type PerpsProKeyboardInput = {
   ) => void;
 };
 
+/** The focused field's own value, mirrored beside Done while it is covered. */
+export type PerpsProKeyboardSummary = { label: string; value: string };
+
 type FocusedInput = {
   id: string;
   input: PerpsProKeyboardInput;
   minimum: string | null;
+  summary?: PerpsProKeyboardSummary;
   scrollTrade: boolean;
   sheetId?: string;
 };
@@ -181,6 +185,14 @@ export const createPerpsProKeyboardSession = () => {
         publish();
       } else {
         pendingFocus = { ...current, minimum: nextMinimum };
+      }
+    },
+    updateSummary: (id: string, summary: PerpsProKeyboardSummary) => {
+      if (focused?.id === id) {
+        focused = { ...focused, summary };
+        publish();
+      } else if (pendingFocus?.id === id) {
+        pendingFocus = { ...pendingFocus, summary };
       }
     },
   };

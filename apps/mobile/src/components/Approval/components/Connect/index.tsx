@@ -9,7 +9,7 @@ import {
   getIsShowTestnetSnapshot,
 } from '@/core/serviceApi/preference';
 import { useSecurityEngine } from '@/hooks/securityEngine';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useApproval } from '@/hooks/useApproval';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import i18n from '@/utils/i18n';
@@ -26,7 +26,7 @@ import PQueue from 'p-queue';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { View, StyleSheet } from 'react-native';
 import RuleDrawer from '../SecurityEngine/RuleDrawer';
 import RuleResult from './RuleResult';
 import { SignTestnetPermission } from './SignTestnetPermission';
@@ -38,9 +38,7 @@ import {
   BOTTOM_BUTTON_GAP,
   BOTTOM_BUTTON_TOP_OFFSET,
 } from '@/constant/layout';
-import { StyleSheet } from 'react-native';
 import type { AppColors2024Variants } from '@/constant/theme';
-import { AppColorsVariants } from '@/constant/theme';
 import { DappIcon } from '@/screens/Dapps/components/DappIcon';
 import { Spin } from '@/components/Spin';
 import useCommonStyle from '../../hooks/useCommonStyle';
@@ -51,7 +49,7 @@ import {
 } from '@/hooks/accountsSwitcher';
 import type { AccountSwitcherAopProps } from '@/components/AccountSwitcher/hooks';
 import { ChainSelector } from '@/components2024/ChainSelector';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStyles2024, type AppColorsVariants } from '@/utils/styles';
 import { Button } from '@/components2024/Button';
 import { toast } from '@/components2024/Toast';
 import { RcIconWarningCircleCC } from '@/assets2024/icons/common';
@@ -682,7 +680,7 @@ ConnectProps) => {
             onPress={() => handleAllow()}
             disabled={isLoading || connectBtnStatus.disabled}
             disabledTitleStyle={{
-              color: colors['neutral-title-2'],
+              color: colors2024['neutral-title-2'],
             }}
             title={t('page.connect.connectBtn')}
           />

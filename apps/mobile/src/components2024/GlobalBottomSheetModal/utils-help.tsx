@@ -1,5 +1,6 @@
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { AppColors2024Variants, ThemeColors2024 } from '@/constant/theme';
+import type { AppColorsVariants } from '@/utils/styles';
 import type {
   BottomSheetBackgroundProps,
   BottomSheetModalProps,
@@ -8,10 +9,28 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import LinearGradient from 'react-native-linear-gradient';
 import { BackgroundComponent } from './BackgroundComponent';
-import { CreateParams, MODAL_NAMES } from './types';
+import { APPROVAL_MODAL_NAMES, CreateParams, MODAL_NAMES } from './types';
+
+// Keep the legacy GlobalBottomSheetModal approval handle rules while the
+// approval modal moves onto the 2024 bottom-sheet host. These are the approval
+// components whose legacy handle was transparent so the sheet content owns the
+// top edge.
+const APPROVAL_TRANSPARENT_HANDLE_COMPONENTS: APPROVAL_MODAL_NAMES[] = [
+  APPROVAL_MODAL_NAMES.KeystoneHardwareWaiting,
+  APPROVAL_MODAL_NAMES.LedgerHardwareWaiting,
+  APPROVAL_MODAL_NAMES.PrivatekeyWaiting,
+  APPROVAL_MODAL_NAMES.OneKeyHardwareWaiting,
+  APPROVAL_MODAL_NAMES.TrezorHardwareWaiting,
+  APPROVAL_MODAL_NAMES.WatchAddressWaiting,
+  APPROVAL_MODAL_NAMES.ETHSign,
+  APPROVAL_MODAL_NAMES.AddAsset,
+  APPROVAL_MODAL_NAMES.AddChain,
+  APPROVAL_MODAL_NAMES.Unknown,
+];
 
 export function makeBottomSheetProps({
   colors,
+  classicalColors,
   createParams,
   linearGradientType: _linearGradientType,
 }: {
@@ -19,14 +38,46 @@ export function makeBottomSheetProps({
   linearGradientType?: (CreateParams['bottomSheetModalProps'] &
     object)['linearGradientType'];
   colors: AppColors2024Variants;
+  classicalColors?: AppColorsVariants;
 }): Partial<React.ComponentProps<typeof AppBottomSheetModal>> {
   const inputProps = createParams?.bottomSheetModalProps;
   const linearGradientType =
     _linearGradientType ??
     createParams?.bottomSheetModalProps?.linearGradientType;
+  const isApprovalSheet = createParams?.name === MODAL_NAMES.APPROVAL;
+  const isViewRawDetails = createParams?.name === MODAL_NAMES.VIEW_RAW_DETAILS;
+  const usesLegacyHandleGeometry = isApprovalSheet || isViewRawDetails;
+  const approvalComponent = isApprovalSheet
+    ? createParams?.approvalComponent
+    : undefined;
+  const isTransparentHandleApproval =
+    !!approvalComponent &&
+    APPROVAL_TRANSPARENT_HANDLE_COMPONENTS.includes(approvalComponent);
 
   const { handleBgColor } = (() => {
+    if (approvalComponent === APPROVAL_MODAL_NAMES.Connect) {
+      return {
+        // Match the Connect approval sheet's `neutral-bg-0` content wrapper
+        // in light theme, as the legacy GlobalBottomSheetModal did.
+        handleBgColor: colors['neutral-bg-0'],
+      };
+    }
+    if (isTransparentHandleApproval) {
+      return { handleBgColor: 'transparent' };
+    }
+    if (isApprovalSheet) {
+      return { handleBgColor: colors['neutral-bg-1'] };
+    }
+
     switch (createParams?.name) {
+      case MODAL_NAMES.VIEW_RAW_DETAILS: {
+        return {
+          // ViewRawDetail content still uses the classical neutral-bg-2
+          // surface, so match the handle to it (QA 1746).
+          handleBgColor:
+            classicalColors?.['neutral-bg-2'] ?? colors['neutral-bg-2'],
+        };
+      }
       case MODAL_NAMES.SELECT_CHAIN_WITH_SUMMARY:
       case MODAL_NAMES.IMPORT_MORE_ADDRESS: {
         return {
@@ -61,22 +112,30 @@ export function makeBottomSheetProps({
     handleStyle: StyleSheet.flatten([
       {
         backgroundColor: handleBgColor,
+        // Approval sheets and ViewRawDetails used the legacy modal handle
+        // metrics (20pt). Keep that geometry after the 2024 modal migration
+        // (QA 1714 / QA 1746).
         paddingTop: 10,
-        height: 36,
+        height: usesLegacyHandleGeometry ? 20 : 36,
       },
       inputProps?.handleStyle,
     ]),
     handleIndicatorStyle: StyleSheet.flatten([
       {
-        backgroundColor: colors['neutral-line'],
-        height: 6,
-        width: 50,
+        backgroundColor: isViewRawDetails
+          ? classicalColors?.['neutral-line'] ?? colors['neutral-line']
+          : colors['neutral-line'],
+        height: usesLegacyHandleGeometry ? 5 : 6,
+        width: usesLegacyHandleGeometry ? 44 : 50,
       },
       inputProps?.handleIndicatorStyle,
     ]),
     ...(inputProps?.backdropComponent === undefined && {
       backgroundComponent: props => (
-        <BackgroundComponent {...props} type={linearGradientType} />
+        <BackgroundComponent
+          {...props}
+          type={isApprovalSheet ? 'bg1' : linearGradientType}
+        />
       ),
     }),
   };

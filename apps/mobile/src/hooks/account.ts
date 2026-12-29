@@ -161,9 +161,9 @@ export function useBackupReminder(account: KeyringAccount | null | undefined) {
       return;
     }
 
-    const basePublicKey = hdPathBasePublicKey || publicKey || storedPublicKey;
-    if (basePublicKey) {
-      setBasePublicKey(basePublicKey);
+    const syncPublicKey = hdPathBasePublicKey || publicKey || storedPublicKey;
+    if (syncPublicKey) {
+      setBasePublicKey(null);
       return;
     }
 
@@ -189,9 +189,14 @@ export function useBackupReminder(account: KeyringAccount | null | undefined) {
     storedPublicKey,
   ]);
 
+  const resolvedBasePublicKey =
+    address && type === KEYRING_TYPE.HdKeyring
+      ? hdPathBasePublicKey || publicKey || storedPublicKey || basePublicKey
+      : null;
+
   const getSnapshot = useCallback(
-    () => getBackupReminderSnapshot(basePublicKey),
-    [basePublicKey],
+    () => getBackupReminderSnapshot(resolvedBasePublicKey),
+    [resolvedBasePublicKey],
   );
 
   const needsBackupReminder = useSyncExternalStore(

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { getDimensionsSnapshot } from '@/core/dimensions';
 
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useNavigation } from '@react-navigation/native';
 import {
   createGetStyles2024,
@@ -70,7 +70,7 @@ function DevUIFormShowCase(): JSX.Element {
     <NormalScreenContainer
       style={styles.screen}
       noHeader
-      overwriteStyle={{ backgroundColor: colors['neutral-card-1'] }}>
+      overwriteStyle={{ backgroundColor: colors2024['neutral-card-1'] }}>
       <ScrollView
         nestedScrollEnabled={false}
         contentContainerStyle={styles.screenScrollableView}

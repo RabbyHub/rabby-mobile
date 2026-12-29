@@ -60,7 +60,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
   }, [props]);
 
   const handleClick = async () => {
-    if (props.inSufficient) {
+    if (props.inSufficient || props.loading) {
       return;
     }
     openBridgeQuote(false);
@@ -88,12 +88,12 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
     [colors2024, props.duration],
   );
 
-  const disabled = props.inSufficient;
+  const disabled = props.inSufficient || props.loading;
 
   return (
     <TouchableOpacity
       onPress={handleClick}
-      style={{ opacity: disabled ? 0.5 : 1 }}
+      style={props.inSufficient ? styles.insufficientOpacity : undefined}
       disabled={disabled}>
       <View style={containerStyle}>
         <View style={styles.topRow}>
@@ -158,7 +158,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
             style={styles.estimatedValueSection}
             onStartShouldSetResponder={() => true}>
             <Text
-              style={[styles.estimatedValueText, { flex: 1 }]}
+              style={[styles.estimatedValueText, styles.flex1]}
               numberOfLines={1}>
               {'≈ '}
               {formatUsdValue(
@@ -185,7 +185,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
   );
 };
 
-const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
+const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
   container: {
     flexDirection: 'column',
     justifyContent: 'center',
@@ -305,11 +305,6 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     lineHeight: 16,
   },
 
-  infoIcon: {
-    width: 14,
-    height: 14,
-    tintColor: colors['neutral-foot'],
-  },
   badge: {
     position: 'absolute',
     top: -1,
@@ -357,5 +352,11 @@ const getStyle = createGetStyles2024(({ colors, colors2024, isLight }) => ({
     fontFamily: 'SF Pro Rounded',
     fontWeight: '700',
     color: colors2024['neutral-InvertHighlight'],
+  },
+  insufficientOpacity: {
+    opacity: 0.5,
+  },
+  flex1: {
+    flex: 1,
   },
 }));

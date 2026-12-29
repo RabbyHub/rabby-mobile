@@ -12,9 +12,9 @@ import { Text } from '@/components/Typography';
 import { RootNames } from '@/constant/layout';
 import { useRabbyAppNavigation } from '@/hooks/navigation';
 import { useSafeAndroidBottomSizes } from '@/hooks/useAppLayout';
-import { useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useSheetModals } from '@/hooks/useSheetModal';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { GeneralTestItem, type DevTestItem } from './testDevUtils';
 
 const devCapabilityPlaygroundModalVisibleAtom = atom(false);
@@ -45,7 +45,11 @@ export default function DevCapabilityPlaygroundModal({
     devCapabilityPlaygroundModalVisible: visible,
     setDevCapabilityPlaygroundModalVisible,
   } = useDevCapabilityPlaygroundModalVisible();
-  const { styles, colors } = useThemeStyles(getStyles);
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({ getStyle: getStyles });
 
   useEffect(() => {
     toggleShowSheetModal('devCapabilityPlayground', visible || 'destroy');
@@ -108,7 +112,7 @@ export default function DevCapabilityPlaygroundModal({
                 <View style={styles.iconWrapper}>{item.icon}</View>
                 <Text style={styles.settingItemLabel}>{item.label}</Text>
               </View>
-              <RcArrowRightCC color={colors['neutral-foot']} />
+              <RcArrowRightCC color={colors2024['neutral-foot']} />
             </GeneralTestItem>
           ))}
         </BottomSheetScrollView>
@@ -137,51 +141,53 @@ function getFullHeight(itemsLen: number) {
   );
 }
 
-const getStyles = createGetStyles(colors => ({
-  sheet: {
-    backgroundColor: colors['neutral-bg-2'],
-  },
-  handleStyle: {
-    height: 8,
-    backgroundColor: colors['neutral-bg-2'],
-  },
-  container: {
-    flex: 1,
-    paddingVertical: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-    height: '100%',
-    paddingBottom: SIZES.containerPb,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '500',
-    color: colors['neutral-title-1'],
-    textAlign: 'center',
-    marginTop: SIZES.titleMt,
-    minHeight: SIZES.titleHeight,
-    marginBottom: SIZES.titleMb,
-  },
-  mainContainer: {
-    width: '100%',
-    paddingHorizontal: 20,
-  },
-  leftCol: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  labelIcon: { width: 18, height: 18 },
-  iconWrapper: {
-    width: 18,
-    height: 18,
-    marginRight: 8,
-  },
-  settingItemLabel: {
-    color: colors['neutral-title-1'],
-    fontSize: 16,
-    fontStyle: 'normal',
-    fontWeight: '500',
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    sheet: {
+      backgroundColor: colors['neutral-bg-2'],
+    },
+    handleStyle: {
+      height: 8,
+      backgroundColor: colors['neutral-bg-2'],
+    },
+    container: {
+      flex: 1,
+      paddingVertical: 0,
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      justifyContent: 'flex-start',
+      height: '100%',
+      paddingBottom: SIZES.containerPb,
+    },
+    title: {
+      fontSize: 20,
+      fontWeight: '500',
+      color: colors2024['neutral-title-1'],
+      textAlign: 'center',
+      marginTop: SIZES.titleMt,
+      minHeight: SIZES.titleHeight,
+      marginBottom: SIZES.titleMb,
+    },
+    mainContainer: {
+      width: '100%',
+      paddingHorizontal: 20,
+    },
+    leftCol: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    labelIcon: { width: 18, height: 18 },
+    iconWrapper: {
+      width: 18,
+      height: 18,
+      marginRight: 8,
+    },
+    settingItemLabel: {
+      color: colors2024['neutral-title-1'],
+      fontSize: 16,
+      fontStyle: 'normal',
+      fontWeight: '500',
+    },
+  }),
+);

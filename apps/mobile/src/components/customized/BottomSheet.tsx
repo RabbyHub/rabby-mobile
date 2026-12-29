@@ -3,18 +3,22 @@ import {
   BottomSheetModal,
   BottomSheetModalProps,
 } from '@gorhom/bottom-sheet';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React, { useCallback, useEffect, useMemo } from 'react';
 import type { Ref } from 'react';
 import { StyleSheet, TextStyle } from 'react-native';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { useSafeAndroidBottomSizes, useSafeSizes } from '@/hooks/useAppLayout';
 import { BottomSheetDefaultBackdropProps } from '@gorhom/bottom-sheet/lib/typescript/components/bottomSheetBackdrop/types';
 import * as apisAutoLock from '@/core/apis/autoLock';
 import * as apisLock from '@/core/apis/lock';
 import AutoLockView from '../AutoLockView';
 import { RefreshAutoLockBottomSheetBackdrop } from '../patches/refreshAutoLockUI';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import {
+  createGetStyles2024,
+  makeDebugBorder,
+  AppColorsVariants,
+} from '@/utils/styles';
 import { IS_IOS } from '@/core/native/utils';
 import AppBottomSheetBackdrop from '../patches/BottomSheetBackdrop';
 import { perfEvents } from '@/core/utils/perf';
@@ -58,8 +62,11 @@ export const AppBottomSheetModalTitle: React.FC<{
   title: string;
   style?: TextStyle;
 }> = ({ title, style }) => {
-  const colors = useThemeColors();
-  const styles = useMemo(() => getBottomSheetHandleStyles(colors), [colors]);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(
+    () => getBottomSheetHandleStyles(colors),
+    [colors],
+  );
   const titleStyle = useMemo(
     () => cleanSpecialSoloWeightFont(StyleSheet.flatten([styles.title, style])),
     [styles.title, style],
@@ -119,7 +126,7 @@ export const AppBottomSheetModal = ({
   bizMockKind?: BizMockModalKind;
   testID?: string;
 }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const columnInset = useSystemColumnInset();
   const styles = useMemo(() => getBottomSheetHandleStyles(colors), [colors]);
   const backgroundStyle = useMemo(
@@ -161,17 +168,19 @@ export const AppBottomSheetModal = ({
 
   const childrenIsContentComponent = typeof children === 'function';
   const presentationGate = usePresentationEntryGate({
-    // Dynamic sizing measures the sheet from its children, so an empty frozen
-    // body would collapse the sheet; leave those sheets untouched. A sheet
-    // mounted without the opening animation never reports an index change.
+    // Retained sheets can be reused after their host remounts (for example
+    // after a lock-screen reclaim). Do not freeze them, or the reused sheet can
+    // start with its content suspended and strand its close clamp.
+    // Dynamic sizing also measures the sheet from its children, so an empty
+    // frozen body would collapse the sheet; leave those sheets untouched. A
+    // sheet mounted without the opening animation never reports an index
+    // change.
     enabled:
+      props.enableDismissOnClose !== false &&
       props.enableDynamicSizing !== true &&
       props.animateOnMount !== false &&
       !childrenIsContentComponent,
     name: bizMockName || bizMockId,
-    // Retained sheets keep their children mounted after close; do not suspend
-    // that tree again. See `usePresentationEntryGate`.
-    freezeOnClose: props.enableDismissOnClose !== false,
   });
   const {
     markStarted: markPresentationStarted,
@@ -381,7 +390,9 @@ export const DappNavCardBottomSheetModal = ({
   ref?: Ref<AppBottomSheetModal>;
 }) => {
   const { safeTop } = useSafeSizes();
-  const { styles } = useThemeStyles(getDappNavCardBottomSheetStyles);
+  const { styles } = useTheme2024({
+    getStyle: getDappNavCardBottomSheetStyles,
+  });
 
   const topSnapPoint = bottomNavH + safeTop;
   const { safeSizes } = useSafeAndroidBottomSizes({
@@ -428,18 +439,20 @@ export const DappNavCardBottomSheetModal = ({
   );
 };
 
-const getDappNavCardBottomSheetStyles = createGetStyles(colors => {
-  return {
-    sheetModal: { backgroundColor: colors['neutral-bg-1'] },
-    sheetView: {
-      height: '100%',
-      width: '100%',
-      // paddingHorizontal: 20,
-      alignItems: 'center',
-      justifyContent: 'center',
-      // ...makeDebugBorder(),
-    },
-  };
-});
+const getDappNavCardBottomSheetStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      sheetModal: { backgroundColor: colors['neutral-bg-1'] },
+      sheetView: {
+        height: '100%',
+        width: '100%',
+        // paddingHorizontal: 20,
+        alignItems: 'center',
+        justifyContent: 'center',
+        // ...makeDebugBorder(),
+      },
+    };
+  },
+);
 
 export type DappNavCardBottomSheetModal = BottomSheetModal;

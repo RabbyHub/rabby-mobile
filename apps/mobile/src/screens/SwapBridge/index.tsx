@@ -1,5 +1,5 @@
 import React, { memo, useCallback, useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { InteractionManager, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
   RootScenePager,
@@ -44,6 +44,7 @@ import {
 import { useRootPagerEnabled } from '@/hooks/useRootPagerEnabled';
 import { useRootScenePagerBackGesture } from '@/hooks/useRootScenePagerBackGesture';
 
+const NEIGHBOR_SCENE_PREWARM_DELAY_MS = 800;
 const ROOT_SCENES: readonly SwapBridgeTab[] = ['swap', 'bridge'];
 // `edge-handoff` (A): every page hands a rightward drag that starts on the
 // native back edge to the system. Flip to `boundary-handoff` (B) to give the
@@ -127,12 +128,43 @@ function SwapBridgeScreenContent({
     if (!pagerEnabled || prewarm) {
       return;
     }
-    if (typeof requestIdleCallback !== 'function') {
-      setPrewarm(true);
-      return;
-    }
-    const idle = requestIdleCallback(() => setPrewarm(true));
-    return () => cancelIdleCallback(idle);
+    let cancelled = false;
+    let timerId: ReturnType<typeof setTimeout> | undefined;
+    let idleId: number | undefined;
+
+    const schedulePrewarm = () => {
+      if (cancelled) {
+        return;
+      }
+      timerId = setTimeout(() => {
+        if (cancelled) {
+          return;
+        }
+        if (typeof requestIdleCallback === 'function') {
+          idleId = requestIdleCallback(() => {
+            if (!cancelled) {
+              setPrewarm(true);
+            }
+          });
+          return;
+        }
+        setPrewarm(true);
+      }, NEIGHBOR_SCENE_PREWARM_DELAY_MS);
+    };
+
+    const interactionTask =
+      InteractionManager.runAfterInteractions(schedulePrewarm);
+
+    return () => {
+      cancelled = true;
+      interactionTask?.cancel?.();
+      if (timerId !== undefined) {
+        clearTimeout(timerId);
+      }
+      if (idleId !== undefined && typeof cancelIdleCallback === 'function') {
+        cancelIdleCallback(idleId);
+      }
+    };
   }, [pagerEnabled, prewarm]);
   const { styles } = useTheme2024({ getStyle });
   useSwapBridgeTabRegression(activeTab, navigation);

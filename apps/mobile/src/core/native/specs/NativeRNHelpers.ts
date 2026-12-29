@@ -17,9 +17,28 @@ export type NativeBuildInfo = {
   METRO_CACHE_ENABLED?: boolean;
 };
 
+export type GestureResidueRecord = {
+  id: number;
+  event: string;
+  viewClass?: string;
+  reactTag?: number;
+  staleHandlerTags: number[];
+  newHandlerTag?: number;
+  leakedHandlerTags: number[];
+  message?: string;
+  at: number;
+};
+
+export type GestureResidueSnapshot = {
+  enabled: boolean;
+  residues: GestureResidueRecord[];
+};
+
 export interface Spec extends TurboModule {
   getConstants(): { buildInfo?: NativeBuildInfo };
   forceExitApp(): void;
+  getGestureResidueSnapshot(): Promise<GestureResidueSnapshot>;
+  setGestureResidueProbeEnabled(enabled: boolean): void;
   measureViewRelativeTo(
     anchorTag: number,
     viewportTag: number,

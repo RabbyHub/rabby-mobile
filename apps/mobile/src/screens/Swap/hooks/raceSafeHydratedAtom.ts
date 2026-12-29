@@ -16,11 +16,15 @@ export function createRaceSafeHydratedAtom<Value, Update>({
   onHydrationError = console.error,
 }: RaceSafeHydratedAtomOptions<Value, Update>) {
   let revision = 0;
+  let hasPrepared = false;
   const valueAtom = atom(initialValue);
 
   valueAtom.onMount = setValue => {
+    if (hasPrepared) {
+      return;
+    }
     const hydrationRevision = revision;
-    void hydrate()
+    hydrate()
       .then(value => {
         if (hydrationRevision === revision) {
           setValue(value);
@@ -48,7 +52,7 @@ export function createRaceSafeHydratedAtom<Value, Update>({
           if (optimisticUpdate) {
             set(valueAtom, previous);
           } else {
-            void hydrate()
+            hydrate()
               .then(value => {
                 if (updateRevision === revision) {
                   set(valueAtom, value);
@@ -64,6 +68,7 @@ export function createRaceSafeHydratedAtom<Value, Update>({
 
   return Object.assign(hydratedAtom, {
     prepare(value: Value) {
+      hasPrepared = true;
       ++revision;
       getDefaultStore().set(valueAtom, value);
     },

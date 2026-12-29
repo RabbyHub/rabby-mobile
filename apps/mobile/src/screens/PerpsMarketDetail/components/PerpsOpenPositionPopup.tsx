@@ -1,27 +1,18 @@
-import { RoundedFontStyles } from '@/core/utils/fonts';
-/* eslint-disable react-native/no-inline-styles */
-import RcIconInfoCC from '@/assets2024/icons/perps/IconInfoCC.svg';
-import { AssetAvatar } from '@/components';
-import AutoLockView from '@/components/AutoLockView';
+import IconSizeInfo from '@/assets2024/icons/perps/PerpsSimpleAccount/size-info.svg';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
-import { Button } from '@/components2024/Button';
 import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { useTheme2024 } from '@/hooks/theme';
 import { formatPerpsUsdValue, splitNumberByStep } from '@/utils/number';
 import {
   calLiquidationPrice,
   formatPerpsCoin,
-  formatPerpsPct,
   formatTpOrSlPrice,
   isMarketableLimit,
 } from '@/utils/perps';
 import { createGetStyles2024 } from '@/utils/styles';
-import {
-  BottomSheetScrollView,
-  BottomSheetTextInput,
-} from '@gorhom/bottom-sheet';
+import type { BottomSheetScrollViewMethods } from '@gorhom/bottom-sheet';
 import { useMemoizedFn } from 'ahooks';
-import React, { useEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   Platform,
@@ -30,7 +21,9 @@ import {
   useWindowDimensions,
   View,
   StyleSheet,
+  type LayoutRectangle,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import LinearGradient from 'react-native-linear-gradient';
 import Animated, {
   useAnimatedStyle,
@@ -66,17 +59,23 @@ import {
   WsActiveAssetCtx,
   WsActiveAssetData,
 } from '@rabby-wallet/hyperliquid-sdk';
-import IconPerpEdit from '@/assets2024/icons/perps/icon-switch-mode.svg';
-import IconOrderTypeSwitch from '@/assets2024/icons/perps/IconOrderTypeSwitch.svg';
+import IconSwitchMode from '@/assets2024/icons/perps/icon-switch-mode.svg';
+import { PERPS_PRO_ANDROID_SINGLE_LINE_INPUT_STYLE } from '@/screens/PerpsPro/components/common/perpsProSingleLineInput';
+import { SIMPLE_ACCOUNT_COLORS } from './account/visual';
 import { PerpMarginModePopup } from './PerpMarginModePopup';
+import { PerpsAccentButton } from './PerpsAccentButton';
+import {
+  PerpsKeyboardSheetContent,
+  useRevealSectionOnFocus,
+} from './PerpsKeyboardSheetContent';
+import { PerpsSheetAmountInput } from './PerpsSheetAmountInput';
 import { useShallow } from 'zustand/shallow';
 import { resolvePerpsProProjectedTradeRisk } from '@/screens/PerpsPro/model/tradeRisk';
 import { usePerpsProLeverageUpdate } from '@/screens/PerpsPro/scene/usePerpsProLeverageUpdate';
 import { showToast } from '@/hooks/perps/showToast';
-import { Text, TextInput } from '@/components/Typography';
+import { Text, type TextInput } from '@/components/Typography';
 import {
-  BOTTOM_BUTTON_SINGLE_HEIGHT,
-  BOTTOM_BUTTON_TITLE_STYLE,
+  BOTTOM_BUTTON_TOP_OFFSET,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
 import { formatPerpsNumber } from '../../../../../../packages/biz-utils/src/isomorphic/biz-number';
@@ -150,8 +149,11 @@ export const PerpsOpenPositionPopup: React.FC<{
     useShallow(s => s.currentPerpsAccount),
   );
   const modalRef = useRef<AppBottomSheetModal>(null);
+  const scrollViewRef = useRef<BottomSheetScrollViewMethods>(null);
+  const marginSectionRef = useRef<LayoutRectangle | null>(null);
+  const leverageSectionRef = useRef<LayoutRectangle | null>(null);
 
-  const { styles, colors2024, isLight } = useTheme2024({
+  const { styles, colors2024 } = useTheme2024({
     getStyle: getStyle,
   });
 
@@ -570,9 +572,8 @@ export const PerpsOpenPositionPopup: React.FC<{
   // Handle slider change
   const handleSliderChange = useMemoizedFn((value: number) => {
     const newMargin = (maxSliderMargin * value) / 100;
-    setMargin(
-      new BigNumber(newMargin).decimalPlaces(2, BigNumber.ROUND_DOWN).toFixed(),
-    );
+    // Fixed decimals: dropping trailing zeros would move the amount per step.
+    setMargin(new BigNumber(newMargin).toFixed(2, BigNumber.ROUND_DOWN));
   });
 
   const handleLeverageChange = useMemoizedFn((text: string) => {
@@ -586,17 +587,12 @@ export const PerpsOpenPositionPopup: React.FC<{
   });
 
   const { height } = useWindowDimensions();
-  const maxHeight = useMemo(() => {
-    return height - 100;
-  }, [height]);
-
-  const isUp =
-    Number(marketDataItem?.markPx) - Number(marketDataItem?.prevDayPx) > 0;
-  const absPnlUsd = Math.abs(
-    Number(marketDataItem?.markPx) - Number(marketDataItem?.prevDayPx),
-  );
-  const absPnlPct = Math.abs(absPnlUsd / Number(marketDataItem?.prevDayPx));
-  const pnlText = `${isUp ? '+' : '-'}${formatPerpsPct(absPnlPct)}`;
+  const insets = useSafeAreaInsets();
+  // Same maximum as the Perps Pro sheets: 16 below the status bar.
+  const maxHeight = height - insets.top - 16;
+  const { onViewportLayout, reveal } = useRevealSectionOnFocus(scrollViewRef);
+  const marginText = Number(margin) > 0 ? displayedValue : '';
+  const leverageText = selectedLeverage == null ? '' : String(selectedLeverage);
 
   useEffect(() => {
     if (visible) {
@@ -610,289 +606,266 @@ export const PerpsOpenPositionPopup: React.FC<{
     <>
       <AppBottomSheetModal
         ref={modalRef}
-        // snapPoints={snapPoints}
         {...makeBottomSheetProps({
           colors: colors2024,
           linearGradientType: 'bg1',
         })}
         onDismiss={onCancel}
         snapPoints={[maxHeight]}
+        topInset={insets.top}
         keyboardBehavior="interactive"
         keyboardBlurBehavior="restore">
-        <AutoLockView style={[styles.container]}>
-          <BottomSheetScrollView
-            contentContainerStyle={styles.scrollViewContent}>
-            <View>
-              <Text style={styles.title}>
-                {t('page.perpsDetail.PerpsOpenPositionPopup.title', {
-                  coin: formatPerpsCoin(displayName),
-                  defaultValue: 'Open {{coin}} Position',
-                })}
+        <PerpsKeyboardSheetContent
+          visible={!!visible}
+          scrollViewRef={scrollViewRef}
+          contentContainerStyle={styles.scrollViewContent}
+          onViewportLayout={onViewportLayout}
+          footer={
+            <View style={styles.footer}>
+              <PerpsAccentButton
+                title={t('page.perpsDetail.PerpsOpenPositionCheckPopup.title')}
+                disabled={
+                  !marginValidation.isValid ||
+                  leverageRangeValidation.error ||
+                  (orderType === 'limit' && !limitPx)
+                }
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setIsReviewMode(true);
+                }}
+              />
+            </View>
+          }>
+          <Text style={styles.title}>
+            {t('page.perpsDetail.PerpsOpenPositionPopup.title', {
+              coin: formatPerpsCoin(displayName),
+              defaultValue: 'Open {{coin}} Position',
+            })}
+          </Text>
+
+          {/* Long/Short Toggle */}
+          <View style={styles.directionToggle}>
+            <TouchableOpacity
+              style={[
+                styles.directionButton,
+                direction === 'Long' && styles.directionLong,
+              ]}
+              onPress={() => {
+                setSelectedDirection('Long');
+                resetInitValue();
+              }}>
+              <Text
+                style={[
+                  styles.directionText,
+                  direction === 'Long' && styles.directionTextLong,
+                ]}>
+                {t('page.perpsDetail.action.long')}
               </Text>
-            </View>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.directionButton,
+                direction === 'Short' && styles.directionShort,
+              ]}
+              onPress={() => {
+                setSelectedDirection('Short');
+                resetInitValue();
+              }}>
+              <Text
+                style={[
+                  styles.directionText,
+                  direction === 'Short' && styles.directionTextShort,
+                ]}>
+                {t('page.perpsDetail.action.short')}
+              </Text>
+            </TouchableOpacity>
+          </View>
 
-            {/* Long/Short Toggle */}
-            <View style={styles.directionToggle}>
+          {/* Margin Section */}
+          <View
+            style={styles.section}
+            onLayout={event => {
+              marginSectionRef.current = event.nativeEvent.layout;
+            }}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>
+                {t('page.perpsDetail.PerpsOpenPositionPopup.margin')}
+                <Text style={styles.sectionUnit}> ({quoteAsset})</Text>
+              </Text>
               <TouchableOpacity
-                style={[
-                  styles.directionButton,
-                  styles.directionButtonLeft,
-                  direction === 'Long' && {
-                    backgroundColor: colors2024['green-light-1'],
-                    borderRadius: 8,
-                    borderCurve: 'continuous',
-                  },
-                ]}
+                style={styles.marginModeButton}
                 onPress={() => {
-                  setSelectedDirection('Long');
-                  resetInitValue();
+                  if (marketDataItem?.onlyIsolated) {
+                    showToast(
+                      t('page.perpsDetail.PerpsOpenPositionPopup.onlyIsolated'),
+                      'error',
+                    );
+                    return;
+                  }
+
+                  handleOpenChangeMarginModePopup();
                 }}>
-                <Text
-                  style={[
-                    styles.directionButtonText,
-                    direction === 'Long' && {
-                      color: colors2024['green-default'],
-                      fontWeight: '700',
-                    },
-                  ]}>
-                  {t('page.perpsDetail.action.long')}
+                <Text style={styles.marginModeText}>
+                  {selectedMarginMode === 'cross'
+                    ? t('page.perpsDetail.PerpsPosition.cross')
+                    : t('page.perpsDetail.PerpsPosition.isolated')}
                 </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.directionButton,
-                  styles.directionButtonRight,
-                  direction === 'Short' && {
-                    backgroundColor: colors2024['red-light-1'],
-                    borderRadius: 8,
-                    borderCurve: 'continuous',
-                  },
-                ]}
-                onPress={() => {
-                  setSelectedDirection('Short');
-                  resetInitValue();
-                }}>
-                <Text
-                  style={[
-                    styles.directionButtonText,
-                    direction === 'Short' && {
-                      color: colors2024['red-default'],
-                      fontWeight: '700',
-                    },
-                  ]}>
-                  {t('page.perpsDetail.action.short')}
-                </Text>
+                <IconSwitchMode color={colors2024['neutral-foot']} />
               </TouchableOpacity>
             </View>
-            {/* Margin Section */}
-            <View style={styles.marginSection}>
-              <View style={styles.marginLabelWrapper}>
-                <View style={styles.marginQuoteLabel}>
-                  <Text style={styles.marginLabel}>
-                    {t('page.perpsDetail.PerpsOpenPositionPopup.margin')}
-                  </Text>
-                  <Text style={styles.marginQuoteLabelText}>
-                    ({quoteAsset})
-                  </Text>
-                </View>
-                <TouchableOpacity
-                  style={styles.marginModeButton}
-                  onPress={() => {
-                    if (marketDataItem?.onlyIsolated) {
-                      showToast(
-                        t(
-                          'page.perpsDetail.PerpsOpenPositionPopup.onlyIsolated',
-                        ),
-                        'error',
-                      );
-                      return;
-                    }
 
-                    handleOpenChangeMarginModePopup();
-                  }}>
-                  <Text style={styles.marginModeText}>
-                    {selectedMarginMode === 'cross'
-                      ? t('page.perpsDetail.PerpsPosition.cross')
-                      : t('page.perpsDetail.PerpsPosition.isolated')}
-                  </Text>
-                  <IconPerpEdit color="#50D2C1" />
-                </TouchableOpacity>
-              </View>
-
-              <View style={styles.marginItem}>
-                <View
-                  style={StyleSheet.flatten([
-                    styles.marginAvailableWrapper,
-                    {
-                      flexDirection: 'column',
-                      gap: 0,
-                      marginTop: 16,
-                      alignItems: 'flex-start',
-                    },
-                  ])}>
-                  <Text
-                    style={[
-                      styles.marginTitle,
-                      availableBalance < 0.1 && {
-                        color: colors2024['red-default'],
-                      },
-                    ]}>
-                    {formatPerpsNumber(
-                      availableBalance,
-                      2,
-                      undefined,
-                      BigNumber.ROUND_DOWN,
-                    )}
-                  </Text>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 4,
-                    }}>
-                    <Text
-                      style={[
-                        styles.marginAvailable,
-                        availableBalance < 0.1 && {
-                          color: colors2024['red-default'],
-                        },
-                      ]}>
-                      {t('page.perpsDetail.PerpsOpenPositionPopup.available')}
-                    </Text>
-                    {(availableBalance < 0.1 ||
-                      marginValidation.error === 'insufficient_balance') && (
-                      <TouchableOpacity
-                        onPress={
-                          quoteAsset === 'USDC' ? onDepositPress : onSwapPress
-                        }>
-                        <Text
-                          style={{
-                            color: '#50D2C1',
-                            fontSize: 13,
-                            ...RoundedFontStyles.bold,
-                          }}>
-                          {quoteAsset === 'USDC'
-                            ? t('page.perps.PerpsSpotSwap.toDepositEntry')
-                            : t('page.perps.PerpsSpotSwap.toSwapEntry')}
-                        </Text>
-                      </TouchableOpacity>
-                    )}
-                  </View>
-                </View>
-                <BottomSheetTextInput
+            <View style={styles.amountCard}>
+              <View style={styles.amountContent}>
+                <PerpsSheetAmountInput
                   keyboardType="numeric"
+                  cursorColor={SIMPLE_ACCOUNT_COLORS.cursor}
+                  selectionColor={SIMPLE_ACCOUNT_COLORS.cursor}
                   style={[
-                    styles.input,
+                    styles.amountText,
+                    styles.marginInput,
+                    PERPS_PRO_ANDROID_SINGLE_LINE_INPUT_STYLE,
                     !marginValidation.isValid && Number(margin) > 0
-                      ? styles.inputError
+                      ? styles.error
                       : null,
                   ]}
                   placeholderTextColor={colors2024['neutral-info']}
-                  placeholder="0"
-                  value={Number(margin) > 0 ? margin : ''}
+                  placeholder="$0"
+                  value={marginText}
                   onChangeText={setMargin}
+                  onFocus={() => reveal(marginSectionRef)}
+                  summary={{
+                    label: t('page.perpsDetail.PerpsOpenPositionPopup.margin'),
+                    value: marginText || '$0',
+                  }}
                 />
-              </View>
-
-              <View style={styles.errorMsgContainer}>
-                {marginValidation.error ? (
-                  <Text style={styles.errorMsg}>
-                    {marginValidation.errorMessage}
+                <View style={styles.hintRow}>
+                  <Text
+                    style={[
+                      styles.hint,
+                      availableBalance < 0.1 && styles.error,
+                    ]}>
+                    {t('page.perpsDetail.PerpsOpenPositionPopup.available')}:{' '}
+                    <Text
+                      style={[
+                        styles.hintValue,
+                        availableBalance < 0.1 && styles.error,
+                      ]}>
+                      {formatPerpsNumber(
+                        availableBalance,
+                        2,
+                        undefined,
+                        BigNumber.ROUND_DOWN,
+                      )}
+                    </Text>
                   </Text>
-                ) : null}
+                  {(availableBalance < 0.1 ||
+                    marginValidation.error === 'insufficient_balance') && (
+                    <TouchableOpacity
+                      onPress={
+                        quoteAsset === 'USDC' ? onDepositPress : onSwapPress
+                      }>
+                      <Text style={styles.entryLink}>
+                        {quoteAsset === 'USDC'
+                          ? t('page.perps.PerpsSpotSwap.toDepositEntry')
+                          : t('page.perps.PerpsSpotSwap.toSwapEntry')}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
               </View>
-
-              {/* Slider */}
               <PerpsSlider
                 disabled={availableBalance < 0.1}
-                step={1}
+                showNodes
                 value={sliderPercentage}
                 onValueChange={handleSliderChange}
-                showPercentage={false}
               />
             </View>
-            <View style={styles.marginSection}>
-              <Text style={styles.marginLabel}>
-                {t('page.perpsDetail.PerpsOpenPositionPopup.leverage')}
+            {marginValidation.error ? (
+              <Text style={styles.errorMsg}>
+                {marginValidation.errorMessage}
               </Text>
+            ) : null}
+          </View>
 
-              <View style={styles.marginItem}>
-                <View style={styles.marginAvailableWrapper}>
-                  <Text style={styles.marginAvailable}>
-                    {t('page.perpsDetail.PerpsOpenPositionPopup.upTo')}
-                  </Text>
-                  <Text style={styles.marginTitle}>{leverageRang[1]}x</Text>
-                </View>
+          {/* Leverage Section */}
+          <View
+            style={styles.section}
+            onLayout={event => {
+              leverageSectionRef.current = event.nativeEvent.layout;
+            }}>
+            <Text style={styles.sectionTitle}>
+              {t('page.perpsDetail.PerpsOpenPositionPopup.leverage')}
+            </Text>
+            <View style={styles.amountCard}>
+              <View style={styles.amountContent}>
                 <TouchableOpacity
-                  onPress={() => {
-                    leverageInputRef.current?.focus();
-                  }}>
-                  <View style={styles.leverageInputWrapper}>
-                    <BottomSheetTextInput
-                      ref={leverageInputRef as any}
+                  accessible={false}
+                  activeOpacity={1}
+                  style={styles.leverageEditor}
+                  onPress={() => leverageInputRef.current?.focus()}>
+                  {/* The hidden text sizes the field, so "x" follows it. */}
+                  <View style={styles.leverageViewport}>
+                    <Text
+                      accessible={false}
+                      accessibilityElementsHidden
+                      importantForAccessibility="no-hide-descendants"
+                      style={[styles.amountText, styles.leverageMeasure]}>
+                      {leverageText || '0'}
+                    </Text>
+                    <PerpsSheetAmountInput
+                      ref={leverageInputRef}
                       keyboardType="numeric"
+                      cursorColor={SIMPLE_ACCOUNT_COLORS.cursor}
+                      selectionColor={SIMPLE_ACCOUNT_COLORS.cursor}
                       style={[
-                        styles.input,
-                        leverageRangeValidation.error
-                          ? styles.inputError
-                          : null,
+                        styles.amountText,
+                        styles.leverageInput,
+                        PERPS_PRO_ANDROID_SINGLE_LINE_INPUT_STYLE,
+                        leverageRangeValidation.error ? styles.error : null,
                       ]}
                       placeholderTextColor={colors2024['neutral-info']}
                       placeholder="0"
-                      value={
-                        selectedLeverage == null ? '' : String(selectedLeverage)
-                      }
+                      value={leverageText}
                       onChangeText={handleLeverageChange}
+                      onFocus={() => reveal(leverageSectionRef)}
+                      summary={{
+                        label: t(
+                          'page.perpsDetail.PerpsOpenPositionPopup.leverage',
+                        ),
+                        value: `${leverageText || '0'}x`,
+                      }}
                     />
-                    <Text
-                      style={[
-                        styles.leverageSuffixText,
-                        leverageRangeValidation.error
-                          ? styles.inputError
-                          : null,
-                        selectedLeverage == null ? styles.textInfo : null,
-                      ]}>
-                      x
-                    </Text>
                   </View>
-                </TouchableOpacity>
-              </View>
-
-              <View
-                style={StyleSheet.flatten([
-                  styles.errorMsgContainer,
-                  styles.leverageErrorMsgContainer,
-                ])}>
-                {leverageRangeValidation.error ? (
-                  <Text style={styles.errorMsg}>
-                    {leverageRangeValidation.errorMessage}
+                  <Text
+                    style={[
+                      styles.amountText,
+                      leverageRangeValidation.error ? styles.error : null,
+                      selectedLeverage == null ? styles.textInfo : null,
+                    ]}>
+                    x
                   </Text>
-                ) : null}
+                </TouchableOpacity>
+                <Text style={styles.hint}>
+                  {t('page.perpsDetail.PerpsOpenPositionPopup.upTo')}{' '}
+                  <Text style={styles.hintValue}>{leverageRang[1]}x</Text>
+                </Text>
               </View>
-
-              {/* Slider */}
               <PerpsSlider
                 value={selectedLeverage ?? 1}
                 onValueChange={setLeverage}
-                step={1}
-                hightLightTriggerValue={[
-                  leverageRang[0],
-                  leverageRang[1],
-                  5,
-                  10,
-                  15,
-                  20,
-                  25,
-                  30,
-                  35,
-                  40,
-                ]}
-                maxValue={leverageRang[1]}
-                showPercentage={false}
                 minValue={leverageRang[0]}
+                maxValue={leverageRang[1]}
               />
             </View>
-            <View style={styles.list}>
+            {leverageRangeValidation.error ? (
+              <Text style={styles.errorMsg}>
+                {leverageRangeValidation.errorMessage}
+              </Text>
+            ) : null}
+          </View>
+
+          <View style={styles.lists}>
+            <View style={styles.listCard}>
               <View style={styles.listItem}>
                 <Text style={styles.label}>
                   {t('page.perpsDetail.PerpsOpenPositionPopup.currentPrice')}
@@ -904,11 +877,7 @@ export const PerpsOpenPositionPopup: React.FC<{
               <View style={styles.listItem}>
                 <Animated.View
                   pointerEvents="none"
-                  style={[
-                    StyleSheet.absoluteFill,
-                    { left: 16, right: 16 },
-                    orderTypeFlashStyle,
-                  ]}>
+                  style={[StyleSheet.absoluteFill, orderTypeFlashStyle]}>
                   <LinearGradient
                     colors={[
                       'rgba(35, 192, 176, 0)',
@@ -933,7 +902,7 @@ export const PerpsOpenPositionPopup: React.FC<{
                       setLimitPx(formatTpOrSlPrice(markPrice, szDecimals));
                     }
                   }}>
-                  <Text style={styles.orderTypeToggleText}>
+                  <Text style={styles.orderTypeValue}>
                     {orderType === 'market'
                       ? t(
                           'page.perpsDetail.PerpsOpenPositionPopup.orderTypeMarket',
@@ -942,7 +911,11 @@ export const PerpsOpenPositionPopup: React.FC<{
                           'page.perpsDetail.PerpsOpenPositionPopup.orderTypeLimit',
                         )}
                   </Text>
-                  <IconOrderTypeSwitch width={14} height={14} />
+                  <IconSwitchMode
+                    width={14}
+                    height={14}
+                    color={SIMPLE_ACCOUNT_COLORS.limit}
+                  />
                 </TouchableOpacity>
               </View>
               {orderType === 'limit' ? (
@@ -964,7 +937,7 @@ export const PerpsOpenPositionPopup: React.FC<{
                 </View>
               ) : null}
             </View>
-            <View style={styles.list}>
+            <View style={styles.listCard}>
               <View style={styles.listItem}>
                 <TouchableOpacity
                   onPress={() => {
@@ -980,9 +953,9 @@ export const PerpsOpenPositionPopup: React.FC<{
                     <Text style={styles.label}>
                       {t('page.perpsDetail.PerpsOpenPositionPopup.size')}
                     </Text>
-                    <RcIconInfoCC
-                      width={18}
-                      height={18}
+                    <IconSizeInfo
+                      width={15}
+                      height={15}
                       color={colors2024['neutral-info']}
                     />
                   </View>
@@ -1001,13 +974,7 @@ export const PerpsOpenPositionPopup: React.FC<{
                 <>
                   <View style={styles.listItem}>
                     <Text style={styles.label}>
-                      {direction === 'Long'
-                        ? t(
-                            'page.perpsDetail.PerpsOpenPositionPopup.takeProfitWhenPriceAbove',
-                          )
-                        : t(
-                            'page.perpsDetail.PerpsOpenPositionPopup.takeProfitWhenPriceBelow',
-                          )}
+                      {t('page.perpsDetail.PerpsAutoCloseModal.takeProfitWhen')}
                     </Text>
                     <PerpEditTpSlPriceTag
                       coin={displayName}
@@ -1033,13 +1000,7 @@ export const PerpsOpenPositionPopup: React.FC<{
                   </View>
                   <View style={styles.listItem}>
                     <Text style={styles.label}>
-                      {direction === 'Long'
-                        ? t(
-                            'page.perpsDetail.PerpsOpenPositionPopup.stopLossWhenPriceBelow',
-                          )
-                        : t(
-                            'page.perpsDetail.PerpsOpenPositionPopup.stopLossWhenPriceAbove',
-                          )}
+                      {t('page.perpsDetail.PerpsAutoCloseModal.stopLossWhen')}
                     </Text>
                     <PerpEditTpSlPriceTag
                       coin={displayName}
@@ -1066,25 +1027,8 @@ export const PerpsOpenPositionPopup: React.FC<{
                 </>
               ) : null}
             </View>
-          </BottomSheetScrollView>
-          <View style={styles.footer}>
-            <Button
-              type="hyperliquid"
-              title={t('page.perpsDetail.PerpsOpenPositionCheckPopup.title')}
-              height={BOTTOM_BUTTON_SINGLE_HEIGHT}
-              titleStyle={BOTTOM_BUTTON_TITLE_STYLE}
-              disabled={
-                !marginValidation.isValid ||
-                leverageRangeValidation.error ||
-                (orderType === 'limit' && !limitPx)
-              }
-              onPress={() => {
-                Keyboard.dismiss();
-                setIsReviewMode(true);
-              }}
-            />
           </View>
-        </AutoLockView>
+        </PerpsKeyboardSheetContent>
       </AppBottomSheetModal>
       <PerpsOpenPositionCheckPopup
         summary={checkSummary}
@@ -1138,510 +1082,225 @@ export const PerpsOpenPositionPopup: React.FC<{
   );
 };
 
-const getStyle = createGetStyles2024(ctx => {
-  const { colors2024, isLight, safeAreaInsets } = ctx;
-  return {
-    container: {
-      height: '100%',
-      // paddingBottom: 56,
-      // minHeight: 544,
-    },
-    scrollViewContent: {
-      paddingHorizontal: 20,
-    },
-    formItem: {
-      paddingHorizontal: 16,
-      paddingVertical: 18,
-      borderRadius: 16,
-      borderCurve: 'continuous',
-      backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
-      minHeight: 156,
-
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center',
-      gap: 5,
-
-      marginBottom: 18,
-    },
-    formItemLabel: {
-      fontSize: 16,
-      lineHeight: 20,
-      fontWeight: '700',
-      color: colors2024['neutral-title-1'],
-      fontFamily: 'SF Pro Rounded',
-      textAlign: 'center',
-    },
-    formItemDesc: {
-      fontSize: 14,
-      lineHeight: 18,
-      fontWeight: '500',
-      color: colors2024['neutral-secondary'],
-      fontFamily: 'SF Pro Rounded',
-    },
-    errorMsgContainer: {
-      height: 18,
-      marginBottom: -12,
-      flex: 1,
-      alignItems: 'flex-end',
-    },
-    leverageErrorMsgContainer: {
-      marginTop: 4,
-    },
-    errorMsg: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 14,
-      lineHeight: 18,
-      fontWeight: '500',
-      color: colors2024['red-default'],
-    },
-    textInfo: {
-      color: colors2024['neutral-info'],
-    },
-    input: {
-      // fontFamily: 'SF Pro Rounded',
-      fontSize: 36,
-      paddingVertical: 0,
-      lineHeight: 42,
-      fontWeight: '800',
-      color: colors2024['neutral-title-1'],
-      flex: 1,
-      textAlign: 'right',
-      ...(!isAndroid && {
-        fontFamily: 'SF Pro Rounded', // avoid some android phone show number not in center
-      }),
-      minWidth: 80,
-    },
-    inputError: {
-      color: colors2024['red-default'],
-    },
-    leverageInputWrapper: {
-      flexDirection: 'row',
-      display: 'flex',
-      alignItems: 'center',
-      flex: 1,
-      justifyContent: 'flex-end',
-    },
-    leverageSuffixText: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 36,
-      lineHeight: 42,
-      fontWeight: '800',
-      color: colors2024['neutral-title-1'],
-    },
-    title: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 20,
-      lineHeight: 24,
-      marginTop: 12,
-      fontWeight: '800',
-      color: colors2024['neutral-title-1'],
-      marginBottom: 6,
-      textAlign: 'center',
-    },
-    content: {
-      flex: 1,
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 4,
-    },
-    footer: {
-      backgroundColor: colors2024['neutral-bg-1'],
-      paddingTop: 12,
-      paddingHorizontal: 16,
-      paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
-    },
-    row: {
-      display: 'flex',
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    name: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 16,
-      lineHeight: 20,
-      fontWeight: '700',
-      color: colors2024['neutral-title-1'],
-    },
-    nameContainer: {
-      display: 'flex',
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-    },
-    volText: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 14,
-      lineHeight: 18,
-      fontWeight: '500',
-      color: colors2024['neutral-secondary'],
-    },
-    price: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 16,
-      lineHeight: 20,
-      fontWeight: '700',
-      color: colors2024['neutral-title-1'],
-    },
-    list: {
-      borderRadius: 16,
-      borderCurve: 'continuous',
-      borderWidth: 1,
-      borderColor: colors2024['neutral-line'],
-      backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
-      marginBottom: 18,
-    },
-    listItem: {
-      display: 'flex',
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      justifyContent: 'space-between',
-    },
-    listItemRow: {
-      display: 'flex',
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-    },
-    listSub: {
-      padding: 12,
-      backgroundColor: colors2024['neutral-bg-2'],
-      borderRadius: 6,
-      borderCurve: 'continuous',
-      marginTop: 12,
-    },
-    listSubItem: {
-      display: 'flex',
-      flexDirection: 'row',
-      alignItems: 'center',
-      minHeight: 28,
-    },
-    listSubItemLabel: {
-      flex: 1,
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 14,
-      lineHeight: 18,
-      fontWeight: '500',
-      color: colors2024['neutral-foot'],
-    },
-    listItemMain: {
-      flex: 1,
-      display: 'flex',
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      minHeight: 20,
-    },
-    label: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 14,
-      lineHeight: 18,
-      fontWeight: '500',
-      color: colors2024['neutral-foot'],
-    },
-    labelInfo: {
-      color: colors2024['neutral-info'],
-    },
-    value: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 14,
-      lineHeight: 18,
-      fontWeight: '700',
-      color: colors2024['neutral-title-1'],
-    },
-
-    stepInputContainer: {
-      // display: 'flex',
-      // flexDirection: 'column',
-      // gap: 2,
-      // alignItems: 'flex-end',
-      position: 'relative',
-    },
-    stepInputError: {
-      position: 'absolute',
-      bottom: -2,
-      right: 0,
-      left: 0,
-      display: 'flex',
-      flexDirection: 'row',
-      justifyContent: 'flex-end',
-      paddingRight: 16,
-      // backgroundColor: 'red',
-    },
-    hasError: {
-      color: colors2024['red-default'],
-    },
-    availableBalanceWrapper: {
-      display: 'flex',
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-    },
-    maxButtonWrapper: {
-      padding: 4,
-      backgroundColor: colors2024['brand-light-1'],
-      borderRadius: 8,
-      borderCurve: 'continuous',
-    },
-    maxButtonText: {
-      color: colors2024['brand-default'],
-      fontSize: 14,
-      fontWeight: '700',
-      lineHeight: 18,
-      fontFamily: 'SF Pro Rounded',
-    },
-
-    // New styles for redesigned UI
-    directionToggle: {
-      padding: 4,
-      flexDirection: 'row',
-      marginBottom: 16,
-      borderRadius: 8,
-      borderCurve: 'continuous',
-      marginTop: 16,
-      height: 42,
-      overflow: 'hidden',
-      backgroundColor: colors2024['neutral-bg-2'],
-    },
-    directionButton: {
-      flex: 1,
-      // paddingVertical: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: colors2024['neutral-bg-2'],
-    },
-    directionButtonLeft: {
-      borderTopLeftRadius: 8,
-      borderBottomLeftRadius: 8,
-      borderCurve: 'continuous',
-    },
-    directionButtonRight: {
-      borderTopRightRadius: 8,
-      borderBottomRightRadius: 8,
-      borderCurve: 'continuous',
-    },
-    directionButtonText: {
-      fontSize: 16,
-      lineHeight: 20,
-      fontWeight: '500',
-      color: colors2024['neutral-secondary'],
-      fontFamily: 'SF Pro Rounded',
-    },
-    coinInfo: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      paddingVertical: 16,
-      paddingHorizontal: 16,
-      backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
-      borderRadius: 12,
-      borderCurve: 'continuous',
-      marginBottom: 16,
-    },
-    coinInfoLeft: {
-      flex: 1,
-    },
-    coinInfoRight: {
-      alignItems: 'flex-end',
-    },
-    coinName: {
-      fontSize: 18,
-      fontWeight: '700',
-      color: colors2024['neutral-title-1'],
-      fontFamily: 'SF Pro Rounded',
-      marginBottom: 4,
-    },
-    coinDetail: {
-      fontSize: 14,
-      fontWeight: '500',
-      color: colors2024['neutral-secondary'],
-      fontFamily: 'SF Pro Rounded',
-    },
-    coinPrice: {
-      fontSize: 18,
-      fontWeight: '700',
-      color: colors2024['neutral-title-1'],
-      fontFamily: 'SF Pro Rounded',
-      marginBottom: 4,
-    },
-    coinChange: {
-      fontSize: 14,
-      fontWeight: '500',
-      fontFamily: 'SF Pro Rounded',
-    },
-    coinChangePositive: {
-      color: colors2024['green-default'],
-    },
-    coinChangeNegative: {
-      color: colors2024['red-default'],
-    },
-    marginItem: {
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: -6,
-      flexDirection: 'row',
-    },
-    marginSection: {
-      paddingVertical: 16,
-      paddingHorizontal: 16,
-      backgroundColor: colors2024['neutral-bg-2'],
-      borderRadius: 20,
-      borderCurve: 'continuous',
-      paddingBottom: 6,
-      marginBottom: 12,
-      display: 'flex',
-      flexDirection: 'column',
-      // alignItems: 'center',
-    },
-    marginLabelWrapper: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 8,
-    },
-    marginQuoteLabel: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 2,
-    },
-    marginModeButton: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      height: 18,
-      paddingHorizontal: 4,
-      paddingLeft: 6,
-      borderRadius: 4,
-      borderCurve: 'continuous',
-      backgroundColor: colors2024['neutral-line'],
-    },
-    orderTypeToggle: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-      // paddingHorizontal: 6,
-      // paddingVertical: 2,
-    },
-    orderTypeToggleText: {
-      fontSize: 16,
-      lineHeight: 20,
-      fontWeight: '800',
-      color: colors2024['neutral-title-1'],
-      fontFamily: 'SF Pro Rounded',
-    },
-    marginModeText: {
-      fontSize: 12,
-      lineHeight: 16,
-      fontWeight: '500',
-      color: '#50D2C1',
-      fontFamily: 'SF Pro Rounded',
-    },
-    marginLabel: {
-      fontSize: 20,
-      lineHeight: 24,
-      fontWeight: '800',
-      // marginBottom: 4,
-      color: '#50D2C1',
-      fontFamily: 'SF Pro Rounded',
-    },
-    marginQuoteLabelText: {
-      fontSize: 12,
-      lineHeight: 16,
-      fontWeight: '500',
-      // marginBottom: 4,
-      color: '#50D2C1',
-      fontFamily: 'SF Pro Rounded',
-    },
-    marginAvailableWrapper: {
-      display: 'flex',
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 4,
-    },
-    marginTitle: {
-      fontSize: 20,
-      lineHeight: 24,
-      fontWeight: '800',
-      color: colors2024['neutral-title-1'],
-      fontFamily: 'SF Pro Rounded',
-    },
-    marginAvailable: {
-      fontSize: 14,
-      lineHeight: 18,
-      fontWeight: '700',
-      color: colors2024['neutral-info'],
-      fontFamily: 'SF Pro Rounded',
-    },
-    leverageContainer: {
-      backgroundColor: colors2024['neutral-bg-5'],
-      borderRadius: 4,
-      borderCurve: 'continuous',
-      paddingHorizontal: 4,
-      paddingVertical: 1,
-    },
-    leverage: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 14,
-      lineHeight: 18,
-      fontWeight: '500',
-      color: colors2024['neutral-secondary'],
-    },
-    priceChange: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 14,
-      lineHeight: 18,
-      fontWeight: '500',
-      color: colors2024['green-default'],
-    },
-    priceChangeDown: {
-      color: colors2024['red-default'],
-    },
-    card: {
-      borderRadius: 16,
-      borderCurve: 'continuous',
-      paddingVertical: 14,
-      paddingHorizontal: 12,
-      borderWidth: 1,
-      borderColor: colors2024['neutral-line'],
-      backgroundColor: isLight
-        ? colors2024['neutral-bg-1']
-        : colors2024['neutral-bg-2'],
-      display: 'flex',
-      flexDirection: 'row',
-      alignItems: 'center',
-      marginBottom: 16,
-      gap: 8,
-      ...(isLight
-        ? {
-            // shadow: 0 10px 11.9px 0 rgba(0, 0, 0, 0.02)
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 10 },
-            shadowOpacity: 0.02,
-            shadowRadius: 11.9,
-            // elevation: 6,
-          }
-        : null),
-    },
-    icon: {
-      width: 46,
-      height: 46,
-      borderRadius: 1000,
-      borderCurve: 'continuous',
-      flexShrink: 0,
-    },
-    infoContainer: {
-      display: 'flex',
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-    },
-  };
-});
+// Figma 91087:471323
+const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
+  scrollViewContent: {
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: 12,
+  },
+  title: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 20,
+    lineHeight: 24,
+    fontWeight: '800',
+    color: colors2024['neutral-title-1'],
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  directionToggle: {
+    height: 42,
+    padding: 4,
+    flexDirection: 'row',
+    borderRadius: 10,
+    borderCurve: 'continuous',
+    backgroundColor: colors2024['neutral-bg-2'],
+  },
+  directionButton: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 8,
+    borderCurve: 'continuous',
+  },
+  directionLong: { backgroundColor: colors2024['green-light-1'] },
+  directionShort: { backgroundColor: colors2024['red-light-1'] },
+  directionText: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '500',
+    color: colors2024['neutral-secondary'],
+  },
+  directionTextLong: {
+    fontFamily: 'SF Pro Rounded',
+    fontWeight: '700',
+    color: colors2024['green-default'],
+  },
+  directionTextShort: {
+    fontFamily: 'SF Pro Rounded',
+    fontWeight: '700',
+    color: colors2024['red-default'],
+  },
+  section: { marginTop: 20, gap: 8 },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  sectionTitle: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '700',
+    color: colors2024['neutral-title-1'],
+  },
+  sectionUnit: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '500',
+    color: colors2024['neutral-secondary'],
+  },
+  marginModeButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 4,
+    paddingVertical: 1,
+    borderRadius: 4,
+    borderCurve: 'continuous',
+    backgroundColor: colors2024['neutral-bg-5'],
+  },
+  marginModeText: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '700',
+    color: colors2024['neutral-foot'],
+  },
+  amountCard: {
+    gap: 12,
+    paddingTop: 24,
+    paddingBottom: 12,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    backgroundColor: colors2024['neutral-bg-5'],
+  },
+  amountContent: { alignItems: 'center', gap: 4 },
+  amountText: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 36,
+    lineHeight: 42,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    color: colors2024['neutral-title-1'],
+  },
+  marginInput: {
+    width: '100%',
+    padding: 0,
+    textAlign: 'center',
+    // Android's natural line is taller than 42; keep it whole in a 42 slot.
+    ...(isAndroid ? { height: 54, marginVertical: -6 } : { height: 42 }),
+  },
+  leverageEditor: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  // Android geometry matches the Perps Pro leverage field: clip the cursor to
+  // the font size without shortening the native text layout.
+  leverageViewport: isAndroid
+    ? {
+        height: 36,
+        marginHorizontal: -4,
+        overflow: 'hidden',
+        paddingHorizontal: 4,
+      }
+    : {},
+  leverageMeasure: { opacity: 0 },
+  leverageInput: {
+    position: 'absolute',
+    padding: 0,
+    textAlign: 'right',
+    ...(isAndroid
+      ? { height: 54, left: 4, right: 4, top: -9 }
+      : { height: 42, left: 0, right: 0, top: 0 }),
+  },
+  hintRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  hint: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '500',
+    color: colors2024['neutral-secondary'],
+  },
+  hintValue: {
+    fontFamily: 'SF Pro Rounded',
+    fontWeight: '700',
+    color: colors2024['neutral-title-1'],
+  },
+  entryLink: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '700',
+    color: SIMPLE_ACCOUNT_COLORS.accent,
+  },
+  error: { color: colors2024['red-default'] },
+  textInfo: { color: colors2024['neutral-info'] },
+  errorMsg: {
+    marginTop: 4,
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '500',
+    color: colors2024['red-default'],
+  },
+  // Figma 91343:55
+  lists: { marginTop: 10, gap: 10 },
+  listCard: {
+    // 16 from the card's edge, its border included.
+    paddingHorizontal: 15,
+    borderWidth: 1,
+    borderColor: colors2024['neutral-line'],
+    borderRadius: 14,
+    borderCurve: 'continuous',
+    backgroundColor: colors2024['neutral-bg-1'],
+  },
+  listItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    minHeight: 44,
+    paddingVertical: 4,
+  },
+  listItemMain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  label: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '500',
+    color: colors2024['neutral-foot'],
+    flexShrink: 1,
+  },
+  value: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    color: colors2024['neutral-title-1'],
+  },
+  orderTypeValue: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 16,
+    lineHeight: 20,
+    fontWeight: '800',
+    color: colors2024['neutral-title-1'],
+  },
+  orderTypeToggle: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  footer: {
+    backgroundColor: colors2024['neutral-bg-1'],
+    paddingTop: BOTTOM_BUTTON_TOP_OFFSET,
+    paddingHorizontal: 24.5,
+    paddingBottom: getBottomButtonBottomOffset(safeAreaInsets.bottom),
+  },
+}));

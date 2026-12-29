@@ -23,7 +23,7 @@ import { TrackedModal } from '@/components/Modal/TrackedModal';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
 import { colord } from 'colord';
 
-export const TokenInfoPopup = () => {
+const TokenInfoPopupContent = () => {
   const windowWidth = getDimensionsSnapshot('window').width;
   const windowHeight = getDimensionsSnapshot('window').height;
   const { styles, isLight, colors2024 } = useTheme2024({ getStyle });
@@ -162,6 +162,14 @@ export const TokenInfoPopup = () => {
       </View>
     </TrackedModal>
   );
+};
+
+export const TokenInfoPopup = () => {
+  const [longPressToken] = useLongPressTokenAtom();
+  if (!longPressToken.visible) {
+    return null;
+  }
+  return <TokenInfoPopupContent />;
 };
 
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({

@@ -20,7 +20,7 @@ export const ledgerErrorHandler = (error: Error) => {
   if (error.message.includes('0x6b00') || error.message.includes('0x6e00')) {
     return LEDGER_ERROR_CODES.FIRMWARE_OR_APP_UPDATE_REQUIRED;
   }
-  if (error.message.includes('0x650f')) {
+  if (error.message.includes('0x650f') || error.message.includes('0x5515')) {
     return LEDGER_ERROR_CODES.LOCKED_OR_NO_ETH_APP;
   }
 

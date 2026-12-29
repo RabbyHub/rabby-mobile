@@ -10,7 +10,8 @@ import {
 const JOINED_MANUALLY_KEY =
   APP_MMKV_WEAK_KEYS.SET_PASSWORD_GUIDE_JOINED_MANUALLY;
 
-let cachedIsInRollout: boolean | null = null;
+type GuideCohort = 'existing' | 'expanded' | 'other';
+let cachedRollout: GuideCohort | 'off' | null = null;
 
 function getRolloutSeed() {
   try {
@@ -30,14 +31,31 @@ function isJoinedManually() {
  * process from the persisted install id, unless it is joined by hand.
  */
 export function getIsInSetPasswordGuideRollout() {
-  if (cachedIsInRollout === null) {
-    cachedIsInRollout = isInSetPasswordGuideRollout({
-      seed: getRolloutSeed(),
+  if (cachedRollout === null) {
+    const seed = getRolloutSeed();
+    const joinedManually = isJoinedManually();
+    const included = isInSetPasswordGuideRollout({
+      seed,
       isNonProductionEnv: isNonPublicProductionEnv,
-      joinedManually: isJoinedManually(),
+      joinedManually,
     });
+    if (!included) {
+      cachedRollout = 'off';
+    } else if (joinedManually || isNonPublicProductionEnv) {
+      cachedRollout = 'other';
+    } else {
+      // The initial rollout covered buckets 0–4. Never retain the seed or bucket.
+      cachedRollout = getRolloutBucket(seed) < 5 ? 'existing' : 'expanded';
+    }
   }
-  return cachedIsInRollout;
+  return cachedRollout !== 'off';
+}
+
+/** Reuse the decision that displayed the guide. Never read or generate an ID for diagnostics. */
+export function getSetPasswordGuideCohort(): GuideCohort {
+  return cachedRollout === 'existing' || cachedRollout === 'expanded'
+    ? cachedRollout
+    : 'other';
 }
 
 /**
@@ -46,7 +64,7 @@ export function getIsInSetPasswordGuideRollout() {
  */
 export function joinSetPasswordGuideRollout() {
   appMMKV.set(JOINED_MANUALLY_KEY, true);
-  cachedIsInRollout = true;
+  cachedRollout = 'other';
 }
 
 /** One line for the Settings build-info dialog. */

@@ -2,13 +2,12 @@ import React, { useCallback } from 'react';
 import { Keyboard, Platform, Pressable, View } from 'react-native';
 import { useNavigationState } from '@react-navigation/native';
 import type { NativeStackHeaderProps } from '@react-navigation/native-stack';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
 import { HeaderAccountSwitcher } from '@/components/AccountSwitcher/HeaderAccountSwitcher';
 import { Text } from '@/components/Typography';
-import { RootNames } from '@/constant/layout';
+import { RootNames, ScreenLayouts } from '@/constant/layout';
 import { HeaderBackPressable } from '@/hooks/navigation';
 import { useTheme2024 } from '@/hooks/theme';
+import { useCustomHeaderTop } from '@/hooks/useAppLayout';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import type { SwapBridgeTab } from '@/navigation-type';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -21,8 +20,6 @@ const TABS: { key: SwapBridgeTab; title: string }[] = [
   { key: 'bridge', title: 'Bridge' },
   // 这两个 tab 不需要翻译，确保长度固定
 ];
-
-const HEADER_HEIGHT = 58;
 
 function SwapBridgeHeaderTitle({
   activeTab,
@@ -127,12 +124,8 @@ export function SwapBridgeHeader({
     return routes[routes.length - 1]?.key === routeKey;
   });
   const { styles } = useTheme2024({ getStyle });
-  const { top, right } = useSafeAreaInsets();
+  const headerTop = useCustomHeaderTop();
   const columnInset = useSystemColumnInset();
-  // The custom header must reproduce the native stack header's status-bar
-  // inset. On the Duo outer screen safe-area-context reports top=0 even though
-  // the native header still reserves ~38pt above its 44pt bar.
-  const headerTop = top > 0 ? top : right > 0 ? 38 : 0;
   const onTabPress = useCallback(
     (tab: SwapBridgeTab) => {
       if (tab !== activeTab) {
@@ -147,15 +140,17 @@ export function SwapBridgeHeader({
 
   return (
     <View
-      style={[
-        styles.headerOuter,
-        {
-          marginTop: headerTop,
-          paddingLeft: 12 + columnInset.left,
-          paddingRight: 16 + columnInset.right,
-        },
-      ]}>
-      <View style={styles.headerInner}>
+      testID="swap-bridge-header"
+      style={[styles.headerOuter, { paddingTop: headerTop }]}>
+      <View
+        testID="swap-bridge-header-row"
+        style={[
+          styles.headerInner,
+          {
+            paddingLeft: 12 + columnInset.left,
+            paddingRight: 16 + columnInset.right,
+          },
+        ]}>
         <View style={styles.headerLeft}>
           <HeaderBackPressable style={styles.headerBackButton} />
           <SwapBridgeHeaderTitle
@@ -180,14 +175,15 @@ export function renderSwapBridgeHeader(props: NativeStackHeaderProps) {
 
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   headerOuter: {
-    height: HEADER_HEIGHT,
-    paddingHorizontal: 12,
-    paddingRight: 16,
-    paddingVertical: 10,
     backgroundColor: colors2024['neutral-bg-1'],
   },
   headerInner: {
-    flex: 1,
+    // The transparent header overlays the page; screens pad by safeOffHeader
+    // (`ScreenLayouts.headerAreaHeight + top`). Keep the bar height aligned so
+    // the opaque header never covers the top of Swap/Bridge content.
+    height: ScreenLayouts.headerAreaHeight,
+    paddingLeft: 12,
+    paddingRight: 16,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,

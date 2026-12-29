@@ -14,7 +14,20 @@ This skill authors outbound review findings. For making a PR ready, watching rev
 1. Re-fetch PR metadata with an available authenticated GitHub API or tool. Continue only when the PR is open and not a draft. Record the current head SHA.
 2. Fetch every changed file and diff page, existing review comments and reviews, and full file contents at the recorded head. Read `AGENTS.md`, `CLAUDE.md`, `skills/rabby-mobile-performance-review/SKILL.md`, `skills/rabby-mobile-security/SKILL.md`, relevant specialist playbooks, and touched package, native, build, and workflow configuration.
 3. Build a changed-line map from the diff. Inspect surrounding implementation and call sites; do not judge security-sensitive behavior from a diff alone.
-4. Report only issues introduced or made newly reachable by the PR. Skip style preferences and concerns already enforced by lint or formatting. De-duplicate existing comments and multiple symptoms of the same root cause.
+4. Before filtering findings, apply rule 4.1 of `rabby-mobile-security`
+   independently to each affected signing flow at the head and compare
+   the same path at the merge base. Publish only issues introduced, made newly
+   reachable or materially worsened by this change.
+   - In the private review record, use `Pre-existing security findings` for
+     confirmed issues on affected paths that were reachable at the merge
+     base and have not materially worsened. Include severity, trigger,
+     impact, mitigation and `path:line` evidence at both revisions, even
+     on unchanged lines.
+     Exclude these issues from public comments and the blocking decision.
+     Omit the section when empty.
+   - Skip style preferences and concerns already enforced by lint or
+     formatting. De-duplicate existing comments and multiple symptoms of
+     the same root cause.
 5. Anchor every public finding inline to a valid changed diff line. Use the right side for additions and the left side for deletions. Prefer an apply-able suggestion only when the exact replacement is small and safe.
 6. Use `REQUEST_CHANGES` only for blocking wallet-safety, correctness, build,
    data-loss, or demonstrated critical-path performance defects. Use `COMMENT`

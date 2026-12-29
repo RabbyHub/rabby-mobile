@@ -43,5 +43,4 @@ export const APP_MMKV_WEAK_KEYS = {
     '@walletConnectApprovedAccountsByTopic',
   PERPS_NET_REPORT: '@perpsNetReport',
   SET_PASSWORD_GUIDE_JOINED_MANUALLY: '@setPasswordGuideJoinedManually',
-  HOME_DRAWER_LAST_PAGE: '@homeDrawerLastPage',
 } as const;

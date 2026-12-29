@@ -1,5 +1,4 @@
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import {
   StyleProp,
@@ -13,6 +12,7 @@ import { formatAddressToShow } from '@/utils/address';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { toastCopyAddressSuccess } from '@/components/AddressViewer/CopyAddress';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
@@ -35,7 +35,7 @@ interface Props {
 }
 
 export const AddressAndCopy: React.FC<Props> = ({ address, style }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const onCopy = React.useCallback((_address: string) => {

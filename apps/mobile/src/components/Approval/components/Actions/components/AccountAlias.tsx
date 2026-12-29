@@ -1,10 +1,11 @@
 import { StyleSheet, View } from 'react-native';
 import React, { useEffect, useState } from 'react';
 import { useAlias } from '@/hooks/alias';
-import { useThemeColors } from '@/hooks/theme';
-import { AppColorsVariants } from '@/constant/theme';
+import { useTheme2024 } from '@/hooks/theme';
+
 import useCommonStyle from '@/components/Approval/hooks/useCommonStyle';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyle = (colors: AppColorsVariants) =>
   StyleSheet.create({
@@ -26,8 +27,8 @@ const getStyle = (colors: AppColorsVariants) =>
 
 const AccountAlias = ({ address }: { address: string }) => {
   const [alias] = useAlias(address);
-  const colors = useThemeColors();
-  const styles = getStyle(colors);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyle(colors), [colors]);
   const commonStyle = useCommonStyle();
 
   if (!address) return null;

@@ -1,15 +1,12 @@
 import { View } from 'react-native';
 
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
-import { MODAL_CREATE_PARAMS } from '../GlobalBottomSheetModal/types';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import AutoLockView from '../AutoLockView';
 import { Text } from '@/components/Typography';
 
-export default function SimpleConfirmInner({
-  title,
-}: MODAL_CREATE_PARAMS['SIMPLE_CONFIRM']) {
-  const { styles } = useThemeStyles(getStyles);
+export default function SimpleConfirmInner({ title }: { title: string }) {
+  const { styles } = useTheme2024({ getStyle: getStyles });
 
   return (
     <AutoLockView style={styles.container}>
@@ -18,18 +15,20 @@ export default function SimpleConfirmInner({
   );
 }
 
-const getStyles = createGetStyles(colors => {
-  return {
-    container: {
-      flex: 1,
-      paddingTop: 20,
-    },
-    title: {
-      color: colors['neutral-title1'],
-      textAlign: 'center',
-      fontSize: 24,
-      fontStyle: 'normal',
-      fontWeight: '500',
-    },
-  };
-});
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      container: {
+        flex: 1,
+        paddingTop: 20,
+      },
+      title: {
+        color: colors2024['neutral-title-1'],
+        textAlign: 'center',
+        fontSize: 24,
+        fontStyle: 'normal',
+        fontWeight: '500',
+      },
+    };
+  },
+);

@@ -9,6 +9,7 @@ import { View } from 'react-native';
 import { BackupUnlockScreen } from './BackupUnlockScreen';
 import { toast } from '@/components2024/Toast';
 import { useTranslation } from 'react-i18next';
+import { apiMnemonic } from '@/core/apis';
 import { addKeyringAndactiveAndPersistAccounts } from '@/core/apis/mnemonic';
 import { keyringServiceApi } from '@/core/serviceApi/keyring';
 import { replaceToFirst } from '@/utils/navigation';
@@ -30,6 +31,11 @@ interface Props {
   seedPhraseData?: string;
   /** Skip keyring creation after backup (for existing user flow) */
   skipKeyringCreation?: boolean;
+  /**
+   * Legacy entry points (e.g. PreCreateSeedPhraseScreen) keep the seed in the
+   * native pre-mnemonic store instead of copying it into createAddressProc.
+   */
+  fromPreMnemonic?: boolean;
 }
 
 export const SeedPhraseBackupToCloud: React.FC<Props> = ({
@@ -38,6 +44,7 @@ export const SeedPhraseBackupToCloud: React.FC<Props> = ({
   delaySetPassword,
   seedPhraseData: externalSeedPhrase,
   skipKeyringCreation = false,
+  fromPreMnemonic = false,
 }) => {
   const createAddressProc = useCreateAddressProc();
 
@@ -70,6 +77,13 @@ export const SeedPhraseBackupToCloud: React.FC<Props> = ({
   }, [externalSeedPhrase, isExistingUserBackup, seedPharseData, addressList]);
 
   const { t } = useTranslation();
+  const mountedRef = React.useRef(true);
+  React.useEffect(
+    () => () => {
+      mountedRef.current = false;
+    },
+    [],
+  );
 
   const handleUpload = React.useCallback(
     async (password: string) => {
@@ -79,25 +93,102 @@ export const SeedPhraseBackupToCloud: React.FC<Props> = ({
       }
 
       try {
-        if (!isExistingUserBackup && delaySetPassword) {
+        if (!isExistingUserBackup && !fromPreMnemonic && delaySetPassword) {
           const res = await confirmPassword();
           if (!res) {
             return; // error set password
           }
         }
 
+        let uploadSeed = seedPhrase;
+        if (fromPreMnemonic) {
+          uploadSeed = (await apiMnemonic.getPreMnemonics()) as string;
+          if (!mountedRef.current) {
+            return;
+          }
+          if (!uploadSeed) {
+            toast.error(
+              t('page.newAddress.seedPhrase.backupErrorCloudNotAvailable'),
+            );
+            return;
+          }
+        }
+
         const filename = await saveMnemonicToCloud({
-          mnemonic: seedPhrase,
+          mnemonic: uploadSeed,
           password,
         });
         // check if the mnemonic is uploaded successfully
         const files = await getBackupsFromCloud([filename]);
         await decryptFiles({ password, files });
+        if (fromPreMnemonic && !mountedRef.current) {
+          return;
+        }
         toast.success(
           IS_IOS
             ? t('page.newAddress.seedPhrase.backupSuccessICloud')
             : t('page.newAddress.seedPhrase.backupSuccessGDrive'),
         );
+
+        if (fromPreMnemonic) {
+          // Derive the account from the same generated seed, then publish only
+          // if this sheet is still the active flow after the awaited lookups.
+          const Keyring = (await keyringServiceApi.getKeyringClassForType(
+            KEYRING_CLASS.MNEMONIC,
+          )) as any;
+          if (!mountedRef.current) {
+            return;
+          }
+          const keyring = new Keyring({
+            mnemonic: uploadSeed,
+            passphrase: '',
+          });
+          const accounts: {
+            address: string;
+            aliasName: string;
+            index?: number;
+          }[] = (keyring?.getAddresses(0, 1) ?? []).map((acc: any) => ({
+            address: acc.address,
+            aliasName: '',
+            index: acc.index,
+          }));
+          if (!accounts.length) {
+            toast.error(t('page.newAddress.seedPhrase.backupFailedTitle'));
+            return;
+          }
+          const preMnemonicAddress = accounts[0].address;
+          await addKeyringAndactiveAndPersistAccounts(
+            uploadSeed,
+            '',
+            accounts,
+            true,
+          );
+          if (!mountedRef.current) {
+            return;
+          }
+          await keyringServiceApi.removePreMnemonics();
+          if (!mountedRef.current) {
+            return;
+          }
+          onDone();
+          replaceToFirst(RootNames.StackAddress, {
+            screen: RootNames.ImportSuccess2024,
+            params: {
+              type: KEYRING_TYPE.HdKeyring,
+              brandName: KEYRING_CLASS.MNEMONIC,
+              isFirstImport: true,
+              isFirstCreate: true,
+              address: [preMnemonicAddress],
+              mnemonicsVaultId: SecretVault.storeMnemonicsPayload({
+                mnemonics: uploadSeed,
+                passphrase: '',
+              }),
+              isExistedKR: false,
+              alias: '',
+            },
+          });
+          return;
+        }
 
         onDone();
 
@@ -148,6 +239,7 @@ export const SeedPhraseBackupToCloud: React.FC<Props> = ({
       isExistingUserBackup,
       skipKeyringCreation,
       delaySetPassword,
+      fromPreMnemonic,
     ],
   );
 

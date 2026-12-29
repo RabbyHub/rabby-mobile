@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { renderAppStackHeader } from '@/components/AppStackHeader';
 import { RootNames, makeHeadersPresets } from '@/constant/layout';
 import { useStackScreenConfig } from '@/hooks/navigation';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { createCustomNativeStackNavigator as createNativeStackNavigator } from '@/utils/CustomNativeStackNavigator';
 import {
   FeedbackChatScreen,
@@ -27,8 +27,7 @@ const AuditedSettingsScreen = withScreenRenderActivityAudit(
 export function SettingNavigator() {
   const { t } = useTranslation();
   const { mergeScreenOptions, mergeScreenOptions2024 } = useStackScreenConfig();
-  const colors = useThemeColors();
-  const { colors2024 } = useTheme2024();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   // console.log('============== SettingNavigator Render =========');
   const headerPresets = makeHeadersPresets({ colors });
 
@@ -41,10 +40,10 @@ export function SettingNavigator() {
           backgroundColor: 'transparent',
         },
         headerTitleStyle: {
-          color: colors['neutral-title-1'],
+          color: colors2024['neutral-title-1'],
         },
         headerTitle: 'Settings',
-        headerTintColor: colors['neutral-title-1'],
+        headerTintColor: colors2024['neutral-title-1'],
       })}>
       <SettingsStack.Screen
         name={RootNames.Settings}
@@ -58,7 +57,7 @@ export function SettingNavigator() {
               />
             ),
             headerTitleAlign: 'center',
-            headerTintColor: colors['neutral-title-1'],
+            headerTintColor: colors2024['neutral-title-1'],
           },
         ])}
       />
@@ -84,9 +83,9 @@ export function SettingNavigator() {
         options={{
           title: '',
           headerTitle: '',
-          headerTintColor: colors['neutral-title2'],
+          headerTintColor: colors2024['neutral-title-2'],
           headerTitleStyle: {
-            color: colors['neutral-title2'],
+            color: colors2024['neutral-title-2'],
           },
           animation: 'fade_from_bottom',
           animationTypeForReplace: 'pop',
@@ -102,11 +101,11 @@ export function SettingNavigator() {
           headerTitle: t('page.walletConnect.screenTitle'),
           headerShadowVisible: false,
           headerStyle: {
-            backgroundColor: colors['neutral-black'],
+            backgroundColor: colors2024['neutral-black'],
           },
-          headerTintColor: colors['neutral-title-2'],
+          headerTintColor: colors2024['neutral-title-2'],
           headerTitleStyle: {
-            color: colors['neutral-title-2'],
+            color: colors2024['neutral-title-2'],
             ...RoundedFontStyles.heavy,
           },
         })}

@@ -12,6 +12,7 @@ Agent guidance for this repository:
 - Performance review routing is mandatory, not optional. After the impact classification, read and apply the matching specialist guide before forming findings:
   - Home, stores, hooks, selectors, lists, render fan-out, or mounted-but-inactive Screens -> `apps/mobile/skills/perf-hooks.md`;
   - gesture- or shared-value-driven animation, swipe-following chrome, tab highlight, pager settle, animated text/strip jitter -> `skills/rabby-mobile-gesture-animation-perf/SKILL.md`;
+  - adding or changing `react-native-gesture-handler` usage (`GestureDetector`, `Gesture.Native`, `simultaneousWithExternalGesture` / `simultaneousHandlers`, list-scroll ↔ pan handoff) -> `apps/mobile/skills/rngh-gestures.md`; never share one `Gesture` across detectors, and prefer RNGH `ScrollView`/`FlatList` with `simultaneousHandlers` over hand-written `GestureDetector(Gesture.Native())`.
   - startup stages, module loading, lock/unlock, keyring readiness, visible/current account state, first Home readiness -> `skills/rabby-mobile-startup-governance/SKILL.md`;
   - SQLite writes, resource persistence, batching, reset, clear cache -> `skills/db-sync-write-scheduler/SKILL.md`;
   - deterministic lifecycle or performance evidence inside the real app -> `skills/mobile-testable-component-boundaries/SKILL.md`;

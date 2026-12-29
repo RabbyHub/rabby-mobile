@@ -62,6 +62,9 @@ export const useSelectTokens = ({
   returnTokenObjects = false,
   skipEmptyChainInit = false,
   deferInitialRemoteLoad = false,
+  autoLoadInitialTokens = true,
+  waitInitialLoadBeforeRecommended = !autoLoadInitialTokens,
+  enableRecommendedTokens = true,
 }: {
   currentAccount?: Account | null;
   chain_server_id?: string;
@@ -70,6 +73,11 @@ export const useSelectTokens = ({
   returnTokenObjects?: boolean;
   skipEmptyChainInit?: boolean;
   deferInitialRemoteLoad?: boolean;
+  /** 是否在挂载/就绪时自动拉取当前地址的远程资产列表 */
+  autoLoadInitialTokens?: boolean;
+  /** 首次打开选币器时，等待当前 key 的用户资产请求完成后再决定是否拉推荐币 */
+  waitInitialLoadBeforeRecommended?: boolean;
+  enableRecommendedTokens?: boolean;
 }) => {
   const currentAccount = useDebouncedValue(_currentAccount, 100);
   const currentAddress = currentAccount?.address || _currentAccount?.address;
@@ -118,10 +126,35 @@ export const useSelectTokens = ({
     useSelectTokensThreadSafe();
 
   const [tokenLoadCoordinator] = useState(createTokenLoadCoordinator);
+  const [loadedRequestKey, setLoadedRequestKey] = useState<string | null>(null);
+  const latestRequestKeyRef = useRef<string | null>(null);
 
   const getTokenRequestKey = useCallback(
     (address: string) => `${address.toLowerCase()}::${chain_server_id || ''}`,
     [chain_server_id],
+  );
+  const currentRequestKey = currentAddress
+    ? getTokenRequestKey(currentAddress)
+    : null;
+
+  const markLoaded = useCallback(
+    (requestKey: string, request?: Promise<void>) => {
+      if (!waitInitialLoadBeforeRecommended) {
+        return;
+      }
+      latestRequestKeyRef.current = requestKey;
+      const onSettled = () => {
+        if (latestRequestKeyRef.current === requestKey) {
+          setLoadedRequestKey(requestKey);
+        }
+      };
+      if (!request) {
+        onSettled();
+        return;
+      }
+      request.then(onSettled, onSettled);
+    },
+    [waitInitialLoadBeforeRecommended],
   );
 
   const loadToken = useCallback(
@@ -131,14 +164,17 @@ export const useSelectTokens = ({
       }
 
       const requestKey = getTokenRequestKey(address);
-      return tokenLoadCoordinator.load(requestKey, () =>
+      const request = tokenLoadCoordinator.load(requestKey, () =>
         getTokenList(address, true, chain_server_id),
       );
+      markLoaded(requestKey, request);
+      return request;
     },
     [
       chain_server_id,
       getTokenList,
       getTokenRequestKey,
+      markLoaded,
       skipRemoteLoad,
       tokenLoadCoordinator,
     ],
@@ -151,21 +187,24 @@ export const useSelectTokens = ({
       }
 
       const requestKey = getTokenRequestKey(address);
-      return tokenLoadCoordinator.ensureInitial(requestKey, () =>
+      const request = tokenLoadCoordinator.ensureInitial(requestKey, () =>
         getTokenList(address, true, chain_server_id),
       );
+      markLoaded(requestKey, request);
+      return request;
     },
     [
       chain_server_id,
       getTokenList,
       getTokenRequestKey,
+      markLoaded,
       skipRemoteLoad,
       tokenLoadCoordinator,
     ],
   );
 
   useEffect(() => {
-    if (!currentAddress || skipRemoteLoad) {
+    if (!currentAddress || skipRemoteLoad || !autoLoadInitialTokens) {
       return;
     }
 
@@ -183,6 +222,7 @@ export const useSelectTokens = ({
       task.cancel();
     };
   }, [
+    autoLoadInitialTokens,
     currentAddress,
     deferInitialRemoteLoad,
     ensureInitialTokenLoad,
@@ -225,6 +265,14 @@ export const useSelectTokens = ({
   );
   const tokenIds = tokenSelectIndexResult.tokenIds;
   const tokenRows = tokenSelectIndexResult.rows;
+
+  const isWaitingInitialLoad =
+    waitInitialLoadBeforeRecommended &&
+    enableRecommendedTokens &&
+    Boolean(currentRequestKey) &&
+    !trimmedKeyword &&
+    tokenRows.length === 0 &&
+    loadedRequestKey !== currentRequestKey;
 
   const shouldSubscribeTokenObjects = !!trimmedKeyword || returnTokenObjects;
   const tokenObjects = tokenEntityResourceStore.useStore(
@@ -273,9 +321,12 @@ export const useSelectTokens = ({
 
   const shouldLoadRecommended = useMemo(() => {
     if (
+      !enableRecommendedTokens ||
       !currentAddress ||
       isLpTokenEnabled ||
       trimmedKeyword ||
+      isWaitingInitialLoad ||
+      (waitInitialLoadBeforeRecommended && isLoadingToken) ||
       (searchTokenResult && searchTokenResult.length > 0)
     ) {
       return false;
@@ -283,10 +334,14 @@ export const useSelectTokens = ({
     return tokenRows.length === 0;
   }, [
     currentAddress,
+    enableRecommendedTokens,
+    isLoadingToken,
     isLpTokenEnabled,
-    trimmedKeyword,
+    isWaitingInitialLoad,
     searchTokenResult,
     tokenRows.length,
+    trimmedKeyword,
+    waitInitialLoadBeforeRecommended,
   ]);
 
   const { value: recommendedTokens, loading: loadingRecommendedTokens } =
@@ -305,15 +360,21 @@ export const useSelectTokens = ({
     if (!returnTokenObjects) {
       return EMPTY_TOKEN_LIST;
     }
-    if (recommendedTokens && recommendedTokens.length > 0) {
+    if (shouldLoadRecommended && recommendedTokens?.length) {
       const formattedRecommended = recommendedTokens.map(formatToken);
       return [...tokenWithOwner, ...formattedRecommended];
     }
     return tokenWithOwner;
-  }, [returnTokenObjects, recommendedTokens, tokenWithOwner, formatToken]);
+  }, [
+    returnTokenObjects,
+    shouldLoadRecommended,
+    recommendedTokens,
+    tokenWithOwner,
+    formatToken,
+  ]);
 
   const finalTokenRows = useMemo(() => {
-    if (recommendedTokens && recommendedTokens.length > 0) {
+    if (shouldLoadRecommended && recommendedTokens?.length) {
       return [
         ...buildTokenRows(tokenWithOwner),
         ...buildTokenRows(recommendedTokens),
@@ -332,6 +393,7 @@ export const useSelectTokens = ({
   }, [
     existingTokenIdSet,
     trimmedKeyword,
+    shouldLoadRecommended,
     recommendedTokens,
     searchTokenResult?.length,
     tokenRows,
@@ -360,7 +422,7 @@ export const useSelectTokens = ({
     existedTokens:
       !!finalTokenRows.length || !!finalTokens.length || !!tokenObjects.length,
     isSearching: searchingToken || loadingRecommendedTokens,
-    isLoading: isLoadingToken,
+    isLoading: isLoadingToken || isWaitingInitialLoad,
     checkIsExpireAndUpdate,
     ensureInitialTokenLoad,
     loadToken,

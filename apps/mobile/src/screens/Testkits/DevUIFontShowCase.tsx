@@ -2,9 +2,9 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { RcIconLogoBlue } from '@/assets/icons/common';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
-// import { Button } from '@rneui/themed';
-// import { Button } from '@/components/Button';
+import { useTheme2024 } from '@/hooks/theme';
+// import {Button} from '@rneui/themed';
+// import {Button} from '@/components/Button';
 import { Button } from '@/components2024/Button';
 import { useNavigation } from '@react-navigation/native';
 import {
@@ -68,7 +68,11 @@ const COLORS_CONFIG = [
 ];
 
 function DevUIFontShowCase(): JSX.Element {
-  const { styles, colors } = useTheme2024({
+  const {
+    styles,
+    colors2024,
+    classicalColors: colors,
+  } = useTheme2024({
     getStyle: getStyles,
     isLight: true,
   });
@@ -203,7 +207,7 @@ const ROW_CELL_H = 120;
 const getStyles = createGetStyles2024(ctx =>
   StyleSheet.create({
     screen: {
-      backgroundColor: ctx.colors['neutral-card1'],
+      backgroundColor: ctx.colors2024['neutral-card-1'],
       flexDirection: 'column',
       justifyContent: 'center',
       // height: '100%',
@@ -273,13 +277,13 @@ const getStyles = createGetStyles2024(ctx =>
       height: ROW_CELL_H,
 
       borderBottomWidth: 1,
-      borderBottomColor: ctx.colors['neutral-body'],
+      borderBottomColor: ctx.colors2024['neutral-body'],
       borderLeftWidth: 1,
-      borderLeftColor: ctx.colors['neutral-body'],
+      borderLeftColor: ctx.colors2024['neutral-body'],
     },
     fontSizeSampleItemFirstRow: {
       borderTopWidth: 1,
-      borderTopColor: ctx.colors['neutral-body'],
+      borderTopColor: ctx.colors2024['neutral-body'],
     },
     fontSizeSampleItemFirstCol: {
       borderLeftWidth: 0,

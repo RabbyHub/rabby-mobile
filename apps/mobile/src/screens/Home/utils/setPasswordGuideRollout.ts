@@ -2,7 +2,7 @@
  * Share of eligible production installs that see the Home "Set Password" tip.
  * Non-production builds always see it so QA can verify the flow.
  */
-export const SET_PASSWORD_GUIDE_ROLLOUT_PERCENT = 5;
+export const SET_PASSWORD_GUIDE_ROLLOUT_PERCENT = 10;
 
 const BUCKET_COUNT = 100;
 

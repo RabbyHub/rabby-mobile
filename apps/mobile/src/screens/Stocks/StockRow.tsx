@@ -11,6 +11,7 @@ import {
 import { formatCap, formatPercent, sparkPoints } from './chartData';
 import type { StockListItem, Session } from './types';
 import { useStockQuote, type QuoteStore } from './useStockMarketData';
+import { presentedStockQuote } from './stockListData';
 import { stockListLayout as layout } from './stockListLayout';
 
 export const StockRow = memo(function StockRow({
@@ -46,11 +47,7 @@ export const StockRow = memo(function StockRow({
   const { colors2024: c, isLight } = useTheme2024();
   const currentQuote = useStockQuote(book, item.symbol, asOf, active);
   const full = 'sparkline' in item ? item : undefined;
-  const quote = online
-    ? currentQuote === undefined && listFresh
-      ? full
-      : currentQuote
-    : undefined;
+  const quote = presentedStockQuote(item, currentQuote, online, listFresh);
   const quoteSession = quote ? currentQuote?.session ?? listSession : session;
   const hasPrice =
     quote?.price != null &&

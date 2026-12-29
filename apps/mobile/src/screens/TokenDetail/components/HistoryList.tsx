@@ -46,16 +46,24 @@ const TokenDetailHistoryListContent = ({
   const isFocused = useIsFocused();
 
   const currentAddress = finalAccount?.address;
-  const { list, loading, loadingMore, loadMore, noMore, refresh, refreshing } =
-    useLocalTokenHistory({
-      account: finalAccount,
-      chain: token.chain,
-      tokenId: token.id,
-      enabled: !disableHistoryRequest,
-      active: isFocused,
-      pageSize: PAGE_COUNT,
-      onError: error => toast.error(`${currentAddress} fetch failed, ${error}`),
-    });
+  const {
+    list,
+    source,
+    loading,
+    loadingMore,
+    loadMore,
+    noMore,
+    refresh,
+    refreshing,
+  } = useLocalTokenHistory({
+    account: finalAccount,
+    chain: token.chain,
+    tokenId: token.id,
+    enabled: !disableHistoryRequest,
+    active: isFocused,
+    pageSize: PAGE_COUNT,
+    onError: error => toast.error(`${currentAddress} fetch failed, ${error}`),
+  });
 
   const [historySuccessList, setHistorySuccessList] = useState<string[]>(
     getTransactionHistorySucceedListSnapshot(),
@@ -81,7 +89,7 @@ const TokenDetailHistoryListContent = ({
       historySuccessList={historySuccessList}
       list={list ?? []}
       loading={false}
-      isNeedFetchFromApi={false}
+      isNeedFetchFromApi={source === 'api'}
       firstFetchDone={false}
       loadingMore={loadingMore}
       refreshLoading={refreshing || !!baseTokenRefreshing}
@@ -95,12 +103,16 @@ const TokenDetailHistoryListContent = ({
         !loading &&
         !list?.length &&
         noMore &&
-        (overWritePlaceholder || isSupportDBAccount(finalAccount)) ? (
+        (overWritePlaceholder ||
+          source === 'api' ||
+          isSupportDBAccount(finalAccount)) ? (
           <Empty
             style={styles.emptyStyle}
             title={
               overWritePlaceholder ||
-              t('page.activities.signedTx.empty.titleLastThreeMonths')
+              (source === 'api'
+                ? t('page.activities.signedTx.empty.title')
+                : t('page.activities.signedTx.empty.titleLastThreeMonths'))
             }
           />
         ) : null

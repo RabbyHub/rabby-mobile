@@ -2,6 +2,7 @@
  * @format
  */
 import 'react-native-gesture-handler';
+import { assertRNGHSharedGesturePatch } from './src/devtools/rnghPatchAssert';
 import './src/core/utils/hermesStartupProfiler';
 import {
   configureReanimatedLogger,
@@ -10,6 +11,7 @@ import {
 import { enableFreeze, enableScreens } from 'react-native-screens';
 // enableFreeze();
 enableScreens(true);
+assertRNGHSharedGesturePatch();
 
 import { traceAndroidInstant } from './src/core/utils/androidTrace';
 

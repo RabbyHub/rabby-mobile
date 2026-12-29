@@ -12,25 +12,24 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import type { TabBarProps } from 'react-native-collapsible-tab-view';
 import Animated, {
   runOnJS,
+  type SharedValue,
+  useAnimatedReaction,
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
 import {
   HOME_GESTURE_AXIS,
+  HOME_GESTURE_HORIZONTAL_SLOP,
   beginHomeGesture,
   resolveHomeGestureAxis,
 } from '@/screens/Home/gesture/homeGestureAuthority';
-import { DrawerPagerGestureContext } from './drawerPageGesture';
 
 const clamp = (value: number, min: number, max: number) => {
   'worklet';
 
   return Math.min(Math.max(value, min), max);
 };
-
-const ANDROID_SWIPE_ACTIVE_OFFSET_X = 4;
-const ANDROID_SWIPE_ACTIVE_RATIO_Y = 0.25;
 
 export type HomeDappDrawerAndroidTab<T extends string> = {
   id: T;
@@ -40,6 +39,7 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   tabs,
   initialTabName,
   swipeEnabled = true,
+  isShown,
   renderTabBar,
   onTabChange,
   renderTabContent,
@@ -48,6 +48,13 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   initialTabName?: T;
   /** Whether a sideways drag turns the page. A tab press always does. */
   swipeEnabled?: boolean;
+  /**
+   * Whether the pager is on screen. When it turns false the pager is put back
+   * on its initial page at once, without a slide and without waiting for the
+   * JS thread, so showing it again right away never catches it on its way.
+   * `onTabChange` is not called: whoever hides the pager knows.
+   */
+  isShown: SharedValue<boolean>;
   /** Tab bars are name-agnostic, as the iOS container hands them out. */
   renderTabBar?: (props: TabBarProps<string>) => React.ReactElement | null;
   onTabChange?: (tab: T) => void;
@@ -70,8 +77,20 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
   const focusedTab = useSharedValue(
     (tabs[initialIndex]?.id ?? tabs[0]?.id) as T,
   );
+  useAnimatedReaction(
+    () => isShown.value,
+    (shown, wasShown) => {
+      if (shown || !wasShown) {
+        return;
+      }
+      currentIndex.value = initialIndex;
+      focusedTab.value = tabs[initialIndex].id;
+      // Also ends a slide still under way, which then reports no tab change.
+      indexDecimal.value = initialIndex;
+    },
+    [currentIndex, focusedTab, indexDecimal, initialIndex, isShown, tabs],
+  );
   const touchStartX = useSharedValue(0);
-  const touchStartY = useSharedValue(0);
 
   // The page the floor opens on is mounted first and alone, the website
   // lists a frame later. Mounting every page in one go kept the second floor
@@ -184,7 +203,6 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
           }
 
           touchStartX.value = touch.absoluteX;
-          touchStartY.value = touch.absoluteY;
           beginHomeGesture(touch.absoluteX, touch.absoluteY);
         })
         .onTouchesMove((event, stateManager) => {
@@ -197,9 +215,7 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
           }
 
           const diffX = touch.absoluteX - touchStartX.value;
-          const diffY = touch.absoluteY - touchStartY.value;
           const absX = Math.abs(diffX);
-          const absY = Math.abs(diffY);
 
           // Only horizontal drags belong to the tab strip; vertical ones go to
           // the drawer / list.
@@ -211,10 +227,10 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
             return;
           }
 
-          if (
-            absX > ANDROID_SWIPE_ACTIVE_OFFSET_X &&
-            absX > absY * ANDROID_SWIPE_ACTIVE_RATIO_Y
-          ) {
+          // Taking the drag cancels the list's scroll, so wait for the slop:
+          // by then a drag steep enough to be a scroll has its vertical
+          // verdict, and everything else turns the page.
+          if (absX >= HOME_GESTURE_HORIZONTAL_SLOP) {
             stateManager.activate();
           }
         })
@@ -280,7 +296,6 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
       swipeEnabled,
       tabs,
       touchStartX,
-      touchStartY,
     ],
   );
 
@@ -290,29 +305,26 @@ export function HomeDappDrawerAndroidTabs<T extends string>({
 
   return (
     <View style={styles.androidContent}>
-      {/* Each page's scroll gesture names this swipe to run alongside it. */}
-      <DrawerPagerGestureContext.Provider value={androidSwipeGesture}>
-        <GestureDetector gesture={androidSwipeGesture}>
-          <Animated.View
-            style={[
-              styles.androidPagerTrack,
-              { width: pageWidth * tabs.length },
-              pagerTrackStyle,
-            ]}>
-            {tabs.map((tab, index) => (
-              <View
-                key={tab.id}
-                collapsable={false}
-                pointerEvents={isSwipingPager ? 'none' : 'box-none'}
-                style={[styles.androidPagerPage, { width: pageWidth }]}>
-                {mountsEveryPage || index === initialIndex
-                  ? renderTabContent(tab.id)
-                  : null}
-              </View>
-            ))}
-          </Animated.View>
-        </GestureDetector>
-      </DrawerPagerGestureContext.Provider>
+      <GestureDetector gesture={androidSwipeGesture}>
+        <Animated.View
+          style={[
+            styles.androidPagerTrack,
+            { width: pageWidth * tabs.length },
+            pagerTrackStyle,
+          ]}>
+          {tabs.map((tab, index) => (
+            <View
+              key={tab.id}
+              collapsable={false}
+              pointerEvents={isSwipingPager ? 'none' : 'box-none'}
+              style={[styles.androidPagerPage, { width: pageWidth }]}>
+              {mountsEveryPage || index === initialIndex
+                ? renderTabContent(tab.id)
+                : null}
+            </View>
+          ))}
+        </Animated.View>
+      </GestureDetector>
       {/* The tab bar floats over the pager, as the iOS container lays it out,
           so each page decides how far below it its own content starts. */}
       <View pointerEvents="box-none" style={styles.androidTabBar}>

@@ -2,6 +2,7 @@ import { KeyboardAccessoryBar } from '@/components/KeyboardAccessory';
 import React, { useCallback, useSyncExternalStore } from 'react';
 import { useWindowDimensions } from 'react-native';
 import { PerpsProKeyboardMinimum } from './PerpsProKeyboardMinimum';
+import { PerpsProKeyboardSummary } from './PerpsProKeyboardSummary';
 import { dismissPerpsProKeyboard } from './dismissPerpsProKeyboard';
 import {
   getPerpsProKeyboardAccessoryID,
@@ -25,6 +26,17 @@ const FabricInputAccessory = ({ nativeID }: { nativeID: string }) => {
     getMinimum,
     getMinimum,
   );
+  const getSummary = useCallback(() => {
+    const focused = perpsProKeyboardSession.getSnapshot();
+    return focused && getPerpsProKeyboardAccessoryID(focused.id) === nativeID
+      ? focused.summary
+      : undefined;
+  }, [nativeID]);
+  const summary = useSyncExternalStore(
+    perpsProKeyboardSession.subscribe,
+    getSummary,
+    getSummary,
+  );
   const { width } = useWindowDimensions();
   return (
     <KeyboardAccessoryBar
@@ -33,7 +45,13 @@ const FabricInputAccessory = ({ nativeID }: { nativeID: string }) => {
       doneColor={PERPS_PRO_KEYBOARD_ACCESSORY_DONE_COLOR}
       width={width}
       testIDPrefix="perps-pro-keyboard"
-      leftSlot={minimum ? <PerpsProKeyboardMinimum minimum={minimum} /> : null}
+      leftSlot={
+        summary ? (
+          <PerpsProKeyboardSummary summary={summary} />
+        ) : minimum ? (
+          <PerpsProKeyboardMinimum minimum={minimum} />
+        ) : null
+      }
     />
   );
 };

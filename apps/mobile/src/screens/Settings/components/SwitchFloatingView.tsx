@@ -4,7 +4,7 @@ import {
   AppSwitch2024,
   SwitchToggleType,
 } from '@/components/customized/Switch2024';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import {
   useToggleShowAutoLockCountdown,
   useToggleShowUnlockStatusBar,
@@ -18,7 +18,7 @@ export const SwitchShowFloatingAutoLockCountdown = ({
 }) => {
   const { showAutoLockCountdown, toggleShowAutoLockCountdown } =
     useToggleShowAutoLockCountdown();
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   useImperativeHandle(ref, () => ({
     toggle: async (enabled?: boolean) => {
@@ -49,7 +49,7 @@ export const SwitchShowFloatingUnlockStatusBar = ({
 }) => {
   const { showUnlockStatusBar, toggleShowUnlockStatusBar } =
     useToggleShowUnlockStatusBar();
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   useImperativeHandle(ref, () => ({
     toggle: async (enabled?: boolean) => {

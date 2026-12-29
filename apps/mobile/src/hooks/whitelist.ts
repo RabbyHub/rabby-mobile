@@ -1,5 +1,4 @@
 import { AuthenticationModal2024 } from '@/components/AuthenticationModal/AuthenticationModal2024';
-import { AuthenticationModal } from '@/components/AuthenticationModal/AuthenticationModal';
 import { apisLock } from '@/core/apis';
 import { contactServiceApi } from '@/core/serviceApi/contact';
 import { keyringServiceApi } from '@/core/serviceApi/keyring';
@@ -163,7 +162,7 @@ export const removeWhitelist = async (address: string) => {
 
 const toggleWhitelist = async (bool: boolean) => {
   const t = i18next.t;
-  AuthenticationModal.show({
+  AuthenticationModal2024.show({
     confirmText: t('global.confirm'),
     cancelText: t('page.dashboard.settings.cancel'),
     title: bool

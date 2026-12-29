@@ -1,10 +1,11 @@
 import { RcIconCheckedFilledCC, RcIconUncheckCC } from '@/assets/icons/common';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { TouchableOpacity } from 'react-native-gesture-handler';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
@@ -42,7 +43,7 @@ interface Props<T> {
 }
 
 export function CheckboxItem<T>({ label, value, checked, onChange }: Props<T>) {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   return (
     <TouchableOpacity

@@ -1,5 +1,10 @@
 import React from 'react';
-import { View, ActivityIndicator, Platform } from 'react-native';
+import {
+  View,
+  ActivityIndicator,
+  Platform,
+  SectionListProps,
+} from 'react-native';
 import { CollapsibleRefreshControl } from '@/components/customized/ScrollViewLike/CollapsibleRefreshControl';
 
 import {
@@ -7,8 +12,8 @@ import {
   NotMatchedHolder,
   getScrollableSectionHeight,
 } from './components/Layout';
-import { createGetStyles } from '@/utils/styles';
-import { useThemeStyles } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
 import {
   type ContractApprovalItem,
   useApprovalsPage,
@@ -16,7 +21,6 @@ import {
 } from './useApprovalsPage';
 import { Tabs } from 'react-native-collapsible-tab-view';
 import { usePsudoPagination } from '@/hooks/common/usePagination';
-import { SectionListProps } from 'react-native';
 import ApprovalContractRow from './components/ApprovalContractRow';
 import { SkeletonListByContracts } from './components/Skeleton';
 import { ApprovalsLayouts, IOS_SWIPABLE_LEFT_OFFSET } from './layout';
@@ -25,7 +29,7 @@ import { useFocusEffect } from '@react-navigation/native';
 const isIOS = Platform.OS === 'ios';
 
 export default function ListByContracts() {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useTheme2024({ getStyle: getStyles });
 
   const {
     isLoading,
@@ -174,37 +178,39 @@ export default function ListByContracts() {
   );
 }
 
-const getStyles = createGetStyles(colors => {
-  return {
-    emptyHolderContainer: {
-      // ...makeDebugBorder(),
-      height: getScrollableSectionHeight(),
-    },
-    container: {
-      flex: 1,
-      flexDirection: 'column',
-    },
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      emptyHolderContainer: {
+        // ...makeDebugBorder(),
+        height: getScrollableSectionHeight(),
+      },
+      container: {
+        flex: 1,
+        flexDirection: 'column',
+      },
 
-    list: {},
-    listContainer: {
-      paddingTop: 20,
-      paddingBottom: 0,
-    },
-    listFooterContainer: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      height: ApprovalsLayouts.listFooterComponentHeight,
-      // ...makeDebugBorder('green'),
-    },
-    itemWrapper: {
-      width: '100%',
-    },
-    footContainer: {},
+      list: {},
+      listContainer: {
+        paddingTop: 20,
+        paddingBottom: 0,
+      },
+      listFooterContainer: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        height: ApprovalsLayouts.listFooterComponentHeight,
+        // ...makeDebugBorder('green'),
+      },
+      itemWrapper: {
+        width: '100%',
+      },
+      footContainer: {},
 
-    innerContainer: {
-      padding: 0,
-      paddingBottom: 0,
-    },
-  };
-});
+      innerContainer: {
+        padding: 0,
+        paddingBottom: 0,
+      },
+    };
+  },
+);

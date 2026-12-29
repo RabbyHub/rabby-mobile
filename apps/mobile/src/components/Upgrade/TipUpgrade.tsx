@@ -1,9 +1,9 @@
 import { View } from 'react-native';
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 
-import { useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useUpgradeInfo } from '@/hooks/version';
-import { createGetStyles, makeDebugBorder } from '@/utils/styles';
+import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
 
 import FooterComponentForUpgrade from './FooterComponentForUpgrade';
 import { useSafeSizes } from '@/hooks/useAppLayout';
@@ -23,7 +23,7 @@ import { Text } from '@/components/Typography';
 // `;
 
 export function TipUpgradeModalInner() {
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useTheme2024({ getStyle: getStyles });
 
   const { remoteVersion } = useUpgradeInfo();
 
@@ -49,59 +49,61 @@ export function TipUpgradeModalInner() {
   );
 }
 
-const getStyles = createGetStyles(colors => {
-  return {
-    container: {
-      flexDirection: 'column',
-      position: 'relative',
-      height: '100%',
-      // ...makeDebugBorder('blue'),
-    },
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      container: {
+        flexDirection: 'column',
+        position: 'relative',
+        height: '100%',
+        // ...makeDebugBorder('blue'),
+      },
 
-    topContainer: {
-      paddingTop: 20,
-      height: '100%',
-      flexShrink: 1,
-      // ...makeDebugBorder('green'),
-    },
+      topContainer: {
+        paddingTop: 20,
+        height: '100%',
+        flexShrink: 1,
+        // ...makeDebugBorder('green'),
+      },
 
-    // innerBlock: {
-    //   paddingHorizontal: 20,
-    // },
+      // innerBlock: {
+      //   paddingHorizontal: 20,
+      // },
 
-    titleArea: {
-      flexDirection: 'column',
-      alignItems: 'center',
-      justifyContent: 'center',
-      flexShrink: 0,
-      marginBottom: 12,
-    },
+      titleArea: {
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+        marginBottom: 12,
+      },
 
-    title: {
-      color: colors['neutral-title1'],
-      textAlign: 'center',
-      fontSize: 24,
-      fontWeight: '500',
-    },
+      title: {
+        color: colors2024['neutral-title-1'],
+        textAlign: 'center',
+        fontSize: 24,
+        fontWeight: '500',
+      },
 
-    subTitle: {
-      color: colors['neutral-body'],
-      textAlign: 'center',
-      fontSize: 14,
-      fontWeight: '400',
-      marginTop: 12,
-    },
+      subTitle: {
+        color: colors2024['neutral-body'],
+        textAlign: 'center',
+        fontSize: 14,
+        fontWeight: '400',
+        marginTop: 12,
+      },
 
-    bodyTextScrollerContainer: {
-      flexShrink: 2,
-      height: '100%',
-      // ...makeDebugBorder('red'),
-    },
+      bodyTextScrollerContainer: {
+        flexShrink: 2,
+        height: '100%',
+        // ...makeDebugBorder('red'),
+      },
 
-    footerComponent: {
-      height: 100,
-      flexShrink: 0,
-      // ...makeDebugBorder('yellow'),
-    },
-  };
-});
+      footerComponent: {
+        height: 100,
+        flexShrink: 0,
+        // ...makeDebugBorder('yellow'),
+      },
+    };
+  },
+);

@@ -1,7 +1,7 @@
-import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
-import { createGlobalBottomSheetModal } from '@/components/GlobalBottomSheetModal';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import { createGlobalBottomSheetModal2024 } from '@/components2024/GlobalBottomSheetModal';
+
+import { useTheme2024 } from '@/hooks/theme';
 import { ExplainTxResponse } from '@rabby-wallet/rabby-api/dist/types';
 import { Tab, TabView } from '@rneui/themed';
 import React, { useCallback } from 'react';
@@ -12,6 +12,7 @@ import RcIconCopy from '@/assets2024/singleHome/copy.svg';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { toast } from '@/components2024/Toast';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface ContentProps {
   abi?: ExplainTxResponse['abi_str'];
@@ -30,7 +31,7 @@ const ViewRawModal = () => {
 };
 
 ViewRawModal.open = ({ raw, abi }: ContentProps) => {
-  createGlobalBottomSheetModal({
+  createGlobalBottomSheetModal2024({
     name: MODAL_NAMES.VIEW_RAW_DETAILS,
     props: {
       raw,
@@ -78,7 +79,7 @@ const getStyles = (colors: AppColorsVariants) =>
       color: colors['blue-default'],
     },
     tabContentText: {
-      color: colors['neutral-title1'],
+      color: colors['neutral-title-1'],
     },
     copyIcon: {
       position: 'absolute',
@@ -96,7 +97,7 @@ export const ViewRawDetail = ({
 }: {
   props: ContentProps;
 }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const [index, setIndex] = React.useState(0);
   const hasRaw = !!raw;

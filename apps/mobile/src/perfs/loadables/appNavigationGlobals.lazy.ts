@@ -151,6 +151,18 @@ export const FloatingDbSyncSummaryPanel = registerAppScreen<
     ),
 });
 
+export const FloatingGestureResiduePanel = registerAppScreen<
+  typeof import('@/screens/Settings/components/FloatingGestureResiduePanel').FloatingGestureResiduePanel
+>({
+  name: 'FloatingGestureResiduePanel',
+  loader: () =>
+    import('@/screens/Settings/components/FloatingGestureResiduePanel').then(
+      m => ({
+        default: m.FloatingGestureResiduePanel,
+      }),
+    ),
+});
+
 export const FloatingKeyringRuntimePanel = registerAppScreen<
   typeof import('@/screens/Settings/components/FloatingKeyringRuntimePanel').FloatingKeyringRuntimePanel
 >({

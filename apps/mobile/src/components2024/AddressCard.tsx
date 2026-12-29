@@ -11,23 +11,27 @@ import addressBalanceStore from '@/store/balance';
 // Balance component that handles its own data fetching with loading and error states
 interface BalanceProps {
   address: string;
+  disableAutoFetch?: boolean;
 }
 
-const Balance: React.FC<BalanceProps> = ({ address }) => {
+const Balance: React.FC<BalanceProps> = ({
+  address,
+  disableAutoFetch = false,
+}) => {
   const { styles } = useTheme2024({ getStyle });
 
   const balance = addressBalanceStore.useAddressValue(address);
 
   // Fetch balance on mount if not available
   React.useEffect(() => {
-    if (!balance && address) {
+    if (!disableAutoFetch && !balance && address) {
       addressBalanceStore.getTotalBalance(address, true, {
         scene: 'AddressCard',
         requester: 'AddressCard.Balance',
         endpoint: 'openapi.getTotalBalanceV2',
       });
     }
-  }, [address, balance]);
+  }, [address, balance, disableAutoFetch]);
 
   if (!balance) {
     return (
@@ -62,6 +66,11 @@ export interface AddressCardProps {
    */
   showBalance?: boolean;
   /**
+   * Skip per-card balance fetching when the parent screen already triggers a
+   * batch balance refresh for all displayed addresses.
+   */
+  disableAutoFetchBalance?: boolean;
+  /**
    * Optional custom style for the container
    */
   style?: StyleProp<ViewStyle>;
@@ -83,6 +92,7 @@ export const AddressCard: React.FC<AddressCardProps> = ({
   brandName,
   aliasName,
   showBalance = false,
+  disableAutoFetchBalance = false,
   style,
   avatarSize,
   avatarBorderRadius = 12,
@@ -106,7 +116,12 @@ export const AddressCard: React.FC<AddressCardProps> = ({
         />
         <View style={styles.textContainer}>
           <Text style={styles.addressText}>{displayAddress}</Text>
-          {showBalance && <Balance address={address} />}
+          {showBalance && (
+            <Balance
+              address={address}
+              disableAutoFetch={disableAutoFetchBalance}
+            />
+          )}
         </View>
       </View>
     </View>

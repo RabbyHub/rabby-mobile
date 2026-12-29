@@ -4,7 +4,7 @@ import { useRequest } from 'ahooks';
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, TouchableOpacity } from 'react-native';
 import {
   AppBottomSheetModal,
   AppBottomSheetModalTitle,
@@ -12,9 +12,9 @@ import {
 import { BottomSheetView } from '@gorhom/bottom-sheet';
 import { openapi } from '@/core/request';
 import { Tip } from '@/components/Tip';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { getStyles } from './styles';
-import { TouchableOpacity } from 'react-native';
 import { Card } from '../Actions/components/Card';
 import { Radio } from '@/components/Radio';
 import { findChain } from '@/utils/chain';
@@ -44,7 +44,7 @@ export const BroadcastMode = ({
   isGasTopUp,
   account,
 }: BroadcastModeProps) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors, colors2024 } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
   const [drawerVisible, setDrawerVisible] = React.useState(false);
   const { t } = useTranslation();
@@ -227,10 +227,14 @@ export const BroadcastMode = ({
       <AppBottomSheetModal
         ref={modalRef}
         enableDynamicSizing
-        handleStyle={styles.modal}
-        onDismiss={() => setDrawerVisible(false)}>
+        onDismiss={() => setDrawerVisible(false)}
+        {...makeBottomSheetProps({
+          colors: colors2024,
+          linearGradientType: 'bg2',
+        })}>
         <BottomSheetView style={styles.modal}>
           <AppBottomSheetModalTitle
+            style={{ paddingTop: 8 }}
             title={t('page.signTx.BroadcastMode.title')}
           />
           <View style={styles.footer}>

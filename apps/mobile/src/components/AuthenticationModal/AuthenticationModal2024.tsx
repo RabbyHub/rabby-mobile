@@ -11,8 +11,16 @@ import { useLoadLockInfo, usePasswordStatus } from '@/hooks/useLock';
 import { createGetStyles2024, makeDebugBorder } from '@/utils/styles';
 import type { UIAuthType, ValidationBehaviorProps } from '@/core/apis/lock';
 
-import type { GlobalModalViewProps } from '@/components2024/GlobalBottomSheetModal/types';
-import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
+import type {
+  GlobalModalViewProps,
+  MODAL_ID,
+  RemoveParams,
+} from '@/components2024/GlobalBottomSheetModal/types';
+import {
+  EVENT_NAMES,
+  MODAL_NAMES,
+} from '@/components2024/GlobalBottomSheetModal/types';
+import { globalSheetModalEvents } from '@/components2024/GlobalBottomSheetModal/event';
 import { CheckItem } from './CheckItem';
 import { noop } from 'lodash';
 import { BiometricsIcon } from './BiometricsIcon';
@@ -181,11 +189,20 @@ function FooterButtonGroup({
                 />
               )
             }
-            title={confirmButtonText || t('global.Confirm')}
+            title={ctx => (
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+                style={[ctx.titleStyle, footerStyles.confirmButtonTitle]}>
+                {confirmButtonText || t('global.Confirm')}
+              </Text>
+            )}
             containerStyle={StyleSheet.flatten([
               footerStyles.btnContainer,
               hideCancelButton && footerStyles.fullWidthBtnContainer,
             ])}
+            buttonStyle={footerStyles.confirmButton}
             height={48}
             titleStyle={{ fontSize: 18 }}
             onPress={onConfirm}
@@ -217,6 +234,14 @@ const getFooterStyle = createGetStyles2024(() => {
       height: 48,
     },
 
+    confirmButton: {
+      paddingHorizontal: 16,
+    },
+
+    confirmButtonTitle: {
+      flexShrink: 1,
+    },
+
     fullWidthBtnContainer: {
       flex: 1,
       height: 48,
@@ -242,6 +267,7 @@ export const AuthenticationModal2024 = ({
   placeholder,
   $createParams,
   $onUnmount,
+  $isAcceptingResult,
   checklist,
   // disableValidation: propNoValidation = !validationHandler,
   authType: authTypes = /* propNoValidation ? ['none'] :  */ [
@@ -251,7 +277,7 @@ export const AuthenticationModal2024 = ({
 }: GlobalModalViewProps<
   MODAL_NAMES.AUTHENTICATION,
   AuthenticationModalProps
-> & { $onUnmount?: () => void }) => {
+> & { $onUnmount?: () => void; $isAcceptingResult?: () => boolean }) => {
   const { t } = useTranslation();
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const { safeSizes } = useSafeAndroidBottomSizes({
@@ -397,13 +423,15 @@ export const AuthenticationModal2024 = ({
     setBioAuth(prev => ({ ...prev, stage: BioAuthStage['authenticating'] }));
     try {
       if (!disableValidation) {
+        const isRequestActive = () =>
+          mountedRef.current && $isAcceptingResult?.() !== false;
         await apisKeychain.requestGenericPassword({
           purpose: apisKeychain.RequestGenericPurpose.DECRYPT_PWD,
+          isRequestActive,
           onPlainPassword: async password => {
+            if (!isRequestActive()) return 'cancelled' as const;
             await validationHandler?.(password);
-            if (!mountedRef.current) {
-              return;
-            }
+            if (!isRequestActive()) return 'cancelled' as const;
             onFinished?.({
               ...onFinishedReturnBase,
               authType: 'biometrics',
@@ -426,6 +454,7 @@ export const AuthenticationModal2024 = ({
   }, [
     hasCheckFailed,
     bioAuthRef,
+    $isAcceptingResult,
     setBioAuth,
     disableValidation,
     validationHandler,
@@ -565,6 +594,8 @@ export const AuthenticationModal2024 = ({
 AuthenticationModal2024.show = async (
   showConfig: AuthenticationModalProps & {
     closeDuration?: number;
+    allowMultipleInstances?: boolean;
+    singletonKey?: string;
   },
 ) => {
   const {
@@ -604,6 +635,15 @@ AuthenticationModal2024.show = async (
     acceptingResult = false;
     pendingResult = undefined;
   };
+  const stopListeningForRemoval = () => {
+    globalSheetModalEvents.off(EVENT_NAMES.REMOVE, handleRemoval);
+  };
+  const handleRemoval = (removedId: MODAL_ID, params?: RemoveParams) => {
+    if (removedId === id && !params?.waitForDismiss) {
+      discardResult();
+      stopListeningForRemoval();
+    }
+  };
   const id = createGlobalBottomSheetModal2024({
     name: MODAL_NAMES.AUTHENTICATION,
     bottomSheetModalProps: {
@@ -613,6 +653,7 @@ AuthenticationModal2024.show = async (
           return;
         }
         dismissed = true;
+        stopListeningForRemoval();
         const result = pendingResult;
         discardResult();
         try {
@@ -631,8 +672,10 @@ AuthenticationModal2024.show = async (
     ...props,
     confirmText,
     hideCancelButton,
+    $isAcceptingResult: () => acceptingResult,
     $onUnmount: () => {
       pendingResult = undefined;
+      stopListeningForRemoval();
     },
     onCancel: () => {
       discardResult();
@@ -650,10 +693,12 @@ AuthenticationModal2024.show = async (
       }
       acceptingResult = false;
       pendingResult = ctx;
+      // Lock/forced removal must cancel before the host can synchronously close.
+      globalSheetModalEvents.prependListener(EVENT_NAMES.REMOVE, handleRemoval);
       void removeGlobalBottomSheetModal2024(id, {
         duration: closeDuration,
         waitForDismiss: true,
-      });
+      }).finally(stopListeningForRemoval);
     },
   });
 

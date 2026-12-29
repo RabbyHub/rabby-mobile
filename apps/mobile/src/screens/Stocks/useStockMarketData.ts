@@ -145,6 +145,17 @@ export function publishQuotes(book: QuoteStore, result: Quotes) {
   }
   book.setState({ time: result.server_time, rows });
 }
+// undefined: no packet as new as the snapshot has arrived yet.
+// null: a newer authoritative packet omitted this symbol.
+export function readStockQuote(
+  state: QuoteBook,
+  symbol: string,
+  snapshotTime: number,
+) {
+  return state.time > 0 && state.time >= snapshotTime
+    ? state.rows[symbol] ?? null
+    : undefined;
+}
 const idleSubscription = () => () => undefined;
 export function useStockQuote(
   book: QuoteStore,
@@ -152,13 +163,7 @@ export function useStockQuote(
   snapshotTime: number,
   active = true,
 ) {
-  const snapshot = () => {
-    const state = book.getState();
-    // null means a newer authoritative packet omitted this symbol.
-    return state.time > 0 && state.time >= snapshotTime
-      ? state.rows[symbol] ?? null
-      : undefined;
-  };
+  const snapshot = () => readStockQuote(book.getState(), symbol, snapshotTime);
   return useSyncExternalStore(
     active ? book.subscribe : idleSubscription,
     snapshot,

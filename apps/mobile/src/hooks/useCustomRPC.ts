@@ -4,9 +4,7 @@ import type { RPCItem } from '@/core/services/customRPCService';
 import { zCreate } from '@/core/utils/reexports';
 import type { UpdaterOrPartials } from '@/core/utils/store';
 import { resolveValFromUpdater } from '@/core/utils/store';
-import { useMemoizedFn, useRequest } from 'ahooks';
-import { atom, useAtom } from 'jotai';
-import { useMemo } from 'react';
+import { useMemoizedFn } from 'ahooks';
 
 // const customRPCAtom = atom<Partial<Record<CHAINS_ENUM, RPCItem>>>({});
 // const customRPCStatusAtom = atom<
@@ -30,15 +28,6 @@ function setCustomRPCStore(
   customRPCStore.setState(prev => ({
     ...prev,
     customRPC: resolveValFromUpdater(prev.customRPC, valOrFunc).newVal,
-  }));
-}
-function setCustomRPCStatus(
-  valOrFunc: UpdaterOrPartials<CustomRPCState['customRPCStatus']>,
-) {
-  customRPCStore.setState(prev => ({
-    ...prev,
-    customRPCStatus: resolveValFromUpdater(prev.customRPCStatus, valOrFunc)
-      .newVal,
   }));
 }
 
@@ -77,35 +66,10 @@ export const useCustomRPC = () => {
   };
 };
 
-export const useCustomRPCStatus = (chainEnum?: CHAINS_ENUM) => {
-  const { customRPCStore } = useCustomRPC();
-  const customRPCStatus = customRPCStore(s => s.customRPCStatus);
-  const hasCustomRPC = useMemo(() => {
-    return chainEnum && customRPCStore[chainEnum]?.enable;
-  }, [chainEnum, customRPCStore]);
-
-  useRequest(
-    async () => {
-      if (!chainEnum || !hasCustomRPC) {
-        return;
-      }
-      const isAvailable = await apiCustomRPC.pingCustomRPC(chainEnum);
-      return isAvailable ? 'success' : 'error';
-    },
-    {
-      manual: !chainEnum || !hasCustomRPC,
-      refreshDeps: [chainEnum, hasCustomRPC],
-      onSuccess: status => {
-        if (!chainEnum) {
-          return;
-        }
-        setCustomRPCStatus(prev => ({
-          ...prev,
-          [chainEnum]: status,
-        }));
-      },
-    },
-  );
-
-  return chainEnum ? customRPCStatus[chainEnum] : undefined;
-};
+/**
+ * Narrow per-chain selector for the RPC status badge. It intentionally does
+ * not mount a request/probe here: rows must stay cheap, and any custom-RPC
+ * health check belongs to a single scene-level owner.
+ */
+export const useCustomRPCStatus = (chainEnum?: CHAINS_ENUM) =>
+  customRPCStore(s => (chainEnum ? s.customRPCStatus[chainEnum] : undefined));

@@ -1,3 +1,8 @@
+import {
+  canKeepGasLimit,
+  isEthTransfer,
+  prepareTransferGas,
+} from '@/utils/transferGas';
 import { AppBottomSheetModal } from '@/components';
 import { toast } from '@/components2024/Toast';
 import { INTERNAL_REQUEST_SESSION } from '@/constant';
@@ -241,6 +246,7 @@ export const MiniSignTx = ({
       preExecResult: ExplainTxResponse;
       gasUsed: number;
       gasLimit: string;
+      recommendGasLimit: number;
       recommendGasLimitRatio: number;
       gasCost: Awaited<ReturnType<typeof explainGas>>;
       actionData: ParseTxResponse;
@@ -316,7 +322,7 @@ export const MiniSignTx = ({
     const res = txsResult.map(item => {
       const result = checkGasAndNonce({
         recommendGasLimitRatio: item.recommendGasLimitRatio,
-        recommendGasLimit: item.gasLimit,
+        recommendGasLimit: item.recommendGasLimit,
         recommendNonce: item.tx.nonce,
         tx: item.tx,
         gasLimit: item.gasLimit,
@@ -886,7 +892,7 @@ export const MiniSignTx = ({
           const checkResult = _txsResult.map((item, index) => {
             const result = checkGasAndNonce({
               recommendGasLimitRatio: item.recommendGasLimitRatio,
-              recommendGasLimit: item.gasLimit,
+              recommendGasLimit: item.recommendGasLimit,
               recommendNonce: item.tx.nonce,
               tx: item.tx,
               gasLimit: item.gasLimit,
@@ -978,6 +984,13 @@ export const MiniSignTx = ({
                 : intToHex(Math.round(maxPriorityFee));
           }
 
+          const transferGas = prepareTransferGas(tx, data =>
+            apiProvider.requestETHRpc<string>(
+              data,
+              chain.serverId,
+              currentAccount,
+            ),
+          );
           const preExecResult = await openapi.preExecTx({
             tx: tx,
             origin: INTERNAL_REQUEST_SESSION.origin,
@@ -1013,17 +1026,21 @@ export const MiniSignTx = ({
             needRatio,
             gasUsed,
           } = await getRecommendGas({
+            transferGas: await transferGas,
             gasUsed: preExecResult.gas.gas_used,
             gas: estimateGas,
             tx: tx,
             chainId: chain.id,
           });
           const gas = new BigNumber(gasRaw);
+          if (isEthTransfer(tx) && !gas.gt(0)) {
+            throw new Error(t('page.signTx.failToFetchGasCost'));
+          }
 
           let gasLimit = tx.gas || tx.gasLimit || '';
           let recommendGasLimitRatio = 1;
 
-          if (!gasLimit) {
+          if (!canKeepGasLimit(tx, gasLimit, gas)) {
             const {
               gasLimit: _gasLimit,
               recommendGasLimitRatio: _recommendGasLimitRatio,
@@ -1076,6 +1093,7 @@ export const MiniSignTx = ({
             preExecResult,
             gasUsed,
             gasLimit,
+            recommendGasLimit: gas.toNumber(),
             recommendGasLimitRatio,
             gasCost,
             actionData,

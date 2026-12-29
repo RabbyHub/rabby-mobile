@@ -36,7 +36,7 @@ import { useWhitelist } from '@/hooks/whitelist';
 import { keyringServiceApi } from '@/core/serviceApi/keyring';
 import { useApprovalSecurityEngine } from '../../../hooks/useApprovalSecurityEngine';
 import useCommonStyle from '@/components/Approval/hooks/useCommonStyle';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useTokenDetailSheetModalOnApprovals } from '@/components/TokenDetailPopup/hooks';
 import IconArrowRight from '@/assets/icons/approval/edit-arrow-right.svg';
 import { useFindChain } from '@/hooks/useFindChain';
@@ -333,7 +333,7 @@ const Address = ({
   style?: TextStyle;
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   return (
     <View
@@ -351,7 +351,7 @@ const Address = ({
         style={StyleSheet.flatten({
           fontSize: 14,
           fontWeight: '500',
-          color: colors['neutral-title1'],
+          color: colors2024['neutral-title-1'],
           ...style,
         })}>
         {ellipsis(address)}
@@ -375,7 +375,7 @@ const AddressWithCopy = ({
   ref?: any;
 }) => {
   const { t } = useTranslation();
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const handleClickContractId = () => {
     if (!chain) return;
     // openInTab(chain.scanLink.replace(/tx\/_s_/, `address/${address}`), false);
@@ -398,7 +398,7 @@ const AddressWithCopy = ({
           fontSize: 14,
           marginRight: 6,
           fontWeight: '500',
-          color: colors['neutral-title1'],
+          color: colors2024['neutral-title-1'],
           ...style,
         }}>
         {ellipsis(address)}

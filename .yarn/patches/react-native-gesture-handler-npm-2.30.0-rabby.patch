@@ -1,0 +1,203 @@
+diff --git a/src/handlers/gestures/GestureDetector/attachHandlers.ts b/src/handlers/gestures/GestureDetector/attachHandlers.ts
+index 4af2b57..2b89a0f 100644
+--- a/src/handlers/gestures/GestureDetector/attachHandlers.ts
++++ b/src/handlers/gestures/GestureDetector/attachHandlers.ts
+@@ -8,7 +8,12 @@ import { ActionType } from '../../../ActionType';
+ import { Platform } from 'react-native';
+ import type RNGestureHandlerModuleWeb from '../../../RNGestureHandlerModule.web';
+ import { ghQueueMicrotask } from '../../../ghQueueMicrotask';
+-import { AttachedGestureState, WebEventHandler } from './types';
++import {
++  AttachedGestureState,
++  WebEventHandler,
++  sharedGestureObjects,
++  rngReportSharedGesture,
++} from './types';
+ import {
+   extractGestureRelations,
+   checkGestureCallbacksForWorklets,
+@@ -32,6 +37,23 @@ export function attachHandlers({
+   webEventHandlersRef,
+ }: AttachHandlersConfig) {
+   gestureConfig.initialize();
++  // rabby:rngh-shared-gesture-patch - keep the tags this detector allocated.
++  // Another detector attaching the same gesture object overwrites
++  // `gesture.handlerTag`, but this detector must update and drop its own tag.
++  const attachedHandlerTags = gesturesToAttach.map((h) => h.handlerTag);
++  preparedGesture.attachedHandlerTags = attachedHandlerTags;
++  // rabby:rngh-shared-gesture-patch - reject Gesture objects reused while
++  // another detector still holds them (DEBUG throws, other builds warn).
++  for (const handler of gesturesToAttach) {
++    const firstAttach = sharedGestureObjects.get(handler);
++    if (firstAttach !== undefined) {
++      rngReportSharedGesture(handler, firstAttach);
++    }
++    sharedGestureObjects.set(handler, {
++      handlerName: handler.handlerName,
++      tag: handler.handlerTag,
++    });
++  }
+ 
+   // Use queueMicrotask to extract handlerTags, because all refs should be initialized
+   // when it's ran
+@@ -104,8 +126,9 @@ export function attachHandlers({
+     const isAnimatedGesture = (g: GestureType) => g.shouldUseReanimated;
+ 
+     preparedGesture.animatedHandlers.value = gesturesToAttach
+-      .filter(isAnimatedGesture)
+-      .map((g) => g.handlers) as unknown as HandlerCallbacks<
++      .map((g, index) => ({ g, handlerTag: attachedHandlerTags[index] }))
++      .filter(({ g }) => isAnimatedGesture(g))
++      .map(({ g, handlerTag }) => ({ ...g.handlers, handlerTag })) as unknown as HandlerCallbacks<
+       Record<string, unknown>
+     >[];
+   }
+diff --git a/src/handlers/gestures/GestureDetector/dropHandlers.ts b/src/handlers/gestures/GestureDetector/dropHandlers.ts
+index 3159d74..f2a87a4 100644
+--- a/src/handlers/gestures/GestureDetector/dropHandlers.ts
++++ b/src/handlers/gestures/GestureDetector/dropHandlers.ts
+@@ -2,13 +2,18 @@ import { unregisterHandler } from '../../handlersRegistry';
+ import RNGestureHandlerModule from '../../../RNGestureHandlerModule';
+ import { scheduleFlushOperations } from '../../utils';
+ import { AttachedGestureState } from './types';
++import { sharedGestureObjects } from './types';
+ import { MountRegistry } from '../../../mountRegistry';
+ 
+ export function dropHandlers(preparedGesture: AttachedGestureState) {
+-  for (const handler of preparedGesture.attachedGestures) {
+-    RNGestureHandlerModule.dropGestureHandler(handler.handlerTag);
++  // rabby:rngh-shared-gesture-patch - drop the tag this detector allocated.
++  for (let i = 0; i < preparedGesture.attachedGestures.length; i++) {
++    const handler = preparedGesture.attachedGestures[i];
++    sharedGestureObjects.delete(handler);
++    const handlerTag = preparedGesture.attachedHandlerTags?.[i] ?? handler.handlerTag;
++    RNGestureHandlerModule.dropGestureHandler(handlerTag);
+ 
+-    unregisterHandler(handler.handlerTag, handler.config.testId);
++    unregisterHandler(handlerTag, handler.config.testId);
+ 
+     MountRegistry.gestureWillUnmount(handler);
+   }
+diff --git a/src/handlers/gestures/GestureDetector/types.ts b/src/handlers/gestures/GestureDetector/types.ts
+index 3b161ad..e9cf95b 100644
+--- a/src/handlers/gestures/GestureDetector/types.ts
++++ b/src/handlers/gestures/GestureDetector/types.ts
+@@ -2,9 +2,56 @@ import { GestureType, HandlerCallbacks } from '../gesture';
+ import { SharedValue } from '../reanimatedWrapper';
+ import { HandlerStateChangeEvent } from '../../gestureHandlerCommon';
+ 
++// rabby:rngh-shared-gesture-patch - marker used by the app's patch contract
++// check and by the non-production runtime assert.
++export const RABBY_RNGH_SHARED_GESTURE_PATCH = true;
++
++// rabby:rngh-shared-gesture-patch - shared Gesture objects are not supported
++// by RNGH (one mutable handlerTag per object). Track the objects currently
++// attached to a GestureDetector and report a re-attach while still attached.
++export const sharedGestureObjects = new WeakMap<
++  object,
++  { handlerName: string; tag: number }
++>();
++const reportedSharedGestureObjects = new WeakSet<object>();
++
++export function rngReportSharedGesture(
++  gesture: {
++    handlerName?: string;
++    handlerTag?: number;
++  },
++  firstAttach?: { handlerName: string; tag: number },
++) {
++  const stack = (new Error().stack || '')
++    .split('\n')
++    .slice(1, 7)
++    .map(line => line.trim())
++    .join(' | ');
++  const message = `[RNGH] Gesture object (${gesture?.handlerName || 'unknown'}) is shared across multiple GestureDetectors (first attach handlerTag=${firstAttach?.tag ?? '?'}, re-attach handlerTag=${gesture?.handlerTag ?? '?'}). Create one Gesture per GestureDetector (for example with useMemo inside each page/list) instead of passing one shared object around. stack: ${stack}`;
++  if (__DEV__) {
++    // DEBUG: fail loudly so the offending call site is fixed immediately.
++    throw new Error(message);
++  }
++  if (reportedSharedGestureObjects.has(gesture)) {
++    return;
++  }
++  reportedSharedGestureObjects.add(gesture);
++  console.error(message);
++  (globalThis as any).__RABBY_ON_RNGH_SHARED_GESTURE__?.(message, {
++    handlerName: gesture?.handlerName,
++    firstTag: firstAttach?.tag,
++    reattachTag: gesture?.handlerTag,
++    stack,
++  });
++}
++
+ export interface AttachedGestureState {
+   // Array of gestures that should be attached to the view under that gesture detector
+   attachedGestures: GestureType[];
++  // Handler tags assigned to `attachedGestures` when this detector attached.
++  // A gesture object shared by several detectors gets a new tag on every
++  // attach, so the object's own handlerTag cannot be trusted for update/drop.
++  attachedHandlerTags: number[];
+   // Event handler for the gesture, returned by `useEvent` from Reanimated
+   animatedEventHandler: unknown;
+   // Shared value that's responsible for transferring the callbacks to the UI thread handler
+diff --git a/src/handlers/gestures/GestureDetector/updateHandlers.ts b/src/handlers/gestures/GestureDetector/updateHandlers.ts
+index 22906eb..b15708a 100644
+--- a/src/handlers/gestures/GestureDetector/updateHandlers.ts
++++ b/src/handlers/gestures/GestureDetector/updateHandlers.ts
+@@ -20,13 +20,16 @@ export function updateHandlers(
+ 
+   for (let i = 0; i < newGestures.length; i++) {
+     const handler = preparedGesture.attachedGestures[i];
++    const handlerTag = preparedGesture.attachedHandlerTags?.[i] ?? handler.handlerTag;
+     checkGestureCallbacksForWorklets(handler);
+ 
+     // Only update handlerTag when it's actually different, it may be the same
+     // if gesture config object is wrapped with useMemo
+-    if (newGestures[i].handlerTag !== handler.handlerTag) {
+-      newGestures[i].handlerTag = handler.handlerTag;
+-      newGestures[i].handlers.handlerTag = handler.handlerTag;
++    // rabby:rngh-shared-gesture-patch - reusing the tag recorded for this
++    // detector; when the same shared object is kept, do not overwrite it here.
++    if (newGestures[i] !== handler) {
++      newGestures[i].handlerTag = handlerTag;
++      newGestures[i].handlers.handlerTag = handlerTag;
+     }
+   }
+ 
+@@ -52,6 +55,7 @@ export function updateHandlers(
+ 
+     for (let i = 0; i < newGestures.length; i++) {
+       const handler = attachedGestures[i];
++      const handlerTag = preparedGesture.attachedHandlerTags?.[i] ?? handler.handlerTag;
+ 
+       // If the gestureId is different (gesture isn't wrapped with useMemo or its dependencies changed),
+       // we need to update the shared value, assuming the gesture runs on UI thread or the thread changed
+@@ -66,7 +70,7 @@ export function updateHandlers(
+       handler.handlers = newGestures[i].handlers;
+ 
+       RNGestureHandlerModule.updateGestureHandler(
+-        handler.handlerTag,
++        handlerTag,
+         filterConfig(
+           handler.config,
+           ALLOWED_PROPS,
+@@ -74,13 +78,17 @@ export function updateHandlers(
+         )
+       );
+ 
+-      registerHandler(handler.handlerTag, handler, handler.config.testId);
++      registerHandler(handlerTag, handler, handler.config.testId);
+     }
+ 
+     if (preparedGesture.animatedHandlers && shouldUpdateSharedValueIfUsed) {
+       const newHandlersValue = attachedGestures
+-        .filter((g) => g.shouldUseReanimated) // Ignore gestures that shouldn't run on UI
+-        .map((g) => g.handlers) as unknown as HandlerCallbacks<
++        .map((g, index) => ({
++          g,
++          handlerTag: preparedGesture.attachedHandlerTags?.[index] ?? g.handlerTag,
++        }))
++        .filter(({ g }) => g.shouldUseReanimated) // Ignore gestures that shouldn't run on UI
++        .map(({ g, handlerTag }) => ({ ...g.handlers, handlerTag })) as unknown as HandlerCallbacks<
+         Record<string, unknown>
+       >[];
+ 

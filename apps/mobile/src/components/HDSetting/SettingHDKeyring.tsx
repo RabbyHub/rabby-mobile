@@ -1,12 +1,12 @@
 import { LedgerHDPathType } from '@rabby-wallet/eth-keyring-ledger/dist/utils';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { MainContainer, settingAtom } from './MainContainer';
+import { MainContainer, settingAtom, type Setting } from './MainContainer';
 import { useAtom } from 'jotai';
 import { apiMnemonic } from '@/core/apis';
 
 export const SettingHDKeyring: React.FC<{
-  onDone: () => void;
+  onDone: (setting?: Setting) => void;
   mnemonics: string;
   passphrase: string;
 }> = ({ onDone, mnemonics, passphrase }) => {
@@ -60,11 +60,14 @@ export const SettingHDKeyring: React.FC<{
   }, [mnemonics, passphrase]);
 
   const handleConfirm = React.useCallback(
-    async value => {
+    async (value: Setting) => {
       const keyring = await getMnemonicKeyring();
-      await keyring?.setHDPathType(value.hdPath);
+      // Same values as the HD keyring's own enum, which it does not export
+      await keyring?.setHDPathType(
+        value.hdPath as unknown as Parameters<typeof keyring.setHDPathType>[0],
+      );
       setSetting(value);
-      onDone?.();
+      onDone?.(value);
     },
     [getMnemonicKeyring, onDone, setSetting],
   );

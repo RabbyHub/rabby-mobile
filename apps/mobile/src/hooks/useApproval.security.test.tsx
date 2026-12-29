@@ -11,12 +11,14 @@ jest.mock('@/core/serviceApi/notification', () => ({
     rejectApproval: jest.fn(),
   },
   getNotificationWindowIdSnapshot: jest.fn(),
+  retireNotificationWindowSync: jest.fn(),
 }));
 jest.mock('./useApprovalPopup', () => ({
   useApprovalPopup: () => ({
     enablePopup: () => false,
     showPopup: jest.fn(),
     closePopup: jest.fn(),
+    closeAllPopups: jest.fn(),
   }),
 }));
 jest.mock('./useDeviceConnect', () => ({ useDeviceConnect: () => () => true }));

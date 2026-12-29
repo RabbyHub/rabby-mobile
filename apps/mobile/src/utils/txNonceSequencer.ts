@@ -57,8 +57,8 @@ export const readSentTxNonce = async ({
  * Presets the nonce of built-in txs that one flow sends in a row without
  * waiting for each to be mined (approve -> swap, a loop of signing pages).
  *
- * The recommended nonce only reads the chain, so each signing page would
- * otherwise pick the nonce of the tx sent just before it.
+ * The recommended nonce only counts txs already in the local history, so each
+ * signing page could otherwise pick the nonce of the tx sent just before it.
  */
 export const createTxNonceSequencer = ({
   account,

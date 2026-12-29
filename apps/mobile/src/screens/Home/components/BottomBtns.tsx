@@ -22,7 +22,8 @@ import { useMemoizedFn } from 'ahooks';
 import React, { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ColorValue, Pressable, View } from 'react-native';
-import { useApprovalAlert } from '../hooks/approvals';
+// 后端 /v1/user/approval_status 已置空返回 []，暂停触发
+// import { useApprovalAlert } from '../hooks/approvals';
 import { useSwitchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
 import { useSendRoutes } from '@/hooks/useSendRoutes';
 import { useGnosisQueueTotalPending } from '@/hooks/gnosis/useGnosisQueueTotalPending';
@@ -54,9 +55,11 @@ export const BottomBtns = ({
 
   const navigation = useNavigation<HomeProps['navigation']>();
   const moreSheetModalRef = React.useRef<BottomSheetModal>(null);
-  const { approvalRiskAlert, loadApprovalStatus } = useApprovalAlert({
-    account: currentAccount,
-  });
+  // 后端 /v1/user/approval_status 已置空返回 []，暂停触发
+  // const { approvalRiskAlert, loadApprovalStatus } = useApprovalAlert({
+  //   account: currentAccount,
+  // });
+  const approvalRiskAlert = 0;
   const isGnosisKeyring = currentAccount?.type === KEYRING_TYPE.GnosisKeyring;
   const { total: gnosisTotal, refreshAsync } = useGnosisQueueTotalPending({
     // address: isGnosisKeyring ? currentAccount?.address : undefined,
@@ -193,7 +196,8 @@ export const BottomBtns = ({
     });
   };
   const handleMore = () => {
-    loadApprovalStatus();
+    // 后端 /v1/user/approval_status 已置空返回 []，暂停触发
+    // loadApprovalStatus();
     moreSheetModalRef.current?.present();
   };
 

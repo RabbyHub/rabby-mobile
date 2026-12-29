@@ -1,5 +1,5 @@
-import { AppColorsVariants } from '@/constant/theme';
 import { StyleSheet } from 'react-native';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({

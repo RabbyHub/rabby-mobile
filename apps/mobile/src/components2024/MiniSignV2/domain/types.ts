@@ -18,6 +18,7 @@ export type CalcItem = {
   tx: Tx;
   gasUsed: number;
   gasLimit: string;
+  recommendGasLimit?: number;
   recommendGasLimitRatio: number;
   gasCost: {
     gasCostUsd: BigNumber;

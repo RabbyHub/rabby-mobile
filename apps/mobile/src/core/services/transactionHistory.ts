@@ -20,7 +20,7 @@ import {
   type TxReceiptResult,
 } from '../utils/tx';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
-import { sortBy, minBy, maxBy, uniqBy, flatten, cloneDeep } from 'lodash';
+import { sortBy, minBy, maxBy, uniqBy, flatten, cloneDeep, pick } from 'lodash';
 import { openapi, testOpenapi } from '../request';
 import { EVENTS, eventBus } from '@/utils/events';
 import {
@@ -29,6 +29,7 @@ import {
 } from '@rabby-wallet/rabby-action';
 import { DappInfo } from './dappService';
 import { findChain } from '@/utils/chain';
+import { hasTempoNonceKey, isTempoChain } from '@/utils/tempoChain';
 import { KeyringTypeName } from '@rabby-wallet/keyring-utils';
 import { APP_STORE_NAMES } from '@/core/storage/storeConstant';
 // import { updateExpiredTime } from '@/databases/sync/assets'
@@ -233,6 +234,33 @@ const getTxGroupKey = (tx: TransactionHistoryItem) =>
   isGroupableNumber(tx.nonce)
     ? `${tx.address.toLowerCase()}:${tx.chainId}:${tx.nonce}`
     : null;
+
+const groupTxs = (txs: TransactionHistoryItem[]) => {
+  const groups: TransactionGroup[] = [];
+  const groupByKey = new Map<string, TransactionGroup>();
+  txs.forEach(tx => {
+    const key = getTxGroupKey(tx);
+    const group = key
+      ? groupByKey.get(key)
+      : // Malformed txs keep the original strict-equality matching.
+        groups.find(
+          g =>
+            isSameAddress(g.address, tx.address) &&
+            g.nonce === tx.nonce &&
+            g.chainId === tx.chainId,
+        );
+    if (group) {
+      group.txs.push(tx);
+    } else {
+      const newGroup = new TransactionGroup({ txs: [tx] });
+      groups.push(newGroup);
+      if (key) {
+        groupByKey.set(key, newGroup);
+      }
+    }
+  });
+  return groups;
+};
 
 // TODO
 export class TransactionHistoryService extends StoreServiceBase<
@@ -660,8 +688,7 @@ export class TransactionHistoryService extends StoreServiceBase<
     nonce?: number;
   }) {
     const { address, chainId, nonce } = args || {};
-    const groups: TransactionGroup[] = [];
-    const groupByKey = new Map<string, TransactionGroup>();
+    const txs: TransactionHistoryItem[] = [];
 
     // Filter on the read-only store snapshot and clone only matched txs, so
     // callers still get mutable copies without cloning the whole history.
@@ -683,28 +710,53 @@ export class TransactionHistoryService extends StoreServiceBase<
         return;
       }
       const tx = cloneDeep(storeTx) as TransactionHistoryItem;
-      const key = getTxGroupKey(tx);
-      const group = key
-        ? groupByKey.get(key)
-        : // Malformed txs keep the original strict-equality matching.
-          groups.find(
-            g =>
-              isSameAddress(g.address, tx.address) &&
-              g.nonce === tx.nonce &&
-              g.chainId === tx.chainId,
-          );
-      if (group) {
-        group.txs.push(tx);
-      } else {
-        const newGroup = new TransactionGroup({ txs: [tx] });
-        groups.push(newGroup);
-        if (key) {
-          groupByKey.set(key, newGroup);
-        }
-      }
+      txs.push(tx);
     });
 
-    return groups;
+    return groupTxs(txs);
+  }
+
+  /**
+   * The local txs that use the account's own nonce sequence on a chain, grouped
+   * by nonce, to work out the next nonce. Tempo txs with a nonce key are left
+   * out tx by tx: they are stored here too, and one can share a nonce with an
+   * ordinary tx.
+   *
+   * Runs for every signing page, so it copies only the fields the nonce depends
+   * on instead of deep cloning each tx with its `explain` and `action`. `rawTx`,
+   * `site` and `$ctx` are still the store's own objects: do not modify them.
+   */
+  getNonceGroups({ address, chainId }: { address: string; chainId: number }) {
+    const chain = findChain({ id: chainId });
+    if (!chain) {
+      return [];
+    }
+    const isTempo = isTempoChain(chain.serverId);
+    const txs: TransactionHistoryItem[] = [];
+    this.store.transactions.forEach(storeTx => {
+      if (
+        storeTx.chainId !== chainId ||
+        !isSameAddress(address, storeTx.address) ||
+        (isTempo && hasTempoNonceKey(storeTx.rawTx))
+      ) {
+        return;
+      }
+      txs.push(
+        pick(storeTx, [
+          'address',
+          'chainId',
+          'nonce',
+          'rawTx',
+          'createdAt',
+          'site',
+          '$ctx',
+          'isCompleted',
+          'isSubmitFailed',
+          'isWithdrawed',
+        ]) as TransactionHistoryItem,
+      );
+    });
+    return groupTxs(txs);
   }
 
   getSwapFailTransactions(address: string) {

@@ -9,10 +9,10 @@ description: Rabby 内置功能发起交易时必须声明交易所属模块（s
 
 一笔内置交易属于哪个模块，决定了两件事：
 
-1. **推荐 nonce**：`max(链上 nonce, 同模块本地交易的最大 nonce + 1)`（`core/apis/scopedNonce.ts`）。同一模块里快速连发的交易会排在前一笔 pending 交易之后；其他模块和 dapp 的 pending 交易不会拖住它。
+1. **推荐 nonce**：从链上 nonce 开始，排在所有已完成的本地交易和同模块的全部 pending 交易之后（`core/apis/scopedNonce.ts`）。其他模块和 dapp 的 pending 交易只在发出后 10 分钟内（`RECENT_PENDING_TX_MS`）计入，且 nonce 必须连续；超时的不会再拖住它。Tempo 链上带 `nonceKey` 的交易另有独立的 nonce 序列，不计入。
 2. **预执行回放**：签名页预执行时只回放同模块的 pending 交易（`apisTransactionHistory.getPendingTxs`）。例如 Swap 会回放排在它前面的 approve，但不会回放一笔 pending 的 Send。
 
-没有 scope 的交易只看链上 nonce，也不会被同模块的后续交易认出来。该模块连发第二笔时，就会和还在 pending 的第一笔用同一个 nonce，导致第二笔失败或把第一笔替换掉（QA 1515：Swap pending 时取报价，第一笔上链后提交报 invalid nonce）。
+没有 scope 的交易只能按“其他来源”计入，超过 10 分钟就不会被同模块的后续交易认出来，预执行也不会回放它。该模块再发一笔时，就会和还在 pending 的前一笔用同一个 nonce，导致第二笔失败或把第一笔替换掉（QA 1515：Swap pending 时取报价，第一笔上链后提交报 invalid nonce）。
 
 scope 的唯一来源是 `utils/preExecScope.ts` 的 `resolvePreExecScope(ga)`。交易历史会把发起时的 `ga` 记在 `$ctx.ga` 上，之后其他交易判断“是不是同模块”时，读的就是这里。
 
@@ -35,7 +35,7 @@ scope 的唯一来源是 `utils/preExecScope.ts` 的 `resolvePreExecScope(ga)`�
 3. **业务端预设 nonce 时，传同一个 scope。**
 
    - `createTxNonceSequencer`、`sendTxsWithPresetNonce`、`createSentTxNonceFloor` 都接收 `scope`，值必须等于这批交易的 `resolvePreExecScope(ga)`。推荐直接写 `scope: resolvePreExecScope(ga)` 或同一个 `PRE_EXEC_SCOPE.Xxx` 常量，不要两处各写一份字面量。
-   - 不传 scope 时，预设 nonce 只从链上起算。这时它会和同模块还在 pending 的交易撞 nonce，而签名页会原样签预设的 nonce（`hasPresetNonce`），不会再纠正。
+   - 不传 scope 时，预设 nonce 不计入同模块超过 10 分钟的 pending 交易。这时它会和那些交易撞 nonce，而签名页会原样签预设的 nonce（`hasPresetNonce`），不会再纠正。
    - 一个模块内部即使既有 swap 也有 bridge（如 MemeCoin 的腿），也按模块用一个 scope，不要拆成 Swap / Bridge：同链上后一条腿的预执行需要回放前一条还 pending 的腿。
 
 4. **新模块先登记 scope。**
@@ -50,8 +50,9 @@ scope 的唯一来源是 `utils/preExecScope.ts` 的 `resolvePreExecScope(ga)`�
 
 ## 取舍（已与产品确认）
 
-- 不同模块（或 dapp）在前一笔还 pending 时发交易，会拿到同一个 nonce：gas 更高就替换前一笔，否则广播时报 `replacement underpriced`。换模块通常需要一段时间，大多数情况下前一笔已经上链。
-- 一笔被丢弃的 pending 交易只会卡住它自己的模块，直到用户加速、取消或清空交易历史。
+- 不同模块（或 dapp）在前一笔发出 10 分钟内发交易，会排在它后面。前一笔超过 10 分钟仍 pending 时，会复用它的 nonce：gas 更高就替换前一笔，否则广播时报 `replacement underpriced`。
+- 一笔被丢弃的 pending 交易最多卡住其他模块和 dapp 10 分钟；它自己的模块会一直被卡住，直到用户加速、取消或清空交易历史。
+- 这条时间规则只影响推荐 nonce，不影响预执行回放：`getPendingTxs` 仍只回放同模块的 pending 交易，dapp 交易不回放。
 
 ## 自查清单
 
@@ -64,7 +65,7 @@ scope 的唯一来源是 `utils/preExecScope.ts` 的 `resolvePreExecScope(ga)`�
 ## 相关文件
 
 - `src/utils/preExecScope.ts`：`PRE_EXEC_SCOPE`、`resolvePreExecScope`
-- `src/core/apis/scopedNonce.ts`：`isInternalTxGroupOfScope`、`getScopedLocalNextNonce`
+- `src/core/apis/scopedNonce.ts`：`isInternalTxGroupOfScope`、`getNextLocalNonce`
 - `src/core/apis/recommendNonce.ts`、`src/components/Approval/components/SignTx/calc.ts`：带 `scope` 的 `getRecommendNonce`
 - `src/core/apis/transactionHistory.ts`：`getPendingTxs({ scope })`
 - `src/utils/txNonceSequencer.ts`：`createTxNonceSequencer`、`sendTxsWithPresetNonce`、`createSentTxNonceFloor`

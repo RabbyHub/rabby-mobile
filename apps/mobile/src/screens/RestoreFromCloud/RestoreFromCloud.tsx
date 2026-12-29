@@ -1,8 +1,8 @@
 import {
-  createGlobalBottomSheetModal,
-  removeGlobalBottomSheetModal,
-} from '@/components/GlobalBottomSheetModal';
-import { MODAL_NAMES } from '@/components/GlobalBottomSheetModal/types';
+  createGlobalBottomSheetModal2024,
+  removeGlobalBottomSheetModal2024,
+} from '@/components2024/GlobalBottomSheetModal';
+import { MODAL_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 import { FooterButtonScreenContainer } from '@/components/ScreenContainer/FooterButtonScreenContainer';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { BackupIcon } from '@/components/SeedPhraseBackupToCloud/BackupIcon';
@@ -11,9 +11,9 @@ import {
   detectCloudIsAvailable,
   getBackupsFromCloud,
 } from '@/core/utils/cloudBackup';
-import { useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useSeedPhrase } from '@/hooks/useSeedPhrase';
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 import { addressUtils } from '@rabby-wallet/base-utils';
 import { useNavigation } from '@react-navigation/native';
 import React from 'react';
@@ -24,43 +24,45 @@ import { Text } from '@/components/Typography';
 
 const { isSameAddress } = addressUtils;
 
-const getStyles = createGetStyles(colors => ({
-  loading: {
-    alignItems: 'center',
-    marginTop: -200,
-  },
-  loadingText: {
-    marginTop: 32,
-    color: colors['neutral-foot'],
-    fontSize: 16,
-  },
-  root: {},
-  rootLoading: {
-    justifyContent: 'center',
-  },
-  title: {
-    color: colors['neutral-title-1'],
-    fontSize: 20,
-    fontWeight: '500',
-    marginTop: 24,
-    textAlign: 'center',
-  },
-  body: {
-    marginTop: 30,
-  },
-  backupItem: {
-    marginBottom: 16,
-  },
-  backupList: {
-    marginTop: 20,
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    loading: {
+      alignItems: 'center',
+      marginTop: -200,
+    },
+    loadingText: {
+      marginTop: 32,
+      color: colors2024['neutral-foot'],
+      fontSize: 16,
+    },
+    root: {},
+    rootLoading: {
+      justifyContent: 'center',
+    },
+    title: {
+      color: colors2024['neutral-title-1'],
+      fontSize: 20,
+      fontWeight: '500',
+      marginTop: 24,
+      textAlign: 'center',
+    },
+    body: {
+      marginTop: 30,
+    },
+    backupItem: {
+      marginBottom: 16,
+    },
+    backupList: {
+      marginTop: 20,
+    },
+  }),
+);
 
 /** @deprecated */
 export const RestoreFromCloud = () => {
   const [backups, setBackups] = React.useState<BackupData[]>();
   const [loading, setLoading] = React.useState(true);
-  const { styles } = useThemeStyles(getStyles);
+  const { styles } = useTheme2024({ getStyle: getStyles });
   const { t } = useTranslation();
   const [selectedFilenames, setSelectedFilenames] = React.useState<string[]>(
     [],
@@ -81,7 +83,7 @@ export const RestoreFromCloud = () => {
   }, []);
 
   const handleRestore = React.useCallback(() => {
-    const id = createGlobalBottomSheetModal({
+    const id = createGlobalBottomSheetModal2024({
       name: MODAL_NAMES.SEED_PHRASE_RESTORE_FROM_CLOUD,
       bottomSheetModalProps: {
         enableDynamicSizing: true,
@@ -89,10 +91,12 @@ export const RestoreFromCloud = () => {
       },
       onDone: () => {
         setTimeout(() => {
-          removeGlobalBottomSheetModal(id);
+          removeGlobalBottomSheetModal2024(id);
         }, 0);
       },
-      files: backups?.filter(item => selectedFilenames.includes(item.filename)),
+      files:
+        backups?.filter(item => selectedFilenames.includes(item.filename)) ??
+        [],
     });
   }, [backups, selectedFilenames]);
 
@@ -108,10 +112,10 @@ export const RestoreFromCloud = () => {
   React.useEffect(() => {
     detectCloudIsAvailable().then(result => {
       if (!result) {
-        const id = createGlobalBottomSheetModal({
+        const id = createGlobalBottomSheetModal2024({
           name: MODAL_NAMES.SEED_PHRASE_BACKUP_NOT_AVAILABLE,
           onConfirm: () => {
-            removeGlobalBottomSheetModal(id);
+            removeGlobalBottomSheetModal2024(id);
             navigation.goBack();
           },
         });

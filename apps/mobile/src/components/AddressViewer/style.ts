@@ -1,4 +1,4 @@
-import { AppColorsVariants } from '@/constant/theme';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const getStyles = (colors: AppColorsVariants) => ({
   normal: {

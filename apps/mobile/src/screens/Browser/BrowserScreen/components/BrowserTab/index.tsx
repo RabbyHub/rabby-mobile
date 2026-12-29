@@ -506,7 +506,7 @@ export const BrowserTab = ({
 
   const handleAction = useMemoizedFn(
     (payload: {
-      type: 'refresh' | 'disconnect' | 'favorite' | 'contentMode';
+      type: 'refresh' | 'disconnect' | 'favorite' | 'contentMode' | 'viewShot';
     }) => {
       if (payload?.type === 'refresh') {
         handleReload();
@@ -518,6 +518,8 @@ export const BrowserTab = ({
         handleContentModeChange(
           contentMode === 'desktop' ? 'mobile' : 'desktop',
         );
+      } else if (payload.type === 'viewShot') {
+        handleViewShot();
       } else if (payload.type === 'clearCache') {
         handleClearCache();
       }

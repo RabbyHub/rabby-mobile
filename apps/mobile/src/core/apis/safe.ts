@@ -582,10 +582,60 @@ class ApisSafe {
   handleGnosisMessage = async ({
     signerAddress,
     signature,
+    safeMessage,
+    account,
   }: {
     signerAddress: string;
     signature: string;
+    safeMessage?: {
+      safeMessageHash: string;
+      safeAddress: string;
+      message: string | Record<string, any>;
+      chainId: number;
+      version: string;
+      confirmations?: Array<{ owner: string; signature: string }>;
+    };
+    account?: Account;
   }) => {
+    const keyring: GnosisKeyring = await getKeyring(KEYRING_CLASS.GNOSIS);
+    if (!keyring) {
+      throw new Error(t('background.error.notFoundGnosisKeyring'));
+    }
+    // Unlocking the wallet can restore keyring instances and drop the
+    // in-memory Safe message built before the approval prompt. Rehydrate it
+    // from the request snapshot before deciding create vs append.
+    if (!keyring.currentSafeMessage && safeMessage && account) {
+      await this.buildGnosisMessage({
+        safeAddress: safeMessage.safeAddress,
+        account,
+        version: safeMessage.version,
+        networkId: String(safeMessage.chainId),
+        message: safeMessage.message,
+      });
+      let existingConfirmations = safeMessage.confirmations || [];
+      if (!existingConfirmations.length) {
+        try {
+          const currentSafeMessage = await this.getGnosisMessage({
+            chainId: safeMessage.chainId,
+            messageHash: safeMessage.safeMessageHash,
+          });
+          existingConfirmations =
+            currentSafeMessage?.confirmations || existingConfirmations;
+        } catch (error: any) {
+          if ((error?.response?.status ?? error?.status) !== 404) {
+            throw error;
+          }
+        }
+      }
+      await Promise.all(
+        existingConfirmations.map(item =>
+          this.addPureGnosisMessageSignature({
+            signerAddress: item.owner,
+            signature: item.signature,
+          }),
+        ),
+      );
+    }
     const sigs = await this.getGnosisMessageSignatures();
     if (sigs.length > 0) {
       await this.addGnosisMessageSignature({

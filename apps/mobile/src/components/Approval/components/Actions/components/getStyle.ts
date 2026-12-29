@@ -1,11 +1,11 @@
-import { AppColorsVariants } from '@/constant/theme';
 import { StyleSheet } from 'react-native';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const getStyle = (colors: AppColorsVariants) =>
   StyleSheet.create({
     mainView: {
       paddingHorizontal: 20,
-      paddingTop: 20,
+      paddingTop: 4,
       backgroundColor: colors['neutral-bg2'],
       height: '100%',
     },

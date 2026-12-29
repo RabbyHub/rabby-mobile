@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render } from '@testing-library/react-native';
 import { ImportSuccessScreen2024 } from './ImportSuccessScreen2024';
+import * as SecretVault from '@/core/utils/secretVault';
 import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 jest.mock('@/constant', () => ({ isNonPublicProductionEnv: false }));
 jest.mock('@/utils/events', () => ({ eventBus: { emit: jest.fn() } }));
@@ -10,6 +11,7 @@ const mockParams: {
   type: string;
   brandName: string;
   isFirstImport?: boolean;
+  mnemonicsVaultId?: string;
   skipSuccessAnimation?: boolean;
 } = {
   address: ['0x0000000000000000000000000000000000000001'],
@@ -87,10 +89,10 @@ jest.mock('@/hooks/homeNavigation', () => ({
 jest.mock('@/core/apis/account', () => ({
   accountEvents: { emit: jest.fn() },
 }));
-jest.mock('@/core/utils/secretVault', () => ({}));
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams.mnemonicsVaultId = undefined;
   mockParams.isFirstImport = false;
   mockParams.skipSuccessAnimation = undefined;
   mockCreateModal.mockReturnValue('IMPORT_MORE_ADDRESS_test');
@@ -118,6 +120,7 @@ it.each([
     try {
       render(<ImportSuccessScreen2024 />);
       expect(mockCard.mock.calls[0][0].addresses).toHaveLength(count);
+      expect(mockCard.mock.calls[0][0].disableAutoFetchBalance).toBe(true);
       expect(mockCard.mock.calls[0][0].title).toBe(
         count === 1
           ? 'page.importSuccess.titleImported'
@@ -144,6 +147,25 @@ it.each([undefined, false, true])(
     }
   },
 );
+
+it('opens the import-more sheet with a fresh vault ID for a restored seed phrase', async () => {
+  const payload = { mnemonics: 'test fixture', passphrase: '' };
+  mockParams.type = KEYRING_TYPE.HdKeyring;
+  mockParams.brandName = KEYRING_TYPE.HdKeyring;
+  mockParams.address = ['0x0000000000000000000000000000000000000001'];
+  mockParams.isFirstImport = true;
+  mockParams.mnemonicsVaultId = SecretVault.storeMnemonicsPayload(payload);
+
+  const view = render(<ImportSuccessScreen2024 />);
+  await act(async () => {
+    fireEvent.press(view.getByText('page.importSuccess.importMore'));
+  });
+  const { mnemonicsVaultId } = mockCreateModal.mock.calls[0][0].params;
+  expect(mnemonicsVaultId).not.toBe(mockParams.mnemonicsVaultId);
+  expect(SecretVault.retrieveMnemonicsPayload(mnemonicsVaultId)).toEqual(
+    payload,
+  );
+});
 
 it('marks additional imports for immediate success content and waits for sheet dismissal', async () => {
   mockParams.type = KEYRING_TYPE.WatchAddressKeyring;

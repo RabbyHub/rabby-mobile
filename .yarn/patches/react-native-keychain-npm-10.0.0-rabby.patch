@@ -446,7 +446,7 @@ index a4e7b3d..4d4cc94 100644
 +  const val STRONG_BIOMETRIC_SOURCE_UNAVAILABLE = "unavailable"
  }
 diff --git a/android/src/main/java/com/oblador/keychain/KeychainModule.kt b/android/src/main/java/com/oblador/keychain/KeychainModule.kt
-index 722a5ed..7f50893 100644
+index 722a5ed..373aaaf 100644
 --- a/android/src/main/java/com/oblador/keychain/KeychainModule.kt
 +++ b/android/src/main/java/com/oblador/keychain/KeychainModule.kt
 @@ -1,5 +1,6 @@
@@ -464,17 +464,27 @@ index 722a5ed..7f50893 100644
  import com.facebook.react.module.annotations.ReactModule
  import com.oblador.keychain.cipherStorage.CipherCache
  import com.oblador.keychain.cipherStorage.CipherStorage
-@@ -77,6 +79,9 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -21,6 +23,8 @@ import com.oblador.keychain.cipherStorage.CipherStorageKeystoreAesCbc
+ import com.oblador.keychain.cipherStorage.CipherStorageKeystoreAesGcm
+ import com.oblador.keychain.cipherStorage.CipherStorageKeystoreRsaEcb
+ import com.oblador.keychain.resultHandler.ResultHandler
++import com.oblador.keychain.resultHandler.ResultHandlerInteractiveBiometric
++import com.oblador.keychain.resultHandler.ResultHandlerNonInteractive
+ import com.oblador.keychain.resultHandler.ResultHandlerProvider
+ import com.oblador.keychain.exceptions.CryptoFailedException
+ import com.oblador.keychain.exceptions.EmptyParameterException
+@@ -77,6 +81,10 @@ class KeychainModule(reactContext: ReactApplicationContext) :
        const val ACCESS_CONTROL = "accessControl"
        const val ACCESS_GROUP = "accessGroup"
        const val ACCESSIBLE = "accessible"
 +      const val ANDROID_ALLOW_AUTHENTICATED_SESSION_REUSE =
 +        "androidAllowAuthenticatedSessionReuse"
++      const val ANDROID_VERIFY_RECOVERED_WRITE = "androidVerifyRecoveredWrite"
 +      const val ANDROID_ALLOW_KEY_STORE_RECOVERY = "androidAllowKeyStoreRecovery"
        const val AUTH_PROMPT = "authenticationPrompt"
        const val AUTH_TYPE = "authenticationType"
        const val SERVICE = "service"
-@@ -86,6 +91,9 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -86,6 +94,9 @@ class KeychainModule(reactContext: ReactApplicationContext) :
        const val USERNAME = "username"
        const val PASSWORD = "password"
        const val STORAGE = "storage"
@@ -484,12 +494,12 @@ index 722a5ed..7f50893 100644
      }
    }
  
-@@ -181,37 +189,122 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -181,37 +192,176 @@ class KeychainModule(reactContext: ReactApplicationContext) :
    ) {
      coroutineScope.launch {
        mutex.withLock {
 +        var selectedStorage: CipherStorage? = null
-+        var failedLocation: String? = null
++        val diagnostics = WriteDiagnostics()
          try {
            throwIfEmptyLoginPassword(username, password)
            val level = getSecurityLevelOrDefault(options)
@@ -506,12 +516,14 @@ index 722a5ed..7f50893 100644
 -          prefsStorage.storeEncryptedEntry(alias, result)
 +          val promptInfo =
 +            getPromptInfo(options, usePasscode, useBiometry, reactApplicationContext)
-+          writeCredentials(alias, storage, username, password, level, promptInfo) {
-+            failedLocation = it
-+          }
++          writeCredentials(alias, storage, username, password, level, promptInfo, diagnostics)
            val results = Arguments.createMap()
            results.putString(Maps.SERVICE, alias)
            results.putString(Maps.STORAGE, storage.getCipherStorageName())
++          if (diagnostics.auth?.report != null) {
++            results.putBoolean("androidWriteRecovered", true)
++            diagnostics.auth?.let { results.putAuthRetry(it) }
++          }
            promise.resolve(results)
          } catch (e: EmptyParameterException) {
            Log.e(KEYCHAIN_MODULE, e.message, e)
@@ -520,16 +532,57 @@ index 722a5ed..7f50893 100644
          } catch (e: CryptoFailedException) {
 -          Log.e(KEYCHAIN_MODULE, e.message, e)
 -          promise.reject(Errors.E_CRYPTO_FAILED, e)
-+          rejectWithKeyLocation(promise, Errors.E_CRYPTO_FAILED, e, selectedStorage, alias, failedLocation)
++          rejectWithKeyLocation(promise, Errors.E_CRYPTO_FAILED, e, selectedStorage, alias,
++            diagnostics.failedLocation, diagnostics.auth)
          } catch (fail: Throwable) {
 -          Log.e(KEYCHAIN_MODULE, fail.message, fail)
 -          promise.reject(Errors.E_UNKNOWN_ERROR, fail)
-+          rejectWithKeyLocation(promise, Errors.E_UNKNOWN_ERROR, fail, selectedStorage, alias, failedLocation)
++          rejectWithKeyLocation(promise, Errors.E_UNKNOWN_ERROR, fail, selectedStorage, alias,
++            diagnostics.failedLocation, diagnostics.auth)
          }
        }
      }
    }
  
++  private class WriteDiagnostics {
++    var failedLocation: String? = null
++    var auth: WriteAuthentication? = null
++  }
++
++  /** A diagnostic bridge failure must not change the result of a committed write. */
++  private fun WritableMap.putAuthRetry(auth: WriteAuthentication) {
++    val report = auth.report ?: return
++    runCatching {
++      val details = Arguments.createMap().apply {
++        putString("stage", report.stage)
++        putString("authenticator", report.authenticator)
++        putInt("callbackToFailureMs", report.callbackToFailureMs)
++        putInt("authAgeMs", report.authAgeMs)
++        putInt("retryAuthAgeMs", report.retryAuthAgeMs)
++        if (report.skippedExpired) putBoolean("skippedExpired", true)
++      }
++      auth.keyLocation?.let { putString(Maps.KEY_LOCATION, it) }
++      putMap("authRetry", details)
++    }
++  }
++
++  private fun WritableMap.putReadRetry(read: ReadAuthentication, recovered: Boolean) {
++    val report = read.report ?: return
++    runCatching {
++      val details = Arguments.createMap().apply {
++        putString("reason", report.reason.label)
++        putString("stage", report.stage)
++        putString("authenticator", report.authenticator)
++        report.callbackToFailureMs?.let { putInt("callbackToFailureMs", it) }
++        if (report.skippedExpired) putBoolean("skippedExpired", true)
++        report.retryFailure?.let { putString("retryFailure", it) }
++      }
++      putString(Maps.KEY_LOCATION, report.keyLocation)
++      putMap("readRetry", details)
++      if (recovered) putBoolean("androidReadRecovered", true)
++    }
++  }
++
 +  /** Caller holds the module mutex through verification, persistence and retirement. */
 +  private suspend fun writeCredentials(
 +    service: String,
@@ -538,7 +591,7 @@ index 722a5ed..7f50893 100644
 +    password: String,
 +    level: SecurityLevel,
 +    promptInfo: PromptInfo,
-+    onFailedLocation: (String?) -> Unit
++    diagnostics: WriteDiagnostics
 +  ) {
 +    val existing = prefsStorage.getWriteState(service)
 +    val primary = KeySlot(service)
@@ -550,7 +603,7 @@ index 722a5ed..7f50893 100644
 +        val result = encryptToResult(service, storage, username, password, level, promptInfo)
 +        prefsStorage.storeEncryptedEntry(service, result)
 +      } catch (error: Exception) {
-+        onFailedLocation((storage as? CipherStorageBase)?.getKeyLocation(service))
++        diagnostics.failedLocation = (storage as? CipherStorageBase)?.getKeyLocation(service)
 +        throw error
 +      }
 +      return
@@ -561,7 +614,7 @@ index 722a5ed..7f50893 100644
 +        existing.cipher?.let(::getCipherStorageByName)
 +      } else {
 +        // Record the actual failed location before removing the candidate.
-+        onFailedLocation((storage as? CipherStorageBase)?.getKeyLocation(slot.alias))
++        diagnostics.failedLocation = (storage as? CipherStorageBase)?.getKeyLocation(slot.alias)
 +        storage
 +      }
 +      try {
@@ -578,9 +631,10 @@ index 722a5ed..7f50893 100644
 +        verifiedAuthBoundWrite(
 +          strongBoxAvailable = authBound && storage.supportsStrongBox,
 +          attempt = { target ->
++            diagnostics.auth = newEnrollmentAuthentication(authBound, previous)
 +            storage.encryptVerified(
 +              getInteractiveHandler(storage, promptInfo), candidate.alias,
-+              username, password, level, target
++              username, password, level, target, diagnostics.auth
 +            )
 +          },
 +          commit = { encrypted ->
@@ -604,33 +658,45 @@ index 722a5ed..7f50893 100644
 +    fail: Throwable,
 +    storage: CipherStorage?,
 +    alias: String,
-+    location: String? = (storage as? CipherStorageBase)?.getKeyLocation(alias)
++    location: String? = (storage as? CipherStorageBase)?.getKeyLocation(alias),
++    auth: WriteAuthentication? = null,
++    read: ReadAuthentication? = null
 +  ) {
 +    Log.e(KEYCHAIN_MODULE, fail.message, fail)
-+    val userInfo = location?.let { value ->
-+      Arguments.createMap().apply { putString(Maps.KEY_LOCATION, value) }
-+    }
++    val userInfo = runCatching {
++      val failure = keychainFailure(fail)
++      if (location == null && auth?.report == null && read == null && failure == null) null
++      else Arguments.createMap().apply {
++        location?.let { putString(Maps.KEY_LOCATION, it) }
++        failure?.let { putString("androidKeychainFailure", it.label) }
++        auth?.let { putAuthRetry(it) }
++        read?.storageName?.let { putString("keychainStorage", it) }
++        read?.let { putReadRetry(it, recovered = false) }
++      }
++    }.getOrNull()
 +    promise.reject(code, CryptoFailedException.messageForJs(fail), fail, userInfo)
 +  }
 +
    @ReactMethod
    fun setGenericPasswordForOptions(
      options: ReadableMap?,
-@@ -245,6 +338,8 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -245,6 +395,9 @@ class KeychainModule(reactContext: ReactApplicationContext) :
    private fun getGenericPassword(alias: String, options: ReadableMap?, promise: Promise) {
      coroutineScope.launch {
        mutex.withLock {
 +        var cipher: CipherStorage? = null
 +        var keyAlias = alias
++        val read = ReadAuthentication()
          try {
            val resultSet = prefsStorage.getEncryptedEntry(alias)
            if (resultSet == null) {
-@@ -252,15 +347,24 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -252,30 +405,38 @@ class KeychainModule(reactContext: ReactApplicationContext) :
              promise.resolve(false)
              return@launch
            }
 +          keyAlias = KeySlot(alias, resultSet.alternate).alias
            val storageName = resultSet.cipherStorageName
++          read.storageName = getCipherStorageByName(storageName)?.getCipherStorageName()
            val accessControl = getAccessControlOrDefault(options)
            val usePasscode = getUsePasscode(accessControl) && isPasscodeAvailable
            val useBiometry =
@@ -649,29 +715,30 @@ index 722a5ed..7f50893 100644
 +            )
            val decryptionResult =
 -            decryptCredentials(alias, cipher!!, resultSet, promptInfo)
-+            decryptCredentials(keyAlias, cipher!!, resultSet, promptInfo, options)
++            decryptCredentials(keyAlias, cipher!!, resultSet, promptInfo, options, read)
            val credentials = Arguments.createMap()
            credentials.putString(Maps.SERVICE, alias)
            credentials.putString(Maps.USERNAME, decryptionResult.username)
-@@ -268,14 +372,11 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+           credentials.putString(Maps.PASSWORD, decryptionResult.password)
            credentials.putString(Maps.STORAGE, cipher?.getCipherStorageName())
++          credentials.putReadRetry(read, recovered = true)
            promise.resolve(credentials)
          } catch (e: KeyStoreAccessException) {
 -          Log.e(KEYCHAIN_MODULE, e.message!!)
 -          promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, e)
-+          rejectWithKeyLocation(promise, Errors.E_KEYSTORE_ACCESS_ERROR, e, cipher, keyAlias)
++          rejectWithKeyLocation(promise, Errors.E_KEYSTORE_ACCESS_ERROR, e, cipher, keyAlias, read = read)
          } catch (e: CryptoFailedException) {
 -          Log.e(KEYCHAIN_MODULE, e.message!!)
 -          promise.reject(Errors.E_CRYPTO_FAILED, e)
-+          rejectWithKeyLocation(promise, Errors.E_CRYPTO_FAILED, e, cipher, keyAlias)
++          rejectWithKeyLocation(promise, Errors.E_CRYPTO_FAILED, e, cipher, keyAlias, read = read)
          } catch (fail: Throwable) {
 -          Log.e(KEYCHAIN_MODULE, fail.message, fail)
 -          promise.reject(Errors.E_UNKNOWN_ERROR, fail)
-+          rejectWithKeyLocation(promise, Errors.E_UNKNOWN_ERROR, fail, cipher, keyAlias)
++          rejectWithKeyLocation(promise, Errors.E_UNKNOWN_ERROR, fail, cipher, keyAlias, read = read)
          }
        }
      }
-@@ -287,7 +388,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -287,7 +448,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
        val services = doGetAllGenericPasswordServices()
        promise.resolve(Arguments.makeNativeArray<Any>(services.toTypedArray()))
      } catch (e: KeyStoreAccessException) {
@@ -680,7 +747,7 @@ index 722a5ed..7f50893 100644
      }
    }
  
-@@ -303,7 +404,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -303,7 +464,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
      for (cipher in ciphers) {
        val aliases = cipher!!.getAllKeys()
        for (alias in aliases) {
@@ -689,7 +756,7 @@ index 722a5ed..7f50893 100644
        }
      }
      return result
-@@ -316,23 +417,23 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -316,23 +477,23 @@ class KeychainModule(reactContext: ReactApplicationContext) :
    }
  
    private fun resetGenericPassword(alias: String, promise: Promise) {
@@ -700,6 +767,16 @@ index 722a5ed..7f50893 100644
 -      if (resultSet != null) {
 -        val cipherStorage = getCipherStorageByName(resultSet.cipherStorageName)
 -        cipherStorage?.removeKey(alias)
+-      }
+-      // And then we remove the entry in the shared preferences
+-      prefsStorage.removeEntry(alias)
+-      promise.resolve(true)
+-    } catch (e: KeyStoreAccessException) {
+-      Log.e(KEYCHAIN_MODULE, e.message!!)
+-      promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, e)
+-    } catch (fail: Throwable) {
+-      Log.e(KEYCHAIN_MODULE, fail.message, fail)
+-      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
 +    coroutineScope.launch {
 +      mutex.withLock {
 +        try {
@@ -716,20 +793,11 @@ index 722a5ed..7f50893 100644
 +        } catch (fail: Throwable) {
 +          promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
 +        }
-       }
--      // And then we remove the entry in the shared preferences
--      prefsStorage.removeEntry(alias)
--      promise.resolve(true)
--    } catch (e: KeyStoreAccessException) {
--      Log.e(KEYCHAIN_MODULE, e.message!!)
--      promise.reject(Errors.E_KEYSTORE_ACCESS_ERROR, e)
--    } catch (fail: Throwable) {
--      Log.e(KEYCHAIN_MODULE, fail.message, fail)
--      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
++      }
      }
    }
  
-@@ -397,7 +498,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -397,7 +558,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
        promise.resolve(reply)
      } catch (fail: Throwable) {
        Log.e(KEYCHAIN_MODULE, fail.message, fail)
@@ -738,7 +806,7 @@ index 722a5ed..7f50893 100644
      }
    }
  
-@@ -405,24 +506,286 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -405,24 +566,286 @@ class KeychainModule(reactContext: ReactApplicationContext) :
    fun getSupportedBiometryType(promise: Promise) {
      try {
        var reply: String? = null
@@ -805,8 +873,9 @@ index 722a5ed..7f50893 100644
 +      )
 +      result.putString("effectiveStrongSource", strongAvailability.source)
 +      promise.resolve(result)
-+    } catch (fail: Throwable) {
-+      Log.e(KEYCHAIN_MODULE, fail.message, fail)
+     } catch (fail: Throwable) {
+       Log.e(KEYCHAIN_MODULE, fail.message, fail)
+-      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
 +      promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
 +    }
 +  }
@@ -1024,14 +1093,13 @@ index 722a5ed..7f50893 100644
 +    try {
 +      val service = getServiceOrDefault(options)
 +      promise.resolve(prefsStorage.removeCipherStorageMarker(service))
-     } catch (fail: Throwable) {
-       Log.e(KEYCHAIN_MODULE, fail.message, fail)
--      promise.reject(Errors.E_UNKNOWN_ERROR, fail)
++    } catch (fail: Throwable) {
++      Log.e(KEYCHAIN_MODULE, fail.message, fail)
 +      promise.reject(Errors.E_UNKNOWN_ERROR, CryptoFailedException.messageForJs(fail), fail)
      }
    }
  
-@@ -434,6 +797,22 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -434,6 +857,22 @@ class KeychainModule(reactContext: ReactApplicationContext) :
      promise.resolve(getSecurityLevel(useBiometry, usePasscode).name)
    }
  
@@ -1054,13 +1122,14 @@ index 722a5ed..7f50893 100644
    private fun addCipherStorageToMap(cipherStorage: CipherStorage) {
      cipherStorageMap[cipherStorage.getCipherStorageName()] = cipherStorage
    }
-@@ -447,14 +826,15 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -447,14 +886,16 @@ class KeychainModule(reactContext: ReactApplicationContext) :
      alias: String,
      current: CipherStorage,
      resultSet: PrefsStorageBase.ResultSet,
 -    promptInfo: PromptInfo
 +    promptInfo: PromptInfo,
-+    options: ReadableMap?
++    options: ReadableMap?,
++    read: ReadAuthentication
    ): DecryptionResult {
      val storageName = resultSet.cipherStorageName
  
@@ -1068,11 +1137,11 @@ index 722a5ed..7f50893 100644
      // return
      if (storageName == current.getCipherStorageName()) {
 -      return decryptToResult(alias, current, resultSet, promptInfo)
-+      return decryptToResult(alias, current, resultSet, promptInfo, options)
++      return decryptToResult(alias, current, resultSet, promptInfo, options, read)
      }
  
      // The encrypted data is encrypted using an older CipherStorage, so we need to decrypt the data
-@@ -467,7 +847,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -467,7 +908,7 @@ class KeychainModule(reactContext: ReactApplicationContext) :
          )
  
      // decrypt using the older cipher storage
@@ -1081,16 +1150,30 @@ index 722a5ed..7f50893 100644
      return decryptionResult
    }
  
-@@ -477,15 +857,18 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -477,17 +918,40 @@ class KeychainModule(reactContext: ReactApplicationContext) :
      alias: String,
      storage: CipherStorage,
      resultSet: PrefsStorageBase.ResultSet,
 -    promptInfo: PromptInfo
 +    promptInfo: PromptInfo,
-+    options: ReadableMap?
++    options: ReadableMap?,
++    read: ReadAuthentication? = null
    ): DecryptionResult {
-     val handler = getInteractiveHandler(storage, promptInfo)
+-    val handler = getInteractiveHandler(storage, promptInfo)
 -    storage.decrypt(
++    val reuse = getAndroidAllowAuthenticatedSessionReuseOrDefault(options)
++    val verifyRecoveredWrite = options?.hasKey(Maps.ANDROID_VERIFY_RECOVERED_WRITE) == true &&
++      options.getBoolean(Maps.ANDROID_VERIFY_RECOVERED_WRITE)
++    val handler = readHandler(verifyRecoveredWrite, reuse, storage.getCipherStorageName()) {
++      getInteractiveHandler(storage, promptInfo)
++    }
++    // Never extend setup verification, session reuse or legacy migration with another attempt.
++    if (read != null && !reuse && !verifyRecoveredWrite && storage is CipherStorageKeystoreAesGcm) {
++      when (handler) {
++        is ResultHandlerInteractiveBiometric -> handler.readAuthentication = read
++        is ResultHandlerNonInteractive -> handler.readAuthentication = read
++      }
++    }
 +    storage.decryptWithPromptPolicy(
        handler,
        alias,
@@ -1098,12 +1181,22 @@ index 722a5ed..7f50893 100644
        resultSet.password!!,
 -      SecurityLevel.ANY
 +      SecurityLevel.ANY,
-+      getAndroidAllowAuthenticatedSessionReuseOrDefault(options),
++      reuse,
 +      getAndroidAllowKeyStoreRecoveryOrDefault(options)
      )
-     CryptoFailedException.reThrowOnError(handler.error)
+-    CryptoFailedException.reThrowOnError(handler.error)
++    try {
++      CryptoFailedException.reThrowOnError(handler.error)
++    } catch (first: CryptoFailedException) {
++      if (read == null || storage !is CipherStorageKeystoreAesGcm) throw first
++      return read.retry(first, reload = { storage.reloadForRead(alias) }) { key ->
++        storage.decryptFresh(key, resultSet.username!!, resultSet.password!!)
++      }
++    }
      if (null == handler.decryptionResult) {
-@@ -679,6 +1062,20 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+       throw CryptoFailedException("No decryption results and no error. Something deeply wrong!")
+     }
+@@ -679,6 +1143,20 @@ class KeychainModule(reactContext: ReactApplicationContext) :
        return storageName
      }
  
@@ -1124,7 +1217,7 @@ index 722a5ed..7f50893 100644
      /** Get access control value from options or fallback to [AccessControl.NONE]. */
      @AccessControl
      private fun getAccessControlOrDefault(options: ReadableMap?): String {
-@@ -742,8 +1139,27 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -742,8 +1220,27 @@ class KeychainModule(reactContext: ReactApplicationContext) :
      private fun getPromptInfo(
        options: ReadableMap?,
        usePasscode: Boolean,
@@ -1153,7 +1246,7 @@ index 722a5ed..7f50893 100644
        val promptInfoOptionsMap =
          if (options != null && options.hasKey(Maps.AUTH_PROMPT)) options.getMap(Maps.AUTH_PROMPT)
          else null
-@@ -759,22 +1175,33 @@ class KeychainModule(reactContext: ReactApplicationContext) :
+@@ -759,22 +1256,33 @@ class KeychainModule(reactContext: ReactApplicationContext) :
          promptInfoBuilder.setDescription(it)
        }
  
@@ -1299,6 +1392,166 @@ index 0000000..18c3218
 +    )
 +  }
 +}
+diff --git a/android/src/main/java/com/oblador/keychain/ReadAuthentication.kt b/android/src/main/java/com/oblador/keychain/ReadAuthentication.kt
+new file mode 100644
+index 0000000..7dc3959
+--- /dev/null
++++ b/android/src/main/java/com/oblador/keychain/ReadAuthentication.kt
+@@ -0,0 +1,154 @@
++package com.oblador.keychain
++
++import android.os.Build
++import android.os.SystemClock
++import android.security.KeyStoreException
++import android.security.keystore.KeyPermanentlyInvalidatedException
++import android.security.keystore.UserNotAuthenticatedException
++import java.security.Key
++import javax.crypto.AEADBadTagException
++import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.currentCoroutineContext
++import kotlinx.coroutines.delay
++import kotlinx.coroutines.ensureActive
++
++/** Only these fixed labels are exposed to JS. A generic InvalidKeyException is ambiguous. */
++internal enum class KeychainFailure(val label: String) {
++  AUTH_REQUIRED("auth_required"),
++  PERMANENTLY_INVALIDATED("permanently_invalidated"),
++  VERIFICATION_FAILED("verification_failed"),
++  UNSUPPORTED("unsupported"),
++  TRANSIENT("transient"),
++  OTHER("other")
++}
++
++/** On older systems use KeyMint details only from a real Keystore exception. */
++internal fun keystoreFailure(code: Int?, message: String?, transient: Boolean): KeychainFailure? =
++  when {
++    code == KeyStoreException.ERROR_USER_AUTHENTICATION_REQUIRED -> KeychainFailure.AUTH_REQUIRED
++    code == KeyStoreException.ERROR_UNIMPLEMENTED -> KeychainFailure.UNSUPPORTED
++    // Explicit expiry or key loss outranks wrapper text and transient flags.
++    // Sending 'other' also prevents JS from guessing an auth error from the message.
++    code == KeyStoreException.ERROR_KEY_OPERATION_EXPIRED ||
++      code == KeyStoreException.ERROR_KEY_NOT_TEMPORALLY_VALID ||
++      code == KeyStoreException.ERROR_KEY_DOES_NOT_EXIST ||
++      code == KeyStoreException.ERROR_KEY_CORRUPTED -> KeychainFailure.OTHER
++    transient -> KeychainFailure.TRANSIENT
++    matchesRejectedAuthTokenError(message) -> KeychainFailure.AUTH_REQUIRED
++    matchesKeystoreVerificationError(message) -> KeychainFailure.VERIFICATION_FAILED
++    message?.contains("internal Keystore code: -100 ") == true -> KeychainFailure.UNSUPPORTED
++    else -> null
++  }
++
++internal fun keychainFailure(error: Throwable): KeychainFailure? {
++  val causes = generateSequence(error) { it.cause }.take(8).toList()
++  if (causes.any { it is CancellationException }) return KeychainFailure.OTHER
++  if (causes.any { it is KeyPermanentlyInvalidatedException }) {
++    return KeychainFailure.PERMANENTLY_INVALIDATED
++  }
++  val keystore = causes.filterIsInstance<KeyStoreException>().firstOrNull()
++  if (keystore != null) {
++    val code = if (Build.VERSION.SDK_INT >= 33) keystore.numericErrorCode else null
++    keystoreFailure(code, keystore.message, isTransientKeystoreError(keystore))?.let { return it }
++  }
++  return when {
++    causes.any { it is UserNotAuthenticatedException } -> KeychainFailure.AUTH_REQUIRED
++    causes.any { it is AEADBadTagException } -> KeychainFailure.VERIFICATION_FAILED
++    else -> null
++  }
++}
++
++/** Live Keystore handle only. Never generate, switch slots or remove a key on a read. */
++internal class ReadKey(val key: Key, val location: String, val validitySeconds: Int?)
++
++internal data class ReadRetryReport(
++  val reason: KeychainFailure,
++  val stage: String,
++  val authenticator: String,
++  val callbackToFailureMs: Int?,
++  val keyLocation: String,
++  val skippedExpired: Boolean = false,
++  val retryFailure: String? = null
++)
++
++/** Scoped to one AES-GCM read. Handler completion publishes the callback fields. */
++internal class ReadAuthentication {
++  var storageName: String? = null
++  private var succeededAt: Long? = null
++  private var authenticator = "unknown"
++  var stage: String? = null
++  var failedAt: Long? = null
++  var report: ReadRetryReport? = null
++    private set
++
++  fun succeeded(type: Int, now: Long) {
++    succeededAt = now
++    authenticator = authenticatorLabel(type)
++    stage = "decrypt_first"
++  }
++
++  fun startedWithoutAuth() {
++    authenticator = "none"
++    stage = "decrypt_first"
++  }
++
++  /** The module's coroutine holds the same mutex as the first read throughout this call. */
++  suspend fun <T> retry(
++    original: Exception,
++    reload: () -> ReadKey?,
++    now: () -> Long = SystemClock::elapsedRealtime,
++    wait: suspend (Long) -> Unit = { delay(it) },
++    decrypt: (Key) -> T
++  ): T {
++    val field = stage ?: throw original
++    val start = succeededAt
++    val noAuth = authenticator == "none"
++    if (report != null || noAuth != (start == null)) throw original
++    val elapsed = start?.let { ((failedAt ?: throw original) - it).coerceIn(0, 60_000).toInt() }
++    val reason = keychainFailure(original) ?: throw original
++    when (reason) {
++      KeychainFailure.AUTH_REQUIRED -> if (noAuth) throw original
++      KeychainFailure.VERIFICATION_FAILED, KeychainFailure.UNSUPPORTED -> Unit
++      else -> throw original
++    }
++    currentCoroutineContext().ensureActive()
++    val live = try {
++      reload()
++    } catch (cancelled: CancellationException) {
++      throw cancelled
++    } catch (_: Exception) {
++      null
++    } ?: throw original
++    if (noAuth != (live.validitySeconds == null) ||
++      (reason != KeychainFailure.AUTH_REQUIRED && live.location != "strongbox")) throw original
++
++    val details = ReadRetryReport(reason, field, authenticator, elapsed, live.location)
++    if (start != null) {
++      val seconds = live.validitySeconds ?: throw original
++      if (seconds <= 0) throw original
++      val window = minOf(AUTH_WINDOW_MS, seconds * 1000L)
++      // Only the auth-token propagation race warrants waiting.
++      val pause = if (reason == KeychainFailure.AUTH_REQUIRED) AUTH_RETRY_DELAY_MS else 0L
++      val canStart = now() - start in 0L until (window - pause)
++      if (canStart && pause > 0) wait(pause)
++      if (!canStart || now() - start !in 0L until window) {
++        report = details.copy(skippedExpired = true)
++        throw original
++      }
++    }
++
++    currentCoroutineContext().ensureActive()
++    val result = try {
++      decrypt(live.key)
++    } catch (cancelled: CancellationException) {
++      throw cancelled
++    } catch (second: Exception) {
++      // Keep the original error/fingerprint; describe the last failure separately.
++      report = details.copy(retryFailure = keychainFailure(second)?.label ?: "other")
++      throw original
++    }
++    currentCoroutineContext().ensureActive()
++    report = details
++    return result
++  }
++}
 diff --git a/android/src/main/java/com/oblador/keychain/VerifiedKeyWrite.kt b/android/src/main/java/com/oblador/keychain/VerifiedKeyWrite.kt
 new file mode 100644
 index 0000000..3c13f17
@@ -1442,6 +1695,133 @@ index 0000000..3c13f17
 +  }
 +  commit(attempt(KeyTarget.TEE))
 +}
+diff --git a/android/src/main/java/com/oblador/keychain/WriteAuthentication.kt b/android/src/main/java/com/oblador/keychain/WriteAuthentication.kt
+new file mode 100644
+index 0000000..e05b958
+--- /dev/null
++++ b/android/src/main/java/com/oblador/keychain/WriteAuthentication.kt
+@@ -0,0 +1,121 @@
++package com.oblador.keychain
++
++import android.content.Context
++import android.hardware.biometrics.BiometricManager
++import android.os.Build
++import android.os.SystemClock
++import android.security.keystore.UserNotAuthenticatedException
++import androidx.biometric.BiometricPrompt
++import com.oblador.keychain.exceptions.CryptoFailedException
++import com.oblador.keychain.resultHandler.ResultHandler
++import com.oblador.keychain.resultHandler.ResultHandlerNonInteractive
++import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.delay
++
++internal const val AES_AUTH_WINDOW_SECONDS = 5
++internal const val AUTH_WINDOW_MS = AES_AUTH_WINDOW_SECONDS * 1000L
++internal const val AUTH_RETRY_DELAY_MS = 200L
++
++internal fun authenticatorLabel(type: Int): String = when (type) {
++  BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC -> "biometric"
++  BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL -> "credential"
++  else -> "unknown"
++}
++
++/** Only bounded intervals and fixed labels cross the bridge, never a token or a timestamp. */
++internal data class AuthRetryReport(
++  val stage: String,
++  val authenticator: String,
++  val callbackToFailureMs: Int,
++  val authAgeMs: Int,
++  val retryAuthAgeMs: Int,
++  val skippedExpired: Boolean = false
++)
++
++// Never turn a failed migration or replacement into the retirement of a working key.
++// Use the writer's snapshot under the module mutex, including legacy and partial entries.
++internal fun newEnrollmentAuthentication(authBound: Boolean, previous: KeySlot?): WriteAuthentication? =
++  if (authBound && previous == null) WriteAuthentication() else null
++
++/** One instance per fresh enrollment candidate. The handler's result lock publishes the callback state. */
++internal class WriteAuthentication {
++  var keyLocation: String? = null
++  var stage = "encrypt_first"
++  private var succeededAt: Long? = null
++  private var authenticator = "unknown"
++  var report: AuthRetryReport? = null
++    private set
++
++  fun succeeded(type: Int, now: Long) {
++    succeededAt = now
++    authenticator = authenticatorLabel(type)
++  }
++
++  /**
++   * Called on the writer coroutine, after the prompt has completed. The retry must include
++   * verification but never provisioning, prompting or committing. On failure preserve the
++   * original error so a secondary failure cannot cause a new StrongBox attempt or prompt.
++   */
++  suspend fun <T> retry(
++    original: Exception,
++    age: (String) -> Int,
++    now: () -> Long = SystemClock::elapsedRealtime,
++    wait: suspend (Long) -> Unit = { delay(it) },
++    operation: () -> T
++  ): T {
++    val start = succeededAt ?: throw original
++    // The handler wraps an encryption failure once. A verification init failure is direct.
++    val cause = if (original is CryptoFailedException) original.cause else original
++    if (report != null || cause !is UserNotAuthenticatedException) throw original
++
++    val elapsed = (now() - start).coerceIn(0, 60_000).toInt()
++    val firstAge = runCatching { age(authenticator) }.getOrDefault(UNAVAILABLE)
++    // A suspended process must not resume this write in a later authentication session.
++    // The time bound only restricts retries. Keystore still authorizes every cipher operation.
++    val canWait = now() - start in 0L until (AUTH_WINDOW_MS - AUTH_RETRY_DELAY_MS)
++    val secondAge = if (canWait) {
++      wait(AUTH_RETRY_DELAY_MS)
++      runCatching { age(authenticator) }.getOrDefault(UNAVAILABLE)
++    } else UNAVAILABLE
++    val expired = !canWait || now() - start !in 0L until AUTH_WINDOW_MS
++    report = AuthRetryReport(stage, authenticator, elapsed, firstAge, secondAge, expired)
++    if (expired) throw original
++    try {
++      return operation()
++    } catch (cancelled: CancellationException) {
++      throw cancelled
++    } catch (_: Exception) {
++      throw original
++    }
++  }
++}
++
++/** A recovered setup still has to read and verify the stored entry. Never prompt again for it. */
++internal inline fun readHandler(
++  verifyRecoveredWrite: Boolean,
++  allowSessionReuse: Boolean,
++  storageName: String,
++  normal: () -> ResultHandler
++): ResultHandler {
++  if (!verifyRecoveredWrite) return normal()
++  if (!allowSessionReuse || storageName != KeychainModule.KnownCiphers.AES_GCM) {
++    throw CryptoFailedException("Unexpected keychain entry for write verification")
++  }
++  return ResultHandlerNonInteractive()
++}
++
++private const val UNAVAILABLE = -2
++
++/** Only called after a failed first attempt. Query just the authenticator used by this prompt. */
++internal fun authenticationAgeMs(context: Context, authenticator: String): Int {
++  if (Build.VERSION.SDK_INT < 35) return UNAVAILABLE
++  val type = when (authenticator) {
++    "biometric" -> BiometricManager.Authenticators.BIOMETRIC_STRONG
++    "credential" -> BiometricManager.Authenticators.DEVICE_CREDENTIAL
++    else -> return UNAVAILABLE
++  }
++  val manager = context.getSystemService(BiometricManager::class.java) ?: return UNAVAILABLE
++  val last = manager.getLastAuthenticationTime(type)
++  if (last == BiometricManager.BIOMETRIC_NO_AUTHENTICATION) return -1
++  return (SystemClock.elapsedRealtime() - last).coerceIn(0, 60_000).toInt()
++}
 diff --git a/android/src/main/java/com/oblador/keychain/cipherStorage/CipherStorage.kt b/android/src/main/java/com/oblador/keychain/cipherStorage/CipherStorage.kt
 index 2be2286..bce8de6 100644
 --- a/android/src/main/java/com/oblador/keychain/cipherStorage/CipherStorage.kt
@@ -1472,7 +1852,7 @@ index 2be2286..bce8de6 100644
    @Throws(KeyStoreAccessException::class)
    fun removeKey(alias: String)
 diff --git a/android/src/main/java/com/oblador/keychain/cipherStorage/CipherStorageBase.kt b/android/src/main/java/com/oblador/keychain/cipherStorage/CipherStorageBase.kt
-index adc9c00..be3d2f6 100644
+index adc9c00..8e791ae 100644
 --- a/android/src/main/java/com/oblador/keychain/cipherStorage/CipherStorageBase.kt
 +++ b/android/src/main/java/com/oblador/keychain/cipherStorage/CipherStorageBase.kt
 @@ -5,7 +5,9 @@ import android.content.Context
@@ -1803,7 +2183,19 @@ index adc9c00..be3d2f6 100644
    /** Verify that provided key satisfy minimal needed level. */
    @Throws(GeneralSecurityException::class)
    protected fun validateKeySecurityLevel(level: SecurityLevel, key: Key): Boolean {
-@@ -327,12 +568,24 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
+@@ -300,9 +541,9 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
+   protected fun encryptString(
+     key: Key,
+     value: String,
+-    handler: EncryptStringHandler?
++    handler: EncryptStringHandler?,
++    cipher: Cipher = getCachedInstance()
+   ): ByteArray {
+-    val cipher = getCachedInstance()
+     try {
+       ByteArrayOutputStream().use { output ->
+         if (handler != null) {
+@@ -327,14 +568,26 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
    }
  
    /** Decrypt provided bytes to a string. */
@@ -1825,10 +2217,13 @@ index adc9c00..be3d2f6 100644
 +    key: Key,
 +    bytes: ByteArray,
 +    handler: DecryptBytesHandler?,
-+    keepSecureRejection: Boolean
++    keepSecureRejection: Boolean,
++    cipher: Cipher = getCachedInstance()
    ): String {
-     val cipher = getCachedInstance()
+-    val cipher = getCachedInstance()
      try {
+       ByteArrayInputStream(bytes).use { input ->
+         ByteArrayOutputStream().use { output ->
 @@ -344,22 +597,18 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
              val decrypted = cipher.doFinal(input.readBytes())
              output.write(decrypted)
@@ -1864,25 +2259,30 @@ index adc9c00..be3d2f6 100644
  
            return String(output.toByteArray(), UTF8)
 diff --git a/android/src/main/java/com/oblador/keychain/cipherStorage/CipherStorageKeystoreAesGcm.kt b/android/src/main/java/com/oblador/keychain/cipherStorage/CipherStorageKeystoreAesGcm.kt
-index 6b6e626..c5d4d4f 100644
+index 6b6e626..95bff79 100644
 --- a/android/src/main/java/com/oblador/keychain/cipherStorage/CipherStorageKeystoreAesGcm.kt
 +++ b/android/src/main/java/com/oblador/keychain/cipherStorage/CipherStorageKeystoreAesGcm.kt
-@@ -7,8 +7,14 @@ import android.security.keystore.KeyProperties
+@@ -7,15 +7,27 @@ import android.security.keystore.KeyProperties
  import android.security.keystore.UserNotAuthenticatedException
  import android.util.Log
  import com.facebook.react.bridge.ReactApplicationContext
++import com.oblador.keychain.AES_AUTH_WINDOW_SECONDS
 +import com.oblador.keychain.DeviceAvailability
  import com.oblador.keychain.KeychainModule.KnownCiphers
 +import com.oblador.keychain.KeyTarget
++import com.oblador.keychain.ReadKey
 +import com.oblador.keychain.StrongBoxVerificationFailure
  import com.oblador.keychain.SecurityLevel
++import com.oblador.keychain.WriteAuthentication
 +import com.oblador.keychain.accepts
++import com.oblador.keychain.authenticationAgeMs
 +import com.oblador.keychain.isVerificationFailure
 +import com.oblador.keychain.provisionCandidate
  import com.oblador.keychain.resultHandler.CryptoContext
  import com.oblador.keychain.resultHandler.CryptoOperation
  import com.oblador.keychain.resultHandler.ResultHandler
-@@ -16,6 +22,7 @@ import com.oblador.keychain.exceptions.CryptoFailedException
++import com.oblador.keychain.resultHandler.ResultHandlerNonInteractive
+ import com.oblador.keychain.exceptions.CryptoFailedException
  import java.io.IOException
  import java.security.GeneralSecurityException
  import java.security.Key
@@ -1890,7 +2290,7 @@ index 6b6e626..c5d4d4f 100644
  import java.security.spec.KeySpec
  import java.util.concurrent.atomic.AtomicInteger
  import javax.crypto.Cipher
-@@ -44,6 +51,48 @@ class CipherStorageKeystoreAesGcm(
+@@ -44,6 +56,48 @@ class CipherStorageKeystoreAesGcm(
  
          /** Key size. */
          const val ENCRYPTION_KEY_SIZE = 256
@@ -1939,7 +2339,7 @@ index 6b6e626..c5d4d4f 100644
      }
  
      // endregion
-@@ -63,6 +112,9 @@ class CipherStorageKeystoreAesGcm(
+@@ -63,6 +117,9 @@ class CipherStorageKeystoreAesGcm(
      /** Is Biometry supported based on requiresAuth flag. */
      override fun isAuthSupported(): Boolean = requiresAuth
  
@@ -1949,7 +2349,7 @@ index 6b6e626..c5d4d4f 100644
      /** AES. */
      override fun getEncryptionAlgorithm(): String = ALGORITHM_AES
  
-@@ -85,32 +137,107 @@ class CipherStorageKeystoreAesGcm(
+@@ -85,32 +142,129 @@ class CipherStorageKeystoreAesGcm(
          throwIfInsufficientLevel(level)
  
          val safeAlias = getDefaultAliasIfEmpty(alias, getDefaultAliasServiceName())
@@ -1964,7 +2364,8 @@ index 6b6e626..c5d4d4f 100644
 +        alias: String,
 +        key: Key,
 +        username: String,
-+        password: String
++        password: String,
++        auth: WriteAuthentication? = null
 +    ) {
          try {
 -            key = extractGeneratedKey(safeAlias, level, retries)
@@ -1989,7 +2390,7 @@ index 6b6e626..c5d4d4f 100644
 +            handler.askAccessPermissions(
 +                CryptoContext(
 +                    alias, key, password.toByteArray(), username.toByteArray(), CryptoOperation.ENCRYPT
-+                )
++                ).apply { writeAuthentication = auth }
              )
 -
 -            handler.askAccessPermissions(context)
@@ -2007,38 +2408,56 @@ index 6b6e626..c5d4d4f 100644
 +     * round-trip decrypt rejects the fresh auth token (-26) or ciphertext
 +     * (-30) after the cipher began becomes [StrongBoxVerificationFailure].
 +     */
-+    internal fun encryptVerified(
++    internal suspend fun encryptVerified(
 +        handler: ResultHandler,
 +        alias: String,
 +        username: String,
 +        password: String,
 +        level: SecurityLevel,
-+        target: KeyTarget
++        target: KeyTarget,
++        auth: WriteAuthentication?
 +    ): CipherStorage.EncryptionResult {
 +        val safeAlias = getDefaultAliasIfEmpty(alias, getDefaultAliasServiceName())
 +        val key = provisionCandidate(
 +            target,
 +            onUnavailable = { Log.w(LOG_TAG, "StrongBox cannot hold this key, using the TEE", it) }
 +        ) {
-+            generateCheckedKey(safeAlias, level, target)
++            generateCheckedKey(safeAlias, level, target, auth)
 +        }
++
++        fun verify(encrypted: CipherStorage.EncryptionResult, fresh: Boolean): CipherStorage.EncryptionResult {
++            val reloaded = extractKey(getKeyStoreAndLoad(), safeAlias, AtomicInteger(0), false)!!
++            // Preserve post-begin rejections so the original StrongBox policy can distinguish them.
++            fun decrypt(bytes: ByteArray): String = decryptBytes(
++                reloaded, bytes, IV.decrypt, keepSecureRejection = true,
++                cipher = if (fresh) Cipher.getInstance(ENCRYPTION_TRANSFORMATION) else getCachedInstance()
++            )
++            auth?.stage = "verify_first"
++            if (decrypt(encrypted.username) != username) throw CryptoFailedException("Keychain round trip failed")
++            auth?.stage = "verify_second"
++            if (decrypt(encrypted.password) != password) throw CryptoFailedException("Keychain round trip failed")
++            return encrypted
++        }
++
 +        try {
-+            encryptWithKey(handler, safeAlias, key, username, password)
++            encryptWithKey(handler, safeAlias, key, username, password, auth)
 +            CryptoFailedException.reThrowOnError(handler.error)
 +            val encrypted = handler.encryptionResult ?: throw CryptoFailedException("No encrypted entry")
-+            val reloaded = extractKey(getKeyStoreAndLoad(), safeAlias, AtomicInteger(0), false)!!
-+            // Keep a rejection after the cipher began as it is: the read path
-+            // reports it as an expired token, which never counts below.
-+            if (decryptBytes(reloaded, encrypted.username, IV.decrypt, keepSecureRejection = true) != username ||
-+                decryptBytes(reloaded, encrypted.password, IV.decrypt, keepSecureRejection = true) != password) {
-+                throw CryptoFailedException("Keychain round trip failed")
-+            }
-+            return encrypted
++            return verify(encrypted, fresh = false)
 +        } catch (error: Exception) {
 +            if (target == KeyTarget.STRONGBOX && isVerificationFailure(error)) {
 +                throw StrongBoxVerificationFailure(error)
 +            }
-+            throw error
++            if (auth == null) throw error
++            return auth.retry(error, age = { authenticationAgeMs(applicationContext, it) }) {
++                // Never re-enter encryptWithKey here: it could launch another prompt.
++                fun encrypt(value: String) =
++                    encryptString(key, value, IV.encrypt, Cipher.getInstance(ENCRYPTION_TRANSFORMATION))
++                val encrypted = handler.encryptionResult ?: CipherStorage.EncryptionResult(
++                    encrypt(username), encrypt(password), this
++                )
++                verify(encrypted, fresh = true)
++            }
 +        }
 +    }
 +
@@ -2047,7 +2466,9 @@ index 6b6e626..c5d4d4f 100644
 +     * same user authentication, at the required level and in the requested
 +     * secure component. The caller never publishes a key that fails this.
 +     */
-+    private fun generateCheckedKey(alias: String, level: SecurityLevel, target: KeyTarget): Key {
++    private fun generateCheckedKey(
++        alias: String, level: SecurityLevel, target: KeyTarget, auth: WriteAuthentication?
++    ): Key {
 +        val key = when (target) {
 +            KeyTarget.STRONGBOX -> tryGenerateStrongBoxSecurityKey(alias)
 +            KeyTarget.TEE -> tryGenerateRegularSecurityKey(alias)
@@ -2064,6 +2485,7 @@ index 6b6e626..c5d4d4f 100644
 +            throw CryptoFailedException("Generated key does not meet authentication or security requirements")
 +        }
 +        val location = getKeyLocation(info)
++        auth?.keyLocation = location
 +        if (!target.accepts(location)) {
 +            throw CryptoFailedException("Unexpected key location for $target: $location")
 +        }
@@ -2073,7 +2495,7 @@ index 6b6e626..c5d4d4f 100644
      /** Redirect call to [decrypt] method. */
      @Throws(CryptoFailedException::class)
      override fun decrypt(
-@@ -119,6 +246,19 @@ class CipherStorageKeystoreAesGcm(
+@@ -119,6 +273,19 @@ class CipherStorageKeystoreAesGcm(
          username: ByteArray,
          password: ByteArray,
          level: SecurityLevel
@@ -2093,7 +2515,7 @@ index 6b6e626..c5d4d4f 100644
      ) {
          throwIfInsufficientLevel(level)
  
-@@ -127,12 +267,25 @@ class CipherStorageKeystoreAesGcm(
+@@ -127,17 +294,40 @@ class CipherStorageKeystoreAesGcm(
          var key: Key? = null
  
          try {
@@ -2107,23 +2529,74 @@ index 6b6e626..c5d4d4f 100644
 +            key = extractedKey
 +
 +            if (allowAuthenticatedSessionReuse || !requiresAuth) {
++                val read = (handler as? ResultHandlerNonInteractive)?.readAuthentication
++                if (!requiresAuth) read?.startedWithoutAuth()
++                val first = decryptBytes(extractedKey, username)
++                read?.stage = "decrypt_second"
 +                val results = CipherStorage.DecryptionResult(
-+                    decryptBytes(extractedKey, username), decryptBytes(extractedKey, password)
++                    first, decryptBytes(extractedKey, password)
 +                )
- 
--            handler.onDecrypt(results, null)
++
 +                handler.onDecrypt(results, null)
 +                return
 +            }
-+
+ 
+-            handler.onDecrypt(results, null)
 +            val context =
 +                CryptoContext(safeAlias, extractedKey, password, username, CryptoOperation.DECRYPT)
 +
 +            handler.askAccessPermissions(context)
          } catch (ex: UserNotAuthenticatedException) {
++            // A missing key or a strictly non-interactive verification cannot ask for access.
++            // Preserve the actual reason instead of reporting a generic prompt failure.
++            if (key == null || handler is ResultHandlerNonInteractive) {
++                handler.onDecrypt(null, ex)
++                return
++            }
              Log.d(LOG_TAG, "Unlock of keystore is needed. Error: ${ex.message}", ex)
              // expected that KEY instance is extracted and we caught exception on decryptBytes operation
-@@ -181,6 +334,42 @@ class CipherStorageKeystoreAesGcm(
+             val context =
+-                CryptoContext(safeAlias, key!!, password, username, CryptoOperation.DECRYPT)
++                CryptoContext(safeAlias, key, password, username, CryptoOperation.DECRYPT)
+ 
+             handler.askAccessPermissions(context)
+         } catch (fail: Throwable) {
+@@ -146,6 +336,25 @@ class CipherStorageKeystoreAesGcm(
+         }
+     }
+ 
++    /** The active slot must still contain a key with the expected authentication policy. */
++    internal fun reloadForRead(alias: String): ReadKey? {
++        val safeAlias = getDefaultAliasIfEmpty(alias, getDefaultAliasServiceName())
++        val key = extractKey(getKeyStoreAndLoad(), safeAlias, AtomicInteger(0), false) ?: return null
++        val info = getKeyInfo(key)
++        if (info.isUserAuthenticationRequired != requiresAuth) return null
++        return ReadKey(key, getKeyLocation(info),
++            if (requiresAuth) info.userAuthenticationValidityDurationSeconds else null)
++    }
++
++    /** Re-read both original fields. No prompt handler or key provisioning is reachable here. */
++    internal fun decryptFresh(key: Key, username: ByteArray, password: ByteArray): CipherStorage.DecryptionResult {
++        fun decrypt(bytes: ByteArray) = decryptBytes(
++            key, bytes, IV.decrypt, keepSecureRejection = true,
++            cipher = Cipher.getInstance(ENCRYPTION_TRANSFORMATION)
++        )
++        return CipherStorage.DecryptionResult(decrypt(username), decrypt(password))
++    }
++
+     // endregion
+ 
+     // region Implementation
+@@ -158,7 +367,7 @@ class CipherStorageKeystoreAesGcm(
+     ): KeyGenParameterSpec.Builder {
+         val purposes = KeyProperties.PURPOSE_DECRYPT or KeyProperties.PURPOSE_ENCRYPT
+ 
+-        val validityDuration = 5
++        val validityDuration = AES_AUTH_WINDOW_SECONDS
+         val keyGenParameterSpecBuilder =
+             KeyGenParameterSpec.Builder(alias, purposes).setBlockModes(BLOCK_MODE_GCM)
+                 .setEncryptionPaddings(PADDING_NONE).setRandomizedEncryptionRequired(true)
+@@ -181,6 +390,42 @@ class CipherStorageKeystoreAesGcm(
          return keyGenParameterSpecBuilder
      }
  
@@ -2291,11 +2764,48 @@ index 9444e42..7bab39f 100644
      }
    }
  }
+diff --git a/android/src/main/java/com/oblador/keychain/resultHandler/ResultHandler.kt b/android/src/main/java/com/oblador/keychain/resultHandler/ResultHandler.kt
+index f544280..29c7fe6 100644
+--- a/android/src/main/java/com/oblador/keychain/resultHandler/ResultHandler.kt
++++ b/android/src/main/java/com/oblador/keychain/resultHandler/ResultHandler.kt
+@@ -1,5 +1,6 @@
+ package com.oblador.keychain.resultHandler
+ 
++import com.oblador.keychain.WriteAuthentication
+ import com.oblador.keychain.cipherStorage.CipherStorage.DecryptionResult
+ import com.oblador.keychain.cipherStorage.CipherStorage.EncryptionResult
+ import java.security.Key
+@@ -37,7 +38,9 @@ data class CryptoContext(
+   val password: ByteArray,
+   val username: ByteArray,
+   val operation: CryptoOperation
+-)
++) {
++  internal var writeAuthentication: WriteAuthentication? = null
++}
+ 
+ enum class CryptoOperation {
+   ENCRYPT,
 diff --git a/android/src/main/java/com/oblador/keychain/resultHandler/ResultHandlerInteractiveBiometric.kt b/android/src/main/java/com/oblador/keychain/resultHandler/ResultHandlerInteractiveBiometric.kt
-index 21743de..c6fb63d 100644
+index 21743de..a65db4c 100644
 --- a/android/src/main/java/com/oblador/keychain/resultHandler/ResultHandlerInteractiveBiometric.kt
 +++ b/android/src/main/java/com/oblador/keychain/resultHandler/ResultHandlerInteractiveBiometric.kt
-@@ -14,6 +14,7 @@ import com.oblador.keychain.cipherStorage.CipherStorageBase
+@@ -1,12 +1,14 @@
+ package com.oblador.keychain.resultHandler
+ 
+ import android.os.Looper
++import android.os.SystemClock
+ import android.util.Log
+ import androidx.biometric.BiometricPrompt
+ import androidx.fragment.app.FragmentActivity
+ import com.facebook.react.bridge.AssertionException
+ import com.facebook.react.bridge.ReactApplicationContext
+ import com.oblador.keychain.DeviceAvailability
++import com.oblador.keychain.ReadAuthentication
+ import com.oblador.keychain.cipherStorage.CipherStorage
+ import com.oblador.keychain.cipherStorage.CipherStorage.DecryptionResult
+ import com.oblador.keychain.cipherStorage.CipherStorage.EncryptionResult
+@@ -14,6 +16,7 @@ import com.oblador.keychain.cipherStorage.CipherStorageBase
  import com.oblador.keychain.exceptions.CryptoFailedException
  import java.util.concurrent.Executor
  import java.util.concurrent.Executors
@@ -2303,7 +2813,7 @@ index 21743de..c6fb63d 100644
  import java.util.concurrent.locks.ReentrantLock
  import kotlin.concurrent.withLock
  
-@@ -23,6 +24,18 @@ open class ResultHandlerInteractiveBiometric(
+@@ -23,10 +26,23 @@ open class ResultHandlerInteractiveBiometric(
    protected var promptInfo: BiometricPrompt.PromptInfo
  ) : BiometricPrompt.AuthenticationCallback(), ResultHandler {
  
@@ -2322,7 +2832,12 @@ index 21743de..c6fb63d 100644
    // Explicitly declare the visibility and use 'override' to match the interface
    override var decryptionResult: DecryptionResult? = null
    override var encryptionResult: EncryptionResult? = null
-@@ -35,6 +48,17 @@ open class ResultHandlerInteractiveBiometric(
+   override var error: Throwable? = null
++  internal var readAuthentication: ReadAuthentication? = null
+   protected val storage: CipherStorageBase = storage as CipherStorageBase
+   protected val executor: Executor = Executors.newSingleThreadExecutor()
+   protected var context: CryptoContext? = null
+@@ -35,6 +51,17 @@ open class ResultHandlerInteractiveBiometric(
    private val lock = ReentrantLock()
    private val condition = lock.newCondition()
  
@@ -2340,7 +2855,7 @@ index 21743de..c6fb63d 100644
    /** Logging tag. */
    protected val LOG_TAG = ResultHandlerInteractiveBiometric::class.java.simpleName
  
-@@ -42,49 +66,63 @@ open class ResultHandlerInteractiveBiometric(
+@@ -42,56 +69,76 @@ open class ResultHandlerInteractiveBiometric(
      this.context = context
  
      if (!DeviceAvailability.isPermissionsGranted(reactContext)) {
@@ -2417,7 +2932,37 @@ index 21743de..c6fb63d 100644
      try {
        context ?: throw NullPointerException("Crypto context is not assigned yet.")
  
-@@ -109,11 +147,7 @@ open class ResultHandlerInteractiveBiometric(
+       when (context?.operation) {
+         CryptoOperation.ENCRYPT -> {
++          val auth = context!!.writeAuthentication
++          if (auth != null) runCatching {
++            auth.succeeded(result.authenticationType, SystemClock.elapsedRealtime())
++          }
++          val username = storage.encryptString(context!!.key, String(context!!.username))
++          auth?.stage = "encrypt_second"
+           val encrypted = EncryptionResult(
+-            storage.encryptString(context!!.key, String(context!!.username)),
++            username,
+             storage.encryptString(context!!.key, String(context!!.password)),
+             storage
+           )
+@@ -99,8 +146,14 @@ open class ResultHandlerInteractiveBiometric(
+         }
+ 
+         CryptoOperation.DECRYPT -> {
++          val read = readAuthentication
++          if (read != null) runCatching {
++            read.succeeded(result.authenticationType, SystemClock.elapsedRealtime())
++          }
++          val username = storage.decryptBytes(context!!.key, context!!.username)
++          read?.stage = "decrypt_second"
+           val decrypted = DecryptionResult(
+-            storage.decryptBytes(context!!.key, context!!.username),
++            username,
+             storage.decryptBytes(context!!.key, context!!.password)
+           )
+           onDecrypt(decrypted, null)
+@@ -109,11 +162,8 @@ open class ResultHandlerInteractiveBiometric(
          null -> Log.e(LOG_TAG, "No operation context available")
        }
      } catch (fail: Throwable) {
@@ -2426,11 +2971,12 @@ index 21743de..c6fb63d 100644
 -        CryptoOperation.DECRYPT -> onDecrypt(null, fail)
 -        null -> Log.e(LOG_TAG, "No operation context available")
 -      }
++      readAuthentication?.failedAt = SystemClock.elapsedRealtime()
 +      failOperation(fail)
      }
    }
  
-@@ -137,10 +171,40 @@ open class ResultHandlerInteractiveBiometric(
+@@ -137,10 +187,40 @@ open class ResultHandlerInteractiveBiometric(
      return activity ?: throw NullPointerException("Not assigned current activity")
    }
  
@@ -2475,7 +3021,7 @@ index 21743de..c6fb63d 100644
    }
  
    /** Block current NON-main thread and wait for user authentication results. */
-@@ -151,14 +215,42 @@ open class ResultHandlerInteractiveBiometric(
+@@ -151,14 +231,42 @@ open class ResultHandlerInteractiveBiometric(
  
      Log.i(LOG_TAG, "blocking thread. waiting for done UI operation.")
  
@@ -2538,6 +3084,25 @@ index 9704251..7157ffd 100644
      Log.d(LOG_TAG, "Retrying biometric authentication.")
  
      val activity = getCurrentActivity()
+diff --git a/android/src/main/java/com/oblador/keychain/resultHandler/ResultHandlerNonInteractive.kt b/android/src/main/java/com/oblador/keychain/resultHandler/ResultHandlerNonInteractive.kt
+index 8435cd6..3e8355b 100644
+--- a/android/src/main/java/com/oblador/keychain/resultHandler/ResultHandlerNonInteractive.kt
++++ b/android/src/main/java/com/oblador/keychain/resultHandler/ResultHandlerNonInteractive.kt
+@@ -1,5 +1,6 @@
+ package com.oblador.keychain.resultHandler
+ 
++import com.oblador.keychain.ReadAuthentication
+ import com.oblador.keychain.cipherStorage.CipherStorage.DecryptionResult
+ import com.oblador.keychain.cipherStorage.CipherStorage.EncryptionResult
+ import com.oblador.keychain.exceptions.CryptoFailedException
+@@ -8,6 +9,7 @@ class ResultHandlerNonInteractive : ResultHandler {
+   override var decryptionResult: DecryptionResult? = null
+   override var encryptionResult: EncryptionResult? = null
+   override var error: Throwable? = null
++  internal var readAuthentication: ReadAuthentication? = null
+ 
+   override fun askAccessPermissions(context: CryptoContext) {
+     val failure = CryptoFailedException("Non-interactive decryption mode.")
 diff --git a/android/src/test/java/com/oblador/keychain/CredentialPreferencesTest.kt b/android/src/test/java/com/oblador/keychain/CredentialPreferencesTest.kt
 new file mode 100644
 index 0000000..e770836
@@ -2871,6 +3436,203 @@ index 0000000..0b31d57
 +    assertFalse(policy.usesApi29LegacyDeviceCredentialApi)
 +  }
 +}
+diff --git a/android/src/test/java/com/oblador/keychain/ReadAuthenticationTest.kt b/android/src/test/java/com/oblador/keychain/ReadAuthenticationTest.kt
+new file mode 100644
+index 0000000..de18dd7
+--- /dev/null
++++ b/android/src/test/java/com/oblador/keychain/ReadAuthenticationTest.kt
+@@ -0,0 +1,191 @@
++package com.oblador.keychain
++
++import android.security.KeyStoreException
++import android.security.keystore.KeyPermanentlyInvalidatedException
++import android.security.keystore.UserNotAuthenticatedException
++import androidx.biometric.BiometricPrompt
++import com.oblador.keychain.exceptions.CryptoFailedException
++import java.security.InvalidKeyException
++import java.security.ProviderException
++import javax.crypto.AEADBadTagException
++import javax.crypto.IllegalBlockSizeException
++import javax.crypto.spec.SecretKeySpec
++import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.runBlocking
++import org.junit.Assert.*
++import org.junit.Test
++
++class ReadAuthenticationTest {
++  private val auth = ReadAuthentication()
++  private val key = SecretKeySpec(ByteArray(32), "AES")
++  private val strongBox = ReadKey(key, "strongbox", 5)
++  private val tee = ReadKey(key, "tee", 5)
++  private val noAuth = ReadKey(key, "strongbox", null)
++  private val denied = CryptoFailedException("wrapped", ProviderException(UserNotAuthenticatedException()))
++  private val badTag = CryptoFailedException("wrapped", AEADBadTagException())
++
++  private fun prompt() {
++    auth.succeeded(BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC, 1000L)
++    auth.failedAt = 1013L
++  }
++
++  private fun assertNoRetry(error: Exception, live: ReadKey? = strongBox) {
++    assertSame(error, assertThrows(Exception::class.java) {
++      runBlocking {
++        auth.retry(error, reload = { live }, now = { 1014L }, wait = { fail("unexpected delay") }) {
++          fail("unexpected decryption")
++        }
++      }
++    })
++    assertNull(auth.report)
++  }
++
++  @Test fun classifiesPublicAndroidCodesAndExactKeyMintCodes() {
++    assertEquals(KeychainFailure.AUTH_REQUIRED,
++      keystoreFailure(KeyStoreException.ERROR_USER_AUTHENTICATION_REQUIRED, null, false))
++    assertEquals(KeychainFailure.UNSUPPORTED,
++      keystoreFailure(KeyStoreException.ERROR_UNIMPLEMENTED, null, false))
++    assertEquals(KeychainFailure.UNSUPPORTED,
++      keystoreFailure(null, "internal Keystore code: -100 message: unsupported", false))
++    assertNull(keystoreFailure(null, "internal Keystore code: -1000 message: other", false))
++    assertEquals(KeychainFailure.VERIFICATION_FAILED,
++      keystoreFailure(null, "internal Keystore code: -30 message: failed", false))
++    assertEquals(KeychainFailure.AUTH_REQUIRED,
++      keystoreFailure(null, "internal Keystore code: -26 message: failed", false))
++    assertEquals(KeychainFailure.TRANSIENT, keystoreFailure(null, null, true))
++  }
++
++  @Test fun neverInfersAuthorizationFromTextOrGenericInvalidKeys() {
++    prompt()
++    assertNoRetry(InvalidKeyException("User not authenticated"))
++    assertNoRetry(IllegalBlockSizeException("internal Keystore code: -100 message: unsupported"))
++    assertNoRetry(CryptoFailedException("code: 13, msg: Cancel"))
++    assertNoRetry(CancellationException())
++    val invalid = CryptoFailedException("wrapped", KeyPermanentlyInvalidatedException())
++    assertEquals(KeychainFailure.PERMANENTLY_INVALIDATED, keychainFailure(invalid))
++    assertNoRetry(invalid)
++  }
++
++  @Test fun explicitExpiryOrKeyLossCannotBeMisclassifiedByWrapperText() {
++    for (code in listOf(
++      KeyStoreException.ERROR_KEY_OPERATION_EXPIRED,
++      KeyStoreException.ERROR_KEY_NOT_TEMPORALLY_VALID,
++      KeyStoreException.ERROR_KEY_DOES_NOT_EXIST,
++      KeyStoreException.ERROR_KEY_CORRUPTED
++    )) {
++      assertEquals(KeychainFailure.OTHER,
++        keystoreFailure(code, "internal Keystore code: -26 message: rejected", true))
++    }
++    val cancelled = CancellationException().apply { initCause(denied) }
++    assertEquals(KeychainFailure.OTHER, keychainFailure(cancelled))
++    prompt()
++    assertNoRetry(cancelled)
++  }
++
++  @Test fun missingPromptOrFailureCannotReloadAnyKey() {
++    for (error in listOf(denied, badTag)) {
++      assertSame(error, assertThrows(Exception::class.java) {
++        runBlocking {
++          auth.retry(error, reload = { error("unexpected key lookup") }) { fail("unexpected retry") }
++        }
++      })
++    }
++    auth.succeeded(BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC, 1000L)
++    assertNoRetry(denied)
++  }
++
++  @Test fun aWrappedAuthDenialAfterThePromptRetriesOnlyOnce() {
++    prompt()
++    auth.stage = "decrypt_second"
++    val waits = mutableListOf<Long>()
++    val value = runBlocking {
++      auth.retry(denied, reload = { tee }, now = { 1015L }, wait = { waits.add(it) }) {
++        assertSame(key, it)
++        "both fields verified"
++      }
++    }
++    assertEquals("both fields verified", value)
++    assertEquals(listOf(200L), waits)
++    assertEquals(ReadRetryReport(KeychainFailure.AUTH_REQUIRED,
++      "decrypt_second", "biometric", 13, "tee"), auth.report)
++    assertSame(denied, assertThrows(Exception::class.java) {
++      runBlocking { auth.retry(denied, reload = { tee }) { fail("second retry") } }
++    })
++  }
++
++  @Test fun existingStrongBoxReadRequiresTheSamePolicyAndKnownLocation() {
++    prompt()
++    assertNoRetry(denied, null)
++    assertNoRetry(denied, noAuth)
++    assertNoRetry(denied, ReadKey(key, "strongbox", 0))
++    assertNoRetry(badTag, tee)
++    assertNoRetry(badTag, ReadKey(key, "hardware", 5))
++    val value = runBlocking {
++      auth.retry(badTag, reload = { strongBox }, now = { 1014L }, wait = { fail() }) { true }
++    }
++    assertTrue(value)
++    assertEquals(ReadRetryReport(KeychainFailure.VERIFICATION_FAILED,
++      "decrypt_first", "biometric", 13, "strongbox"), auth.report)
++  }
++
++  @Test fun noAuthStrongBoxHasNoTimingOrPromptAndNeverRetriesAuthorization() {
++    auth.startedWithoutAuth()
++    assertNoRetry(denied, noAuth)
++    assertNoRetry(badTag, strongBox)
++    assertNoRetry(badTag, ReadKey(key, "tee", null))
++    val value = runBlocking {
++      auth.retry(badTag, reload = { noAuth }, now = { error("no callback") }, wait = { fail() }) { true }
++    }
++    assertTrue(value)
++    assertEquals(ReadRetryReport(KeychainFailure.VERIFICATION_FAILED,
++      "decrypt_first", "none", null, "strongbox"), auth.report)
++  }
++
++  @Test fun bothTheShorterKeyValidityAndTheFiveSecondLimitAreEnforced() {
++    for ((seconds, clock) in listOf(1 to 1800L, 30 to 5800L)) {
++      val read = ReadAuthentication()
++      read.succeeded(BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL, 1000L)
++      read.failedAt = clock
++      assertSame(denied, assertThrows(Exception::class.java) {
++        runBlocking {
++          read.retry(denied, reload = { ReadKey(key, "tee", seconds) },
++            now = { clock }, wait = { fail("window too short") }) { fail("expired") }
++        }
++      })
++      assertTrue(read.report!!.skippedExpired)
++      assertEquals("credential", read.report!!.authenticator)
++    }
++  }
++
++  @Test fun suspensionCannotResumeAnExpiredOrCancelledRead() {
++    prompt()
++    var clock = 1015L
++    assertThrows(CancellationException::class.java) {
++      runBlocking {
++        auth.retry(denied, reload = { tee }, now = { clock },
++          wait = { throw CancellationException() }) { fail("cancelled") }
++      }
++    }
++    assertNull(auth.report)
++    assertSame(denied, assertThrows(Exception::class.java) {
++      runBlocking {
++        auth.retry(denied, reload = { tee }, now = { clock },
++          wait = { clock += 6000L }) { fail("expired") }
++      }
++    })
++    assertTrue(auth.report!!.skippedExpired)
++  }
++
++  @Test fun keepsOriginalFingerprintButReportsTheSecondFailureAccurately() {
++    prompt()
++    assertSame(denied, assertThrows(Exception::class.java) {
++      runBlocking {
++        auth.retry(denied, reload = { strongBox }, now = { 1015L }, wait = {}) {
++          throw badTag
++        }
++      }
++    })
++    assertEquals(ReadRetryReport(KeychainFailure.AUTH_REQUIRED, "decrypt_first",
++      "biometric", 13, "strongbox", retryFailure = "verification_failed"), auth.report)
++  }
++}
 diff --git a/android/src/test/java/com/oblador/keychain/VerifiedKeyWriteTest.kt b/android/src/test/java/com/oblador/keychain/VerifiedKeyWriteTest.kt
 new file mode 100644
 index 0000000..cb8cd0a
@@ -3081,6 +3843,183 @@ index 0000000..cb8cd0a
 +    assertEquals(listOf(secondary), removed)
 +    assertNotEquals("com.debank.trusted-vault-key", secondary.alias)
 +    assertThrows(IllegalArgumentException::class.java) { KeySlot(secondary.alias) }
++  }
++}
+diff --git a/android/src/test/java/com/oblador/keychain/WriteAuthenticationTest.kt b/android/src/test/java/com/oblador/keychain/WriteAuthenticationTest.kt
+new file mode 100644
+index 0000000..6de69b2
+--- /dev/null
++++ b/android/src/test/java/com/oblador/keychain/WriteAuthenticationTest.kt
+@@ -0,0 +1,171 @@
++package com.oblador.keychain
++
++import android.security.keystore.UserNotAuthenticatedException
++import androidx.biometric.BiometricPrompt
++import com.oblador.keychain.exceptions.CryptoFailedException
++import com.oblador.keychain.resultHandler.CryptoContext
++import com.oblador.keychain.resultHandler.CryptoOperation
++import com.oblador.keychain.resultHandler.ResultHandlerNonInteractive
++import java.security.ProviderException
++import javax.crypto.AEADBadTagException
++import javax.crypto.IllegalBlockSizeException
++import javax.crypto.spec.SecretKeySpec
++import kotlinx.coroutines.CancellationException
++import kotlinx.coroutines.runBlocking
++import org.junit.Assert.*
++import org.junit.Test
++
++class WriteAuthenticationTest {
++  private val auth = WriteAuthentication()
++  private val waits = mutableListOf<Long>()
++  private val probes = mutableListOf<String>()
++  private val expired = UserNotAuthenticatedException()
++  private val wrapped = CryptoFailedException("Wrapped error", expired)
++
++  private suspend fun <T> retry(error: Exception, operation: () -> T): T =
++    auth.retry(error, age = {
++      probes.add(it)
++      if (probes.size == 1) -1 else 120
++    }, now = { 1017L }, wait = { waits.add(it) }, operation = operation)
++
++  private fun assertNoRetry(error: Exception) {
++    assertSame(error, assertThrows(Exception::class.java) {
++      runBlocking { retry(error) { fail("unexpected retry") } }
++    })
++    assertTrue(waits.isEmpty())
++    assertTrue(probes.isEmpty())
++    assertNull(auth.report)
++  }
++
++  @Test fun onlyFreshAuthBoundEnrollmentCanRetry() {
++    assertNotNull(newEnrollmentAuthentication(true, null))
++    assertNull(newEnrollmentAuthentication(false, null))
++    val primary = KeySlot("service")
++    for (previous in listOf(primary, primary.other())) {
++      assertNull(newEnrollmentAuthentication(true, previous))
++      assertNull(newEnrollmentAuthentication(false, previous))
++    }
++  }
++
++  @Test fun neverRetriesWithoutASuccessfulPrompt() {
++    assertNoRetry(expired)
++    assertNoRetry(wrapped)
++    assertNoRetry(CryptoFailedException("code: 13, msg: Cancel"))
++    assertNoRetry(CryptoFailedException("msg: BIOMETRIC_PROMPT_TIMED_OUT"))
++  }
++
++  @Test fun ignoresLookalikesAndPreservesExistingHardwareFailurePolicy() {
++    auth.succeeded(BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC, 1000)
++    assertNoRetry(CryptoFailedException("UserNotAuthenticatedException: User not authenticated"))
++    assertNoRetry(AEADBadTagException())
++    assertNoRetry(IllegalBlockSizeException("internal Keystore code: -26"))
++    assertNoRetry(ProviderException(expired))
++    assertNoRetry(CancellationException())
++  }
++
++  @Test fun wrappedEncryptionFailureGetsOneAttemptAndKeepsTheFirstStage() {
++    auth.succeeded(BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC, 1000)
++    auth.stage = "encrypt_second"
++    val result = runBlocking {
++      retry(wrapped) {
++        auth.stage = "verify_second"
++        "verified"
++      }
++    }
++    assertEquals("verified", result)
++    assertEquals(AuthRetryReport("encrypt_second", "biometric", 17, -1, 120), auth.report)
++    assertSame(expired, assertThrows(Exception::class.java) {
++      runBlocking { retry(expired) { fail("second retry") } }
++    })
++    assertEquals(listOf(200L), waits)
++    assertEquals(listOf("biometric", "biometric"), probes)
++  }
++
++  @Test fun directVerificationFailureRecoversEvenWhenBothProbesThrow() {
++    auth.succeeded(BiometricPrompt.AUTHENTICATION_RESULT_TYPE_DEVICE_CREDENTIAL, 1000)
++    auth.stage = "verify_first"
++    val result = runBlocking {
++      auth.retry(expired, age = { throw SecurityException() },
++        now = { 1040L }, wait = { waits.add(it) }) { "verified" }
++    }
++    assertEquals("verified", result)
++    assertEquals(listOf(200L), waits)
++    assertEquals(AuthRetryReport("verify_first", "credential", 40, -2, -2), auth.report)
++  }
++
++  @Test fun aFailedRetryDiscardsOnlyTheCandidateAndCannotProvisionOrPromptAgain() {
++    val candidate = KeySlot("service")
++    val removed = mutableListOf<KeySlot>()
++    val attempts = mutableListOf<KeyTarget>()
++    val thrown = assertThrows(CryptoFailedException::class.java) {
++      runBlocking {
++        replaceCredential(candidate.service, null, { removed.add(it) }) {
++          verifiedAuthBoundWrite(true, attempt = { target ->
++            attempts.add(target)
++            auth.succeeded(BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC, 1000)
++            retry<Unit>(wrapped) { throw StrongBoxVerificationFailure(AEADBadTagException()) }
++          }, commit = { fail("must not commit an unverified pair") })
++        }
++      }
++    }
++    assertSame(wrapped, thrown)
++    assertEquals(listOf(200L), waits)
++    assertEquals(listOf(KeyTarget.STRONGBOX), attempts)
++    assertEquals(listOf(candidate), removed)
++    assertEquals(AuthRetryReport("encrypt_first", "biometric", 17, -1, 120), auth.report)
++  }
++
++  @Test fun cancellationDuringTheWaitDoesNotWrite() {
++    auth.succeeded(BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC, 1000)
++    assertThrows(CancellationException::class.java) {
++      runBlocking {
++        auth.retry(expired, age = { -1 }, now = { 1020L }, wait = { throw CancellationException() }) {
++          fail("must not continue a cancelled write")
++        }
++      }
++    }
++  }
++
++  @Test fun skipsTheWaitWhenTheWindowIsAlreadyTooShort() {
++    auth.succeeded(BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC, 1000)
++    assertSame(expired, assertThrows(Exception::class.java) {
++      runBlocking {
++        auth.retry(expired, age = { 4850 }, now = { 5850L }, wait = { fail("no time left") }) {
++          fail("must not retry")
++        }
++      }
++    })
++    assertEquals(AuthRetryReport("encrypt_first", "biometric", 4850, 4850, -2, true), auth.report)
++  }
++
++  @Test fun aLaterDeviceUnlockCannotResumeAnExpiredRetry() {
++    var clock = 1020L
++    auth.succeeded(BiometricPrompt.AUTHENTICATION_RESULT_TYPE_BIOMETRIC, 1000)
++    assertSame(wrapped, assertThrows(Exception::class.java) {
++      runBlocking {
++        auth.retry(wrapped, age = { 10 }, now = { clock }, wait = { clock += 10_000L }) {
++          fail("must not resume outside the original window")
++        }
++      }
++    })
++    assertTrue(auth.report!!.skippedExpired)
++  }
++
++  @Test fun onlyTheRecoveredSetupCheckFailsClosedWhenItWouldNeedAnotherPrompt() {
++    val aes = KeychainModule.KnownCiphers.AES_GCM
++    val normal = ResultHandlerNonInteractive()
++    for (reuse in listOf(true, false)) {
++      assertSame(normal, readHandler(false, reuse, aes) { normal })
++    }
++    assertThrows(CryptoFailedException::class.java) { readHandler(true, false, aes) { normal } }
++    assertThrows(CryptoFailedException::class.java) {
++      readHandler(true, true, KeychainModule.KnownCiphers.AES_GCM_NO_AUTH) { normal }
++    }
++    val handler = readHandler(true, true, aes) { error("no interactive handler") }
++    handler.askAccessPermissions(CryptoContext(
++      "test", SecretKeySpec(ByteArray(32), "AES"), byteArrayOf(), byteArrayOf(), CryptoOperation.DECRYPT
++    ))
++    assertNull(handler.decryptionResult)
++    assertTrue(handler.error is CryptoFailedException)
 +  }
 +}
 diff --git a/android/src/test/java/com/oblador/keychain/cipherStorage/CipherStorageBaseTest.kt b/android/src/test/java/com/oblador/keychain/cipherStorage/CipherStorageBaseTest.kt
@@ -3647,7 +4586,7 @@ index b868899..1039f1e 100644
      canImplyAuthentication: typeof canImplyAuthentication;
      getSupportedBiometryType: typeof getSupportedBiometryType;
 diff --git a/lib/typescript/types.d.ts b/lib/typescript/types.d.ts
-index ff6a12e..f5e6fff 100644
+index ff6a12e..4c99c40 100644
 --- a/lib/typescript/types.d.ts
 +++ b/lib/typescript/types.d.ts
 @@ -1,4 +1,4 @@
@@ -3667,7 +4606,7 @@ index ff6a12e..f5e6fff 100644
      /** Authentication prompt details or a title string.
       * @default
       * ```json
-@@ -64,6 +68,27 @@ export type SetOptions = {
+@@ -64,6 +68,29 @@ export type SetOptions = {
  export type GetOptions = {
      /** The access control policy to use for the keychain item. */
      accessControl?: ACCESS_CONTROL;
@@ -3692,9 +4631,41 @@ index ff6a12e..f5e6fff 100644
 +     * @platform Android
 +     */
 +    androidAllowAuthenticatedSessionReuse?: boolean;
++    /** Fail without a second prompt when verifying a recovered auth-bound Android write. */
++    androidVerifyRecoveredWrite?: boolean;
      /** Authentication prompt details or a title string.
       * @default
       * ```json
+@@ -97,6 +124,8 @@ export type AuthenticationTypeOption = {
+  * Result returned by keychain functions.
+  */
+ export type Result = {
++    /** Only set after an authenticated Android write recovered and committed. */
++    androidWriteRecovered?: true;
+     /** The service name associated with the keychain item. */
+     service: string;
+     /** The storage type used for the keychain item. */
+@@ -106,6 +135,20 @@ export type Result = {
+  * User credentials returned by keychain functions.
+  */
+ export type UserCredentials = {
++    /** Only set after both fields decrypted on a silent Android read retry. */
++    androidReadRecovered?: true;
++    keyLocation?: 'strongbox' | 'tee' | 'hardware' | 'software' | 'secure-unknown' | 'unknown';
++    readRetry?: {
++        stage: 'decrypt_first' | 'decrypt_second';
++    } & ({
++        reason: 'auth_required' | 'verification_failed' | 'unsupported';
++        authenticator: 'biometric' | 'credential' | 'unknown';
++        callbackToFailureMs: number;
++    } | {
++        reason: 'verification_failed' | 'unsupported';
++        authenticator: 'none';
++        callbackToFailureMs?: never;
++    });
+     /** The username associated with the keychain item. */
+     username: string;
+     /** The password associated with the keychain item. */
 diff --git a/src/enums.ts b/src/enums.ts
 index e360a46..522cfb9 100644
 --- a/src/enums.ts
@@ -3737,7 +4708,7 @@ index 1de35da..2eadd0b 100644
    canImplyAuthentication,
    getSupportedBiometryType,
 diff --git a/src/types.ts b/src/types.ts
-index 00448d3..a864d11 100644
+index 00448d3..6044bbf 100644
 --- a/src/types.ts
 +++ b/src/types.ts
 @@ -2,6 +2,7 @@ import type {
@@ -3759,7 +4730,7 @@ index 00448d3..a864d11 100644
    /** Authentication prompt details or a title string.
     * @default
     * ```json
-@@ -75,6 +80,27 @@ export type SetOptions = {
+@@ -75,6 +80,29 @@ export type SetOptions = {
  export type GetOptions = {
    /** The access control policy to use for the keychain item. */
    accessControl?: ACCESS_CONTROL;
@@ -3784,6 +4755,47 @@ index 00448d3..a864d11 100644
 +   * @platform Android
 +   */
 +  androidAllowAuthenticatedSessionReuse?: boolean;
++  /** Fail without a second prompt when verifying a recovered auth-bound Android write. */
++  androidVerifyRecoveredWrite?: boolean;
    /** Authentication prompt details or a title string.
     * @default
     * ```json
+@@ -113,6 +141,8 @@ export type AuthenticationTypeOption = {
+  * Result returned by keychain functions.
+  */
+ export type Result = {
++  /** Only set after an authenticated Android write recovered and committed. */
++  androidWriteRecovered?: true;
+   /** The service name associated with the keychain item. */
+   service: string;
+   /** The storage type used for the keychain item. */
+@@ -123,6 +153,29 @@ export type Result = {
+  * User credentials returned by keychain functions.
+  */
+ export type UserCredentials = {
++  /** Only set after both fields decrypted on a silent Android read retry. */
++  androidReadRecovered?: true;
++  keyLocation?:
++    | 'strongbox'
++    | 'tee'
++    | 'hardware'
++    | 'software'
++    | 'secure-unknown'
++    | 'unknown';
++  readRetry?: {
++    stage: 'decrypt_first' | 'decrypt_second';
++  } & (
++    | {
++        reason: 'auth_required' | 'verification_failed' | 'unsupported';
++        authenticator: 'biometric' | 'credential' | 'unknown';
++        callbackToFailureMs: number;
++      }
++    | {
++        reason: 'verification_failed' | 'unsupported';
++        authenticator: 'none';
++        callbackToFailureMs?: never;
++      }
++  );
+   /** The username associated with the keychain item. */
+   username: string;
+   /** The password associated with the keychain item. */

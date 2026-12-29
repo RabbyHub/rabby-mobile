@@ -360,11 +360,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     justifyContent: 'space-between',
   },
   iconRow: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
   cardTitle: {
+    flexShrink: 1,
     fontSize: 18,
     lineHeight: 22,
     color: colors2024['neutral-title-1'],
@@ -378,6 +380,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     borderCurve: 'continuous',
   },
   quickBadge: {
+    flexShrink: 0,
+    marginLeft: 12,
     backgroundColor: colors2024['brand-light-1'],
     paddingHorizontal: 6,
     paddingVertical: 4,
@@ -392,6 +396,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontFamily: 'SF Pro Rounded',
   },
   doneBadge: {
+    flexShrink: 0,
+    marginLeft: 12,
     backgroundColor: colors2024['green-light-1'],
     paddingHorizontal: 6,
     paddingVertical: 4,

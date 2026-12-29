@@ -1,9 +1,13 @@
 import { memo, useMemo } from 'react';
 
 import type { SvgProps } from 'react-native-svg';
-import { useGetBinaryMode, useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
 import { ColorOrVariant, pickColorVariants } from '@/core/theme';
-import { AppColors2024Variants, AppColorsVariants } from '@/constant/theme';
+import {
+  ThemeColors,
+  AppColors2024Variants,
+  AppColorsVariants,
+} from '@/constant/theme';
 
 export const makeThemeIcon = (
   LightIcon: React.FC<SvgProps>,
@@ -31,8 +35,11 @@ export function makeThemeIconFromCC(
 ) {
   const { allowColorProp } = options || {};
   return memo((props: SvgProps) => {
-    const isLight = useGetBinaryMode() === 'light';
-    const colors = useThemeColors();
+    const appThemeMode = useGetBinaryMode();
+    const isLight = appThemeMode === 'light';
+    // Color-only leaf: avoid useTheme2024's window/inset/language
+    // subscriptions so Home header icons do not re-render on those changes.
+    const colors = ThemeColors[isLight ? 'light' : 'dark'] as AppColorsVariants;
 
     const input = useMemo(() => {
       return typeof colorsOrGetColors === 'function'

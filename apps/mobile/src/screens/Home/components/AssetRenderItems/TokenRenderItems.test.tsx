@@ -20,7 +20,11 @@ jest.mock('@/hooks/theme', () => {
   return {
     useTheme2024: ({ getStyle }: any) => ({
       colors2024: colors,
-      styles: getStyle.getStyles({ colors2024: colors, isLight: false }),
+      styles: getStyle.getStyles({
+        colors2024: colors,
+        classicalColors: colors,
+        isLight: false,
+      }),
     }),
   };
 });

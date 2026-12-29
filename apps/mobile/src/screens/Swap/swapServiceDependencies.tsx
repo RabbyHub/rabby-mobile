@@ -12,6 +12,7 @@ import type {
 import { prepareSwapRecentTokensFromService } from './hooks/recent';
 import { prepareSwapSettingsFromService } from './hooks/settings';
 import { prepareSwapSlippageFromService } from './hooks/slippage';
+import type { SwapService } from '@/core/services/swap';
 
 export const SWAP_SERVICE_DEPENDENCIES = [
   serviceDependency('swapService'),
@@ -35,10 +36,13 @@ export function useSwapService() {
   return services.swapService;
 }
 
+const preparedSwapServices = new WeakSet<SwapService>();
+
 function prepareSwapState(services: SwapServices) {
   prepareSwapSettingsFromService(services.swapService);
   prepareSwapSlippageFromService(services.swapService);
   prepareSwapRecentTokensFromService(services.swapService);
+  preparedSwapServices.add(services.swapService);
 }
 
 export function withSwapService<Props extends object>(
@@ -67,6 +71,7 @@ export function withSwapService<Props extends object>(
     Provider,
     {
       prepare: prepareSwapState,
+      isPrepared: services => preparedSwapServices.has(services.swapService),
       fallback: props =>
         typeof options.fallback === 'function'
           ? options.fallback(props.componentProps)

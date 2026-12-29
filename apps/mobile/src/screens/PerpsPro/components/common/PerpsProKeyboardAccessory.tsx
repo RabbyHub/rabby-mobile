@@ -1,6 +1,7 @@
 import { KeyboardAccessoryBar } from '@/components/KeyboardAccessory';
 import { isFabricInputAccessorySupported } from './perpsProKeyboardAccessoryBinding';
 import { PerpsProKeyboardMinimum } from './PerpsProKeyboardMinimum';
+import { PerpsProKeyboardSummary } from './PerpsProKeyboardSummary';
 import { dismissPerpsProKeyboard } from './dismissPerpsProKeyboard';
 import { useBottomSheetModalInternal } from '@gorhom/bottom-sheet';
 import { Portal } from '@gorhom/portal';
@@ -170,7 +171,10 @@ export const PerpsProKeyboardAccessory = () => {
     return null;
   }
   const minimum = enabled ? focused?.minimum ?? null : null;
-  const minimumSlot = minimum ? (
+  const summary = enabled ? focused?.summary : undefined;
+  const leftSlot = summary ? (
+    <PerpsProKeyboardSummary summary={summary} />
+  ) : minimum ? (
     <PerpsProKeyboardMinimum minimum={minimum} />
   ) : null;
   if (Platform.OS === 'ios') {
@@ -179,7 +183,7 @@ export const PerpsProKeyboardAccessory = () => {
     return (
       <KeyboardAccessoryBar
         nativeID={PERPS_PRO_KEYBOARD_ACCESSORY_ID}
-        leftSlot={minimumSlot}
+        leftSlot={leftSlot}
         onDone={dismissPerpsProKeyboard}
         doneColor={PERPS_PRO_KEYBOARD_ACCESSORY_DONE_COLOR}
         width={dimensions.width}
@@ -213,7 +217,7 @@ export const PerpsProKeyboardAccessory = () => {
             },
           ]}>
           <KeyboardAccessoryBar
-            leftSlot={minimumSlot}
+            leftSlot={leftSlot}
             onDone={dismissPerpsProKeyboard}
             doneColor={PERPS_PRO_KEYBOARD_ACCESSORY_DONE_COLOR}
             width={dimensions.width}

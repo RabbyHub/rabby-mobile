@@ -1,7 +1,7 @@
 import { APP_TEST_PWD } from '@/constant';
 import { keyringServiceApi } from '@/core/serviceApi/keyring';
-import { useThemeColors, useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,51 +10,53 @@ import { FooterButtonScreenContainer } from '../ScreenContainer/FooterButtonScre
 import { BackupIcon } from './BackupIcon';
 import { Text } from '@/components/Typography';
 
-const getStyles = createGetStyles(colors => ({
-  title: {
-    color: colors['neutral-title-1'],
-    fontSize: 20,
-    fontWeight: '500',
-    marginTop: 28,
-  },
-  root: {
-    alignItems: 'center',
-  },
-  description: {
-    color: colors['neutral-foot'],
-    fontSize: 14,
-    lineHeight: 18,
-    textAlign: 'center',
-    marginTop: 16,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: colors['neutral-line'],
-    backgroundColor: 'transparent',
-    borderRadius: 8,
-    borderCurve: 'continuous',
-    width: '100%',
-    color: colors['neutral-title-1'],
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    marginTop: 28,
-  },
-  container: {
-    backgroundColor: colors['neutral-bg-1'],
-    paddingTop: 24,
-    height: 460,
-  },
-  errorText: {
-    color: colors['red-default'],
-    marginTop: 12,
-    fontSize: 14,
-    minHeight: 20,
-    marginBottom: 30,
-  },
-  inputWrapper: {
-    width: '100%',
-  },
-}));
+const getStyles = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => ({
+    title: {
+      color: colors2024['neutral-title-1'],
+      fontSize: 20,
+      fontWeight: '500',
+      marginTop: 28,
+    },
+    root: {
+      alignItems: 'center',
+    },
+    description: {
+      color: colors2024['neutral-foot'],
+      fontSize: 14,
+      lineHeight: 18,
+      textAlign: 'center',
+      marginTop: 16,
+    },
+    input: {
+      borderWidth: 1,
+      borderColor: colors['neutral-line'],
+      backgroundColor: 'transparent',
+      borderRadius: 8,
+      borderCurve: 'continuous',
+      width: '100%',
+      color: colors2024['neutral-title-1'],
+      paddingHorizontal: 16,
+      paddingVertical: 16,
+      marginTop: 28,
+    },
+    container: {
+      backgroundColor: colors['neutral-bg-1'],
+      paddingTop: 24,
+      height: 460,
+    },
+    errorText: {
+      color: colors['red-default'],
+      marginTop: 12,
+      fontSize: 14,
+      minHeight: 20,
+      marginBottom: 30,
+    },
+    inputWrapper: {
+      width: '100%',
+    },
+  }),
+);
 
 interface Props {
   onConfirm: (password: string) => void;
@@ -76,8 +78,8 @@ export const BackupUnlockScreen: React.FC<Props> = ({
   onClearError,
 }) => {
   const [password, setPassword] = React.useState<string>(APP_TEST_PWD);
-  const colors = useThemeColors();
-  const { styles } = useThemeStyles(getStyles);
+  const { colors2024, classicalColors: colors } = useTheme2024();
+  const { styles } = useTheme2024({ getStyle: getStyles });
   const [error, setError] = React.useState<string>();
   const { t } = useTranslation();
   const [loading, setLoading] = React.useState(false);
@@ -136,7 +138,7 @@ export const BackupUnlockScreen: React.FC<Props> = ({
               setError('');
               onClearError?.();
             }}
-            placeholderTextColor={colors['neutral-foot']}
+            placeholderTextColor={colors2024['neutral-foot']}
             style={StyleSheet.flatten([
               styles.input,
               {

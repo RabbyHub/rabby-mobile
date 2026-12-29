@@ -9,8 +9,8 @@ import { ApprovalPopupContainer } from '../Popup/ApprovalPopupContainer';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import { StyleSheet, View } from 'react-native';
 import KeystoneSVG from '@/assets/icons/wallet/keystone.svg';
-import type { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
 import { HARDWARE_KEYRING_TYPES } from '@rabby-wallet/keyring-utils';
 import { apiKeystone } from '@/core/apis';
 import Player from './Player';
@@ -25,6 +25,7 @@ import { listenForSignFinished } from '@/core/utils/signingOperation';
 import { Spin } from '@/components/Spin';
 import { useUnmount } from 'ahooks';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 enum QR_HARDWARE_STATUS {
   SYNC,
@@ -52,8 +53,10 @@ interface ApprovalParams {
   safeMessage?: {
     safeMessageHash: string;
     safeAddress: string;
-    message: string;
+    message: string | Record<string, any>;
     chainId: number;
+    version: string;
+    confirmations?: Array<{ owner: string; signature: string }>;
   };
 }
 
@@ -69,7 +72,7 @@ const getStyles = (colors: AppColorsVariants) =>
       alignItems: 'center',
       marginBottom: 12,
       justifyContent: 'center',
-      marginTop: 15,
+      marginTop: 31,
     },
     title: {
       fontSize: 16,
@@ -119,8 +122,8 @@ export const KeystoneHardwareWaiting = ({
     approvalId: string;
   }>();
   const account = params.isGnosis ? params.account! : $account;
-  const colors = useThemeColors();
-  const styles = useMemo(() => getStyles(colors), [colors]);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const cancelRef = useRef(false);
   const operationActiveRef = useRef(true);
@@ -171,6 +174,8 @@ export const KeystoneHardwareWaiting = ({
                 await apisSafe.handleGnosisMessage({
                   signature: data.data,
                   signerAddress: params.account!.address!,
+                  safeMessage,
+                  account: params.account!,
                 });
               } else {
                 const sigs = await apisSafe.getGnosisTransactionSignatures();

@@ -164,6 +164,23 @@ describe('PerpsProKeyboardAccessory', () => {
     expect(screen.queryByTestId('perps-pro-keyboard-minimum')).toBeNull();
   });
 
+  it('mirrors a Simple field value beside Done, live and instead of the minimum', () => {
+    render(<PerpsProKeyboardAccessory />, {
+      wrapper: BottomSheetModalProvider,
+    });
+    focus();
+    act(() =>
+      perpsProKeyboardSession.updateSummary('amount', {
+        label: 'Margin',
+        value: '$100',
+      }),
+    );
+    expect(screen.getByTestId('perps-pro-keyboard-summary')).toHaveTextContent(
+      'Margin: $100',
+    );
+    expect(screen.queryByTestId('perps-pro-keyboard-minimum')).toBeNull();
+  });
+
   it.each(['ios', 'android'] as const)(
     'keeps the rounded shadow outside the content clip on %s',
     platformOS => {

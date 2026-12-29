@@ -13,6 +13,8 @@ const RNHelpers = Object.freeze({
   forceExitApp: nativeModule.forceExitApp,
   measureViewRelativeTo: nativeModule.measureViewRelativeTo,
   buildInfo,
+  getGestureResidueSnapshot: nativeModule.getGestureResidueSnapshot,
+  setGestureResidueProbeEnabled: nativeModule.setGestureResidueProbeEnabled,
   setSensitiveClipboard: nativeModule.setSensitiveClipboard,
   decodeQRCodeFromImageFile: nativeModule.decodeQRCodeFromImageFile,
   moveTaskToBack: wrapPlatformOnlyMethod({

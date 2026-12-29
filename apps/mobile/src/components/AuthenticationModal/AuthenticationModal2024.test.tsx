@@ -3,6 +3,8 @@ import { act, fireEvent, render } from '@testing-library/react-native';
 import { View } from 'react-native';
 import { Text } from '@/components/Typography';
 import { AuthenticationModal2024 } from './AuthenticationModal2024';
+import { globalSheetModalEvents } from '@/components2024/GlobalBottomSheetModal/event';
+import { EVENT_NAMES } from '@/components2024/GlobalBottomSheetModal/types';
 
 const mockCreate = jest.fn();
 const mockRemove = jest.fn(() => Promise.resolve());
@@ -52,7 +54,9 @@ jest.mock('@/hooks/useAppLayout', () => ({
 jest.mock('@/components2024/Button', () => ({
   Button: ({ title, onPress }: any) => {
     const Native = require('react-native');
-    return <Native.Text onPress={onPress}>{title}</Native.Text>;
+    const content =
+      typeof title === 'function' ? title({ titleStyle: {} }) : title;
+    return <Native.Text onPress={onPress}>{content}</Native.Text>;
   },
 }));
 jest.mock('./hooks', () => ({
@@ -166,6 +170,62 @@ describe('authentication sheet to manual backup handoff', () => {
       flow.onDismiss.mock.invocationCallOrder[0],
     );
   });
+
+  it('cancels a queued result synchronously when a forced removal closes the sheet', async () => {
+    mockRemove.mockImplementationOnce(() => new Promise(() => {}));
+    const flow = await openBackupFlow();
+    await flow.confirm();
+    expect(flow.onFinished).not.toHaveBeenCalled();
+
+    act(() => {
+      // Keyring lock removes the sheet without waitForDismiss while the
+      // Android close animation is still pending.
+      globalSheetModalEvents.emit(EVENT_NAMES.REMOVE, 'AUTHENTICATION_backup');
+      // Native onDismiss can still arrive after the forced removal.
+      flow.sheet.bottomSheetModalProps.onDismiss();
+    });
+
+    expect(flow.onFinished).not.toHaveBeenCalled();
+    expect(flow.onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps a queued result when removal waits for native dismiss', async () => {
+    mockRemove.mockImplementationOnce(() => new Promise(() => {}));
+    const flow = await openBackupFlow();
+    await flow.confirm();
+
+    act(() => {
+      globalSheetModalEvents.emit(EVENT_NAMES.REMOVE, 'AUTHENTICATION_backup', {
+        waitForDismiss: true,
+      });
+      flow.sheet.bottomSheetModalProps.onDismiss();
+    });
+
+    expect(flow.onFinished).toHaveBeenCalledTimes(1);
+    expect(flow.onDismiss).toHaveBeenCalledTimes(1);
+  });
+  it.each(['cancel', 'swipe', 'hide', 'unmount'])(
+    'discards a delayed biometric read before validation on %s',
+    async dismissal => {
+      const flow = await openBackupFlow();
+      mockRequestPassword.mockResolvedValueOnce(null);
+      await flow.confirm();
+      const request = mockRequestPassword.mock.calls[0][0];
+      expect(request.isRequestActive()).toBe(true);
+      act(() => {
+        if (dismissal === 'cancel') flow.sheet.onCancel();
+        if (dismissal === 'swipe') flow.sheet.bottomSheetModalProps.onDismiss();
+        if (dismissal === 'hide') flow.controls.hideModal();
+        if (dismissal === 'unmount') flow.view.unmount();
+      });
+      expect(request.isRequestActive()).toBe(false);
+      await expect(request.onPlainPassword('fixture-password')).resolves.toBe(
+        'cancelled',
+      );
+      expect(flow.validationHandler).not.toHaveBeenCalled();
+      expect(flow.onFinished).not.toHaveBeenCalled();
+    },
+  );
 
   it('contains a caller success error after dismiss without retrying the result', async () => {
     const logError = jest

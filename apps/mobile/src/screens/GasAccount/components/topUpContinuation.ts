@@ -95,8 +95,8 @@ export const getTopUpResumedNonce = async ({
   if (topUpResult.type !== 'token' || getTxNonceKey(tx) != null) {
     return chainNonce;
   }
-  // The recommended nonce only reads the chain, which may not count the
-  // deposit yet; the original txs must come right after the deposit tx.
+  // The recommended nonce may not count the deposit yet; the original txs must
+  // come right after the deposit tx.
   const depositNonce = await readSentTxNonce({
     account: originalAccount,
     chainId,

@@ -339,4 +339,96 @@ describe('home portfolio projection model', () => {
       activeAddresses: [ADDRESS_A],
     });
   });
+
+  it('exits loading for balance and 24h projections when all missing addresses settle with fetch errors', () => {
+    const account = resolveAccounts([ADDRESS_A]);
+    const balance = buildHomeBalanceProjection({
+      account,
+      valueMap: {},
+      flowMap: {
+        [ADDRESS_A]: makeFlow({ isFetchingRemote: false, hasError: true }),
+      },
+    });
+    const change24h = buildHome24hProjection({
+      account,
+      currentBalanceMap: {},
+      previousBalanceMap: {
+        [ADDRESS_A]: { total_usd_value: 32.1 },
+      },
+      currentFlowMap: {
+        [ADDRESS_A]: makeFlow({ isFetchingRemote: false, hasError: true }),
+      },
+      previousFlowMap: {
+        [ADDRESS_A]: makeFlow({ isFetchingRemote: false, hasError: false }),
+      },
+    });
+
+    expect(balance.availability).toBe('error');
+    expect(isHomeProjectionWaitingForValue(balance.availability)).toBe(false);
+    expect(change24h.availability).toBe('error');
+    expect(isHomeProjectionWaitingForValue(change24h.availability)).toBe(false);
+  });
+
+  it('exits 24h loading when balance is ready but 24h fetch fails', () => {
+    const account = resolveAccounts([ADDRESS_A]);
+    const change24h = buildHome24hProjection({
+      account,
+      currentBalanceMap: { [ADDRESS_A]: makeBalance(100) },
+      previousBalanceMap: {},
+      currentFlowMap: {
+        [ADDRESS_A]: makeFlow({ isFetchingRemote: false, hasError: false }),
+      },
+      previousFlowMap: {
+        [ADDRESS_A]: makeFlow({ isFetchingRemote: false, hasError: true }),
+      },
+    });
+
+    expect(change24h.availability).toBe('error');
+    expect(isHomeProjectionWaitingForValue(change24h.availability)).toBe(false);
+  });
+
+  it('stays loading while another address is still fetching or has not failed yet, and resumes loading on retry', () => {
+    const multiAccount = resolveAccounts([ADDRESS_A, ADDRESS_B]);
+    const whileSecondStillFetching = buildHomeBalanceProjection({
+      account: multiAccount,
+      valueMap: {},
+      flowMap: {
+        [ADDRESS_A]: makeFlow({ isFetchingRemote: false, hasError: true }),
+        [ADDRESS_B]: makeFlow({ isFetchingRemote: true, hasError: false }),
+      },
+    });
+    const whileSecondNotStarted = buildHomeBalanceProjection({
+      account: multiAccount,
+      valueMap: {},
+      flowMap: {
+        [ADDRESS_A]: makeFlow({ isFetchingRemote: false, hasError: true }),
+      },
+    });
+    const beforeAnyFetchStarts = buildHomeBalanceProjection({
+      account: multiAccount,
+      valueMap: {},
+    });
+    const whenAllFailed = buildHomeBalanceProjection({
+      account: multiAccount,
+      valueMap: {},
+      flowMap: {
+        [ADDRESS_A]: makeFlow({ isFetchingRemote: false, hasError: true }),
+        [ADDRESS_B]: makeFlow({ isFetchingRemote: false, hasError: true }),
+      },
+    });
+    const onRetry = buildHomeBalanceProjection({
+      account: multiAccount,
+      valueMap: {},
+      flowMap: {
+        [ADDRESS_A]: makeFlow({ isFetchingRemote: true, hasError: false }),
+        [ADDRESS_B]: makeFlow({ isFetchingRemote: true, hasError: false }),
+      },
+    });
+
+    expect(whileSecondStillFetching.availability).toBe('loading');
+    expect(whileSecondNotStarted.availability).toBe('loading');
+    expect(beforeAnyFetchStarts.availability).toBe('loading');
+    expect(whenAllFailed.availability).toBe('error');
+    expect(onRetry.availability).toBe('loading');
+  });
 });

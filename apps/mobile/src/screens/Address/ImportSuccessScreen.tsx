@@ -9,7 +9,7 @@ import {
   getFallbackAccountSnapshot,
   setCurrentAccountSync,
 } from '@/core/serviceApi/preference';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import {
   useIsFocused,
   useNavigation,
@@ -44,7 +44,7 @@ import * as SecretVault from '@/core/utils/secretVault';
 type ImportSuccessScreenProps = NativeStackScreenProps<RootStackParamsList>;
 
 export const ImportSuccessScreen = () => {
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const { accounts, fetchAccounts } = useAccounts({ disableAutoFetch: true });
   const navigation = useNavigation<ImportSuccessScreenProps['navigation']>();
   const { safeOffHeader } = useSafeSizes();
@@ -65,7 +65,7 @@ export const ImportSuccessScreen = () => {
           height: 320 - safeOffHeader,
           flexShrink: 0,
           backgroundColor: colors['blue-default'],
-          color: colors['neutral-title-2'],
+          color: colors2024['neutral-title-2'],
           display: 'flex',
           justifyContent: 'center',
           alignItems: 'center',
@@ -73,7 +73,7 @@ export const ImportSuccessScreen = () => {
         title: {
           fontSize: 24,
           fontWeight: '700',
-          color: colors['neutral-title-2'],
+          color: colors2024['neutral-title-2'],
           marginTop: 25,
         },
         inputContainer: {
@@ -100,7 +100,7 @@ export const ImportSuccessScreen = () => {
         },
       }),
 
-    [colors, safeOffHeader],
+    [colors, safeOffHeader, colors2024],
   );
   const route =
     useRoute<

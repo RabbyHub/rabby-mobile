@@ -34,6 +34,7 @@ import { minBy, uniqBy } from 'lodash';
 import { showToast } from './showToast';
 import { isPerpsBuilderFeeApproved } from './perpsBuilderFee';
 import { usePerpsPopupState } from '@/screens/Perps/hooks/usePerpsPopupState';
+import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import { useTranslation } from 'react-i18next';
 import { sleep } from '@/utils/async';
 import { useShallow } from 'zustand/react/shallow';
@@ -56,7 +57,39 @@ interface SignAction {
   signature: string;
 }
 
-export const usePerpsState = (
+export const usePerpsPositionAndOpenOrders = (): PositionAndOpenOrder[] => {
+  const { assetPositions, openOrders } = useActivityStore(
+    perpsStore,
+    useShallow(s => ({
+      assetPositions: s.currentClearinghouseState?.assetPositions,
+      openOrders: s.openOrders,
+    })),
+    Object.is,
+    { storeLabel: 'perps-positions-open-orders' },
+  );
+
+  return useMemo(() => {
+    const positions = assetPositions || [];
+    if (!positions.length) {
+      return [];
+    }
+    const openOrdersByCoin = new Map<string, typeof openOrders>();
+    for (const order of openOrders) {
+      const list = openOrdersByCoin.get(order.coin);
+      if (list) {
+        list.push(order);
+      } else {
+        openOrdersByCoin.set(order.coin, [order]);
+      }
+    }
+    return positions.map(position => ({
+      ...position,
+      openOrders: openOrdersByCoin.get(position.position.coin) ?? [],
+    }));
+  }, [assetPositions, openOrders]);
+};
+
+export const usePerpsStateActions = (
   options: {
     legacyRuntimeContinuationEnabled?: boolean;
     onAgentLimit?: () => void;
@@ -86,28 +119,7 @@ export const usePerpsState = (
     fetchPerpFee,
   } = usePerpsStore();
 
-  const perpsState = perpsStore(
-    useShallow(s => ({
-      currentPerpsAccount: s.currentPerpsAccount,
-      accountNeedApproveAgent: s.accountNeedApproveAgent,
-      accountNeedApproveBuilderFee: s.accountNeedApproveBuilderFee,
-      isInitialized: s.isInitialized,
-      isLogin: s.isLogin,
-      hasPermission: s.hasPermission,
-      perpFee: s.perpFee,
-      userFills: s.userFills,
-      userAccountHistory: s.userAccountHistory,
-      localLoadingHistory: s.localLoadingHistory,
-      favoriteMarkets: s.favoriteMarkets,
-      openOrders: s.openOrders,
-      currentClearinghouseState: s.currentClearinghouseState,
-    })),
-  );
-  const {
-    currentPerpsAccount,
-    accountNeedApproveAgent,
-    accountNeedApproveBuilderFee,
-  } = perpsState;
+  const currentPerpsAccount = perpsStore(s => s.currentPerpsAccount);
 
   const handleDeleteAgent = useMemoizedFn(async () => {
     if (deleteAgentCbRef.current) {
@@ -780,20 +792,6 @@ export const usePerpsState = (
     },
   );
 
-  const allDexsPositions = useMemo(() => {
-    const res = perpsState.currentClearinghouseState?.assetPositions || [];
-    return res;
-  }, [perpsState.currentClearinghouseState]);
-
-  const positionAndOpenOrders: PositionAndOpenOrder[] = useMemo(() => {
-    return allDexsPositions.map(position => ({
-      ...position,
-      openOrders: perpsState.openOrders.filter(
-        item => item.coin === position.position.coin,
-      ),
-    }));
-  }, [allDexsPositions, perpsState.openOrders]);
-
   const handleEnableUnifiedAccount = useMemoizedFn(async () => {
     const account = currentPerpsAccount;
     if (!account) {
@@ -824,9 +822,51 @@ export const usePerpsState = (
   });
 
   return {
+    currentPerpsAccount,
+    // Actions
+    login,
+    logout,
+    setInitialized,
+    handleWithdraw,
+    refreshData,
+    handleDeleteAgent,
+    fetchMarketData,
+    fetchClearinghouseState,
+    handleActionApproveStatus,
+
+    handleSafeSetReference,
+    handleSafeSetUnifiedAccount,
+    handleEnableUnifiedAccount,
+  };
+};
+
+export const usePerpsState = (
+  options: {
+    legacyRuntimeContinuationEnabled?: boolean;
+    onAgentLimit?: () => void;
+  } = {},
+) => {
+  const actions = usePerpsStateActions(options);
+  const positionAndOpenOrders = usePerpsPositionAndOpenOrders();
+  const perpsState = perpsStore(
+    useShallow(s => ({
+      accountNeedApproveAgent: s.accountNeedApproveAgent,
+      accountNeedApproveBuilderFee: s.accountNeedApproveBuilderFee,
+      isInitialized: s.isInitialized,
+      isLogin: s.isLogin,
+      hasPermission: s.hasPermission,
+      perpFee: s.perpFee,
+      userFills: s.userFills,
+      userAccountHistory: s.userAccountHistory,
+      localLoadingHistory: s.localLoadingHistory,
+      favoriteMarkets: s.favoriteMarkets,
+    })),
+  );
+
+  return {
+    ...actions,
     // State
     positionAndOpenOrders,
-    currentPerpsAccount: perpsState.currentPerpsAccount,
     isLogin: perpsState.isLogin,
     isInitialized: perpsState.isInitialized,
     userFills: perpsState.userFills,
@@ -837,19 +877,5 @@ export const usePerpsState = (
     accountNeedApproveAgent: perpsState.accountNeedApproveAgent,
     accountNeedApproveBuilderFee: perpsState.accountNeedApproveBuilderFee,
     favoriteMarkets: perpsState.favoriteMarkets,
-    // Actions
-    login,
-    logout,
-    setInitialized,
-    handleWithdraw,
-    refreshData: refreshData,
-    handleDeleteAgent,
-    fetchMarketData,
-    fetchClearinghouseState,
-    handleActionApproveStatus,
-
-    handleSafeSetReference,
-    handleSafeSetUnifiedAccount,
-    handleEnableUnifiedAccount,
   };
 };

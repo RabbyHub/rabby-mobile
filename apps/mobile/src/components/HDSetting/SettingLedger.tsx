@@ -8,11 +8,12 @@ import {
   isLoadedAtom,
   MainContainer,
   settingAtom,
+  type Setting,
 } from './MainContainer';
 import { InitAccounts } from './type';
 
 export const SettingLedger: React.FC<{
-  onDone: () => void;
+  onDone: (setting?: Setting) => void;
 }> = ({ onDone }) => {
   const { t } = useTranslation();
   const [loading, setLoading] = React.useState(false);
@@ -50,11 +51,15 @@ export const SettingLedger: React.FC<{
   const [setting, setSetting] = useAtom(settingAtom);
   const [isLoaded, setIsLoaded] = useAtom(isLoadedAtom);
   const handleConfirm = React.useCallback(
-    value => {
-      apiLedger
-        .setCurrentUsedHDPathType(value.hdPath)
-        .then(() => setSetting(value));
-      onDone?.();
+    (value: Setting) => {
+      // Joins the device queue ahead of the reload, so the reload derives with
+      // the confirmed HD path. Don't wait for it: a locked Ledger may not
+      // answer, and the reload reports that.
+      apiLedger.setCurrentUsedHDPathType(value.hdPath).catch(e => {
+        console.warn('remember Ledger HD path failed', e);
+      });
+      setSetting(value);
+      onDone?.(value);
     },
     [onDone, setSetting],
   );
@@ -68,6 +73,9 @@ export const SettingLedger: React.FC<{
     apiLedger
       .getInitialAccounts()
       .then(res => setInitAccounts(res as InitAccounts))
+      .catch(e => {
+        console.warn('load Ledger HD path accounts failed', e);
+      })
       .finally(() => setLoading(false));
     setIsLoaded(true);
   }, [isLoaded, setInitAccounts, setIsLoaded, setSetting]);

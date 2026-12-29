@@ -268,19 +268,26 @@ export function varyAndSortChainItems(deps: {
     disabled: [] as Chain[],
   };
 
-  const _all = (
-    (netTabKey === 'testnet' ? testnetList : mainnetList) || mainnetList
-  )
+  const _all = [
+    ...((netTabKey === 'testnet' ? testnetList : mainnetList) || mainnetList),
+  ]
     .sort((a: { name: string }, b: { name: any }) =>
       a.name.localeCompare(b.name),
     )
     .sort((a, b) => (a.severity || 0) - (b.severity || 0));
 
+  const pinnedSet = new Set(pinned);
+  const supportChainSet = supportChains?.length
+    ? new Set(supportChains)
+    : undefined;
+  const isUnsupportedChain = (item: Chain) =>
+    !!supportChainSet && !supportChainSet.has(item.enum);
+
   _all.forEach((item: Chain) => {
-    const inPinned = pinned.find(pinnedEnum => pinnedEnum === item.enum);
+    const inPinned = pinnedSet.has(item.enum);
 
     if (!inPinned) {
-      if (supportChains?.length && !supportChains.includes(item.enum)) {
+      if (isUnsupportedChain(item)) {
         unpinnedListGroup.disabled.push(item);
       } else if (!matteredChainBalances[item.serverId]) {
         unpinnedListGroup.withoutBalance.push(item);
@@ -288,7 +295,7 @@ export function varyAndSortChainItems(deps: {
         unpinnedListGroup.withBalance.push(item);
       }
     } else {
-      if (supportChains?.length && !supportChains.includes(item.enum)) {
+      if (isUnsupportedChain(item)) {
         pinnedListGroup.disabled.push(item);
       } else if (!matteredChainBalances[item.serverId]) {
         pinnedListGroup.withoutBalance.push(item);

@@ -8,6 +8,7 @@ import { Text } from '@/components/Typography';
 import { CustomSkeleton } from '@/components2024/CustomSkeleton';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { formatTokenAmount, formatUsdValue } from '@/utils/number';
 import IconGasLevelChecked from '@/assets2024/icons/gas-account/check.svg';
 import type { GasTokenInfo, TempoFeeTokenOption } from '@/utils/tempo';
@@ -53,7 +54,7 @@ export const TempoGasTokenSelectSheet = ({
   onClose: () => void;
   onSelect?: (token: TempoFeeTokenOption) => void;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { colors2024, styles } = useTheme2024({ getStyle });
   const sheetRef = React.useRef<BottomSheetModal>(null);
 
   React.useEffect(() => {
@@ -84,7 +85,10 @@ export const TempoGasTokenSelectSheet = ({
       ref={sheetRef}
       snapPoints={['45%']}
       enableDismissOnClose
-      onDismiss={onClose}>
+      onDismiss={onClose}
+      {...makeBottomSheetProps({
+        colors: colors2024,
+      })}>
       <View style={styles.content}>
         <Text style={styles.title}>Gas token</Text>
         <BottomSheetScrollView contentContainerStyle={styles.list}>

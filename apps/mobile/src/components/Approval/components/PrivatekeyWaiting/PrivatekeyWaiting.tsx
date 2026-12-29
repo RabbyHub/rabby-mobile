@@ -10,7 +10,7 @@ import type { Props as ApprovalPopupContainerProps } from '../Popup/ApprovalPopu
 import { ApprovalPopupContainer } from '../Popup/ApprovalPopupContainer';
 import { useCommonPopupView } from '@/hooks/useCommonPopupView';
 import { StyleSheet, View } from 'react-native';
-import { useGetBinaryMode, useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
 import { adjustV } from '@/utils/gnosis';
 import { getWalletIcon } from '@/utils/walletInfo';
@@ -52,8 +52,10 @@ interface ApprovalParams {
   safeMessage?: {
     safeMessageHash: string;
     safeAddress: string;
-    message: string;
+    message: string | Record<string, any>;
     chainId: number;
+    version: string;
+    confirmations?: Array<{ owner: string; signature: string }>;
   };
 }
 
@@ -68,7 +70,7 @@ const getStyles = createGetStyles2024(({ colors2024 }) => ({
     alignItems: 'center',
     marginBottom: 12,
     justifyContent: 'center',
-    marginTop: 15,
+    marginTop: 31,
   },
   title: {
     fontSize: 16,
@@ -93,7 +95,7 @@ export const PrivatekeyWaiting = ({
   params: ApprovalParams;
   account: Account;
 }) => {
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const { styles } = useTheme2024({ getStyle: getStyles });
   const { setTitle, setVisible, closePopup, setHeight } = useCommonPopupView();
   const [getApproval, resolveApproval, rejectApproval] = useApproval();
@@ -224,6 +226,8 @@ export const PrivatekeyWaiting = ({
                 await apisSafe.handleGnosisMessage({
                   signature: data.data,
                   signerAddress: params.account!.address!,
+                  safeMessage,
+                  account: params.account!,
                 });
               } else {
                 const sigs = await apisSafe.getGnosisTransactionSignatures();

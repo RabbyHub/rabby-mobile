@@ -1,5 +1,5 @@
 import type { DappInfo } from '@/core/services/dappService';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React from 'react';
 import type { FlatListProps } from 'react-native';
 import { StyleSheet, View } from 'react-native';
@@ -8,6 +8,7 @@ import { BrowserSiteCard } from './BrowserSiteCard';
 import RcIconDelete from '@/assets2024/icons/common/delete-cc.svg';
 import { BottomSheetFlatList } from '@gorhom/bottom-sheet';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 export const BrowserSiteCardList = ({
   data,
@@ -38,7 +39,7 @@ export const BrowserSiteCardList = ({
   isShowDelete?: boolean;
   isInBottomSheet?: boolean;
 }) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const styles = React.useMemo(() => getStyles(colors), [colors]);
 
   const Component = isInBottomSheet ? BottomSheetFlatList : FlatList;
@@ -80,7 +81,7 @@ export const BrowserSiteCardList = ({
   );
 };
 
-const getStyles = (colors: ReturnType<typeof useThemeColors>) =>
+const getStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
     list: {
       paddingBottom: 20,

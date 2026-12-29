@@ -25,14 +25,16 @@ import {
   AppBottomSheetModal,
   AppBottomSheetModalTitle,
 } from '@/components/customized/BottomSheet';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { BottomSheetInput } from '@/components/Input';
 import { TokenAmountItem } from './components/TokenAmountItem';
 import { SubTable, SubCol, SubRow } from './components/SubTable';
 import { FooterButtonGroup } from '@/components/FooterButton/FooterButtonGroup';
 import { RcIconUnknownToken } from '@/screens/Approvals/icons';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 interface ApproveAmountModalProps {
   amount: number | string;
@@ -120,8 +122,8 @@ const ApproveAmountModal = ({
     new BigNumber(amount).times(token.price).toNumber(),
   );
   const [canSubmit, setCanSubmit] = useState(false);
-  const colors = useThemeColors();
-  const styles = getStyle(colors);
+  const { classicalColors: colors, colors2024 } = useTheme2024();
+  const styles = React.useMemo(() => getStyle(colors), [colors]);
 
   const handleSubmit = () => {
     onChange(customAmount);
@@ -150,9 +152,14 @@ const ApproveAmountModal = ({
       ref={modalRef}
       keyboardBlurBehavior="restore"
       onDismiss={onCancel}
-      snapPoints={[300]}>
+      snapPoints={[300]}
+      {...makeBottomSheetProps({
+        colors: colors2024,
+        linearGradientType: 'bg1',
+      })}>
       <BottomSheetView style={styles.mainView}>
         <AppBottomSheetModalTitle
+          style={{ paddingTop: 8 }}
           title={t('page.signTx.tokenApprove.amountPopupTitle')}
         />
 
@@ -226,14 +233,14 @@ const TokenApprove = ({
   chain: Chain;
   raw: Record<string, string | number>;
   engineResults: Result[];
-  onChange(tx: Record<string, any>): void;
+  onChange?(tx: Record<string, any>): void;
 }) => {
   const actionData = data!;
   const [editApproveModalVisible, setEditApproveModalVisible] = useState(false);
   const { t } = useTranslation();
   const commonStyle = useCommonStyle();
-  const colors = useThemeColors();
-  const styles = getStyle(colors);
+  const { classicalColors: colors } = useTheme2024();
+  const styles = React.useMemo(() => getStyle(colors), [colors]);
   const { init } = useApprovalSecurityEngine();
 
   const engineResultMap = useMemo(() => {
@@ -255,13 +262,11 @@ const TokenApprove = ({
       .toFixed();
   }, [actionData]);
 
-  const handleClickTokenBalance = () => {
-    if (new BigNumber(approveAmount).gt(tokenBalance)) {
-      handleApproveAmountChange(tokenBalance);
-    }
-  };
+  const canUseBalance =
+    !!onChange && new BigNumber(approveAmount).gt(tokenBalance);
 
   const handleApproveAmountChange = (value: string) => {
+    if (!onChange) return;
     const result = new BigNumber(value).isGreaterThan(Number.MAX_SAFE_INTEGER)
       ? String(Number.MAX_SAFE_INTEGER)
       : value;
@@ -296,7 +301,9 @@ const TokenApprove = ({
               <TokenAmountItem
                 amount={approveAmount}
                 logoUrl={actionData.token.logo_url}
-                onEdit={() => setEditApproveModalVisible(true)}
+                onEdit={
+                  onChange ? () => setEditApproveModalVisible(true) : undefined
+                }
                 balance={tokenBalance}
               />
             </View>
@@ -311,11 +318,17 @@ const TokenApprove = ({
               </Text>
             </SubRow>
             <SubRow>
-              <TouchableOpacity onPress={handleClickTokenBalance}>
+              <TouchableOpacity
+                disabled={!canUseBalance}
+                onPress={
+                  canUseBalance
+                    ? () => handleApproveAmountChange(tokenBalance)
+                    : undefined
+                }>
                 <Text
                   style={StyleSheet.flatten([
                     commonStyle.subRowText,
-                    new BigNumber(approveAmount).gt(tokenBalance)
+                    canUseBalance
                       ? {
                           color: colors['blue-default'],
                           textDecorationLine: 'underline',
@@ -425,14 +438,16 @@ const TokenApprove = ({
           />
         </SubTable>
       </Table>
-      <ApproveAmountModal
-        balance={tokenBalance}
-        amount={approveAmount}
-        token={actionData.token}
-        onChange={handleApproveAmountChange}
-        onCancel={() => setEditApproveModalVisible(false)}
-        visible={editApproveModalVisible}
-      />
+      {onChange && (
+        <ApproveAmountModal
+          balance={tokenBalance}
+          amount={approveAmount}
+          token={actionData.token}
+          onChange={handleApproveAmountChange}
+          onCancel={() => setEditApproveModalVisible(false)}
+          visible={editApproveModalVisible}
+        />
+      )}
     </View>
   );
 };

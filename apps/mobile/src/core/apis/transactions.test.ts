@@ -34,13 +34,6 @@ jest.mock('@/utils/number', () => ({
   intToHex: (...args: unknown[]) => mockIntToHex(...args),
 }));
 
-jest.mock('@/constant/txGasLimit', () => ({
-  TX_GAS_LIMIT_CHAIN_MAPPING: {
-    LIMITED: 50_000,
-    HYPER: 3_000_000,
-  },
-}));
-
 jest.mock('@/utils/tempo', () => ({
   getTempoFeeTokenInfo: (...args: unknown[]) =>
     mockGetTempoFeeTokenInfo(...args),
@@ -157,21 +150,22 @@ describe('core/apis/transactions gas utilities', () => {
     );
   });
 
-  it('uses mapped single transaction gas limit as an upper bound', async () => {
-    const limitedChain = {
-      ...mainnetChain,
-      enum: 'LIMITED',
-      id: 998,
-    };
+  const inkChain = {
+    ...mainnetChain,
+    enum: 'INK',
+    id: 57073,
+    serverId: 'ink',
+  };
 
+  it('caps the buffered Ink estimate at the single transaction limit', async () => {
     await expect(
       calcGasLimit({
-        chain: limitedChain as never,
+        chain: inkChain as never,
         tx: {
           gas: '0x0',
           value: '0',
         } as never,
-        gas: new BigNumber(100_000),
+        gas: new BigNumber(13_806_864),
         selectedGas: null,
         nativeTokenBalance: '100000000000',
         explainTx: {
@@ -179,27 +173,28 @@ describe('core/apis/transactions gas utilities', () => {
             gas_ratio: 2,
           },
         } as never,
-        needRatio: false,
+        needRatio: true,
         account: account as never,
+        preparedBlock: { gasLimit: '30000000' } as never,
       }),
     ).resolves.toEqual({
-      gasLimit: '0xc350',
-      recommendGasLimitRatio: 1,
+      gasLimit: '0x1000000',
+      recommendGasLimitRatio: 1.5,
     });
   });
 
   it.each([
-    ['exceeds the mapped single tx gas limit', 'LIMITED', '0xc351', '0x5208'],
-    ['equals the mapped single tx gas limit', 'LIMITED', '0xc350', '0xc350'],
-    ['exceeds the block gas limit', 'ETH', '0xf4241', '0x5208'],
-    ['equals the block gas limit', 'ETH', '0xf4240', '0xf4240'],
-    ['is not a number', 'ETH', '0x', '0x5208'],
+    ['exceeds the Ink single tx limit', '30000000', '0x1000001', '0x5208'],
+    ['equals the Ink single tx limit', '30000000', '0x1000000', '0x1000000'],
+    ['exceeds the block gas limit', '1000000', '0xf4241', '0x5208'],
+    ['equals the block gas limit', '1000000', '0xf4240', '0xf4240'],
+    ['is not a number', '1000000', '0x', '0x5208'],
   ])(
     'uses dapp tx.gas only within chain limits: tx.gas %s',
-    async (_, chainEnum, txGas, expectedGasLimit) => {
+    async (_, blockGasLimit, txGas, expectedGasLimit) => {
       await expect(
         calcGasLimit({
-          chain: { ...mainnetChain, enum: chainEnum } as never,
+          chain: inkChain as never,
           tx: { gas: txGas, value: '0' } as never,
           gas: new BigNumber(21_000),
           selectedGas: null,
@@ -207,7 +202,7 @@ describe('core/apis/transactions gas utilities', () => {
           explainTx: { gas: { gas_ratio: 2 } } as never,
           needRatio: false,
           account: account as never,
-          preparedBlock: { gasLimit: '1000000' } as never,
+          preparedBlock: { gasLimit: blockGasLimit } as never,
         }),
       ).resolves.toEqual({
         gasLimit: expectedGasLimit,

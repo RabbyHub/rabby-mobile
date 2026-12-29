@@ -1,15 +1,10 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Image, View } from 'react-native';
 
 import { CHAINS_ENUM, Chain } from '@/constant/chains';
 import RcIconChecked from '@/assets/icons/select-chain/icon-checked.svg';
 import { createGetStyles2024 } from '@/utils/styles';
-import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
 import TouchableView from '@/components/Touchable/TouchableView';
-import {
-  useChainBalances,
-  useMatteredChainBalancesAll,
-} from '@/hooks/accountChainBalance';
 import { RcWalletCC } from '@/assets/icons/common';
 import { formatAssetUsdValue } from '@/utils/number';
 import { TestnetChainLogo } from '@/components/Chain/TestnetChainLogo';
@@ -21,13 +16,14 @@ import { Text } from '@/components/Typography';
 
 type ChainItemProps = RNViewProps & {
   data: Chain;
-  needAllAddresses?: boolean;
   hideBalance?: boolean;
   value?: CHAINS_ENUM;
   onPress?(value: CHAINS_ENUM): void;
   disabled?: boolean;
   disabledTips?: string | ((ctx: { chain: Chain }) => string);
   tokens?: TokenItem[];
+  chainBalanceUsdValue?: number;
+  itemStyles: ChainItemStyles;
 };
 
 function ChainItemView({
@@ -39,23 +35,97 @@ function ChainItemView({
   disabledTips = 'Coming soon',
   tokens = [],
   hideBalance,
-  chainBalanceItem,
-}: ChainItemProps & {
-  chainBalanceItem?: { usd_value?: number };
-}) {
-  const { styles, colors2024 } = useTheme2024({ getStyle });
-  const isDark = useGetBinaryMode() === 'dark';
-
+  chainBalanceUsdValue,
+  itemStyles: styles,
+}: ChainItemProps) {
   const finalDisabledTips = useMemo(() => {
+    if (!disabled) {
+      return '';
+    }
     if (typeof disabledTips === 'function') {
       return disabledTips({ chain: data });
     }
 
     return disabledTips;
-  }, [data, disabledTips]);
+  }, [data, disabled, disabledTips]);
 
   const [tipsVisible, setTipsVisible] = useState(false);
   const isSelected = value && value === data?.enum;
+  const row = (
+    <TouchableView
+      activeOpacity={disabled ? 1 : undefined}
+      style={[
+        styles.container,
+        disabled && styles.disable,
+        styles.rowBackground,
+        isSelected && styles.isSelected,
+        style,
+      ]}
+      onPress={() => {
+        if (disabled) {
+          finalDisabledTips && setTipsVisible(true);
+          return;
+        }
+        onPress?.(data?.enum);
+      }}>
+      {data.isTestnet ? (
+        <TestnetChainLogo name={data.name} style={styles.logo} size={32} />
+      ) : (
+        <RPCStatusBadge
+          size={styles.logo.width}
+          chainEnum={data?.enum}
+          badgeStyle={styles.badgeStyle}
+          badgeSize={9}>
+          <Image
+            source={{
+              uri: data.logo,
+            }}
+            style={styles.logo}
+          />
+        </RPCStatusBadge>
+      )}
+      <View style={styles.contentContainer}>
+        <View style={styles.leftBasic}>
+          <Text style={styles.nameText} numberOfLines={1} ellipsizeMode="tail">
+            {data?.name}
+          </Text>
+          {!hideBalance && !!chainBalanceUsdValue && (
+            <View style={styles.chainSummary}>
+              <View style={styles.selectChainItemBalance}>
+                <RcWalletCC style={styles.walletIcon} />
+                <Text style={styles.usdValueText}>
+                  {formatAssetUsdValue(chainBalanceUsdValue)}
+                </Text>
+              </View>
+              {tokens && tokens.length > 0 && (
+                <>
+                  <View style={styles.divide} />
+                  <View style={styles.chainLogos}>
+                    {tokens.map(item => (
+                      <AssetAvatar
+                        key={`${item.chain}-${item.id}`}
+                        logo={item.logo_url}
+                        size={14}
+                        logoStyle={styles.chainLogoItem}
+                      />
+                    ))}
+                  </View>
+                </>
+              )}
+            </View>
+          )}
+        </View>
+        <View style={styles.rightArea}>
+          {isSelected ? <RcIconChecked /> : null}
+        </View>
+      </View>
+    </TouchableView>
+  );
+
+  if (!disabled || !finalDisabledTips) {
+    return row;
+  }
+
   return (
     <Tip
       tooltipStyle={{
@@ -64,212 +134,116 @@ function ChainItemView({
       content={finalDisabledTips}
       isVisible={tipsVisible}
       onClose={() => setTipsVisible(false)}>
-      <TouchableView
-        activeOpacity={disabled ? 1 : undefined}
-        style={[
-          styles.container,
-          disabled && styles.disable,
-          {
-            backgroundColor: isDark
-              ? colors2024['neutral-bg-2']
-              : colors2024['neutral-bg-1'],
-          },
-          isSelected && styles.isSelected,
-          style,
-        ]}
-        onPress={() => {
-          if (disabled) {
-            finalDisabledTips && setTipsVisible(true); // toast.info(finalDisabledTips);
-            return;
-          }
-          onPress?.(data?.enum);
-        }}>
-        {data.isTestnet ? (
-          <TestnetChainLogo name={data.name} style={styles.logo} size={32} />
-        ) : (
-          <>
-            <RPCStatusBadge
-              size={styles.logo.width}
-              chainEnum={data?.enum}
-              badgeStyle={styles.badgeStyle}
-              badgeSize={9}>
-              <Image
-                source={{
-                  uri: data.logo,
-                }}
-                style={styles.logo}
-              />
-            </RPCStatusBadge>
-          </>
-        )}
-        <View style={styles.contentContainer}>
-          <View style={styles.leftBasic}>
-            <Text
-              style={styles.nameText}
-              numberOfLines={1}
-              ellipsizeMode="tail">
-              {data?.name}
-            </Text>
-            {!hideBalance && !!chainBalanceItem?.usd_value && (
-              <View style={styles.chainSummary}>
-                <View style={styles.selectChainItemBalance}>
-                  <RcWalletCC style={styles.walletIcon} />
-                  <Text style={styles.usdValueText}>
-                    {formatAssetUsdValue(chainBalanceItem?.usd_value || 0)}
-                  </Text>
-                </View>
-                {tokens && tokens.length > 0 && (
-                  <>
-                    <View style={styles.divide} />
-                    <View style={styles.chainLogos}>
-                      {tokens.map(item => (
-                        <AssetAvatar
-                          key={`${item.chain}-${item.id}`}
-                          logo={item.logo_url}
-                          size={14}
-                          logoStyle={styles.chainLogoItem}
-                        />
-                      ))}
-                    </View>
-                  </>
-                )}
-              </View>
-            )}
-          </View>
-          <View style={styles.rightArea}>
-            {isSelected ? <RcIconChecked /> : null}
-          </View>
-        </View>
-      </TouchableView>
+      {row}
     </Tip>
   );
 }
 
-function ChainItemWithBalance(props: ChainItemProps) {
-  const { data, needAllAddresses } = props;
-  const {
-    matteredChainBalances: _matteredChainBalances,
-    testnetMatteredChainBalances,
-  } = useChainBalances();
-  const { matteredChainBalancesAll } = useMatteredChainBalancesAll();
+export default memo(ChainItemView);
 
-  const matteredChainBalances = useMemo(
-    () =>
-      needAllAddresses ? matteredChainBalancesAll : _matteredChainBalances,
-    [matteredChainBalancesAll, _matteredChainBalances, needAllAddresses],
-  );
+export const getChainItemStyle = createGetStyles2024(
+  ({ colors2024, isLight }) => ({
+    container: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      width: '100%',
+      gap: 12,
+      paddingTop: 14,
+      paddingBottom: 14,
+      paddingLeft: 16,
+      paddingRight: 16,
+      marginBottom: 8,
+      borderRadius: 20,
+      borderCurve: 'continuous',
+      borderWidth: 1,
+      borderColor: 'transparent',
+    },
+    rowBackground: {
+      backgroundColor: isLight
+        ? colors2024['neutral-bg-1']
+        : colors2024['neutral-bg-2'],
+    },
+    isSelected: {
+      backgroundColor: colors2024['brand-light-1'],
+      borderColor: colors2024['brand-light-2'],
+    },
+    logo: {
+      width: 38,
+      height: 38,
+      borderRadius: 16,
+      borderCurve: 'continuous',
+    },
+    contentContainer: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      flex: 1,
+    },
+    leftBasic: {
+      flexDirection: 'column',
+      flexShrink: 1,
+    },
+    nameText: {
+      fontSize: 16,
+      lineHeight: 20,
+      color: colors2024['neutral-title-1'],
+      fontWeight: '700',
+      fontFamily: 'SF Pro',
+    },
+    selectChainItemBalance: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    },
+    walletIcon: {
+      color: colors2024['neutral-foot'],
+      width: 14,
+      height: 14,
+      marginRight: 6,
+    },
+    usdValueText: {
+      fontSize: 16,
+      fontWeight: '500',
+      lineHeight: 20,
+      color: colors2024['neutral-secondary'],
+      fontFamily: 'SF Pro',
+    },
+    rightArea: {
+      flexShrink: 0,
+    },
+    disable: {
+      opacity: 0.5,
+    },
+    badgeStyle: {
+      top: 0,
+      right: 0,
+      backgroundColor: colors2024['green-default'],
+      borderColor: colors2024['neutral-title-2'],
+    },
+    chainSummary: {
+      display: 'flex',
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 4,
+    },
+    chainLogos: {
+      display: 'flex',
+      flexDirection: 'row',
+      gap: 2,
+    },
+    chainLogoItem: {
+      borderRadius: 14,
+      borderCurve: 'continuous',
+      width: 14,
+      height: 14,
+    },
+    divide: {
+      width: 1,
+      height: 12,
+      backgroundColor: colors2024['brand-light-2'],
+      marginLeft: 6,
+      marginRight: 6,
+    },
+  }),
+);
 
-  const chainBalanceItem = useMemo(() => {
-    return (
-      matteredChainBalances?.[data.serverId] ||
-      testnetMatteredChainBalances?.[data.serverId]
-    );
-  }, [data.serverId, matteredChainBalances, testnetMatteredChainBalances]);
-
-  return <ChainItemView {...props} chainBalanceItem={chainBalanceItem} />;
-}
-
-export default function ChainItem(props: ChainItemProps) {
-  if (props.hideBalance) {
-    return <ChainItemView {...props} />;
-  }
-  return <ChainItemWithBalance {...props} />;
-}
-
-const getStyle = createGetStyles2024(({ colors2024 }) => ({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '100%',
-    gap: 12,
-    paddingTop: 14,
-    paddingBottom: 14,
-    paddingLeft: 16,
-    paddingRight: 16,
-    marginBottom: 8,
-    borderRadius: 20,
-    borderCurve: 'continuous',
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  isSelected: {
-    backgroundColor: colors2024['brand-light-1'],
-    borderColor: colors2024['brand-light-2'],
-  },
-  logo: {
-    width: 38,
-    height: 38,
-    borderRadius: 16,
-    borderCurve: 'continuous',
-  },
-  contentContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    flex: 1,
-  },
-  leftBasic: {
-    flexDirection: 'column',
-    flexShrink: 1,
-  },
-  nameText: {
-    fontSize: 16,
-    lineHeight: 20,
-    color: colors2024['neutral-title-1'],
-    fontWeight: '700',
-    fontFamily: 'SF Pro',
-  },
-  selectChainItemBalance: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  walletIcon: {
-    color: colors2024['neutral-foot'],
-    width: 14,
-    height: 14,
-    marginRight: 6,
-  },
-  usdValueText: {
-    fontSize: 16,
-    fontWeight: '500',
-    lineHeight: 20,
-    color: colors2024['neutral-secondary'],
-    fontFamily: 'SF Pro',
-  },
-  rightArea: {
-    flexShrink: 0,
-  },
-  disable: {
-    opacity: 0.5,
-  },
-  badgeStyle: {
-    top: 0,
-    right: 0,
-    backgroundColor: colors2024['green-default'],
-    borderColor: colors2024['neutral-title-2'],
-  },
-  chainSummary: {
-    display: 'flex',
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  chainLogos: {
-    display: 'flex',
-    flexDirection: 'row',
-    gap: 2,
-  },
-  chainLogoItem: {
-    borderRadius: 14,
-    borderCurve: 'continuous',
-    width: 14,
-    height: 14,
-  },
-  divide: {
-    width: 1,
-    height: 12,
-    backgroundColor: colors2024['brand-light-2'],
-    marginLeft: 6,
-    marginRight: 6,
-  },
-}));
+export type ChainItemStyles = ReturnType<typeof getChainItemStyle.getStyles>;

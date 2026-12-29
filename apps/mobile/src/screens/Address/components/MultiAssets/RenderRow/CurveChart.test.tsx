@@ -638,7 +638,7 @@ describe('MultiChart balance presentation', () => {
     expect(mockTickerUnmount).not.toHaveBeenCalled();
   });
 
-  it.each<HomeProjectionAvailability>(['ready', 'partial', 'empty'])(
+  it.each<HomeProjectionAvailability>(['ready', 'partial', 'empty', 'error'])(
     'does not retain a hidden balance Skeleton for %s data',
     availability => {
       act(() => mockBalanceStore.setState({ availability: availability }));
@@ -658,7 +658,7 @@ describe('MultiChart balance presentation', () => {
       ).toBeUndefined();
       expect(
         view.getByTestId('balance-ticker', includingHidden).props.value.value,
-      ).toBe('$1234');
+      ).toBe(availability === 'error' ? '--' : '$1234');
     },
   );
 
@@ -1506,5 +1506,231 @@ describe('MultiChart balance presentation', () => {
         ([, options]) => options.decimalOverMillion === 0,
       ),
     ).toBe(true);
+  });
+
+  it('shrinks 24h change typography, arrow, and mini curve slot on narrow (<= 375dp) screens while protecting 24h suffix from clipping', () => {
+    const dimensionsMod = require('@/core/dimensions');
+    const spy = jest
+      .spyOn(dimensionsMod, 'useWindowDimensions')
+      .mockReturnValue({
+        width: 360,
+        height: 804,
+        scale: 3,
+        fontScale: 1,
+      });
+
+    try {
+      mockEffectiveHomeStore.setState({
+        mode: 'single',
+        singleAccount: {
+          address: '0x1111111111111111111111111111111111111111',
+          type: 'Simple Key Pair',
+          brandName: 'Private Key',
+        },
+        canUseAllMode: true,
+        isUsingAllMode: false,
+      });
+      mockChangeStore.setState({
+        availability: 'ready',
+        selectionGeneration: 1,
+        value: {
+          rawChange: 12.34,
+          changePercent: '0.27%',
+          isLoss: false,
+        },
+      });
+
+      const view = render(tree());
+      const toggle = view.getByTestId(E2E_ID.home.portfolioCurveToggle);
+      const rowContent = toggle.find(
+        node => node.props.pointerEvents === 'none',
+      );
+      const percentNode = toggle.findAll(
+        node =>
+          typeof node.props.animatedProps?.text === 'string' &&
+          node.props.animatedProps.text.includes('0.27%'),
+      )[0];
+      const timeNode = toggle.findAll(
+        node => node.props.animatedProps?.text === '24h',
+      )[0];
+      const arrowNode = toggle.find(node => node.props.viewBox === '0 0 24 24');
+
+      expect(StyleSheet.flatten(rowContent.props.style)).toMatchObject({
+        flexShrink: 1,
+        minWidth: 0,
+      });
+      expect(percentNode?.props.numberOfLines).toBe(1);
+      expect(percentNode?.props.ellipsizeMode).toBe('tail');
+      expect(
+        StyleSheet.flatten(percentNode?.props.style as never),
+      ).toMatchObject({
+        fontSize: 12,
+        lineHeight: 18,
+        flexShrink: 1,
+        minWidth: 0,
+      });
+      expect(timeNode?.props.numberOfLines).toBe(1);
+      expect(StyleSheet.flatten(timeNode?.props.style as never)).toMatchObject({
+        fontSize: 12,
+        lineHeight: 18,
+        flexShrink: 0,
+      });
+      expect(arrowNode.props.width).toBe(14);
+      expect(arrowNode.props.height).toBe(14);
+      expect(StyleSheet.flatten(arrowNode.props.style)).toMatchObject({
+        flexShrink: 0,
+      });
+
+      const triggerStyle = StyleSheet.flatten(
+        view.getByTestId('home-mini-curve-trigger').props.style,
+      );
+      expect(triggerStyle.width).toBe(76);
+
+      // Narrow screen + long 24h text (> 20 chars, e.g. BTC/ETH) drops one more tier to 11px
+      view.unmount();
+      mockChangeStore.setState({
+        availability: 'ready',
+        selectionGeneration: 2,
+        value: {
+          rawChange: 123456789,
+          changePercent: '0.27%',
+          isLoss: false,
+        },
+      });
+      const narrowLongView = render(tree());
+      const narrowLongToggle = narrowLongView.getByTestId(
+        E2E_ID.home.portfolioCurveToggle,
+      );
+      const narrowLongPercentNode = narrowLongToggle.findAll(
+        node =>
+          typeof node.props.animatedProps?.text === 'string' &&
+          node.props.animatedProps.text.includes('0.27%'),
+      )[0];
+      const narrowLongTimeNode = narrowLongToggle.findAll(
+        node => node.props.animatedProps?.text === '24h',
+      )[0];
+      expect(
+        StyleSheet.flatten(narrowLongPercentNode?.props.style as never)
+          .fontSize,
+      ).toBe(11);
+      expect(
+        StyleSheet.flatten(narrowLongTimeNode?.props.style as never).fontSize,
+      ).toBe(11);
+
+      // Wider screen (> 375dp) with 21-22 chars drops to 13px/16px arrow
+      narrowLongView.unmount();
+      spy.mockReturnValue({
+        width: 390,
+        height: 844,
+        scale: 3,
+        fontScale: 1,
+      });
+      mockChangeStore.setState({
+        availability: 'ready',
+        selectionGeneration: 3,
+        value: {
+          rawChange: 12345678,
+          changePercent: '0.27%',
+          isLoss: false,
+        },
+      });
+      const wideLongView = render(tree());
+      const wideLongToggle = wideLongView.getByTestId(
+        E2E_ID.home.portfolioCurveToggle,
+      );
+      const wideLongPercentNode = wideLongToggle.findAll(
+        node =>
+          typeof node.props.animatedProps?.text === 'string' &&
+          node.props.animatedProps.text.includes('0.27%'),
+      )[0];
+      const wideLongTimeNode = wideLongToggle.findAll(
+        node => node.props.animatedProps?.text === '24h',
+      )[0];
+      const wideLongArrowNode = wideLongToggle.find(
+        node => node.props.viewBox === '0 0 24 24',
+      );
+      expect(
+        StyleSheet.flatten(wideLongPercentNode?.props.style as never).fontSize,
+      ).toBe(13);
+      expect(
+        StyleSheet.flatten(wideLongTimeNode?.props.style as never).fontSize,
+      ).toBe(13);
+      expect(wideLongArrowNode.props.width).toBe(16);
+
+      // Wider screen (> 375dp) with > 22 chars drops to 12px/14px arrow
+      wideLongView.unmount();
+      mockChangeStore.setState({
+        availability: 'ready',
+        selectionGeneration: 4,
+        value: {
+          rawChange: 1234567890,
+          changePercent: '0.27%',
+          isLoss: false,
+        },
+      });
+      const wideExtraLongView = render(tree());
+      const wideExtraLongToggle = wideExtraLongView.getByTestId(
+        E2E_ID.home.portfolioCurveToggle,
+      );
+      const wideExtraLongPercentNode = wideExtraLongToggle.findAll(
+        node =>
+          typeof node.props.animatedProps?.text === 'string' &&
+          node.props.animatedProps.text.includes('0.27%'),
+      )[0];
+      const wideExtraLongTimeNode = wideExtraLongToggle.findAll(
+        node => node.props.animatedProps?.text === '24h',
+      )[0];
+      const wideExtraLongArrowNode = wideExtraLongToggle.find(
+        node => node.props.viewBox === '0 0 24 24',
+      );
+      expect(
+        StyleSheet.flatten(wideExtraLongPercentNode?.props.style as never)
+          .fontSize,
+      ).toBe(12);
+      expect(
+        StyleSheet.flatten(wideExtraLongTimeNode?.props.style as never)
+          .fontSize,
+      ).toBe(12);
+      expect(wideExtraLongArrowNode.props.width).toBe(14);
+
+      // Wider screen (> 375dp) with normal text keeps default 14px font, 16px arrow, and 100dp slot
+      wideExtraLongView.unmount();
+      mockChangeStore.setState({
+        availability: 'ready',
+        selectionGeneration: 5,
+        value: {
+          rawChange: 12.34,
+          changePercent: '0.27%',
+          isLoss: false,
+        },
+      });
+      const wideView = render(tree());
+      const wideToggle = wideView.getByTestId(E2E_ID.home.portfolioCurveToggle);
+      const widePercentNode = wideToggle.findAll(
+        node =>
+          typeof node.props.animatedProps?.text === 'string' &&
+          node.props.animatedProps.text.includes('0.27%'),
+      )[0];
+      const wideTimeNode = wideToggle.findAll(
+        node => node.props.animatedProps?.text === '24h',
+      )[0];
+      const wideArrowNode = wideToggle.find(
+        node => node.props.viewBox === '0 0 24 24',
+      );
+      expect(
+        StyleSheet.flatten(widePercentNode?.props.style as never).fontSize,
+      ).toBe(14);
+      expect(
+        StyleSheet.flatten(wideTimeNode?.props.style as never).fontSize,
+      ).toBe(14);
+      expect(wideArrowNode.props.width).toBe(16);
+      expect(
+        StyleSheet.flatten(
+          wideView.getByTestId('home-mini-curve-trigger').props.style,
+        ).width,
+      ).toBe(100);
+    } finally {
+      spy.mockRestore();
+    }
   });
 });

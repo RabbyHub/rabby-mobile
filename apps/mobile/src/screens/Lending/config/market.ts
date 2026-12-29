@@ -498,12 +498,12 @@ export const marketsData: {
 export const getMarketLogo = (market: CustomMarket) => {
   if (market === CustomMarket.proto_lido_v3) {
     return {
-      uri: 'https://static-assets.rabby.io/files/a6dc7573-a15d-4cce-9993-ee9e07204f51.png',
+      uri: 'https://static.debank.com/image/project/logo_url/lido/081388ebc44fa042561749bd5338d49e.png',
     };
   }
   if (market === CustomMarket.proto_horizon_v3) {
     return {
-      uri: 'https://static-assets.rabby.io/files/f9ab51bf-30c5-4b26-9ba5-6d730369a945.png',
+      uri: 'https://static.debank.com/image/project/logo_url/aave3/54df7839ab09493ba7540ab832590255.png',
     };
   }
   return undefined;

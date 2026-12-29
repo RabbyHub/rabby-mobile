@@ -1,7 +1,7 @@
 import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInjection';
 import 'react-native-gesture-handler';
 
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 
 import { DEFAULT_NAVBAR_FONT_SIZE, RootNames } from '@/constant/layout';
 import { WebViewControlPreload } from '@/perfs/loadables/rootNavigatorScreens';
@@ -34,7 +34,7 @@ const TabBarComponent = (props: React.ComponentProps<typeof HomeBottomBar>) => (
 );
 
 export function HomeScreenNavigator() {
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   if (__DEV__) {
     console.debug('[BottomTabNavigator] Render');
@@ -75,9 +75,9 @@ export function HomeScreenNavigator() {
               backgroundColor: 'transparent',
             },
             // headerShadowVisible: true,
-            headerTintColor: colors['neutral-title-1'],
+            headerTintColor: colors2024['neutral-title-1'],
             headerTitleStyle: {
-              color: colors['neutral-title-1'],
+              color: colors2024['neutral-title-1'],
               fontWeight: '500',
               fontSize: DEFAULT_NAVBAR_FONT_SIZE,
             },

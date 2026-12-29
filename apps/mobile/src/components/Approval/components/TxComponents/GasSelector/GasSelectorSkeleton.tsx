@@ -1,11 +1,15 @@
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { Skeleton } from '@rneui/themed';
 import React from 'react';
 import { View } from 'react-native';
 import { getStyle } from './styles';
 
 export const GasSelectorSkeleton = () => {
-  const { colors, styles } = useTheme2024({
+  const {
+    colors2024,
+    classicalColors: colors,
+    styles,
+  } = useTheme2024({
     getStyle,
   });
   return (

@@ -584,8 +584,7 @@ export const addMnemonicKeyringAndGotoSuccessScreen2024 = async (
     isExistedKR: boolean;
   };
 
-  for (let i = 0; i < arr.length; i++) {
-    const mnemonics = arr[i];
+  for (const mnemonics of arr) {
     const { keyringId, isExistedKR } = await generateKeyringWithMnemonic(
       mnemonics,
       passphrase,
@@ -614,7 +613,7 @@ export const addMnemonicKeyringAndGotoSuccessScreen2024 = async (
 
   removePreMnemonicsSync();
 
-  if (addresses.length === 1) {
+  if (addresses.length === 1 && arr[0] !== undefined) {
     return replaceToFirst(RootNames.StackAddress, {
       screen: RootNames.ImportSuccess2024,
       params: {
@@ -622,6 +621,10 @@ export const addMnemonicKeyringAndGotoSuccessScreen2024 = async (
         brandName: KEYRING_CLASS.MNEMONIC,
         isFirstImport: true,
         address: addresses,
+        mnemonicsVaultId: SecretVault.storeMnemonicsPayload({
+          mnemonics: arr[0],
+          passphrase,
+        }),
         keyringId: currentAddressInfo.keyringId || undefined,
         isExistedKR: currentAddressInfo.isExistedKR,
       },

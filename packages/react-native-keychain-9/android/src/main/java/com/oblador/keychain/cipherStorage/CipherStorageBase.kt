@@ -602,8 +602,12 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
 
   /** Encrypt provided string value. */
   @Throws(IOException::class, GeneralSecurityException::class)
-  protected fun encryptString(key: Key, value: String, handler: EncryptStringHandler?): ByteArray {
-    val cipher = getCachedInstance()
+  protected fun encryptString(
+    key: Key,
+    value: String,
+    handler: EncryptStringHandler?,
+    cipher: Cipher = getCachedInstance()
+  ): ByteArray {
     try {
       ByteArrayOutputStream().use { output ->
         if (handler != null) {
@@ -639,9 +643,9 @@ abstract class CipherStorageBase(protected val applicationContext: Context) : Ci
     key: Key,
     bytes: ByteArray,
     handler: DecryptBytesHandler?,
-    keepSecureRejection: Boolean
+    keepSecureRejection: Boolean,
+    cipher: Cipher = getCachedInstance()
   ): String {
-    val cipher = getCachedInstance()
     try {
       ByteArrayInputStream(bytes).use { input ->
         ByteArrayOutputStream().use { output ->

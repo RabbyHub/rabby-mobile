@@ -353,6 +353,12 @@ export const HomeDappDrawer: React.FC<{
     ],
   );
 
+  // The drawer Pan is passed to the B1 lists as a ref so their RNGH
+  // ScrollViews can list it in `simultaneousHandlers` (no shared Gesture
+  // object, no extra GestureDetector per page).
+  const drawerGestureRef = useRef<any>(drawerGesture);
+  drawerGestureRef.current = drawerGesture;
+
   const drawerTranslateYStyle = useAnimatedStyle(() => {
     const percent = pullPercent.value;
     const editingTravel = editingFloorTravel.value;
@@ -494,7 +500,7 @@ export const HomeDappDrawer: React.FC<{
                 {shouldMountContent ? (
                   <HomeDappDrawerContent
                     ref={contentRef}
-                    drawerGesture={drawerGesture}
+                    drawerGestureRef={drawerGestureRef}
                     drawerScrollOffsetY={drawerScrollOffsetY}
                     scrollableStatus={scrollableStatus}
                   />

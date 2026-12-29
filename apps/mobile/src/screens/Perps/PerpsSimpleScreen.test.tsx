@@ -66,37 +66,51 @@ jest.mock('@/hooks/navigation', () => ({
 }));
 
 jest.mock('@/hooks/perps/usePerpsState', () => ({
-  usePerpsState: () => ({
+  usePerpsPositionAndOpenOrders: () => [],
+  usePerpsStateActions: () => ({
     currentPerpsAccount: null,
+    fetchClearinghouseState: jest.fn(),
     fetchMarketData: jest.fn(),
     handleActionApproveStatus: jest.fn(),
     handleDeleteAgent: jest.fn(),
+    handleEnableUnifiedAccount: jest.fn(),
     handleSafeSetReference: jest.fn(),
+    handleSafeSetUnifiedAccount: jest.fn(),
     handleWithdraw: jest.fn(),
-    hasPermission: mockHasPermission,
-    isInitialized: false,
-    isLogin: false,
     login: jest.fn(),
     logout: jest.fn(),
-    perpFee: null,
-    positionAndOpenOrders: [],
     refreshData: jest.fn(),
     setInitialized: jest.fn(),
-    userFills: [],
   }),
 }));
 
+jest.mock('@/hooks/storeActivity/ScreenStoreActivityProvider', () => ({
+  ScreenStoreActivityProvider: ({ children }: { children: React.ReactNode }) =>
+    children,
+}));
+
+jest.mock('@/hooks/storeActivity/useActivityStore', () => ({
+  useActivityStore: (
+    store: (selector: (value: any) => any) => any,
+    selector: (value: any) => any,
+  ) => store(selector),
+}));
+
 jest.mock('@/hooks/perps/usePerpsStore', () => {
-  const state = {
+  const getState = () => ({
     currentClearinghouseState: null,
+    hasPermission: mockHasPermission,
+    isInitialized: false,
+    isLogin: false,
     isMarketTickerReady: false,
     isUserDataReady: false,
     marketData: [],
     marketDataMap: {},
-  };
-  const perpsStore = (selector: (value: typeof state) => unknown) =>
-    selector(state);
-  perpsStore.getState = () => state;
+  });
+  const perpsStore = (
+    selector: (value: ReturnType<typeof getState>) => unknown,
+  ) => selector(getState());
+  perpsStore.getState = getState;
   return { perpsStore };
 });
 

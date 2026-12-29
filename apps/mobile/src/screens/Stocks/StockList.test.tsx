@@ -2,7 +2,7 @@ import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { FlatList, Platform } from 'react-native';
 import type { SharedValue } from 'react-native-reanimated';
-import type { Stock, StockListData } from './types';
+import type { Quote, Stock, StockListData } from './types';
 
 const mockSetPage = jest.fn();
 const mockJump = jest.fn();
@@ -98,6 +98,24 @@ jest.mock('./StockTabs', () => {
     },
   };
 });
+jest.mock('./StockSortBar', () => {
+  const R = require('react');
+  const { View, Pressable } = require('react-native');
+  return {
+    StockSortBar: ({ onSort }: { onSort: (field: string) => void }) =>
+      R.createElement(
+        View,
+        null,
+        ['marketCap', 'change'].map(field =>
+          R.createElement(Pressable, {
+            key: field,
+            testID: 'sort-' + field,
+            onPress: () => onSort(field),
+          }),
+        ),
+      ),
+  };
+});
 jest.mock('./StockRow', () => {
   const R = require('react');
   const { View } = require('react-native');
@@ -112,7 +130,8 @@ jest.mock('./StockRow', () => {
 
 import { StockList } from './StockList';
 import { StockRow } from './StockRow';
-import { createQuoteBook } from './useStockMarketData';
+import { DEFAULT_STOCK_SORT, useStockSort } from './stockSort';
+import { createQuoteBook, publishQuotes } from './useStockMarketData';
 const tags = ['a', 'b', 'c', 'd', 'e'].map(key => ({
   key,
   name: key,
@@ -141,8 +160,47 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockDeferJS = false;
   mockJSQueue = [];
+  useStockSort.setState(DEFAULT_STOCK_SORT);
 });
 afterEach(() => jest.restoreAllMocks());
+
+it('orders rows by the presented values and holds that order between quote ticks', () => {
+  const book = createQuoteBook();
+  const quote = (change_pct: number | null) => ({ change_pct } as Quote);
+  const publish = (server_time: number, quotes: Record<string, Quote>) =>
+    publishQuotes(book, { server_time, session: 'closed', quotes });
+  publish(100, {
+    a: quote(0.01),
+    b: quote(0.05),
+    c: quote(null),
+    d: quote(-0.02),
+    e: quote(0.03),
+  });
+  render(
+    <StockList
+      data={data}
+      session="closed"
+      active
+      sheetOpen={false}
+      book={book}
+      onOpen={open}
+    />,
+  );
+  const order = () =>
+    screen
+      .UNSAFE_getAllByType(FlatList)[0]
+      .props.data.map((item: Stock) => item.symbol)
+      .join('');
+  expect(order()).toBe('abcde');
+  fireEvent.press(screen.getByTestId('sort-change'));
+  expect(order()).toBe('beadc');
+  fireEvent.press(screen.getByTestId('sort-change'));
+  expect(order()).toBe('daebc');
+  act(() => publish(101, { a: quote(0.09) }));
+  expect(order()).toBe('daebc');
+  fireEvent.press(screen.getByTestId('sort-marketCap'));
+  expect(order()).toBe('abcde');
+});
 
 it('keeps empty categories visible without adding a market data message', () => {
   render(

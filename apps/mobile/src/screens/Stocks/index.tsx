@@ -223,6 +223,8 @@ function StocksScreen({
   const [selection, select] = useState<StockSelection | null>(null);
   const [hours, setHours] = useState<'live' | 'replay' | null>(null);
   const [leaving, setLeaving] = useState(false);
+  const leavingRef = useRef(leaving);
+  leavingRef.current = leaving;
   const [sheetReady, setSheetReady] = useState(false);
   useStockSessionsPrefetch(
     online &&
@@ -230,7 +232,8 @@ function StocksScreen({
       !!list.data &&
       !!market.data &&
       !selection &&
-      !hours,
+      !hours &&
+      !leaving,
     sessionStart,
   );
   const tradeGeneration = useRef(0);
@@ -263,6 +266,7 @@ function StocksScreen({
   }:${sessionStart ?? 0}`;
   const open = useCallback(
     (company: Company) => {
+      if (leavingRef.current) return;
       if (online) {
         void getStockDetailResource().load(
           company.symbol,
@@ -288,11 +292,12 @@ function StocksScreen({
     const request = pendingTrade.current;
     pendingTrade.current = null;
     setSheetReady(false);
+    setHours(null);
+    select(null);
     if (!request) {
-      setHours(null);
-      select(null);
       return;
     }
+    leavingRef.current = true;
     setLeaving(true);
     void navigateToSimpleMarketDetail({
       navigation,
@@ -308,14 +313,22 @@ function StocksScreen({
       },
     }).then(result => {
       if (result === false) {
+        leavingRef.current = false;
         setLeaving(false);
       }
     });
   }, [navigation]);
-  // The route and its selection survive the single Perps push. Mount a fresh
-  // sheet after returning, even if the old native modal was already dismissed.
   useEffect(() => {
-    if (!focused) setLeaving(false);
+    if (!focused) {
+      leavingRef.current = false;
+      setLeaving(false);
+      if (pendingTrade.current) {
+        pendingTrade.current = null;
+        setSheetReady(false);
+        setHours(null);
+        select(null);
+      }
+    }
   }, [focused]);
   const view = useRetainedWhileInactive(
     {
@@ -336,7 +349,10 @@ function StocksScreen({
   return (
     <StockScreenLayout
       session={observation?.market.session ?? view.session}
-      onHours={() => setHours(observing ? 'replay' : 'live')}>
+      onHours={() => {
+        if (leavingRef.current) return;
+        setHours(observing ? 'replay' : 'live');
+      }}>
       {controls?.(() => setHours('replay'))}
       <QuoteFeed
         book={book}
@@ -360,13 +376,13 @@ function StocksScreen({
           online={view.online}
           session={view.session}
           active={active}
-          sheetOpen={!!selection || !!hours}
+          sheetOpen={!!selection || !!hours || leaving}
           book={book}
           onOpen={open}
         />
       ) : (
         <StockListSkeleton
-          active={online && !list.error && !selection && !hours}
+          active={online && !list.error && !selection && !hours && !leaving}
           session={view.session}
         />
       )}

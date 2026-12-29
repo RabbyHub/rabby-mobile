@@ -7,8 +7,8 @@ import {
 } from 'react-native';
 
 import { RcIconNotMatchedCC } from '@/assets/icons/common';
-import { useThemeStyles } from '@/hooks/theme';
-import { createGetStyles } from '@/utils/styles';
+import { useTheme2024 } from '@/hooks/theme';
+import { createGetStyles2024 } from '@/utils/styles';
 import { useMemo } from 'react';
 import { Text } from '@/components/Typography';
 
@@ -26,7 +26,11 @@ export function NotFoundHolder({
   textStyle?: StyleProp<TextStyle>;
   colorVariant?: 'body' | 'foot';
 }) {
-  const { colors, styles } = useThemeStyles(getNotMatchedHolderStyle);
+  const {
+    colors2024,
+    classicalColors: colors,
+    styles,
+  } = useTheme2024({ getStyle: getNotMatchedHolderStyle });
 
   const { iconColor, textColor } = useMemo(() => {
     const res = (() => {
@@ -34,13 +38,13 @@ export function NotFoundHolder({
         default:
         case 'body':
           return {
-            textColor: colors['neutral-body'] as ColorValue,
-            iconColor: colors['neutral-body'] as ColorValue,
+            textColor: colors2024['neutral-body'] as ColorValue,
+            iconColor: colors2024['neutral-body'] as ColorValue,
           };
         case 'foot':
           return {
-            textColor: colors['neutral-foot'] as ColorValue,
-            iconColor: colors['neutral-foot'] as ColorValue,
+            textColor: colors2024['neutral-foot'] as ColorValue,
+            iconColor: colors2024['neutral-foot'] as ColorValue,
           };
       }
     })();
@@ -50,7 +54,7 @@ export function NotFoundHolder({
     }
 
     return res;
-  }, [colorVariant, colors, propIconColor]);
+  }, [colorVariant, propIconColor, colors2024]);
 
   return (
     <View style={StyleSheet.flatten([styles.container, style])}>
@@ -70,18 +74,20 @@ export function NotFoundHolder({
     </View>
   );
 }
-const getNotMatchedHolderStyle = createGetStyles(colors => {
-  return {
-    container: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    emptyText: {
-      marginTop: 12,
-      fontSize: 15,
-      color: colors['neutral-body'],
-      fontWeight: '500',
-    },
-  };
-});
+const getNotMatchedHolderStyle = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      container: {
+        flex: 1,
+        alignItems: 'center',
+        justifyContent: 'center',
+      },
+      emptyText: {
+        marginTop: 12,
+        fontSize: 15,
+        color: colors2024['neutral-body'],
+        fontWeight: '500',
+      },
+    };
+  },
+);

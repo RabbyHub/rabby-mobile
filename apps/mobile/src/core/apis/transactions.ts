@@ -1,3 +1,4 @@
+import { isEthTransfer } from '@/utils/transferGas';
 import { Chain } from '@/constant/chains';
 import {
   CAN_ESTIMATE_L1_FEE_CHAINS,
@@ -141,6 +142,7 @@ export async function calcGasLimit({
     .isGreaterThan(rawAmountToBn(nativeTokenBalance));
   if (gasNotEnough) {
     ratio = explainTx.gas.gas_ratio;
+    if (isEthTransfer(tx) && !(ratio >= 1)) ratio = 1;
   }
   const recommendGasLimitRatio = needRatio ? ratio : 1;
   let recommendGasLimit = needRatio

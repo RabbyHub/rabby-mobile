@@ -24,6 +24,7 @@ import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import { Text, TextInput } from '@/components/Typography';
 import { MarketSlippage } from './MarketSlippage';
+import { PerpsSheetTitleBar } from './PerpsSheetTitleBar';
 import {
   BOTTOM_BUTTON_SINGLE_HEIGHT,
   BOTTOM_BUTTON_TITLE_STYLE,
@@ -127,15 +128,18 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
       onDismiss={onClose}
       snapPoints={[maxHeight]}>
       <AutoLockView style={[styles.container]}>
-        <BottomSheetScrollView contentContainerStyle={styles.scrollViewContent}>
-          <View>
-            <Text style={styles.title}>
-              {orderType === 'limit'
+        <View style={styles.header}>
+          <PerpsSheetTitleBar
+            title={
+              orderType === 'limit'
                 ? t('page.perpsDetail.PerpsOpenPositionCheckPopup.limitTitle')
-                : t('page.perpsDetail.PerpsOpenPositionCheckPopup.marketTitle')}
-            </Text>
-          </View>
-
+                : t('page.perpsDetail.PerpsOpenPositionCheckPopup.marketTitle')
+            }
+            onBack={() => onClose?.()}
+            backDisabled={loading}
+          />
+        </View>
+        <BottomSheetScrollView contentContainerStyle={styles.scrollViewContent}>
           <View style={styles.list}>
             <View style={styles.listItem}>
               <View style={styles.listItemMain}>
@@ -359,8 +363,11 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
             }
             onPress={async () => {
               setLoading(true);
-              await onConfirm?.();
-              setLoading(false);
+              try {
+                await onConfirm?.();
+              } finally {
+                setLoading(false);
+              }
             }}
             loading={loading}
           />
@@ -412,15 +419,7 @@ const getStyle = createGetStyles2024(ctx => {
       marginBottom: 12,
       paddingHorizontal: 20,
     },
-    title: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 20,
-      lineHeight: 24,
-      fontWeight: '800',
-      color: colors2024['neutral-title-1'],
-      marginBottom: 16,
-      textAlign: 'center',
-    },
+    header: { paddingHorizontal: 20, paddingBottom: 16 },
     list: {
       borderRadius: 16,
       borderCurve: 'continuous',

@@ -17,22 +17,22 @@ import {
   SecurityEngineLevel,
 } from '@/constant/security';
 import { Tip } from '@/components/Tip';
-import { TouchableOpacity, View } from 'react-native';
+import { TouchableOpacity, View, StyleSheet } from 'react-native';
 import {
   AppBottomSheetModal,
   AppBottomSheetModalTitle,
 } from '@/components/customized/BottomSheet';
 import { BottomSheetScrollView } from '@gorhom/bottom-sheet';
 
-import { StyleSheet } from 'react-native';
-import { AppColorsVariants } from '@/constant/theme';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { Radio } from '@/components/Radio';
 import { Button } from '@/components';
 import { Switch } from '@rneui/themed';
 import { ScreenLayouts } from '@/constant/layout';
 import { Divide } from '../Actions/components/Divide';
 import { Text } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 const getRuleDrawerWrapperStyles = (colors: AppColorsVariants) =>
   StyleSheet.create({
@@ -404,7 +404,7 @@ const RuleDrawer = ({
     if (!level) return ruleConfig.valueDescription;
     return ruleConfig.descriptions?.[level] || ruleConfig.valueDescription;
   }, [selectRule]);
-  const colors = useThemeColors();
+  const { classicalColors: colors, colors2024 } = useTheme2024();
   const levelStyles = getLevelStyles(colors, currentLevel);
   const ruleDrawerWrapperStyles = getRuleDrawerWrapperStyles(colors);
   const styles = React.useMemo(() => getStyles(colors), [colors]);
@@ -482,9 +482,14 @@ const RuleDrawer = ({
     <AppBottomSheetModal
       ref={modalRef}
       onDismiss={handleClose}
-      enableDynamicSizing>
+      enableDynamicSizing
+      {...makeBottomSheetProps({
+        colors: colors2024,
+        linearGradientType: 'bg1',
+      })}>
       <BottomSheetScrollView style={styles.mainView}>
         <AppBottomSheetModalTitle
+          style={{ paddingTop: 8 }}
           title={t('page.securityEngine.ruleDetailTitle')}
         />
 

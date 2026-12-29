@@ -21,11 +21,11 @@ import {
   View,
   ViewStyle,
 } from 'react-native';
-import { AppColorsVariants } from '@/constant/theme';
-import { useTheme2024, useThemeColors } from '@/hooks/theme';
+
+import { useTheme2024 } from '@/hooks/theme';
 import { useApprovalPopup } from '@/hooks/useApprovalPopup';
 import useDebounce from 'react-use/lib/useDebounce';
-import { createGetStyles2024 } from '@/utils/styles';
+import { createGetStyles2024, AppColorsVariants } from '@/utils/styles';
 import { MiniFooterResendCancelGroup } from './MiniFooterResendCancelGroup';
 import { RetryUpdateType } from '@/utils/errorTxRetry';
 

@@ -50,6 +50,21 @@ interface NativeModulesStatic {
       METRO_CACHE_ENABLED?: boolean;
     };
     forceExitApp(): void;
+    getGestureResidueSnapshot(): Promise<{
+      enabled: boolean;
+      residues: Array<{
+        id: number;
+        event: string;
+        viewClass?: string;
+        reactTag?: number;
+        staleHandlerTags: number[];
+        newHandlerTag?: number;
+        leakedHandlerTags: number[];
+        message?: string;
+        at: number;
+      }>;
+    }>;
+    setGestureResidueProbeEnabled(enabled: boolean): void;
     measureViewRelativeTo(
       anchorTag: number,
       viewportTag: number,

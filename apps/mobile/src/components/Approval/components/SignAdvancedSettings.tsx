@@ -5,7 +5,7 @@ import {
 } from '@/components/customized/BottomSheet';
 import { FooterButton } from '@/components/FooterButton/FooterButton';
 import { MINIMUM_GAS_LIMIT } from '@/constant/gas';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { BottomSheetTextInput, BottomSheetView } from '@gorhom/bottom-sheet';
 import BigNumber from 'bignumber.js';
 import React from 'react';
@@ -19,7 +19,8 @@ import {
 } from 'react-native';
 import { Card } from './Actions/components/Card';
 import DescItem from './Actions/components/DescItem';
-import { getStyles } from './TxComponents/GasSelector/styles';
+import { getStyle } from './TxComponents/GasSelector/styles';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import { Text } from '@/components/Typography';
 
 export interface AdvancedSettingsChange {
@@ -30,6 +31,7 @@ export interface AdvancedSettingsChange {
 }
 
 interface GasSelectorProps {
+  minimumGasLimit?: number;
   gasLimit: string | undefined;
   onChange(gas: AdvancedSettingsChange): void;
   isReady: boolean;
@@ -42,6 +44,7 @@ interface GasSelectorProps {
 }
 
 export const SignAdvancedSettings = ({
+  minimumGasLimit = MINIMUM_GAS_LIMIT,
   gasLimit,
   onChange,
   isReady,
@@ -56,8 +59,10 @@ export const SignAdvancedSettings = ({
   const { t } = useTranslation();
   const [gasLimitDraft, setGasLimitDraft] = React.useState<string>();
   const afterGasLimit = gasLimitDraft ?? Number(gasLimit);
-  const colors = useThemeColors();
-  const styles = React.useMemo(() => getStyles(colors), [colors]);
+  const validGasLimit =
+    Number.isSafeInteger(Number(afterGasLimit)) &&
+    Number(afterGasLimit) >= minimumGasLimit;
+  const { colors2024, classicalColors, styles } = useTheme2024({ getStyle });
   const [nonceDraft, setNonceDraft] = React.useState<number>();
   const customNonce = nonceDraft ?? Number(nonce);
   const [isFirstTimeLoad, setIsFirstTimeLoad] = React.useState(true);
@@ -107,10 +112,12 @@ export const SignAdvancedSettings = ({
         status: 'error',
         message: t('page.signTx.gasLimitEmptyAlert'),
       };
-    } else if (Number(afterGasLimit) < MINIMUM_GAS_LIMIT) {
+    } else if (!validGasLimit) {
       newValue.gasLimit = {
         status: 'error',
-        message: t('page.signTx.gasLimitMinValueAlert'),
+        message: t('page.signTx.gasLimitMinValueAlert', {
+          min: minimumGasLimit,
+        }),
       };
     }
     if (new BigNumber(customNonce).lt(recommendNonce) && !disableNonce) {
@@ -152,6 +159,7 @@ export const SignAdvancedSettings = ({
   };
 
   const handleModalConfirmGas = () => {
+    if (!validGasLimit) return;
     handleConfirmGas();
     setVisible(false);
   };
@@ -159,7 +167,7 @@ export const SignAdvancedSettings = ({
   React.useEffect(() => {
     formValidator();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [afterGasLimit, customNonce]);
+  }, [minimumGasLimit, validGasLimit, afterGasLimit, customNonce]);
 
   React.useEffect(() => {
     if (isReady && isFirstTimeLoad) {
@@ -194,9 +202,15 @@ export const SignAdvancedSettings = ({
         keyboardBlurBehavior="restore"
         onDismiss={() => setVisible(false)}
         ref={modalRef}
-        handleStyle={styles.cardModal}>
+        {...makeBottomSheetProps({
+          colors: colors2024,
+          linearGradientType: 'bg2',
+        })}>
         <BottomSheetView style={styles.cardModal}>
-          <AppBottomSheetModalTitle title={t('page.signTx.advancedSettings')} />
+          <AppBottomSheetModalTitle
+            style={{ paddingTop: 8 }}
+            title={t('page.signTx.advancedSettings')}
+          />
 
           <View style={styles.cardMain}>
             <View>
@@ -230,7 +244,7 @@ export const SignAdvancedSettings = ({
                     style={StyleSheet.flatten([
                       styles.tip,
                       {
-                        color: colors['red-default'],
+                        color: classicalColors['red-default'],
                       },
                     ])}>
                     {validateStatus.gasLimit.message}
@@ -297,7 +311,7 @@ export const SignAdvancedSettings = ({
                   style={StyleSheet.flatten([
                     styles.tip,
                     {
-                      color: colors['red-default'],
+                      color: classicalColors['red-default'],
                     },
                   ])}>
                   {validateStatus.nonce.message}
@@ -313,7 +327,7 @@ export const SignAdvancedSettings = ({
             footerStyle={styles.footer}
             title={t('global.confirm')}
             onPress={handleModalConfirmGas}
-            disabled={!isReady}
+            disabled={!isReady || !validGasLimit}
           />
         </BottomSheetView>
       </AppBottomSheetModal>

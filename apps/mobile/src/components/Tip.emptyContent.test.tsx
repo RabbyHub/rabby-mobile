@@ -6,7 +6,13 @@ import { Text } from '@/components/Typography';
 import { hasTipContent, Tip } from './Tip';
 
 jest.mock('@/hooks/theme', () => ({
-  useThemeStyles: () => ({ colors: {}, styles: {} }),
+  useTheme2024: () => ({
+    classicalColors: {
+      'neutral-bg-1': '#ffffff',
+      'neutral-black': '#000000',
+      'neutral-title-2': '#192945',
+    },
+  }),
 }));
 jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,

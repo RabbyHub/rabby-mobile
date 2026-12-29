@@ -383,6 +383,8 @@ export const SignText = ({
           safeAddress: safeInfo.address,
           chainId: chainId,
           safeMessageHash: safeMessageHash,
+          version: safeInfo.version,
+          confirmations: currentSafeMessage?.safeMessage?.confirmations || [],
         },
         extra: {
           popupProps: {

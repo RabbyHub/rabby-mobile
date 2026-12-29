@@ -44,3 +44,23 @@ diff --git a/lib/module/frameCallback/FrameCallbackRegistryUI.js b/lib/module/fr
          callback.startTime = null;
          this.activeFrameCallbacks.delete(callbackId);
          if (this.activeFrameCallbacks.size === 0) {
+diff --git a/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp b/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp
+index b7c63e16648e41ae38b27dd0d4fe549192e6a99b..3f5befa4bd23a6fe7f101609af5ef6a8882ec73f 100644
+--- a/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp
++++ b/Common/cpp/reanimated/Fabric/ReanimatedMountHook.cpp
+@@ -55,6 +55,15 @@ void ReanimatedMountHook::shadowTreeDidMount(
+         shadowTree.commit(
+             [&](RootShadowNode const &oldRootShadowNode)
+                 -> RootShadowNode::Unshared {
++              if (propsRegistry_->shouldReanimatedSkipCommit()) {
++                // React Native committed a new tree after we unpaused above.
++                // That commit already includes the props from PropsRegistry.
++                // Committing on top of it would make its mount look like a
++                // Reanimated mount, so commits would stay paused and running
++                // animations would freeze.
++                return nullptr;
++              }
++
+               PropsMap propsMap;
+ 
+               RootShadowNode::Unshared rootNode =

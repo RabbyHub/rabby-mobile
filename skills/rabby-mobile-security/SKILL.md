@@ -1,6 +1,6 @@
 ---
 name: rabby-mobile-security
-description: Rabby Mobile frontend security policy. Use when adding, changing, or reviewing dependencies and native dependencies, yarn patches, encryption and persistence, display or transfer of private keys / seed phrases / passwords, signing and transaction confirmation, dApp WebView and bridge, external input (deeplinks, QR scans, WalletConnect), remote config and API data, logs / analytics / Sentry, debug entry points, or network configuration. Extend the rules by their goal to cases they do not list; never break a rule on your own, hand it to a human to decide.
+description: Rabby Mobile frontend security policy. Use when adding, changing, or reviewing dependencies and native dependencies, yarn patches, encryption and persistence, display or transfer of private keys / seed phrases / passwords, transaction editors, previews, proposal queues, signing and confirmation, dApp WebView and bridge, external input (deeplinks, QR scans, WalletConnect), remote config and API data, logs / analytics / Sentry, debug entry points, or network configuration. Extend the rules by their goal to unlisted cases and refer exceptions to a human.
 ---
 
 # Rabby Mobile Frontend Security
@@ -102,6 +102,23 @@ decrypted vaults, and keystores.
      from outside.
    - Business code that calls `apisKeyring.sign*` without a confirmation UI is
      a violation unless it is an approved exception.
+   - For changes to transaction actions, previews, simulation, queues or
+     signing, follow each affected flow to its last confirmation and signer.
+     Trace new requests separately from existing proposals and replacements.
+     Include unchanged callers, single and batch actions, direct inputs,
+     balance or maximum shortcuts and their callbacks. Fixed proposals must
+     be read-only. An edit on a mutable transaction requires a fresh review.
+   - Trace the original request, the final preview and simulation, and the
+     bytes passed to each signer. Identify any reused transaction, typed data
+     or digest. Compare the reviewed fields and calldata with the signing
+     payload. Checking a stored hash against its own source cannot establish
+     what the user reviewed.
+   - Vary the request, preview and stored payload one at a time, keeping
+     the other two fixed. If reviewed data is missing or differs from the
+     signing payload, verify zero signer calls and no successful approval.
+     Include an unchanged request and a valid edit followed by review as
+     positive controls. Use a mock signer or label the evidence as a static
+     trace.
 2. Built-in transactions declare a scope: `apps/mobile/skills/tx-scope.md`.
 3. Compare business addresses with `isSameAddress`:
    `apps/mobile/skills/address-handling.md`.

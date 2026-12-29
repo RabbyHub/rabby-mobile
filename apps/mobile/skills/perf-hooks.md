@@ -269,6 +269,64 @@ Good APIs naturally steer callers toward:
 - less repeated computation
 - less repeated rendering
 
+### 10. Audit Prop Drilling By Layer
+
+Prop drilling is a review signal, not a blanket ban. Decide by what the value
+is and who owns its update:
+
+- **Independent leaf/row state** (per-item RPC status, per-row flags, per-row
+  selection/error state): do not pipe it unchanged through two or more
+  intermediate components that never read it. Let the leaf subscribe directly
+  with a narrow selector keyed by a stable ID, or let the scene owner expose a
+  scene-scoped provider/selector. The leaf subscription must stay lightweight
+  (no request, effect, or broad store read per row).
+- **Shared scene-derived summary** (a balance map computed once, a filtered
+  list, shared row styles): passing the already-computed result from the
+  scene owner to the list/row is acceptable and preferred over recomputing it
+  in every row. Keep the value small/stable; do not pass a large raw store
+  object just to let each row split it.
+- **Reusable component-library composition**: generic library components that
+  compose subcomponents may legitimately thread configuration props through
+  wrapper layers. When the prop is a cross-cutting context/value rather than
+  part of the public API, suggest a scoped Context/Provider at the library
+  boundary instead of deeper drilling.
+
+For business screens/components, default to **direct (直通) consumption**:
+select at the leaf that renders the value, or derive once at the scene and
+pass the result one level. Flag any prop that travels through two or more
+intermediate business layers without being consumed and ask:
+
+1. Is this independent leaf state or a shared scene summary?
+2. If independent, can the leaf subscribe narrowly by stable ID?
+3. If shared, can the scene compute it once and pass the final value?
+4. If a library wrapper is involved, would a boundary Context/Provider keep
+   the public API cleaner?
+
+Do not "fix" prop drilling by moving the subscription to a broad parent that
+rerenders the whole list. That trades drilling for a larger fan-out.
+
+### 11. Treat Theme/Style Hooks As Subscriptions, And Keep Factories Separate
+
+`useTheme2024` / `useThemeTurbo` memoizes the generated style object per hook
+instance, so style recomputation is usually not the main cost. Each hook
+instance still sets up subscriptions/reads for theme, color scheme, safe-area
+insets, window dimensions and language.
+
+- In a long list, mounting that hook once per row is a subscription/mount
+  cost even though every row's style object is individually memoized.
+- If measurement shows this cost matters, call the row component's **own**
+  style factory once at the list/container level with one theme hook and pass
+  the memoized style result to rows.
+- Keep style factories separated by layer: list chrome/layout styles and
+  row/item styles must remain distinct factories. Do not merge them into one
+  giant factory just to share the `useTheme*` call.
+- Do not lift theme/style hooks by default for small lists or unmeasured
+  cases; colocalizing the hook with the component is fine when the mount and
+  subscription cost is not material.
+
+Style factory/API conventions live in the UI platform/style guidance and
+cross-reference this performance rule.
+
 ## Page-Level Data-Cycle Render Audit
 
 A page can look fast in a static screenshot and still re-render its whole tree on
@@ -514,6 +572,10 @@ Before merging changes in this area, check:
   business state?
 - Are there residual broad subscribers still sitting in the same path?
 - Am I scanning the same inputs multiple times when one pass would do?
+- Is independent leaf/row state being drilled through unconsuming layers
+  instead of using a narrow leaf selector or scene-scoped context?
+- Is a shared scene summary computed once and passed as a small stable result
+  instead of being rebuilt in each row?
 - Does the API limit misuse, or does it encourage misuse?
 
 ## Preference Order

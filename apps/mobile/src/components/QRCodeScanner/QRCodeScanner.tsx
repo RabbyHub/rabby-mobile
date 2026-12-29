@@ -1,4 +1,4 @@
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Image,
@@ -20,7 +20,7 @@ import {
 } from 'react-native-vision-camera';
 import { Text } from '../Text';
 import { useAppState } from '@react-native-community/hooks';
-import { AppColorsVariants } from '@/constant/theme';
+
 import ScanLineImage from '@/assets2024/images/scan.png';
 import Animated, {
   interpolate,
@@ -29,6 +29,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
+import type { AppColorsVariants } from '@/utils/styles';
 
 /** Side margin the scanner keeps on a plain phone window. */
 const SCANNER_SIDE_ALLOWANCE = 70;
@@ -92,7 +93,7 @@ export const CameraView = ({
   showScanLine,
   active = true,
 }: CameraViewProps) => {
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
   const { width: windowWidth } = useWindowDimensions();
   const size = sizeProp ?? resolveScannerSquareSize(windowWidth);
   const [initialized, setInitialized] = useState(false);
@@ -207,7 +208,7 @@ export const QRCodeScanner = ({
 }: QRCodeScannerProps) => {
   const { hasPermission, requestPermission } = useCameraPermission();
   const appState = useAppState();
-  const colors = useThemeColors();
+  const { classicalColors: colors } = useTheme2024();
 
   React.useEffect(() => {
     if (!hasPermission && appState === 'active') {

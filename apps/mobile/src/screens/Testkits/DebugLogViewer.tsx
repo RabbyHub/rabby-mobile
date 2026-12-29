@@ -32,7 +32,7 @@ import { toast } from '@/components2024/Toast';
 import { APP_RUNTIME_ENV } from '@/constant/env';
 import { RootNames } from '@/constant/layout';
 import { isNonPublicProductionEnv } from '@/constant';
-import { getOnlineConfig, subscribeOnlineConfig } from '@/core/config/online';
+import { getOnlineConfig } from '@/core/config/online';
 import { useTheme2024 } from '@/hooks/theme';
 import { APP_FILE_LOGGING_ONLINE_SWITCH } from '@/utils/logging/policy';
 import { shareLocalFile } from '@/utils/shareLocalFile';
@@ -868,13 +868,9 @@ export default function DebugLogViewerScreen(): JSX.Element {
     const unsubscribeSettings = subscribeAppLogFileSettings(() => {
       refreshSnapshot().catch(noop);
     });
-    const unsubscribeOnline = subscribeOnlineConfig(() => {
-      refreshSnapshot().catch(noop);
-    });
 
     return () => {
       unsubscribeSettings();
-      unsubscribeOnline();
     };
   }, [refreshSnapshot]);
 

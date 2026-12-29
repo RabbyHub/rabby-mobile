@@ -1,7 +1,7 @@
 import React from 'react';
-import { useThemeStyles } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 
-import { createGetStyles } from '@/utils/styles';
+import { createGetStyles2024 } from '@/utils/styles';
 
 import { NFTBadgeType } from '../utils';
 import { Text } from '@/components/Typography';
@@ -12,7 +12,7 @@ export default function ApprovalNFTBadge({
 }: RNViewProps & {
   type: NFTBadgeType;
 }) {
-  const { styles } = useThemeStyles(getNFTBadgeStyle);
+  const { styles } = useTheme2024({ getStyle: getNFTBadgeStyle });
 
   return (
     <Text
@@ -24,19 +24,21 @@ export default function ApprovalNFTBadge({
   );
 }
 
-const getNFTBadgeStyle = createGetStyles(colors => {
-  return {
-    nftTypeBadge: {
-      borderRadius: 2,
-      borderCurve: 'continuous',
-      borderStyle: 'solid',
-      borderColor: colors['neutral-line'],
-      borderWidth: 0.5,
-      paddingVertical: 1,
-      paddingHorizontal: 4,
-      fontSize: 12,
-      fontWeight: '400',
-      color: colors['neutral-foot'],
-    },
-  };
-});
+const getNFTBadgeStyle = createGetStyles2024(
+  ({ colors2024, classicalColors: colors }) => {
+    return {
+      nftTypeBadge: {
+        borderRadius: 2,
+        borderCurve: 'continuous',
+        borderStyle: 'solid',
+        borderColor: colors['neutral-line'],
+        borderWidth: 0.5,
+        paddingVertical: 1,
+        paddingHorizontal: 4,
+        fontSize: 12,
+        fontWeight: '400',
+        color: colors2024['neutral-foot'],
+      },
+    };
+  },
+);

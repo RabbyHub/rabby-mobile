@@ -1,5 +1,5 @@
 import { RcIconGasAccountHeaderRight } from '@/assets/icons/gas-account';
-import { useGetBinaryMode, useTheme2024, useThemeColors } from '@/hooks/theme';
+import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -23,7 +23,7 @@ import { MODAL_GATE_IDS } from '@/utils/modalGate';
 export const GasAccountHeader: React.FC<{ showWithdraw: () => void }> = ({
   showWithdraw: openWithdrawPopup,
 }) => {
-  const color = useThemeColors();
+  const { classicalColors: color } = useTheme2024();
   const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
   const columnInset = useSystemColumnInset();
   const { t } = useTranslation();
@@ -86,7 +86,7 @@ export const GasAccountHeader: React.FC<{ showWithdraw: () => void }> = ({
                 onPress={handleWithdraw}
                 hitSlop={10}>
                 <RcIconWithdrawCC
-                  color={colors2024['neutral-body']}
+                  color={color['neutral-body']}
                   style={styles.optionIcon}
                 />
                 <Text style={styles.text}>{t('page.gasAccount.withdraw')}</Text>
@@ -98,7 +98,7 @@ export const GasAccountHeader: React.FC<{ showWithdraw: () => void }> = ({
                 onPress={handleSwitch}
                 hitSlop={10}>
                 <RcIconSwitchCC
-                  color={colors2024['neutral-body']}
+                  color={color['neutral-body']}
                   style={styles.optionIcon}
                 />
                 <Text style={styles.text}>
@@ -153,7 +153,7 @@ const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
   },
   content: {
     width: 'auto',
-    backgroundColor: colors['neutral-card1'],
+    backgroundColor: colors2024['neutral-card-1'],
     height: 'auto',
     marginLeft: 6,
     borderRadius: 12,
@@ -165,7 +165,7 @@ const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({
     height: 16,
   },
   text: {
-    color: colors2024['neutral-body'],
+    color: colors['neutral-body'],
     fontFamily: 'SF Pro Rounded',
     fontSize: 16,
     lineHeight: 20,

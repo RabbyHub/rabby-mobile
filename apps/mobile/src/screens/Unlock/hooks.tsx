@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { apisLock } from '@/core/apis';
+import { apisKeychain, apisLock } from '@/core/apis';
 import { MMKVStorageStrategy, zustandByMMKV } from '@/core/storage/mmkv';
 import { APP_MMKV_WEAK_KEYS } from '@/core/storage/mmkvConstants';
 import { useBiometrics } from '@/hooks/biometrics';
@@ -20,10 +20,12 @@ export enum UNLOCK_STATE {
 type UnlockState = {
   /** @deprecated */
   hasLeftFromUnlock: boolean;
+  declinedBiometricRepair: boolean;
   status: UNLOCK_STATE;
 };
 const unlockStateStore = zCreate<UnlockState>(() => ({
   hasLeftFromUnlock: false,
+  declinedBiometricRepair: false,
   status: UNLOCK_STATE.IDLE,
 }));
 
@@ -42,9 +44,10 @@ function setUnlockState(valOrFunc: UpdaterOrPartials<UnlockState>) {
 const unlockApp = async (
   password: string,
   options: UnlockWalletOptions = {},
-) => {
-  if (unlockStateStore.getState().status !== UNLOCK_STATE.IDLE)
-    return { error: '' } as UnlockResultErrors;
+): Promise<UnlockResultErrors & { skipped?: true }> => {
+  if (unlockStateStore.getState().status !== UNLOCK_STATE.IDLE) {
+    return { error: '', skipped: true };
+  }
 
   setUnlockState(prev => ({ ...prev, status: UNLOCK_STATE.UNLOCKING }));
 
@@ -149,21 +152,46 @@ export function useTipedUserEnableBiometrics() {
     !computed.settingsAuthEnabled;
 
   const tipEnableBiometrics = useCallback(
-    async (password: string) => {
+    async (password: string, isRepairActive?: () => boolean) => {
+      // A refusal does not invalidate the key. Keep the setting and the
+      // persisted enrollment preference intact, even if the user declines.
       const result = {
-        needAlert: shouldTipedUserEnableBiometrics,
+        needAlert: isRepairActive
+          ? computed.settingsAuthEnabled &&
+            computed.couldSetupBiometrics &&
+            !unlockStateStore.getState().declinedBiometricRepair
+          : shouldTipedUserEnableBiometrics,
         success: false,
         passed: false,
       };
-      if (!shouldTipedUserEnableBiometrics) return result;
+      if (!result.needAlert) {
+        return result;
+      }
 
       const action = async () => {
         try {
+          if (isRepairActive && !isRepairActive()) {
+            return result;
+          }
           await apisLock.throwErrorIfInvalidPwd(password);
+          // Switching modes, another submission or unmount cancels the offer.
+          // A changed setting or unknown password origin must not arm a write.
+          if (
+            isRepairActive &&
+            (!isRepairActive() ||
+              !apisKeychain.isAuthenticatedByBiometrics() ||
+              !apisKeychain.usesAndroidAuthBoundKey(
+                apisKeychain.getDefaultBiometricsAuthenticationType(),
+              ))
+          ) {
+            return result;
+          }
           toggleBiometrics(true, {
             validatedPassword: password,
           });
-          setHasTipedUserEnableBiometrics(true);
+          if (!isRepairActive) {
+            setHasTipedUserEnableBiometrics(true);
+          }
           return { ...result, passed: true };
         } catch (error: any) {
           toast.show(error?.message || 'Invalid password');
@@ -171,11 +199,13 @@ export function useTipedUserEnableBiometrics() {
         }
       };
 
-      return new Promise<typeof result>((resolve, reject) => {
+      return new Promise<typeof result>(resolve => {
         Alert.alert(
-          t('page.unlock.biometrics.enableBiometricAlert.title', {
-            bioType: computed.systemAuthTypeLabel,
-          }),
+          isRepairActive
+            ? t('component.AuthenticationModals.processBiometrics.authFailed')
+            : t('page.unlock.biometrics.enableBiometricAlert.title', {
+                bioType: computed.systemAuthTypeLabel,
+              }),
           t('page.unlock.biometrics.enableBiometricAlert.content', {
             bioType: computed.systemAuthTypeLabel,
           }),
@@ -184,13 +214,17 @@ export function useTipedUserEnableBiometrics() {
               text: t('page.unlock.biometrics.enableBiometricAlert.no'),
               style: 'cancel',
               onPress: () => {
-                setHasTipedUserEnableBiometrics(true);
+                if (isRepairActive) {
+                  unlockStateStore.setState({ declinedBiometricRepair: true });
+                } else {
+                  setHasTipedUserEnableBiometrics(true);
+                }
                 resolve({ ...result, passed: true });
               },
             },
             {
               text: t('page.unlock.biometrics.enableBiometricAlert.yes'),
-              onPress: async () => {
+              onPress: () => {
                 resolve(action());
               },
             },
@@ -202,6 +236,8 @@ export function useTipedUserEnableBiometrics() {
       shouldTipedUserEnableBiometrics,
       toggleBiometrics,
       computed.systemAuthTypeLabel,
+      computed.settingsAuthEnabled,
+      computed.couldSetupBiometrics,
     ],
   );
 

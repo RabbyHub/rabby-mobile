@@ -12,7 +12,8 @@ jest.mock('@/components/Typography', () => ({
   Text: require('react-native').Text,
 }));
 jest.mock('@/hooks/theme', () => ({
-  getTheme2024: ({ getStyle }: any) => getStyle.getStyles({ colors2024: {} }),
+  getTheme2024: ({ getStyle }: any) =>
+    getStyle.getStyles({ colors2024: {}, classicalColors: {} }),
 }));
 jest.mock('@/utils/styles', () => ({
   createGetStyles2024: (getStyles: unknown) => ({ getStyles }),

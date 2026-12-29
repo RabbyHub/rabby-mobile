@@ -1,7 +1,9 @@
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
+import { Skeleton } from '@rneui/themed';
 import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
+import { LoadingLinear } from '@/screens/TokenDetail/components/TokenPriceChart/LoadingLinear';
 import { CheckBoxRect } from './CheckBox';
 import { Text } from '@/components/Typography';
 
@@ -9,6 +11,7 @@ export interface Props {
   icon: React.ReactNode;
   title: string;
   balance?: string;
+  balanceLoading?: boolean;
   badge?: React.ReactNode;
   selected?: boolean;
   disabled?: boolean;
@@ -19,6 +22,7 @@ export const SelectableAddressItem: React.FC<Props> = ({
   icon,
   title,
   balance,
+  balanceLoading,
   badge,
   selected,
   disabled,
@@ -39,7 +43,17 @@ export const SelectableAddressItem: React.FC<Props> = ({
           </Text>
           {badge}
         </View>
-        {balance ? <Text style={styles.itemBalanceText}>{balance}</Text> : null}
+        {balanceLoading ? (
+          <Skeleton
+            animation="wave"
+            LinearGradientComponent={LoadingLinear}
+            width={72}
+            height={18}
+            style={styles.balanceSkeleton}
+          />
+        ) : balance ? (
+          <Text style={styles.itemBalanceText}>{balance}</Text>
+        ) : null}
       </View>
       <View style={disabled && styles.checkboxDisabled}>
         <CheckBoxRect checked={selected} />
@@ -86,5 +100,10 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
     fontFamily: 'SF Pro Rounded',
     color: colors2024['neutral-body'],
+  },
+  balanceSkeleton: {
+    borderRadius: 8,
+    borderCurve: 'continuous',
+    backgroundColor: colors2024['neutral-bg-2'],
   },
 }));

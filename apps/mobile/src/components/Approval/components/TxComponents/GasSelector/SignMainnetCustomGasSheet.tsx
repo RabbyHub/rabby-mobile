@@ -39,6 +39,7 @@ import { Divide } from '../../Actions/components/Divide';
 import IconInfoSVG from '@/assets/icons/common/info-cc.svg';
 import { GasSelectContainer } from './GasSelectContainer';
 import { getStyle } from './styles';
+import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/utils-help';
 import {
   buildSignMainnetGasChange,
   type SignMainnetGasChange,
@@ -474,9 +475,11 @@ export const SignMainnetCustomGasSheet = ({
       keyboardBlurBehavior="restore"
       snapPoints={[snapPoint]}
       ref={modalRef}
-      backgroundStyle={styles.modalBackground}
-      handleStyle={styles.modalBackground}
-      onDismiss={onClose}>
+      onDismiss={onClose}
+      {...makeBottomSheetProps({
+        colors: colors2024,
+        linearGradientType: 'bg1',
+      })}>
       <View style={styles.modalWrap}>
         <AppBottomSheetModalTitle
           style={styles.sheetTitle}

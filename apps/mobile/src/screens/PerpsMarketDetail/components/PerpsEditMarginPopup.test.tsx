@@ -7,9 +7,12 @@ jest.mock('@/components', () => {
     Tip: ({ children }: { children: React.ReactNode }) => children,
   };
 });
-jest.mock('@/components/AutoLockView', () => ({
-  __esModule: true,
-  default: ({ children }: { children: React.ReactNode }) => children,
+jest.mock('./PerpsKeyboardSheetContent', () => ({
+  PerpsKeyboardSheetContent: ({ children }: { children: React.ReactNode }) =>
+    children,
+}));
+jest.mock('./PerpsSheetAmountInput', () => ({
+  PerpsSheetAmountInput: require('react-native').TextInput,
 }));
 jest.mock('@/components/customized/BottomSheet', () => {
   const ReactActual = jest.requireActual('react');
@@ -23,10 +26,6 @@ jest.mock('@/components/customized/BottomSheet', () => {
     },
   );
   return { AppBottomSheetModal };
-});
-jest.mock('@gorhom/bottom-sheet', () => {
-  const { ScrollView, TextInput } = require('react-native');
-  return { BottomSheetScrollView: ScrollView, BottomSheetTextInput: TextInput };
 });
 jest.mock('@/components2024/Button', () => ({ Button: () => null }));
 jest.mock('@/components2024/GlobalBottomSheetModal/utils-help', () => ({

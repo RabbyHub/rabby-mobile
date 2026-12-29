@@ -16,7 +16,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 
-import { useThemeColors, useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
+import { useTheme2024, useGetBinaryMode } from '@/hooks/theme';
 import { renderText } from '@/utils/renderNode';
 import { createGetStyles2024 } from '@/utils/styles';
 
@@ -74,7 +74,7 @@ export const Button = ({
   ...rest
 }: ButtonProps) => {
   const isLight = useGetBinaryMode() === 'light';
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const isClearType = useMemo(() => type === 'clear', [type]);
 
   const { currentColor, bgColor } = useMemo(() => {
@@ -82,7 +82,7 @@ export const Button = ({
       primary: {
         bg: !ghost ? colors['blue-default'] : colors['neutral-bg1'],
         currentColor: !ghost
-          ? colors['neutral-title2']
+          ? colors2024['neutral-title-2']
           : colors['blue-default'],
       },
       white: {
@@ -91,19 +91,20 @@ export const Button = ({
       },
       clear: { currentColor: 'black', bg: 'transparent' },
       danger: {
-        currentColor: colors['neutral-title2'],
+        currentColor: colors2024['neutral-title-2'],
         bg: colors['red-default'],
       },
       success: {
-        currentColor: colors['neutral-title2'],
+        currentColor: colors2024['neutral-title-2'],
         bg: colors['green-default'],
       },
     };
     return {
-      currentColor: colorMap[type].currentColor || colors['neutral-title2'],
+      currentColor:
+        colorMap[type].currentColor || colors2024['neutral-title-2'],
       bgColor: colorMap[type].bg || colors['blue-default'],
     };
-  }, [type, colors, ghost /* , passedTitleStyle, isClearType */]);
+  }, [type, colors, ghost /* , passedTitleStyle, isClearType */, colors2024]);
 
   useEffect(() => {
     if (linearGradientProps && !ViewComponent) {
@@ -138,11 +139,14 @@ export const Button = ({
       disabled &&
         !ghost &&
         !isClearType && {
-          color: isLight ? colors['neutral-bg1'] : colors['neutral-title2'],
+          color: isLight
+            ? colors['neutral-bg1']
+            : colors2024['neutral-title-2'],
         },
       disabled && disabledTitleStyle,
     ]);
   }, [
+    colors2024,
     currentColor,
     disabled,
     colors,

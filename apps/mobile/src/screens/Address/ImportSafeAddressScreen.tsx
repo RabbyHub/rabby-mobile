@@ -3,10 +3,10 @@ import { Text } from '@/components';
 import { FooterButton } from '@/components/FooterButton/FooterButton';
 import RootScreenContainer from '@/components/ScreenContainer/RootScreenContainer';
 import { RootNames } from '@/constant/layout';
-import { AppColorsVariants } from '@/constant/theme';
+
 import { apisAddress } from '@/core/apis';
 import { apisSafe } from '@/core/apis/safe';
-import { useThemeColors } from '@/hooks/theme';
+import { useTheme2024 } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
 import { navigateDeprecated } from '@/utils/navigation';
 import { isValidAddress } from '@ethereumjs/util';
@@ -32,6 +32,7 @@ import { Chain } from '@/constant/chains';
 import { ViewStyle } from 'react-native-size-matters';
 import { useDuplicateAddressModal } from './components/DuplicateAddressModal';
 import { TextInput } from '@/components/Typography';
+import type { AppColorsVariants } from '@/utils/styles';
 
 enum INPUT_ERROR {
   INVALID_ADDRESS = 'INVALID_ADDRESS',
@@ -50,7 +51,7 @@ const ERROR_MESSAGE = {
 export const ImportSafeAddressScreen = () => {
   const { safeOffHeader } = useSafeSizes();
 
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
   const [input, setInput] = React.useState('');
   const [error, setError] = React.useState<string>();
 
@@ -163,11 +164,11 @@ export const ImportSafeAddressScreen = () => {
             blurOnSubmit
             // autoFocus
             placeholder="Input safe address"
-            placeholderTextColor={colors['neutral-foot']}
+            placeholderTextColor={colors2024['neutral-foot']}
           />
           {loading ? (
             <View style={styles.loading}>
-              <Spin style={styles.spin} color={colors['neutral-body']} />
+              <Spin style={styles.spin} color={colors2024['neutral-body']} />
               <Text style={styles.loadingText}>
                 {t('page.importSafe.loading')}
               </Text>
@@ -203,7 +204,7 @@ export const GnosisSupportChainList = ({
 }) => {
   const { safeOffHeader } = useSafeSizes();
 
-  const colors = useThemeColors();
+  const { colors2024, classicalColors: colors } = useTheme2024();
 
   const { t } = useTranslation();
   const styles = React.useMemo(
