@@ -3339,7 +3339,8 @@
         "depositing": "充值中...",
         "submittingOrder": "订单提交中...",
         "submitted": "订单已提交",
-        "timedOut": "订单已超时，请重新提交"
+        "timedOut": "订单已超时，请重新提交",
+        "priceChanged": "价格已变动，请重新提交"
       }
     },
     "selectAccountSheetModal": {

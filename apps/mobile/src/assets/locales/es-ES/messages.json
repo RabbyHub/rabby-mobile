@@ -3379,7 +3379,8 @@
         "depositing": "Depositando...",
         "submittingOrder": "Enviando orden...",
         "submitted": "Orden enviada.",
-        "timedOut": "La orden expiró. Por favor, vuelve a enviarla."
+        "timedOut": "La orden expiró. Por favor, vuelve a enviarla.",
+        "priceChanged": "El precio ha cambiado. Por favor, vuelve a enviarlo."
       }
     },
     "devUIBuiltInPages": {

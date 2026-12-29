@@ -3198,7 +3198,8 @@
         "depositing": "Dépôt en cours...",
         "submittingOrder": "Envoi de l'ordre...",
         "submitted": "Ordre soumis.",
-        "timedOut": "L'ordre a expiré. Veuillez réessayer."
+        "timedOut": "L'ordre a expiré. Veuillez réessayer.",
+        "priceChanged": "Le prix a changé. Veuillez soumettre à nouveau."
       }
     },
     "devUIBuiltInPages": {

@@ -27,8 +27,22 @@ import {
 
 export const WALLET_DEPOSIT_POLL_INTERVAL_MS = 2000;
 export const WALLET_DEPOSIT_TIMEOUT_MS = 60_000;
+export const WALLET_ORDER_MAX_PRICE_CHANGE_RATIO = 0.01;
 const POST_DEPOSIT_APPROVE_MAX_ATTEMPTS = 3;
 const POST_DEPOSIT_APPROVE_RETRY_DELAY_MS = 1000;
+
+export const readLiveMarkPrice = (
+  coin: string,
+  getLatestMarkPrice?: () => number,
+): number => {
+  const wsPrice = Number(getLatestMarkPrice?.() || 0);
+  if (Number.isFinite(wsPrice) && wsPrice > 0) {
+    return wsPrice;
+  }
+  const market = perpsStore.getState().marketDataMap?.[coin];
+  const storePx = Number(market?.markPx || market?.midPx || 0);
+  return Number.isFinite(storePx) && storePx > 0 ? storePx : 0;
+};
 
 const isUserRejectedError = (error: unknown) => {
   const code = (error as { code?: number } | null)?.code;
@@ -159,9 +173,11 @@ export const useWalletFundedOpenPosition = ({
   onEnsureApproveStatus,
   onRequestConfirmEnableUnifiedAccount,
   handleOpenPosition,
+  getLatestMarkPrice,
 }: {
   onEnsureApproveStatus?: () => Promise<unknown>;
   onRequestConfirmEnableUnifiedAccount?: () => Promise<boolean>;
+  getLatestMarkPrice?: () => number;
   handleOpenPosition: (params: {
     coin: string;
     size: string;
@@ -426,16 +442,39 @@ export const useWalletFundedOpenPosition = ({
         );
       }
 
+      const initialPrice = Number(order.midPx) || 0;
+      const livePrice = readLiveMarkPrice(order.coin, getLatestMarkPrice);
+
+      if (initialPrice > 0 && livePrice > 0) {
+        const priceChangeRatio =
+          Math.abs(livePrice - initialPrice) / initialPrice;
+        if (priceChangeRatio > WALLET_ORDER_MAX_PRICE_CHANGE_RATIO) {
+          dismissCurrentToast();
+          showWalletOrderErrorToast(
+            t('page.perpsDetail.PerpsWalletOrderStatus.priceChanged'),
+          );
+          return false;
+        }
+      }
+
+      const executionMidPx = livePrice > 0 ? livePrice.toString() : order.midPx;
+      const executionEffectivePx =
+        order.orderType === 'limit'
+          ? order.effectivePx
+          : livePrice > 0
+          ? livePrice
+          : order.effectivePx;
+
       const finalSize = computeSettledOpenPositionSize({
         targetMargin: Math.min(order.targetMargin, order.expectedReceiveUsd),
         settledAvailable,
         leverage: order.leverage,
         bothFee: order.bothFee,
-        effectivePx: order.effectivePx,
+        effectivePx: executionEffectivePx,
         szDecimals: order.szDecimals,
       });
 
-      const finalNotional = Number(finalSize) * order.effectivePx;
+      const finalNotional = Number(finalSize) * executionEffectivePx;
       if (Number(finalSize) <= 0 || finalNotional < PERPS_MINI_USD_VALUE) {
         dismissCurrentToast();
         showWalletOrderErrorToast(
@@ -452,7 +491,7 @@ export const useWalletFundedOpenPosition = ({
         leverage: order.leverage,
         marginMode: order.marginMode,
         direction: order.direction,
-        midPx: order.midPx,
+        midPx: executionMidPx,
         tpTriggerPx: order.tpTriggerPx,
         slTriggerPx: order.slTriggerPx,
         orderType: order.orderType,

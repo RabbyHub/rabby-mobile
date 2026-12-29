@@ -23,6 +23,7 @@ const mockSetPerpsAgentUnifiedAccount = jest.fn(async () => ({ status: 'ok' }));
 const mockFetchUserAbstraction = jest.fn(async () => undefined);
 const mockInvalidateUserAbstractionCache = jest.fn(async () => undefined);
 let mockUserAbstraction = 'disabled';
+let mockMarketDataMap: Record<string, { markPx?: string; midPx?: string }> = {};
 
 jest.mock('@/core/apis', () => ({
   apisPerps: {
@@ -64,6 +65,7 @@ jest.mock('@/hooks/perps/usePerpsStore', () => ({
         address: '0x1111111111111111111111111111111111111111',
       },
       userAbstraction: mockUserAbstraction,
+      marketDataMap: mockMarketDataMap,
     }),
   },
 }));
@@ -83,6 +85,10 @@ describe('useWalletFundedOpenPosition', () => {
     jest.clearAllMocks();
     mockUserAbstraction = 'disabled';
     mockGetSpotClearinghouseState.mockResolvedValue(null);
+    mockMarketDataMap = {
+      ETH: { markPx: '2000' },
+      'xyz:NVDA': { markPx: '100' },
+    };
   });
 
   const baseOrder = {
@@ -538,6 +544,80 @@ describe('useWalletFundedOpenPosition', () => {
       expect.objectContaining({
         coin: 'ETH',
         size: '0.0150',
+        silentToast: true,
+      }),
+    );
+  });
+
+  it.each([
+    ['upward', 2021],
+    ['downward', 1979],
+  ])(
+    'aborts order and shows priceChanged toast when WS price moves > 1%% %s before opening',
+    async (_dir, movedPrice) => {
+      mockGetClearinghouseState
+        .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+        .mockResolvedValueOnce({ withdrawable: '9.00' }); // settled
+
+      const handleOpenPosition = jest.fn();
+
+      const { result } = renderHook(() =>
+        useWalletFundedOpenPosition({
+          handleOpenPosition,
+          getLatestMarkPrice: () => movedPrice,
+        }),
+      );
+
+      let ok = true;
+      await act(async () => {
+        ok = await result.current.executeWalletFundedOpen({
+          accountAddress: '0x1111111111111111111111111111111111111111',
+          broadcastDeposit: async () => '0xhash-price-changed',
+          order: baseOrder,
+        });
+      });
+
+      expect(ok).toBe(false);
+      expect(handleOpenPosition).not.toHaveBeenCalled();
+      expect(mockShowErrorToast).toHaveBeenCalledWith(
+        'page.perpsDetail.PerpsWalletOrderStatus.priceChanged',
+      );
+    },
+  );
+
+  it('proceeds with updated WS midPx when price change is within 1%', async () => {
+    mockGetClearinghouseState
+      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+      .mockResolvedValueOnce({ withdrawable: '9.00' }); // settled
+
+    const handleOpenPosition = jest.fn(async () => ({
+      oid: 7,
+      avgPx: '2020',
+      totalSz: '0.0441',
+    }));
+
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({
+        handleOpenPosition,
+        getLatestMarkPrice: () => 2020, // exactly +1.00%
+      }),
+    );
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        broadcastDeposit: async () => '0xhash-price-within-1pct',
+        order: baseOrder,
+      });
+    });
+
+    expect(ok).toBe(true);
+    expect(mockShowErrorToast).not.toHaveBeenCalled();
+    expect(handleOpenPosition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        coin: 'ETH',
+        midPx: '2020',
         silentToast: true,
       }),
     );
