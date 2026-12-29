@@ -1,12 +1,5 @@
-import React, {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import {
-  Keyboard,
   Platform,
   StatusBar,
   StyleSheet,
@@ -18,32 +11,6 @@ import {
 import { KeyboardAccessoryBar } from './KeyboardAccessoryBar';
 import { KEYBOARD_ACCESSORY_BAR_HEIGHT } from './constants';
 import { blurKeyboardAccessoryInputs } from './useKeyboardAccessoryInput';
-
-/** Android-only keyboard frame; iOS gets it from the keyboard itself. */
-const useAndroidKeyboardFrame = (): KeyboardMetrics | null => {
-  const [frame, setFrame] = useState<KeyboardMetrics | null>(() => {
-    if (Platform.OS !== 'android') {
-      return null;
-    }
-    const metrics = Keyboard.metrics();
-    return metrics && metrics.height > 0 ? metrics : null;
-  });
-
-  useEffect(() => {
-    if (Platform.OS !== 'android') {
-      return;
-    }
-    const show = (event: { endCoordinates: KeyboardMetrics }) =>
-      setFrame(event.endCoordinates.height > 0 ? event.endCoordinates : null);
-    const subscriptions = [
-      Keyboard.addListener('keyboardDidShow', show),
-      Keyboard.addListener('keyboardDidHide', () => setFrame(null)),
-    ];
-    return () => subscriptions.forEach(subscription => subscription.remove());
-  }, []);
-
-  return frame;
-};
 
 /** iOS host: must render right after its input, because Fabric resolves the
  * pairing once, when the host enters the window. */
@@ -65,17 +32,19 @@ export const KeyboardAccessoryHost = ({
   );
 };
 
-/** Android host: render below the scroll view so it paints on top, and reserve
- * `useKeyboardAccessoryInset` on the page so the bar does not cover content. */
-export const KeyboardAccessoryOverlay = () => {
+/** Legacy Android: adjustPan moves the host relative to the screen. */
+export const KeyboardAccessoryOverlay = ({
+  keyboardFrame,
+}: {
+  keyboardFrame: KeyboardMetrics;
+}) => {
   const dimensions = useWindowDimensions();
-  const keyboardFrame = useAndroidKeyboardFrame();
   const overlayRef = useRef<View>(null);
   const [top, setTop] = useState<number | null>(null);
 
   const measure = useCallback(() => {
     const host = overlayRef.current;
-    if (!host || !keyboardFrame) {
+    if (!host) {
       return;
     }
     host.measureInWindow((_x, y) => {
@@ -91,17 +60,7 @@ export const KeyboardAccessoryOverlay = () => {
     });
   }, [keyboardFrame]);
 
-  useLayoutEffect(() => {
-    if (!keyboardFrame) {
-      setTop(null);
-      return;
-    }
-    measure();
-  }, [keyboardFrame, measure]);
-
-  if (Platform.OS !== 'android' || !keyboardFrame) {
-    return null;
-  }
+  useLayoutEffect(measure, [measure]);
 
   return (
     <View
@@ -128,12 +87,3 @@ const stylesOverlay = StyleSheet.create({
   hidden: { opacity: 0, top: 0 },
   position: { position: 'absolute', left: 0, right: 0 },
 });
-
-/** Extra inset the page must reserve on Android, where the bar floats above the
- * keyboard without shrinking its metrics. iOS already includes it. */
-export const useKeyboardAccessoryInset = () => {
-  const keyboardFrame = useAndroidKeyboardFrame();
-  return Platform.OS === 'android' && keyboardFrame
-    ? KEYBOARD_ACCESSORY_BAR_HEIGHT
-    : 0;
-};

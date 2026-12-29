@@ -11,7 +11,7 @@ import React, {
   useState,
 } from 'react';
 import type { LayoutChangeEvent } from 'react-native';
-import { Alert, InteractionManager } from 'react-native';
+import { Alert, InteractionManager, Keyboard } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import * as Sentry from '@sentry/react-native';
 import * as Yup from 'yup';
@@ -86,7 +86,7 @@ import { coerceNumber } from '@/utils/coerce';
 import {
   runOnJS,
   useAnimatedReaction,
-  useAnimatedStyle,
+  type SharedValue,
   useSharedValue,
 } from 'react-native-reanimated';
 import type { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
@@ -1850,7 +1850,10 @@ export function useSendTokenForm({
 
   const scrollViewRef = useRef<KeyboardAwareScrollView | null>(null);
   const scrollToBottom = useCallback(() => {
-    scrollViewRef.current?.scrollToEnd?.(true);
+    // Gas and footer updates must not override the focused input's position.
+    if (!Keyboard.isVisible()) {
+      scrollViewRef.current?.scrollToEnd(true);
+    }
   }, []);
   const reloadTxRefreshPausedRef = useRef(false);
   const setReloadTxRefreshPaused = useCallback((paused: boolean) => {
@@ -2507,7 +2510,7 @@ export function useSendTokenForm({
     getLatestFormValues,
   ]);
 
-  const svBottomAreaHeight = useSharedValue(220);
+  const svBottomAreaHeight = useSharedValue(0);
   useAnimatedReaction(
     () => {
       return svBottomAreaHeight.value;
@@ -2518,12 +2521,6 @@ export function useSendTokenForm({
       }
     },
   );
-  const scrollViewStyle = useAnimatedStyle(() => {
-    return {
-      height: svBottomAreaHeight.value,
-    };
-  });
-
   const onBottomAreaLayout = useCallback(
     (event: LayoutChangeEvent) => {
       'worklet';
@@ -2555,7 +2552,7 @@ export function useSendTokenForm({
     setReloadTxRefreshPaused,
     onBottomAreaLayout,
     scrollViewRef,
-    scrollViewStyle,
+    svBottomAreaHeight,
     scrollToBottom,
 
     onChangeSlider,
@@ -2594,7 +2591,7 @@ type InternalContext = {
 
   sendTokenEvents: EventEmitter;
   scrollViewRef: React.MutableRefObject<KeyboardAwareScrollView | null>;
-  scrollViewStyle: any;
+  svBottomAreaHeight: SharedValue<number> | number;
   fns: {
     // putScreenState: (
     //   patch:
@@ -2654,7 +2651,7 @@ const DEFAULT_SEND_TOKEN_INTERNAL_CONTEXT: InternalContext = {
 
   sendTokenEvents: null as any,
   scrollViewRef: { current: null },
-  scrollViewStyle: null,
+  svBottomAreaHeight: 0,
   fns: {
     // putScreenState: () => { },
     fetchContactAccounts: () => {},
