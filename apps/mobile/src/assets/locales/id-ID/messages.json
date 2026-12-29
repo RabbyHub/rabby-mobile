@@ -2007,7 +2007,12 @@
         "types": "Jenis notifikasi",
         "market": "Peringatan pasar",
         "perps": "Peringatan akun Perps",
-        "retry": "Sinkronisasi gagal. Ketuk untuk mencoba lagi."
+        "retry": "Sinkronisasi gagal. Ketuk untuk mencoba lagi.",
+        "title": "Rabby ingin mengirimkan notifikasi",
+        "description": "Pantau pergerakan pasar, risiko posisi, dan hasil order.",
+        "turnOn": "Aktifkan",
+        "later": "Mungkin nanti",
+        "success": "Notifikasi aktif"
       },
       "transactionNotification": "Notifikasi",
       "screenshotReportSwitch": "Ambil tangkapan layar untuk melaporkan bug",

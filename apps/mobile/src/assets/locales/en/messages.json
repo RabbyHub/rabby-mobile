@@ -2075,7 +2075,12 @@
         "types": "Notifications Types",
         "market": "Market Alerts",
         "perps": "Perps Account Alerts",
-        "retry": "Couldn’t sync notifications. Tap to retry."
+        "retry": "Couldn’t sync notifications. Tap to retry.",
+        "title": "Rabby would like to send you notifications",
+        "description": "Stay on top of market moves, position risk and order results.",
+        "turnOn": "Turn on",
+        "later": "Maybe later",
+        "success": "Notifications on"
       },
       "transactionNotification": "Notifications",
       "dataAnalysis": "Help improve Rabby",

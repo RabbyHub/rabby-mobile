@@ -84,7 +84,7 @@ export async function refreshNotificationSettings(action: Action = 'refresh') {
       const prompted = await requestUngrantedNotificationPermission();
       granted = await readPermission();
       if (!granted) {
-        if (!prompted && action === 'enable') {
+        if (!prompted) {
           notificationPreferences.setState({ awaitingSettings: true });
           await openNotificationSettings();
         }

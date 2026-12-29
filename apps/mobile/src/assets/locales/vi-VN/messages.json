@@ -1823,7 +1823,12 @@
         "types": "Loại thông báo",
         "market": "Cảnh báo thị trường",
         "perps": "Cảnh báo tài khoản Perps",
-        "retry": "Không thể đồng bộ. Nhấn để thử lại."
+        "retry": "Không thể đồng bộ. Nhấn để thử lại.",
+        "title": "Rabby muốn gửi thông báo cho bạn",
+        "description": "Theo dõi biến động thị trường, rủi ro vị thế và kết quả lệnh.",
+        "turnOn": "Bật",
+        "later": "Để sau",
+        "success": "Đã bật thông báo"
       },
       "transactionNotification": "Thông báo",
       "screenshotReportSwitch": "Chụp màn hình để báo cáo lỗi",

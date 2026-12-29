@@ -12,6 +12,7 @@ type ModalGateState = {
 export const MODAL_GATE_IDS = {
   screenshotFeedback: 'screenshot-feedback',
   rateGuide: 'rate-guide',
+  notificationGuide: 'notification-guide',
   upgradePrompt: 'upgrade-prompt',
   swapModal: 'swap-modal',
   securityTip: 'security-tip',

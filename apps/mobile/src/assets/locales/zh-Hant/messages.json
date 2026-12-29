@@ -2119,7 +2119,12 @@
         "types": "通知類型",
         "market": "行情提醒",
         "perps": "永續合約帳戶提醒",
-        "retry": "通知設定同步失敗，點擊重試"
+        "retry": "通知設定同步失敗，點擊重試",
+        "title": "Rabby 想傳送通知給你",
+        "description": "掌握行情變化、持倉風險和訂單結果。",
+        "turnOn": "開啟通知",
+        "later": "稍後再說",
+        "success": "通知已開啟"
       },
       "transactionNotification": "通知",
       "currency": "貨幣",

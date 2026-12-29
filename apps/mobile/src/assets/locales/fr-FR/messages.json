@@ -1966,7 +1966,12 @@
         "types": "Types de notifications",
         "market": "Alertes de marché",
         "perps": "Alertes du compte Perps",
-        "retry": "Échec de la synchronisation. Touchez pour réessayer."
+        "retry": "Échec de la synchronisation. Touchez pour réessayer.",
+        "title": "Rabby souhaite vous envoyer des notifications",
+        "description": "Suivez les marchés, les risques de vos positions et les résultats de vos ordres.",
+        "turnOn": "Activer",
+        "later": "Plus tard",
+        "success": "Notifications activées"
       },
       "transactionNotification": "Notifications",
       "screenshotReportSwitch": "Capture d'écran pour signaler un bug",
