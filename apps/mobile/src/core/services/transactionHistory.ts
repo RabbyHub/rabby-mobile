@@ -874,6 +874,21 @@ export class TransactionHistoryService extends StoreServiceBase<
     };
   }
 
+  /**
+   * Whether `getPendingsAddresses` would count any tx of this address. Runs on
+   * every change of the local history while it is watched, so it reads the
+   * store without cloning the txs.
+   */
+  hasPendingTx(address: string) {
+    const txs = this.store.transactions.filter(tx =>
+      isSameAddress(address, tx.address),
+    ) as TransactionHistoryItem[];
+
+    return groupTxs(txs).some(
+      group => group.isPending && !!findChain({ id: group.chainId }),
+    );
+  }
+
   addTx(tx: TransactionHistoryItem) {
     if (
       this.store.transactions.find(

@@ -1,33 +1,22 @@
-import React, {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 import { useNavigationContainerRef } from '@react-navigation/native';
-import { canoicalizeDappUrl } from '@rabby-wallet/base-utils/dist/isomorphic/url';
 
 import AutoLockView from '@/components/AutoLockView';
 import { AppBottomSheetModal } from '@/components/customized/BottomSheet';
 import { SystemColumnInsetContext } from '@/components/SafeWindowFrame/backdrop';
 import { RootNames, makeTxPageBackgroundColors } from '@/constant/layout';
 import { IS_IOS } from '@/core/native/utils';
-import { useAccounts } from '@/hooks/account';
 import {
   browserApis,
   getBrowserStateSnapshot,
-  useBrowserActiveTabState,
   useBrowserHistoryPages,
   useIsBrowserHistoryShown,
 } from '@/hooks/browser/useBrowser';
 import { useTheme2024 } from '@/hooks/theme';
-import { useDapps } from '@/hooks/useDapps';
 import { navigationRef as rootNavigationRef } from '@/utils/navigation';
 import { createGetStyles2024 } from '@/utils/styles';
 import type { HistoryLayerParamList } from '@/screens/Transaction/historyLayerNavigation';
-import { resolveConnectedDappAccount } from './activeDappAccount';
 import {
   BrowserHistoryNavigator,
   type BrowserHistoryNavigationRef,
@@ -36,6 +25,7 @@ import {
   getCoveredRootPageKey,
   reopenHistoryLayerOnReturn,
 } from './returnToHistoryLayer';
+import { useActiveDappAccount } from './useActiveDappAccount';
 import { AT_ONCE, useShowAtOnceOnReturn } from './useShowAtOnceOnReturn';
 
 const SNAP_POINTS = ['100%'];
@@ -48,18 +38,6 @@ const BACKDROP_PROPS = IS_IOS ? { style: CLEAR } : undefined;
 
 function closeHistoryLayer() {
   browserApis.setPartialBrowserState({ isShowHistory: false });
-}
-
-function useActiveDappAccount() {
-  const [{ url }] = useBrowserActiveTabState();
-  const { dapps } = useDapps();
-  const { accounts } = useAccounts({ disableAutoFetch: true });
-  const dapp = dapps[canoicalizeDappUrl(url || '').origin];
-
-  return useMemo(
-    () => resolveConnectedDappAccount(dapp, accounts),
-    [dapp, accounts],
-  );
 }
 
 /**

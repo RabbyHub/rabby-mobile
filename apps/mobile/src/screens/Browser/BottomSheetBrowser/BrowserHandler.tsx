@@ -1,8 +1,4 @@
-import {
-  RcIconClose1CC,
-  RcIconHistoryCC,
-  RcIconMore1CC,
-} from '@/assets2024/icons/browser';
+import { RcIconClose1CC, RcIconMore1CC } from '@/assets2024/icons/browser';
 import { IS_ANDROID } from '@/core/native/utils';
 import {
   useBrowser,
@@ -28,6 +24,7 @@ import { toast } from '@/components2024/Toast';
 import { apisDapp } from '@/core/apis';
 import { withBrowserDappServices } from '@/hooks/browser/browserServiceDependencies';
 import { HISTORY_LIST_TITLE } from '@/screens/Transaction/historyListTitle';
+import { BrowserHistoryEntryIcon } from './BrowserHistoryEntryIcon';
 import { HyperliquidPerpsEntry } from './HyperliquidPerpsEntry';
 import { isHyperliquidAppUrl } from './hyperliquidPerpsAccount';
 
@@ -257,11 +254,7 @@ const BrowserHandlerContent = () => {
               hitSlop={HISTORY_ENTRY_HIT_SLOP}
               onPress={handleOpenHistory}>
               <View style={styles.historyEntry}>
-                <RcIconHistoryCC
-                  width={18}
-                  height={18}
-                  color={colors2024['neutral-title-1']}
-                />
+                <BrowserHistoryEntryIcon />
               </View>
             </TouchableOpacity>
             {showHyperliquidEntry ? <HyperliquidPerpsEntry /> : null}
