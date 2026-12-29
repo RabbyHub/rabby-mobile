@@ -131,24 +131,24 @@ measurements, and remove a probe when its expected signal does not change.
 
 ## Review Output And Escalation
 
-- Report only actionable regressions introduced or made newly reachable by the
-  change. Do not publish a performance checklist or clean-pass comment.
-- Cite the specialist guide used (or the unresolved invariant/evidence needed)
-  in each finding so the author can verify the rule was applied.
-- Explain the repeated work or critical-path expansion and the user-visible
-  consequence; avoid speculative "might be slower" comments.
-- Any change that reaches Home page performance - the Home Screen, its stores,
-  hooks, selectors, lists, render fan-out, gesture or shared-value chrome, and
-  any shared code that runs while Home is visible - requires `richardo2016x` as
-  a reviewer, even when the code and available evidence look safe. Leave one
-  concise inline note mentioning `@richardo2016x` on the most relevant changed
-  line and state what makes the change reach Home, so the routing does not
-  depend on the author's judgement.
-- For startup/unlock/account-state changes, if code and available evidence
-  cannot establish safety, request `richardo2016x` as the reviewer in the same
-  way.
-- State the unresolved invariant or measurement needed in that note. Do not
-  duplicate the escalation across files.
-- Uncertainty alone is not `REQUEST_CHANGES`; use the severity rules in
-  `skills/rabby-mobile-code-review/SKILL.md` unless a concrete blocking defect
-  is established.
+Always apply the relevant specialist guides to changes affecting Home, startup,
+unlock, keyring readiness, or account state, including shared code that runs
+while Home is visible. Do not request a specific reviewer solely because a
+change affects one of these paths.
+
+- If the code and available evidence establish safety, skip additional
+  performance reviewer requests and comments. Do not publish a checklist or
+  clean-pass comment.
+- For an actionable regression introduced or made newly reachable by the
+  change, explain the repeated work or critical-path expansion, describe the
+  user-visible impact, and suggest a fix.
+- If a concrete risk from the change remains unresolved, ask for human
+  confirmation in an inline `COMMENT`. Identify the affected path, what could
+  go wrong, and the specific test or measurement needed to resolve it. Avoid
+  speculative "might be slower" comments.
+- Leave one inline comment per issue on the most relevant changed line. Cite
+  the specialist guide or the unresolved invariant and avoid duplicates across
+  files.
+- Follow the severity rules in `skills/rabby-mobile-code-review/SKILL.md`.
+  Reserve `REQUEST_CHANGES` for demonstrated blocking defects. Uncertainty
+  alone does not justify blocking a PR.
