@@ -2340,6 +2340,7 @@
           "title": "Tỷ lệ funding",
           "gotIt": "Đã hiểu",
           "summary": "Funding (1 giờ) / Đếm ngược",
+          "countdown": "Đếm ngược",
           "openDetails": "Xem chi tiết funding",
           "interval": "Khoảng thời gian",
           "previousRate": "Tỷ lệ funding trước đó\n/ Quy đổi năm",

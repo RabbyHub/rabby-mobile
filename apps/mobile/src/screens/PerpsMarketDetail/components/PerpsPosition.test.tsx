@@ -286,6 +286,41 @@ it('spans the divider across the card content with symmetric insets', () => {
   expect(divider.props.style).not.toHaveProperty('marginHorizontal');
 });
 
+it('opens funding details from Info without a position', () => {
+  const ui = render(
+    <PerpsPosition
+      {...props}
+      positionData={null}
+      currentAssetCtx={{ funding: '0.0001', oraclePx: '100' } as any}
+    />,
+  );
+  expect(ui.getByText('page.perpsDetail.PerpsInfo.title')).toBeTruthy();
+  expect(ui.getByText('rate:0.0001')).toBeTruthy();
+  expect(
+    ui.queryByText('page.perpsDetail.PerpsPosition.fundingPayments'),
+  ).toBeNull();
+  fireEvent.press(ui.getByText('page.perps.pro.funding.countdown'));
+  expect(mockFundingSheet).toHaveBeenCalled();
+  mockFundingSheet.mockClear();
+});
+
+it('counts down to hourly funding and resets at the hour', () => {
+  jest.useFakeTimers().setSystemTime(new Date('2026-01-01T12:59:59Z'));
+  try {
+    const ui = render(<PerpsPosition {...props} />);
+    expect(ui.getByText('page.perps.pro.funding.countdown')).toBeTruthy();
+    expect(ui.getByText('00:00:01')).toBeTruthy();
+    act(() => {
+      jest.advanceTimersByTime(1000);
+    });
+    expect(ui.getByText('01:00:00')).toBeTruthy();
+    ui.rerender(<PerpsPosition {...props} focused={false} />);
+    expect(ui.queryByText('01:00:00')).toBeNull();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
 it.each([
   ['12.4', 'fundingPayments', 'red-default'],
   ['-3', 'fundingGains', 'green-default'],

@@ -1,3 +1,4 @@
+import { FundingCountdown } from './FundingCountdown';
 import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import { AppBottomSheetModal } from '@/components';
 import { Text } from '@/components/Typography';
@@ -179,6 +180,12 @@ export const PerpsProFundingDetailSheet: React.FC<{
             value={PERPS_PRO_FUNDING_SCHEDULE.intervalLabel}
             valueStyle={styles.intervalValue}
           />
+          <View style={styles.valueRow}>
+            <Text style={styles.valueLabel}>
+              {t('page.perps.pro.funding.countdown')}
+            </Text>
+            <FundingCountdown serverClock={serverClock} style={styles.value} />
+          </View>
           <FundingValueRow
             label={t('page.perps.pro.funding.previousRate')}
             value={
@@ -195,15 +202,18 @@ export const PerpsProFundingDetailSheet: React.FC<{
               currentRate,
             )} / ${formatPerpsProFundingRate(currentAnnualized, 2)}`}
           />
-          <FundingValueRow
-            label={t('page.perps.pro.funding.estimatedFee')}
-            value={
-              estimatedFundingState.status === 'ready'
-                ? formatPerpsProSignedUsd(estimatedFundingState.value)
-                : '--'
-            }
-            valueStyle={estimatedStyle}
-          />
+          {signedPositionSize != null &&
+            estimatedFundingState.status !== 'no-position' && (
+              <FundingValueRow
+                label={t('page.perps.pro.funding.estimatedFee')}
+                value={
+                  estimatedFundingState.status === 'ready'
+                    ? formatPerpsProSignedUsd(estimatedFundingState.value)
+                    : '--'
+                }
+                valueStyle={estimatedStyle}
+              />
+            )}
           <View style={styles.valueRow}>
             <Text style={styles.valueLabel}>
               {t('page.perps.pro.funding.direction')}

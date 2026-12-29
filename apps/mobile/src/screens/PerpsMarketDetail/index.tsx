@@ -628,6 +628,7 @@ export const PerpsMarketDetailScreen = () => {
             <PerpsPositionSkeletonLoader />
           ) : (
             <PerpsPosition
+              focused={focused}
               showRiskPopup={showRiskPopup}
               setShowRiskPopup={setShowRiskPopup}
               activeAssetCtx={activeAssetCtx}

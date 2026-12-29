@@ -2222,6 +2222,7 @@
           "title": "Fonlama Oranı",
           "gotIt": "Anladım",
           "summary": "Fonlama (1 sa.) / Geri Sayım",
+          "countdown": "Geri Sayım",
           "openDetails": "Fonlama ayrıntılarını görüntüle",
           "interval": "Aralık",
           "previousRate": "Önceki Fonlama Oranı\n/ Yıllıklandırılmış",

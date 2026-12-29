@@ -2515,6 +2515,7 @@
           "title": "Funding-Rate",
           "gotIt": "Verstanden",
           "summary": "Funding (1 Std.) / Restzeit",
+          "countdown": "Restzeit",
           "openDetails": "Funding-Details anzeigen",
           "interval": "Intervall",
           "previousRate": "Vorherige Funding-Rate\n/ annualisiert",
