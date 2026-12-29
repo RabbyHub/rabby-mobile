@@ -13,14 +13,15 @@ export const AT_ONCE = { duration: 0 };
  * sheets cover the page below at once instead of sliding up over it one after
  * the other. (gorhom's `animateOnMount={false}` still slides.)
  *
- * Only until the sheet is up, so closing it slides as usual.
+ * Only until the sheet is up. Closing it, which forgets the pages, and opening
+ * it again later slide as usual.
  */
 export function useShowAtOnceOnReturn() {
   const pages = useBrowserHistoryPages();
   const [shownPages, setShownPages] = useState<BrowserHistoryPages>();
 
   return {
-    animationConfigs: pages === shownPages ? undefined : AT_ONCE,
+    animationConfigs: pages && pages !== shownPages ? AT_ONCE : undefined,
     onSheetUp: useCallback(() => setShownPages(pages), [pages]),
   };
 }
