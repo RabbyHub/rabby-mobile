@@ -1,4 +1,5 @@
-import { INITIAL_OPENAPI_URL, isNonPublicProductionEnv } from '@/constant';
+import { INITIAL_OPENAPI_URL } from '@/constant';
+import { resolveNotificationHost } from './notificationHost';
 import {
   StoreServiceBase,
   type StorageAdapaterOptions,
@@ -114,6 +115,4 @@ export const notificationOpenApiStore = new OpenApiStore({
   credentialsFrom: openApiStore,
 });
 
-notificationOpenApiStore.host = isNonPublicProductionEnv
-  ? INITIAL_OPENAPI_URL.replace('api.', 'alpha.')
-  : INITIAL_OPENAPI_URL;
+notificationOpenApiStore.host = resolveNotificationHost(openApiStore.host);

@@ -1,5 +1,9 @@
 import { notificationPreferences } from './preferences';
-import { APP_FEATURE_SWITCH } from '@/constant';
+import { APP_FEATURE_SWITCH, isNonPublicProductionEnv } from '@/constant';
+import {
+  ALPHA_NOTIFICATION_HOST,
+  resolveNotificationHost,
+} from '../storage/notificationHost';
 import { setPreferenceByKey } from '../serviceApi/preference';
 import { notificationOpenapi } from './openapi';
 import type {
@@ -23,6 +27,27 @@ function serialize<T>(task: () => Promise<T>) {
     () => undefined,
   );
   return result;
+}
+
+// The existing restore key belongs to the build's original backend. Keep
+// pending choices there across upgrades and trips to the other environment.
+function restoreKey() {
+  const alpha = notificationOpenapi.getHost() === ALPHA_NOTIFICATION_HOST;
+  return alpha === !!isNonPublicProductionEnv ? 'restore' : 'alternateRestore';
+}
+
+export function pendingNotificationSettings() {
+  return notificationPreferences.getState()[restoreKey()];
+}
+
+// A host change must not split activation and its following category write.
+export function switchNotificationHost(mainHost: string) {
+  return serialize(async () => {
+    const host = resolveNotificationHost(mainHost);
+    if (notificationOpenapi.getHost() === host) return false;
+    notificationOpenapi.setHostSync(host);
+    return true;
+  });
 }
 
 function checked(response: DeviceActiveStatusResponse, active: boolean) {
@@ -52,7 +77,7 @@ async function save(settings: Partial<NotificationSettings>) {
       throw new Error('Notification category update failed');
     }
   }
-  notificationPreferences.setState({ restore: null });
+  notificationPreferences.setState({ [restoreKey()]: null });
   return response;
 }
 
@@ -66,7 +91,7 @@ async function reconcile(startup: boolean) {
   if (device.success !== true || typeof device.is_active !== 'boolean') {
     throw new Error('Invalid notification status');
   }
-  const { restore } = notificationPreferences.getState();
+  const restore = pendingNotificationSettings();
   if (!enabled && device.is_active && appEnabled && !restore) {
     const settings = device.notification_settings;
     if (
@@ -74,7 +99,7 @@ async function reconcile(startup: boolean) {
       typeof settings.perps === 'boolean'
     ) {
       notificationPreferences.setState({
-        restore: { market: settings.market, perps: settings.perps },
+        [restoreKey()]: { market: settings.market, perps: settings.perps },
       });
     }
   }
@@ -95,7 +120,7 @@ export function enableDeviceNotifications() {
   return serialize(async () => {
     const response = await activate(true);
     await setPreferenceByKey('enabledTransactionNofification', true);
-    const { restore } = notificationPreferences.getState();
+    const restore = pendingNotificationSettings();
     return restore ? save(restore) : response;
   });
 }
@@ -119,7 +144,7 @@ export function setNotificationCategory(
       await setPreferenceByKey('enabledTransactionNofification', true);
       return response;
     }
-    const { restore } = notificationPreferences.getState();
+    const restore = pendingNotificationSettings();
     return save({ ...restore, [category]: enabled });
   });
 }
