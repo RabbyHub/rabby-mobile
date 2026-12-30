@@ -728,6 +728,84 @@ describe('useWalletFundedOpenPosition', () => {
     );
   });
 
+  it('rejects a second hook before broadcast without abandoning the pending order', async () => {
+    let signalPolling!: () => void;
+    const polling = new Promise<void>(resolve => {
+      signalPolling = resolve;
+    });
+    let settle!: (value: { withdrawable: string }) => void;
+    const poll = new Promise<{ withdrawable: string }>(resolve => {
+      settle = resolve;
+    });
+    mockGetClearinghouseState
+      .mockResolvedValueOnce({ withdrawable: '0' })
+      .mockImplementationOnce(() => {
+        signalPolling();
+        return poll;
+      });
+    const firstOpen = jest.fn().mockResolvedValue({ oid: 1 });
+    const secondOpen = jest.fn();
+    const first = renderHook(() =>
+      useWalletFundedOpenPosition({ handleOpenPosition: firstOpen }),
+    );
+    const params = {
+      accountAddress: '0x1111111111111111111111111111111111111111',
+      order: baseOrder,
+    };
+    const pending = first.result.current.executeWalletFundedOpen({
+      ...params,
+      broadcastDeposit: async () => '0xfirst',
+    });
+    await polling;
+    expect(mockGetClearinghouseState).toHaveBeenCalledTimes(2);
+    first.unmount();
+
+    const second = renderHook(() =>
+      useWalletFundedOpenPosition({ handleOpenPosition: secondOpen }),
+    );
+    const secondBroadcast = jest.fn();
+    await expect(
+      second.result.current.executeWalletFundedOpen({
+        ...params,
+        order: { ...baseOrder, coin: 'BTC' },
+        broadcastDeposit: secondBroadcast,
+      }),
+    ).resolves.toBe(false);
+    second.unmount();
+    expect(secondBroadcast).not.toHaveBeenCalled();
+    expect(secondOpen).not.toHaveBeenCalled();
+    expect(mockGetClearinghouseState).toHaveBeenCalledTimes(2);
+    expect(mockHideLoadingToast).not.toHaveBeenCalled();
+
+    settle({ withdrawable: '9' });
+    await expect(pending).resolves.toBe(true);
+    expect(firstOpen).toHaveBeenCalledTimes(1);
+    expect(mockShowSuccessToast).toHaveBeenCalledTimes(1);
+  });
+
+  it('allows a retry after a cancelled broadcast throws', async () => {
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '0' });
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({ handleOpenPosition: jest.fn() }),
+    );
+    const broadcastDeposit = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('User cancelled'))
+      .mockResolvedValueOnce(undefined);
+    const params = {
+      accountAddress: '0x1111111111111111111111111111111111111111',
+      order: baseOrder,
+      broadcastDeposit,
+    };
+    await expect(
+      result.current.executeWalletFundedOpen(params),
+    ).rejects.toThrow('User cancelled');
+    await expect(result.current.executeWalletFundedOpen(params)).resolves.toBe(
+      false,
+    );
+    expect(broadcastDeposit).toHaveBeenCalledTimes(2);
+  });
+
   it('completes order submission after host screen unmounts using live store markPrice', async () => {
     let resolvePoll!: (value: { withdrawable: string }) => void;
     const pollPromise = new Promise<{ withdrawable: string }>(resolve => {

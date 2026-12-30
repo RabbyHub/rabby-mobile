@@ -18,6 +18,7 @@ import {
 } from '@rabby-wallet/hyperliquid-sdk';
 import { useMemoizedFn, useUnmountedRef } from 'ahooks';
 import { useTranslation } from 'react-i18next';
+import { useWalletOrderActivity } from './walletOrderActivity';
 import { computeSettledOpenPositionSize } from './walletFundingMath';
 import {
   showWalletOrderErrorToast,
@@ -30,25 +31,6 @@ export const WALLET_DEPOSIT_TIMEOUT_MS = 60_000;
 export const WALLET_ORDER_MAX_PRICE_CHANGE_RATIO = 0.01;
 const POST_DEPOSIT_APPROVE_MAX_ATTEMPTS = 3;
 const POST_DEPOSIT_APPROVE_RETRY_DELAY_MS = 1000;
-
-// Module-level active run & global toast ownership so leaving PerpsMarketDetail
-// after broadcasting the deposit does not silently abort settlement polling,
-// order submission, or final success/failure feedback.
-let activeWalletOrderRunId = 0;
-let activeWalletOrderHideToast: (() => void) | null = null;
-
-const dismissActiveWalletOrderToast = () => {
-  activeWalletOrderHideToast?.();
-  activeWalletOrderHideToast = null;
-};
-
-const showActiveWalletOrderLoadingToast = (message: string) => {
-  dismissActiveWalletOrderToast();
-  activeWalletOrderHideToast = showWalletOrderLoadingToast(
-    message,
-    WALLET_DEPOSIT_TIMEOUT_MS + 30_000,
-  );
-};
 
 export const isDepositTxFailed = (
   accountAddress: string,
@@ -255,39 +237,34 @@ export const useWalletFundedOpenPosition = ({
   const { t } = useTranslation();
   const unmounted = useUnmountedRef();
 
-  const executeWalletFundedOpen = useMemoizedFn(
-    async ({
-      accountAddress,
-      isSelfSign = true,
-      broadcastDeposit,
-      order,
-      onDepositBroadcasted,
-    }: {
-      accountAddress: string;
-      isSelfSign?: boolean;
-      broadcastDeposit: () => Promise<string | undefined>;
-      order: PendingWalletOrderParams;
-      onDepositBroadcasted?: () => void;
-    }): Promise<boolean> => {
-      const runId = ++activeWalletOrderRunId;
-      const dismissRunToast = () => {
-        if (activeWalletOrderRunId === runId) {
-          dismissActiveWalletOrderToast();
-        }
-      };
-      const showRunLoading = (message: string) => {
-        if (activeWalletOrderRunId === runId) {
-          showActiveWalletOrderLoadingToast(message);
-        }
-      };
-      const isCurrent = () => {
-        const currentAddr =
-          perpsStore.getState().currentPerpsAccount?.address || '';
-        return (
-          activeWalletOrderRunId === runId &&
-          isSameAddress(currentAddr, accountAddress)
+  const runWalletOrder = useMemoizedFn(
+    async (
+      {
+        accountAddress,
+        isSelfSign = true,
+        broadcastDeposit,
+        order,
+        onDepositBroadcasted,
+      }: {
+        accountAddress: string;
+        isSelfSign?: boolean;
+        broadcastDeposit: () => Promise<string | undefined>;
+        order: PendingWalletOrderParams;
+        onDepositBroadcasted?: () => void;
+      },
+      {
+        dismissRunToast,
+        showRunLoading,
+      }: {
+        dismissRunToast: () => void;
+        showRunLoading: (message: string) => void;
+      },
+    ): Promise<boolean> => {
+      const isCurrent = () =>
+        isSameAddress(
+          perpsStore.getState().currentPerpsAccount?.address || '',
+          accountAddress,
         );
-      };
 
       // Capture baseline using the exact same mode-aware reader used during
       // settlement polling so pre-existing balances never trigger false arrival.
@@ -306,16 +283,7 @@ export const useWalletFundedOpenPosition = ({
         showRunLoading(t('page.perpsDetail.PerpsWalletOrderStatus.depositing'));
       }
 
-      let txHash: string | undefined;
-      try {
-        txHash = await broadcastDeposit();
-      } catch (error) {
-        if (isCurrent()) {
-          dismissRunToast();
-        }
-        throw error;
-      }
-
+      const txHash = await broadcastDeposit();
       if (!txHash || !isCurrent()) {
         dismissRunToast();
         return false;
@@ -568,6 +536,36 @@ export const useWalletFundedOpenPosition = ({
       }
 
       return false;
+    },
+  );
+
+  const executeWalletFundedOpen = useMemoizedFn(
+    async (params: Parameters<typeof runWalletOrder>[0]) => {
+      // Claim before the baseline request, including calls from other markets.
+      if (useWalletOrderActivity.getState().busy) {
+        return false;
+      }
+      useWalletOrderActivity.setState({ busy: true });
+      let hideToast: (() => void) | undefined;
+      const dismissRunToast = () => {
+        hideToast?.();
+        hideToast = undefined;
+      };
+      try {
+        return await runWalletOrder(params, {
+          dismissRunToast,
+          showRunLoading: message => {
+            dismissRunToast();
+            hideToast = showWalletOrderLoadingToast(
+              message,
+              WALLET_DEPOSIT_TIMEOUT_MS + 30_000,
+            );
+          },
+        });
+      } finally {
+        useWalletOrderActivity.setState({ busy: false });
+        dismissRunToast();
+      }
     },
   );
 
