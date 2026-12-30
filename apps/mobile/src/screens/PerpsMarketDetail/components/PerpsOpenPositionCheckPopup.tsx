@@ -73,6 +73,7 @@ export type WalletFundingCheckConfig = {
   onDepositAndOpen: (params: {
     broadcastDeposit: () => Promise<string | undefined>;
     expectedReceiveUsd: number;
+    bridgeId?: string;
   }) => Promise<boolean>;
 };
 
@@ -355,6 +356,7 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
       await walletFunding.onDepositAndOpen({
         broadcastDeposit: runDepositBroadcast,
         expectedReceiveUsd: estReceiveUsd,
+        bridgeId: currentBuild?.quote?.bridge_id,
       });
     } catch (error) {
       if (

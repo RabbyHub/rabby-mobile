@@ -1,5 +1,7 @@
 import { renderHook, act } from '@testing-library/react-native';
+import { HYPE_CORE_DEPOSIT_WALLET } from '@/constant/perps';
 import {
+  RELAY_HYPERLIQUID_SOLVER_ADDRESS,
   useWalletFundedOpenPosition,
   WALLET_DEPOSIT_TIMEOUT_MS,
 } from './useWalletFundedOpenPosition';
@@ -20,6 +22,7 @@ jest.mock('./walletFundingToast', () => ({
 const mockGetClearinghouseState = jest.fn();
 const mockGetSpotClearinghouseState = jest.fn();
 const mockGetUserNonFundingLedgerUpdates = jest.fn();
+const mockRequestETHRpc = jest.fn();
 const mockSetPerpsAgentUnifiedAccount = jest.fn(async () => ({ status: 'ok' }));
 const mockFetchUserAbstraction = jest.fn(async () => undefined);
 const mockInvalidateUserAbstractionCache = jest.fn(async () => undefined);
@@ -42,6 +45,10 @@ jest.mock('@/core/serviceApi/transactionHistory', () => ({
     pendings: [],
     completeds: mockCompletedTxGroups,
   }),
+}));
+
+jest.mock('@/core/apis/provider', () => ({
+  requestETHRpc: (...args: any[]) => mockRequestETHRpc(...args),
 }));
 
 jest.mock('@/core/apis', () => ({
@@ -108,12 +115,13 @@ describe('useWalletFundedOpenPosition', () => {
     usdc: number | string,
     hash = '0xrelay-hl-hash',
     time = Date.now(),
+    sender = RELAY_HYPERLIQUID_SOLVER_ADDRESS,
   ) => ({
     time,
     hash,
     delta: {
       type: 'send',
-      user: '0x9999999999999999999999999999999999999999',
+      user: sender,
       destination: '0x1111111111111111111111111111111111111111',
       token: 'USDC',
       usdcValue: String(usdc),
@@ -138,6 +146,7 @@ describe('useWalletFundedOpenPosition', () => {
     jest.clearAllMocks();
     mockUserAbstraction = 'disabled';
     mockGetSpotClearinghouseState.mockResolvedValue(null);
+    mockRequestETHRpc.mockResolvedValue({ status: '0x1' });
     mockGetUserNonFundingLedgerUpdates
       .mockReset()
       .mockResolvedValueOnce([]) // pre-broadcast baseline
@@ -1010,6 +1019,198 @@ describe('useWalletFundedOpenPosition', () => {
     expect(handleOpenPosition).toHaveBeenCalledTimes(1);
     expect(mockShowSuccessToast).toHaveBeenCalledWith(
       'page.perpsDetail.PerpsWalletOrderStatus.submitted',
+    );
+  });
+
+  it('ignores unrelated in-range credits ordered before the genuine Relay credit and preserves full confirmed margin sizing', async () => {
+    const unrelated8 = makeRelayCredit(
+      '8.00',
+      '0xunrelated-8',
+      Date.now(),
+      '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    );
+    const unrelated895 = makeRelayCredit(
+      '8.95',
+      '0xunrelated-895',
+      Date.now(),
+      '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+    );
+    const genuineRelay9 = makeRelayCredit(
+      '9.00',
+      '0xrelay-genuine-9',
+      Date.now(),
+      RELAY_HYPERLIQUID_SOLVER_ADDRESS,
+    );
+
+    mockRequestETHRpc
+      .mockResolvedValueOnce(null) // poll 1: source tx not mined yet -> must not match anything
+      .mockResolvedValueOnce({ status: '0x1' }); // poll 2: source tx confirmed on-chain
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([]) // baseline
+      .mockResolvedValueOnce([unrelated8, unrelated895]) // poll 2: only unrelated credits -> keep waiting
+      .mockResolvedValueOnce([unrelated8, unrelated895, genuineRelay9]); // poll 3: genuine Relay 9 USDC arrives
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '17.00' });
+
+    const handleOpenPosition = jest.fn(async () => ({
+      oid: 11,
+      avgPx: '2000',
+      totalSz: '0.0450',
+    }));
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({ handleOpenPosition }),
+    );
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        broadcastDeposit: async () => '0xrelay-source-tx',
+        order: {
+          ...baseOrder,
+          targetMargin: 9,
+          expectedReceiveUsd: 9,
+          depositUsdValue: 10,
+          depositRoute: 'bridge',
+          sourceChainServerId: 'base',
+          bridgeId: 'relay',
+        },
+      });
+    });
+
+    expect(ok).toBe(true);
+    // Size must reflect confirmed 9 USDC margin (9 * 10 / 2000 = 0.0450), NOT 8 USDC (0.0400)
+    expect(handleOpenPosition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        coin: 'ETH',
+        size: '0.0450',
+        silentToast: true,
+      }),
+    );
+  });
+
+  it('keeps waiting when multiple ambiguous unattributed in-range credits arrive without a distinguishing bridge solver', async () => {
+    let now = 1_000_000;
+    const nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => {
+      now += 25_000;
+      return now;
+    });
+    const creditA = makeRelayCredit(
+      '8.95',
+      '0xambig-a',
+      1_030_000,
+      '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    );
+    const creditB = makeRelayCredit(
+      '9.05',
+      '0xambig-b',
+      1_031_000,
+      '0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
+    );
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([])
+      .mockResolvedValue([creditA, creditB]);
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '18.00' });
+
+    const handleOpenPosition = jest.fn();
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({ handleOpenPosition }),
+    );
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        broadcastDeposit: async () => '0xcustom-bridge-tx',
+        order: {
+          ...baseOrder,
+          depositRoute: 'bridge',
+          bridgeId: 'other-provider',
+          expectedReceiveUsd: 9,
+        },
+      });
+    });
+
+    nowSpy.mockRestore();
+    expect(ok).toBe(false);
+    expect(handleOpenPosition).not.toHaveBeenCalled();
+    expect(mockShowErrorToast).toHaveBeenCalledWith(
+      'page.perpsDetail.PerpsWalletOrderStatus.timedOut',
+    );
+  });
+
+  it('matches hypeDirect strictly by HYPE_CORE_DEPOSIT_WALLET sender and fails fast on reverted source receipt', async () => {
+    const nonHypeCredit = makeRelayCredit(
+      '9.00',
+      '0xrandom-send',
+      Date.now(),
+      '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    );
+    const genuineHypeCredit = makeRelayCredit(
+      '9.00',
+      '0xhype-credit',
+      Date.now(),
+      HYPE_CORE_DEPOSIT_WALLET,
+    );
+    mockRequestETHRpc.mockResolvedValue({ status: '0x1' });
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([nonHypeCredit]) // poll 1: wrong sender -> ignored
+      .mockResolvedValueOnce([nonHypeCredit, genuineHypeCredit]); // poll 2: matches HYPE_CORE_DEPOSIT_WALLET
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '9.00' });
+
+    const handleOpenPosition = jest.fn(async () => ({
+      oid: 12,
+      avgPx: '2000',
+      totalSz: '0.0445',
+    }));
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({ handleOpenPosition }),
+    );
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        broadcastDeposit: async () => '0xhype-tx',
+        order: {
+          ...baseOrder,
+          depositRoute: 'hypeDirect',
+          sourceChainServerId: 'hyper',
+          expectedReceiveUsd: 9,
+        },
+      });
+    });
+
+    expect(ok).toBe(true);
+    expect(mockGetUserNonFundingLedgerUpdates).toHaveBeenCalledTimes(3);
+    expect(handleOpenPosition).toHaveBeenCalledTimes(1);
+
+    // Reverted receipt fails promptly with depositFailed
+    mockRequestETHRpc.mockResolvedValueOnce({ status: '0x0' });
+    const handleOpenPosition2 = jest.fn();
+    const { result: result2 } = renderHook(() =>
+      useWalletFundedOpenPosition({ handleOpenPosition: handleOpenPosition2 }),
+    );
+    let ok2 = true;
+    await act(async () => {
+      ok2 = await result2.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        broadcastDeposit: async () => '0xhype-reverted',
+        order: {
+          ...baseOrder,
+          depositRoute: 'hypeDirect',
+          sourceChainServerId: 'hyper',
+          expectedReceiveUsd: 9,
+        },
+      });
+    });
+    expect(ok2).toBe(false);
+    expect(handleOpenPosition2).not.toHaveBeenCalled();
+    expect(mockShowErrorToast).toHaveBeenCalledWith(
+      'page.gasAccount.depositFailed',
     );
   });
 });

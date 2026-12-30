@@ -1,5 +1,10 @@
-import { PERPS_MINI_USD_VALUE, PerpsOpenOrderType } from '@/constant/perps';
+import {
+  HYPE_CORE_DEPOSIT_WALLET,
+  PERPS_MINI_USD_VALUE,
+  PerpsOpenOrderType,
+} from '@/constant/perps';
 import { apisPerps } from '@/core/apis';
+import { requestETHRpc } from '@/core/apis/provider';
 import { getTransactionHistoryListSnapshot } from '@/core/serviceApi/transactionHistory';
 import { isPerpsUnifiedCollateralMode } from '@/hooks/perps/actions/enableUnifiedAccount';
 import { setPerpsAgentUnifiedAccount } from '@/hooks/perps/actions/setAgentUnifiedAccount';
@@ -34,12 +39,15 @@ export const WALLET_ORDER_MAX_PRICE_CHANGE_RATIO = 0.01;
 const POST_DEPOSIT_APPROVE_MAX_ATTEMPTS = 3;
 const POST_DEPOSIT_APPROVE_RETRY_DELAY_MS = 1000;
 const DEPOSIT_LEDGER_LOOKBACK_MS = 10 * 60 * 1000;
+export const RELAY_HYPERLIQUID_SOLVER_ADDRESS =
+  '0xf70da97812cb96acdf810712aa562db8dfa3dbef';
 
 export type WalletDepositRoute = 'arbDirect' | 'hypeDirect' | 'bridge';
 
 type InboundUsdcCredit = {
-  kind: 'deposit' | 'inbound';
+  kind: 'deposit' | 'send' | 'internalTransfer';
   hash: string;
+  sender: string;
   time: number;
   usdc: number;
   fingerprint: string;
@@ -62,6 +70,7 @@ const extractInboundUsdcCredit = (
     return {
       kind: 'deposit',
       hash,
+      sender: '',
       time: item.time,
       usdc,
       fingerprint: `deposit:${hash}:${item.time}:${usdc}`,
@@ -74,8 +83,9 @@ const extractInboundUsdcCredit = (
       return null;
     }
     return {
-      kind: 'inbound',
+      kind: 'internalTransfer',
       hash,
+      sender: '',
       time: item.time,
       usdc,
       fingerprint: `internalTransfer:${hash}:${item.time}:${usdc}`,
@@ -103,8 +113,9 @@ const extractInboundUsdcCredit = (
       return null;
     }
     return {
-      kind: 'inbound',
+      kind: 'send',
       hash,
+      sender: user.toLowerCase(),
       time: item.time,
       usdc,
       fingerprint: `send:${hash}:${item.time}:${usdc}:${user.toLowerCase()}`,
@@ -132,8 +143,8 @@ const findMatchedWalletDepositCredit = ({
   accountAddress,
   txHash,
   depositRoute,
+  bridgeId,
   expectedReceiveUsd,
-  depositUsdValue,
   baselineCounts,
   minFallbackTime,
 }: {
@@ -141,13 +152,14 @@ const findMatchedWalletDepositCredit = ({
   accountAddress: string;
   txHash: string;
   depositRoute: WalletDepositRoute;
+  bridgeId?: string;
   expectedReceiveUsd: number;
-  depositUsdValue?: number;
   baselineCounts: ReadonlyMap<string, number> | null;
   minFallbackTime: number;
 }): InboundUsdcCredit | null => {
   const remainingBaseline = baselineCounts ? new Map(baselineCounts) : null;
   const normalizedTxHash = txHash.toLowerCase();
+  const newCredits: InboundUsdcCredit[] = [];
 
   for (const entry of entries) {
     const credit = extractInboundUsdcCredit(entry, accountAddress);
@@ -163,36 +175,110 @@ const findMatchedWalletDepositCredit = ({
     } else if (depositRoute !== 'arbDirect' && credit.time < minFallbackTime) {
       continue;
     }
-
-    if (depositRoute === 'arbDirect') {
-      if (credit.kind === 'deposit' && credit.hash === normalizedTxHash) {
-        return credit;
-      }
-      continue;
-    }
-
-    if (depositRoute === 'hypeDirect') {
-      const tolerance = Math.max(0.1, expectedReceiveUsd * 0.02);
-      if (Math.abs(credit.usdc - expectedReceiveUsd) <= tolerance) {
-        return credit;
-      }
-      continue;
-    }
-
-    // Cross-chain bridge (Relay): match a newly settled inbound USDC credit
-    // consistent with the quoted receive/deposit bounds so unrelated margin
-    // releases or other deposits never trigger this order prematurely.
-    const minCredit = Math.max(0.5, expectedReceiveUsd * 0.85 - 0.5);
-    const maxCredit = Math.max(
-      expectedReceiveUsd * 1.15 + 0.5,
-      (depositUsdValue || expectedReceiveUsd) + 0.5,
-    );
-    if (credit.usdc >= minCredit && credit.usdc <= maxCredit) {
-      return credit;
-    }
+    newCredits.push(credit);
   }
 
-  return null;
+  if (depositRoute === 'arbDirect') {
+    return (
+      newCredits.find(
+        credit => credit.kind === 'deposit' && credit.hash === normalizedTxHash,
+      ) ?? null
+    );
+  }
+
+  if (depositRoute === 'hypeDirect') {
+    const tolerance = Math.max(0.05, expectedReceiveUsd * 0.01);
+    const matches = newCredits.filter(
+      credit =>
+        credit.kind === 'send' &&
+        isSameAddress(credit.sender, HYPE_CORE_DEPOSIT_WALLET) &&
+        Math.abs(credit.usdc - expectedReceiveUsd) <= tolerance,
+    );
+    return matches.length === 1 ? matches[0] : null;
+  }
+
+  // Cross-chain bridge: never match Arb Bridge2 deposits or HyperEVM direct
+  // deposits. Require tight quote alignment, prefer/enforce the known bridge
+  // solver sender when Relay is used, and never guess between ambiguous rows.
+  const bridgeTolerance = Math.max(0.15, expectedReceiveUsd * 0.03);
+  const inBandBridgeCredits = newCredits.filter(
+    credit =>
+      (credit.kind === 'send' || credit.kind === 'internalTransfer') &&
+      (!credit.sender ||
+        !isSameAddress(credit.sender, HYPE_CORE_DEPOSIT_WALLET)) &&
+      Math.abs(credit.usdc - expectedReceiveUsd) <= bridgeTolerance,
+  );
+  if (!inBandBridgeCredits.length) {
+    return null;
+  }
+
+  const relayMatches = inBandBridgeCredits.filter(
+    credit =>
+      credit.kind === 'send' &&
+      !!credit.sender &&
+      isSameAddress(credit.sender, RELAY_HYPERLIQUID_SOLVER_ADDRESS),
+  );
+  if (bridgeId?.trim().toLowerCase() === 'relay') {
+    return relayMatches.length === 1 ? relayMatches[0] : null;
+  }
+  if (relayMatches.length === 1) {
+    return relayMatches[0];
+  }
+  return inBandBridgeCredits.length === 1 ? inBandBridgeCredits[0] : null;
+};
+
+type SourceTxStatus = 'pending' | 'confirmed' | 'failed';
+
+const checkSourceTxStatus = async ({
+  accountAddress,
+  txHash,
+  sourceChainServerId,
+}: {
+  accountAddress: string;
+  txHash: string;
+  sourceChainServerId?: string;
+}): Promise<SourceTxStatus> => {
+  if (isDepositTxFailed(accountAddress, txHash)) {
+    return 'failed';
+  }
+  const normalizedHash = txHash.toLowerCase();
+  try {
+    const { completeds } = getTransactionHistoryListSnapshot(accountAddress);
+    const completedGroup = completeds.find(group =>
+      group.txs.some(tx => tx.hash?.toLowerCase() === normalizedHash),
+    );
+    if (completedGroup) {
+      return completedGroup.isFailed ||
+        completedGroup.isSubmitFailed ||
+        completedGroup.isWithdrawed
+        ? 'failed'
+        : 'confirmed';
+    }
+  } catch {
+    // Fall through to RPC receipt check.
+  }
+  if (!sourceChainServerId) {
+    return 'confirmed';
+  }
+  try {
+    const receipt = await requestETHRpc<{ status?: string } | null>(
+      {
+        method: 'eth_getTransactionReceipt',
+        params: [txHash],
+      },
+      sourceChainServerId,
+      perpsStore.getState().currentPerpsAccount,
+    );
+    if (!receipt) {
+      return 'pending';
+    }
+    if (receipt.status === '0x0' || receipt.status === '0') {
+      return 'failed';
+    }
+    return 'confirmed';
+  } catch {
+    return 'pending';
+  }
 };
 
 export const isDepositTxFailed = (
@@ -262,6 +348,8 @@ export type PendingWalletOrderParams = {
   expectedReceiveUsd: number;
   depositUsdValue?: number;
   depositRoute?: WalletDepositRoute;
+  sourceChainServerId?: string;
+  bridgeId?: string;
   baselineAvailableUsd: number;
   leverage: number;
   bothFee: number;
@@ -482,45 +570,63 @@ export const useWalletFundedOpenPosition = ({
       let matchedDepositUsd: number | null = null;
       let arrived = false;
       let depositFailed = false;
+      let sourceTxConfirmed = depositRoute === 'arbDirect';
 
       while (Date.now() < deadline && isCurrent()) {
-        if (isDepositTxFailed(accountAddress, txHash)) {
+        if (!sourceTxConfirmed) {
+          const sourceStatus = await checkSourceTxStatus({
+            accountAddress,
+            txHash,
+            sourceChainServerId: order.sourceChainServerId,
+          });
+          if (sourceStatus === 'failed') {
+            depositFailed = true;
+            break;
+          }
+          if (sourceStatus === 'confirmed') {
+            sourceTxConfirmed = true;
+          }
+        } else if (isDepositTxFailed(accountAddress, txHash)) {
           depositFailed = true;
           break;
         }
-        try {
-          const ledgerEntries = await sdk.info.getUserNonFundingLedgerUpdates(
-            accountAddress,
-            ledgerStartTime,
-          );
-          const matchedCredit = Array.isArray(ledgerEntries)
-            ? findMatchedWalletDepositCredit({
-                entries: ledgerEntries,
-                accountAddress,
-                txHash,
-                depositRoute,
-                expectedReceiveUsd: order.expectedReceiveUsd,
-                depositUsdValue: order.depositUsdValue,
-                baselineCounts: baselineLedgerCounts,
-                minFallbackTime: broadcastStartedAt - 60_000,
-              })
-            : null;
-          if (matchedCredit) {
-            const liveAvailable = await readLiveUsdcAvailableUsd(
+
+        if (sourceTxConfirmed) {
+          try {
+            const ledgerEntries = await sdk.info.getUserNonFundingLedgerUpdates(
               accountAddress,
+              ledgerStartTime,
             );
-            const minUsableAvailable =
-              Math.min(order.targetMargin, matchedCredit.usdc) * 0.5;
-            if (liveAvailable > 0 && liveAvailable >= minUsableAvailable) {
-              settledAvailable = liveAvailable;
-              matchedDepositUsd = matchedCredit.usdc;
-              arrived = true;
-              break;
+            const matchedCredit = Array.isArray(ledgerEntries)
+              ? findMatchedWalletDepositCredit({
+                  entries: ledgerEntries,
+                  accountAddress,
+                  txHash,
+                  depositRoute,
+                  bridgeId: order.bridgeId,
+                  expectedReceiveUsd: order.expectedReceiveUsd,
+                  baselineCounts: baselineLedgerCounts,
+                  minFallbackTime: broadcastStartedAt - 60_000,
+                })
+              : null;
+            if (matchedCredit) {
+              const liveAvailable = await readLiveUsdcAvailableUsd(
+                accountAddress,
+              );
+              const minUsableAvailable =
+                Math.min(order.targetMargin, matchedCredit.usdc) * 0.5;
+              if (liveAvailable > 0 && liveAvailable >= minUsableAvailable) {
+                settledAvailable = liveAvailable;
+                matchedDepositUsd = matchedCredit.usdc;
+                arrived = true;
+                break;
+              }
             }
+          } catch {
+            // Ignore transient poll errors and retry until timeout.
           }
-        } catch {
-          // Ignore transient poll errors and retry until timeout.
         }
+
         if (isDepositTxFailed(accountAddress, txHash)) {
           depositFailed = true;
           break;
