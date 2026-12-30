@@ -2,7 +2,6 @@ import React, { useMemo } from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import BigNumber from 'bignumber.js';
-import { useSetQuoteVisible } from '../hooks/context';
 import type { SelectedBridgeQuote } from '../types';
 import { TokenItem } from '@rabby-wallet/rabby-api/dist/types';
 import { AssetAvatar, Tip } from '@/components';
@@ -29,13 +28,13 @@ interface QuoteItemProps extends SelectedBridgeQuote {
   loading?: boolean;
   inSufficient?: boolean;
   currentSelectedQuote?: SelectedBridgeQuote;
+  onClose?: () => void;
 }
 
 export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
-  const { currentSelectedQuote, ...others } = props;
+  const { currentSelectedQuote, onClose, ...others } = props;
   const { styles, colors2024 } = useTheme2024({ getStyle });
   const { t } = useTranslation();
-  const openBridgeQuote = useSetQuoteVisible();
 
   const { isTopAmount, diffPercent } = React.useMemo(() => {
     if (props.isTopAmount) {
@@ -63,7 +62,7 @@ export const BridgeQuoteItem: React.FC<QuoteItemProps> = props => {
     if (props.inSufficient || props.loading) {
       return;
     }
-    openBridgeQuote(false);
+    onClose?.();
     props?.setSelectedBridgeQuote?.({ ...others, manualClick: true });
   };
 

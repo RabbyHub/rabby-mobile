@@ -78,16 +78,29 @@ jest.mock('@/utils/styles', () => ({
   createGetStyles2024: () => () => ({}),
 }));
 jest.mock('../hooks', () => ({
-  useQuoteVisible: () => false,
   useRefreshId: () => 0,
-  useSetQuoteVisible: () => jest.fn(),
   useSetRefreshId: () => jest.fn(),
 }));
 jest.mock('@/screens/Swap/components/TwoStepApproveModal', () => ({
   TwpStepApproveModal: () => null,
 }));
 jest.mock('./BridgeQuotes', () => ({
-  QuoteList: () => null,
+  QuoteList: ({ visible, onClose }: any) => {
+    const ReactModule = require('react');
+    const { Pressable: RNPressable, Text: RNText } = require('react-native');
+    return ReactModule.createElement(
+      RNPressable,
+      {
+        testID: 'bridge-quote-list',
+        onPress: onClose,
+      },
+      ReactModule.createElement(
+        RNText,
+        { testID: 'bridge-quote-list-state' },
+        String(Boolean(visible)),
+      ),
+    );
+  },
 }));
 jest.mock('@/hooks/storeActivity/useRenderActivityProbe', () => ({
   useRenderActivityProbe: () => undefined,
@@ -139,12 +152,20 @@ jest.mock('@/utils/chain', () => ({
 }));
 jest.mock('./BridgeShowMore', () => {
   const ReactModule = require('react');
-  const { Pressable: RNPressable } = require('react-native');
-  return ({ openFeePopup }: any) =>
-    ReactModule.createElement(RNPressable, {
-      testID: 'open-bridge-fee-popup-btn',
-      onPress: openFeePopup,
-    });
+  const { Pressable: RNPressable, View: RNView } = require('react-native');
+  return ({ openFeePopup, openQuotesList }: any) =>
+    ReactModule.createElement(
+      RNView,
+      null,
+      ReactModule.createElement(RNPressable, {
+        testID: 'open-bridge-fee-popup-btn',
+        onPress: openFeePopup,
+      }),
+      ReactModule.createElement(RNPressable, {
+        testID: 'open-bridge-quotes-btn',
+        onPress: openQuotesList,
+      }),
+    );
 });
 jest.mock('../hooks/token', () => ({
   useBridge: () => mockBridgeState,
@@ -348,7 +369,6 @@ function createBridgeState(feeTier: 'default' | 'million') {
     feeRate: feeTier === 'default' ? '0.25' : '0',
     feeTier,
     inSufficient: false,
-    openQuotesList: jest.fn(),
     quoteRequestId: 1,
     quoteListStore,
     setQuotesList: jest.fn(),
@@ -491,5 +511,49 @@ describe('BridgeContent fee popup isolation', () => {
     expect(oldBridge.getByTestId('bridge-fee-popup-state').props.children).toBe(
       'false:',
     );
+  });
+
+  it('opens the quote list only on the active Bridge instance when stacked', () => {
+    mockBridgeState = createBridgeState('default');
+
+    const view = render(
+      <View>
+        <View key="old" testID="old-bridge">
+          <BridgeContent sceneActive={false} tabSelected />
+        </View>
+        <View key="new" testID="new-bridge">
+          <BridgeContent sceneActive tabSelected />
+        </View>
+      </View>,
+    );
+
+    const oldBridge = within(view.getByTestId('old-bridge'));
+    const newBridge = within(view.getByTestId('new-bridge'));
+
+    expect(
+      oldBridge.getByTestId('bridge-quote-list-state').props.children,
+    ).toBe('false');
+    expect(
+      newBridge.getByTestId('bridge-quote-list-state').props.children,
+    ).toBe('false');
+
+    act(() => {
+      fireEvent.press(newBridge.getByTestId('open-bridge-quotes-btn'));
+    });
+
+    expect(
+      newBridge.getByTestId('bridge-quote-list-state').props.children,
+    ).toBe('true');
+    expect(
+      oldBridge.getByTestId('bridge-quote-list-state').props.children,
+    ).toBe('false');
+
+    act(() => {
+      fireEvent.press(newBridge.getByTestId('bridge-quote-list'));
+    });
+
+    expect(
+      newBridge.getByTestId('bridge-quote-list-state').props.children,
+    ).toBe('false');
   });
 });

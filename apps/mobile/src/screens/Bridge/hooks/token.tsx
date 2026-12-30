@@ -17,7 +17,7 @@ import type { TokenItemMaybeWithOwner } from '@/databases/hooks/token';
 import useDebounce from 'react-use/lib/useDebounce';
 import { openapi } from '@/core/request';
 import { recordRenderActivityAuditCycle } from '@/core/state/renderActivityAudit';
-import { useRefreshId, useSetQuoteVisible, useSetRefreshId } from './context';
+import { useRefreshId, useSetRefreshId } from './context';
 import { getChainDefaultToken } from '@/constant/swap';
 import {
   getSwapGasReserveFallbackGasLimit,
@@ -463,12 +463,6 @@ export const useBridge = ({
       quoteListStore.setState({ bestQuoteId });
     },
   );
-
-  const openQuote = useSetQuoteVisible();
-
-  const openQuotesList = useCallback(() => {
-    openQuote(true);
-  }, [openQuote]);
 
   const chainInfo = useMemo(
     () => findChainByEnum(fromChain, { fallback: true })!,
@@ -1311,7 +1305,6 @@ export const useBridge = ({
     feeRate,
     feeTier,
 
-    openQuotesList,
     quoteRequestId,
     quoteListStore,
     setQuotesList,

@@ -56,9 +56,7 @@ jest.mock('@/components/RabbyFeePopup/CompareFee', () => ({
   CompareFee: () => null,
 }));
 jest.mock('../hooks', () => ({
-  useQuoteVisible: () => false,
   useRefreshId: () => 0,
-  useSetQuoteVisible: () => jest.fn(),
   useSetRefreshId: () => mockRefresh,
 }));
 jest.mock('@/screens/Swap/components/TwoStepApproveModal', () => ({
@@ -372,7 +370,6 @@ describe('BridgeContent built tx cache consistency', () => {
       feeRate: '0',
       feeTier: 'default',
       inSufficient: false,
-      openQuotesList: jest.fn(),
       quoteRequestId: 1,
       quoteListStore,
       setQuotesList: jest.fn(),
@@ -500,7 +497,6 @@ describe('BridgeContent built tx cache consistency', () => {
       feeRate: '0',
       feeTier: 'default',
       inSufficient: false,
-      openQuotesList: jest.fn(),
       quoteRequestId: 1,
       quoteListStore,
       setQuotesList: jest.fn(),

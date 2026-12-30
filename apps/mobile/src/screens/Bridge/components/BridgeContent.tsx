@@ -14,12 +14,7 @@ import { CompareFee } from '@/components/RabbyFeePopup/CompareFee';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import {
-  useQuoteVisible,
-  useRefreshId,
-  useSetQuoteVisible,
-  useSetRefreshId,
-} from '../hooks';
+import { useRefreshId, useSetRefreshId } from '../hooks';
 import { useTranslation } from 'react-i18next';
 import { TwpStepApproveModal } from '@/screens/Swap/components/TwoStepApproveModal';
 import BigNumber from 'bignumber.js';
@@ -295,19 +290,19 @@ export const BridgeContent = ({
     }),
   );
 
-  const quoteVisible = useQuoteVisible();
-
-  const setQuoteVisible = useSetQuoteVisible();
+  const [quoteVisible, setQuoteVisible] = useState(false);
+  const openQuotesList = useCallback(() => {
+    setQuoteVisible(true);
+  }, []);
   const handleCloseQuoteList = useCallback(() => {
     setQuoteVisible(false);
-  }, [setQuoteVisible]);
+  }, []);
 
   useEffect(() => {
-    if (tabSelected) {
-      return;
+    if (!sceneActive) {
+      setQuoteVisible(false);
     }
-    setQuoteVisible(false);
-  }, [setQuoteVisible, tabSelected]);
+  }, [sceneActive]);
   const regressionContext = useBridgeRegressionContext();
 
   const {
@@ -327,7 +322,6 @@ export const BridgeContent = ({
 
     inSufficient,
 
-    openQuotesList,
     quoteRequestId,
     quoteListStore,
     setQuotesList,
