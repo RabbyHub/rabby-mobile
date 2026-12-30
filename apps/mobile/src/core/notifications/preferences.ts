@@ -8,5 +8,6 @@ export const notificationPreferences = zustandByMMKV(
     guideRetryAt: 0,
     awaitingSettings: false,
     restore: null as NotificationSettings | null,
+    alternateRestore: null as NotificationSettings | null,
   },
 );

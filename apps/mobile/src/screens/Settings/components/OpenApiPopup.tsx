@@ -5,6 +5,7 @@ import { makeBottomSheetProps } from '@/components2024/GlobalBottomSheetModal/ut
 import { toast } from '@/components2024/Toast';
 import { INITIAL_OPENAPI_URL } from '@/constant';
 import { openapi } from '@/core/request';
+import { syncNotificationHost } from '@/hooks/appNotification';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import {
@@ -24,10 +25,16 @@ export const OpenApiPopup: React.FC<{
   const modalRef = useRef<AppBottomSheetModal>(null);
   const [host, setHost] = useState(openapi.getHost());
 
-  const handleConfirm = useMemoizedFn(() => {
+  const handleConfirm = useMemoizedFn(async () => {
     const v = host.trim();
     if (/^https?:\/\//.test(v)) {
-      openapi.setHost(v);
+      try {
+        await openapi.setHost(v);
+        await syncNotificationHost(openapi.getHost());
+      } catch {
+        toast.error('Failed to update API host');
+        return;
+      }
       toast.success('Success');
       onClose?.();
     } else {

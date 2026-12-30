@@ -63,6 +63,15 @@ export async function startCareAppNotificationPermissions() {
   await update().catch(() => store.setState({ failed: true }));
 }
 
+export async function syncNotificationHost(mainHost: string) {
+  if (!APP_FEATURE_SWITCH.transactionNotification) return;
+  const api = await import('@/core/notifications/settings');
+  if (!(await api.switchNotificationHost(mainHost))) return;
+  store.setState({ settings: undefined, failed: false });
+  notificationEvents.emit('onNotificationHostChanged');
+  void refreshNotificationSettings();
+}
+
 type Action =
   | 'firstHome'
   | 'refresh'
@@ -120,7 +129,7 @@ export async function refreshNotificationSettings(action: Action = 'refresh') {
         getPreferenceSnapshot('enabledTransactionNofification') ?? false,
       settings: response.is_active
         ? settings
-        : notificationPreferences.getState().restore ?? undefined,
+        : api.pendingNotificationSettings() ?? undefined,
     });
     return granted && response.is_active;
   } catch {

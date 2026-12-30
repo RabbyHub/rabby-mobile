@@ -34,6 +34,9 @@ export type BindDeviceResponse = {
   removed: number;
 };
 
+// Bound the serialized settings queue when switching away from an unreachable host.
+const SETTINGS_TIMEOUT_MS = 10000;
+
 class NotificationsOpenApiService extends OpenApiService {
   #getDeviceUUID() {
     return makeDeviceUUID().deviceUUID;
@@ -41,6 +44,7 @@ class NotificationsOpenApiService extends OpenApiService {
   async getDeviceActiveStatus(): Promise<DeviceActiveStatusResponse> {
     const response = await this.request.get('/v1/notification/device/active', {
       params: { device_id: this.#getDeviceUUID() },
+      timeout: SETTINGS_TIMEOUT_MS,
     });
     return response.data;
   }
@@ -56,12 +60,16 @@ class NotificationsOpenApiService extends OpenApiService {
       };
     }
 
-    const response = await this.request.post('/v1/notification/device/active', {
-      device_id: this.#getDeviceUUID(),
-      ...('isActive' in params
-        ? { is_active: params.isActive }
-        : { notification_settings: params.settings }),
-    });
+    const response = await this.request.post(
+      '/v1/notification/device/active',
+      {
+        device_id: this.#getDeviceUUID(),
+        ...('isActive' in params
+          ? { is_active: params.isActive }
+          : { notification_settings: params.settings }),
+      },
+      { timeout: SETTINGS_TIMEOUT_MS },
+    );
     return response.data;
   }
 

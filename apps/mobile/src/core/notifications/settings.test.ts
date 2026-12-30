@@ -3,13 +3,15 @@ import {
   enableDeviceNotifications,
   setNotificationCategory,
   syncDeviceActiveStatus,
+  switchNotificationHost,
 } from './settings';
 
 const mockGet = jest.fn();
 const mockPost = jest.fn();
 const mockSave = jest.fn();
 let mockEnabled = true;
-const mockPrefs = { restore: null };
+let mockHost = 'https://api.rabby.io';
+const mockPrefs = { restore: null, alternateRestore: null };
 jest.mock('./preferences', () => ({
   notificationPreferences: {
     getState: () => mockPrefs,
@@ -17,6 +19,7 @@ jest.mock('./preferences', () => ({
   },
 }));
 jest.mock('@/constant', () => ({
+  INITIAL_OPENAPI_URL: 'https://api.rabby.io',
   APP_FEATURE_SWITCH: { transactionNotification: true },
   APP_VERSIONS: { fromJs: 'test' },
 }));
@@ -41,6 +44,12 @@ jest.mock('@/utils/openapiRequestDiagnostics', () => ({
 jest.mock('@rabby-wallet/rabby-api', () => ({
   OpenApiService: class {
     initSync() {}
+    getHost() {
+      return mockHost;
+    }
+    setHostSync(host: string) {
+      mockHost = host;
+    }
     request = {
       get: (...args: unknown[]) => mockGet(...args),
       post: (...args: unknown[]) => mockPost(...args),
@@ -60,6 +69,8 @@ beforeEach(() => {
   jest.resetAllMocks();
   mockEnabled = true;
   mockPrefs.restore = null;
+  mockPrefs.alternateRestore = null;
+  mockHost = 'https://api.rabby.io';
 });
 
 it('keeps the master enabled with both categories off without writing', async () => {
@@ -67,6 +78,7 @@ it('keeps the master enabled with both categories off without writing', async ()
   await expect(loadDeviceSettings()).resolves.toEqual(data);
   expect(mockGet).toHaveBeenCalledWith(path, {
     params: { device_id: data.device_id },
+    timeout: 10000,
   });
   expect(mockPost).not.toHaveBeenCalled();
 });
@@ -75,10 +87,14 @@ it('reconciles a restored permission with a disabled device', async () => {
   mockGet.mockResolvedValue({ data: { ...data, is_active: false } });
   mockPost.mockResolvedValue({ data });
   await expect(loadDeviceSettings()).resolves.toEqual(data);
-  expect(mockPost).toHaveBeenCalledWith(path, {
-    device_id: data.device_id,
-    is_active: true,
-  });
+  expect(mockPost).toHaveBeenCalledWith(
+    path,
+    {
+      device_id: data.device_id,
+      is_active: true,
+    },
+    { timeout: 10000 },
+  );
 });
 
 it('waits for activation before sending only the edited category', async () => {
@@ -99,10 +115,14 @@ it('waits for activation before sending only the edited category', async () => {
   complete();
   await Promise.all([activation, category]);
   expect(mockSave).toHaveBeenCalledWith('enabledTransactionNofification', true);
-  expect(mockPost).toHaveBeenLastCalledWith(path, {
-    device_id: data.device_id,
-    notification_settings: { market: false },
-  });
+  expect(mockPost).toHaveBeenLastCalledWith(
+    path,
+    {
+      device_id: data.device_id,
+      notification_settings: { market: false },
+    },
+    { timeout: 10000 },
+  );
 });
 
 it('does not save rejected changes or block a later sync after permission loss', async () => {
@@ -113,10 +133,14 @@ it('does not save rejected changes or block a later sync after permission loss',
   mockGet.mockResolvedValue({ data });
   mockPost.mockResolvedValueOnce({ data: { ...data, is_active: false } });
   await syncDeviceActiveStatus();
-  expect(mockPost).toHaveBeenLastCalledWith(path, {
-    device_id: data.device_id,
-    is_active: false,
-  });
+  expect(mockPost).toHaveBeenLastCalledWith(
+    path,
+    {
+      device_id: data.device_id,
+      is_active: false,
+    },
+    { timeout: 10000 },
+  );
 });
 
 it('rejects a stale category response', async () => {
@@ -141,10 +165,14 @@ it('retains both choices across permission loss and a failed restore', async () 
 
   mockPost.mockResolvedValueOnce({ data });
   await loadDeviceSettings();
-  expect(mockPost).toHaveBeenLastCalledWith(path, {
-    device_id: data.device_id,
-    notification_settings: data.notification_settings,
-  });
+  expect(mockPost).toHaveBeenLastCalledWith(
+    path,
+    {
+      device_id: data.device_id,
+      notification_settings: data.notification_settings,
+    },
+    { timeout: 10000 },
+  );
   expect(mockPrefs.restore).toBeNull();
 });
 
@@ -203,4 +231,36 @@ it('merges an edit with a failed restore and preserves both choices on reload', 
   await expect(loadDeviceSettings()).resolves.toMatchObject({
     notification_settings: { market: true, perps: false },
   });
+});
+
+it('keeps pending preferences on their own backend across host changes', async () => {
+  mockEnabled = false;
+  mockGet.mockResolvedValue({ data });
+  mockPost.mockResolvedValueOnce({ data: { ...data, is_active: false } });
+  await syncDeviceActiveStatus();
+  expect(mockPrefs.restore).toEqual(data.notification_settings);
+
+  mockEnabled = true;
+  expect(await switchNotificationHost('https://alpha.rabby.io/')).toBe(true);
+  expect(mockHost).toBe('https://alpha.rabby.io');
+  await loadDeviceSettings();
+  expect(mockPost).toHaveBeenCalledTimes(1);
+  expect(mockPrefs.restore).toEqual(data.notification_settings);
+
+  expect(await switchNotificationHost('https://api.rabby.io')).toBe(true);
+  mockPost.mockResolvedValueOnce({ data });
+  await loadDeviceSettings();
+  expect(mockPost).toHaveBeenCalledTimes(2);
+  expect(mockPrefs.restore).toBeNull();
+});
+
+it.each([
+  'https://api.rabby.io',
+  'https://alpha.rabby.io.example.com',
+  'https://alpha.rabby.io@evil.example',
+  'http://alpha.rabby.io',
+  'https://custom.example',
+])('never sends notifications to an arbitrary main host %s', async host => {
+  expect(await switchNotificationHost(host)).toBe(false);
+  expect(mockHost).toBe('https://api.rabby.io');
 });

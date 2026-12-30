@@ -386,6 +386,9 @@ export async function startBindPushServerOnDemand(pushToken: string) {
     if (ctx.key === 'enabledTransactionNofification' && ctx.value) void bind();
   });
   notificationEvents.subscribe('onPermissionRestored', bind);
+  notificationEvents.subscribe('onNotificationHostChanged', () => {
+    if (isKeyringUnlockedSnapshot()) void bind();
+  });
 
   // This starts after Home, so the unlock that triggers the first bind has
   // usually happened already.
