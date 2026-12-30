@@ -32,6 +32,7 @@ import {
 import { HistoryItemCateType } from './types/history';
 import type { AddrDescResponse } from '@rabby-wallet/rabby-api/dist/types';
 import type { ITokenItem } from './types/assets';
+import type { PendingTxTarget } from './utils/pendingTxQueue';
 
 /**
  * Learn more about using TypeScript with React Navigation:
@@ -306,6 +307,9 @@ export type TransactionNavigatorParamList = {
     isShowAll?: boolean;
     /** Whether the account supports the scam/small-tx filter switch. */
     headerIsSupportAccount?: boolean;
+    currentAddress?: string;
+    /** Scroll to and highlight the first pending tx once focused. */
+    locatePendingTx?: PendingTxTarget;
   };
   [RootNames.MultiAddressHistory]?: {
     isInTokenDetail?: boolean;
@@ -316,6 +320,8 @@ export type TransactionNavigatorParamList = {
     isShowAll?: boolean;
     /** Whether the account supports the scam/small-tx filter switch. */
     headerIsSupportAccount?: boolean;
+    /** Scroll to and highlight the first pending tx once focused. */
+    locatePendingTx?: PendingTxTarget;
   };
   [RootNames.LendingHistory]?: {};
   [RootNames.HistoryDetail]: {

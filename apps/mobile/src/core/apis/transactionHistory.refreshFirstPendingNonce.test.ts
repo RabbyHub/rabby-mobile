@@ -1,0 +1,101 @@
+import { apisTransactionHistory } from './transactionHistory';
+
+const mockRequestETHRpc = jest.fn();
+const mockReloadTx = jest.fn();
+let mockPendings: { chainId: number; nonce: number }[];
+
+jest.mock('./provider', () => ({
+  requestETHRpc: (...args: unknown[]) => mockRequestETHRpc(...args),
+}));
+jest.mock('./scopedNonce', () => ({ isInternalTxGroupOfScope: jest.fn() }));
+jest.mock('@/utils/chain', () => ({
+  findChain: ({ id }: { id: number }) =>
+    id === 1 ? { id, serverId: 'eth' } : undefined,
+}));
+jest.mock('@/core/serviceApi/transactionWatcher', () => ({
+  transactionWatcherServiceApi: {},
+}));
+jest.mock('@/core/serviceApi/transactionBroadcastWatcher', () => ({
+  transactionBroadcastWatcherServiceApi: {},
+}));
+jest.mock('@/core/serviceApi/transactionHistory', () => ({
+  getTransactionHistoryTransactions: jest.fn(),
+  transactionHistoryServiceApi: {
+    getList: async (address: string) => ({
+      pendings: mockPendings.map(item => ({
+        ...item,
+        address,
+        isPending: true,
+        maxGasTx: { rawTx: {} },
+      })),
+      completeds: [],
+    }),
+    reloadTx: (...args: unknown[]) => mockReloadTx(...args),
+  },
+}));
+
+const refresh = (chainId = 1) =>
+  apisTransactionHistory.refreshFirstPendingNonce({ address: '0xa', chainId });
+
+describe('refreshFirstPendingNonce', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockPendings = [
+      { chainId: 1, nonce: 102 },
+      { chainId: 1, nonce: 101 },
+      { chainId: 1, nonce: 100 },
+      { chainId: 56, nonce: 3 },
+    ];
+    mockReloadTx.mockImplementation(async ({ chainId, nonce }) => {
+      mockPendings = mockPendings.filter(
+        item => item.chainId !== chainId || item.nonce !== nonce,
+      );
+    });
+  });
+
+  it('returns the lowest pending nonce when nothing got confirmed', async () => {
+    mockRequestETHRpc.mockResolvedValue('0x64');
+
+    await expect(refresh()).resolves.toBe(100);
+    expect(mockReloadTx).not.toHaveBeenCalled();
+  });
+
+  it('settles what got confirmed first', async () => {
+    mockRequestETHRpc.mockResolvedValue('0x65');
+
+    await expect(refresh()).resolves.toBe(101);
+    expect(mockReloadTx.mock.calls).toEqual([
+      [{ address: '0xa', chainId: 1, nonce: 100 }, false],
+    ]);
+  });
+
+  it('returns nothing once the whole queue is confirmed', async () => {
+    mockRequestETHRpc.mockResolvedValue('0x67');
+
+    await expect(refresh()).resolves.toBeUndefined();
+  });
+
+  it('fails when a confirmed tx has no receipt yet', async () => {
+    mockRequestETHRpc.mockResolvedValue('0x65');
+    mockReloadTx.mockResolvedValue(undefined);
+
+    await expect(refresh()).rejects.toThrow('not settled');
+  });
+
+  it.each([null, undefined, 'oops'])(
+    'fails on a bad transaction count: %p',
+    async count => {
+      mockRequestETHRpc.mockResolvedValue(count);
+
+      // Number(null) is 0: it must not pass for "nothing confirmed yet"
+      await expect(refresh()).rejects.toThrow();
+    },
+  );
+
+  it('fails when the network cannot be read or is unknown', async () => {
+    mockRequestETHRpc.mockRejectedValue(new Error('offline'));
+
+    await expect(refresh()).rejects.toThrow('offline');
+    await expect(refresh(999)).rejects.toThrow('Unknown chain');
+  });
+});

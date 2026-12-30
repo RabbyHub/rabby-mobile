@@ -5,6 +5,7 @@ import {
   KEYRING_CLASS,
   KEYRING_TYPE,
 } from '@rabby-wallet/keyring-utils';
+import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { ellipsisAddress } from './address';
 
 const priority = {
@@ -23,6 +24,23 @@ export const sortAccountByPriority = (
 
 export function findAccountByPriority(accounts: KeyringAccountWithAlias[]) {
   return accounts.sort(sortAccountByPriority)[0];
+}
+
+/** The account that sent a local tx, else the best one able to sign for it. */
+export function findTxSigningAccount(
+  accounts: KeyringAccountWithAlias[],
+  tx: { address: string; keyringType?: string },
+): KeyringAccountWithAlias | undefined {
+  const candidates = accounts.filter(
+    account =>
+      isSameAddress(account.address, tx.address) &&
+      account.type !== KEYRING_TYPE.WatchAddressKeyring,
+  );
+  return (
+    (tx.keyringType &&
+      candidates.find(account => account.type === tx.keyringType)) ||
+    findAccountByPriority(candidates)
+  );
 }
 
 export { sortAccountsByBalance, filterMyAccounts } from '@/core/apis/account';

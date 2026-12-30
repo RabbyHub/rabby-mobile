@@ -139,6 +139,11 @@
         "Revoke": "İptal Et",
         "InteractionResults": "Etkileşim Sonuçları",
         "Pending": "Beklemede",
+        "Queued": "Kuyrukta",
+        "QueuedTitle": "Önceki işlem bekleniyor",
+        "QueuedDesc": "İşlemleriniz sırayla onaylanır. İlk işlemi hızlandırabilir veya bekleyebilirsiniz.",
+        "ViewFirstTx": "İlk işlemi görüntüle",
+        "FirstTxNotFound": "İlk işlem bulunamadı. Tekrar deneyin.",
         "AddToWhitelist": "Beyaz Listeye Ekle",
         "TransactionDetails": "İşlem ayrıntıları",
         "Operation": "İşlem"

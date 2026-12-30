@@ -1,6 +1,5 @@
 /* eslint-disable react-native/no-inline-styles */
-import React, { useCallback, useEffect, useMemo } from 'react';
-import { useInterval } from 'ahooks';
+import React, { useCallback, useMemo } from 'react';
 import { useTheme2024 } from '@/hooks/theme';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
@@ -8,8 +7,7 @@ import { createGetStyles2024 } from '@/utils/styles';
 import { useSafeSetNavigationOptions } from '@/components/AppStatusBar';
 import HeaderTitleText2024 from '@/components2024/ScreenHeader/HeaderTitleText';
 
-import type { TransactionGroup } from '@/core/services/transactionHistory';
-import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
+import { useLocalTxDetailData } from '@/screens/Transaction/hooks/useLocalTxDetailData';
 import { ApproveToken } from '@/screens/Transaction/components/Actions/ApproveToken';
 import { ApproveNFT } from '@/screens/Transaction/components/Actions/ApproveNFT';
 import { ApproveNFTCollection } from '@/screens/Transaction/components/Actions/ApproveNFTCollection';
@@ -47,42 +45,8 @@ function ScreenHistoryLocalDetail(): JSX.Element {
     title,
     type,
   } = viewingHistoryTxData || {};
-  const [data, setData] = React.useState<TransactionGroup>(_data);
-  const isPending = useMemo(() => data.isPending, [data]);
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
-
-  const fetchRefreshData = useCallback(async () => {
-    if (!isPending) {
-      // has done
-      return;
-    }
-
-    const address = data.address;
-    const chainId = data.chainId;
-    const nonce = data.nonce;
-    const groups = await transactionHistoryServiceApi.getPendingTxsByNonce(
-      address,
-      chainId,
-      nonce,
-    );
-
-    if (groups?.[0]) {
-      setData(groups[0]);
-    }
-  }, [isPending, data]);
-
-  useInterval(fetchRefreshData, 5000);
-
-  useEffect(() => {
-    if (!data.isPending) {
-      const rawId = `${data.address.toLowerCase()}-${data.maxGasTx.hash}`;
-      void transactionHistoryServiceApi
-        .clearSuccessAndFailSingleId(rawId)
-        .catch(error => {
-          console.error('[TxHistoryDetail] clear local status failed', error);
-        });
-    }
-  }, [data]);
+  const data = useLocalTxDetailData(_data);
+  const { styles } = useTheme2024({ getStyle });
 
   const needUseSwap = useMemo(() => {
     return Boolean(

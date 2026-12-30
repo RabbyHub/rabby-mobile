@@ -1,6 +1,7 @@
 import React from 'react';
 import { FlatList, Platform, View } from 'react-native';
-import { render, screen } from '@testing-library/react-native';
+import { act, render, screen } from '@testing-library/react-native';
+import type { TransactionGroup } from '@/core/services/transactionHistory';
 import type { HistoryDisplayItem } from '@/types/history';
 import { HistoryList } from './HistoryGroupList';
 
@@ -42,7 +43,29 @@ jest.mock('./HistoryItem', () => ({
   },
 }));
 jest.mock('@/screens/TransactionRecord/components/TransactionItem2025', () => ({
-  TransactionItem: () => null,
+  TransactionItem: ({
+    data,
+    canCancel,
+    isQueued,
+    highlighted,
+  }: {
+    data: { nonce: number };
+    canCancel?: boolean;
+    isQueued?: boolean;
+    highlighted?: boolean;
+  }) => {
+    const { Text } = require('react-native');
+    const marks = [
+      `#${data.nonce}`,
+      canCancel && 'actions',
+      isQueued && 'queued',
+      highlighted && 'highlighted',
+    ];
+    return <Text>{marks.filter(Boolean).join(' ')}</Text>;
+  },
+}));
+jest.mock('@/utils/chain', () => ({
+  findChain: () => ({ serverId: 'eth' }),
 }));
 jest.mock('./SkeletonCard', () => ({
   SkeletonCard: () => {
@@ -272,5 +295,151 @@ describe('HistoryList overscroll effect', () => {
     render(<HistoryList list={twoDays} firstFetchDone />);
 
     expect(overScrollMode()).toBeUndefined();
+  });
+});
+
+const localTx = (
+  nonce: number,
+  { address = '0xA', chainId = 1, isPending = true } = {},
+) =>
+  ({
+    address,
+    chainId,
+    nonce,
+    isPending,
+    completedAt: isPending ? undefined : 1,
+    maxGasTx: { hash: `0x${nonce}`, rawTx: {} },
+  } as unknown as TransactionGroup);
+
+const localRows = () =>
+  screen.getAllByText(/^#/).map(node => node.props.children);
+
+describe('HistoryList pending queue', () => {
+  it('gives the actions to the first pending tx and marks the others as queued', () => {
+    const txs = [
+      localTx(102),
+      localTx(101),
+      localTx(100),
+      localTx(7, { chainId: 56 }),
+      localTx(99, { isPending: false }),
+    ];
+    render(<HistoryList list={txs} localTxList={txs} firstFetchDone />);
+
+    expect(localRows()).toEqual([
+      '#102 queued',
+      '#101 queued',
+      '#100 actions',
+      '#7 actions',
+      '#99',
+    ]);
+  });
+
+  it('judges by the complete queue, not by the rows it shows', () => {
+    render(
+      <HistoryList
+        list={[localTx(102)]}
+        localTxList={[localTx(102), localTx(100)]}
+        firstFetchDone
+      />,
+    );
+
+    expect(localRows()).toEqual(['#102 queued']);
+  });
+});
+
+describe('HistoryList locating the first pending tx', () => {
+  const LIST_FRAME = { y: 100, height: 600 };
+  const target = { address: '0xa', chainId: 1, nonce: 100 };
+  const txs = [localTx(102), localTx(101), localTx(100)];
+  const scrollToIndex = jest.fn();
+  const onPendingTxLocated = jest.fn();
+  let rowTop: number;
+
+  const renderList = (list = txs) => (
+    <HistoryList
+      list={list}
+      localTxList={list}
+      firstFetchDone
+      stickyDateBackgroundColor="#fff"
+      locatePendingTx={target}
+      onPendingTxLocated={onPendingTxLocated}
+    />
+  );
+  const passTime = (ms: number) =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(ms);
+    });
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.clearAllMocks();
+    jest
+      .spyOn(FlatList.prototype, 'scrollToIndex')
+      .mockImplementation(scrollToIndex);
+    jest.spyOn(FlatList.prototype, 'getNativeScrollRef').mockReturnValue({
+      measureInWindow: (
+        cb: (x: number, y: number, w: number, h: number) => void,
+      ) => cb(0, LIST_FRAME.y, 390, LIST_FRAME.height),
+    } as never);
+    jest
+      .spyOn(View.prototype as unknown as View, 'measureInWindow')
+      .mockImplementation(cb => cb(0, rowTop, 390, 120));
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+    jest.useRealTimers();
+  });
+
+  it('only highlights a row that is already in full view, for 2 seconds', async () => {
+    rowTop = 300;
+    render(renderList());
+    await passTime(500);
+
+    expect(localRows()[2]).toBe('#100 actions highlighted');
+    expect(scrollToIndex).not.toHaveBeenCalled();
+    expect(onPendingTxLocated).toHaveBeenCalledTimes(1);
+
+    await passTime(2000);
+    expect(localRows()[2]).toBe('#100 actions');
+  });
+
+  it.each([
+    ['its buttons are below the list', 600],
+    ['a pinned date covers its top', 110],
+  ])('scrolls first when %s', async (_, top) => {
+    rowTop = top;
+    render(renderList());
+    await passTime(450);
+
+    // row 0 is the date
+    expect(scrollToIndex).toHaveBeenCalledWith({
+      index: 3,
+      viewPosition: 0.5,
+      animated: true,
+    });
+    expect(localRows()[2]).toBe('#100 actions');
+
+    await passTime(400);
+    expect(localRows()[2]).toBe('#100 actions highlighted');
+  });
+
+  it('waits for the list to know the tx as the first one', async () => {
+    rowTop = 300;
+    const { rerender } = render(renderList([...txs, localTx(99)]));
+    await passTime(1000);
+    expect(onPendingTxLocated).not.toHaveBeenCalled();
+
+    rerender(renderList());
+    await passTime(500);
+    expect(localRows()[2]).toBe('#100 actions highlighted');
+  });
+
+  it('moves on to the new first tx when the target has just been confirmed', async () => {
+    rowTop = 300;
+    render(renderList([localTx(102), localTx(101)]));
+    await passTime(500);
+
+    expect(localRows()).toEqual(['#102 queued', '#101 actions highlighted']);
   });
 });
