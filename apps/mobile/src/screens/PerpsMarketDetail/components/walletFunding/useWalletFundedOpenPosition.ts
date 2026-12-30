@@ -1,5 +1,6 @@
 import { PERPS_MINI_USD_VALUE, PerpsOpenOrderType } from '@/constant/perps';
 import { apisPerps } from '@/core/apis';
+import { getTransactionHistoryListSnapshot } from '@/core/serviceApi/transactionHistory';
 import { isPerpsUnifiedCollateralMode } from '@/hooks/perps/actions/enableUnifiedAccount';
 import { setPerpsAgentUnifiedAccount } from '@/hooks/perps/actions/setAgentUnifiedAccount';
 import {
@@ -16,7 +17,6 @@ import {
   UserAbstractionResp,
 } from '@rabby-wallet/hyperliquid-sdk';
 import { useMemoizedFn, useUnmountedRef } from 'ahooks';
-import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { computeSettledOpenPositionSize } from './walletFundingMath';
 import {
@@ -30,6 +30,59 @@ export const WALLET_DEPOSIT_TIMEOUT_MS = 60_000;
 export const WALLET_ORDER_MAX_PRICE_CHANGE_RATIO = 0.01;
 const POST_DEPOSIT_APPROVE_MAX_ATTEMPTS = 3;
 const POST_DEPOSIT_APPROVE_RETRY_DELAY_MS = 1000;
+
+// Module-level active run & global toast ownership so leaving PerpsMarketDetail
+// after broadcasting the deposit does not silently abort settlement polling,
+// order submission, or final success/failure feedback.
+let activeWalletOrderRunId = 0;
+let activeWalletOrderHideToast: (() => void) | null = null;
+
+const dismissActiveWalletOrderToast = () => {
+  activeWalletOrderHideToast?.();
+  activeWalletOrderHideToast = null;
+};
+
+const showActiveWalletOrderLoadingToast = (message: string) => {
+  dismissActiveWalletOrderToast();
+  activeWalletOrderHideToast = showWalletOrderLoadingToast(
+    message,
+    WALLET_DEPOSIT_TIMEOUT_MS + 30_000,
+  );
+};
+
+export const isDepositTxFailed = (
+  accountAddress: string,
+  txHash: string,
+): boolean => {
+  if (!txHash) {
+    return false;
+  }
+  const normalizedHash = txHash.toLowerCase();
+  const state = perpsStore.getState();
+  const localItems = [
+    ...(state.localLoadingHistory || []),
+    ...(state.hiddenLocalFundingHistory || []),
+  ];
+  if (
+    localItems.some(item => {
+      const hash = (item.sourceHash || item.hash || '').toLowerCase();
+      return hash === normalizedHash && item.status === 'failed';
+    })
+  ) {
+    return true;
+  }
+
+  try {
+    const { completeds } = getTransactionHistoryListSnapshot(accountAddress);
+    return completeds.some(
+      group =>
+        (group.isFailed || group.isSubmitFailed || group.isWithdrawed) &&
+        group.txs.some(tx => tx.hash?.toLowerCase() === normalizedHash),
+    );
+  } catch {
+    return false;
+  }
+};
 
 export const readLiveMarkPrice = (
   coin: string,
@@ -201,29 +254,6 @@ export const useWalletFundedOpenPosition = ({
 }) => {
   const { t } = useTranslation();
   const unmounted = useUnmountedRef();
-  const activeRunIdRef = useRef(0);
-  const hideToastRef = useRef<(() => void) | null>(null);
-
-  const dismissCurrentToast = useMemoizedFn(() => {
-    hideToastRef.current?.();
-    hideToastRef.current = null;
-  });
-
-  useEffect(() => {
-    return () => {
-      activeRunIdRef.current += 1;
-      hideToastRef.current?.();
-      hideToastRef.current = null;
-    };
-  }, []);
-
-  const showTopLoading = useMemoizedFn((message: string) => {
-    dismissCurrentToast();
-    hideToastRef.current = showWalletOrderLoadingToast(
-      message,
-      WALLET_DEPOSIT_TIMEOUT_MS + 30_000,
-    );
-  });
 
   const executeWalletFundedOpen = useMemoizedFn(
     async ({
@@ -239,15 +269,22 @@ export const useWalletFundedOpenPosition = ({
       order: PendingWalletOrderParams;
       onDepositBroadcasted?: () => void;
     }): Promise<boolean> => {
-      const runId = ++activeRunIdRef.current;
-      const isCurrent = () => {
-        if (unmounted.current) {
-          return false;
+      const runId = ++activeWalletOrderRunId;
+      const dismissRunToast = () => {
+        if (activeWalletOrderRunId === runId) {
+          dismissActiveWalletOrderToast();
         }
+      };
+      const showRunLoading = (message: string) => {
+        if (activeWalletOrderRunId === runId) {
+          showActiveWalletOrderLoadingToast(message);
+        }
+      };
+      const isCurrent = () => {
         const currentAddr =
           perpsStore.getState().currentPerpsAccount?.address || '';
         return (
-          activeRunIdRef.current === runId &&
+          activeWalletOrderRunId === runId &&
           isSameAddress(currentAddr, accountAddress)
         );
       };
@@ -266,7 +303,7 @@ export const useWalletFundedOpenPosition = ({
       // external signers, wait until broadcast finishes so the toast does not
       // obscure the interactive signing modal.
       if (isSelfSign) {
-        showTopLoading(t('page.perpsDetail.PerpsWalletOrderStatus.depositing'));
+        showRunLoading(t('page.perpsDetail.PerpsWalletOrderStatus.depositing'));
       }
 
       let txHash: string | undefined;
@@ -274,18 +311,18 @@ export const useWalletFundedOpenPosition = ({
         txHash = await broadcastDeposit();
       } catch (error) {
         if (isCurrent()) {
-          dismissCurrentToast();
+          dismissRunToast();
         }
         throw error;
       }
 
       if (!txHash || !isCurrent()) {
-        dismissCurrentToast();
+        dismissRunToast();
         return false;
       }
 
       if (!isSelfSign) {
-        showTopLoading(t('page.perpsDetail.PerpsWalletOrderStatus.depositing'));
+        showRunLoading(t('page.perpsDetail.PerpsWalletOrderStatus.depositing'));
       }
 
       onDepositBroadcasted?.();
@@ -297,8 +334,13 @@ export const useWalletFundedOpenPosition = ({
       const deadline = Date.now() + WALLET_DEPOSIT_TIMEOUT_MS;
       let settledAvailable = 0;
       let arrived = false;
+      let depositFailed = false;
 
       while (Date.now() < deadline && isCurrent()) {
+        if (isDepositTxFailed(accountAddress, txHash)) {
+          depositFailed = true;
+          break;
+        }
         try {
           const liveAvailable = await readLiveUsdcAvailableUsd(accountAddress);
           const delta = liveAvailable - baselineAvailableUsd;
@@ -310,6 +352,10 @@ export const useWalletFundedOpenPosition = ({
         } catch {
           // Ignore transient poll errors and retry until timeout.
         }
+        if (isDepositTxFailed(accountAddress, txHash)) {
+          depositFailed = true;
+          break;
+        }
         const remaining = deadline - Date.now();
         if (remaining <= 0) {
           break;
@@ -318,12 +364,18 @@ export const useWalletFundedOpenPosition = ({
       }
 
       if (!isCurrent()) {
-        dismissCurrentToast();
+        dismissRunToast();
+        return false;
+      }
+
+      if (depositFailed) {
+        dismissRunToast();
+        showWalletOrderErrorToast(t('page.gasAccount.depositFailed'));
         return false;
       }
 
       if (!arrived) {
-        dismissCurrentToast();
+        dismissRunToast();
         showWalletOrderErrorToast(
           t('page.perpsDetail.PerpsWalletOrderStatus.timedOut'),
         );
@@ -334,12 +386,12 @@ export const useWalletFundedOpenPosition = ({
       // (approveBuilderFee for self-sign; approveAgent + approveBuilderFee for
       // hardware/external signers), then submit order.
       if (isSelfSign) {
-        showTopLoading(
+        showRunLoading(
           t('page.perpsDetail.PerpsWalletOrderStatus.submittingOrder'),
         );
       } else {
         // Hide loading toast before hardware/external approve signing modal
-        dismissCurrentToast();
+        dismissRunToast();
       }
 
       try {
@@ -353,7 +405,7 @@ export const useWalletFundedOpenPosition = ({
         const maxAttempts = isSelfSign ? POST_DEPOSIT_APPROVE_MAX_ATTEMPTS : 1;
         for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
           if (!isCurrent()) {
-            dismissCurrentToast();
+            dismissRunToast();
             return false;
           }
           try {
@@ -370,7 +422,7 @@ export const useWalletFundedOpenPosition = ({
         }
 
         if (approveError) {
-          dismissCurrentToast();
+          dismissRunToast();
           if (isCurrent() && !isUserRejectedError(approveError)) {
             const msg =
               approveError instanceof Error
@@ -383,7 +435,7 @@ export const useWalletFundedOpenPosition = ({
       }
 
       if (!isCurrent()) {
-        dismissCurrentToast();
+        dismissRunToast();
         return false;
       }
 
@@ -399,12 +451,12 @@ export const useWalletFundedOpenPosition = ({
             isCurrent,
             onBeforePromptUser: () => {
               promptedUser = true;
-              dismissCurrentToast();
+              dismissRunToast();
             },
             onRequestConfirmEnableUnifiedAccount,
           });
         } catch (error) {
-          dismissCurrentToast();
+          dismissRunToast();
           if (isCurrent()) {
             const msg = error instanceof Error ? error.message : String(error);
             showWalletOrderErrorToast(msg);
@@ -413,12 +465,12 @@ export const useWalletFundedOpenPosition = ({
         }
 
         if (!unifiedReady || !isCurrent()) {
-          dismissCurrentToast();
+          dismissRunToast();
           return false;
         }
 
         if (promptedUser) {
-          showTopLoading(
+          showRunLoading(
             t('page.perpsDetail.PerpsWalletOrderStatus.submittingOrder'),
           );
         }
@@ -432,24 +484,27 @@ export const useWalletFundedOpenPosition = ({
       }
 
       if (!isCurrent()) {
-        dismissCurrentToast();
+        dismissRunToast();
         return false;
       }
 
       if (!isSelfSign) {
-        showTopLoading(
+        showRunLoading(
           t('page.perpsDetail.PerpsWalletOrderStatus.submittingOrder'),
         );
       }
 
       const initialPrice = Number(order.midPx) || 0;
-      const livePrice = readLiveMarkPrice(order.coin, getLatestMarkPrice);
+      const livePrice = readLiveMarkPrice(
+        order.coin,
+        unmounted.current ? undefined : getLatestMarkPrice,
+      );
 
       if (initialPrice > 0 && livePrice > 0) {
         const priceChangeRatio =
           Math.abs(livePrice - initialPrice) / initialPrice;
         if (priceChangeRatio > WALLET_ORDER_MAX_PRICE_CHANGE_RATIO) {
-          dismissCurrentToast();
+          dismissRunToast();
           showWalletOrderErrorToast(
             t('page.perpsDetail.PerpsWalletOrderStatus.priceChanged'),
           );
@@ -476,7 +531,7 @@ export const useWalletFundedOpenPosition = ({
 
       const finalNotional = Number(finalSize) * executionEffectivePx;
       if (Number(finalSize) <= 0 || finalNotional < PERPS_MINI_USD_VALUE) {
-        dismissCurrentToast();
+        dismissRunToast();
         showWalletOrderErrorToast(
           Number(finalSize) <= 0
             ? t('page.perpsDetail.PerpsOpenPositionPopup.insufficientBalance')
@@ -500,11 +555,11 @@ export const useWalletFundedOpenPosition = ({
       });
 
       if (!isCurrent()) {
-        dismissCurrentToast();
+        dismissRunToast();
         return false;
       }
 
-      dismissCurrentToast();
+      dismissRunToast();
       if (openRes) {
         showWalletOrderSuccessToast(
           t('page.perpsDetail.PerpsWalletOrderStatus.submitted'),

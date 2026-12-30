@@ -41,6 +41,25 @@ export const resolveWalletOrderMarginUsd = ({
   return Math.min(marginUsd, estimatedReceiveUsd);
 };
 
+export const validateWalletFundingMargin = ({
+  marginUsd,
+  rawWalletUsd,
+  availableWalletUsd,
+}: {
+  marginUsd: number;
+  rawWalletUsd: number;
+  availableWalletUsd: number;
+}): 'minimum_deposit' | 'insufficient_balance' | null => {
+  if (rawWalletUsd < WALLET_DEPOSIT_MIN_USD) {
+    return 'minimum_deposit';
+  }
+  const depositUsd = resolveWalletDepositUsd(marginUsd);
+  if (marginUsd > availableWalletUsd || depositUsd > rawWalletUsd) {
+    return 'insufficient_balance';
+  }
+  return null;
+};
+
 export const isPerpsHypeDepositToken = (
   token?: Pick<ITokenItem, 'chain' | 'id'> | null,
 ) =>

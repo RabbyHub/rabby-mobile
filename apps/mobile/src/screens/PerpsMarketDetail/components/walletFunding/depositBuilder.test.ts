@@ -12,6 +12,7 @@ import {
   resolveEstimatedDepositReceiveUsd,
   resolveWalletDepositUsd,
   resolveWalletOrderMarginUsd,
+  validateWalletFundingMargin,
 } from './walletFundingMath';
 
 describe('walletFunding/walletFundingMath', () => {
@@ -132,5 +133,102 @@ describe('walletFunding/walletFundingMath', () => {
     });
     expect(size).toBe('0.0049');
     expect(Number(size) * 2000).toBeLessThan(10);
+  });
+
+  it('validates wallet funding margin against available balance instead of raw asset balance', () => {
+    const crossChainToken10 = {
+      chain: 'bsc',
+      id: '0x55d398326f99059ff775485246999027b3197955',
+      amount: 10,
+      price: 1,
+    };
+    const raw10 = getPerpsWalletTokenUsdValue(crossChainToken10);
+    const available10New = estimateWalletAvailableBalance({
+      token: crossChainToken10,
+      isNewAccount: true,
+    });
+    expect(available10New).toBe(8.9);
+
+    // Exceeding available balance ($8.90) must fail even though it is within raw balance ($10)
+    expect(
+      validateWalletFundingMargin({
+        marginUsd: 9.5,
+        rawWalletUsd: raw10,
+        availableWalletUsd: available10New,
+      }),
+    ).toBe('insufficient_balance');
+    expect(
+      validateWalletFundingMargin({
+        marginUsd: 10,
+        rawWalletUsd: raw10,
+        availableWalletUsd: available10New,
+      }),
+    ).toBe('insufficient_balance');
+    // Within available balance (including <$5 margin that deposits $5) succeeds
+    expect(
+      validateWalletFundingMargin({
+        marginUsd: 8.9,
+        rawWalletUsd: raw10,
+        availableWalletUsd: available10New,
+      }),
+    ).toBeNull();
+    expect(
+      validateWalletFundingMargin({
+        marginUsd: 3,
+        rawWalletUsd: raw10,
+        availableWalletUsd: available10New,
+      }),
+    ).toBeNull();
+
+    // $5 cross-chain token on a new account has $3.95 available
+    const crossChainToken5 = { ...crossChainToken10, amount: 5 };
+    const available5New = estimateWalletAvailableBalance({
+      token: crossChainToken5,
+      isNewAccount: true,
+    });
+    expect(available5New).toBe(3.95);
+    expect(
+      validateWalletFundingMargin({
+        marginUsd: 4,
+        rawWalletUsd: 5,
+        availableWalletUsd: available5New,
+      }),
+    ).toBe('insufficient_balance');
+    expect(
+      validateWalletFundingMargin({
+        marginUsd: 3.95,
+        rawWalletUsd: 5,
+        availableWalletUsd: available5New,
+      }),
+    ).toBeNull();
+
+    // Direct deposit token rounds down to 2dp for available balance
+    const arbAvailable = estimateWalletAvailableBalance({
+      token: arbUsdc,
+      isNewAccount: true,
+    });
+    expect(
+      validateWalletFundingMargin({
+        marginUsd: 50.13,
+        rawWalletUsd: getPerpsWalletTokenUsdValue(arbUsdc),
+        availableWalletUsd: arbAvailable,
+      }),
+    ).toBe('insufficient_balance');
+    expect(
+      validateWalletFundingMargin({
+        marginUsd: 50.12,
+        rawWalletUsd: getPerpsWalletTokenUsdValue(arbUsdc),
+        availableWalletUsd: arbAvailable,
+      }),
+    ).toBeNull();
+
+    // Raw wallet balance below $5 minimum deposit reports minimum_deposit
+    expect(
+      validateWalletFundingMargin({
+        marginUsd: 3,
+        rawWalletUsd: 4.99,
+        availableWalletUsd: 3.94,
+      }),
+    ).toBe('minimum_deposit');
   });
 });

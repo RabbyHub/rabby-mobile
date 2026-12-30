@@ -695,6 +695,15 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
                   )}
                 </Text>
               ) : (
+                // Security exception (skills/rabby-mobile-security/SKILL.md rule 4.1),
+                // human-approved by @jinming0618 on PR #2694:
+                // Product intentionally omits the normal deposit gas row in the
+                // Perps wallet-funded Check Order sheet to keep the order
+                // confirmation uncluttered (most deposits are sponsored/gasless).
+                // Mitigation: `errorsOnly` still runs full MiniSignV2 simulation,
+                // security checks, and biometric/password auth, and blocks
+                // submission with an inline error whenever gas/balance is
+                // insufficient, simulation fails, or the tx is blocked.
                 <DepositGasRow
                   errorsOnly
                   style={styles.gasRow}

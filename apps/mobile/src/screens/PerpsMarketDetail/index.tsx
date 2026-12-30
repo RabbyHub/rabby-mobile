@@ -808,6 +808,9 @@ export const PerpsMarketDetailScreen = () => {
           });
         }}
         onConfirm={() => {
+          if (!isScreenMountedRef.current) {
+            return;
+          }
           setOpenPositionVisible(false);
           if (fromSource === 'openPosition') {
             navigation.goBack();
