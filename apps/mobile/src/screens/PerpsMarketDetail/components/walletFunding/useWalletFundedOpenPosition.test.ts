@@ -24,6 +24,24 @@ const mockFetchUserAbstraction = jest.fn(async () => undefined);
 const mockInvalidateUserAbstractionCache = jest.fn(async () => undefined);
 let mockUserAbstraction = 'disabled';
 let mockMarketDataMap: Record<string, { markPx?: string; midPx?: string }> = {};
+let mockLocalLoadingHistory: Array<{
+  hash?: string;
+  sourceHash?: string;
+  status?: string;
+}> = [];
+let mockCompletedTxGroups: Array<{
+  isFailed?: boolean;
+  isSubmitFailed?: boolean;
+  isWithdrawed?: boolean;
+  txs: Array<{ hash?: string }>;
+}> = [];
+
+jest.mock('@/core/serviceApi/transactionHistory', () => ({
+  getTransactionHistoryListSnapshot: () => ({
+    pendings: [],
+    completeds: mockCompletedTxGroups,
+  }),
+}));
 
 jest.mock('@/core/apis', () => ({
   apisPerps: {
@@ -66,6 +84,8 @@ jest.mock('@/hooks/perps/usePerpsStore', () => ({
       },
       userAbstraction: mockUserAbstraction,
       marketDataMap: mockMarketDataMap,
+      localLoadingHistory: mockLocalLoadingHistory,
+      hiddenLocalFundingHistory: [],
     }),
   },
 }));
@@ -85,6 +105,8 @@ describe('useWalletFundedOpenPosition', () => {
     jest.clearAllMocks();
     mockUserAbstraction = 'disabled';
     mockGetSpotClearinghouseState.mockResolvedValue(null);
+    mockLocalLoadingHistory = [];
+    mockCompletedTxGroups = [];
     mockMarketDataMap = {
       ETH: { markPx: '2000' },
       'xyz:NVDA': { markPx: '100' },
@@ -620,6 +642,149 @@ describe('useWalletFundedOpenPosition', () => {
         midPx: '2020',
         silentToast: true,
       }),
+    );
+  });
+
+  it('aborts promptly and shows depositFailed toast when source deposit tx fails on-chain', async () => {
+    mockGetClearinghouseState
+      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+      .mockResolvedValueOnce({ withdrawable: '0' }); // poll 1
+    mockCompletedTxGroups = [
+      {
+        isFailed: true,
+        txs: [{ hash: '0x8be369813ac4' }],
+      },
+    ];
+    const handleOpenPosition = jest.fn();
+
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({
+        handleOpenPosition,
+      }),
+    );
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        broadcastDeposit: async () => '0x8be369813ac4',
+        order: baseOrder,
+      });
+    });
+
+    expect(ok).toBe(false);
+    expect(handleOpenPosition).not.toHaveBeenCalled();
+    expect(mockHideLoadingToast).toHaveBeenCalled();
+    expect(mockShowErrorToast).toHaveBeenCalledWith(
+      'page.gasAccount.depositFailed',
+    );
+  });
+
+  it('continues polling and shows depositFailed toast even after host screen unmounts', async () => {
+    let resolvePoll!: (value: { withdrawable: string }) => void;
+    const pollPromise = new Promise<{ withdrawable: string }>(resolve => {
+      resolvePoll = resolve;
+    });
+    mockGetClearinghouseState
+      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+      .mockImplementationOnce(() => pollPromise); // poll 1: resolves after unmount
+
+    const handleOpenPosition = jest.fn();
+
+    const { result, unmount } = renderHook(() =>
+      useWalletFundedOpenPosition({
+        handleOpenPosition,
+      }),
+    );
+
+    let runPromise!: Promise<boolean>;
+    await act(async () => {
+      runPromise = result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        broadcastDeposit: async () => '0xfailed-after-unmount',
+        order: baseOrder,
+      });
+      await Promise.resolve();
+    });
+
+    // Simulate user navigating back from PerpsMarketDetail while depositing
+    unmount();
+    expect(mockHideLoadingToast).not.toHaveBeenCalled();
+
+    let ok = true;
+    await act(async () => {
+      mockLocalLoadingHistory = [
+        { sourceHash: '0xfailed-after-unmount', status: 'failed' },
+      ];
+      resolvePoll({ withdrawable: '0' });
+      ok = await runPromise;
+    });
+
+    expect(ok).toBe(false);
+    expect(handleOpenPosition).not.toHaveBeenCalled();
+    expect(mockHideLoadingToast).toHaveBeenCalled();
+    expect(mockShowErrorToast).toHaveBeenCalledWith(
+      'page.gasAccount.depositFailed',
+    );
+  });
+
+  it('completes order submission after host screen unmounts using live store markPrice', async () => {
+    let resolvePoll!: (value: { withdrawable: string }) => void;
+    const pollPromise = new Promise<{ withdrawable: string }>(resolve => {
+      resolvePoll = resolve;
+    });
+    mockGetClearinghouseState
+      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+      .mockImplementationOnce(() => pollPromise); // poll 1: resolves after unmount
+
+    const handleOpenPosition = jest.fn(async () => ({
+      oid: 9,
+      avgPx: '2010',
+      totalSz: '0.0443',
+    }));
+    // Component ref would be frozen at 2500 (>1% away) if mistakenly read after unmount
+    const staleComponentPrice = jest.fn(() => 2500);
+    mockMarketDataMap = {
+      ETH: { markPx: '2010' },
+    };
+
+    const { result, unmount } = renderHook(() =>
+      useWalletFundedOpenPosition({
+        handleOpenPosition,
+        getLatestMarkPrice: staleComponentPrice,
+      }),
+    );
+
+    let runPromise!: Promise<boolean>;
+    await act(async () => {
+      runPromise = result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        broadcastDeposit: async () => '0xsuccess-after-unmount',
+        order: baseOrder,
+      });
+      await Promise.resolve();
+    });
+
+    // User navigates away from PerpsMarketDetail while deposit is still polling
+    unmount();
+
+    let ok = false;
+    await act(async () => {
+      resolvePoll({ withdrawable: '9.00' });
+      ok = await runPromise;
+    });
+
+    expect(ok).toBe(true);
+    expect(staleComponentPrice).not.toHaveBeenCalled();
+    expect(handleOpenPosition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        coin: 'ETH',
+        midPx: '2010',
+        silentToast: true,
+      }),
+    );
+    expect(mockShowSuccessToast).toHaveBeenCalledWith(
+      'page.perpsDetail.PerpsWalletOrderStatus.submitted',
     );
   });
 });

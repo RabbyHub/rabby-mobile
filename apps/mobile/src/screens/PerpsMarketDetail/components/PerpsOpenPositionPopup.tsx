@@ -48,6 +48,7 @@ import {
   resolveEstimatedDepositReceiveUsd,
   resolveWalletDepositUsd,
   resolveWalletOrderMarginUsd,
+  validateWalletFundingMargin,
   WALLET_DEPOSIT_MIN_USD,
 } from './walletFunding/walletFundingMath';
 import {
@@ -325,14 +326,14 @@ export const PerpsOpenPositionPopup: React.FC<{
     if (isWalletFunding && activeWalletToken) {
       if (isPerpsDirectDepositToken(activeWalletToken)) {
         return BigNumber.max(
-          new BigNumber(activeWalletRawUsd)
+          new BigNumber(activeAvailableBalance)
             .div(1 + bothFee * leverage + 0.001)
             .decimalPlaces(2, BigNumber.ROUND_DOWN),
           0,
         ).toNumber();
       }
       return BigNumber.max(
-        new BigNumber(activeWalletRawUsd).decimalPlaces(
+        new BigNumber(activeAvailableBalance).decimalPlaces(
           2,
           BigNumber.ROUND_DOWN,
         ),
@@ -348,7 +349,7 @@ export const PerpsOpenPositionPopup: React.FC<{
   }, [
     isWalletFunding,
     activeWalletToken,
-    activeWalletRawUsd,
+    activeAvailableBalance,
     availableBalance,
     bothFee,
     leverage,
@@ -567,7 +568,12 @@ export const PerpsOpenPositionPopup: React.FC<{
     }
 
     if (isWalletFunding) {
-      if (activeWalletRawUsd < WALLET_DEPOSIT_MIN_USD) {
+      const walletError = validateWalletFundingMargin({
+        marginUsd: marginValue,
+        rawWalletUsd: activeWalletRawUsd,
+        availableWalletUsd: activeAvailableBalance,
+      });
+      if (walletError === 'minimum_deposit') {
         return {
           isValid: false,
           error: 'minimum_deposit',
@@ -576,7 +582,7 @@ export const PerpsOpenPositionPopup: React.FC<{
           ),
         };
       }
-      if (walletDepositUsd > activeWalletRawUsd) {
+      if (walletError === 'insufficient_balance') {
         return {
           isValid: false,
           error: 'insufficient_balance',
@@ -628,8 +634,8 @@ export const PerpsOpenPositionPopup: React.FC<{
     effectivePx,
     maxNtlValue,
     isWalletFunding,
-    walletDepositUsd,
     activeWalletRawUsd,
+    activeAvailableBalance,
     availableBalance,
     t,
   ]);
@@ -844,15 +850,21 @@ export const PerpsOpenPositionPopup: React.FC<{
         : setMargin('');
     } else {
       const tokenUsd = getPerpsWalletTokenUsdValue(source.token);
-      if (tokenUsd >= WALLET_DEPOSIT_MIN_USD) {
+      const estimatedAvailable = estimateWalletAvailableBalance({
+        token: source.token,
+        isNewAccount,
+      });
+      if (tokenUsd >= WALLET_DEPOSIT_MIN_USD && estimatedAvailable > 0) {
         const half = Math.max(
           WALLET_DEPOSIT_MIN_USD,
-          new BigNumber(tokenUsd)
+          new BigNumber(estimatedAvailable)
             .div(2)
             .decimalPlaces(2, BigNumber.ROUND_DOWN)
             .toNumber(),
         );
-        setMargin(Math.min(half, tokenUsd).toFixed(2).replace(/\.00$/, ''));
+        setMargin(
+          Math.min(half, estimatedAvailable).toFixed(2).replace(/\.00$/, ''),
+        );
       } else {
         setMargin('');
       }
@@ -1145,7 +1157,8 @@ export const PerpsOpenPositionPopup: React.FC<{
               <PerpsSlider
                 disabled={
                   isWalletFunding
-                    ? activeWalletRawUsd < WALLET_DEPOSIT_MIN_USD
+                    ? activeWalletRawUsd < WALLET_DEPOSIT_MIN_USD ||
+                      activeAvailableBalance <= 0
                     : availableBalance < 0.1
                 }
                 showNodes
