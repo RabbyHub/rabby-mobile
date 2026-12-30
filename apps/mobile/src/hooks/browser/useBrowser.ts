@@ -344,6 +344,7 @@ export const browserApis = {
   },
   closeTab: (tabId: string) => {
     const store = tabsStore.getState();
+    let newTabs = store.tabs.filter(item => item.id !== tabId);
     if (tabId === store.activeTabId) {
       const index = store.tabs.findIndex(item => item.id === tabId);
       if (index === -1) {
@@ -353,8 +354,14 @@ export const browserApis = {
       browserApis.updateBrowserTabs({
         activeTabId: newActiveTab?.id || '',
       });
+      // The neighbour is loaded again now. Left terminated, it would unmount and
+      // reload the next time the user switches away and back.
+      newTabs = newTabs.map(item =>
+        item.id === newActiveTab?.id && item.isTerminate
+          ? { ...item, isTerminate: false }
+          : item,
+      );
     }
-    const newTabs = store.tabs.filter(item => item.id !== tabId);
     browserApis.updateBrowserTabs({
       tabs: newTabs,
     });
