@@ -10,6 +10,7 @@ import { PerpsOpenPositionCheckPopup } from './PerpsOpenPositionCheckPopup';
 const mockSubmitDeposit = jest.fn();
 const mockBuildPerpsWalletDepositTxs = jest.fn();
 const mockToastError = jest.fn();
+const mockShowTipsPopup = jest.fn();
 
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
@@ -31,7 +32,7 @@ jest.mock('@/hooks/theme', () => ({
 }));
 
 jest.mock('@/hooks/useTipsPopup', () => ({
-  useTipsPopup: () => ({ showTipsPopup: jest.fn() }),
+  useTipsPopup: () => ({ showTipsPopup: mockShowTipsPopup }),
 }));
 
 jest.mock('@/components2024/Toast', () => ({
@@ -410,5 +411,90 @@ describe('PerpsOpenPositionCheckPopup batch binding across async baseline fetch'
 
     expect(broadcastError).toBe(MINI_SIGN_ERROR.USER_CANCELLED);
     expect(mockSubmitDeposit).not.toHaveBeenCalled();
+  });
+
+  it('shows activation fee info icon next to Pay with only for new-account bridge deposits', async () => {
+    mockBuildPerpsWalletDepositTxs.mockResolvedValue({
+      txs: [{ chainId: 56, to: '0x1234', data: '0x1111' }],
+    });
+
+    const bscUsdtToken = {
+      id: '0x55d398326f99059ff775485246999027b3197955',
+      chain: 'bsc',
+      symbol: 'USDT',
+      display_symbol: 'USDT',
+      amount: 50,
+      price: 1,
+      decimals: 18,
+    } as any;
+
+    const bridgeNewView = render(
+      <PerpsOpenPositionCheckPopup
+        visible
+        summary={baseSummary}
+        walletFunding={{
+          account,
+          token: bscUsdtToken,
+          depositUsdValue: 10,
+          baselineAvailableUsd: 0,
+          effectivePx: 2000,
+          szDecimals: 4,
+          isNewAccount: true,
+          onDepositAndOpen: jest.fn(async () => true),
+        }}
+      />,
+    );
+
+    const infoTrigger = bridgeNewView.getByTestId(
+      'pay-with-activation-fee-info',
+    );
+    fireEvent.press(infoTrigger);
+    expect(mockShowTipsPopup).toHaveBeenCalledWith({
+      title: 'page.perpsDetail.PerpsPayWithPopup.activationFeeTipTitle',
+      desc: 'page.perpsDetail.PerpsPayWithPopup.activationFeeIncludedNote',
+      buttonType: 'hyperliquid',
+    });
+
+    // Direct deposit (Arbitrum USDC) should not show the activation fee info icon
+    const directNewView = render(
+      <PerpsOpenPositionCheckPopup
+        visible
+        summary={baseSummary}
+        walletFunding={{
+          account,
+          token: arbUsdcToken,
+          depositUsdValue: 10,
+          baselineAvailableUsd: 0,
+          effectivePx: 2000,
+          szDecimals: 4,
+          isNewAccount: true,
+          onDepositAndOpen: jest.fn(async () => true),
+        }}
+      />,
+    );
+    expect(
+      directNewView.queryByTestId('pay-with-activation-fee-info'),
+    ).toBeNull();
+
+    // Existing account bridge deposit should not show the activation fee info icon
+    const bridgeExistingView = render(
+      <PerpsOpenPositionCheckPopup
+        visible
+        summary={baseSummary}
+        walletFunding={{
+          account,
+          token: bscUsdtToken,
+          depositUsdValue: 10,
+          baselineAvailableUsd: 0,
+          effectivePx: 2000,
+          szDecimals: 4,
+          isNewAccount: false,
+          onDepositAndOpen: jest.fn(async () => true),
+        }}
+      />,
+    );
+    expect(
+      bridgeExistingView.queryByTestId('pay-with-activation-fee-info'),
+    ).toBeNull();
   });
 });

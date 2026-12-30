@@ -4,11 +4,9 @@ import type { ITokenItem } from '@/store/tokens';
 import { PerpsPayWithPopup } from './PerpsPayWithPopup';
 import type { PerpsWalletFundingTokenRow } from './usePerpsWalletDepositTokens';
 
-const mockShowTipsPopup = jest.fn();
 const mockShowToast = jest.fn();
 const mockGetPerpsBridgeIsSupportToken = jest.fn();
 
-jest.mock('@/assets2024/icons/perps/IconInfoCC.svg', () => 'RcIconInfoCC');
 jest.mock(
   '@/assets2024/icons/perps/PerpsHeaderBack.svg',
   () => 'RcPerpsChevronRight',
@@ -75,10 +73,6 @@ jest.mock('@/core/request', () => ({
 
 jest.mock('@/hooks/perps/showToast', () => ({
   showToast: (...args: any[]) => mockShowToast(...args),
-}));
-
-jest.mock('@/hooks/useTipsPopup', () => ({
-  useShowTipsPopup: () => mockShowTipsPopup,
 }));
 
 jest.mock('@/hooks/theme', () => ({
@@ -213,7 +207,7 @@ describe('PerpsPayWithPopup', () => {
     ).toBeTruthy();
   });
 
-  it('checks bridge support before confirming a non-direct token and opens activation fee tip popup', async () => {
+  it('checks bridge support before confirming a non-direct token and omits bottom footer notes', async () => {
     const onConfirm = jest.fn();
     const bscUsdt = makeRow(
       {
@@ -229,7 +223,6 @@ describe('PerpsPayWithPopup', () => {
       <PerpsPayWithPopup
         visible
         perpsBalance={0}
-        isNewAccount
         walletTokenRows={[bscUsdt]}
         selectedSource={{ type: 'perps' }}
         onClose={jest.fn()}
@@ -238,16 +231,19 @@ describe('PerpsPayWithPopup', () => {
       />,
     );
 
-    fireEvent.press(
-      screen.getByText('page.perpsDetail.PerpsPayWithPopup.activationFeeShort'),
-    );
-    expect(mockShowTipsPopup).toHaveBeenCalledWith(
-      expect.objectContaining({
-        title: 'page.perpsDetail.PerpsPayWithPopup.activationFeeTipTitle',
-        desc: 'page.perpsDetail.PerpsPayWithPopup.activationFeeTipDesc',
-        buttonType: 'hyperliquid',
-      }),
-    );
+    expect(
+      screen.queryByText('page.perpsDetail.PerpsPayWithPopup.costsFootnote'),
+    ).toBeNull();
+    expect(
+      screen.queryByText(
+        'page.perpsDetail.PerpsPayWithPopup.costsFootnoteShort',
+      ),
+    ).toBeNull();
+    expect(
+      screen.queryByText(
+        'page.perpsDetail.PerpsPayWithPopup.activationFeeShort',
+      ),
+    ).toBeNull();
 
     await act(async () => {
       fireEvent.press(screen.getByText('USDT'));

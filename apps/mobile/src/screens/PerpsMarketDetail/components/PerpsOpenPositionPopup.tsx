@@ -1421,7 +1421,6 @@ export const PerpsOpenPositionPopup: React.FC<{
         <PerpsPayWithPopup
           visible={isShowPayWithPopup}
           perpsBalance={availableBalance}
-          isNewAccount={isNewAccount}
           walletTokenRows={walletTokenRows}
           selectedSource={fundingSource}
           onClose={() => setIsShowPayWithPopup(false)}

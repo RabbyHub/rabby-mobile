@@ -1,4 +1,3 @@
-import RcIconInfoCC from '@/assets2024/icons/perps/IconInfoCC.svg';
 import RcPerpsChevronRight from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
 import RcPerpsEmptyLight from '@/assets2024/icons/perps/PerpsProHistoryEmpty.svg';
 import RcPerpsEmptyDark from '@/assets2024/icons/perps/PerpsProHistoryEmptyDark.svg';
@@ -15,7 +14,6 @@ import {
 import { openapi } from '@/core/request';
 import { showToast } from '@/hooks/perps/showToast';
 import { useTheme2024 } from '@/hooks/theme';
-import { useShowTipsPopup } from '@/hooks/useTipsPopup';
 import type { ITokenItem } from '@/store/tokens';
 import { formatAmount, formatUsdValue } from '@/utils/number';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -47,7 +45,6 @@ const MIN_DEPOSIT_TOOLTIP_DURATION_MS = 2500;
 export const PerpsPayWithPopup: React.FC<{
   visible?: boolean;
   perpsBalance: number;
-  isNewAccount?: boolean;
   walletTokenRows: PerpsWalletFundingTokenRow[];
   selectedSource: PerpsFundingSource;
   onClose: () => void;
@@ -56,7 +53,6 @@ export const PerpsPayWithPopup: React.FC<{
 }> = ({
   visible,
   perpsBalance,
-  isNewAccount = false,
   walletTokenRows,
   selectedSource,
   onClose,
@@ -65,7 +61,6 @@ export const PerpsPayWithPopup: React.FC<{
 }) => {
   const { t } = useTranslation();
   const { styles, colors2024, isLight } = useTheme2024({ getStyle });
-  const showTipsPopup = useShowTipsPopup();
   const modalRef = useRef<AppBottomSheetModal>(null);
   const unmounted = useUnmountedRef();
   const selectSessionRef = useRef(0);
@@ -104,11 +99,6 @@ export const PerpsPayWithPopup: React.FC<{
       }
     };
   }, []);
-
-  const hasBridgeWalletTokens = useMemo(
-    () => walletTokenRows.some(row => !isPerpsDirectDepositToken(row.token)),
-    [walletTokenRows],
-  );
 
   const showMinDepositTooltip = (tokenId: string) => {
     if (tooltipTimerRef.current) {
@@ -170,14 +160,6 @@ export const PerpsPayWithPopup: React.FC<{
         setCheckingTokenId(null);
       }
     }
-  };
-
-  const handleOpenActivationFeeTip = () => {
-    showTipsPopup({
-      title: t('page.perpsDetail.PerpsPayWithPopup.activationFeeTipTitle'),
-      desc: t('page.perpsDetail.PerpsPayWithPopup.activationFeeTipDesc'),
-      buttonType: 'hyperliquid',
-    });
   };
 
   const EmptyIllustration = isLight ? RcPerpsEmptyLight : RcPerpsEmptyDark;
@@ -363,36 +345,6 @@ export const PerpsPayWithPopup: React.FC<{
             </View>
           )}
         </BottomSheetScrollView>
-
-        {walletTokenRows.length > 0 && hasBridgeWalletTokens ? (
-          <View style={styles.footer}>
-            {isNewAccount ? (
-              <View style={styles.footerTipRow}>
-                <Text style={styles.footerTip}>
-                  {t('page.perpsDetail.PerpsPayWithPopup.costsFootnoteShort')}
-                </Text>
-                <TouchableOpacity
-                  activeOpacity={0.7}
-                  hitSlop={8}
-                  style={styles.activationFeeBtn}
-                  onPress={handleOpenActivationFeeTip}>
-                  <Text style={styles.footerTip}>
-                    {t('page.perpsDetail.PerpsPayWithPopup.activationFeeShort')}
-                  </Text>
-                  <RcIconInfoCC
-                    width={14}
-                    height={14}
-                    color={colors2024['neutral-info']}
-                  />
-                </TouchableOpacity>
-              </View>
-            ) : (
-              <Text style={styles.footerTip}>
-                {t('page.perpsDetail.PerpsPayWithPopup.costsFootnote')}
-              </Text>
-            )}
-          </View>
-        ) : null}
       </AutoLockView>
     </AppBottomSheetModal>
   );
@@ -419,7 +371,7 @@ const getStyle = createGetStyles2024(
     },
     scrollContent: {
       paddingHorizontal: 20,
-      paddingBottom: 20,
+      paddingBottom: Math.max(safeAreaInsets.bottom, 16) + 12,
     },
     sectionLabel: {
       fontFamily: 'SF Pro Rounded',
@@ -569,32 +521,6 @@ const getStyle = createGetStyles2024(
       lineHeight: 20,
       fontWeight: '700',
       color: SIMPLE_ACCOUNT_COLORS.accent,
-    },
-    footer: {
-      paddingHorizontal: 20,
-      paddingTop: 12,
-      paddingBottom: Math.max(safeAreaInsets.bottom, 16) + 8,
-      alignItems: 'center',
-    },
-    footerTipRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      flexWrap: 'wrap',
-      gap: 4,
-    },
-    activationFeeBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 3,
-    },
-    footerTip: {
-      fontFamily: 'SF Pro Rounded',
-      fontSize: 13,
-      lineHeight: 18,
-      fontWeight: '500',
-      color: colors2024['neutral-secondary'],
-      textAlign: 'center',
     },
   }),
 );

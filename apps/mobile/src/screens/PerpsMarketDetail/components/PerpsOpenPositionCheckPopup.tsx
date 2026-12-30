@@ -472,11 +472,38 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
             </View>
             {isWalletMode && walletToken ? (
               <View style={styles.listItem}>
-                <View style={styles.listItemMain}>
-                  <Text style={styles.label}>
-                    {t('page.perpsDetail.PerpsPayWithPopup.title')}
-                  </Text>
-                </View>
+                {!isDirectDeposit && walletIsNewAccount ? (
+                  <TouchableOpacity
+                    testID="pay-with-activation-fee-info"
+                    onPress={() => {
+                      showTipsPopup({
+                        title: t(
+                          'page.perpsDetail.PerpsPayWithPopup.activationFeeTipTitle',
+                        ),
+                        desc: t(
+                          'page.perpsDetail.PerpsPayWithPopup.activationFeeIncludedNote',
+                        ),
+                        buttonType: 'hyperliquid',
+                      });
+                    }}>
+                    <View style={styles.listItemMain}>
+                      <Text style={styles.label}>
+                        {t('page.perpsDetail.PerpsPayWithPopup.title')}
+                      </Text>
+                      <RcIconInfoCC
+                        width={18}
+                        height={18}
+                        color={colors2024['neutral-info']}
+                      />
+                    </View>
+                  </TouchableOpacity>
+                ) : (
+                  <View style={styles.listItemMain}>
+                    <Text style={styles.label}>
+                      {t('page.perpsDetail.PerpsPayWithPopup.title')}
+                    </Text>
+                  </View>
+                )}
                 <View style={styles.coinContainer}>
                   <AssetAvatar
                     size={20}
