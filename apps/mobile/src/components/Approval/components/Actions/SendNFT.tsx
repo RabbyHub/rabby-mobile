@@ -148,7 +148,9 @@ const SendNFT = ({
           {!!requireData.name && (
             <SubCol nested={!isLabelAddress}>
               <SubRow>
-                <Text>{isLabelAddress ? t('page.signTx.label') : ' '}</Text>
+                <Text style={commonStyle.subRowTitleText}>
+                  {isLabelAddress ? t('page.signTx.label') : ' '}
+                </Text>
               </SubRow>
               <SubRow>
                 {isLabelAddress ? (

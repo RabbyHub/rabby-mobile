@@ -286,7 +286,7 @@ const Swap = ({
               </SubRow>
               <SubRow>
                 {hasReceiver ? (
-                  <Text>-</Text>
+                  <Text style={commonStyle.subRowText}>-</Text>
                 ) : (
                   <Values.Percentage
                     style={commonStyle.subRowText}

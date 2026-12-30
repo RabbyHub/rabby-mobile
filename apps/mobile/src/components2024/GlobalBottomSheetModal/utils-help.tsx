@@ -54,6 +54,15 @@ export function makeBottomSheetProps({
     !!approvalComponent &&
     APPROVAL_TRANSPARENT_HANDLE_COMPONENTS.includes(approvalComponent);
 
+  // The content of these sheets paints `neutral-bg-0`. The background needs the
+  // same surface, or it shows in another color until the content is mounted.
+  const isBg0Sheet =
+    createParams?.name === MODAL_NAMES.SELECT_CHAIN_WITH_SUMMARY ||
+    createParams?.name === MODAL_NAMES.IMPORT_MORE_ADDRESS;
+  const backgroundType = isApprovalSheet
+    ? 'bg1'
+    : linearGradientType ?? (isBg0Sheet ? 'bg0' : undefined);
+
   const { handleBgColor } = (() => {
     if (approvalComponent === APPROVAL_MODAL_NAMES.Connect) {
       return {
@@ -132,10 +141,7 @@ export function makeBottomSheetProps({
     ]),
     ...(inputProps?.backdropComponent === undefined && {
       backgroundComponent: props => (
-        <BackgroundComponent
-          {...props}
-          type={isApprovalSheet ? 'bg1' : linearGradientType}
-        />
+        <BackgroundComponent {...props} type={backgroundType} />
       ),
     }),
   };

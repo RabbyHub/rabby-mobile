@@ -93,7 +93,9 @@ const BuyNFT = ({
       <Table>
         <Col>
           <Row isTitle>
-            <Text>{t('page.signTypedData.buyNFT.payToken')}</Text>
+            <Text style={commonStyle.rowTitleText}>
+              {t('page.signTypedData.buyNFT.payToken')}
+            </Text>
           </Row>
           <Row>
             <LogoWithText
@@ -102,12 +104,15 @@ const BuyNFT = ({
               text={`${formatAmount(
                 actionData.pay_token.amount,
               )} ${ellipsisTokenSymbol(getTokenSymbol(actionData.pay_token))}`}
+              textStyle={commonStyle.primaryText}
             />
           </Row>
         </Col>
         <Col>
           <Row isTitle>
-            <Text>{t('page.signTypedData.buyNFT.receiveNFT')}</Text>
+            <Text style={commonStyle.rowTitleText}>
+              {t('page.signTypedData.buyNFT.receiveNFT')}
+            </Text>
           </Row>
           <Row>
             <View style={styles.relative}>
@@ -146,13 +151,18 @@ const BuyNFT = ({
         </Col>
         <Col>
           <Row isTitle>
-            <Text>{t('page.signTypedData.buyNFT.expireTime')}</Text>
+            <Text style={commonStyle.rowTitleText}>
+              {t('page.signTypedData.buyNFT.expireTime')}
+            </Text>
           </Row>
           <Row>
             {actionData.expire_at ? (
-              <Values.TimeSpanFuture to={Number(actionData.expire_at)} />
+              <Values.TimeSpanFuture
+                to={Number(actionData.expire_at)}
+                style={commonStyle.primaryText}
+              />
             ) : (
-              <Text>-</Text>
+              <Text style={commonStyle.primaryText}>-</Text>
             )}
           </Row>
         </Col>

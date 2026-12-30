@@ -273,6 +273,8 @@ const Protocol = ({
   logoSize?: number;
   textStyle?: TextStyle;
 }) => {
+  const commonStyle = useCommonStyle();
+
   return (
     <>
       {value ? (
@@ -284,7 +286,7 @@ const Protocol = ({
           textStyle={textStyle}
         />
       ) : (
-        <Text>-</Text>
+        <Text style={textStyle ?? commonStyle.primaryText}>-</Text>
       )}
     </>
   );
@@ -507,6 +509,7 @@ const KnownAddress = ({
   const [inWhitelist, setInWhitelist] = useState(false);
   const { whitelist } = useWhitelist();
   const { t } = useTranslation();
+  const commonStyle = useCommonStyle();
 
   const handleAddressChange = async (addr: string) => {
     const res = await keyringServiceApi.hasAddress(addr);
@@ -522,7 +525,7 @@ const KnownAddress = ({
   if (!hasAddress) return null;
 
   return (
-    <Text style={textStyle}>
+    <Text style={textStyle ?? commonStyle.subRowText}>
       {inWhitelist
         ? t('page.connect.onYourWhitelist')
         : t('page.signTx.importedAddress')}

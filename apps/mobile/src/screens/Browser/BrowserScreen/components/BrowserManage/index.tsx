@@ -1,7 +1,7 @@
 import { PillsSwitch } from '@/components2024/PillsSwitch';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
 import { BrowserBookmarkList } from './BrowserBookmarkList';
@@ -9,7 +9,7 @@ import { BrowserHistoryList } from './BrowserHistoryList';
 import { BrowserTabList } from './BrowserTabList';
 import { BrowserSearch } from '../BrowserSearch';
 import { useBrowser } from '@/hooks/browser/useBrowser';
-import { useMemoizedFn, useMount } from 'ahooks';
+import { useMemoizedFn, useUpdateEffect } from 'ahooks';
 import { TabBarProps, Tabs } from 'react-native-collapsible-tab-view';
 import { TabName } from 'react-native-collapsible-tab-view/lib/typescript/src/types';
 import { DropDownMenuView } from '@/components2024/DropDownMenu';
@@ -84,7 +84,9 @@ export function BrowserManage(): JSX.Element {
 
   const appState = useAppState();
 
-  useEffect(() => {
+  // Remount after coming back from the background. Not on mount: that would
+  // tear the page down and build it a second time while the sheet is opening.
+  useUpdateEffect(() => {
     if (appState === 'active') {
       setKey(prev => prev + 1);
     }
