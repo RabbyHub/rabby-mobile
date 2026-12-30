@@ -1,12 +1,6 @@
 import React, { useCallback, useState, useEffect } from 'react';
-import {
-  useClearBridgeHistoryRedDot,
-  useSetSettingVisible,
-  useSettingVisible,
-} from '../hooks';
+import { useClearBridgeHistoryRedDot } from '../hooks';
 import { BridgeTxHistory } from './BridgeHistory';
-import { RabbyFeePopup } from '@/components/RabbyFeePopup';
-import { CompareFee } from '@/components/RabbyFeePopup/CompareFee';
 import { Keyboard, TouchableOpacity, View } from 'react-native';
 import Animated, {
   cancelAnimation,
@@ -87,16 +81,8 @@ export const BridgeHeader = ({
     return () => cancelAnimation(rotation);
   }, [spinning, rotation]);
 
-  const {
-    visible: feePopupVisible,
-    compareVisible,
-    feeTier,
-  } = useSettingVisible();
-  const setFeePopupVisible = useSetSettingVisible();
   const [historyVisible, setHistoryVisible] = useState(false);
   const hasOpenedHistory = useLazyMounted(historyVisible);
-  const hasOpenedFeePopup = useLazyMounted(feePopupVisible);
-  const hasOpenedCompareFee = useLazyMounted(compareVisible);
 
   const closeHistory = useCallback(() => {
     setHistoryVisible(false);
@@ -107,18 +93,6 @@ export const BridgeHeader = ({
     setHistoryVisible(true);
     await clearBridgeHistoryRedDot();
   }, [clearBridgeHistoryRedDot]);
-
-  const closeFeePopup = useCallback(() => {
-    setFeePopupVisible(prev =>
-      prev.visible ? { visible: false, compareVisible: false } : prev,
-    );
-  }, [setFeePopupVisible]);
-
-  const closeCompareFee = useCallback(() => {
-    setFeePopupVisible(prev =>
-      prev.compareVisible ? { visible: false, compareVisible: false } : prev,
-    );
-  }, [setFeePopupVisible]);
 
   return (
     <>
@@ -143,21 +117,6 @@ export const BridgeHeader = ({
           isForMultipleAddress={isForMultipleAddress}
           visible={historyVisible}
           onClose={closeHistory}
-        />
-      ) : null}
-      {hasOpenedFeePopup ? (
-        <RabbyFeePopup
-          type="bridge"
-          visible={feePopupVisible}
-          feeTier={feeTier}
-          onClose={closeFeePopup}
-        />
-      ) : null}
-      {hasOpenedCompareFee ? (
-        <CompareFee
-          type="bridge"
-          visible={compareVisible}
-          onClose={closeCompareFee}
         />
       ) : null}
     </>

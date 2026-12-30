@@ -49,12 +49,17 @@ jest.mock('@/hooks/theme', () => ({
 jest.mock('@/utils/styles', () => ({
   createGetStyles2024: () => () => ({}),
 }));
+jest.mock('@/components/RabbyFeePopup', () => ({
+  RabbyFeePopup: () => null,
+}));
+jest.mock('@/components/RabbyFeePopup/CompareFee', () => ({
+  CompareFee: () => null,
+}));
 jest.mock('../hooks', () => ({
   useQuoteVisible: () => false,
   useRefreshId: () => 0,
   useSetQuoteVisible: () => jest.fn(),
   useSetRefreshId: () => mockRefresh,
-  useSetSettingVisible: () => jest.fn(),
 }));
 jest.mock('@/screens/Swap/components/TwoStepApproveModal', () => ({
   TwpStepApproveModal: () => null,

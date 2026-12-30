@@ -9,6 +9,8 @@ import React, {
 } from 'react';
 import { View, Alert, type LayoutChangeEvent } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import { RabbyFeePopup } from '@/components/RabbyFeePopup';
+import { CompareFee } from '@/components/RabbyFeePopup/CompareFee';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -17,7 +19,6 @@ import {
   useRefreshId,
   useSetQuoteVisible,
   useSetRefreshId,
-  useSetSettingVisible,
 } from '../hooks';
 import { useTranslation } from 'react-i18next';
 import { TwpStepApproveModal } from '@/screens/Swap/components/TwoStepApproveModal';
@@ -51,7 +52,8 @@ import BridgeSwitchBtn from './BridgeSwitchBtn';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
 import BridgeShowMore from './BridgeShowMore';
 import { useBridge } from '../hooks/token';
-import { SWAP_FEE_RATE } from '@/screens/Swap/hooks/fee';
+import { SWAP_FEE_RATE, type RabbyFeeTier } from '@/screens/Swap/hooks/fee';
+import { useLazyMounted } from '@/screens/SwapBridge/hooks/useLazyMounted';
 import { Button } from '@/components2024/Button';
 
 import {
@@ -1359,29 +1361,49 @@ export const BridgeContent = ({
     t,
   ]);
 
-  const switchFeePopup = useSetSettingVisible();
+  const [
+    { visible: feePopupVisible, compareVisible, feeTier: popupFeeTier },
+    setFeePopupState,
+  ] = useState<{
+    visible: boolean;
+    compareVisible: boolean;
+    feeTier?: RabbyFeeTier;
+  }>({
+    visible: false,
+    compareVisible: false,
+  });
+  const hasOpenedFeePopup = useLazyMounted(feePopupVisible);
+  const hasOpenedCompareFee = useLazyMounted(compareVisible);
 
   useEffect(() => {
-    const clearFeePopups = () => {
-      switchFeePopup(prev =>
+    if (!sceneActive) {
+      setFeePopupState(prev =>
         prev.visible || prev.compareVisible || prev.feeTier
           ? { visible: false, compareVisible: false }
           : prev,
       );
-    };
-    if (!sceneActive) {
-      clearFeePopups();
     }
-    return clearFeePopups;
-  }, [sceneActive, switchFeePopup]);
+  }, [sceneActive]);
 
   const openFeePopup = useCallback(() => {
-    switchFeePopup({
+    setFeePopupState({
       visible: feeTier !== 'default',
       compareVisible: feeTier === 'default',
       feeTier,
     });
-  }, [switchFeePopup, feeTier]);
+  }, [feeTier]);
+
+  const closeFeePopup = useCallback(() => {
+    setFeePopupState(prev =>
+      prev.visible ? { visible: false, compareVisible: false } : prev,
+    );
+  }, []);
+
+  const closeCompareFee = useCallback(() => {
+    setFeePopupState(prev =>
+      prev.compareVisible ? { visible: false, compareVisible: false } : prev,
+    );
+  }, []);
 
   const { switchAccountOnSelectedToken } =
     useSwitchSceneAccountOnSelectedTokenWithOwner('MakeTransactionAbout');
@@ -1870,6 +1892,22 @@ export const BridgeContent = ({
           }}
           onConfirm={() => handleBridge({ ignoreGasFee: riskChecked })}
         />
+
+        {hasOpenedFeePopup ? (
+          <RabbyFeePopup
+            type="bridge"
+            visible={feePopupVisible}
+            feeTier={popupFeeTier}
+            onClose={closeFeePopup}
+          />
+        ) : null}
+        {hasOpenedCompareFee ? (
+          <CompareFee
+            type="bridge"
+            visible={compareVisible}
+            onClose={closeCompareFee}
+          />
+        ) : null}
 
         {fromToken && toToken && Number(amount) > 0 ? (
           <BridgeQuoteListSheet
