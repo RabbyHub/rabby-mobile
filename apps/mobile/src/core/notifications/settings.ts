@@ -2,6 +2,7 @@ import { notificationPreferences } from './preferences';
 import { APP_FEATURE_SWITCH, isNonPublicProductionEnv } from '@/constant';
 import {
   ALPHA_NOTIFICATION_HOST,
+  notificationCacheKey,
   resolveNotificationHost,
 } from '../storage/notificationHost';
 import { setPreferenceByKey } from '../serviceApi/preference';
@@ -36,7 +37,7 @@ function restoreKey() {
   return alpha === !!isNonPublicProductionEnv ? 'restore' : 'alternateRestore';
 }
 
-export function pendingNotificationSettings() {
+function pendingNotificationSettings() {
   return notificationPreferences.getState()[restoreKey()];
 }
 
@@ -71,8 +72,8 @@ async function save(settings: Partial<NotificationSettings>) {
   );
   for (const key of ['market', 'perps'] as const) {
     if (
-      key in settings &&
-      response.notification_settings?.[key] !== settings[key]
+      typeof response.notification_settings?.[key] !== 'boolean' ||
+      (key in settings && response.notification_settings[key] !== settings[key])
     ) {
       throw new Error('Notification category update failed');
     }
@@ -108,16 +109,40 @@ async function reconcile(startup: boolean) {
   return enabled && restore ? save(restore) : current;
 }
 
+// Commit only the final response of a serialized operation, never the
+// intermediate activation that resets both categories before a restore.
+function syncSettings(task: () => Promise<DeviceActiveStatusResponse>) {
+  return serialize(async () => {
+    const response = await task();
+    const settings = response.is_active
+      ? response.notification_settings
+      : pendingNotificationSettings() ?? { market: false, perps: false };
+    if (
+      typeof settings?.market !== 'boolean' ||
+      typeof settings.perps !== 'boolean'
+    ) {
+      throw new Error('Invalid notification categories');
+    }
+    const key = notificationCacheKey(notificationOpenapi.getHost());
+    const previous = notificationPreferences.getState()[key];
+    const { market, perps } = settings;
+    if (previous?.market !== market || previous.perps !== perps) {
+      notificationPreferences.setState({ [key]: { market, perps } });
+    }
+    return response;
+  });
+}
+
 export function syncDeviceActiveStatus() {
-  return serialize(() => reconcile(true));
+  return syncSettings(() => reconcile(true));
 }
 
 export function loadDeviceSettings() {
-  return serialize(() => reconcile(false));
+  return syncSettings(() => reconcile(false));
 }
 
 export function enableDeviceNotifications() {
-  return serialize(async () => {
+  return syncSettings(async () => {
     const response = await activate(true);
     await setPreferenceByKey('enabledTransactionNofification', true);
     const restore = pendingNotificationSettings();
@@ -128,8 +153,11 @@ export function enableDeviceNotifications() {
 export function setNotificationCategory(
   category: keyof NotificationSettings,
   enabled: boolean,
+  host = notificationOpenapi.getHost(),
 ) {
-  return serialize(async () => {
+  return syncSettings(async () => {
+    if (host !== notificationOpenapi.getHost())
+      throw new Error('Notification host changed');
     const { appEnabled, hasPermission } =
       await checkIfEnabledNotificationWithPermission();
     if (!hasPermission) throw new Error('Notification permission missing');

@@ -9,3 +9,9 @@ export function resolveNotificationHost(host: string) {
     ? ALPHA_NOTIFICATION_HOST
     : INITIAL_OPENAPI_URL;
 }
+
+export function notificationCacheKey(host: string) {
+  return host === ALPHA_NOTIFICATION_HOST
+    ? 'alphaSettings'
+    : 'productionSettings';
+}

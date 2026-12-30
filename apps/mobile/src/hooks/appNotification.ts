@@ -1,6 +1,8 @@
 import { AppState } from 'react-native';
 import { APP_FEATURE_SWITCH } from '@/constant';
 import { getPreferenceSnapshot } from '@/core/serviceApi/preference';
+import { notificationOpenApiStore } from '@/core/storage/openapiStore';
+import { notificationCacheKey } from '@/core/storage/notificationHost';
 import { zCreate } from '@/core/utils/reexports';
 import { notificationEvents } from '@/core/notifications/data';
 import { notificationPreferences } from '@/core/notifications/preferences';
@@ -11,11 +13,14 @@ import {
   requestUngrantedNotificationPermission,
 } from '@/core/notifications/switch';
 
+type Edit = { category: keyof NotificationSettings; enabled: boolean };
+
 const store = zCreate(() => ({
   hasSystemPermission: null as boolean | null,
   enabledTransactionNofification:
     getPreferenceSnapshot('enabledTransactionNofification') ?? false,
-  settings: undefined as NotificationSettings | undefined,
+  cacheKey: notificationCacheKey(notificationOpenApiStore.host),
+  edit: null as Edit | null,
   busy: false,
   failed: false,
 }));
@@ -67,25 +72,37 @@ export async function syncNotificationHost(mainHost: string) {
   if (!APP_FEATURE_SWITCH.transactionNotification) return;
   const api = await import('@/core/notifications/settings');
   if (!(await api.switchNotificationHost(mainHost))) return;
-  store.setState({ settings: undefined, failed: false });
+  store.setState({
+    cacheKey: notificationCacheKey(notificationOpenApiStore.host),
+    edit: null,
+    failed: false,
+  });
   notificationEvents.emit('onNotificationHostChanged');
   void refreshNotificationSettings();
 }
 
-type Action =
-  | 'firstHome'
-  | 'refresh'
-  | 'enable'
-  | { category: keyof NotificationSettings; enabled: boolean };
+type Action = 'firstHome' | 'refresh' | 'enable' | Edit;
 
+let refreshing = false;
 let refreshPending = false;
 export async function refreshNotificationSettings(action: Action = 'refresh') {
   if (!APP_FEATURE_SWITCH.transactionNotification) return;
-  if (store.getState().busy) {
-    if (action === 'refresh') refreshPending = true;
+  const background = action === 'refresh';
+  if (store.getState().busy || (background && refreshing)) {
+    if (background) refreshPending = true;
     return;
   }
-  store.setState({ busy: true, failed: false });
+  const host = notificationOpenApiStore.host;
+  if (background) {
+    refreshing = true;
+    store.setState({ failed: false });
+  } else {
+    store.setState({
+      busy: true,
+      failed: false,
+      edit: typeof action === 'object' ? action : null,
+    });
+  }
   try {
     let granted = await readPermission();
     if (action === 'firstHome' && granted) return;
@@ -101,7 +118,6 @@ export async function refreshNotificationSettings(action: Action = 'refresh') {
       }
     }
     if (!granted && !getPreferenceSnapshot('enabledTransactionNofification')) {
-      store.setState({ settings: undefined });
       return;
     }
     // Preserve explicit opt-in if the activation request fails offline.
@@ -111,37 +127,45 @@ export async function refreshNotificationSettings(action: Action = 'refresh') {
     const api = await import('@/core/notifications/settings');
     const optIn =
       granted && notificationPreferences.getState().awaitingSettings;
-    const response = optIn
+    if (host !== notificationOpenApiStore.host) return;
+    const activation = optIn
       ? await api.enableDeviceNotifications()
-      : granted && typeof action === 'object'
-      ? await api.setNotificationCategory(action.category, action.enabled)
-      : await api.loadDeviceSettings();
-    if (optIn) notificationPreferences.setState({ awaitingSettings: false });
-    const settings = response.notification_settings;
-    if (
-      response.is_active &&
-      (typeof settings?.market !== 'boolean' ||
-        typeof settings.perps !== 'boolean')
-    )
-      throw new Error('Invalid categories');
+      : undefined;
+    if (activation)
+      notificationPreferences.setState({ awaitingSettings: false });
+    const response =
+      granted && typeof action === 'object'
+        ? await api.setNotificationCategory(
+            action.category,
+            action.enabled,
+            host,
+          )
+        : activation ?? (await api.loadDeviceSettings());
+    if (host !== notificationOpenApiStore.host) return;
     store.setState({
       enabledTransactionNofification:
         getPreferenceSnapshot('enabledTransactionNofification') ?? false,
-      settings: response.is_active
-        ? settings
-        : api.pendingNotificationSettings() ?? undefined,
+      failed: false,
     });
     return granted && response.is_active;
   } catch {
-    store.setState({ failed: true });
+    if (host !== notificationOpenApiStore.host) return;
     if (typeof action === 'object') {
-      const api = await import('@/core/notifications/settings');
-      const device = await api.loadDeviceSettings().catch(() => undefined);
-      if (device) store.setState({ settings: device.notification_settings });
+      // Roll back immediately. A timed-out write may still have reached the server.
+      store.setState({ edit: null, failed: true });
+      void import('@/core/notifications/settings')
+        .then(api => {
+          if (host === notificationOpenApiStore.host)
+            return api.loadDeviceSettings();
+        })
+        .catch(() => undefined);
+    } else if (!store.getState().edit) {
+      store.setState({ failed: true });
     }
   } finally {
-    store.setState({ busy: false });
-    if (refreshPending) {
+    if (background) refreshing = false;
+    else store.setState({ busy: false, edit: null });
+    if (refreshPending && !refreshing && !store.getState().busy) {
       refreshPending = false;
       void refreshNotificationSettings();
     }
@@ -150,7 +174,17 @@ export async function refreshNotificationSettings(action: Action = 'refresh') {
 
 export function useNotificationSettings() {
   const granted = useNotificationPermission();
-  const settings = store(s => s.settings);
+  const cacheKey = store(s => s.cacheKey);
+  const confirmed = notificationPreferences(s => s[cacheKey]);
+  const edit = store(s => s.edit);
+  const settings = edit
+    ? {
+        market: false,
+        perps: false,
+        ...confirmed,
+        [edit.category]: edit.enabled,
+      }
+    : confirmed;
   const busy = store(s => s.busy);
   const failed = store(s => s.failed);
   return { granted, settings, busy, failed };

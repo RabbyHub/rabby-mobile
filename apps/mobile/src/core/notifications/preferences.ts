@@ -7,6 +7,8 @@ export const notificationPreferences = zustandByMMKV(
     firstHomePrompt: 'unseen' as 'unseen' | 'pending' | 'done',
     guideRetryAt: 0,
     awaitingSettings: false,
+    productionSettings: null as NotificationSettings | null,
+    alphaSettings: null as NotificationSettings | null,
     restore: null as NotificationSettings | null,
     alternateRestore: null as NotificationSettings | null,
   },

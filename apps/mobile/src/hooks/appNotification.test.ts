@@ -1,7 +1,17 @@
 function scenario(initiallyGranted: boolean, grantOnRequest: boolean) {
   jest.resetModules();
   let permission = initiallyGranted;
-  const preferences = { awaitingSettings: false };
+  const preferences = {
+    awaitingSettings: false,
+    productionSettings: { market: false, perps: true },
+    alphaSettings: { market: true, perps: false },
+  };
+  const host = { host: 'https://api.rabby.io' };
+  const load = jest.fn();
+  const save = jest.fn();
+  jest.doMock('@/core/storage/openapiStore', () => ({
+    notificationOpenApiStore: host,
+  }));
   const openSettings = jest.fn();
   const request = jest.fn(async () => {
     permission = grantOnRequest;
@@ -16,17 +26,28 @@ function scenario(initiallyGranted: boolean, grantOnRequest: boolean) {
     APP_FEATURE_SWITCH: { transactionNotification: true },
   }));
   jest.doMock('@/core/utils/reexports', () => ({
-    zCreate: require('zustand').create,
+    zCreate: (init: () => object) => {
+      const state = require('zustand/vanilla').createStore(init);
+      return Object.assign(
+        (selector: (s: object) => unknown) => selector(state.getState()),
+        state,
+      );
+    },
   }));
   jest.doMock('@/core/serviceApi/preference', () => ({
     getPreferenceSnapshot: () => false,
   }));
-  jest.doMock('@/core/notifications/data', () => ({}));
+  jest.doMock('@/core/notifications/data', () => ({
+    notificationEvents: { emit: jest.fn() },
+  }));
   jest.doMock('@/core/notifications/preferences', () => ({
-    notificationPreferences: {
-      getState: () => preferences,
-      setState: (state: object) => Object.assign(preferences, state),
-    },
+    notificationPreferences: Object.assign(
+      (select: (s: typeof preferences) => unknown) => select(preferences),
+      {
+        getState: () => preferences,
+        setState: (state: object) => Object.assign(preferences, state),
+      },
+    ),
   }));
   jest.doMock('@/core/notifications/switch', () => ({
     checkNotificationPermission: async () => permission,
@@ -35,10 +56,29 @@ function scenario(initiallyGranted: boolean, grantOnRequest: boolean) {
   }));
   jest.doMock('@/core/notifications/settings', () => ({
     enableDeviceNotifications: enable,
+    loadDeviceSettings: load,
+    setNotificationCategory: save,
+    switchNotificationHost: async (next: string) => {
+      host.host = next;
+      return true;
+    },
   }));
-  const { refreshNotificationSettings: run } =
-    require('./appNotification') as typeof import('./appNotification');
-  return { run, request, enable, openSettings, preferences };
+  const {
+    refreshNotificationSettings: run,
+    useNotificationSettings: snapshot,
+    syncNotificationHost,
+  } = require('./appNotification') as typeof import('./appNotification');
+  return {
+    run,
+    request,
+    enable,
+    openSettings,
+    preferences,
+    snapshot,
+    load,
+    save,
+    syncNotificationHost,
+  };
 }
 
 it('requests permission on guide opt-in and activates once on grant', async () => {
@@ -79,4 +119,47 @@ it('does not redirect after a user declines a visible permission dialog', async 
   await run('firstHome');
   expect(enable).not.toHaveBeenCalled();
   expect(openSettings).not.toHaveBeenCalled();
+});
+
+it('shows persisted choices while refreshing and rolls back a failed edit even offline', async () => {
+  const { run, snapshot, preferences, load, save } = scenario(true, false);
+  const confirmed = { market: false, perps: true };
+  expect(snapshot().settings).toEqual(confirmed);
+  let finish!: () => void;
+  load
+    .mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = () => resolve({ is_active: true });
+        }),
+    )
+    .mockRejectedValue(new Error('offline'));
+  save.mockRejectedValue(new Error('offline'));
+  const refresh = run();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(snapshot().busy).toBe(false);
+  const edit = run({ category: 'market', enabled: true });
+  expect(snapshot().settings).toEqual({ market: true, perps: true });
+  expect(preferences.productionSettings).toEqual(confirmed);
+  finish();
+  await Promise.all([refresh, edit]);
+  expect(snapshot()).toMatchObject({
+    settings: confirmed,
+    failed: true,
+    busy: false,
+  });
+});
+
+it('shows only the selected environment cache when a host refresh fails', async () => {
+  const { snapshot, syncNotificationHost, load, preferences } = scenario(
+    true,
+    false,
+  );
+  load.mockRejectedValue(new Error('offline'));
+  await syncNotificationHost('https://alpha.rabby.io');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(snapshot()).toMatchObject({
+    settings: preferences.alphaSettings,
+    failed: true,
+  });
 });

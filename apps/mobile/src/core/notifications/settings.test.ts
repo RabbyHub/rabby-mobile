@@ -11,7 +11,12 @@ const mockPost = jest.fn();
 const mockSave = jest.fn();
 let mockEnabled = true;
 let mockHost = 'https://api.rabby.io';
-const mockPrefs = { restore: null, alternateRestore: null };
+const mockPrefs = {
+  restore: null,
+  alternateRestore: null,
+  productionSettings: null,
+  alphaSettings: null,
+};
 jest.mock('./preferences', () => ({
   notificationPreferences: {
     getState: () => mockPrefs,
@@ -70,6 +75,8 @@ beforeEach(() => {
   mockEnabled = true;
   mockPrefs.restore = null;
   mockPrefs.alternateRestore = null;
+  mockPrefs.productionSettings = null;
+  mockPrefs.alphaSettings = null;
   mockHost = 'https://api.rabby.io';
 });
 
@@ -263,4 +270,26 @@ it.each([
 ])('never sends notifications to an arbitrary main host %s', async host => {
   expect(await switchNotificationHost(host)).toBe(false);
   expect(mockHost).toBe('https://api.rabby.io');
+});
+
+it('caches only validated reads and writes, separately for each host', async () => {
+  mockGet.mockResolvedValueOnce({ data });
+  await loadDeviceSettings();
+  expect(mockPrefs.productionSettings).toEqual(data.notification_settings);
+  const changed = { market: true, perps: false };
+  mockPost.mockResolvedValueOnce({
+    data: { ...data, notification_settings: changed },
+  });
+  await setNotificationCategory('market', true);
+  expect(mockPrefs.productionSettings).toEqual(changed);
+  mockPost.mockResolvedValueOnce({
+    data: { ...data, notification_settings: { market: false } },
+  });
+  await expect(setNotificationCategory('market', false)).rejects.toThrow();
+  expect(mockPrefs.productionSettings).toEqual(changed);
+  await switchNotificationHost('https://alpha.rabby.io');
+  mockGet.mockResolvedValueOnce({ data });
+  await loadDeviceSettings();
+  expect(mockPrefs.alphaSettings).toEqual(data.notification_settings);
+  expect(mockPrefs.productionSettings).toEqual(changed);
 });
