@@ -163,3 +163,18 @@ it('shows only the selected environment cache when a host refresh fails', async 
     failed: true,
   });
 });
+
+it('opens system settings if permission was revoked after rendering an enabled row', async () => {
+  const { run, openSettings, save } = scenario(false, false);
+  await run({ category: 'market', enabled: true });
+  expect(openSettings).toHaveBeenCalledTimes(1);
+  expect(save).not.toHaveBeenCalled();
+});
+
+it('does not prompt or change the opt-in when turning off a stale switch', async () => {
+  const { run, openSettings, request, enable } = scenario(false, false);
+  await run({ category: 'perps', enabled: false });
+  expect(request).not.toHaveBeenCalled();
+  expect(openSettings).not.toHaveBeenCalled();
+  expect(enable).not.toHaveBeenCalled();
+});

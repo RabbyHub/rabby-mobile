@@ -12,6 +12,7 @@ import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
 import type { PushNotificationPermissions } from '@react-native-community/push-notification-ios';
 import PushNotificationIOS from '@react-native-community/push-notification-ios';
 import { APP_FEATURE_SWITCH } from '@/constant';
+import { notificationPreferences } from './preferences';
 
 export function iosCheckPermission(): Promise<PushNotificationPermissions> {
   return new Promise(resolve => {
@@ -32,7 +33,14 @@ export const checkNotificationPermission = async (): Promise<boolean> => {
     return settings.alert === true;
   }
 
-  return (await checkNotifications()).status === RESULTS.GRANTED;
+  const granted = (await checkNotifications()).status === RESULTS.GRANTED;
+  if (
+    granted &&
+    notificationPreferences.getState().androidNotificationBlocked
+  ) {
+    notificationPreferences.setState({ androidNotificationBlocked: false });
+  }
+  return granted;
 };
 
 export async function requestUngrantedNotificationPermission() {
@@ -41,7 +49,15 @@ export async function requestUngrantedNotificationPermission() {
     const status = await iosCheckPermission();
     if (status.authorizationStatus !== 0) return false;
   }
-  if (IS_ANDROID && !DeviceUtils.isGteAndroid(13)) return false;
+  // Android 12 and older have no runtime prompt. On newer Android versions
+  // a suppressed request can still emit blur, so never request again once
+  // the OS has reported BLOCKED.
+  if (
+    IS_ANDROID &&
+    (!DeviceUtils.isGteAndroid(13) ||
+      notificationPreferences.getState().androidNotificationBlocked)
+  )
+    return false;
   // A second Android denial can return BLOCKED even when the prompt was
   // shown. Only redirect if the system skipped the dialog altogether.
   let prompted = false;
@@ -54,6 +70,9 @@ export async function requestUngrantedNotificationPermission() {
       });
   try {
     const result = await requestNotifications(['alert', 'sound', 'badge']);
+    if (IS_ANDROID && result.status === RESULTS.BLOCKED) {
+      notificationPreferences.setState({ androidNotificationBlocked: true });
+    }
     return (
       prompted ||
       result.status === RESULTS.GRANTED ||
