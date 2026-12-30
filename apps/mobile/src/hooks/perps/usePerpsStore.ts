@@ -2411,6 +2411,9 @@ export const subscribeToUserData = (account: Account) => {
       }
       if (touched) {
         flushAggregatedClearinghouseState(address);
+        // Reconcile newly discovered HIP-3 position dexes arriving over the
+        // Perps user WS stream when `allDexsAssetCtxs` is still missing.
+        scheduleMissingMarketTickerFallbackDexes();
       }
     });
 
@@ -2989,13 +2992,17 @@ const runAccountReadinessFallback = async (
   }
   const state = perpsStore.getState();
   const missing = getMissingAccountReadiness(state, address);
-  if (!missing || (!missing.mode && !missing.userData && !missing.spot)) {
+  if (!missing) {
     return;
   }
   // Don't burn requests in the background; the next tick re-checks.
   const appState = AppState.currentState;
   if (appState === 'background' || appState === 'inactive') {
     scheduleAccountReadinessFallback(address, attempt);
+    return;
+  }
+  if (!missing.mode && !missing.userData && !missing.spot) {
+    scheduleMissingMarketTickerFallbackDexes();
     return;
   }
   const account = state.currentPerpsAccount!;
@@ -3018,9 +3025,7 @@ const runAccountReadinessFallback = async (
   if (generation !== accountReadinessGeneration) {
     return;
   }
-  if (missing.userData) {
-    scheduleMissingMarketTickerFallbackDexes();
-  }
+  scheduleMissingMarketTickerFallbackDexes();
   const still = getMissingAccountReadiness(perpsStore.getState(), address);
   if (still && (still.mode || still.userData || still.spot)) {
     scheduleAccountReadinessFallback(address, attempt + 1);
