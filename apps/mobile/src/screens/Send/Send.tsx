@@ -11,6 +11,7 @@ import {
   View,
   TouchableWithoutFeedback,
   Keyboard,
+  Platform,
   ScrollView,
 } from 'react-native';
 import { useTheme2024 } from '@/hooks/theme';
@@ -57,13 +58,8 @@ import { redirectBackErrorHandler } from '@/utils/navigation';
 import { BalanceSection } from './Section';
 import { formatSendTokenBalanceText } from './utils';
 import { createGetStyles2024 } from '@/utils/styles';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { toastLoading } from '@/components2024/Toast';
-import {
-  KeyboardAccessoryOverlay,
-  useBlurKeyboardAccessoryOnRouteBlur,
-  useKeyboardAccessoryInset,
-} from '@/components/KeyboardAccessory';
+import { KeyboardAccessoryScrollView } from '@/components/KeyboardAccessory/KeyboardAccessoryScrollView';
 import { SEND_AMOUNT_ACCESSORY_ID } from './components/SendAmountInput';
 import { sleep } from '@/utils/async';
 import { useBizMockAction } from '@/devtools/bizMock/useBizMockAction';
@@ -99,7 +95,6 @@ import { useRendererDetect } from '@/components/Perf/PerfDetector';
 import { E2E_ID } from '@/constant/e2e';
 import { isNonPublicProductionEnv } from '@/constant';
 import { makeTestIDProps } from '@/utils/makeTestIDProps';
-import Animated from 'react-native-reanimated';
 import { markStartupPerf } from '@/core/utils/startupPerfMarks';
 import {
   claimSendScreenSession,
@@ -120,9 +115,8 @@ import {
   getInitialSendTokenDisplaySnapshot,
 } from './initialDisplayToken';
 
-const AnimatedKeyboardAwareScrollView = Animated.createAnimatedComponent(
-  KeyboardAwareScrollView,
-);
+// Keep the iOS container; Android needs a single vertical scroll owner.
+const SendScreenContainer = Platform.OS === 'ios' ? ScrollView : View;
 
 const EMPTY_TOKEN_ITEM = {
   decimals: 18,
@@ -508,10 +502,10 @@ const SendScreenBody = React.memo(function SendScreenBody({
   const { t } = useTranslation();
   const navigation = useNavigation();
   const { styles } = useTheme2024({ getStyle });
-  const { scrollViewRef, scrollViewStyle, sendTokenEvents } =
+  const { scrollViewRef, svBottomAreaHeight, sendTokenEvents } =
     useSendTokenInternalShallowSelector(ctx => ({
       scrollViewRef: ctx.scrollViewRef,
-      scrollViewStyle: ctx.scrollViewStyle,
+      svBottomAreaHeight: ctx.svBottomAreaHeight,
       sendTokenEvents: ctx.sendTokenEvents,
     }));
 
@@ -523,28 +517,10 @@ const SendScreenBody = React.memo(function SendScreenBody({
     [],
   );
 
-  const accessoryInset = useKeyboardAccessoryInset();
-  useBlurKeyboardAccessoryOnRouteBlur();
-  const mainContentStyle = useMemo(
-    () => [
-      styles.mainContent,
-      scrollViewStyle,
-      { paddingBottom: accessoryInset },
-    ],
-    [accessoryInset, scrollViewStyle, styles.mainContent],
-  );
-
   const handlePressDismiss = useCallback(() => {
     sendTokenEvents.emit(SendTokenEvents.ON_PRESS_DISMISS);
     Keyboard.dismiss();
   }, [sendTokenEvents]);
-
-  const handleScrollViewRef = useCallback(
-    (instance: any) => {
-      scrollViewRef.current = instance as unknown as KeyboardAwareScrollView;
-    },
-    [scrollViewRef],
-  );
 
   const handleBlockedTransactionConfirm = useCallback(() => {
     navigation.dispatch(
@@ -567,10 +543,15 @@ const SendScreenBody = React.memo(function SendScreenBody({
           title={t('component.AccountSelector.selectWalletToSend')}
         />
         <TouchableWithoutFeedback onPress={handlePressDismiss}>
-          <ScrollView contentContainerStyle={styles.sendScreen}>
-            <AnimatedKeyboardAwareScrollView
-              innerRef={handleScrollViewRef}
-              contentContainerStyle={mainContentStyle}>
+          <SendScreenContainer
+            style={Platform.OS === 'android' ? styles.sendScreen : undefined}
+            contentContainerStyle={
+              Platform.OS === 'ios' ? styles.sendScreen : undefined
+            }>
+            <KeyboardAccessoryScrollView
+              ref={scrollViewRef}
+              style={{ marginBottom: svBottomAreaHeight }}
+              contentContainerStyle={styles.mainContent}>
               <View>
                 <FromAddressControl2024 disableSwitch={false} />
                 <ToAddressControl2024
@@ -585,11 +566,10 @@ const SendScreenBody = React.memo(function SendScreenBody({
                 isForMultipleAddress={isForMultipleAddress}
                 localPendingTxData={localPendingTxData}
               />
-            </AnimatedKeyboardAwareScrollView>
+            </KeyboardAccessoryScrollView>
             <BottomArea />
-          </ScrollView>
+          </SendScreenContainer>
         </TouchableWithoutFeedback>
-        <KeyboardAccessoryOverlay />
         <TokenInfoPopup />
         <BlockedAddressDialog
           visible={isShowBlockedTransactionDialog}
@@ -812,7 +792,7 @@ function SendScreen({
     setReloadTxRefreshPaused,
     onBottomAreaLayout,
     scrollViewRef,
-    scrollViewStyle,
+    svBottomAreaHeight,
     scrollToBottom,
 
     checkCexSupport,
@@ -1328,7 +1308,7 @@ function SendScreen({
       },
       sendTokenEvents,
       scrollViewRef,
-      scrollViewStyle,
+      svBottomAreaHeight,
       fns: {
         fetchContactAccounts: () => {},
         disableItemCheck,
@@ -1379,7 +1359,7 @@ function SendScreen({
       setSlider,
       scrollToBottom,
       scrollViewRef,
-      scrollViewStyle,
+      svBottomAreaHeight,
       saveCurrentFormValuesSnapshot,
       sendTokenEvents,
       setReloadTxRefreshPaused,
@@ -1450,7 +1430,6 @@ const getStyle = createGetStyles2024(({ colors2024 }) =>
     },
     mainContent: {
       paddingHorizontal: 20,
-      paddingBottom: 280,
     },
     balance: {
       marginTop: 16,
