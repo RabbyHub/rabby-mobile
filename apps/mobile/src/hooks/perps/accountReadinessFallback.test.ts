@@ -13,6 +13,7 @@ const mockGetClearingHouseState = jest.fn();
 const mockGetSpotClearingHouseState = jest.fn();
 const mockGetUserAbstraction = jest.fn();
 const mockGetLedger = jest.fn();
+const mockMetaAndAssetCtxs = jest.fn();
 const mockWsSubscribe = jest.fn();
 
 const wsSubscription = (name: string) =>
@@ -38,6 +39,7 @@ jest.mock('@/core/apis/perps', () => ({
           mockGetSpotClearingHouseState(...args),
         getUserAbstraction: (...args: unknown[]) =>
           mockGetUserAbstraction(...args),
+        metaAndAssetCtxs: (...args: unknown[]) => mockMetaAndAssetCtxs(...args),
         getDelegatorSummary: jest.fn(async () => ({
           delegated: '0',
           undelegated: '0',
@@ -70,7 +72,11 @@ jest.mock('@/core/serviceApi/perps', () => ({
     setCurrentAccount: jest.fn(async () => undefined),
   },
 }));
-jest.mock('@/core/request', () => ({ openapi: {} }));
+jest.mock('@/core/request', () => ({
+  openapi: {
+    getPerpPermission: jest.fn(async () => ({ has_permission: true })),
+  },
+}));
 jest.mock('@/core/utils/startupScheduler', () => ({
   runStartupTask: jest.fn(),
   scheduleStartupTask: jest.fn(),
@@ -82,12 +88,15 @@ jest.mock('@/utils/events', () => ({
 
 import { PERPS_FUNDING_LEDGER_PAGE_LIMIT } from './funding/fundingHistoryLedgerQuery';
 import {
+  apisPerpsStore,
   fetchUserNonFundingLedgerUpdates,
   initialState,
+  type MarketData,
   perpsStore,
   subscribeToUserData,
   switchPerpsAccountBeforeNavigate,
 } from './usePerpsStore';
+import { AppState } from 'react-native';
 
 const ACCOUNT_A = {
   address: '0x1111111111111111111111111111111111111111',
@@ -253,6 +262,221 @@ describe('account readiness fallback', () => {
 
     await jest.advanceTimersByTimeAsync(300_000);
     expect(httpCalls()).toEqual({ mode: 3, user: 3, spot: 3 });
+  });
+});
+
+describe('market ticker HTTP fallback', () => {
+  let consoleWarn: jest.SpyInstance;
+  const originalAppState = AppState.currentState;
+
+  const makeBlankMarket = (
+    name: string,
+    index: number,
+    dexId = '',
+  ): MarketData => ({
+    index,
+    dexId,
+    name,
+    displayName: name,
+    logoUrl: '',
+    quoteAsset: 'USDC',
+    maxLeverage: 20,
+    minLeverage: 1,
+    maxUsdValueSize: '1000000',
+    maintenanceMarginTiers: [],
+    szDecimals: 2,
+    pxDecimals: 2,
+    dayBaseVlm: '0',
+    dayNtlVlm: '0',
+    funding: '0',
+    markPx: '',
+    midPx: '',
+    openInterest: '0',
+    oraclePx: '',
+    premium: '0',
+    prevDayPx: '',
+  });
+
+  const makeAssetCtx = (markPx: string, funding = '0.0001') => ({
+    dayBaseVlm: '100',
+    dayNtlVlm: '100000',
+    funding,
+    impactPxs: [markPx, markPx] as [string, string],
+    markPx,
+    midPx: markPx,
+    openInterest: '50',
+    oraclePx: markPx,
+    premium: '0',
+    prevDayPx: '90000',
+  });
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.clearAllMocks();
+    consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    Object.defineProperty(AppState, 'currentState', {
+      configurable: true,
+      value: 'active',
+    });
+    apisPerpsStore.logout();
+    perpsStore.setState({ ...initialState });
+    mockGetClearingHouseState.mockResolvedValue(
+      buildClearinghouseState('12.5', 10),
+    );
+    mockGetSpotClearingHouseState.mockResolvedValue(SPOT_STATE);
+    mockGetUserAbstraction.mockResolvedValue(UserAbstractionResp.default);
+    mockMetaAndAssetCtxs.mockResolvedValue([
+      { universe: [{ name: 'BTC' }, { name: 'AERO' }] },
+      [makeAssetCtx('95000', '0.00012'), makeAssetCtx('0.42', '0.00005')],
+    ]);
+  });
+
+  afterEach(() => {
+    apisPerpsStore.logout();
+    Object.defineProperty(AppState, 'currentState', {
+      configurable: true,
+      value: originalAppState,
+    });
+    consoleWarn.mockRestore();
+    jest.useRealTimers();
+  });
+
+  it('populates blank marketData ticker fields over HTTP when WS allDexsAssetCtxs never arrives', async () => {
+    const btc = makeBlankMarket('BTC', 0);
+    const aero = makeBlankMarket('AERO', 1);
+    perpsStore.setState({
+      currentPerpsAccount: ACCOUNT_A,
+      marketData: [btc, aero],
+      marketDataMap: { BTC: btc, AERO: aero },
+    });
+
+    subscribeToUserData(ACCOUNT_A);
+    expect(mockMetaAndAssetCtxs).not.toHaveBeenCalled();
+
+    await jest.advanceTimersByTimeAsync(5_000);
+
+    expect(mockMetaAndAssetCtxs).toHaveBeenCalledTimes(1);
+    expect(mockMetaAndAssetCtxs).toHaveBeenCalledWith(undefined);
+    const state = perpsStore.getState();
+    expect(state.marketDataMap.BTC?.markPx).toBe('95000');
+    expect(state.marketDataMap.BTC?.funding).toBe('0.00012');
+    expect(state.marketDataMap.AERO?.markPx).toBe('0.42');
+    // HTTP fallback fills display prices without claiming WS ticker readiness.
+    expect(state.isMarketTickerReady).toBe(false);
+
+    // Stops polling once the main dex fallback landed.
+    await jest.advanceTimersByTimeAsync(120_000);
+    expect(mockMetaAndAssetCtxs).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not overwrite live WS prices when WS arrives before HTTP settles', async () => {
+    let resolveHttp!: (value: unknown) => void;
+    mockMetaAndAssetCtxs.mockReturnValueOnce(
+      new Promise(resolve => {
+        resolveHttp = resolve;
+      }),
+    );
+    const btc = makeBlankMarket('BTC', 0);
+    perpsStore.setState({
+      currentPerpsAccount: ACCOUNT_A,
+      marketData: [btc],
+      marketDataMap: { BTC: btc },
+    });
+
+    subscribeToUserData(ACCOUNT_A);
+    const wsAssetCtxCallback = mockWsSubscribe.mock.calls.find(
+      ([name]) => name === 'allDexsAssetCtxs',
+    )![1];
+
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(mockMetaAndAssetCtxs).toHaveBeenCalledTimes(1);
+
+    wsAssetCtxCallback({ ctxs: [['', [makeAssetCtx('99999', '0.0002')]]] });
+    expect(perpsStore.getState().marketDataMap.BTC?.markPx).toBe('99999');
+    expect(perpsStore.getState().isMarketTickerReady).toBe(true);
+
+    resolveHttp([{ universe: [{ name: 'BTC' }] }, [makeAssetCtx('88888')]]);
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(perpsStore.getState().marketDataMap.BTC?.markPx).toBe('99999');
+  });
+
+  it('pulls a sub-dex ticker on demand when HTTP positions reveal a HIP-3 position', async () => {
+    const btc = makeBlankMarket('BTC', 0, '');
+    const silver = makeBlankMarket('xyz:SILVER', 0, 'xyz');
+    perpsStore.setState({
+      currentPerpsAccount: ACCOUNT_A,
+      marketData: [btc, silver],
+      marketDataMap: { BTC: btc, 'xyz:SILVER': silver },
+    });
+    mockMetaAndAssetCtxs.mockImplementation(async (dex?: string) =>
+      dex === 'xyz'
+        ? [{ universe: [{ name: 'xyz:SILVER' }] }, [makeAssetCtx('43.5')]]
+        : [{ universe: [{ name: 'BTC' }] }, [makeAssetCtx('95000')]],
+    );
+    mockGetClearingHouseState.mockResolvedValue({
+      ...buildClearinghouseState('500', 20),
+      assetPositions: [
+        {
+          type: 'oneWay',
+          position: {
+            coin: 'xyz:SILVER',
+            szi: '10',
+            entryPx: '42',
+            positionValue: '435',
+            unrealizedPnl: '15',
+            returnOnEquity: '0.1',
+            liquidationPx: '30',
+            marginUsed: '50',
+            maxLeverage: 10,
+            leverage: { type: 'cross', value: 10 },
+          },
+        },
+      ],
+    });
+
+    subscribeToUserData(ACCOUNT_A);
+
+    // 5s: main dex fallback runs first.
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(mockMetaAndAssetCtxs).toHaveBeenCalledTimes(1);
+    expect(mockMetaAndAssetCtxs).toHaveBeenLastCalledWith(undefined);
+    expect(perpsStore.getState().marketDataMap.BTC?.markPx).toBe('95000');
+    expect(perpsStore.getState().marketDataMap['xyz:SILVER']?.markPx).toBe('');
+
+    // 8s: account readiness fallback brings in xyz:SILVER -> triggers xyz ticker fallback only.
+    await jest.advanceTimersByTimeAsync(3_000);
+    expect(mockMetaAndAssetCtxs).toHaveBeenCalledTimes(2);
+    expect(mockMetaAndAssetCtxs).toHaveBeenLastCalledWith('xyz');
+    expect(perpsStore.getState().marketDataMap['xyz:SILVER']?.markPx).toBe(
+      '43.5',
+    );
+  });
+
+  it('skips HTTP ticker fallback while backgrounded and cancels on logout', async () => {
+    Object.defineProperty(AppState, 'currentState', {
+      configurable: true,
+      value: 'background',
+    });
+    const btc = makeBlankMarket('BTC', 0);
+    perpsStore.setState({
+      currentPerpsAccount: ACCOUNT_A,
+      marketData: [btc],
+      marketDataMap: { BTC: btc },
+    });
+
+    subscribeToUserData(ACCOUNT_A);
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(mockMetaAndAssetCtxs).not.toHaveBeenCalled();
+
+    apisPerpsStore.logout();
+    Object.defineProperty(AppState, 'currentState', {
+      configurable: true,
+      value: 'active',
+    });
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(mockMetaAndAssetCtxs).not.toHaveBeenCalled();
   });
 });
 

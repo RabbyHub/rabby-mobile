@@ -1019,6 +1019,12 @@ export const switchPerpsAccountBeforeNavigate = (payload: Account) => {
 // fetchMarketData writes a fresh meta list — otherwise ticker updates
 // pushed during the fetch window would be lost.
 let lastCtxsByDex: Record<string, AssetCtx[]> | null = null;
+// Lower-priority HTTP fallback cache populated only when entering Perps while
+// WS `allDexsAssetCtxs` has not delivered a first frame. Cleared as soon as WS
+// delivers or market subscriptions stop.
+let httpFallbackCtxsByDex: Record<string, AssetCtx[]> | null = null;
+
+const getEffectiveCtxsByDex = () => lastCtxsByDex ?? httpFallbackCtxsByDex;
 
 const applyAssetCtxsToList = (
   list: MarketData[],
@@ -1044,8 +1050,9 @@ const setMarketData = (
   categories: PerpTopTokenCategory[],
 ) => {
   const base = payload || [];
-  // Merge any WS ticker data that arrived during the fetch window.
-  const list = lastCtxsByDex ? applyAssetCtxsToList(base, lastCtxsByDex) : base;
+  // Merge any WS (or fallback HTTP) ticker data that arrived during the fetch window.
+  const effectiveCtxs = getEffectiveCtxsByDex();
+  const list = effectiveCtxs ? applyAssetCtxsToList(base, effectiveCtxs) : base;
   setPerpsState(prev => ({
     ...prev,
     categories,
@@ -1982,6 +1989,8 @@ const updateMarketData = (payload: [string, AssetCtx[]][]) => {
   // when it writes the next meta list, so pushes during the fetch window are
   // not lost.
   lastCtxsByDex = marketByDexName;
+  httpFallbackCtxsByDex = null;
+  clearMarketTickerFallback();
 
   setPerpsState(prev => {
     if (prev.marketData.length === 0) {
@@ -2110,14 +2119,187 @@ const startFastMarketSubscription = () => {
   return true;
 };
 
+const MARKET_TICKER_FALLBACK_DELAYS_MS = [5_000, 15_000, 30_000, 60_000];
+let marketTickerFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+let marketTickerFallbackGeneration = 0;
+let marketTickerFallbackInFlight = false;
+
+const getMarketDexKey = (dex: string) => (dex ? dex : 'hyperliquid');
+
+const clearMarketTickerFallback = () => {
+  marketTickerFallbackGeneration += 1;
+  marketTickerFallbackInFlight = false;
+  if (marketTickerFallbackTimer) {
+    clearTimeout(marketTickerFallbackTimer);
+    marketTickerFallbackTimer = null;
+  }
+};
+
+const collectMarketTickerFallbackDexes = (): string[] => {
+  const dexes = new Set<string>(['']);
+  const state = perpsStore.getState();
+  const positions = state.currentClearinghouseState?.assetPositions ?? [];
+  for (const item of positions) {
+    const coin = item.position?.coin;
+    if (!coin) {
+      continue;
+    }
+    const mappedDex = state.marketDataMap[coin]?.dexId;
+    if (mappedDex) {
+      dexes.add(mappedDex);
+      continue;
+    }
+    const separatorIndex = coin.indexOf(':');
+    if (separatorIndex > 0) {
+      dexes.add(coin.slice(0, separatorIndex));
+    }
+  }
+  return Array.from(dexes);
+};
+
+const getMissingMarketTickerFallbackDexes = (): string[] =>
+  collectMarketTickerFallbackDexes().filter(
+    dex => !httpFallbackCtxsByDex?.[getMarketDexKey(dex)],
+  );
+
+const runMarketTickerFallback = async (attempt: number, generation: number) => {
+  if (
+    generation !== marketTickerFallbackGeneration ||
+    lastCtxsByDex !== null ||
+    perpsStore.getState().isMarketTickerReady
+  ) {
+    return;
+  }
+  const appState = AppState.currentState;
+  if (appState === 'background' || appState === 'inactive') {
+    scheduleMarketTickerFallback(attempt);
+    return;
+  }
+  const missingDexes = getMissingMarketTickerFallbackDexes();
+  if (missingDexes.length === 0) {
+    return;
+  }
+  const sdk = apisPerps.getPerpsSDK();
+  if (typeof sdk.info?.metaAndAssetCtxs !== 'function') {
+    return;
+  }
+  marketTickerFallbackInFlight = true;
+  try {
+    const results = await Promise.allSettled(
+      missingDexes.map(async dex => {
+        const res = await sdk.info.metaAndAssetCtxs(dex || undefined);
+        const ctxs =
+          Array.isArray(res) && Array.isArray(res[1]) ? res[1] : null;
+        if (!ctxs) {
+          throw new Error(`Invalid metaAndAssetCtxs response for dex "${dex}"`);
+        }
+        return [getMarketDexKey(dex), ctxs] as const;
+      }),
+    );
+    if (
+      generation !== marketTickerFallbackGeneration ||
+      lastCtxsByDex !== null ||
+      perpsStore.getState().isMarketTickerReady
+    ) {
+      return;
+    }
+    const fetchedByDex: Record<string, AssetCtx[]> = {};
+    let hasUpdates = false;
+    results.forEach(result => {
+      if (result.status === 'fulfilled') {
+        const [dexKey, ctxs] = result.value;
+        fetchedByDex[dexKey] = ctxs;
+        hasUpdates = true;
+      } else {
+        console.warn('[perpsMarketTicker] http fallback failed', result.reason);
+      }
+    });
+    if (hasUpdates) {
+      const merged = { ...(httpFallbackCtxsByDex ?? {}), ...fetchedByDex };
+      httpFallbackCtxsByDex = merged;
+      setPerpsState(prev => {
+        if (
+          lastCtxsByDex !== null ||
+          prev.isMarketTickerReady ||
+          prev.marketData.length === 0
+        ) {
+          return prev;
+        }
+        const newMarketData = applyAssetCtxsToList(prev.marketData, merged);
+        return {
+          ...prev,
+          marketData: newMarketData,
+          marketDataMap: buildMarketDataMap(newMarketData),
+        };
+      });
+    }
+  } finally {
+    if (generation === marketTickerFallbackGeneration) {
+      marketTickerFallbackInFlight = false;
+    }
+  }
+  if (
+    generation !== marketTickerFallbackGeneration ||
+    lastCtxsByDex !== null ||
+    perpsStore.getState().isMarketTickerReady
+  ) {
+    return;
+  }
+  if (getMissingMarketTickerFallbackDexes().length > 0) {
+    scheduleMarketTickerFallback(attempt + 1);
+  }
+};
+
+const scheduleMarketTickerFallback = (attempt = 0) => {
+  if (
+    lastCtxsByDex !== null ||
+    perpsStore.getState().isMarketTickerReady ||
+    marketTickerFallbackTimer !== null
+  ) {
+    return;
+  }
+  const generation = marketTickerFallbackGeneration;
+  const delay =
+    MARKET_TICKER_FALLBACK_DELAYS_MS[
+      Math.min(attempt, MARKET_TICKER_FALLBACK_DELAYS_MS.length - 1)
+    ];
+  marketTickerFallbackTimer = setTimeout(() => {
+    marketTickerFallbackTimer = null;
+    void runMarketTickerFallback(attempt, generation);
+  }, delay);
+};
+
+const scheduleMissingMarketTickerFallbackDexes = () => {
+  if (
+    !fastMarketUnsubscribe ||
+    lastCtxsByDex !== null ||
+    perpsStore.getState().isMarketTickerReady ||
+    marketTickerFallbackTimer !== null ||
+    marketTickerFallbackInFlight
+  ) {
+    return;
+  }
+  if (getMissingMarketTickerFallbackDexes().length > 0) {
+    void runMarketTickerFallback(0, marketTickerFallbackGeneration);
+  }
+};
+
 const startMarketSubscriptions = ({ fast = false } = {}) => {
   startMarketSnapshotSubscription();
   if (fast) {
     startFastMarketSubscription();
+    if (
+      lastCtxsByDex === null &&
+      !perpsStore.getState().isMarketTickerReady &&
+      getMissingMarketTickerFallbackDexes().length > 0
+    ) {
+      scheduleMarketTickerFallback();
+    }
   }
 };
 
 const stopMarketSubscriptions = () => {
+  clearMarketTickerFallback();
   const subscriptions = [
     marketSnapshotUnsubscribe,
     fastMarketUnsubscribe,
@@ -2134,6 +2316,7 @@ const stopMarketSubscriptions = () => {
     }
   });
   lastCtxsByDex = null;
+  httpFallbackCtxsByDex = null;
   setPerpsState(prev =>
     prev.isMarketTickerReady ? { ...prev, isMarketTickerReady: false } : prev,
   );
@@ -2386,6 +2569,7 @@ const flushAggregatedClearinghouseState = (expectedAddress: string) => {
       isUserDataReady: true,
     };
   });
+  scheduleMissingMarketTickerFallbackDexes();
 };
 
 export const fetchClearinghouseStateHttp = async (
@@ -2573,7 +2757,9 @@ const fetchAndCacheOpenOrdersForDex = async (
   dex: string,
   context: OpenOrdersContext,
 ): Promise<boolean> => {
-  if (!isOpenOrdersContextCurrent(context)) return false;
+  if (!isOpenOrdersContextCurrent(context)) {
+    return false;
+  }
   const sequence = (openOrdersRequestSequences.get(dex) ?? 0) + 1;
   openOrdersRequestSequences.set(dex, sequence);
   const wsRevision = openOrdersWsRevision;
@@ -2603,7 +2789,9 @@ const flushAggregatedOpenOrders = (
   context: OpenOrdersContext,
   markReady = false,
 ) => {
-  if (!isOpenOrdersContextCurrent(context)) return;
+  if (!isOpenOrdersContextCurrent(context)) {
+    return;
+  }
   const flattened = Array.from(dexOpenOrdersCache.values()).flat();
   setPerpsState(prev =>
     isOpenOrdersContextCurrent(context)
@@ -2618,23 +2806,33 @@ const flushAggregatedOpenOrders = (
 
 export const fetchPositionOpenOrdersHttp = async (dex: string) => {
   const account = perpsStore.getState().currentPerpsAccount;
-  if (!account?.address) return;
+  if (!account?.address) {
+    return;
+  }
   const context = captureOpenOrdersContext(account.address);
   const touched = await fetchAndCacheOpenOrdersForDex(dex, context);
-  if (touched) flushAggregatedOpenOrders(context);
+  if (touched) {
+    flushAggregatedOpenOrders(context);
+  }
 };
 
 // For multi-dex callers (cancel-all on Home): one flush, not N renders.
 export const fetchPositionOpenOrdersHttpForDexes = async (dexes: string[]) => {
   const account = perpsStore.getState().currentPerpsAccount;
-  if (!account?.address) return;
+  if (!account?.address) {
+    return;
+  }
   const unique = Array.from(new Set(dexes));
-  if (unique.length === 0) return;
+  if (unique.length === 0) {
+    return;
+  }
   const context = captureOpenOrdersContext(account.address);
   const results = await Promise.all(
     unique.map(dex => fetchAndCacheOpenOrdersForDex(dex, context)),
   );
-  if (results.some(Boolean)) flushAggregatedOpenOrders(context);
+  if (results.some(Boolean)) {
+    flushAggregatedOpenOrders(context);
+  }
 };
 
 const collectAllDexes = (): string[] => {
@@ -3300,8 +3498,9 @@ const hydrateMarketDataCache = async () => {
       if (prev.marketData.length > 0) {
         return prev;
       }
-      const list = lastCtxsByDex
-        ? applyAssetCtxsToList(cache.list, lastCtxsByDex)
+      const effectiveCtxs = getEffectiveCtxsByDex();
+      const list = effectiveCtxs
+        ? applyAssetCtxsToList(cache.list, effectiveCtxs)
         : cache.list;
       return {
         ...prev,
