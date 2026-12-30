@@ -14,6 +14,12 @@ const mockGetSpotClearingHouseState = jest.fn();
 const mockGetUserAbstraction = jest.fn();
 const mockGetLedger = jest.fn();
 const mockMetaAndAssetCtxs = jest.fn();
+const mockGetPerpsAllMetas = jest.fn();
+const mockGetPerpDexs = jest.fn();
+const mockGetMarketDataCache = jest.fn();
+const mockSetMarketDataCache = jest.fn();
+const mockGetPerpTopTokenListV3 = jest.fn();
+const mockGetPerpTokenCategories = jest.fn();
 const mockWsSubscribe = jest.fn();
 
 const wsSubscription = (name: string) =>
@@ -40,6 +46,8 @@ jest.mock('@/core/apis/perps', () => ({
         getUserAbstraction: (...args: unknown[]) =>
           mockGetUserAbstraction(...args),
         metaAndAssetCtxs: (...args: unknown[]) => mockMetaAndAssetCtxs(...args),
+        getPerpsAllMetas: (...args: unknown[]) => mockGetPerpsAllMetas(...args),
+        getPerpDexs: (...args: unknown[]) => mockGetPerpDexs(...args),
         getDelegatorSummary: jest.fn(async () => ({
           delegated: '0',
           undelegated: '0',
@@ -70,11 +78,17 @@ jest.mock('@/core/serviceApi/perps', () => ({
     setUserAbstractionForAddress: jest.fn(async () => undefined),
     clearUserAbstractionForAddress: jest.fn(async () => undefined),
     setCurrentAccount: jest.fn(async () => undefined),
+    getMarketDataCache: (...args: unknown[]) => mockGetMarketDataCache(...args),
+    setMarketDataCache: (...args: unknown[]) => mockSetMarketDataCache(...args),
   },
 }));
 jest.mock('@/core/request', () => ({
   openapi: {
     getPerpPermission: jest.fn(async () => ({ has_permission: true })),
+    getPerpTopTokenListV3: (...args: unknown[]) =>
+      mockGetPerpTopTokenListV3(...args),
+    getPerpTokenCategories: (...args: unknown[]) =>
+      mockGetPerpTokenCategories(...args),
   },
 }));
 jest.mock('@/core/utils/startupScheduler', () => ({
@@ -89,6 +103,8 @@ jest.mock('@/utils/events', () => ({
 import { PERPS_FUNDING_LEDGER_PAGE_LIMIT } from './funding/fundingHistoryLedgerQuery';
 import {
   apisPerpsStore,
+  fetchHomePerpsSnapshotHttp,
+  fetchMarketData,
   fetchUserNonFundingLedgerUpdates,
   initialState,
   type MarketData,
@@ -96,7 +112,15 @@ import {
   subscribeToUserData,
   switchPerpsAccountBeforeNavigate,
 } from './usePerpsStore';
+import { runStartupTask } from '@/core/utils/startupScheduler';
+import { STARTUP_TASKS } from '@/core/utils/startupTaskManifest';
 import { AppState } from 'react-native';
+
+const hydrateMarketDataCacheTask = (
+  runStartupTask as jest.Mock
+).mock.calls.find(
+  ([, task]: unknown[]) => task === STARTUP_TASKS.perpsHydrateMarketDataCache,
+)?.[0] as (() => Promise<void>) | undefined;
 
 const ACCOUNT_A = {
   address: '0x1111111111111111111111111111111111111111',
@@ -318,6 +342,7 @@ describe('market ticker HTTP fallback', () => {
       configurable: true,
       value: 'active',
     });
+    switchPerpsAccountBeforeNavigate(ACCOUNT_B);
     apisPerpsStore.logout();
     perpsStore.setState({ ...initialState });
     mockGetClearingHouseState.mockResolvedValue(
@@ -329,6 +354,44 @@ describe('market ticker HTTP fallback', () => {
       { universe: [{ name: 'BTC' }, { name: 'AERO' }] },
       [makeAssetCtx('95000', '0.00012'), makeAssetCtx('0.42', '0.00005')],
     ]);
+    mockGetPerpsAllMetas.mockResolvedValue([
+      {
+        universe: [
+          {
+            name: 'BTC',
+            szDecimals: 5,
+            maxLeverage: 40,
+            marginTableId: 40,
+          },
+          {
+            name: 'AERO',
+            szDecimals: 1,
+            maxLeverage: 10,
+            marginTableId: 10,
+          },
+        ],
+        marginTables: [],
+        collateralToken: 0,
+      },
+    ]);
+    mockGetPerpDexs.mockResolvedValue([null]);
+    mockGetPerpTopTokenListV3.mockResolvedValue([
+      {
+        name: 'BTC',
+        token_id: 0,
+        dex_id: '',
+        logo_url: 'https://example.test/btc.png',
+        brief: 'Bitcoin',
+      },
+    ]);
+    mockGetPerpTokenCategories.mockResolvedValue([
+      {
+        id: 'crypto',
+        name: 'Crypto',
+      },
+    ]);
+    mockGetMarketDataCache.mockResolvedValue(null);
+    mockSetMarketDataCache.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -396,10 +459,179 @@ describe('market ticker HTTP fallback', () => {
     expect(perpsStore.getState().isMarketTickerReady).toBe(true);
 
     resolveHttp([{ universe: [{ name: 'BTC' }] }, [makeAssetCtx('88888')]]);
-    await Promise.resolve();
-    await Promise.resolve();
+    await jest.advanceTimersByTimeAsync(0);
 
     expect(perpsStore.getState().marketDataMap.BTC?.markPx).toBe('99999');
+  });
+
+  it('preserves live fastAssetCtxs prices when deferred HTTP fallback resolves before allDexsAssetCtxs', async () => {
+    let resolveHttp!: (value: unknown) => void;
+    mockMetaAndAssetCtxs.mockReturnValueOnce(
+      new Promise(resolve => {
+        resolveHttp = resolve;
+      }),
+    );
+    const btc = makeBlankMarket('BTC', 0);
+    const aero = makeBlankMarket('AERO', 1);
+    perpsStore.setState({
+      currentPerpsAccount: ACCOUNT_A,
+      marketData: [btc, aero],
+      marketDataMap: { BTC: btc, AERO: aero },
+    });
+
+    subscribeToUserData(ACCOUNT_A);
+    const fastCtxCallback = mockWsSubscribe.mock.calls.find(
+      ([name]) => name === 'fastAssetCtxs',
+    )![1];
+
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(mockMetaAndAssetCtxs).toHaveBeenCalledTimes(1);
+
+    // Live fast stream delivers prices while HTTP fallback is still pending
+    // and before any allDexsAssetCtxs frame arrives.
+    fastCtxCallback({ BTC: { markPx: '99999', midPx: '99998' } });
+    expect(perpsStore.getState().marketDataMap.BTC?.markPx).toBe('99999');
+    expect(perpsStore.getState().marketDataMap.BTC?.midPx).toBe('99998');
+    expect(perpsStore.getState().isMarketTickerReady).toBe(false);
+
+    // Deferred HTTP resolves with older BTC price + non-price fields and AERO.
+    resolveHttp([
+      { universe: [{ name: 'BTC' }, { name: 'AERO' }] },
+      [makeAssetCtx('88888', '0.00015'), makeAssetCtx('0.42', '0.00005')],
+    ]);
+    await jest.advanceTimersByTimeAsync(0);
+
+    const state = perpsStore.getState();
+    expect(state.marketDataMap.BTC?.markPx).toBe('99999');
+    expect(state.marketDataMap.BTC?.midPx).toBe('99998');
+    expect(state.marketDataMap.BTC?.funding).toBe('0.00015');
+    expect(state.marketDataMap.AERO?.markPx).toBe('0.42');
+    expect(state.isMarketTickerReady).toBe(false);
+  });
+
+  it('preserves fastAssetCtxs prices across HIP-3 dex fallback, metadata refresh, and cache hydration', async () => {
+    const btc = makeBlankMarket('BTC', 0, '');
+    const silver = makeBlankMarket('xyz:SILVER', 0, 'xyz');
+    perpsStore.setState({
+      currentPerpsAccount: ACCOUNT_A,
+      marketData: [btc, silver],
+      marketDataMap: { BTC: btc, 'xyz:SILVER': silver },
+    });
+    mockMetaAndAssetCtxs.mockImplementation(async (dex?: string) =>
+      dex === 'xyz'
+        ? [{ universe: [{ name: 'xyz:SILVER' }] }, [makeAssetCtx('43.5')]]
+        : [{ universe: [{ name: 'BTC' }] }, [makeAssetCtx('95000', '0.00012')]],
+    );
+    mockGetClearingHouseState.mockResolvedValue({
+      ...buildClearinghouseState('500', 20),
+      assetPositions: [
+        {
+          type: 'oneWay',
+          position: {
+            coin: 'xyz:SILVER',
+            szi: '10',
+            entryPx: '42',
+            positionValue: '435',
+            unrealizedPnl: '15',
+            returnOnEquity: '0.1',
+            liquidationPx: '30',
+            marginUsed: '50',
+            maxLeverage: 10,
+            leverage: { type: 'cross', value: 10 },
+          },
+        },
+      ],
+    });
+
+    subscribeToUserData(ACCOUNT_A);
+    const fastCtxCallback = mockWsSubscribe.mock.calls.find(
+      ([name]) => name === 'fastAssetCtxs',
+    )![1];
+
+    // 5s: main dex fallback lands at 95000.
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(perpsStore.getState().marketDataMap.BTC?.markPx).toBe('95000');
+
+    // Live fast stream advances BTC to 99500.
+    fastCtxCallback({ BTC: { markPx: '99500', midPx: '99501' } });
+    expect(perpsStore.getState().marketDataMap.BTC?.markPx).toBe('99500');
+
+    // 8s: HIP-3 dex fallback runs for xyz only and must not roll back BTC.
+    await jest.advanceTimersByTimeAsync(3_000);
+    expect(perpsStore.getState().marketDataMap.BTC?.markPx).toBe('99500');
+    expect(perpsStore.getState().marketDataMap.BTC?.midPx).toBe('99501');
+    expect(perpsStore.getState().marketDataMap['xyz:SILVER']?.markPx).toBe(
+      '43.5',
+    );
+
+    // Metadata refresh while still in fallback mode publishes fresh meta
+    // (maxLeverage: 40) while preserving fast-stream BTC prices and HTTP funding.
+    await fetchMarketData();
+    expect(perpsStore.getState().marketDataMap.BTC?.maxLeverage).toBe(40);
+    expect(perpsStore.getState().marketDataMap.BTC?.markPx).toBe('99500');
+    expect(perpsStore.getState().marketDataMap.BTC?.midPx).toBe('99501');
+    expect(perpsStore.getState().marketDataMap.BTC?.funding).toBe('0.00012');
+
+    // Cache hydration into empty marketData also preserves fast-stream BTC.
+    expect(hydrateMarketDataCacheTask).toBeDefined();
+    perpsStore.setState({ marketData: [], marketDataMap: {} });
+    mockGetMarketDataCache.mockResolvedValueOnce({
+      v: 3,
+      updatedAt: Date.now(),
+      list: [makeBlankMarket('BTC', 0, '')],
+    });
+    await hydrateMarketDataCacheTask!();
+    expect(perpsStore.getState().marketDataMap.BTC?.markPx).toBe('99500');
+    expect(perpsStore.getState().marketDataMap.BTC?.midPx).toBe('99501');
+    expect(perpsStore.getState().marketDataMap.BTC?.funding).toBe('0.00012');
+  });
+
+  it('does not trigger HTTP ticker fallback or mutate marketData from Home fetchHomePerpsSnapshotHttp', async () => {
+    const btc = makeBlankMarket('BTC', 0, '');
+    const silver = makeBlankMarket('xyz:SILVER', 0, 'xyz');
+    perpsStore.setState({
+      currentPerpsAccount: ACCOUNT_A,
+      marketData: [btc, silver],
+      marketDataMap: { BTC: btc, 'xyz:SILVER': silver },
+    });
+
+    // Establish fast market subscription and let initial Perps timers finish.
+    subscribeToUserData(ACCOUNT_A);
+    await jest.advanceTimersByTimeAsync(8_000);
+    expect(mockMetaAndAssetCtxs).toHaveBeenCalledTimes(1);
+
+    // Simulate returning to Home and Home's badge fallback discovering a HIP-3 position.
+    mockGetClearingHouseState.mockResolvedValueOnce({
+      ...buildClearinghouseState('500', 30),
+      assetPositions: [
+        {
+          type: 'oneWay',
+          position: {
+            coin: 'xyz:SILVER',
+            szi: '10',
+            entryPx: '42',
+            positionValue: '435',
+            unrealizedPnl: '15',
+            returnOnEquity: '0.1',
+            liquidationPx: '30',
+            marginUsed: '50',
+            maxLeverage: 10,
+            leverage: { type: 'cross', value: 10 },
+          },
+        },
+      ],
+    });
+    perpsStore.setState({ isUserDataReady: false });
+    const marketDataBefore = perpsStore.getState().marketData;
+
+    await fetchHomePerpsSnapshotHttp(ACCOUNT_A.address);
+
+    expect(
+      perpsStore.getState().currentClearinghouseState?.assetPositions[0]
+        ?.position.coin,
+    ).toBe('xyz:SILVER');
+    expect(mockMetaAndAssetCtxs).toHaveBeenCalledTimes(1);
+    expect(perpsStore.getState().marketData).toBe(marketDataBefore);
   });
 
   it('pulls a sub-dex ticker on demand when HTTP positions reveal a HIP-3 position', async () => {
