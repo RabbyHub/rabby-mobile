@@ -1230,4 +1230,24 @@ describe('simple account history deposit deliveries', () => {
     push([unusable, unusable]);
     expect(perpsStore.getState().userAccountHistory).toHaveLength(5);
   });
+
+  it('clears previous account funding history on switch so stale rows never leak into the next account', async () => {
+    const oldDeposit = {
+      ...deposit,
+      time: deposit.time - 3600_000,
+    };
+    mockGetLedger.mockResolvedValue([oldDeposit]);
+    await fetchUserNonFundingLedgerUpdates();
+    expect(perpsStore.getState().userAccountHistory).toHaveLength(1);
+
+    // Switch to ACCOUNT_B: old account's deposit/transfer rows must be cleared immediately.
+    switchPerpsAccountBeforeNavigate(ACCOUNT_B);
+    expect(perpsStore.getState().userAccountHistory).toEqual([]);
+    expect(perpsStore.getState().localLoadingHistory).toEqual([]);
+
+    // Even when ACCOUNT_B's ledger fetch returns empty or only newer rows, ACCOUNT_A's rows never reappear.
+    mockGetLedger.mockResolvedValue([]);
+    await fetchUserNonFundingLedgerUpdates();
+    expect(perpsStore.getState().userAccountHistory).toEqual([]);
+  });
 });

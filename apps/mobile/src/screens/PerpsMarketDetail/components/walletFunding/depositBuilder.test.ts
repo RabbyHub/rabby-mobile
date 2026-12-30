@@ -122,6 +122,64 @@ describe('walletFunding/walletFundingMath', () => {
     expect(resolveWalletDepositUsd(0)).toBe(0);
   });
 
+  it('grosses up cross-chain deposits for activation fee and slippage so max available margin matches actual openable margin', () => {
+    const bscUsdt6 = { ...bscUsdt, amount: 6 };
+    const available6New = estimateWalletAvailableBalance({
+      token: bscUsdt6,
+      isNewAccount: true,
+    });
+    expect(available6New).toBe(4.94);
+
+    // Entering full available margin ($4.94) deposits the full $6.00 so after
+    // $1 activation fee + 1% slippage the user receives $4.94 margin.
+    const depositMax = resolveWalletDepositUsd(available6New, {
+      token: bscUsdt6,
+      isNewAccount: true,
+    });
+    expect(depositMax).toBe(6);
+    const receiveMax = resolveEstimatedDepositReceiveUsd({
+      token: bscUsdt6,
+      depositUsdValue: depositMax,
+      isNewAccount: true,
+    });
+    expect(receiveMax).toBe(4.94);
+    expect(
+      resolveWalletOrderMarginUsd({
+        marginUsd: available6New,
+        estimatedReceiveUsd: receiveMax,
+      }),
+    ).toBe(4.94);
+
+    // Entering $3.00 still respects the $5.00 minimum deposit floor and opens with $3.00.
+    const depositSmall = resolveWalletDepositUsd(3, {
+      token: bscUsdt6,
+      isNewAccount: true,
+    });
+    expect(depositSmall).toBe(5);
+
+    // $10 cross-chain new account: max available is $8.90, deposits $10.00, opens with $8.90.
+    const bscUsdt10 = { ...bscUsdt, amount: 10 };
+    const available10New = estimateWalletAvailableBalance({
+      token: bscUsdt10,
+      isNewAccount: true,
+    });
+    expect(available10New).toBe(8.9);
+    expect(
+      resolveWalletDepositUsd(available10New, {
+        token: bscUsdt10,
+        isNewAccount: true,
+      }),
+    ).toBe(10);
+
+    // Direct deposit tokens remain 1:1 (no activation fee or slippage gross-up).
+    expect(
+      resolveWalletDepositUsd(10, {
+        token: arbUsdc,
+        isNewAccount: true,
+      }),
+    ).toBe(10);
+  });
+
   it('reveals when a $10 1x direct deposit rounds below the $10 minimum notional after fee buffer', () => {
     const size = computeSettledOpenPositionSize({
       targetMargin: 10,

@@ -1,4 +1,5 @@
 import React from 'react';
+import { useWalletOrderActivity } from './walletFunding/walletOrderActivity';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 import { MINI_SIGN_ERROR } from '@/components2024/MiniSignV2/state/SignatureManager';
 import {
@@ -216,6 +217,42 @@ describe('PerpsOpenPositionCheckPopup batch binding across async baseline fetch'
   beforeEach(() => {
     jest.clearAllMocks();
     mockSubmitDeposit.mockResolvedValue('0xtxhash');
+  });
+
+  it('disables wallet confirmation only while another wallet order is active', async () => {
+    mockBuildPerpsWalletDepositTxs.mockResolvedValueOnce({
+      txs: [{ chainId: 42161, to: ARB_USDC_TOKEN_ID, data: '0xaaaa' }],
+    });
+    const onDepositAndOpen = jest.fn();
+    const view = render(
+      <PerpsOpenPositionCheckPopup
+        visible
+        summary={baseSummary}
+        walletFunding={{
+          account,
+          token: arbUsdcToken,
+          depositUsdValue: 10,
+          baselineAvailableUsd: 0,
+          effectivePx: 2000,
+          szDecimals: 4,
+          isNewAccount: false,
+          onDepositAndOpen,
+        }}
+      />,
+    );
+    const button = () => view.getByTestId('auth-submit-button');
+    await waitFor(() =>
+      expect(button().props.accessibilityState.disabled).toBe(false),
+    );
+    act(() => useWalletOrderActivity.setState({ busy: true }));
+    try {
+      expect(button().props.accessibilityState.disabled).toBe(true);
+      fireEvent.press(button());
+      expect(onDepositAndOpen).not.toHaveBeenCalled();
+    } finally {
+      act(() => useWalletOrderActivity.setState({ busy: false }));
+    }
+    expect(button().props.accessibilityState.disabled).toBe(false);
   });
 
   it('refuses to sign when the batch is replaced while the pre-broadcast baseline request is pending', async () => {

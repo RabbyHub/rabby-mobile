@@ -1,3 +1,4 @@
+import { useWalletOrderActivity } from './walletFunding/walletOrderActivity';
 import RcIconInfoCC from '@/assets2024/icons/perps/IconInfoCC.svg';
 import { AssetAvatar } from '@/components';
 import AutoLockView from '@/components/AutoLockView';
@@ -275,11 +276,15 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
 
   const canShowDirectSubmit =
     isWalletMode && isAccountSupportDirectSign(walletAccount?.type);
+  const walletOrderBusy = useWalletOrderActivity(
+    state => !!visible && isWalletMode && state.busy,
+  );
   const walletPreparing =
     isWalletMode &&
     signer.supported &&
     (quoteLoading || (hasBatch && !signer.hasCurrentGasResult));
   const walletSubmitDisabled =
+    walletOrderBusy ||
     !hasBatch ||
     isBelowMinOrderNotional ||
     (signer.supported && signer.disabled);
@@ -739,7 +744,12 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
                 }
                 onFinished={handleWalletConfirm}
                 disabled={walletSubmitDisabled || loading}
-                loading={loading || twoStepApprovePending || walletPreparing}
+                loading={
+                  loading ||
+                  walletOrderBusy ||
+                  twoStepApprovePending ||
+                  walletPreparing
+                }
                 type={'hyperliquid'}
                 iconColor={'#040601'}
                 height={BOTTOM_BUTTON_SINGLE_HEIGHT}
@@ -771,7 +781,12 @@ export const PerpsOpenPositionCheckPopup: React.FC<{
                 }
                 onPress={handleWalletConfirm}
                 disabled={walletSubmitDisabled || loading}
-                loading={loading || twoStepApprovePending || walletPreparing}
+                loading={
+                  loading ||
+                  walletOrderBusy ||
+                  twoStepApprovePending ||
+                  walletPreparing
+                }
               />
             )
           ) : (
