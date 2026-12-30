@@ -87,8 +87,7 @@ export const ActionDetailSection = ({
   });
 
   const { isFirst, isQueued, showQueueGuide } = usePendingTxQueueStatus(data);
-  // The history list has no custom network txs: nothing to lead to from here,
-  // and this page is the only place left to speed up or cancel them.
+  // The history list has no custom network txs: the guide would lead nowhere.
   const isCustomNetwork = !!chain?.isTestnet;
 
   return (
@@ -119,7 +118,7 @@ export const ActionDetailSection = ({
         <QueuedTxGuide data={data} />
       ) : data.isPending ? (
         <TransactionPendingDetail data={data}>
-          {isCustomNetwork && isFirst ? (
+          {isFirst ? (
             <PendingTxActions data={data} style={styles.pendingActions} />
           ) : null}
         </TransactionPendingDetail>
