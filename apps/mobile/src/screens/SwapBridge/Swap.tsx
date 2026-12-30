@@ -52,7 +52,8 @@ import {
   isMEVProtectionSupported,
   SWAP_FEE_RATE,
 } from '../Swap/hooks';
-import { refreshIdAtom, useRabbyFeeVisible } from '../Swap/hooks/atom';
+import { refreshIdAtom } from '../Swap/hooks/atom';
+import type { RabbyFeeTier } from '../Swap/hooks/fee';
 import { buildDexSwap, dexSwap } from '../Swap/hooks/swap';
 import { useSwapService } from '../Swap/swapServiceDependencies';
 import { Button } from '@/components2024/Button';
@@ -400,7 +401,16 @@ const Swap = ({
       dexFeeDesc,
     },
     setIsShowRabbyFeePopup,
-  ] = useRabbyFeeVisible();
+  ] = useState<{
+    visible: boolean;
+    compareVisible: boolean;
+    feeTier?: RabbyFeeTier;
+    dexFeeDesc?: string;
+    dexName?: string;
+  }>({
+    visible: false,
+    compareVisible: false,
+  });
   const [hasOpenedQuotesList, setHasOpenedQuotesList] =
     useState(quotesListVisible);
   const [hasOpenedFeePopup, setHasOpenedFeePopup] =
@@ -1018,7 +1028,7 @@ const Swap = ({
       clearFeePopups();
     }
     return clearFeePopups;
-  }, [sceneActive, setIsShowRabbyFeePopup]);
+  }, [sceneActive]);
 
   const openFeePopup = useCallback(() => {
     setIsShowRabbyFeePopup({
@@ -1028,12 +1038,7 @@ const Swap = ({
       dexName: activeProvider?.name || undefined,
       dexFeeDesc: activeProvider?.quote?.dexFeeDesc || undefined,
     });
-  }, [
-    feeTier,
-    activeProvider?.name,
-    activeProvider?.quote?.dexFeeDesc,
-    setIsShowRabbyFeePopup,
-  ]);
+  }, [feeTier, activeProvider?.name, activeProvider?.quote?.dexFeeDesc]);
 
   const showLoss = useDetectLoss({
     payToken,
