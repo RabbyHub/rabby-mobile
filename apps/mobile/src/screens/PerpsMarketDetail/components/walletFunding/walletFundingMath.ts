@@ -21,11 +21,33 @@ export const WALLET_DEPOSIT_SLIPPAGE_ESTIMATE_RATIO = 0.01;
  * a smaller margin (e.g. $3), we deposit $5 and open with $3, leaving the
  * remainder in their Perps balance.
  */
-export const resolveWalletDepositUsd = (marginUsd: number) => {
+export const resolveWalletDepositUsd = (
+  marginUsd: number,
+  options?: {
+    token?: Pick<ITokenItem, 'chain' | 'id' | 'amount' | 'price'> | null;
+    isNewAccount?: boolean;
+  },
+) => {
   if (!marginUsd || marginUsd <= 0) {
     return 0;
   }
-  return Math.max(marginUsd, WALLET_DEPOSIT_MIN_USD);
+  const token = options?.token;
+  if (!token || isPerpsDirectDepositToken(token)) {
+    return Math.max(marginUsd, WALLET_DEPOSIT_MIN_USD);
+  }
+  const rawWalletUsd = getPerpsWalletTokenUsdValue(token);
+  const requiredBeforeSlippage = new BigNumber(marginUsd).plus(
+    options?.isNewAccount ? WALLET_DEPOSIT_ACTIVATION_FEE_USD : 0,
+  );
+  const grossedUpUsd = requiredBeforeSlippage
+    .div(1 - WALLET_DEPOSIT_SLIPPAGE_ESTIMATE_RATIO)
+    .decimalPlaces(2, BigNumber.ROUND_UP)
+    .toNumber();
+  const targetDepositUsd = Math.max(grossedUpUsd, WALLET_DEPOSIT_MIN_USD);
+  if (rawWalletUsd > 0) {
+    return Math.min(targetDepositUsd, rawWalletUsd);
+  }
+  return targetDepositUsd;
 };
 
 export const resolveWalletOrderMarginUsd = ({

@@ -1005,6 +1005,11 @@ export const switchPerpsAccountBeforeNavigate = (payload: Account) => {
       homePositionPnl: pnl,
       accountNeedApproveAgent: false,
       accountNeedApproveBuilderFee: false,
+      userAccountHistory: sameAccount ? prev.userAccountHistory : [],
+      hiddenLocalFundingHistory: sameAccount
+        ? prev.hiddenLocalFundingHistory
+        : [],
+      localLoadingHistory: sameAccount ? prev.localLoadingHistory : [],
       userFills: sameAccount ? prev.userFills : [],
     };
   });
@@ -3149,6 +3154,7 @@ export const usePerpsStore = () => {
         userAbstractionOwnerAddress: sameAccount
           ? prev.userAbstractionOwnerAddress
           : null,
+        userAccountHistory: sameAccount ? prev.userAccountHistory : [],
         localLoadingHistory: [],
         hiddenLocalFundingHistory: [],
         userFills: sameAccount ? prev.userFills : [],

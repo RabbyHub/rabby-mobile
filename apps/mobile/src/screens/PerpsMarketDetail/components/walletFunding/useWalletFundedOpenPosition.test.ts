@@ -19,6 +19,7 @@ jest.mock('./walletFundingToast', () => ({
 
 const mockGetClearinghouseState = jest.fn();
 const mockGetSpotClearinghouseState = jest.fn();
+const mockGetUserNonFundingLedgerUpdates = jest.fn();
 const mockSetPerpsAgentUnifiedAccount = jest.fn(async () => ({ status: 'ok' }));
 const mockFetchUserAbstraction = jest.fn(async () => undefined);
 const mockInvalidateUserAbstractionCache = jest.fn(async () => undefined);
@@ -51,6 +52,8 @@ jest.mock('@/core/apis', () => ({
           mockGetClearinghouseState(...args),
         getSpotClearingHouseState: (...args: any[]) =>
           mockGetSpotClearinghouseState(...args),
+        getUserNonFundingLedgerUpdates: (...args: any[]) =>
+          mockGetUserNonFundingLedgerUpdates(...args),
       },
       exchange: {},
     }),
@@ -101,10 +104,44 @@ jest.mock('react-i18next', () => ({
 }));
 
 describe('useWalletFundedOpenPosition', () => {
+  const makeRelayCredit = (
+    usdc: number | string,
+    hash = '0xrelay-hl-hash',
+    time = Date.now(),
+  ) => ({
+    time,
+    hash,
+    delta: {
+      type: 'send',
+      user: '0x9999999999999999999999999999999999999999',
+      destination: '0x1111111111111111111111111111111111111111',
+      token: 'USDC',
+      usdcValue: String(usdc),
+      amount: String(usdc),
+    },
+  });
+
+  const makeArbDeposit = (
+    usdc: number | string,
+    hash: string,
+    time = Date.now(),
+  ) => ({
+    time,
+    hash,
+    delta: {
+      type: 'deposit',
+      usdc: String(usdc),
+    },
+  });
+
   beforeEach(() => {
     jest.clearAllMocks();
     mockUserAbstraction = 'disabled';
     mockGetSpotClearinghouseState.mockResolvedValue(null);
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([]) // pre-broadcast baseline
+      .mockResolvedValue([makeRelayCredit('9.00')]);
     mockLocalLoadingHistory = [];
     mockCompletedTxGroups = [];
     mockMarketDataMap = {
@@ -128,10 +165,12 @@ describe('useWalletFundedOpenPosition', () => {
   };
 
   it('transitions Depositing -> Submitting order -> Order submitted when funds arrive', async () => {
-    mockGetClearinghouseState
-      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
-      .mockResolvedValueOnce({ withdrawable: '0' }) // poll 1
-      .mockResolvedValueOnce({ withdrawable: '8.95' }); // poll 2
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([]) // baseline
+      .mockResolvedValueOnce([]) // poll 1: not yet on ledger
+      .mockResolvedValueOnce([makeRelayCredit('8.95')]); // poll 2: settled
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '8.95' });
 
     const handleOpenPosition = jest.fn(async () => ({
       oid: 1,
@@ -188,6 +227,7 @@ describe('useWalletFundedOpenPosition', () => {
       now += WALLET_DEPOSIT_TIMEOUT_MS + 1;
       return now;
     });
+    mockGetUserNonFundingLedgerUpdates.mockReset().mockResolvedValue([]);
     mockGetClearinghouseState.mockResolvedValue({ withdrawable: '0' });
 
     const handleOpenPosition = jest.fn();
@@ -455,12 +495,15 @@ describe('useWalletFundedOpenPosition', () => {
 
   it('ignores pre-existing spot USDC in manual mode until default perps withdrawable increases', async () => {
     mockUserAbstraction = 'disabled';
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([]) // baseline
+      .mockResolvedValue([makeRelayCredit('10')]);
     mockGetSpotClearinghouseState.mockResolvedValue({
       balances: [{ coin: 'USDC', total: '20', hold: '0' }],
     });
     mockGetClearinghouseState
-      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
-      .mockResolvedValueOnce({ withdrawable: '0' }) // poll 1: still pending
+      .mockResolvedValueOnce({ withdrawable: '0' }) // poll 1: clearinghouse not updated yet
       .mockResolvedValueOnce({ withdrawable: '10' }); // poll 2: arrived
 
     const handleOpenPosition = jest.fn(async () => ({
@@ -490,15 +533,17 @@ describe('useWalletFundedOpenPosition', () => {
 
     expect(ok).toBe(true);
     // Must not stop on poll 1 despite 20 USDC in spot.
-    expect(mockGetClearinghouseState).toHaveBeenCalledTimes(3);
+    expect(mockGetClearinghouseState).toHaveBeenCalledTimes(2);
     expect(mockGetSpotClearinghouseState).not.toHaveBeenCalled();
     expect(handleOpenPosition).toHaveBeenCalledTimes(1);
   });
 
   it('aborts order submission when settled fee-buffered notional falls below $10 minimum', async () => {
-    mockGetClearinghouseState
-      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
-      .mockResolvedValueOnce({ withdrawable: '10' }); // settled
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([]) // baseline
+      .mockResolvedValueOnce([makeRelayCredit('10')]); // settled
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '10' });
     const handleOpenPosition = jest.fn();
 
     const { result } = renderHook(() =>
@@ -532,9 +577,11 @@ describe('useWalletFundedOpenPosition', () => {
   });
 
   it('opens with $3 target margin after a $5 minimum deposit settles', async () => {
-    mockGetClearinghouseState
-      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
-      .mockResolvedValueOnce({ withdrawable: '5.00' }); // settled
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([]) // baseline
+      .mockResolvedValueOnce([makeRelayCredit('5.00')]); // settled
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '5.00' });
     const handleOpenPosition = jest.fn(async () => ({
       oid: 4,
       avgPx: '2000',
@@ -577,9 +624,7 @@ describe('useWalletFundedOpenPosition', () => {
   ])(
     'aborts order and shows priceChanged toast when WS price moves > 1%% %s before opening',
     async (_dir, movedPrice) => {
-      mockGetClearinghouseState
-        .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
-        .mockResolvedValueOnce({ withdrawable: '9.00' }); // settled
+      mockGetClearinghouseState.mockResolvedValue({ withdrawable: '9.00' });
 
       const handleOpenPosition = jest.fn();
 
@@ -608,9 +653,7 @@ describe('useWalletFundedOpenPosition', () => {
   );
 
   it('proceeds with updated WS midPx when price change is within 1%', async () => {
-    mockGetClearinghouseState
-      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
-      .mockResolvedValueOnce({ withdrawable: '9.00' }); // settled
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '9.00' });
 
     const handleOpenPosition = jest.fn(async () => ({
       oid: 7,
@@ -646,9 +689,8 @@ describe('useWalletFundedOpenPosition', () => {
   });
 
   it('aborts promptly and shows depositFailed toast when source deposit tx fails on-chain', async () => {
-    mockGetClearinghouseState
-      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
-      .mockResolvedValueOnce({ withdrawable: '0' }); // poll 1
+    mockGetUserNonFundingLedgerUpdates.mockReset().mockResolvedValue([]);
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '0' });
     mockCompletedTxGroups = [
       {
         isFailed: true,
@@ -681,12 +723,13 @@ describe('useWalletFundedOpenPosition', () => {
   });
 
   it('continues polling and shows depositFailed toast even after host screen unmounts', async () => {
-    let resolvePoll!: (value: { withdrawable: string }) => void;
-    const pollPromise = new Promise<{ withdrawable: string }>(resolve => {
+    let resolvePoll!: (value: any[]) => void;
+    const pollPromise = new Promise<any[]>(resolve => {
       resolvePoll = resolve;
     });
-    mockGetClearinghouseState
-      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([]) // baseline
       .mockImplementationOnce(() => pollPromise); // poll 1: resolves after unmount
 
     const handleOpenPosition = jest.fn();
@@ -716,7 +759,7 @@ describe('useWalletFundedOpenPosition', () => {
       mockLocalLoadingHistory = [
         { sourceHash: '0xfailed-after-unmount', status: 'failed' },
       ];
-      resolvePoll({ withdrawable: '0' });
+      resolvePoll([]);
       ok = await runPromise;
     });
 
@@ -733,16 +776,18 @@ describe('useWalletFundedOpenPosition', () => {
     const polling = new Promise<void>(resolve => {
       signalPolling = resolve;
     });
-    let settle!: (value: { withdrawable: string }) => void;
-    const poll = new Promise<{ withdrawable: string }>(resolve => {
+    let settle!: (value: any[]) => void;
+    const poll = new Promise<any[]>(resolve => {
       settle = resolve;
     });
-    mockGetClearinghouseState
-      .mockResolvedValueOnce({ withdrawable: '0' })
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([])
       .mockImplementationOnce(() => {
         signalPolling();
         return poll;
       });
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '9' });
     const firstOpen = jest.fn().mockResolvedValue({ oid: 1 });
     const secondOpen = jest.fn();
     const first = renderHook(() =>
@@ -757,7 +802,7 @@ describe('useWalletFundedOpenPosition', () => {
       broadcastDeposit: async () => '0xfirst',
     });
     await polling;
-    expect(mockGetClearinghouseState).toHaveBeenCalledTimes(2);
+    expect(mockGetUserNonFundingLedgerUpdates).toHaveBeenCalledTimes(2);
     first.unmount();
 
     const second = renderHook(() =>
@@ -774,16 +819,17 @@ describe('useWalletFundedOpenPosition', () => {
     second.unmount();
     expect(secondBroadcast).not.toHaveBeenCalled();
     expect(secondOpen).not.toHaveBeenCalled();
-    expect(mockGetClearinghouseState).toHaveBeenCalledTimes(2);
+    expect(mockGetUserNonFundingLedgerUpdates).toHaveBeenCalledTimes(2);
     expect(mockHideLoadingToast).not.toHaveBeenCalled();
 
-    settle({ withdrawable: '9' });
+    settle([makeRelayCredit('9')]);
     await expect(pending).resolves.toBe(true);
     expect(firstOpen).toHaveBeenCalledTimes(1);
     expect(mockShowSuccessToast).toHaveBeenCalledTimes(1);
   });
 
   it('allows a retry after a cancelled broadcast throws', async () => {
+    mockGetUserNonFundingLedgerUpdates.mockReset().mockResolvedValue([]);
     mockGetClearinghouseState.mockResolvedValue({ withdrawable: '0' });
     const { result } = renderHook(() =>
       useWalletFundedOpenPosition({ handleOpenPosition: jest.fn() }),
@@ -807,13 +853,15 @@ describe('useWalletFundedOpenPosition', () => {
   });
 
   it('completes order submission after host screen unmounts using live store markPrice', async () => {
-    let resolvePoll!: (value: { withdrawable: string }) => void;
-    const pollPromise = new Promise<{ withdrawable: string }>(resolve => {
+    let resolvePoll!: (value: any[]) => void;
+    const pollPromise = new Promise<any[]>(resolve => {
       resolvePoll = resolve;
     });
-    mockGetClearinghouseState
-      .mockResolvedValueOnce({ withdrawable: '0' }) // baseline
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([]) // baseline
       .mockImplementationOnce(() => pollPromise); // poll 1: resolves after unmount
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '9.00' });
 
     const handleOpenPosition = jest.fn(async () => ({
       oid: 9,
@@ -848,7 +896,7 @@ describe('useWalletFundedOpenPosition', () => {
 
     let ok = false;
     await act(async () => {
-      resolvePoll({ withdrawable: '9.00' });
+      resolvePoll([makeRelayCredit('9.00')]);
       ok = await runPromise;
     });
 
@@ -861,6 +909,105 @@ describe('useWalletFundedOpenPosition', () => {
         silentToast: true,
       }),
     );
+    expect(mockShowSuccessToast).toHaveBeenCalledWith(
+      'page.perpsDetail.PerpsWalletOrderStatus.submitted',
+    );
+  });
+
+  it('does not falsely trigger on margin release or unrelated deposits without a matching ledger credit', async () => {
+    let now = 1_000_000;
+    const nowSpy = jest.spyOn(Date, 'now').mockImplementation(() => {
+      now += 25_000;
+      return now;
+    });
+    const preExisting = makeRelayCredit('9.00', '0xold-deposit', 990_000);
+    const selfTransfer = {
+      time: 1_050_000,
+      hash: '0xself-transfer',
+      delta: {
+        type: 'send',
+        user: '0x1111111111111111111111111111111111111111',
+        destination: '0x1111111111111111111111111111111111111111',
+        token: 'USDC',
+        usdcValue: '9.00',
+        amount: '9.00',
+      },
+    };
+    const unrelatedLargeDeposit = makeRelayCredit(
+      '50.00',
+      '0xother-deposit',
+      1_060_000,
+    );
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([preExisting]) // baseline already had an earlier $9 deposit
+      .mockResolvedValue([preExisting, selfTransfer, unrelatedLargeDeposit]);
+    // Available jumped from $0 -> $200 due to another position closing / margin release
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '200.00' });
+
+    const handleOpenPosition = jest.fn();
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({ handleOpenPosition }),
+    );
+
+    let ok = true;
+    await act(async () => {
+      ok = await result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        broadcastDeposit: async () => '0xour-bridge-tx',
+        order: {
+          ...baseOrder,
+          depositRoute: 'bridge',
+          depositUsdValue: 10,
+          expectedReceiveUsd: 9,
+        },
+      });
+    });
+
+    nowSpy.mockRestore();
+    expect(ok).toBe(false);
+    expect(handleOpenPosition).not.toHaveBeenCalled();
+    expect(mockShowErrorToast).toHaveBeenCalledWith(
+      'page.perpsDetail.PerpsWalletOrderStatus.timedOut',
+    );
+  });
+
+  it('requires exact txHash match for arbDirect deposits and ignores other deposits', async () => {
+    const otherArbDeposit = makeArbDeposit('9.00', '0xother-arb-tx');
+    const ourArbDeposit = makeArbDeposit('9.00', '0xour-arb-tx');
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([]) // baseline
+      .mockResolvedValueOnce([otherArbDeposit]) // poll 1: different hash must NOT match
+      .mockResolvedValueOnce([otherArbDeposit, ourArbDeposit]); // poll 2: exact hash matches
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '18.00' });
+
+    const handleOpenPosition = jest.fn(async () => ({
+      oid: 10,
+      avgPx: '2000',
+      totalSz: '0.0445',
+    }));
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({ handleOpenPosition }),
+    );
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        broadcastDeposit: async () => '0xour-arb-tx',
+        order: {
+          ...baseOrder,
+          depositRoute: 'arbDirect',
+          depositUsdValue: 9,
+          expectedReceiveUsd: 9,
+        },
+      });
+    });
+
+    expect(ok).toBe(true);
+    expect(mockGetUserNonFundingLedgerUpdates).toHaveBeenCalledTimes(3);
+    expect(handleOpenPosition).toHaveBeenCalledTimes(1);
     expect(mockShowSuccessToast).toHaveBeenCalledWith(
       'page.perpsDetail.PerpsWalletOrderStatus.submitted',
     );

@@ -3,6 +3,7 @@ import { apisPerps } from '@/core/apis';
 import { getTransactionHistoryListSnapshot } from '@/core/serviceApi/transactionHistory';
 import { isPerpsUnifiedCollateralMode } from '@/hooks/perps/actions/enableUnifiedAccount';
 import { setPerpsAgentUnifiedAccount } from '@/hooks/perps/actions/setAgentUnifiedAccount';
+import { getSimpleWithdrawalBridgeAsset } from '@/hooks/perps/funding/simpleWithdrawalHistory';
 import {
   fetchClearinghouseStateHttp,
   fetchUserAbstraction,
@@ -15,6 +16,7 @@ import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address'
 import {
   USDC_TOKEN_ID,
   UserAbstractionResp,
+  type UserNonFundingLedgerUpdates,
 } from '@rabby-wallet/hyperliquid-sdk';
 import { useMemoizedFn, useUnmountedRef } from 'ahooks';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +33,167 @@ export const WALLET_DEPOSIT_TIMEOUT_MS = 60_000;
 export const WALLET_ORDER_MAX_PRICE_CHANGE_RATIO = 0.01;
 const POST_DEPOSIT_APPROVE_MAX_ATTEMPTS = 3;
 const POST_DEPOSIT_APPROVE_RETRY_DELAY_MS = 1000;
+const DEPOSIT_LEDGER_LOOKBACK_MS = 10 * 60 * 1000;
+
+export type WalletDepositRoute = 'arbDirect' | 'hypeDirect' | 'bridge';
+
+type InboundUsdcCredit = {
+  kind: 'deposit' | 'inbound';
+  hash: string;
+  time: number;
+  usdc: number;
+  fingerprint: string;
+};
+
+const extractInboundUsdcCredit = (
+  item: UserNonFundingLedgerUpdates,
+  accountAddress: string,
+): InboundUsdcCredit | null => {
+  const hash = (item.hash || '').toLowerCase();
+  const delta = item.delta;
+  if (!delta) {
+    return null;
+  }
+  if (delta.type === 'deposit') {
+    const usdc = Number(delta.usdc || 0);
+    if (!(usdc > 0)) {
+      return null;
+    }
+    return {
+      kind: 'deposit',
+      hash,
+      time: item.time,
+      usdc,
+      fingerprint: `deposit:${hash}:${item.time}:${usdc}`,
+    };
+  }
+  if (delta.type === 'internalTransfer') {
+    const fee = Number((delta as { fee?: string }).fee || 0);
+    const usdc = Number(delta.usdc || 0) - fee;
+    if (!(usdc > 0)) {
+      return null;
+    }
+    return {
+      kind: 'inbound',
+      hash,
+      time: item.time,
+      usdc,
+      fingerprint: `internalTransfer:${hash}:${item.time}:${usdc}`,
+    };
+  }
+  if (delta.type === 'send') {
+    const destination = delta.destination || '';
+    const user = delta.user || '';
+    if (!destination || !isSameAddress(destination, accountAddress)) {
+      return null;
+    }
+    // Exclude internal spot <-> perps self-transfers and bridge withdrawals.
+    if (
+      (user && isSameAddress(user, destination)) ||
+      getSimpleWithdrawalBridgeAsset(destination)
+    ) {
+      return null;
+    }
+    const token = (delta.token || 'USDC').toUpperCase();
+    if (token !== 'USDC' && !token.startsWith('USDC:')) {
+      return null;
+    }
+    const usdc = Number(delta.usdcValue ?? delta.amount ?? 0);
+    if (!(usdc > 0)) {
+      return null;
+    }
+    return {
+      kind: 'inbound',
+      hash,
+      time: item.time,
+      usdc,
+      fingerprint: `send:${hash}:${item.time}:${usdc}:${user.toLowerCase()}`,
+    };
+  }
+  return null;
+};
+
+const buildBaselineLedgerCounts = (
+  entries: readonly UserNonFundingLedgerUpdates[],
+  accountAddress: string,
+): Map<string, number> => {
+  const counts = new Map<string, number>();
+  for (const entry of entries) {
+    const credit = extractInboundUsdcCredit(entry, accountAddress);
+    if (credit) {
+      counts.set(credit.fingerprint, (counts.get(credit.fingerprint) || 0) + 1);
+    }
+  }
+  return counts;
+};
+
+const findMatchedWalletDepositCredit = ({
+  entries,
+  accountAddress,
+  txHash,
+  depositRoute,
+  expectedReceiveUsd,
+  depositUsdValue,
+  baselineCounts,
+  minFallbackTime,
+}: {
+  entries: readonly UserNonFundingLedgerUpdates[];
+  accountAddress: string;
+  txHash: string;
+  depositRoute: WalletDepositRoute;
+  expectedReceiveUsd: number;
+  depositUsdValue?: number;
+  baselineCounts: ReadonlyMap<string, number> | null;
+  minFallbackTime: number;
+}): InboundUsdcCredit | null => {
+  const remainingBaseline = baselineCounts ? new Map(baselineCounts) : null;
+  const normalizedTxHash = txHash.toLowerCase();
+
+  for (const entry of entries) {
+    const credit = extractInboundUsdcCredit(entry, accountAddress);
+    if (!credit) {
+      continue;
+    }
+    if (remainingBaseline) {
+      const seen = remainingBaseline.get(credit.fingerprint) || 0;
+      if (seen > 0) {
+        remainingBaseline.set(credit.fingerprint, seen - 1);
+        continue;
+      }
+    } else if (depositRoute !== 'arbDirect' && credit.time < minFallbackTime) {
+      continue;
+    }
+
+    if (depositRoute === 'arbDirect') {
+      if (credit.kind === 'deposit' && credit.hash === normalizedTxHash) {
+        return credit;
+      }
+      continue;
+    }
+
+    if (depositRoute === 'hypeDirect') {
+      const tolerance = Math.max(0.1, expectedReceiveUsd * 0.02);
+      if (Math.abs(credit.usdc - expectedReceiveUsd) <= tolerance) {
+        return credit;
+      }
+      continue;
+    }
+
+    // Cross-chain bridge (Relay): match a newly settled inbound USDC credit
+    // consistent with the quoted receive/deposit bounds so unrelated margin
+    // releases or other deposits never trigger this order prematurely.
+    const minCredit = Math.max(0.5, expectedReceiveUsd * 0.85 - 0.5);
+    const maxCredit = Math.max(
+      expectedReceiveUsd * 1.15 + 0.5,
+      (depositUsdValue || expectedReceiveUsd) + 0.5,
+    );
+    if (credit.usdc >= minCredit && credit.usdc <= maxCredit) {
+      return credit;
+    }
+  }
+
+  return null;
+};
 
 export const isDepositTxFailed = (
   accountAddress: string,
@@ -97,6 +260,8 @@ export type PendingWalletOrderParams = {
   coin: string;
   targetMargin: number;
   expectedReceiveUsd: number;
+  depositUsdValue?: number;
+  depositRoute?: WalletDepositRoute;
   baselineAvailableUsd: number;
   leverage: number;
   bothFee: number;
@@ -266,14 +431,31 @@ export const useWalletFundedOpenPosition = ({
           accountAddress,
         );
 
-      // Capture baseline using the exact same mode-aware reader used during
-      // settlement polling so pre-existing balances never trigger false arrival.
-      let baselineAvailableUsd = order.baselineAvailableUsd;
+      // Snapshot pre-broadcast ledger credits so settlement requires a matching
+      // Hyperliquid deposit/inbound credit (never triggered by unrelated margin
+      // release from closing positions, self-transfers, or other deposits).
+      const sdk = apisPerps.getPerpsSDK();
+      const depositRoute: WalletDepositRoute = order.depositRoute ?? 'bridge';
+      const ledgerStartTime = Math.max(
+        0,
+        Date.now() - DEPOSIT_LEDGER_LOOKBACK_MS,
+      );
+      let baselineLedgerCounts: Map<string, number> | null = null;
       try {
-        baselineAvailableUsd = await readLiveUsdcAvailableUsd(accountAddress);
+        const baselineEntries = await sdk.info.getUserNonFundingLedgerUpdates(
+          accountAddress,
+          ledgerStartTime,
+        );
+        if (Array.isArray(baselineEntries)) {
+          baselineLedgerCounts = buildBaselineLedgerCounts(
+            baselineEntries,
+            accountAddress,
+          );
+        }
       } catch {
-        // Fall back to caller-supplied baseline if pre-broadcast fetch fails.
+        // Fall back to timestamp filtering if pre-broadcast ledger fetch fails.
       }
+      const broadcastStartedAt = Date.now();
 
       // For direct-sign accounts, biometrics already completed before entering
       // this callback so we can show "Depositing..." immediately. For hardware /
@@ -295,12 +477,9 @@ export const useWalletFundedOpenPosition = ({
 
       onDepositBroadcasted?.();
 
-      const minExpectedIncrease = Math.max(
-        0.5,
-        Math.min(order.expectedReceiveUsd * 0.5, 2),
-      );
       const deadline = Date.now() + WALLET_DEPOSIT_TIMEOUT_MS;
       let settledAvailable = 0;
+      let matchedDepositUsd: number | null = null;
       let arrived = false;
       let depositFailed = false;
 
@@ -310,12 +489,34 @@ export const useWalletFundedOpenPosition = ({
           break;
         }
         try {
-          const liveAvailable = await readLiveUsdcAvailableUsd(accountAddress);
-          const delta = liveAvailable - baselineAvailableUsd;
-          if (delta >= minExpectedIncrease && liveAvailable > 0) {
-            settledAvailable = liveAvailable;
-            arrived = true;
-            break;
+          const ledgerEntries = await sdk.info.getUserNonFundingLedgerUpdates(
+            accountAddress,
+            ledgerStartTime,
+          );
+          const matchedCredit = Array.isArray(ledgerEntries)
+            ? findMatchedWalletDepositCredit({
+                entries: ledgerEntries,
+                accountAddress,
+                txHash,
+                depositRoute,
+                expectedReceiveUsd: order.expectedReceiveUsd,
+                depositUsdValue: order.depositUsdValue,
+                baselineCounts: baselineLedgerCounts,
+                minFallbackTime: broadcastStartedAt - 60_000,
+              })
+            : null;
+          if (matchedCredit) {
+            const liveAvailable = await readLiveUsdcAvailableUsd(
+              accountAddress,
+            );
+            const minUsableAvailable =
+              Math.min(order.targetMargin, matchedCredit.usdc) * 0.5;
+            if (liveAvailable > 0 && liveAvailable >= minUsableAvailable) {
+              settledAvailable = liveAvailable;
+              matchedDepositUsd = matchedCredit.usdc;
+              arrived = true;
+              break;
+            }
           }
         } catch {
           // Ignore transient poll errors and retry until timeout.
@@ -489,7 +690,10 @@ export const useWalletFundedOpenPosition = ({
           : order.effectivePx;
 
       const finalSize = computeSettledOpenPositionSize({
-        targetMargin: Math.min(order.targetMargin, order.expectedReceiveUsd),
+        targetMargin: Math.min(
+          order.targetMargin,
+          matchedDepositUsd ?? order.expectedReceiveUsd,
+        ),
         settledAvailable,
         leverage: order.leverage,
         bothFee: order.bothFee,

@@ -44,7 +44,9 @@ import {
   computeSettledOpenPositionSize,
   estimateWalletAvailableBalance,
   getPerpsWalletTokenUsdValue,
+  isPerpsArbDirectDepositToken,
   isPerpsDirectDepositToken,
+  isPerpsHypeDepositToken,
   resolveEstimatedDepositReceiveUsd,
   resolveWalletDepositUsd,
   resolveWalletOrderMarginUsd,
@@ -359,8 +361,11 @@ export const PerpsOpenPositionPopup: React.FC<{
     if (!isWalletFunding) {
       return 0;
     }
-    return resolveWalletDepositUsd(Number(margin) || 0);
-  }, [isWalletFunding, margin]);
+    return resolveWalletDepositUsd(Number(margin) || 0, {
+      token: activeWalletToken,
+      isNewAccount,
+    });
+  }, [isWalletFunding, margin, activeWalletToken, isNewAccount]);
 
   const estimatedDepositReceiveUsd = React.useMemo(() => {
     if (!isWalletFunding || !activeWalletToken) {
@@ -787,6 +792,12 @@ export const PerpsOpenPositionPopup: React.FC<{
               coin,
               targetMargin: effectiveMarginForSize,
               expectedReceiveUsd,
+              depositUsdValue: walletDepositUsd,
+              depositRoute: isPerpsArbDirectDepositToken(activeWalletToken)
+                ? 'arbDirect'
+                : isPerpsHypeDepositToken(activeWalletToken)
+                ? 'hypeDirect'
+                : 'bridge',
               baselineAvailableUsd: availableBalance,
               leverage,
               bothFee,
