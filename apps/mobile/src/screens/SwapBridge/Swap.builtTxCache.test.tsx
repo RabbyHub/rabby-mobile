@@ -127,10 +127,6 @@ jest.mock('../Swap/hooks', () => {
 });
 jest.mock('../Swap/hooks/atom', () => ({
   refreshIdAtom: {},
-  useRabbyFeeVisible: () => [
-    { visible: false, compareVisible: false },
-    jest.fn(),
-  ],
 }));
 jest.mock('../Swap/hooks/swap', () => ({
   buildDexSwap: (...args: any[]) => mockBuildDexSwap(...args),
