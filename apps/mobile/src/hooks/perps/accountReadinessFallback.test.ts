@@ -686,6 +686,89 @@ describe('market ticker HTTP fallback', () => {
     );
   });
 
+  it('pulls a sub-dex ticker when a late Perps user WS frame delivers a HIP-3 position after main HTTP fallback', async () => {
+    const btc = makeBlankMarket('BTC', 0, '');
+    const silver = makeBlankMarket('xyz:SILVER', 0, 'xyz');
+    perpsStore.setState({
+      currentPerpsAccount: ACCOUNT_A,
+      userAbstraction: UserAbstractionResp.default,
+      userAbstractionReady: true,
+      userAbstractionOwnerAddress: ACCOUNT_A.address,
+      isSpotStateReady: true,
+      marketData: [btc, silver],
+      marketDataMap: { BTC: btc, 'xyz:SILVER': silver },
+    });
+    mockMetaAndAssetCtxs.mockImplementation(async (dex?: string) =>
+      dex === 'xyz'
+        ? [{ universe: [{ name: 'xyz:SILVER' }] }, [makeAssetCtx('43.5')]]
+        : [{ universe: [{ name: 'BTC' }] }, [makeAssetCtx('95000')]],
+    );
+
+    subscribeToUserData(ACCOUNT_A);
+    const userWsCallback = mockWsSubscribe.mock.calls.find(
+      ([name]) => name === 'allDexsClearinghouseState',
+    )![2];
+    const fastCtxCallback = mockWsSubscribe.mock.calls.find(
+      ([name]) => name === 'fastAssetCtxs',
+    )![1];
+
+    // 5s: main dex HTTP fallback succeeds with no HIP-3 positions yet and stops scheduling.
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(mockMetaAndAssetCtxs).toHaveBeenCalledTimes(1);
+    expect(mockMetaAndAssetCtxs).toHaveBeenLastCalledWith(undefined);
+    expect(perpsStore.getState().marketDataMap.BTC?.markPx).toBe('95000');
+    expect(perpsStore.getState().marketDataMap['xyz:SILVER']?.markPx).toBe('');
+
+    // Fast stream updates BTC while allDexsAssetCtxs is still missing.
+    fastCtxCallback({ BTC: { markPx: '99500', midPx: '99501' } });
+
+    // 6s: late user WS frame delivers a HIP-3 position and marks userData ready,
+    // without re-entering Perps.
+    await jest.advanceTimersByTimeAsync(1_000);
+    userWsCallback({
+      user: ACCOUNT_A.address,
+      clearinghouseStates: [
+        [
+          'xyz',
+          {
+            ...buildClearinghouseState('500', 25),
+            assetPositions: [
+              {
+                type: 'oneWay',
+                position: {
+                  coin: 'xyz:SILVER',
+                  szi: '10',
+                  entryPx: '42',
+                  positionValue: '435',
+                  unrealizedPnl: '15',
+                  returnOnEquity: '0.1',
+                  liquidationPx: '30',
+                  marginUsed: '50',
+                  maxLeverage: 10,
+                  leverage: { type: 'cross', value: 10 },
+                },
+              },
+            ],
+          },
+        ],
+      ],
+    });
+    await jest.advanceTimersByTimeAsync(0);
+
+    expect(perpsStore.getState().isUserDataReady).toBe(true);
+    expect(mockMetaAndAssetCtxs).toHaveBeenCalledTimes(2);
+    expect(mockMetaAndAssetCtxs).toHaveBeenLastCalledWith('xyz');
+    expect(perpsStore.getState().marketDataMap['xyz:SILVER']?.markPx).toBe(
+      '43.5',
+    );
+    // Main-dex fast-stream price remains untouched.
+    expect(perpsStore.getState().marketDataMap.BTC?.markPx).toBe('99500');
+
+    // Past the 8s readiness tick and beyond: no redundant HTTP requests.
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(mockMetaAndAssetCtxs).toHaveBeenCalledTimes(2);
+  });
+
   it('skips HTTP ticker fallback while backgrounded and cancels on logout', async () => {
     Object.defineProperty(AppState, 'currentState', {
       configurable: true,
