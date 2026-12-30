@@ -13,10 +13,13 @@ export const TxStatusItem = ({
   status,
   withText,
   isPending,
+  isQueued,
   showSuccess,
 }: {
   showSuccess?: boolean;
   isPending?: boolean;
+  /** Pending behind an earlier transaction; always shown as text. */
+  isQueued?: boolean;
   status: number;
   withText?: boolean;
 }) => {
@@ -38,6 +41,21 @@ export const TxStatusItem = ({
       }),
     ).start();
   }, [spinValue]);
+
+  if (isPending && isQueued) {
+    return (
+      <View style={styles.container}>
+        <Text
+          style={[
+            styles.statusItemText,
+            styles.queuedText,
+            !withText && styles.queuedTextInTitle,
+          ]}>
+          {t('page.transactions.detail.Queued')}
+        </Text>
+      </View>
+    );
+  }
 
   if (isPending) {
     return (
@@ -98,5 +116,13 @@ const getStyle = createGetStyles2024(({ colors2024 }) => ({
     lineHeight: 18,
     fontWeight: '700',
     marginLeft: 4,
+  },
+  queuedText: {
+    color: colors2024['orange-default'],
+    marginLeft: 0,
+  },
+  queuedTextInTitle: {
+    fontSize: 12,
+    lineHeight: 16,
   },
 }));

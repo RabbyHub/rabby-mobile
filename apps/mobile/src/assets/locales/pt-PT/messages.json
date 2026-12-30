@@ -411,6 +411,11 @@
       "detail": {
         "SpeedUp": "Acelerar",
         "Pending": "Pendente",
+        "Queued": "Em fila",
+        "QueuedTitle": "A aguardar uma transação anterior",
+        "QueuedDesc": "As suas transações são confirmadas por ordem. Pode acelerar a primeira ou aguardar.",
+        "ViewFirstTx": "Ver a primeira transação",
+        "FirstTxNotFound": "Não foi possível encontrar a primeira transação. Tente novamente.",
         "Cancel": "Cancelar",
         "Succeeded": "Concluída",
         "Date": "Data",

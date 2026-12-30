@@ -14,6 +14,10 @@ let mockAccount: { address: string; type: string };
 let mockAllAccounts: { address: string; type: string }[];
 let mockSceneAccountKey: string;
 let mockRouteParams: Record<string, unknown>;
+let mockIsFocused: boolean;
+let mockHistoryReady: boolean;
+const mockNavigation = { setParams: jest.fn() };
+const mockToastInfo = jest.fn();
 let mockOnHistorySynced: (ctx: { taskFor: string }) => void;
 
 jest.mock('@react-navigation/native', () => {
@@ -32,6 +36,7 @@ jest.mock('@react-navigation/native', () => {
   };
   return {
     useRoute: () => ({ params: mockRouteParams }),
+    useIsFocused: () => mockIsFocused,
     createNavigationContainerRef: () => navigationRef,
     CommonActions: {
       reset: jest.fn(() => ({})),
@@ -174,7 +179,7 @@ jest.mock('@/core/serviceApi/transactionHistory', () => ({
   },
 }));
 jest.mock('@/core/serviceApi/transactionHistoryHooks', () => ({
-  useTransactionHistoryServiceReady: () => false,
+  useTransactionHistoryServiceReady: () => mockHistoryReady,
   withTransactionHistoryService: (component: unknown) => component,
 }));
 jest.mock('./hooks/useSyncSafeHistoryOnFocus', () => ({
@@ -190,12 +195,15 @@ jest.mock('@/utils/events', () => ({
 }));
 jest.mock('@/components/AppStatusBar', () => ({
   useSafeSetNavigationOptions: () => ({
-    navigation: { setParams: jest.fn() },
+    navigation: mockNavigation,
     setNavigationOptions: jest.fn(),
   }),
 }));
 jest.mock('@/components2024/Toast', () => ({
-  toast: { error: jest.fn() },
+  toast: {
+    error: jest.fn(),
+    info: (...args: unknown[]) => mockToastInfo(...args),
+  },
 }));
 jest.mock('@/components2024/ScreenContainer/NormalScreenContainer', () => ({
   __esModule: true,
@@ -275,6 +283,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockSceneAccountKey = 'scene-account';
   mockRouteParams = {};
+  mockIsFocused = true;
+  mockHistoryReady = false;
   mockAllAccounts = [];
   mockGetWhitelist.mockResolvedValue([]);
 });
@@ -443,5 +453,60 @@ describe('with a fixed account', () => {
 
     expect(shownIds()[0]).toBe('0xf-newest-0');
     expect(mockListTxHistory).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('locating the first pending tx', () => {
+  const target = { address: ADDRESS, chainId: 1, nonce: 101 };
+  const lastListProps = () => mockHistoryList.mock.calls.at(-1)![0];
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    mockAccount = { address: ADDRESS, type: 'Simple Key Pair' };
+    mockGetHistoryItemsPaginated.mockResolvedValue(dbPage('initial'));
+    mockHistoryReady = true;
+    mockRouteParams = { locatePendingTx: target };
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
+  it('hands the target to the list only once the page is back in front', async () => {
+    mockIsFocused = false;
+    const { rerender } = render(<HistoryScreen.ForSingleAddress />);
+    await act(async () => undefined);
+    expect(lastListProps().locatePendingTx).toBeUndefined();
+
+    mockIsFocused = true;
+    rerender(<HistoryScreen.ForSingleAddress />);
+    await act(async () => undefined);
+    expect(lastListProps().locatePendingTx).toEqual(target);
+  });
+
+  it('consumes the target when the list has located it', async () => {
+    const { rerender } = render(<HistoryScreen.ForSingleAddress />);
+    await act(async () => undefined);
+    act(() => lastListProps().onPendingTxLocated());
+    expect(mockNavigation.setParams).toHaveBeenCalledWith({
+      locatePendingTx: undefined,
+    });
+
+    mockRouteParams = {};
+    rerender(<HistoryScreen.ForSingleAddress />);
+    await act(async () => jest.advanceTimersByTime(10_000));
+    expect(mockToastInfo).not.toHaveBeenCalled();
+  });
+
+  it('says so when the tx does not show up in the list', async () => {
+    render(<HistoryScreen.ForSingleAddress />);
+    await act(async () => jest.advanceTimersByTime(3000));
+
+    expect(mockToastInfo).toHaveBeenCalledWith(
+      'page.transactions.detail.FirstTxNotFound',
+    );
+    expect(mockNavigation.setParams).toHaveBeenCalledWith({
+      locatePendingTx: undefined,
+    });
   });
 });

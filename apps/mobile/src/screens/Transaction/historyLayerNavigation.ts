@@ -5,6 +5,7 @@ import type {
   TransactionNavigatorParamList,
 } from '@/navigation-type';
 import { navigateDeprecated, naviPush } from '@/utils/navigation';
+import type { PendingTxTarget } from '@/utils/pendingTxQueue';
 
 /** Asset pages that history details, and these pages themselves, link to. */
 type AssetPageParamList = Pick<
@@ -49,6 +50,10 @@ export type HistoryLayerNavigation = {
   assetPages: AssetPageNavigation;
   /** Where the history screens would otherwise reset the app to Home. */
   backToList: () => void;
+  /** The root navigation does not know which page of the layer is shown. */
+  getCurrentPageKey: () => string | undefined;
+  /** Back to the list, which then scrolls to this tx and highlights it. */
+  locatePendingTx: (target: PendingTxTarget) => void;
 };
 
 export const HistoryLayerNavigationContext =

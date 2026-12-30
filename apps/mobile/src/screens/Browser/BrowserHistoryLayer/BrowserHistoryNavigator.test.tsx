@@ -18,6 +18,7 @@ import {
 const mockEmit = jest.fn();
 const mockRootNavigation = jest.fn();
 let mockListParams: unknown;
+const mockPendingTx = { address: '0xa', chainId: 1, nonce: 7 };
 let mockIsIOS = true;
 
 jest.mock('@/perfs/loadables/navigatorScreens', () => {
@@ -44,6 +45,9 @@ jest.mock('@/perfs/loadables/navigatorScreens', () => {
       return (
         <>
           <RN.Text onPress={() => layer.backToList()}>detail</RN.Text>
+          <RN.Text onPress={() => layer.locatePendingTx(mockPendingTx)}>
+            view first transaction
+          </RN.Text>
           <RN.Text
             onPress={() =>
               assetPages.push('TokenDetail', { token: { id: 'mega' } })
@@ -347,6 +351,21 @@ it.each([true, false])(
     });
   },
 );
+
+it('returns to the list of the layer to locate the first pending tx', async () => {
+  render(<Layer />);
+  await press('list');
+  await press('view first transaction');
+
+  expect(screen.queryByText('detail')).toBeNull();
+  expect(screen.getByText('list')).toBeTruthy();
+  expect(mockListParams).toMatchObject({
+    fixedAccount: account,
+    locatePendingTx: mockPendingTx,
+  });
+  expect(onSwipedBack).not.toHaveBeenCalled();
+  expect(mockRootNavigation).not.toHaveBeenCalled();
+});
 
 it.each([
   { link: 'open token', page: 'token page', back: 'back from token' },

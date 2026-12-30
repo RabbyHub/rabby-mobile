@@ -12,6 +12,10 @@ import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address'
 import type { Account } from '@/types/account';
 import type { PreExecScope } from '@/utils/preExecScope';
 import { isInternalTxGroupOfScope } from './scopedNonce';
+import {
+  getFirstPendingNonce,
+  getFirstPendingNonces,
+} from '@/utils/pendingTxQueue';
 
 class ApisTransactionHistory {
   removeLocalPendingTx = async ({
@@ -147,6 +151,63 @@ class ApisTransactionHistory {
     }
 
     return res;
+  };
+
+  /**
+   * Settles what the network has already confirmed for the address, then
+   * returns the nonce of the first tx still pending there, if any.
+   *
+   * Throws when the network cannot be read, or when it has confirmed a nonce
+   * whose receipt is not available yet: which tx is first is unknown then.
+   */
+  refreshFirstPendingNonce = async ({
+    address,
+    chainId,
+    account,
+  }: {
+    address: string;
+    chainId: number;
+    account?: Account | null;
+  }) => {
+    const chain = findChain({ id: chainId });
+    if (!chain) {
+      throw new Error(`Unknown chain ${chainId}`);
+    }
+    const transactionCount = await requestETHRpc<string>(
+      {
+        method: 'eth_getTransactionCount',
+        params: [address, 'latest'],
+      },
+      chain.serverId,
+      account,
+    );
+    const nextNonce = transactionCount ? Number(transactionCount) : NaN;
+    if (!Number.isSafeInteger(nextNonce)) {
+      throw new Error('Invalid transaction count');
+    }
+
+    const { pendings } = await transactionHistoryServiceApi.getList(address);
+    await Promise.all(
+      pendings
+        .filter(item => item.chainId === chainId && item.nonce < nextNonce)
+        .map(item =>
+          transactionHistoryServiceApi.reloadTx(
+            { address, chainId, nonce: item.nonce },
+            false,
+          ),
+        ),
+    );
+
+    const { pendings: restPendings } =
+      await transactionHistoryServiceApi.getList(address);
+    const firstNonce = getFirstPendingNonce(
+      getFirstPendingNonces(restPendings),
+      { address, chainId },
+    );
+    if (firstNonce !== undefined && firstNonce < nextNonce) {
+      throw new Error('Confirmed transaction is not settled yet');
+    }
+    return firstNonce;
   };
 
   getRabbySendPendingTxs = async ({ address }: { address: string }) => {

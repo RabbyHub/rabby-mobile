@@ -8,7 +8,7 @@ import type {
   TokenItem,
 } from '@rabby-wallet/rabby-api/dist/types';
 import { useTranslation } from 'react-i18next';
-import { TouchableOpacity, View } from 'react-native';
+import { StyleSheet, TouchableOpacity, View } from 'react-native';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -40,6 +40,7 @@ import type { GetNestedScreenRouteProp } from '@/navigation-type';
 import { Text } from '@/components/Typography';
 import type { Account } from '@/types/account';
 import { useHistoryLayerNavigation } from '@/screens/Transaction/historyLayerNavigation';
+import { PendingTxActions } from './PendingTxActions';
 
 const ellipsisAddress = (address: string) => {
   if (!address) {
@@ -57,6 +58,8 @@ export const TransactionItem = ({
   historySuccessList,
   data,
   canCancel,
+  isQueued,
+  highlighted,
   isForMultipleAddress,
   isInSendHistory,
   onPressItem,
@@ -69,7 +72,11 @@ export const TransactionItem = ({
   isForMultipleAddress?: boolean;
   getCexInfoByAddress?: (address: string) => ProjectItem | undefined;
   data: TransactionGroup;
+  /** First pending tx of its address and network: shows Cancel / Speed Up. */
   canCancel?: boolean;
+  /** Pending behind an earlier tx of the same address and network. */
+  isQueued?: boolean;
+  highlighted?: boolean;
   onRefresh?: () => void;
   isInSendHistory?: boolean;
   onPressItem?: (ctx: HistoryLocalDetailParams) => void;
@@ -535,57 +542,80 @@ export const TransactionItem = ({
   }, [data]);
 
   return (
-    <TouchableOpacity onPress={handlePressItem} style={[styles.card]}>
-      <View style={styles.leftContent}>
-        <HistoryItemTokenArea
-          type={formatType as HistoryItemCateType}
-          tokenChangeData={tokenChangeData}
-          tokenApproveData={tokenApproveData}
-          isFailure={isFailed}
-        />
-        <View style={styles.textBox}>
-          <View style={styles.titleBox}>
-            <Text style={styles.titleText} numberOfLines={1}>
-              {formatTitle}
-            </Text>
-            {isShowSuccess ? (
-              <TxStatusItem status={1} showSuccess={true} />
-            ) : (
-              <TxStatusItem
-                isPending={data.isPending}
-                withText={false}
-                status={isFailed ? 0 : 1}
-              />
-            )}
+    <View style={styles.card}>
+      <TouchableOpacity onPress={handlePressItem} style={styles.main}>
+        <View style={styles.leftContent}>
+          <HistoryItemTokenArea
+            type={formatType as HistoryItemCateType}
+            tokenChangeData={tokenChangeData}
+            tokenApproveData={tokenApproveData}
+            isFailure={isFailed}
+          />
+          <View style={styles.textBox}>
+            <View style={styles.titleBox}>
+              <Text style={styles.titleText} numberOfLines={1}>
+                {formatTitle}
+              </Text>
+              {isShowSuccess ? (
+                <TxStatusItem status={1} showSuccess={true} />
+              ) : (
+                <TxStatusItem
+                  isPending={data.isPending}
+                  isQueued={isQueued}
+                  withText={false}
+                  status={isFailed ? 0 : 1}
+                />
+              )}
+            </View>
+            {formatDescribe}
           </View>
-          {formatDescribe}
         </View>
-      </View>
-      <TxChange
-        tokenChangeData={isFailed ? [] : tokenChangeData}
-        style={styles.txChange}
-      />
-    </TouchableOpacity>
+        <TxChange
+          tokenChangeData={isFailed ? [] : tokenChangeData}
+          style={styles.txChange}
+        />
+      </TouchableOpacity>
+      {canCancel && data.isPending ? (
+        <PendingTxActions data={data} style={styles.actions} />
+      ) : null}
+      {highlighted ? (
+        <View pointerEvents="none" style={styles.highlight} />
+      ) : null}
+    </View>
   );
 };
 
 const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
   card: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingRight: 16,
-    paddingVertical: 14,
     borderRadius: 16,
     borderCurve: 'continuous',
     backgroundColor: isLight
       ? colors2024['neutral-bg-1']
       : colors2024['neutral-bg-2'],
     marginBottom: 8,
-    alignItems: 'center',
-    gap: 12,
     // borderColor: colors2024['neutral-line'],
     // borderWidth: 1,
+  },
+  main: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingRight: 16,
+    paddingVertical: 14,
+    alignItems: 'center',
+    gap: 12,
+  },
+  actions: {
+    paddingHorizontal: 12,
+    paddingBottom: 12,
+  },
+  highlight: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: 16,
+    borderCurve: 'continuous',
+    borderWidth: 1,
+    borderColor: colors2024['brand-default'],
+    backgroundColor: colors2024['brand-light-1'],
   },
   rightContent: {
     flexDirection: 'column',

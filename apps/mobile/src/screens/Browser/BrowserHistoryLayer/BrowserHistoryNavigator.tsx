@@ -107,8 +107,18 @@ export function BrowserHistoryNavigator({
   });
 
   const address = account?.address;
-  const layerNavigation = React.useMemo<HistoryLayerNavigation>(
-    () => ({
+  const layerNavigation = React.useMemo<HistoryLayerNavigation>(() => {
+    const popToList = () => {
+      const state = navigationRef.isReady() && navigationRef.getRootState();
+      const listIndex = state
+        ? state.routes.findIndex(route => route.name === RootNames.History)
+        : -1;
+      if (state && listIndex >= 0 && state.index > listIndex) {
+        navigationRef.dispatch(StackActions.pop(state.index - listIndex));
+      }
+    };
+
+    return {
       openDetail: (name, params) => {
         if (navigationRef.isReady()) {
           navigationRef.dispatch(StackActions.push(name, params));
@@ -129,21 +139,32 @@ export function BrowserHistoryNavigator({
         },
       },
       backToList: () => {
-        const state = navigationRef.isReady() && navigationRef.getRootState();
-        const listIndex = state
-          ? state.routes.findIndex(route => route.name === RootNames.History)
-          : -1;
-        if (state && listIndex >= 0 && state.index > listIndex) {
-          navigationRef.dispatch(StackActions.pop(state.index - listIndex));
-        }
+        popToList();
         // The list stays mounted, unlike the reset to Home it replaces.
         if (address) {
           eventBus.emit(EVENTS.RELOAD_TX, { addressList: [address] });
         }
       },
-    }),
-    [navigationRef, address],
-  );
+      getCurrentPageKey: () =>
+        navigationRef.isReady()
+          ? navigationRef.getCurrentRoute()?.key
+          : undefined,
+      locatePendingTx: target => {
+        const list = navigationRef.isReady()
+          ? navigationRef
+              .getRootState()
+              ?.routes.find(route => route.name === RootNames.History)
+          : undefined;
+        if (list) {
+          navigationRef.dispatch({
+            ...CommonActions.setParams({ locatePendingTx: target }),
+            source: list.key,
+          });
+          popToList();
+        }
+      },
+    };
+  }, [navigationRef, address]);
 
   const goBack = React.useCallback(() => {
     if (navigationRef.isReady() && navigationRef.canGoBack()) {

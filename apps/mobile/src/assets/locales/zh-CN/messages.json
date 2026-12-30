@@ -237,7 +237,12 @@
       },
       "detail": {
         "Cancel": "取消",
-        "Pending": "确认中",
+        "Pending": "待确认",
+        "Queued": "排队中",
+        "QueuedTitle": "正在等待前面的交易确认",
+        "QueuedDesc": "这些交易需要按顺序确认。你可以加速第一笔，也可以继续等待。",
+        "ViewFirstTx": "查看首笔交易",
+        "FirstTxNotFound": "暂时无法找到首笔交易，请重试。",
         "Unlimited": "无限制",
         "GasFee": "Gas 费",
         "NoApproveNeed": "无需撤销：没有剩余授权。",

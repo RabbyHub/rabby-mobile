@@ -72,6 +72,9 @@
     },
     "securityEngineService": {
       "execute": "query"
+    },
+    "transactionHistoryService": {
+      "reloadTx": "command"
     }
   },
   "services": {
