@@ -106,7 +106,13 @@ export async function refreshNotificationSettings(action: Action = 'refresh') {
   try {
     let granted = await readPermission();
     if (action === 'firstHome' && granted) return;
-    if ((action === 'enable' || action === 'firstHome') && !granted) {
+    // A row may still look enabled just after permission was revoked in
+    // Settings. Route the tap using the fresh permission, not the old render.
+    const enablingCategory = typeof action === 'object' && action.enabled;
+    if (
+      !granted &&
+      (action === 'firstHome' || action === 'enable' || enablingCategory)
+    ) {
       const prompted = await requestUngrantedNotificationPermission();
       granted = await readPermission();
       if (!granted) {
