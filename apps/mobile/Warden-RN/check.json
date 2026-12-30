@@ -1174,6 +1174,7 @@
     "^@ledgerhq/live-env$",
     "^@ledgerhq/logs$",
     "^@metamask/eth-sig-util > @ethereumjs/util$",
+    "^@notifee/react-native$",
     "^@onekeyfe/hd-ble-sdk$",
     "^@onekeyfe/hd-core > axios$",
     "^@onekeyfe/hd-core$",
