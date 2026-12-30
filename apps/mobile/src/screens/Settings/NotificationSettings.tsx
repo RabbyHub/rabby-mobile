@@ -27,7 +27,7 @@ export default function NotificationSettingsScreen() {
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.card}>
           {(['market', 'perps'] as const).map(category => {
-            const checked = !!granted && !!settings?.[category];
+            const checked = granted !== false && !!settings?.[category];
             return (
               <Pressable
                 key={category}
