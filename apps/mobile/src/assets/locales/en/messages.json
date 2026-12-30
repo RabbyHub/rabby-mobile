@@ -2285,6 +2285,7 @@
           "title": "Funding Rate",
           "gotIt": "I Got It",
           "summary": "Funding (1h) / Countdown",
+          "countdown": "Countdown",
           "openDetails": "View funding details",
           "interval": "Interval",
           "previousRate": "Previous Funding\nRate / Annualized",

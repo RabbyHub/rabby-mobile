@@ -2359,6 +2359,7 @@
           "title": "资金费率",
           "gotIt": "我知道了",
           "summary": "资金费率（1 小时）/倒计时",
+          "countdown": "倒计时",
           "openDetails": "查看资金费率详情",
           "interval": "周期",
           "previousRate": "上一期资金费率\n/ 年化",

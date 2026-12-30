@@ -2501,6 +2501,7 @@
           "title": "Taxa de financiamento",
           "gotIt": "Compreendi",
           "summary": "Financiamento (1 h) / Contagem decrescente",
+          "countdown": "Contagem decrescente",
           "openDetails": "Ver detalhes do financiamento",
           "interval": "Intervalo",
           "previousRate": "Taxa de financiamento anterior\n/ Anualizada",
