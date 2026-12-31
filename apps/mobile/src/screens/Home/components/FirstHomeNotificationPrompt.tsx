@@ -25,8 +25,11 @@ import {
   BOTTOM_BUTTON_TITLE_STYLE,
   getBottomButtonBottomOffset,
 } from '@/constant/layout';
+import { IS_ANDROID } from '@/core/native/utils';
 import { notificationPreferences } from '@/core/notifications/preferences';
 import { checkNotificationPermission } from '@/core/notifications/switch';
+import { getPreferenceSnapshot } from '@/core/serviceApi/preference';
+import DeviceUtils from '@/core/utils/device';
 import { refreshNotificationSettings } from '@/hooks/appNotification';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -97,6 +100,14 @@ function RequestWhenReady({
         return;
       if (enabled) {
         notificationPreferences.setState({ firstHomePrompt: 'done' });
+        if (
+          IS_ANDROID &&
+          !DeviceUtils.isGteAndroid(13) &&
+          guideRetryAt === 0 &&
+          !getPreferenceSnapshot('enabledTransactionNofification')
+        ) {
+          void refreshNotificationSettings('enable');
+        }
         return;
       }
       showGuide(true);
