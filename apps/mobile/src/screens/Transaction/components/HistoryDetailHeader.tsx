@@ -24,12 +24,14 @@ export const HistoryDetailHeader = ({
   account,
   address,
   keyringType,
+  onBack,
 }: {
   title?: string;
   /** The account the history item was opened for (route param). */
   account?: Account | null;
   address?: string;
   keyringType?: string;
+  onBack?: () => void;
 }) => {
   const { t } = useTranslation();
   // Full account list (watch-only / Gnosis / WalletConnect included): the
@@ -63,6 +65,7 @@ export const HistoryDetailHeader = ({
   return (
     <AutoFitCenterHeader
       title={titleText}
+      onBack={onBack}
       titleNode={
         <ScreenHeaderAccountTitle
           account={currentAccount}

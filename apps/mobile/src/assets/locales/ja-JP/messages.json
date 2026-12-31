@@ -2188,6 +2188,9 @@
         "desc_other": "接続中のDApp {{count}}件を切断します。",
         "title": "すべて切断しますか？",
         "success": "すべてのDAppを切断しました。"
+      },
+      "history": {
+        "notConnected": "ウォレットを接続すると取引を表示できます"
       }
     },
     "browserManage": {

@@ -2138,6 +2138,9 @@
         "desc_other": "Bağlı {{count}} DApp'in bağlantısını keseceksiniz.",
         "title": "Tümünün bağlantısı kesilsin mi?",
         "success": "Tüm DApp'lerin bağlantısı kesildi."
+      },
+      "history": {
+        "notConnected": "İşlemlerini görmek için bir cüzdan bağlayın"
       }
     },
     "browserManage": {

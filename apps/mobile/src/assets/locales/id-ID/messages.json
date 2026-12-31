@@ -2138,6 +2138,9 @@
         "desc_other": "Anda akan memutuskan {{count}} DApp yang terhubung.",
         "title": "Putuskan Semua?",
         "success": "Semua DApp telah diputuskan."
+      },
+      "history": {
+        "notConnected": "Sambungkan dompet untuk melihat transaksinya"
       }
     },
     "browserManage": {

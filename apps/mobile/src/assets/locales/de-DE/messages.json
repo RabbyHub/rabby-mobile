@@ -2431,6 +2431,9 @@
         "desc_other": "Sie trennen {{count}} verbundene DApps.",
         "title": "Alle trennen?",
         "success": "Alle DApps getrennt."
+      },
+      "history": {
+        "notConnected": "Verbinde eine Wallet, um ihre Transaktionen anzuzeigen"
       }
     },
     "browserManage": {

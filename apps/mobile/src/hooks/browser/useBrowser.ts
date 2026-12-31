@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { shallow } from 'zustand/shallow';
 import { AppState, Platform } from 'react-native';
+import type { InitialState } from '@react-navigation/native';
 import { last, omit, sortBy } from 'lodash';
 import { v4 as uuid } from 'uuid';
 import type { ContentMode } from 'react-native-webview/lib/WebViewTypes';
@@ -152,6 +153,12 @@ function setIsShowManagePopup(val: boolean) {
   }));
 }
 
+/** The pages the history layer was showing, and the wallet they belong to. */
+export type BrowserHistoryPages = {
+  accountKey: string;
+  state: InitialState;
+};
+
 type BrowserStateType = {
   isShowBrowser: boolean;
   isShowSearch: boolean;
@@ -163,6 +170,10 @@ type BrowserStateType = {
   isEditingFavorite?: boolean;
   isShowDappInfo?: boolean;
   dappInfoUrl?: string;
+  /** Transaction history layer above the dapp page. */
+  isShowHistory?: boolean;
+  /** Set while the layer is shown on pages it was left on, not on its list. */
+  historyPages?: BrowserHistoryPages;
 };
 
 const browserStateStore = zCreate<BrowserStateType>(() => ({
@@ -176,6 +187,7 @@ const browserStateStore = zCreate<BrowserStateType>(() => ({
   searchTabId: '',
   trigger: '',
   isEditingFavorite: false,
+  isShowHistory: false,
 }));
 
 export function canBrowserTabOpenExternalUrl(tabId?: string): boolean {
@@ -189,7 +201,8 @@ export function canBrowserTabOpenExternalUrl(tabId?: string): boolean {
     browserState.isShowSearch ||
     browserState.isShowManage ||
     browserState.isShowFavorite ||
-    browserState.isShowDappInfo
+    browserState.isShowDappInfo ||
+    browserState.isShowHistory
   ) {
     return false;
   }
@@ -207,8 +220,31 @@ export function setBrowserState(
     });
     if (!changed) return prev;
 
-    return newVal;
+    // The history layer belongs to the dapp page below it: whatever hides or
+    // replaces that page (close, search, tab manager, lock) takes it along.
+    // `newVal` holds only the changed fields when an object was passed.
+    const next = { ...prev, ...newVal };
+    const canShowHistory =
+      next.isShowBrowser && !next.isShowSearch && !next.isShowManage;
+    if (next.isShowHistory && canShowHistory) {
+      return next;
+    }
+    return next.isShowHistory || next.historyPages
+      ? { ...next, isShowHistory: false, historyPages: undefined }
+      : next;
   });
+}
+
+export function useIsBrowserHistoryShown() {
+  return browserStateStore(s => !!s.isShowHistory);
+}
+
+export function useBrowserHistoryPages() {
+  return browserStateStore(s => s.historyPages);
+}
+
+export function getBrowserStateSnapshot() {
+  return browserStateStore.getState();
 }
 
 type BrowserActiveTabStateType = {
@@ -339,6 +375,7 @@ export const browserApis = {
       isShowBrowser: true,
       isShowManage: false,
       isShowSearch: false,
+      isShowHistory: false,
     });
     // terminateTabs();
   },
@@ -508,6 +545,7 @@ export const browserApis = {
       isShowBrowser: true,
       isShowSearch: false,
       isShowManage: false,
+      isShowHistory: false,
     });
 
     const store = tabsStore.getState();

@@ -8,6 +8,7 @@ import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 
 import type { AbstractPortfolioToken } from '@/screens/Home/types';
+import { HISTORY_LIST_TITLE } from '../historyListTitle';
 
 /**
  * Route-level title for the history list screens (multi-address list and the
@@ -38,10 +39,10 @@ export function HistoryListHeaderTitle({
           chainSize={10}
         />
         <Text style={styles.titleText}>{tokenItem.symbol}</Text>
-        <Text style={styles.titleText}>Transactions</Text>
+        <Text style={styles.titleText}>{HISTORY_LIST_TITLE}</Text>
       </View>
     ) : (
-      'Transactions'
+      HISTORY_LIST_TITLE
     );
 
   return (

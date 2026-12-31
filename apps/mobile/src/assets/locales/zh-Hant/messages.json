@@ -2311,6 +2311,9 @@
         "desc_other": "你將斷開 {{count}} 個已連接的 DApp。",
         "title": "全部中斷連線？",
         "success": "已斷開所有 DApp。"
+      },
+      "history": {
+        "notConnected": "連接錢包後可查看交易紀錄"
       }
     },
     "browserManage": {

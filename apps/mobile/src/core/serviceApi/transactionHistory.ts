@@ -7,6 +7,7 @@ import type {
 import {
   callCoreService,
   getLoadedCoreService,
+  waitForCoreService,
 } from '@/core/services/serviceRegistry';
 import { createDeferredServiceApi } from './createDeferredServiceApi';
 
@@ -145,6 +146,20 @@ export function getTransactionHistoryPendingsAddressesSnapshot(
     };
   }
   return service.getPendingsAddresses(addresses);
+}
+
+/**
+ * Tells the listener whether the address has a pending tx, now and after every
+ * change of the local history. Resolves to the unsubscribe function.
+ */
+export async function bindHasPendingTxListener(
+  address: string,
+  listener: (hasPendingTx: boolean) => void,
+) {
+  const service = await waitForCoreService('transactionHistoryService');
+  const notify = () => listener(service.hasPendingTx(address));
+  notify();
+  return service.subscribeStoreField('transactions', notify);
 }
 
 export function getTransactionHistoryLendingSuccessListSnapshot(

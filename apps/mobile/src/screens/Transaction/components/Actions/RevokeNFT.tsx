@@ -13,7 +13,6 @@ import type { TransactionGroup } from '@/core/services/transactionHistory';
 import { RootNames, getBottomButtonBottomOffset } from '@/constant/layout';
 import { useAccounts } from '@/hooks/account';
 import { useSortAddressList } from '@/screens/Address/useSortAddressList';
-import { naviPush } from '@/utils/navigation';
 import type { RevokeNFTRequireData } from '@rabby-wallet/rabby-action';
 import { useMemoizedFn } from 'ahooks';
 import { unionBy } from 'lodash';
@@ -25,6 +24,7 @@ import { Text } from '@/components/Typography';
 import { ActionDetailSection } from './components/ActionDetailSection';
 import { ActionSpenderView } from './components/ActionSpenderView';
 import { ProjectItemInDetail } from '../ProjectItemInDetail';
+import { useAssetPageNavigation } from '../../historyLayerNavigation';
 
 interface Props {
   data: TransactionGroup;
@@ -65,8 +65,9 @@ export const RevokeNFT: React.FC<Props> = ({
     return unionBy(list, account => account.address.toLowerCase());
   }, [list]);
 
+  const assetPages = useAssetPageNavigation();
   const handleGotoDetail = useMemoizedFn(() => {
-    naviPush(RootNames.NftDetail, {
+    assetPages.push(RootNames.NftDetail, {
       token: actionData.nft,
       isSingleAddress,
       account,

@@ -16,7 +16,6 @@ import { RootNames } from '@/constant/layout';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { useAccounts } from '@/hooks/account';
 import { useSortAddressList } from '@/screens/Address/useSortAddressList';
-import { naviPush } from '@/utils/navigation';
 import type { ApproveTokenRequireData } from '@rabby-wallet/rabby-action';
 import { useMemoizedFn } from 'ahooks';
 import BigNumber from 'bignumber.js';
@@ -37,6 +36,7 @@ import {
 } from './components/ActionDetailSection';
 import { ActionSpenderView } from './components/ActionSpenderView';
 import { ProjectItemInDetail } from '../ProjectItemInDetail';
+import { useAssetPageNavigation } from '../../historyLayerNavigation';
 
 interface Props {
   data: TransactionGroup;
@@ -117,8 +117,9 @@ export const ApproveToken: React.FC<Props> = ({
     return account;
   }, [accounts, data.address, data.keyringType]);
 
+  const assetPages = useAssetPageNavigation();
   const handleGotoTokenDetail = useMemoizedFn(() => {
-    naviPush(RootNames.TokenDetail, {
+    assetPages.push(RootNames.TokenDetail, {
       token: {
         ...tokenItemToITokenItem(actionData.token as TokenItem, ''),
         amount: 0,

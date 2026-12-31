@@ -60,6 +60,18 @@ export const BrowserManagePopup = registerAppScreen<
     })),
 });
 
+export const BrowserHistoryPopup = registerAppScreen<
+  typeof import('@/screens/Browser/BrowserHistoryLayer/BrowserHistoryPopup').BrowserHistoryPopup
+>({
+  name: 'BrowserHistoryPopup',
+  loader: () =>
+    import('@/screens/Browser/BrowserHistoryLayer/BrowserHistoryPopup').then(
+      m => ({
+        default: m.BrowserHistoryPopup,
+      }),
+    ),
+});
+
 export const BrowserFavoritePopup = registerAppScreen<
   typeof import('@/screens/Browser/BottomSheetBrowser').BrowserFavoritePopup
 >({

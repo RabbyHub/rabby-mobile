@@ -24,6 +24,7 @@ import { flatten, flattenDeep, groupBy, maxBy, sortBy, uniqBy } from 'lodash';
 import { useMemo, useState, useTransition } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useHistoryLayerNavigation } from '@/screens/Transaction/historyLayerNavigation';
 import { CancelTxConfirmPopup } from '../CancelTxConfirmPopup';
 import { Text } from '@/components/Typography';
 
@@ -133,6 +134,14 @@ export const TransactionAlert = ({
   const { styles } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const navigation = useRabbyAppNavigation();
+  const historyLayer = useHistoryLayerNavigation();
+  const leaveAfterHandled = useMemoizedFn(() => {
+    if (historyLayer) {
+      historyLayer.backToList();
+      return;
+    }
+    resetNavigationTo(navigation, 'Home');
+  });
   const { switchSceneSigningAccount } = useSwitchSceneCurrentAccount();
   const { accounts } = useMyAccounts();
 
@@ -226,7 +235,7 @@ export const TransactionAlert = ({
       } finally {
         await switchSceneSigningAccount('MultiHistory', null);
       }
-      resetNavigationTo(navigation, 'Home');
+      leaveAfterHandled();
     },
   );
 
@@ -244,7 +253,7 @@ export const TransactionAlert = ({
         toast.success(
           t('page.transactions.TransactionAlert.clearPendingSuccess'),
         );
-        resetNavigationTo(navigation, 'Home');
+        leaveAfterHandled();
       } catch (error) {
         console.error('[TransactionAlert] clear pending failed', error);
         toast.error(String(error));

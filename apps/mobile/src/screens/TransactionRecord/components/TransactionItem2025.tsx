@@ -39,6 +39,7 @@ import FastImage from 'react-native-fast-image';
 import type { GetNestedScreenRouteProp } from '@/navigation-type';
 import { Text } from '@/components/Typography';
 import type { Account } from '@/types/account';
+import { useHistoryLayerNavigation } from '@/screens/Transaction/historyLayerNavigation';
 
 const ellipsisAddress = (address: string) => {
   if (!address) {
@@ -464,6 +465,7 @@ export const TransactionItem = ({
     );
   }, [formatType, data, t, styles.describeText, getCexInfoByAddress]);
 
+  const historyLayer = useHistoryLayerNavigation();
   const handlePressItem = useCallback(() => {
     if (onPressItem) {
       onPressItem({
@@ -479,20 +481,26 @@ export const TransactionItem = ({
     if (isInSendHistory) {
       closeHistoryPopup?.();
     }
+    const params = {
+      isForMultipleAddress,
+      data,
+      type: formatType,
+      canCancel,
+      title: formatTitle,
+      onPressAddToWhitelistButton: onPressAddToWhitelistButton,
+      account,
+    };
+    if (historyLayer) {
+      historyLayer.openDetail(RootNames.HistoryLocalDetail, params);
+      return;
+    }
     naviPush(RootNames.StackTransaction, {
       screen: RootNames.HistoryLocalDetail,
-      params: {
-        isForMultipleAddress,
-        data,
-        type: formatType,
-        canCancel,
-        title: formatTitle,
-        onPressAddToWhitelistButton: onPressAddToWhitelistButton,
-        account,
-      },
+      params,
     });
   }, [
     onPressItem,
+    historyLayer,
     isInSendHistory,
     isForMultipleAddress,
     data,
