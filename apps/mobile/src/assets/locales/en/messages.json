@@ -3287,7 +3287,8 @@
         "submitted": "Order submitted.",
         "timedOut": "Order timed out. Please resubmit.",
         "priceChanged": "Price changed. Please resubmit.",
-        "openFailed": "Failed to open position."
+        "openFailed": "Failed to open position.",
+        "tpSlNotFullySet": "Position opened, but TP/SL was not fully set. Please set it in position details."
       }
     },
     "perpsHistory": {

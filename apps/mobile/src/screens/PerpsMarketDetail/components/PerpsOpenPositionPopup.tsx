@@ -142,6 +142,8 @@ export const PerpsOpenPositionPopup: React.FC<{
         oid: number;
         avgPx: string;
         totalSz: string;
+        tpSlStatus?: 'none' | 'set' | 'partial' | 'failed' | 'accountChanged';
+        tpSlErrorMessage?: string;
       }
     | undefined
   >;

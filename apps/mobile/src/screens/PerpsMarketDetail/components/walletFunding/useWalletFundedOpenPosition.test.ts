@@ -1419,4 +1419,40 @@ describe('useWalletFundedOpenPosition', () => {
     expect(mockShowErrorToast).toHaveBeenCalledTimes(1);
     expect(mockShowSuccessToast).not.toHaveBeenCalled();
   });
+
+  it('warns instead of showing Order submitted when market order fills but TP/SL was not fully set', async () => {
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '9.00' });
+    const handleOpenPosition = jest.fn(async () => ({
+      oid: 14,
+      avgPx: '2000',
+      totalSz: '0.0445',
+      tpSlStatus: 'failed' as const,
+      tpSlErrorMessage: 'Invalid SL trigger',
+    }));
+
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({
+        handleOpenPosition,
+      }),
+    );
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        broadcastDeposit: async () => '0xhash-partial-tpsl',
+        order: {
+          ...baseOrder,
+          tpTriggerPx: '2200',
+          slTriggerPx: '1800',
+        },
+      });
+    });
+
+    expect(ok).toBe(true);
+    expect(mockShowSuccessToast).not.toHaveBeenCalled();
+    expect(mockShowErrorToast).toHaveBeenCalledWith(
+      'page.perpsDetail.PerpsWalletOrderStatus.tpSlNotFullySet',
+    );
+  });
 });

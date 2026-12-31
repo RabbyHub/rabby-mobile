@@ -3504,7 +3504,8 @@
         "submitted": "Ordem enviada.",
         "timedOut": "A ordem expirou. Por favor, envie novamente.",
         "priceChanged": "O preço mudou. Por favor, envie novamente.",
-        "openFailed": "Falha ao abrir posição."
+        "openFailed": "Falha ao abrir posição.",
+        "tpSlNotFullySet": "Posição aberta, mas TP/SL não foi totalmente definido. Defina nos detalhes da posição."
       }
     },
     "devUIBuiltInPages": {

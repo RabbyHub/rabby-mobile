@@ -3328,7 +3328,8 @@
         "submitted": "Đã gửi lệnh.",
         "timedOut": "Lệnh đã hết thời gian. Vui lòng gửi lại.",
         "priceChanged": "Giá đã thay đổi. Vui lòng gửi lại.",
-        "openFailed": "Mở vị thế thất bại."
+        "openFailed": "Mở vị thế thất bại.",
+        "tpSlNotFullySet": "Vị thế đã mở nhưng TP/SL chưa được thiết lập đầy đủ. Vui lòng thiết lập lại trong chi tiết vị thế."
       }
     },
     "devUIBuiltInPages": {

@@ -3210,7 +3210,8 @@
         "submitted": "주문이 제출되었습니다.",
         "timedOut": "주문 시간이 초과되었습니다. 다시 제출해 주세요.",
         "priceChanged": "가격이 변동되었습니다. 다시 제출해 주세요.",
-        "openFailed": "포지션 오픈에 실패했습니다."
+        "openFailed": "포지션 오픈에 실패했습니다.",
+        "tpSlNotFullySet": "포지션이 열렸지만 TP/SL이 완전히 설정되지 않았습니다. 포지션 상세에서 다시 설정해 주세요."
       }
     },
     "devUIBuiltInPages": {

@@ -3383,7 +3383,8 @@
         "submitted": "訂單已提交",
         "timedOut": "訂單已超時，請重新提交",
         "priceChanged": "價格已變動，請重新提交",
-        "openFailed": "開倉失敗"
+        "openFailed": "開倉失敗",
+        "tpSlNotFullySet": "倉位已開啟，止盈/止損未完全生效，請在倉位中重新設置"
       }
     },
     "devUIBuiltInPages": {
