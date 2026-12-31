@@ -22,7 +22,6 @@ import {
   AssetPosition,
   ClearinghouseState,
   OpenOrder,
-  OrderResponse,
 } from '@rabby-wallet/hyperliquid-sdk';
 import { showToast } from '@/hooks/perps/showToast';
 import { formatPerpsCoin } from '@/utils/perps';
@@ -476,42 +475,62 @@ export const usePerpsPosition = () => {
                   builder: PERPS_BUILDER_INFO,
                 });
 
-          const promises = [openCall];
+          const res = await openCall;
+          const firstStatus = res?.response?.data?.statuses?.[0];
+          const filled = firstStatus?.filled;
+          const resting = firstStatus?.resting;
 
-          // Market-open keeps the separate bindTpsl call. limitOrderOpen already
-          // accepts tpTriggerPx / slTriggerPx natively, so no second call.
-          if (orderType === 'market' && (tpTriggerPx || slTriggerPx)) {
-            promises.push(
-              (async () => {
-                await sleep(10); // little delay to ensure nonce is correct
-                const result = await sdk.exchange?.bindTpslByOrderId({
+          const dex = getDexByCoin(coin);
+          if (filled) {
+            const { totalSz, avgPx } = filled;
+            let tpSlErrorMessage: string | undefined;
+            // Market-open keeps the separate bindTpsl call, executed strictly
+            // after the market order fills so the position already exists on
+            // Hyperliquid and cannot race or collide nonces with marketOrderOpen.
+            // limitOrderOpen already accepts tpTriggerPx / slTriggerPx natively.
+            if (
+              orderType === 'market' &&
+              (formattedTpTriggerPx || formattedSlTriggerPx)
+            ) {
+              try {
+                await sleep(10); // ensure strictly increasing nonce
+                await sdk.exchange?.bindTpslByOrderId({
                   coin,
                   isBuy: direction === 'Long',
                   tpTriggerPx: formattedTpTriggerPx,
                   slTriggerPx: formattedSlTriggerPx,
                   builder: PERPS_BUILDER_INFO,
                 });
-                return result as OrderResponse;
-              })(),
-            );
-          }
-
-          const results = await Promise.all(promises);
-          const res = results[0];
-          const filled = res?.response?.data?.statuses[0]?.filled;
-          const resting = res?.response?.data?.statuses[0]?.resting;
-
-          const dex = getDexByCoin(coin);
-          if (filled) {
-            const { totalSz, avgPx } = filled;
+                void fetchPositionOpenOrdersHttp(dex).catch(() => undefined);
+              } catch (tpSlError: any) {
+                tpSlErrorMessage = tpSlError?.message || 'TP/SL order error';
+                console.error(
+                  'PERPS bind TP/SL after open position error',
+                  tpSlError,
+                );
+                Sentry.captureException(
+                  tpSlError instanceof Error
+                    ? tpSlError
+                    : new Error(String(tpSlError)),
+                  {
+                    tags: { perps_action: 'bind tp/sl after open' },
+                    extra: { params, filled },
+                  },
+                );
+              }
+            }
             const msg = `Opened ${direction} ${formatPerpsCoin(
               coin,
             )}: Size ${totalSz} at Price $${avgPx}`;
             fetchClearinghouseStateHttp(dex);
             if (!params.silentToast) {
-              showToast(msg, 'success');
+              if (tpSlErrorMessage) {
+                showToast(tpSlErrorMessage, 'error');
+              } else {
+                showToast(msg, 'success');
+              }
             }
-            return res?.response?.data?.statuses[0]?.filled as {
+            return filled as {
               totalSz: string;
               avgPx: string;
               oid: number;
@@ -544,7 +563,7 @@ export const usePerpsPosition = () => {
             };
           }
 
-          const msg = res?.response?.data?.statuses[0]?.error;
+          const msg = firstStatus?.error;
           showToast(msg || 'open position error', 'error');
           Sentry.captureException(
             new Error(

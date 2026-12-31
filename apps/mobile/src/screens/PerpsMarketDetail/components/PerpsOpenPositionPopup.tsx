@@ -781,7 +781,11 @@ export const PerpsOpenPositionPopup: React.FC<{
         effectivePx,
         szDecimals,
         isNewAccount,
-        onDepositAndOpen: async ({ broadcastDeposit, expectedReceiveUsd }) => {
+        onDepositAndOpen: async ({
+          broadcastDeposit,
+          expectedReceiveUsd,
+          bridgeId,
+        }) => {
           const succeeded = await executeWalletFundedOpen({
             accountAddress: currentPerpsAccount.address,
             isSelfSign: apisPerps.isSelfSignPerpsAccount(
@@ -798,6 +802,8 @@ export const PerpsOpenPositionPopup: React.FC<{
                 : isPerpsHypeDepositToken(activeWalletToken)
                 ? 'hypeDirect'
                 : 'bridge',
+              sourceChainServerId: activeWalletToken.chain,
+              bridgeId,
               baselineAvailableUsd: availableBalance,
               leverage,
               bothFee,

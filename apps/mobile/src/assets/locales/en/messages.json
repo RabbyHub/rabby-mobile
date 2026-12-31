@@ -3286,7 +3286,8 @@
         "submittingOrder": "Submitting order...",
         "submitted": "Order submitted.",
         "timedOut": "Order timed out. Please resubmit.",
-        "priceChanged": "Price changed. Please resubmit."
+        "priceChanged": "Price changed. Please resubmit.",
+        "openFailed": "Failed to open position."
       }
     },
     "perpsHistory": {

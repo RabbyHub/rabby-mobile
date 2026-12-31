@@ -3219,7 +3219,8 @@
         "submittingOrder": "Envoi de l'ordre...",
         "submitted": "Ordre soumis.",
         "timedOut": "L'ordre a expiré. Veuillez réessayer.",
-        "priceChanged": "Le prix a changé. Veuillez soumettre à nouveau."
+        "priceChanged": "Le prix a changé. Veuillez soumettre à nouveau.",
+        "openFailed": "Échec de l’ouverture de la position."
       }
     },
     "devUIBuiltInPages": {

@@ -3502,7 +3502,8 @@
         "submittingOrder": "Order wird übermittelt...",
         "submitted": "Order übermittelt.",
         "timedOut": "Zeitüberschreitung der Order. Bitte erneut senden.",
-        "priceChanged": "Preis hat sich geändert. Bitte erneut senden."
+        "priceChanged": "Preis hat sich geändert. Bitte erneut senden.",
+        "openFailed": "Position konnte nicht eröffnet werden."
       }
     },
     "devUIBuiltInPages": {
