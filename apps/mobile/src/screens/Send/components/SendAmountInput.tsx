@@ -34,6 +34,7 @@ import { IS_ANDROID } from '@/core/native/utils';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { useTheme2024 } from '@/hooks/theme';
 import TokenSelect from '@/screens/Swap/components/TokenSelect';
+import type { CHAINS_ENUM } from '@/types/chain';
 import { createGetStyles2024 } from '@/utils/styles';
 
 import {
@@ -235,6 +236,8 @@ function getAmountVerticalLayout(
     unitTextTop: getUnitTextTop(fontSize, isMinCompactLayout),
   };
 }
+
+const EMPTY_SUPPORT_CHAINS: CHAINS_ENUM[] = [];
 
 /** iOS accessory id prefix; `useKeyboardAccessoryInput` adds the per-input suffix. */
 export const SEND_AMOUNT_ACCESSORY_ID = 'send-amount-accessory';
@@ -969,7 +972,8 @@ export const SendAmountInput = ({
               onTokenSelectionClosed={handleTokenSelectionClosed}
               type="send"
               placeholder={placeholder}
-              supportChains={[]}
+              deferModalMount
+              supportChains={EMPTY_SUPPORT_CHAINS}
               style={styles.tokenSelect}
               {...tokenSelectProps}
             />

@@ -4,6 +4,8 @@ import React, {
   useMemo,
   useRef,
   useCallback,
+  useImperativeHandle,
+  type Ref,
 } from 'react';
 import { View, TouchableOpacity } from 'react-native';
 import { uniqBy } from 'lodash';
@@ -30,8 +32,9 @@ import {
   makeTokenListRequestKey,
   useTokenListAsyncResource,
 } from '@/components/Token/hooks/useTokenListAsyncResource';
-import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
+import { useDebouncedSearchKeyword } from '@/hooks/common/delayLikeValue';
 import { Text } from '@/components/Typography';
+import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
 import { useRegressionScenarioComponentAction } from '@/devtools/regressionScenarios/react';
 import { useDeferredSceneReady } from '@/screens/SwapBridge/hooks/useDeferredSceneReady';
 
@@ -46,26 +49,40 @@ interface BridgeToTokenSelectProps {
   address?: string;
   sceneActive?: boolean;
 }
-const defaultExcludeTokens = [];
-const BridgeToTokenSelect = ({
+const defaultExcludeTokens: TokenItem['id'][] = [];
+
+type BridgeToTokenSelectModalHostInst = {
+  openFromTrigger: () => void;
+};
+
+type BridgeToTokenSelectModalHostProps = Omit<
+  BridgeToTokenSelectProps,
+  'token'
+> & {
+  onActivityActiveChange: (active: boolean) => void;
+  ref?: Ref<BridgeToTokenSelectModalHostInst>;
+};
+
+const BridgeToTokenSelectModalHostInner = ({
   fromChainId,
   fromTokenId,
-  token,
   onTokenChange,
   chainId,
   excludeTokens = defaultExcludeTokens,
   placeholder,
   address,
   sceneActive = true,
-}: BridgeToTokenSelectProps) => {
+  onActivityActiveChange,
+  ref,
+}: BridgeToTokenSelectModalHostProps) => {
   const [_queryConds, setQueryConds] = useState({
     keyword: '',
   });
-  const debouncedKeyword = useDebouncedValue(_queryConds.keyword, 250);
+  const debouncedKeyword = useDebouncedSearchKeyword(_queryConds.keyword, 250);
   const queryConds = useMemo(
     () => ({
       ..._queryConds,
-      keyword: _queryConds.keyword.trim() ? debouncedKeyword.trim() : '',
+      keyword: debouncedKeyword,
     }),
     [_queryConds, debouncedKeyword],
   );
@@ -75,7 +92,9 @@ const BridgeToTokenSelect = ({
     visible: tokenSelectorVisible,
     tokenSelectorModalRef,
     setTokenSelectorVisible,
-  } = useTokenSelectorModalVisible();
+  } = useTokenSelectorModalVisible({
+    onVisibleChanged: onActivityActiveChange,
+  });
   // 仅当前激活页避开入场动画后再静默预拉收币列表，后台预热页不拉取
   const isDeferredPreloadReady = useDeferredSceneReady(sceneActive);
 
@@ -96,13 +115,17 @@ const BridgeToTokenSelect = ({
     return _favoriteFilterValue;
   }, [_favoriteFilterValue, hasSearchKeyword]);
 
-  const handleCurrentTokenChange = (nextToken: TokenItem) => {
-    onTokenChange(nextToken);
-    // Close the modal without triggering state update
-    // The state update will be handled by handleTokenSelectorClose (via onCancel)
-    // when the modal finishes closing, which avoids a race condition
-    setTokenSelectorVisible(false, { noTriggerRerender: true });
-  };
+  const handleCurrentTokenChange = useCallback(
+    (nextToken: TokenItem) => {
+      onTokenChange(nextToken);
+      // Close the modal without triggering state update
+      // The state update will be handled by handleTokenSelectorClose (via onCancel)
+      // when the modal finishes closing, which avoids a race condition
+      onActivityActiveChange(false);
+      setTokenSelectorVisible(false, { noTriggerRerender: true });
+    },
+    [onActivityActiveChange, onTokenChange, setTokenSelectorVisible],
+  );
 
   const { userTokenSettings, fetchUserTokenSettings } = useUserTokenSettings();
   const pinedQueue = useMemo(
@@ -220,16 +243,26 @@ const BridgeToTokenSelect = ({
   }, []);
 
   const handleTokenSelectorClose = useCallback(() => {
+    onActivityActiveChange(false);
     setTokenSelectorVisible(false);
-  }, [setTokenSelectorVisible]);
+  }, [onActivityActiveChange, setTokenSelectorVisible]);
 
   const handleSelectToken = useCallback(() => {
     // 预加载失败时，用户再次点开主动触发一次重试；成功时直接复用缓存结果
     if (tokenListStatus === 'error') {
       setRetryNonce(prev => prev + 1);
     }
+    onActivityActiveChange(true);
     setTokenSelectorVisible(true);
-  }, [setTokenSelectorVisible, tokenListStatus]);
+  }, [onActivityActiveChange, setTokenSelectorVisible, tokenListStatus]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      openFromTrigger: handleSelectToken,
+    }),
+    [handleSelectToken],
+  );
 
   useRegressionScenarioComponentAction(
     'token-selector.bridgeTo.open',
@@ -240,9 +273,61 @@ const BridgeToTokenSelect = ({
     handleTokenSelectorClose,
   );
 
+  return (
+    <DeferredTokenSelectorSheetModal
+      ref={tokenSelectorModalRef}
+      visible={tokenSelectorVisible}
+      list={displayTokenList}
+      onConfirm={handleCurrentTokenChange}
+      onCancel={handleTokenSelectorClose}
+      onSearch={handleSearchTokens}
+      isLoading={isListLoading}
+      displayAccountFilter={false}
+      disableSort
+      // filterAccount={account}
+      hideChainFilter={true}
+      showFavoriteFilter={!hasSearchKeyword}
+      favoriteFilterValue={favoriteFilterValue}
+      onFavoriteFilterChange={setFavoriteFilterValue}
+      headerTitle={null}
+      type={'bridgeTo'}
+      placeholder={placeholder}
+      chainServerId={chainId}
+      disabledTips={'Not supported'}
+      supportChains={bridgeSupportedChains}
+    />
+  );
+};
+
+const BridgeToTokenSelectModalHost = React.memo(
+  BridgeToTokenSelectModalHostInner,
+);
+
+const BridgeToTokenSelectInner = ({
+  fromChainId,
+  fromTokenId,
+  token,
+  onTokenChange,
+  chainId,
+  excludeTokens = defaultExcludeTokens,
+  placeholder,
+  address,
+  sceneActive = true,
+}: BridgeToTokenSelectProps) => {
   const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle });
   const [, setLongPressToken] = useLongPressTokenAtom();
+  const [isModalActivityActive, setIsModalActivityActive] = useState(false);
+  const modalHostRef = useRef<BridgeToTokenSelectModalHostInst>(null);
+
+  const handleActivityActiveChange = useCallback((active: boolean) => {
+    setIsModalActivityActive(prev => (prev === active ? prev : active));
+  }, []);
+
+  const handlePressSelectToken = useCallback(() => {
+    setIsModalActivityActive(true);
+    modalHostRef.current?.openFromTrigger();
+  }, []);
 
   const handleTokenChange = useMemoizedFn(async (tokenItem?: TokenItem) => {
     if (!tokenItem || !tokenItem.id) {
@@ -259,7 +344,7 @@ const BridgeToTokenSelect = ({
   });
 
   const tokenPressRef = useRef<typeof TouchableOpacity & View>(null);
-  const handleLongPressToken = () => {
+  const handleLongPressToken = useCallback(() => {
     if (!token) {
       return;
     }
@@ -278,7 +363,7 @@ const BridgeToTokenSelect = ({
         }));
       });
     });
-  };
+  }, [handleTokenChange, setLongPressToken, token]);
 
   useUnmount(() => {
     setLongPressToken({
@@ -292,7 +377,7 @@ const BridgeToTokenSelect = ({
   return (
     <>
       <TouchableOpacity
-        onPress={handleSelectToken}
+        onPress={handlePressSelectToken}
         style={styles.wrapper}
         onLongPress={handleLongPressToken}
         ref={tokenPressRef}>
@@ -319,32 +404,27 @@ const BridgeToTokenSelect = ({
         )}
       </TouchableOpacity>
 
-      <DeferredTokenSelectorSheetModal
-        ref={tokenSelectorModalRef}
-        visible={tokenSelectorVisible}
-        list={displayTokenList}
-        onConfirm={handleCurrentTokenChange}
-        onCancel={handleTokenSelectorClose}
-        onSearch={handleSearchTokens}
-        isLoading={isListLoading}
-        displayAccountFilter={false}
-        disableSort
-        // filterAccount={account}
-        hideChainFilter={true}
-        showFavoriteFilter={!hasSearchKeyword}
-        favoriteFilterValue={favoriteFilterValue}
-        onFavoriteFilterChange={setFavoriteFilterValue}
-        selectToken={token}
-        headerTitle={null}
-        type={'bridgeTo'}
-        placeholder={placeholder}
-        chainServerId={chainId}
-        disabledTips={'Not supported'}
-        supportChains={bridgeSupportedChains}
-      />
+      <StoreActivityBoundary
+        active={isModalActivityActive}
+        label="bridge-to-token-select">
+        <BridgeToTokenSelectModalHost
+          ref={modalHostRef}
+          onActivityActiveChange={handleActivityActiveChange}
+          fromChainId={fromChainId}
+          fromTokenId={fromTokenId}
+          onTokenChange={onTokenChange}
+          chainId={chainId}
+          excludeTokens={excludeTokens}
+          placeholder={placeholder}
+          address={address}
+          sceneActive={sceneActive}
+        />
+      </StoreActivityBoundary>
     </>
   );
 };
+
+const BridgeToTokenSelect = React.memo(BridgeToTokenSelectInner);
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   wrapper: {
     borderRadius: 100,

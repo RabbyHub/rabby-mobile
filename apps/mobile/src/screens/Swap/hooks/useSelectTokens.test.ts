@@ -41,29 +41,29 @@ jest.mock('@/core/request', () => ({
   },
 }));
 jest.mock('@/store/tokens', () => {
-  const tokenIndexStore = Object.assign(
-    (selector: (state: any) => any) => selector({}),
-    {
-      getState: () => ({
-        syncFromTokenListMap: mockSyncFromTokenListMap,
-      }),
-    },
-  );
-  const useTokenList = Object.assign(
-    (selector: (state: any) => any) =>
-      selector({
-        isLoading: false,
-        isLoadingByAddress: mockIsLoadingByAddress,
-        batchGetTokenList: mockBatchGetTokenList,
-        getTokenList: mockGetTokenList,
-        tokenListMap: {},
-      }),
-    {
-      getState: () => ({
-        tokenListMap: {},
-      }),
-    },
-  );
+  const createMockStore = <T>(getSnapshot: () => T) => {
+    const store = Object.assign(
+      (selector: (state: T) => any) => selector(getSnapshot()),
+      {
+        getState: getSnapshot,
+        getInitialState: getSnapshot,
+        subscribe: () => () => {},
+      },
+    );
+    return store;
+  };
+
+  const tokenIndexStore = createMockStore(() => ({
+    syncFromTokenListMap: mockSyncFromTokenListMap,
+  }));
+  const useTokenList = createMockStore(() => ({
+    isLoading: false,
+    isLoadingByAddress: mockIsLoadingByAddress,
+    batchGetTokenList: mockBatchGetTokenList,
+    getTokenList: mockGetTokenList,
+    tokenListMap: {},
+  }));
+  const tokenEntityStore = createMockStore(() => ({ valueMap: {} }));
 
   return {
     __esModule: true,
@@ -75,7 +75,7 @@ jest.mock('@/store/tokens', () => {
       rows: mockIndexRows,
     }),
     tokenEntityResourceStore: {
-      useStore: (selector: (state: any) => any) => selector({ valueMap: {} }),
+      useStore: tokenEntityStore,
       upsertTokens: jest.fn(),
     },
     useTokenIndexStore: tokenIndexStore,

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { InteractionManager } from 'react-native';
 import useAsync from 'react-use/lib/useAsync';
-import { useShallow } from 'zustand/shallow';
+import { shallow } from 'zustand/shallow';
 
 import {
   makeTokenSettingSets,
@@ -10,6 +10,7 @@ import {
 import type { Account } from '@/core/startupServices/preference';
 import { useAccountInfo } from '@/screens/Address/components/MultiAssets/hooks';
 import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
+import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
 import type {
   ITokenItem,
   TokenSelectIndexRow,
@@ -112,15 +113,21 @@ export const useSelectTokens = ({
   }, [currentAddress, myTop10Addresses, trimmedKeyword]);
 
   const loadingAddress = currentAccount?.address.toLowerCase();
-  const isLoadingToken = useTokenList(state => {
-    if (!loadingAddress) {
-      return state.isLoading;
-    }
-    const loadingState = state.isLoadingByAddress[loadingAddress];
-    return isLpTokenEnabled ? loadingState?.allLoading : loadingState?.loading;
-  });
-  const batchGetTokenList = useTokenList(s => s.batchGetTokenList);
-  const getTokenList = useTokenList(s => s.getTokenList);
+  const isLoadingToken = useActivityStore(
+    useTokenList,
+    state => {
+      if (!loadingAddress) {
+        return state.isLoading;
+      }
+      const loadingState = state.isLoadingByAddress[loadingAddress];
+      return isLpTokenEnabled
+        ? loadingState?.allLoading
+        : loadingState?.loading;
+    },
+    Object.is,
+    { storeLabel: 'token-select-loading' },
+  );
+  const { batchGetTokenList, getTokenList } = useTokenList.getState();
 
   const { fetchAccountsAndTokenSettings, userTokenSettings } =
     useSelectTokensThreadSafe();
@@ -252,8 +259,9 @@ export const useSelectTokens = ({
       );
   }, [tokenSelectAddresses]);
 
-  const tokenSelectIndexResult = useTokenIndexStore(
-    useShallow(state =>
+  const tokenSelectIndexResult = useActivityStore(
+    useTokenIndexStore,
+    state =>
       selectTokenSelectIndexResult(
         state,
         tokenSelectAddresses,
@@ -261,7 +269,8 @@ export const useSelectTokens = ({
         trimmedKeyword,
         isLpTokenEnabled,
       ),
-    ),
+    shallow,
+    { storeLabel: 'token-select-index' },
   );
   const tokenIds = tokenSelectIndexResult.tokenIds;
   const tokenRows = tokenSelectIndexResult.rows;
@@ -275,15 +284,18 @@ export const useSelectTokens = ({
     loadedRequestKey !== currentRequestKey;
 
   const shouldSubscribeTokenObjects = !!trimmedKeyword || returnTokenObjects;
-  const tokenObjects = tokenEntityResourceStore.useStore(
-    useShallow(state => {
+  const tokenObjects = useActivityStore(
+    tokenEntityResourceStore.useStore,
+    state => {
       if (!shouldSubscribeTokenObjects) {
         return EMPTY_TOKEN_LIST;
       }
       return tokenIds
         .map(tokenId => state.valueMap[tokenId])
         .filter((token): token is ITokenItem => !!token);
-    }),
+    },
+    shallow,
+    { storeLabel: 'token-select-entities' },
   );
 
   const existingTokenIdSet = useMemo(() => {
@@ -349,12 +361,37 @@ export const useSelectTokens = ({
       if (!shouldLoadRecommended || !currentAddress) {
         return [];
       }
+      // 重开时活跃边界在 useLayoutEffect 追齐，发请求前先校验实时快照避免多打推荐接口
+      const latestIndexResult = selectTokenSelectIndexResult(
+        useTokenIndexStore.getState(),
+        [currentAddress],
+        chain_server_id,
+        '',
+        false,
+      );
+      if (latestIndexResult.rows.length > 0) {
+        return [];
+      }
+      if (waitInitialLoadBeforeRecommended) {
+        const latestLoadingState =
+          useTokenList.getState().isLoadingByAddress[
+            currentAddress.toLowerCase()
+          ];
+        if (latestLoadingState?.loading) {
+          return [];
+        }
+      }
       const list = await openapi.getSwapTokenList(
         currentAddress,
         chain_server_id || '',
       );
       return list.map(item => tokenItemToITokenItem(item, ''));
-    }, [shouldLoadRecommended, currentAddress, chain_server_id]);
+    }, [
+      shouldLoadRecommended,
+      currentAddress,
+      chain_server_id,
+      waitInitialLoadBeforeRecommended,
+    ]);
 
   const finalTokens = useMemo(() => {
     if (!returnTokenObjects) {

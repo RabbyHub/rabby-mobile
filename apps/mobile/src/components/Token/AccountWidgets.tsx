@@ -1,4 +1,5 @@
-import { AddressItem } from '@/components2024/AddressItem/AddressItem';
+import React from 'react';
+import { WalletIcon } from '@/components2024/WalletIcon/WalletIcon';
 import type { Account } from '@/core/startupServices/preference';
 import { useTheme2024 } from '@/hooks/theme';
 import { ellipsisAddress } from '@/utils/address';
@@ -7,13 +8,13 @@ import type { ViewStyle } from 'react-native';
 import { View } from 'react-native';
 import { Text } from '@/components/Typography';
 
-export function AccountInfoInTokenRow({
+const AccountInfoInTokenRowInner = ({
   ownerAccount,
   containerStyle,
 }: {
   ownerAccount?: Account | null;
   containerStyle?: ViewStyle;
-}) {
+}) => {
   const { styles } = useTheme2024({
     getStyle: getAccountInfoInTokenRowStyle,
   });
@@ -21,23 +22,26 @@ export function AccountInfoInTokenRow({
   if (!ownerAccount) return null;
 
   return (
-    <AddressItem account={ownerAccount} style={styles.root}>
-      {({ WalletIcon }) => {
-        return (
-          <View style={[styles.accountContainer, containerStyle]}>
-            <WalletIcon style={styles.walletIcon} />
-            <Text
-              style={styles.accountAddress}
-              numberOfLines={1}
-              ellipsizeMode="tail">
-              {ownerAccount.aliasName || ellipsisAddress(ownerAccount?.address)}
-            </Text>
-          </View>
-        );
-      }}
-    </AddressItem>
+    <View style={[styles.root, styles.accountContainer, containerStyle]}>
+      <WalletIcon
+        type={ownerAccount.brandName}
+        address={ownerAccount.address}
+        width={14}
+        height={14}
+        borderRadius={4}
+        style={styles.walletIcon}
+      />
+      <Text
+        style={styles.accountAddress}
+        numberOfLines={1}
+        ellipsizeMode="tail">
+        {ownerAccount.aliasName || ellipsisAddress(ownerAccount.address)}
+      </Text>
+    </View>
   );
-}
+};
+
+export const AccountInfoInTokenRow = React.memo(AccountInfoInTokenRowInner);
 
 const getAccountInfoInTokenRowStyle = createGetStyles2024(({ colors2024 }) => {
   return {

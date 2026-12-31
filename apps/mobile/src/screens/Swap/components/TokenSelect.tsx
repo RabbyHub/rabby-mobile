@@ -29,7 +29,9 @@ import { ellipsisOverflowedText } from '@/utils/text';
 import type { CHAINS_ENUM } from '@/types/chain';
 import type { Account } from '@/core/startupServices/preference';
 import { useCustomTestnetStore } from '@/store/customTestnet';
-import { useDebouncedValue } from '@/hooks/common/delayLikeValue';
+import { StoreActivityBoundary } from '@/hooks/storeActivity/StoreActivityBoundary';
+import { useActivityStore } from '@/hooks/storeActivity/useActivityStore';
+import { useDebouncedSearchKeyword } from '@/hooks/common/delayLikeValue';
 import { useScreenSceneAccountContext } from '@/hooks/accountsSwitcher';
 import { RootNames } from '@/constant/layout';
 import { isWatchOrSafeAccount } from '@/utils/account';
@@ -91,8 +93,31 @@ export type TokenSelectInst = {
 const SHOW_CHAIN_FILTER_SCENES = ['swapFrom', 'bridgeFrom'];
 const EMPTY_TOKEN_LIST: ITokenItem[] = [];
 
-const TokenSelect = ({
-  token,
+type TokenSelectModalHostInst = {
+  openFromTrigger: () => void;
+  openTokenModal: TokenSelectInst['openTokenModal'];
+};
+
+type TokenSelectModalHostProps = Pick<
+  TokenSelectProps,
+  | 'onChange'
+  | 'onTokenChange'
+  | 'onTokenSelectionClosed'
+  | 'accountInScreen'
+  | 'chainId'
+  | 'type'
+  | 'placeholder'
+  | 'supportChains'
+  | 'searchPlaceholder'
+  | 'disableItemCheck'
+  | 'deferModalMount'
+  | 'sceneActive'
+> & {
+  onActivityActiveChange: (active: boolean) => void;
+  ref?: Ref<TokenSelectModalHostInst>;
+};
+
+const TokenSelectModalHostInner = ({
   onChange,
   onTokenChange,
   onTokenSelectionClosed,
@@ -103,13 +128,11 @@ const TokenSelect = ({
   supportChains,
   searchPlaceholder,
   disableItemCheck,
-  style,
-  testID,
-  accessibilityLabel,
   deferModalMount = false,
   sceneActive = true,
+  onActivityActiveChange,
   ref,
-}: TokenSelectProps & RNViewProps & { ref?: Ref<TokenSelectInst> }) => {
+}: TokenSelectModalHostProps) => {
   const navigation = useNavigation();
   const TokenSelectorModal = deferModalMount
     ? DeferredTokenSelectorSheetModal
@@ -123,20 +146,22 @@ const TokenSelect = ({
   const [_favoriteFilterValue, setFavoriteFilterValue] =
     useState<FavoriteFilterType>('all');
 
-  const [_, setLongPressToken] = useLongPressTokenAtom();
-  const debouncedKeyword = useDebouncedValue(_queryConds.keyword, 250);
+  const debouncedKeyword = useDebouncedSearchKeyword(_queryConds.keyword, 250);
   const queryConds = useMemo(
     () => ({
       ..._queryConds,
-      // Clearing/reopening (or whitespace-only input) must not keep the
-      // previous search alive for another debounce interval or fire a blank search.
-      keyword: _queryConds.keyword.trim() ? debouncedKeyword.trim() : '',
+      keyword: debouncedKeyword,
     }),
     [_queryConds, debouncedKeyword],
   );
   const [isLpTokenEnabled, setIsLpTokenEnabled] = useState(false);
   const currentAccount = queryConds.account;
-  const customTestnetMap = useCustomTestnetStore(state => state.customTestnet);
+  const customTestnetMap = useActivityStore(
+    useCustomTestnetStore,
+    state => state.customTestnet,
+    Object.is,
+    { storeLabel: 'token-select-custom-testnet' },
+  );
   const customTestnetList = useMemo(
     () => Object.values(customTestnetMap),
     [customTestnetMap],
@@ -194,6 +219,7 @@ const TokenSelect = ({
 
   const handleTokenSelectorClosed = useCallback(() => {
     setIsSelectorOpen(false);
+    onActivityActiveChange(false);
     const onSelectionClosed = pendingSelectionClosedRef.current;
     cancelPendingSelectionClosed();
     // A child's blur cleanup can synchronously destroy the native sheet before
@@ -201,19 +227,21 @@ const TokenSelect = ({
     if (navigation.isFocused()) {
       onSelectionClosed?.();
     }
-  }, [cancelPendingSelectionClosed, navigation]);
+  }, [cancelPendingSelectionClosed, navigation, onActivityActiveChange]);
 
   const {
     visible: tokenSelectorVisible,
     visibleRef: tokenSelectorVisibleRef,
     tokenSelectorModalRef,
     setTokenSelectorVisible,
+    clearPendingTimers: clearPendingVisibleTimers,
   } = useTokenSelectorModalVisible({
     onVisibleChanged: visible => {
       if (visible) {
         cancelPendingSelectionClosed();
       }
       setIsSelectorOpen(prev => (prev === visible ? prev : visible));
+      onActivityActiveChange(visible);
       loadOnVisibleChanged(visible);
     },
   });
@@ -245,13 +273,6 @@ const TokenSelect = ({
     waitInitialLoadBeforeRecommended: isSwapOrBridgeFrom,
     enableRecommendedTokens: isSwapOrBridgeFrom ? isSelectorOpen : true,
   });
-
-  useImperativeHandle(ref, () => ({
-    openTokenModal: conds => {
-      setQueryConds(prev => ({ ...prev, ...conds }));
-      setTokenSelectorVisible(true, { noTriggerRerender: false });
-    },
-  }));
 
   const hasHandledTokenSelectorVisibleRef = useRef(false);
 
@@ -396,13 +417,30 @@ const TokenSelect = ({
     ],
   );
 
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearPendingCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  }, []);
+  useEffect(() => clearPendingCloseTimer, [clearPendingCloseTimer]);
+
   const handleTokenSelectorClose = useCallback(() => {
+    clearPendingCloseTimer();
+    clearPendingVisibleTimers?.();
     //FIXME: snap to close will retrigger render
-    setTimeout(() => {
+    closeTimerRef.current = setTimeout(() => {
+      closeTimerRef.current = null;
       setTokenSelectorVisible(false);
       setIsLpTokenEnabled(false);
     }, 0);
-  }, [setTokenSelectorVisible, setIsLpTokenEnabled]);
+  }, [
+    clearPendingCloseTimer,
+    clearPendingVisibleTimers,
+    setTokenSelectorVisible,
+    setIsLpTokenEnabled,
+  ]);
 
   const resetQueryConds = useCallback(() => {
     setQueryConds(prev => {
@@ -427,9 +465,35 @@ const TokenSelect = ({
   }, [chainId, accountInScreen]);
 
   const handleSelectToken = useCallback(() => {
+    clearPendingCloseTimer();
     resetQueryConds();
+    onActivityActiveChange(true);
     setTokenSelectorVisible(true);
-  }, [resetQueryConds, setTokenSelectorVisible]);
+  }, [
+    clearPendingCloseTimer,
+    onActivityActiveChange,
+    resetQueryConds,
+    setTokenSelectorVisible,
+  ]);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      openFromTrigger: handleSelectToken,
+      openTokenModal: conds => {
+        clearPendingCloseTimer();
+        setQueryConds(prev => ({ ...prev, ...conds }));
+        onActivityActiveChange(true);
+        setTokenSelectorVisible(true, { noTriggerRerender: false });
+      },
+    }),
+    [
+      clearPendingCloseTimer,
+      handleSelectToken,
+      onActivityActiveChange,
+      setTokenSelectorVisible,
+    ],
+  );
 
   const regressionSelectorActionPrefix =
     type === 'send' ? 'send-token-selector' : `token-selector.${type}`;
@@ -458,9 +522,6 @@ const TokenSelect = ({
       return isSameQueryAccount ? prev : { ...prev, account: accountInScreen };
     });
   }, [accountInScreen]);
-
-  const { t } = useTranslation();
-  const { styles } = useTheme2024({ getStyle });
 
   const shouldLoadUserTokenSettings = isSelectorOpen || isDeferredPreloadReady;
   useEffect(() => {
@@ -513,51 +574,6 @@ const TokenSelect = ({
     );
   }, [queryConds.keyword, currentAccount?.type, forScene, ofScreen, type]);
 
-  const handleTokenChange = useMemoizedFn(async (tokenItem?: TokenItem) => {
-    if (!tokenItem || !tokenItem.id) {
-      return;
-    }
-    const res = await openapi.getTokenEntity(tokenItem.id, tokenItem.chain);
-    setLongPressToken(prev => ({
-      ...prev,
-      tokenEntity: {
-        ...tokenItem,
-        identity: res,
-      },
-    }));
-  });
-
-  const tokenPressRef = useRef<typeof TouchableOpacity & View>(null);
-  const handleLongPressToken = () => {
-    if (!token) {
-      return;
-    }
-    trigger('impactLight', {
-      enableVibrateFallback: true,
-      ignoreAndroidSystemSettings: false,
-    });
-    handleTokenChange(token);
-    tokenPressRef.current?.measureInWindow((x, y) => {
-      tokenPressRef.current?.measure((_, __, ___, height) => {
-        setLongPressToken(prev => ({
-          ...prev,
-          visible: true,
-          tokenItem: token || null,
-          position: { x, y, height },
-        }));
-      });
-    });
-  };
-
-  useUnmount(() => {
-    setLongPressToken({
-      visible: false,
-      tokenItem: null,
-      position: { x: 0, y: 0, height: 0 },
-      tokenEntity: null,
-    });
-  });
-
   const {
     testnetTokenList: rawTestnetTokenList,
     loading: testnetTokenListLoading,
@@ -592,9 +608,144 @@ const TokenSelect = ({
   ]);
 
   return (
+    <TokenSelectorModal
+      searchPlaceholder={searchPlaceholder}
+      ref={tokenSelectorModalRef}
+      visible={tokenSelectorVisible}
+      list={
+        shouldUseTokenRows
+          ? EMPTY_TOKEN_LIST
+          : selectedTab === 'testnet'
+          ? testnetTokenList
+          : unFoldTokenList
+      }
+      tokenRows={shouldUseTokenRows ? tokenRows : undefined}
+      onConfirm={handleCurrentTokenChange}
+      onCancel={handleTokenSelectorClose}
+      onOpened={handleTokenSelectorOpened}
+      onClosed={handleTokenSelectorClosed}
+      onSearch={handleSearchTokens}
+      isLoading={isCustomNetworkTab ? testnetTokenListLoading : isListLoading}
+      showFavoriteFilter={!queryConds.keyword && !isCustomNetworkTab}
+      favoriteFilterValue={effectiveFavoriteFilterValue}
+      onFavoriteFilterChange={setFavoriteFilterValue}
+      type={type}
+      disableItemCheck={disableItemCheck}
+      placeholder={placeholder}
+      displayAccountFilter={allowClearAccountFilter}
+      filterAccount={queryConds.account}
+      chainServerId={queryConds.chainServerId}
+      disabledTips={'Not supported'}
+      supportChains={supportChains}
+      hideChainFilter={!SHOW_CHAIN_FILTER_SCENES.includes(type)}
+      showTestNetSwitch={isShowTestnet}
+      selectTab={selectedTab}
+      onTabChange={onTabChange}
+      showLpTokenSwitch={!queryConds.keyword && !isCustomNetworkTab}
+      isLpTokenEnabled={effectiveIsLpTokenEnabled}
+      onLpTokenChange={setIsLpTokenEnabled}
+      showCustomNetworkChainPreview={isCustomNetworkTab}
+      customNetworkTop3Chains={customNetworkTop3Chains}
+    />
+  );
+};
+
+const TokenSelectModalHost = React.memo(TokenSelectModalHostInner);
+
+const TokenSelectInner = ({
+  token,
+  onChange,
+  onTokenChange,
+  onTokenSelectionClosed,
+  accountInScreen,
+  chainId,
+  type = 'send',
+  placeholder,
+  supportChains,
+  searchPlaceholder,
+  disableItemCheck,
+  style,
+  testID,
+  accessibilityLabel,
+  deferModalMount = false,
+  sceneActive = true,
+  ref,
+}: TokenSelectProps & RNViewProps & { ref?: Ref<TokenSelectInst> }) => {
+  const { t } = useTranslation();
+  const { styles } = useTheme2024({ getStyle });
+  const [, setLongPressToken] = useLongPressTokenAtom();
+  const [isModalActivityActive, setIsModalActivityActive] = useState(false);
+  const modalHostRef = useRef<TokenSelectModalHostInst>(null);
+
+  const handleActivityActiveChange = useCallback((active: boolean) => {
+    setIsModalActivityActive(prev => (prev === active ? prev : active));
+  }, []);
+
+  const handlePressSelectToken = useCallback(() => {
+    setIsModalActivityActive(true);
+    modalHostRef.current?.openFromTrigger();
+  }, []);
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      openTokenModal: conds => {
+        setIsModalActivityActive(true);
+        modalHostRef.current?.openTokenModal(conds);
+      },
+    }),
+    [],
+  );
+
+  const handleTokenChange = useMemoizedFn(async (tokenItem?: TokenItem) => {
+    if (!tokenItem || !tokenItem.id) {
+      return;
+    }
+    const res = await openapi.getTokenEntity(tokenItem.id, tokenItem.chain);
+    setLongPressToken(prev => ({
+      ...prev,
+      tokenEntity: {
+        ...tokenItem,
+        identity: res,
+      },
+    }));
+  });
+
+  const tokenPressRef = useRef<typeof TouchableOpacity & View>(null);
+  const handleLongPressToken = useCallback(() => {
+    if (!token) {
+      return;
+    }
+    trigger('impactLight', {
+      enableVibrateFallback: true,
+      ignoreAndroidSystemSettings: false,
+    });
+    handleTokenChange(token);
+    tokenPressRef.current?.measureInWindow((x, y) => {
+      tokenPressRef.current?.measure((_, __, ___, height) => {
+        setLongPressToken(prev => ({
+          ...prev,
+          visible: true,
+          tokenItem: token || null,
+          position: { x, y, height },
+        }));
+      });
+    });
+  }, [handleTokenChange, setLongPressToken, token]);
+
+  useUnmount(() => {
+    setLongPressToken({
+      visible: false,
+      tokenItem: null,
+      position: { x: 0, y: 0, height: 0 },
+      tokenEntity: null,
+    });
+  });
+
+  return (
     <>
       <TouchableOpacity
-        onPress={handleSelectToken}
+        onPress={handlePressSelectToken}
         onLongPress={handleLongPressToken}
         ref={tokenPressRef}
         testID={testID}
@@ -629,49 +780,31 @@ const TokenSelect = ({
         </View>
       </TouchableOpacity>
 
-      <TokenSelectorModal
-        searchPlaceholder={searchPlaceholder}
-        ref={tokenSelectorModalRef}
-        visible={tokenSelectorVisible}
-        list={
-          shouldUseTokenRows
-            ? EMPTY_TOKEN_LIST
-            : selectedTab === 'testnet'
-            ? testnetTokenList
-            : unFoldTokenList
-        }
-        tokenRows={shouldUseTokenRows ? tokenRows : undefined}
-        onConfirm={handleCurrentTokenChange}
-        onCancel={handleTokenSelectorClose}
-        onOpened={handleTokenSelectorOpened}
-        onClosed={handleTokenSelectorClosed}
-        onSearch={handleSearchTokens}
-        isLoading={isCustomNetworkTab ? testnetTokenListLoading : isListLoading}
-        showFavoriteFilter={!queryConds.keyword && !isCustomNetworkTab}
-        favoriteFilterValue={effectiveFavoriteFilterValue}
-        onFavoriteFilterChange={setFavoriteFilterValue}
-        type={type}
-        disableItemCheck={disableItemCheck}
-        selectToken={token}
-        placeholder={placeholder}
-        displayAccountFilter={allowClearAccountFilter}
-        filterAccount={queryConds.account}
-        chainServerId={queryConds.chainServerId}
-        disabledTips={'Not supported'}
-        supportChains={supportChains}
-        hideChainFilter={!SHOW_CHAIN_FILTER_SCENES.includes(type)}
-        showTestNetSwitch={isShowTestnet}
-        selectTab={selectedTab}
-        onTabChange={onTabChange}
-        showLpTokenSwitch={!queryConds.keyword && !isCustomNetworkTab}
-        isLpTokenEnabled={effectiveIsLpTokenEnabled}
-        onLpTokenChange={setIsLpTokenEnabled}
-        showCustomNetworkChainPreview={isCustomNetworkTab}
-        customNetworkTop3Chains={customNetworkTop3Chains}
-      />
+      <StoreActivityBoundary
+        active={isModalActivityActive}
+        label={`token-select-${type}`}>
+        <TokenSelectModalHost
+          ref={modalHostRef}
+          onActivityActiveChange={handleActivityActiveChange}
+          onChange={onChange}
+          onTokenChange={onTokenChange}
+          onTokenSelectionClosed={onTokenSelectionClosed}
+          accountInScreen={accountInScreen}
+          chainId={chainId}
+          type={type}
+          placeholder={placeholder}
+          supportChains={supportChains}
+          searchPlaceholder={searchPlaceholder}
+          disableItemCheck={disableItemCheck}
+          deferModalMount={deferModalMount}
+          sceneActive={sceneActive}
+        />
+      </StoreActivityBoundary>
     </>
   );
 };
+
+const TokenSelect = React.memo(TokenSelectInner);
 const getStyle = createGetStyles2024(({ colors2024 }) => ({
   wrapper: {
     borderRadius: 100,
