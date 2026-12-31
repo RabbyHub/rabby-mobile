@@ -1,5 +1,11 @@
 import React from 'react';
-import { View, Pressable, StyleSheet } from 'react-native';
+import {
+  View,
+  Pressable,
+  StyleSheet,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Text } from '@/components/Typography';
 import { DirectSignGasInfo } from '@/screens/Bridge/components/BridgeShowMore';
@@ -17,6 +23,9 @@ type Props = {
   hasCurrentGasResult: boolean;
   instance: SignatureManager;
   onRetry: () => void;
+  /** When true, hide the normal gas row (both sponsored and payable) and only render red inline error messages when preparation/simulation fails or submission is blocked. */
+  errorsOnly?: boolean;
+  style?: StyleProp<ViewStyle>;
 };
 
 function StaticGasRow({
@@ -100,15 +109,33 @@ function PreparedDepositGasRow(props: Props) {
     if (
       forbidden ||
       sponsored ||
+      props.errorsOnly ||
       (!ctx.isGasNotEnough && ctx.gasMethod !== 'gasAccount')
     ) {
       message =
-        forbidden?.msg || t('page.sendToken.balanceError.insufficientBalance');
+        forbidden?.msg ||
+        (props.errorsOnly && ctx.isGasNotEnough
+          ? t('page.signFooterBar.gasless.notEnough')
+          : t('page.sendToken.balanceError.insufficientBalance'));
     }
   }
 
+  if (props.errorsOnly) {
+    if (!message) {
+      return null;
+    }
+    return (
+      <View style={[styles.settings, props.style]}>
+        <InlineMessage
+          message={message}
+          onRetry={preparationFailed && !blocked ? onRetry : undefined}
+        />
+      </View>
+    );
+  }
+
   return (
-    <View style={styles.settings}>
+    <View style={[styles.settings, props.style]}>
       {estimated && !sponsored ? (
         <SignatureInstanceProvider instance={instance}>
           <DirectSignGasInfo
@@ -139,7 +166,7 @@ function PreparedDepositGasRow(props: Props) {
 export const DepositGasRow = (props: Props) =>
   props.hasCurrentGasResult ? (
     <PreparedDepositGasRow {...props} />
-  ) : (
+  ) : props.errorsOnly ? null : (
     <StaticGasRow loading={props.loading} />
   );
 

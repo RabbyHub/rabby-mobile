@@ -3161,7 +3161,8 @@
         "upTo": "最大",
         "minMargin": "最小証拠金は{{amount}}です。",
         "maxMargin": "最大証拠金は{{amount}}です。",
-        "onlyIsolated": "このトークンではアイソレート証拠金のみ利用できます"
+        "onlyIsolated": "このトークンではアイソレート証拠金のみ利用できます",
+        "payWithWalletAssets": "ウォレット資産で支払う"
       },
       "MarketSlippage": {
         "estimatedSlippage": "推定スリッページ",
@@ -3229,6 +3230,30 @@
       },
       "PerpsAbout": {
         "title": "概要"
+      },
+      "PerpsPayWithPopup": {
+        "title": "支払い方法",
+        "perpsBalance": "Perps残高",
+        "walletAssets": "ウォレットから選択",
+        "emptyWalletAssets": "利用可能な資産がありません。ウォレットに入金してください。",
+        "depositEntry": "入金",
+        "minimumDepositError": "最低入金額は $5 です。",
+        "costsFootnote": "ブリッジのスリッページが発生する場合があります。",
+        "estDepositReceive": "受取予定",
+        "activationFeeIncludedNote": "Hyperliquidの新規アカウント初回有効化手数料 $1 が含まれます。",
+        "costsFootnoteShort": "ブリッジのスリッページおよび",
+        "activationFeeShort": "$1 手数料",
+        "activationFeeTipTitle": "新規アカウント有効化手数料",
+        "activationFeeTipDesc": "新規Hyperliquidアカウントでは初回のクロスチェーン入金時に1回限り$1の有効化手数料が発生し、受取額から自動的に差し引かれます。"
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "入金中...",
+        "submittingOrder": "注文を送信中...",
+        "submitted": "注文を送信しました。",
+        "timedOut": "注文がタイムアウトしました。再度送信してください。",
+        "priceChanged": "価格が変動しました。再度送信してください。",
+        "openFailed": "ポジションの開設に失敗しました。",
+        "tpSlNotFullySet": "ポジションを開設しましたが、TP/SL が完全に設定されませんでした。ポジション詳細から再設定してください。"
       }
     },
     "devUIBuiltInPages": {

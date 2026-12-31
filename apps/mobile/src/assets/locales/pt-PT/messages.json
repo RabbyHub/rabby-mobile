@@ -3405,7 +3405,8 @@
         "maxMargin": "A margem máxima é {{amount}}",
         "upTo": "Até",
         "minMargin": "A margem mínima é {{amount}}",
-        "onlyIsolated": "Apenas margem isolada é suportada para este token."
+        "onlyIsolated": "Apenas margem isolada é suportada para este token.",
+        "payWithWalletAssets": "Pagar com ativos da carteira"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Slippage estimado",
@@ -3473,6 +3474,30 @@
       },
       "PerpsAbout": {
         "title": "Sobre"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Pagar com",
+        "perpsBalance": "Saldo Perps",
+        "walletAssets": "Selecionar da carteira",
+        "emptyWalletAssets": "Sem ativos disponíveis. Por favor, adicione fundos à sua carteira.",
+        "depositEntry": "Depositar",
+        "minimumDepositError": "O valor mínimo de depósito é $5.",
+        "costsFootnote": "Pode ocorrer derrapagem na ponte.",
+        "estDepositReceive": "Recebimento est.",
+        "activationFeeIncludedNote": "Inclui a taxa única de ativação de $1 da Hyperliquid para novas contas.",
+        "costsFootnoteShort": "Pode ocorrer derrapagem na ponte e",
+        "activationFeeShort": "taxa de $1",
+        "activationFeeTipTitle": "Taxa de ativação de nova conta",
+        "activationFeeTipDesc": "Novas contas Hyperliquid incorrem numa taxa única de ativação de $1 no primeiro depósito cross-chain, deduzida automaticamente do montante recebido."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Depositando...",
+        "submittingOrder": "Enviando ordem...",
+        "submitted": "Ordem enviada.",
+        "timedOut": "A ordem expirou. Por favor, envie novamente.",
+        "priceChanged": "O preço mudou. Por favor, envie novamente.",
+        "openFailed": "Falha ao abrir posição.",
+        "tpSlNotFullySet": "Posição aberta, mas TP/SL não foi totalmente definido. Defina nos detalhes da posição."
       }
     },
     "devUIBuiltInPages": {

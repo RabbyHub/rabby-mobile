@@ -3121,7 +3121,8 @@
         "upTo": "Jusqu'à",
         "minMargin": "La marge minimale est de {{amount}}",
         "maxMargin": "La marge maximale est {{amount}}",
-        "onlyIsolated": "Seule la marge isolée est prise en charge pour ce token."
+        "onlyIsolated": "Seule la marge isolée est prise en charge pour ce token.",
+        "payWithWalletAssets": "Payer avec les actifs du portefeuille"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Slippage estimé",
@@ -3189,6 +3190,30 @@
       },
       "PerpsAbout": {
         "title": "À propos"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Payer avec",
+        "perpsBalance": "Solde Perps",
+        "walletAssets": "Sélectionner depuis le portefeuille",
+        "emptyWalletAssets": "Aucun actif disponible. Veuillez approvisionner votre portefeuille.",
+        "depositEntry": "Déposer",
+        "minimumDepositError": "Le montant minimum de dépôt est de 5 $.",
+        "costsFootnote": "Un glissement de pont peut survenir.",
+        "estDepositReceive": "Réception est.",
+        "activationFeeIncludedNote": "Inclut les frais uniques d'activation de 1 $ de Hyperliquid pour les nouveaux comptes.",
+        "costsFootnoteShort": "Peut entraîner un glissement de pont et",
+        "activationFeeShort": "des frais de 1 $",
+        "activationFeeTipTitle": "Frais d'activation de nouveau compte",
+        "activationFeeTipDesc": "Les nouveaux comptes Hyperliquid entraînent des frais uniques d'activation de 1 $ lors du premier dépôt cross-chain, automatiquement déduits du montant reçu."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Dépôt en cours...",
+        "submittingOrder": "Envoi de l'ordre...",
+        "submitted": "Ordre soumis.",
+        "timedOut": "L'ordre a expiré. Veuillez réessayer.",
+        "priceChanged": "Le prix a changé. Veuillez soumettre à nouveau.",
+        "openFailed": "Échec de l’ouverture de la position.",
+        "tpSlNotFullySet": "Position ouverte, mais le TP/SL n’a pas été entièrement défini. Veuillez le configurer dans les détails de la position."
       }
     },
     "devUIBuiltInPages": {

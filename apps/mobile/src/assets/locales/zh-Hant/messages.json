@@ -3284,7 +3284,8 @@
         "minMargin": "最低保證金為 {{amount}}",
         "maxMargin": "最高保證金為 {{amount}}",
         "upTo": "高達",
-        "onlyIsolated": "該代幣僅支援逐倉保證金"
+        "onlyIsolated": "該代幣僅支援逐倉保證金",
+        "payWithWalletAssets": "使用錢包資產支付"
       },
       "MarketSlippage": {
         "estimatedSlippage": "預估滑點",
@@ -3352,6 +3353,30 @@
       },
       "PerpsAbout": {
         "title": "關於"
+      },
+      "PerpsPayWithPopup": {
+        "title": "支付方式",
+        "perpsBalance": "永續合約餘額",
+        "walletAssets": "從錢包選擇",
+        "emptyWalletAssets": "暫無可用資產，請先向錢包充值",
+        "depositEntry": "充值",
+        "minimumDepositError": "最低充值金額為 $5",
+        "costsFootnote": "可能存在跨鏈滑點",
+        "estDepositReceive": "預計收到",
+        "activationFeeIncludedNote": "包含 Hyperliquid 新帳戶一次性 $1 啟動費",
+        "costsFootnoteShort": "可能存在跨鏈滑點及",
+        "activationFeeShort": "$1 啟動費",
+        "activationFeeTipTitle": "新帳戶啟動費",
+        "activationFeeTipDesc": "新的 Hyperliquid 帳戶在首次跨鏈充值時需支付一次性 $1 啟動費，該費用將從到帳金額中自動扣除。"
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "充值中...",
+        "submittingOrder": "訂單提交中...",
+        "submitted": "訂單已提交",
+        "timedOut": "訂單已超時，請重新提交",
+        "priceChanged": "價格已變動，請重新提交",
+        "openFailed": "開倉失敗",
+        "tpSlNotFullySet": "倉位已開啟，止盈/止損未完全生效，請在倉位中重新設置"
       }
     },
     "devUIBuiltInPages": {

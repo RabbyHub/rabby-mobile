@@ -52,6 +52,7 @@ const setup = (
   status: SignatureStatus = 'ready',
   hasCurrentGasResult = true,
   loading = false,
+  errorsOnly = false,
 ) => {
   const state = {
     status,
@@ -74,6 +75,7 @@ const setup = (
         loading={loading}
         onRetry={onRetry}
         hasCurrentGasResult={hasCurrentGasResult}
+        errorsOnly={errorsOnly}
       />,
     ),
   };
@@ -195,4 +197,62 @@ it('keeps simulation errors visible even if gas is sponsored', () => {
   expect(view.queryByText(insufficientGas)).toBeNull();
   fireEvent.press(view.getByText(retryLabel));
   expect(onRetry).toHaveBeenCalledTimes(1);
+});
+
+describe('errorsOnly', () => {
+  it('hides the row when loading, sponsored, or payable without errors', () => {
+    expect(setup({}, 'idle', false, true, true).view.toJSON()).toBeNull();
+    expect(
+      setup(
+        { isGasNotEnough: true, useGasless: true },
+        'ready',
+        true,
+        false,
+        true,
+      ).view.toJSON(),
+    ).toBeNull();
+    expect(
+      setup(
+        { isGasNotEnough: false },
+        'ready',
+        true,
+        false,
+        true,
+      ).view.toJSON(),
+    ).toBeNull();
+    expect(
+      setup(
+        {
+          gasMethod: 'gasAccount',
+          gasAccount: { is_gas_account: true, balance_is_enough: true },
+          noCustomRPC: true,
+          isGasNotEnough: true,
+        },
+        'ready',
+        true,
+        false,
+        true,
+      ).view.toJSON(),
+    ).toBeNull();
+  });
+
+  it('shows inline error text when gas is insufficient and blocks submission', () => {
+    const { view } = setup(
+      { gasMethod: 'native', isGasNotEnough: true, disabledProcess: true },
+      'ready',
+      true,
+      false,
+      true,
+    );
+    expect(view.getByText(insufficientGas)).toBeTruthy();
+    expect(view.queryByText(feeLabel)).toBeNull();
+  });
+
+  it('shows inline error with retry when simulation fails', () => {
+    const { view, onRetry } = setup({}, 'prefetch_failure', true, false, true);
+    expect(view.getByText('page.signTx.swap.simulationFailed')).toBeTruthy();
+    expect(view.queryByText(feeLabel)).toBeNull();
+    fireEvent.press(view.getByText(retryLabel));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
 });

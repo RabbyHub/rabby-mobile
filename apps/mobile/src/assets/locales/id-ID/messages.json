@@ -3111,7 +3111,8 @@
         "upTo": "Hingga",
         "minMargin": "Margin minimum adalah {{amount}}",
         "maxMargin": "Margin maksimum adalah {{amount}}",
-        "onlyIsolated": "Hanya margin terisolasi yang didukung untuk token ini"
+        "onlyIsolated": "Hanya margin terisolasi yang didukung untuk token ini",
+        "payWithWalletAssets": "Bayar dengan aset dompet"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Estimasi selip",
@@ -3179,6 +3180,30 @@
       },
       "PerpsAbout": {
         "title": "Tentang"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Bayar dengan",
+        "perpsBalance": "Saldo Perps",
+        "walletAssets": "Pilih dari dompet",
+        "emptyWalletAssets": "Tidak ada aset tersedia. Silakan isi saldo dompet Anda.",
+        "depositEntry": "Deposit",
+        "minimumDepositError": "Jumlah deposit minimum adalah $5.",
+        "costsFootnote": "Mungkin terdapat slippage bridge.",
+        "estDepositReceive": "Estimasi Diterima",
+        "activationFeeIncludedNote": "Termasuk biaya aktivasi akun baru Hyperliquid satu kali sebesar $1.",
+        "costsFootnoteShort": "Mungkin terdapat slippage bridge dan",
+        "activationFeeShort": "biaya $1",
+        "activationFeeTipTitle": "Biaya Aktivasi Akun Baru",
+        "activationFeeTipDesc": "Akun Hyperliquid baru dikenakan biaya aktivasi satu kali sebesar $1 pada deposit lintas jaringan pertama, yang otomatis dipotong dari jumlah yang diterima."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Sedang deposit...",
+        "submittingOrder": "Mengirim pesanan...",
+        "submitted": "Pesanan dikirim.",
+        "timedOut": "Pesanan kehabisan waktu. Silakan kirim ulang.",
+        "priceChanged": "Harga berubah. Silakan kirim ulang.",
+        "openFailed": "Gagal membuka posisi.",
+        "tpSlNotFullySet": "Posisi terbuka, tetapi TP/SL belum sepenuhnya diatur. Silakan atur di detail posisi."
       }
     },
     "devUIBuiltInPages": {

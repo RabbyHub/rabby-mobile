@@ -3404,7 +3404,8 @@
         "minMargin": "Der Mindestmargin beträgt {{amount}}",
         "upTo": "Bis zu",
         "maxMargin": "Der maximale Betrag beträgt {{amount}}",
-        "onlyIsolated": "Für dieses Token wird nur isolierte Margin unterstützt."
+        "onlyIsolated": "Für dieses Token wird nur isolierte Margin unterstützt.",
+        "payWithWalletAssets": "Mit Wallet-Assets zahlen"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Geschätzte Slippage",
@@ -3472,6 +3473,30 @@
       },
       "PerpsAbout": {
         "title": "Über"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Bezahlen mit",
+        "perpsBalance": "Perps-Guthaben",
+        "walletAssets": "Aus Wallet wählen",
+        "emptyWalletAssets": "Keine Assets verfügbar. Bitte lade deine Wallet auf.",
+        "depositEntry": "Einzahlen",
+        "minimumDepositError": "Der Mindesteinzahlungsbetrag beträgt $5.",
+        "costsFootnote": "Es kann zu Bridge-Slippage kommen.",
+        "estDepositReceive": "Gesch. Erhalt",
+        "activationFeeIncludedNote": "Beinhaltet die einmalige $1-Aktivierungsgebühr von Hyperliquid für neue Konten.",
+        "costsFootnoteShort": "Es kann zu Bridge-Slippage sowie",
+        "activationFeeShort": "$1 Gebühr",
+        "activationFeeTipTitle": "Aktivierungsgebühr für neue Konten",
+        "activationFeeTipDesc": "Für neue Hyperliquid-Konten fällt bei der ersten Cross-Chain-Einzahlung eine einmalige Aktivierungsgebühr von $1 an, die automatisch vom erhaltenen Betrag abgezogen wird."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Einzahlung läuft...",
+        "submittingOrder": "Order wird übermittelt...",
+        "submitted": "Order übermittelt.",
+        "timedOut": "Zeitüberschreitung der Order. Bitte erneut senden.",
+        "priceChanged": "Preis hat sich geändert. Bitte erneut senden.",
+        "openFailed": "Position konnte nicht eröffnet werden.",
+        "tpSlNotFullySet": "Position eröffnet, aber TP/SL wurde nicht vollständig gesetzt. Bitte in den Positionsdetails festlegen."
       }
     },
     "devUIBuiltInPages": {
