@@ -78,6 +78,27 @@ on iOS.
   the same internal track from JS as well.
 - A container whose width changes between states causes jitter no animation
   tuning can fix. Pin the container width first, then animate.
+- **Lottie on iOS**: lottie-ios's default `.automatic` renderer prefers the
+  CoreAnimation engine. At first play, `CoreAnimationLayer.display() ->
+  setupAnimation` builds the CAAnimation/keyframe tree synchronously on the
+  main thread. Large vector animations can block the main thread for 1-2s,
+  which freezes Reanimated's main-thread `CADisplayLink` and all Reanimated
+  animations even though JS timers keep running.
+  - When adding or changing a Lottie animation on iOS, verify that mounting and
+    first play do not stall the main thread. If they do, set the **iOS-only**
+    `renderMode="SOFTWARE"` (Lottie's main-thread renderer) to avoid the
+    CoreAnimation setup stall.
+  - Do not set `renderMode="SOFTWARE"` on Android: `renderMode` is
+    cross-platform there and SOFTWARE selects Lottie Android's software
+    renderer. Gate it with `Platform.OS === 'ios'`.
+  - Evidence pattern: compare JS timers against Reanimated/main-thread frame
+    callbacks. If JS timers stay on time while `useFrameCallback` or the
+    display link stops right after `play()`, suspect native main-thread work
+    (Lottie/CoreAnimation), not JS-thread derivation.
+  - Reference: onboarding `WalletSuccessCard` success animation
+    (`animation-create-success.min.json`, ~496KB / 97 assets / 400 frames)
+    stalled ~1.0s on iPhone 17 Pro and ~2.2s on iPhone 13 mini Debug until
+    switched to iOS-only `renderMode="SOFTWARE"`.
 
 ## Acceptance
 

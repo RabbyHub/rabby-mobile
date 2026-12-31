@@ -25,6 +25,7 @@ jest.mock('@/core/serviceApi/keyring', () => ({
   keyringServiceApi: {
     getKeyringClassForType: () => mockGetKeyringClassForType(),
   },
+  bindKeyringEvent: jest.fn(() => Promise.resolve(() => {})),
 }));
 jest.mock('@/core/serviceApi/preference', () => ({}));
 jest.mock('@/core/utils/authReadinessDiagnostics', () => ({}));

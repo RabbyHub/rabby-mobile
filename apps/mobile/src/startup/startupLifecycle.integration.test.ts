@@ -1,3 +1,4 @@
+import { jest } from '@jest/globals';
 import { createStore } from 'zustand/vanilla';
 
 jest.mock('react-native-haptic-feedback', () => ({
@@ -28,6 +29,10 @@ import {
   resetHomeStartupReady,
   scheduleHomeStartupReady,
 } from '@/core/utils/homeStartupReady';
+import {
+  getAppEntryPostStartupReady,
+  resetAppEntryPostStartupReady,
+} from '@/core/utils/appEntryPostStartupReady';
 import {
   runStartupTask,
   type StartupTaskHandle,
@@ -68,7 +73,7 @@ const EXPECTED_LAUNCH_TASK_LABELS = [
 ];
 
 function createDeferred(): Deferred {
-  let resolve = () => undefined;
+  let resolve!: () => void;
   const promise = new Promise<void>(release => {
     resolve = release;
   });
@@ -194,6 +199,7 @@ describe.each([
     jest.spyOn(console, 'info').mockImplementation(() => undefined);
     resetHomeStartupReady();
     resetHomeStartupMilestonesForTests();
+    resetAppEntryPostStartupReady();
   });
 
   afterEach(() => {
@@ -359,6 +365,7 @@ describe.each([
 
       expect(getHomeStartupReady()).toBe(true);
       expect(getHomePostStartupReady()).toBe(true);
+      expect(getAppEntryPostStartupReady()).toBe(true);
       expect(events).toContain('custom-testnet:snapshot-hydrated');
       expect(events).toEqual(
         expect.arrayContaining([

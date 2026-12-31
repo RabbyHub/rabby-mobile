@@ -13,6 +13,7 @@ const coldStartScenarios = [
   'manual-unlock',
   'valid-session',
   'no-account',
+  'no-account-cold-start',
   'persisted-empty-wallet',
   'auto-unlock-failure',
   'security-chain-failure',
@@ -56,6 +57,6 @@ for (const scenario of coldStartScenarios) {
     '--runTestsByPath',
     coldStartTest,
     '--testNamePattern',
-    `app-state cold start integration: ${scenario}`,
+    `app-state cold start integration: ${scenario}(?: |$)`,
   ]);
 }
