@@ -6,8 +6,24 @@ import FirstHomeNotificationPrompt from './FirstHomeNotificationPrompt';
 const mockRefresh = jest.fn();
 const mockPermission = jest.fn();
 const mockBlocked = jest.fn();
+const mockPlatform = { isAndroid: false, isGteAndroid13: true };
+let mockAppEnabled = false;
 const mockPreferences = { firstHomePrompt: 'pending', guideRetryAt: 0 };
 
+jest.mock('@/core/native/utils', () => ({
+  get IS_ANDROID() {
+    return mockPlatform.isAndroid;
+  },
+}));
+jest.mock('@/core/utils/device', () => ({
+  __esModule: true,
+  default: {
+    isGteAndroid: () => mockPlatform.isGteAndroid13,
+  },
+}));
+jest.mock('@/core/serviceApi/preference', () => ({
+  getPreferenceSnapshot: () => mockAppEnabled,
+}));
 jest.mock('@/core/notifications/preferences', () => ({
   notificationPreferences: Object.assign(
     (select: (state: typeof mockPreferences) => boolean) =>
@@ -74,6 +90,9 @@ beforeEach(() => {
   AppState.currentState = 'active';
   mockPreferences.firstHomePrompt = 'pending';
   mockPreferences.guideRetryAt = 0;
+  mockPlatform.isAndroid = false;
+  mockPlatform.isGteAndroid13 = true;
+  mockAppEnabled = false;
   mockPermission.mockResolvedValue(false);
   mockBlocked.mockReturnValue(false);
 });
@@ -111,6 +130,27 @@ it('skips the guide when permission has already been granted', async () => {
   await showGuide();
   expect(screen.queryByText('page.setting.push.title')).toBeNull();
   expect(mockPreferences.firstHomePrompt).toBe('done');
+  expect(mockRefresh).not.toHaveBeenCalled();
+});
+
+it('enables notifications by default on Android 12 and below when OS permission is already granted', async () => {
+  mockPlatform.isAndroid = true;
+  mockPlatform.isGteAndroid13 = false;
+  mockPermission.mockResolvedValue(true);
+  await showGuide();
+  expect(screen.queryByText('page.setting.push.title')).toBeNull();
+  expect(mockPreferences.firstHomePrompt).toBe('done');
+  expect(mockRefresh.mock.calls).toEqual([['enable']]);
+});
+
+it('does not overwrite existing opt-in on Android 12 and below', async () => {
+  mockPlatform.isAndroid = true;
+  mockPlatform.isGteAndroid13 = false;
+  mockAppEnabled = true;
+  mockPermission.mockResolvedValue(true);
+  await showGuide();
+  expect(mockPreferences.firstHomePrompt).toBe('done');
+  expect(mockRefresh).not.toHaveBeenCalled();
 });
 
 it('does not consume an impression if another modal appeared during the check', async () => {
