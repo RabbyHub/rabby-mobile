@@ -586,18 +586,14 @@ export const usePerpsPosition = () => {
                             'page.perpsDetail.PerpsWalletOrderStatus.tpSlNotFullySet',
                           );
                         Sentry.captureException(
-                          new Error(
-                            'PERPS bind TP/SL after open incomplete: ' +
-                              JSON.stringify({
-                                requestedLegCount,
-                                acceptedCount,
-                                statuses,
-                                params,
-                                filled,
-                              }),
-                          ),
+                          new Error('PERPS bind TP/SL after open incomplete'),
                           {
                             tags: { perps_action: 'bind tp/sl after open' },
+                            extra: {
+                              outcome: tpSlStatus,
+                              requestedLegCount,
+                              acceptedCount,
+                            },
                           },
                         );
                       }
@@ -616,12 +612,13 @@ export const usePerpsPosition = () => {
                     tpSlError,
                   );
                   Sentry.captureException(
-                    tpSlError instanceof Error
-                      ? tpSlError
-                      : new Error(String(tpSlError)),
+                    new Error('PERPS bind TP/SL after open failed'),
                     {
                       tags: { perps_action: 'bind tp/sl after open' },
-                      extra: { params, filled },
+                      extra: {
+                        outcome: 'failed',
+                        requestedLegCount,
+                      },
                     },
                   );
                 }

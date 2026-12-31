@@ -6,6 +6,7 @@ const mockBindTpslByOrderId = jest.fn();
 const mockFetchClearinghouseStateHttp = jest.fn();
 const mockFetchPositionOpenOrdersHttp = jest.fn(async () => undefined);
 const mockShowToast = jest.fn();
+const mockCaptureException = jest.fn();
 
 let mockAccountAddress = '0x1111111111111111111111111111111111111111';
 let mockRuntimeGeneration = 1;
@@ -80,7 +81,7 @@ jest.mock('@/utils/async', () => ({
 }));
 
 jest.mock('@sentry/react-native', () => ({
-  captureException: jest.fn(),
+  captureException: (...args: any[]) => mockCaptureException(...args),
 }));
 
 jest.mock('react-i18next', () => ({
@@ -265,7 +266,7 @@ describe('usePerpsPosition handleOpenPosition', () => {
     });
   });
 
-  it('reports partial TP/SL outcome when one leg is rejected or missing in response statuses', async () => {
+  it('reports partial TP/SL outcome and logs only allowlisted metadata to Sentry without trade details', async () => {
     mockMarketOrderOpen.mockResolvedValueOnce({
       response: {
         data: {
@@ -318,6 +319,17 @@ describe('usePerpsPosition handleOpenPosition', () => {
       'page.perpsDetail.PerpsWalletOrderStatus.tpSlNotFullySet',
       'error',
     );
+    expect(mockCaptureException).toHaveBeenCalledTimes(1);
+    const [sentryErr, sentryOpts] = mockCaptureException.mock.calls[0];
+    expect(sentryErr.message).toBe('PERPS bind TP/SL after open incomplete');
+    expect(sentryOpts).toEqual({
+      tags: { perps_action: 'bind tp/sl after open' },
+      extra: {
+        outcome: 'partial',
+        requestedLegCount: 2,
+        acceptedCount: 1,
+      },
+    });
   });
 
   it('does not call bindTpslByOrderId when marketOrderOpen fails and reports failed tpSlStatus when bind rejects', async () => {
@@ -345,7 +357,7 @@ describe('usePerpsPosition handleOpenPosition', () => {
     expect(mockShowToast).toHaveBeenCalledWith('Insufficient margin', 'error');
 
     // If parent order fills but TP/SL bind rejects, parent fill is preserved
-    // with explicit failed tpSlStatus so callers never report full success.
+    // with explicit failed tpSlStatus and allowlisted Sentry payload only.
     mockMarketOrderOpen.mockResolvedValueOnce({
       response: {
         data: {
@@ -385,6 +397,15 @@ describe('usePerpsPosition handleOpenPosition', () => {
       totalSz: '0.9',
       tpSlStatus: 'failed',
       tpSlErrorMessage: 'Invalid TP price',
+    });
+    const [failedErr, failedOpts] = mockCaptureException.mock.calls[0];
+    expect(failedErr.message).toBe('PERPS bind TP/SL after open failed');
+    expect(failedOpts).toEqual({
+      tags: { perps_action: 'bind tp/sl after open' },
+      extra: {
+        outcome: 'failed',
+        requestedLegCount: 2,
+      },
     });
   });
 });
