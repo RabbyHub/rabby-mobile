@@ -43,12 +43,6 @@ export const E2E_ID = {
     watchAddressInput: 'e2e.home.watch-address.input',
     watchAddressEnsResult: 'e2e.home.watch-address.ens-result',
     watchAddressSubmit: 'e2e.home.watch-address.submit',
-    singleBalanceValue: 'e2e.home.single-address.balance.value',
-    singleBalanceLoading: 'e2e.home.single-address.balance.loading',
-    singleChangeLoading: 'e2e.home.single-address.change.loading',
-    singleCurveLoading: 'e2e.home.single-address.curve.loading',
-    singleCurveToggle: 'e2e.home.single-address.curve.toggle',
-    singleAddressBack: 'e2e.home.single-address.back',
   },
   settings: {
     uiPlayground: 'e2e.settings.ui-playground',

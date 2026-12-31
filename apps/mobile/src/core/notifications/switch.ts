@@ -1,12 +1,18 @@
-import { AppState, PermissionsAndroid, Platform } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 
 import { getPreferenceSnapshot } from '@/core/serviceApi/preference';
 import DeviceUtils from '@/core/utils/device';
-import { PerAndroid } from '@/core/utils/permissions';
+import {
+  checkNotifications,
+  openSettings,
+  requestNotifications,
+  RESULTS,
+} from 'react-native-permissions';
 import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
 import type { PushNotificationPermissions } from '@react-native-community/push-notification-ios';
 import PushNotificationIOS from '@react-native-community/push-notification-ios';
-import { APP_FEATURE_SWITCH } from '@/constant';
+import { APP_FEATURE_SWITCH, APPLICATION_ID } from '@/constant';
+import { notificationPreferences } from './preferences';
 
 export function iosCheckPermission(): Promise<PushNotificationPermissions> {
   return new Promise(resolve => {
@@ -27,43 +33,126 @@ export const checkNotificationPermission = async (): Promise<boolean> => {
     return settings.alert === true;
   }
 
-  if (DeviceUtils.isGteAndroid(13)) {
-    const status = await PermissionsAndroid.check(
-      PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
+  const granted = (await checkNotifications()).status === RESULTS.GRANTED;
+  if (
+    granted &&
+    notificationPreferences.getState().androidNotificationBlocked
+  ) {
+    notificationPreferences.setState({ androidNotificationBlocked: false });
+  }
+  return granted;
+};
+
+export async function requestUngrantedNotificationPermission() {
+  if (!APP_FEATURE_SWITCH.transactionNotification) return false;
+  if (IS_IOS) {
+    const status = await iosCheckPermission();
+    if (status.authorizationStatus !== 0) return false;
+  }
+  // Android 12 and older have no runtime prompt. On newer Android versions
+  // a suppressed request can still emit blur, so never request again once
+  // the OS has reported BLOCKED.
+  if (
+    IS_ANDROID &&
+    (!DeviceUtils.isGteAndroid(13) ||
+      notificationPreferences.getState().androidNotificationBlocked)
+  )
+    return false;
+  // A second Android denial can return BLOCKED even when the prompt was
+  // shown. Only redirect if the system skipped the dialog altogether.
+  let prompted = false;
+  const listener = IS_ANDROID
+    ? AppState.addEventListener('blur', () => {
+        prompted = true;
+      })
+    : AppState.addEventListener('change', state => {
+        if (state !== 'active') prompted = true;
+      });
+  try {
+    const result = await requestNotifications(['alert', 'sound', 'badge']);
+    if (IS_ANDROID && result.status === RESULTS.BLOCKED) {
+      notificationPreferences.setState({ androidNotificationBlocked: true });
+    }
+    return (
+      prompted ||
+      result.status === RESULTS.GRANTED ||
+      result.status === RESULTS.DENIED
     );
-    return status;
+  } finally {
+    listener.remove();
   }
+}
 
-  return true;
-};
+const ANDROID_SETTINGS_LEAVE_TIMEOUT_MS = 600;
 
-export const requestUngrantedNotificationPermission = async () => {
-  if (!APP_FEATURE_SWITCH.transactionNotification) {
-    return 'denied';
-  }
-
-  if (IS_ANDROID) {
-    if (DeviceUtils.isGteAndroid(13)) {
-      return PerAndroid.applyAndroidPermission(
-        PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS,
-      );
-    } else {
-      return 'granted';
+async function openAndroidNotificationIntent() {
+  if (APPLICATION_ID && typeof Linking.sendIntent === 'function') {
+    try {
+      await Linking.sendIntent('android.settings.APP_NOTIFICATION_SETTINGS', [
+        { key: 'android.provider.extra.APP_PACKAGE', value: APPLICATION_ID },
+        { key: 'app_package', value: APPLICATION_ID },
+      ]);
+      return;
+    } catch {
+      // Fall through to RNPermissions, which skips resolveActivity when
+      // Android 11+ package visibility filters hide the Settings target.
     }
-  } else {
-    const authStatus = await PushNotificationIOS.requestPermissions({
-      alert: true,
-      badge: true,
-      sound: true,
-    });
-
-    if (authStatus.alert || authStatus.badge || authStatus.sound) {
-      return 'granted';
-    }
-
-    return 'denied';
   }
-};
+  await openSettings('notifications');
+}
+
+function openAndroidAppDetailsSettings() {
+  return Linking.openSettings().catch(() => openSettings('application'));
+}
+
+export async function openNotificationSettings() {
+  if (!IS_ANDROID) {
+    return openSettings('notifications')
+      .catch(() => openSettings('application'))
+      .catch(() => Linking.openSettings());
+  }
+
+  let leftForeground = false;
+  let resolveLeave: (() => void) | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const blurSub = AppState.addEventListener('blur', () => {
+    leftForeground = true;
+  });
+  const focusSub = AppState.addEventListener('focus', () => {
+    if (AppState.currentState === 'active') {
+      leftForeground = false;
+    }
+  });
+  const changeSub = AppState.addEventListener('change', state => {
+    if (state !== 'active') {
+      leftForeground = true;
+      resolveLeave?.();
+    }
+  });
+
+  try {
+    const opened = await openAndroidNotificationIntent().then(
+      () => true,
+      () => false,
+    );
+    if (opened && AppState.currentState === 'active') {
+      await new Promise<void>(resolve => {
+        resolveLeave = resolve;
+        timer = setTimeout(resolve, ANDROID_SETTINGS_LEAVE_TIMEOUT_MS);
+      });
+    }
+    if (!opened || (!leftForeground && AppState.currentState === 'active')) {
+      await openAndroidAppDetailsSettings();
+    }
+  } finally {
+    if (timer) {
+      clearTimeout(timer);
+    }
+    blurSub.remove();
+    focusSub.remove();
+    changeSub.remove();
+  }
+}
 
 export async function checkIfEnabledNotificationWithPermission(
   inputAppEnabled?: boolean,

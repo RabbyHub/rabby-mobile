@@ -26,7 +26,8 @@ import { formatAssetUsdValue, formatTokenAmount } from '@/utils/number';
 import { getTokenSymbol, tokenItemToITokenItem } from '@/utils/token';
 import { formatIntlTimestamp } from '@/utils/time';
 import { ellipsisAddress } from '@/utils/address';
-import { naviPush, navigateDeprecated } from '@/utils/navigation';
+import { naviPush } from '@/utils/navigation';
+import { useAssetPageNavigation } from '@/screens/Transaction/historyLayerNavigation';
 import { openTxExternalUrl } from '@/utils/transaction';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import type { GetNestedScreenRouteProp } from '@/navigation-type';
@@ -92,19 +93,20 @@ export function BridgeDetailScreen() {
     sourceChain &&
     (record.history?.aggregator || metadataTo)
   );
+  const assetPages = useAssetPageNavigation();
   const tokenDetail = useCallback(
     (token?: TokenItem) => {
       if (!token) {
         return;
       }
-      navigateDeprecated(RootNames.TokenDetail, {
+      assetPages.navigate(RootNames.TokenDetail, {
         token: { ...tokenItemToITokenItem(token, record.address), amount: 0 },
         needUseCacheToken: true,
         isSingleAddress: !record.isForMultipleAddress,
         account,
       });
     },
-    [record.address, record.isForMultipleAddress, account],
+    [assetPages, record.address, record.isForMultipleAddress, account],
   );
   // 再次跨链先切换到记录对应账户，再打开仅预填原币对的页面。
   const onAgain = async () => {

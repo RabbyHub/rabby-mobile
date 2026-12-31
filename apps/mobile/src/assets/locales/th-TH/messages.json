@@ -2136,6 +2136,17 @@
       "screenshotReportSwitch": "ถ่ายภาพหน้าจอเพื่อรายงานข้อบกพร่อง",
       "currency": "สกุลเงิน",
       "searchCurrency": "ค้นหาสกุลเงิน",
+      "push": {
+        "types": "ประเภทการแจ้งเตือน",
+        "market": "แจ้งเตือนตลาด",
+        "perps": "แจ้งเตือนบัญชี Perps",
+        "retry": "ซิงค์ไม่สำเร็จ แตะเพื่อลองอีกครั้ง",
+        "title": "Rabby ต้องการส่งการแจ้งเตือนให้คุณ",
+        "description": "ติดตามตลาด ความเสี่ยงของสถานะ และผลคำสั่งซื้อขาย",
+        "turnOn": "เปิด",
+        "later": "ไว้ภายหลัง",
+        "success": "เปิดการแจ้งเตือนแล้ว"
+      },
       "transactionNotification": "การแจ้งเตือน",
       "dataAnalysis": "ช่วยปรับปรุง Rabby",
       "dataAnalysisDesc": "แชร์ข้อมูลการใช้งานแบบไม่ระบุตัวตนเพื่อช่วยปรับปรุง Rabby ข้อมูลที่เก็บรวบรวมจะไม่เชื่อมโยงกับคุณหรือบัญชีของคุณ",
@@ -2308,6 +2319,9 @@
         "desc_other": "คุณจะตัดการเชื่อมต่อ DApp ที่เชื่อมต่ออยู่ {{count}} รายการ",
         "title": "ตัดการเชื่อมต่อทั้งหมดหรือไม่?",
         "success": "ตัดการเชื่อมต่อ DApp ทั้งหมดแล้ว"
+      },
+      "history": {
+        "notConnected": "เชื่อมต่อกระเป๋าเงินเพื่อดูธุรกรรม"
       }
     },
     "browserManage": {
@@ -2389,6 +2403,7 @@
           "title": "อัตราฟันดิง",
           "gotIt": "เข้าใจแล้ว",
           "summary": "ฟันดิง (1 ชม.) / นับถอยหลัง",
+          "countdown": "นับถอยหลัง",
           "openDetails": "ดูรายละเอียดฟันดิง",
           "interval": "ช่วงเวลา",
           "previousRate": "อัตราฟันดิงก่อนหน้า\n/ คิดต่อปี",
@@ -3280,7 +3295,8 @@
         "upTo": "สูงสุดถึง",
         "minMargin": "มาร์จิ้นขั้นต่ำคือ {{amount}}",
         "maxMargin": "มาร์จิ้นสูงสุดคือ {{amount}}",
-        "onlyIsolated": "โทเค็นนี้รองรับเฉพาะ Isolated Margin"
+        "onlyIsolated": "โทเค็นนี้รองรับเฉพาะ Isolated Margin",
+        "payWithWalletAssets": "ชำระด้วยสินทรัพย์ในกระเป๋า"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Slippage โดยประมาณ",
@@ -3348,6 +3364,30 @@
       },
       "PerpsAbout": {
         "title": "เกี่ยวกับ"
+      },
+      "PerpsPayWithPopup": {
+        "title": "ชำระด้วย",
+        "perpsBalance": "ยอดคงเหลือ Perps",
+        "walletAssets": "เลือกจากกระเป๋า",
+        "emptyWalletAssets": "ไม่มีสินทรัพย์ที่ใช้งานได้ กรุณาเติมเงินเข้ากระเป๋าของคุณ",
+        "depositEntry": "ฝากเงิน",
+        "minimumDepositError": "ยอดฝากขั้นต่ำคือ $5",
+        "costsFootnote": "อาจมีสลิปเพจจากการข้ามเชน",
+        "estDepositReceive": "ยอดที่คาดว่าจะได้รับ",
+        "activationFeeIncludedNote": "รวมค่าธรรมเนียมเปิดใช้งานบัญชีใหม่ของ Hyperliquid ครั้งเดียว $1",
+        "costsFootnoteShort": "อาจมีสลิปเพจจากการข้ามเชนและ",
+        "activationFeeShort": "ค่าธรรมเนียม $1",
+        "activationFeeTipTitle": "ค่าธรรมเนียมเปิดใช้งานบัญชีใหม่",
+        "activationFeeTipDesc": "บัญชี Hyperliquid ใหม่จะมีค่าธรรมเนียมเปิดใช้งานครั้งเดียว $1 ในการฝากข้ามเชนครั้งแรก โดยจะหักจากยอดที่ได้รับโดยอัตโนมัติ"
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "กำลังฝากเงิน...",
+        "submittingOrder": "กำลังส่งคำสั่ง...",
+        "submitted": "ส่งคำสั่งแล้ว",
+        "timedOut": "คำสั่งหมดเวลา กรุณาส่งใหม่อีกครั้ง",
+        "priceChanged": "ราคาเปลี่ยนแปลง กรุณาส่งคำสั่งใหม่อีกครั้ง",
+        "openFailed": "เปิดสถานะไม่สำเร็จ",
+        "tpSlNotFullySet": "เปิดสถานะแล้ว แต่ยังตั้งค่า TP/SL ไม่ครบถ้วน กรุณาตั้งค่าใหม่ในรายละเอียดสถานะ"
       }
     },
     "devUIBuiltInPages": {

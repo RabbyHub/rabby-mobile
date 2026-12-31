@@ -1,9 +1,5 @@
 export { KeyboardAccessoryBar } from './KeyboardAccessoryBar';
-export {
-  KeyboardAccessoryHost,
-  KeyboardAccessoryOverlay,
-  useKeyboardAccessoryInset,
-} from './KeyboardAccessory';
+export { KeyboardAccessoryHost } from './KeyboardAccessory';
 export {
   blurKeyboardAccessoryInputs,
   useBlurKeyboardAccessoryOnRouteBlur,

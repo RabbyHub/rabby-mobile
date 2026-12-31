@@ -10,6 +10,7 @@ import { sinceTime } from '@/utils/time';
 import React, { memo, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Animated, TouchableOpacity, View } from 'react-native';
+import RcIconFailed from '@/assets2024/icons/bridge/IconFailedCC.svg';
 import RcIconPending from '@/assets2024/icons/history/IconPending.svg';
 import { Easing } from 'react-native-reanimated';
 import { formatAssetUsdValue, formatPerpsUsdValue } from '@/utils/number';
@@ -37,15 +38,21 @@ const PerpsHistoryAccountItemComponent: React.FC<HistoryAccountItemProps> = ({
   });
 
   useEffect(() => {
-    Animated.loop(
+    if (status !== 'pending') {
+      spinValue.setValue(0);
+      return;
+    }
+    const animation = Animated.loop(
       Animated.timing(spinValue, {
         toValue: 1,
         duration: 1000,
         easing: Easing.linear,
         useNativeDriver: true,
       }),
-    ).start();
-  }, [spinValue]);
+    );
+    animation.start();
+    return () => animation.stop();
+  }, [spinValue, status]);
 
   const renderIcon = () => {
     if (isTransfer) {
@@ -104,6 +111,17 @@ const PerpsHistoryAccountItemComponent: React.FC<HistoryAccountItemProps> = ({
                 <RcIconPending width={18} height={18} />
               </Animated.View>
             </View>
+          ) : status === 'failed' ? (
+            <View style={styles.pendingContainer}>
+              <Text style={styles.failedStatus}>
+                {t('page.perps.pro.history.status.failed')}
+              </Text>
+              <RcIconFailed
+                width={16}
+                height={16}
+                color={colors2024['red-default']}
+              />
+            </View>
           ) : (
             <Text style={styles.completedStatus}>
               {t('page.perps.history.status.completed')}
@@ -126,6 +144,18 @@ const PerpsHistoryAccountItemComponent: React.FC<HistoryAccountItemProps> = ({
               </Text>
             )}
             <Text style={styles.timeText}>{sinceTime(time / 1000)}</Text>
+          </>
+        ) : status === 'failed' ? (
+          <>
+            {!isTransfer && (
+              <Text style={[styles.amount, styles.failedAmount]}>
+                {isRealDeposit ? '+' : '-'}
+                {`${formatPerpsUsdValue(usdValue)}`}
+              </Text>
+            )}
+            {time ? (
+              <Text style={styles.timeText}>{sinceTime(time / 1000)}</Text>
+            ) : null}
           </>
         ) : (
           <Text
@@ -206,6 +236,13 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontWeight: '500',
     color: colors2024['orange-default'],
   },
+  failedStatus: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '500',
+    color: colors2024['red-default'],
+  },
   completedStatus: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,
@@ -218,6 +255,9 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 17,
     lineHeight: 22,
     fontWeight: '700',
+  },
+  failedAmount: {
+    color: colors2024['neutral-secondary'],
   },
   greenText: {
     color: colors2024['green-default'],

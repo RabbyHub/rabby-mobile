@@ -1,10 +1,6 @@
 import { useAmountSliderInput } from '@/screens/SwapBridge/hooks/useAmountSliderPreview';
 import { SWAP_BRIDGE_TAG } from '@/constant/swapBridgeTag';
-import {
-  KeyboardAccessoryOverlay,
-  useBlurKeyboardAccessoryOnRouteBlur,
-  useKeyboardAccessoryInset,
-} from '@/components/KeyboardAccessory';
+import { KeyboardAccessoryScrollView } from '@/components/KeyboardAccessory/KeyboardAccessoryScrollView';
 import { RabbyFeePopup } from '@/components/RabbyFeePopup';
 import { CompareFee } from '@/components/RabbyFeePopup/CompareFee';
 import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalScreenContainer';
@@ -36,7 +32,6 @@ import React, {
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, View } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { ChainInfo2024 } from '../Send/components/ChainInfo2024';
 import { LowCreditModal } from '../Swap/components/LowCreditModal';
 import { QuoteList, Quotes } from '../Swap/components/Quotes';
@@ -52,7 +47,8 @@ import {
   isMEVProtectionSupported,
   SWAP_FEE_RATE,
 } from '../Swap/hooks';
-import { refreshIdAtom, useRabbyFeeVisible } from '../Swap/hooks/atom';
+import { refreshIdAtom } from '../Swap/hooks/atom';
+import type { RabbyFeeTier } from '../Swap/hooks/fee';
 import { buildDexSwap, dexSwap } from '../Swap/hooks/swap';
 import { useSwapService } from '../Swap/swapServiceDependencies';
 import { Button } from '@/components2024/Button';
@@ -257,9 +253,6 @@ const Swap = ({
   const { t } = useTranslation();
   const { colors2024, styles } = useTheme2024({ getStyle });
   const { safeOffBottom } = useSafeSizes();
-  const keyboardAwareRef = useRef<KeyboardAwareScrollView>(null);
-  const accessoryInset = useKeyboardAccessoryInset();
-  useBlurKeyboardAccessoryOnRouteBlur();
   const pendingTransactionsRef =
     useRef<SwapPendingTransactionsControllerRef>(null);
   const directSignBtnRef = useRef<DirectSignBtnMethods>(null);
@@ -400,7 +393,16 @@ const Swap = ({
       dexFeeDesc,
     },
     setIsShowRabbyFeePopup,
-  ] = useRabbyFeeVisible();
+  ] = useState<{
+    visible: boolean;
+    compareVisible: boolean;
+    feeTier?: RabbyFeeTier;
+    dexFeeDesc?: string;
+    dexName?: string;
+  }>({
+    visible: false,
+    compareVisible: false,
+  });
   const [hasOpenedQuotesList, setHasOpenedQuotesList] =
     useState(quotesListVisible);
   const [hasOpenedFeePopup, setHasOpenedFeePopup] =
@@ -1018,7 +1020,7 @@ const Swap = ({
       clearFeePopups();
     }
     return clearFeePopups;
-  }, [sceneActive, setIsShowRabbyFeePopup]);
+  }, [sceneActive]);
 
   const openFeePopup = useCallback(() => {
     setIsShowRabbyFeePopup({
@@ -1028,12 +1030,7 @@ const Swap = ({
       dexName: activeProvider?.name || undefined,
       dexFeeDesc: activeProvider?.quote?.dexFeeDesc || undefined,
     });
-  }, [
-    feeTier,
-    activeProvider?.name,
-    activeProvider?.quote?.dexFeeDesc,
-    setIsShowRabbyFeePopup,
-  ]);
+  }, [feeTier, activeProvider?.name, activeProvider?.quote?.dexFeeDesc]);
 
   const showLoss = useDetectLoss({
     payToken,
@@ -1972,18 +1969,9 @@ const Swap = ({
             receiveTokenId={receiveToken?.id}
           />
         ) : null}
-        <KeyboardAwareScrollView
-          style={[
-            styles.container,
-            {
-              marginBottom: footerReserveHeight,
-            },
-          ]}
-          contentContainerStyle={{ paddingBottom: accessoryInset }}
-          ref={keyboardAwareRef}
-          enableOnAndroid
-          extraHeight={200}
-          keyboardOpeningTime={0}>
+        <KeyboardAccessoryScrollView
+          sceneActive={sceneActive}
+          style={[styles.container, { marginBottom: footerReserveHeight }]}>
           <View style={styles.content}>
             <ChainInfo2024
               style={styles.chainSelector}
@@ -2128,8 +2116,7 @@ const Swap = ({
               </>
             ) : null}
           </View>
-        </KeyboardAwareScrollView>
-        <KeyboardAccessoryOverlay />
+        </KeyboardAccessoryScrollView>
         <SwapQuoteStateScope
           store={quoteUiStore}
           noQuoteEnabled={noQuote}

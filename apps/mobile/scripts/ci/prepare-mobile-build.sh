@@ -34,6 +34,16 @@ ensure_node_runtime() {
   return 1
 }
 
+repair_cached_workspace_dependencies() {
+  # Postinstall builds the workspaces with the root tsc. Yarn can reuse its
+  # linker state even after files have disappeared from a cached package.
+  if [ -f "$repo_root/node_modules/.yarn-state.yml" ] &&
+    [ ! -f "$repo_root/node_modules/typescript/bin/tsc" ]; then
+    echo "[prepare-mobile-build] cached root tsc is missing, refreshing Yarn install state"
+    rm -f "$repo_root/node_modules/.yarn-state.yml" "$repo_root/.yarn/install-state.gz"
+  fi
+}
+
 repair_cached_google_signin_legacy_sources() {
   local architecture package_dir source_path
 
@@ -119,6 +129,7 @@ main() {
 
   echo "[prepare-mobile-build] node: $(node -v)"
   echo "[prepare-mobile-build] yarn: $(yarn --version)"
+  repair_cached_workspace_dependencies
   repair_cached_google_signin_legacy_sources
   yarn install --immutable
   verify_google_signin_legacy_sources

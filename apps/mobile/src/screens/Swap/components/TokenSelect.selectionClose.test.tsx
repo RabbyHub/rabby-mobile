@@ -23,8 +23,8 @@ let mockSelectTokensReturn = {
   isSearching: false,
 };
 
-jest.mock('@/components/Token', () => ({
-  TokenSelectorSheetModal: (props: any) => {
+jest.mock('@/components/Token', () => {
+  const MockSheetModal = (props: any) => {
     mockSheetProps = props;
     // Match the real child cleanup: blur -> destroy() -> synchronous onDismiss
     // -> onClosed. React registers this child's effect before TokenSelect's.
@@ -39,8 +39,12 @@ jest.mock('@/components/Token', () => ({
       ),
     );
     return null;
-  },
-}));
+  };
+  return {
+    TokenSelectorSheetModal: MockSheetModal,
+    DeferredTokenSelectorSheetModal: MockSheetModal,
+  };
+});
 jest.mock('@/components/Token/TokenSelectorSheetModal', () => ({
   useTokenSelectorModalVisible: ({ onVisibleChanged }: any) => {
     const ReactMock = require('react');
@@ -126,9 +130,18 @@ jest.mock('@/components', () => ({ AssetAvatar: () => null }));
 jest.mock('@/utils/text', () => ({
   ellipsisOverflowedText: (text: string) => text,
 }));
-jest.mock('@/store/customTestnet', () => ({
-  useCustomTestnetStore: (selector: any) => selector({ customTestnet: {} }),
-}));
+jest.mock('@/store/customTestnet', () => {
+  const snapshot = { customTestnet: {} };
+  const useCustomTestnetStore = Object.assign(
+    (selector: any) => selector(snapshot),
+    {
+      getState: () => snapshot,
+      getInitialState: () => snapshot,
+      subscribe: () => () => {},
+    },
+  );
+  return { useCustomTestnetStore };
+});
 jest.mock('@/hooks/accountsSwitcher', () => ({
   useScreenSceneAccountContext: () => ({}),
 }));
@@ -401,9 +414,8 @@ describe('token selection native close completion', () => {
         isLoading: true,
         isSearching: false,
       };
-      view.rerender(
-        <TokenSelect chainId="eth" type={type} onTokenChange={mockEmpty} />,
-      );
+      // 重新打开选币器，确认已有列表数据时远程刷新中不再展示骨架 loading
+      fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
       expect(mockSheetProps.isLoading).toBe(false);
     },
   );

@@ -2,50 +2,17 @@ import { PERPS_PRO_NUMBER_STYLE } from '../common/perpsProNumberText';
 import { Text } from '@/components/Typography';
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 
-import {
-  formatPerpsFundingCountdown,
-  getPerpsFundingCountdownMs,
-  PERPS_PRO_FUNDING_SCHEDULE,
-  type PerpsServerClockSample,
-} from '../../model/funding';
+import { FundingCountdown } from './FundingCountdown';
+import type { PerpsServerClockSample } from '../../model/funding';
 import type { PerpsProMarket } from '../../model/market';
 import { formatPerpsProFundingRate } from '../../utils/format';
 import { PerpsProDottedUnderlineText } from '../common/PerpsProDottedUnderlineText';
 
 const PERPS_PRO_FUNDING_LABEL_MIN_WIDTH = 136;
-
-const FundingCountdown = React.memo(
-  ({ serverClock }: { serverClock: PerpsServerClockSample | null }) => {
-    const { styles } = useTheme2024({ getStyle });
-    const [now, setNow] = useState(Date.now());
-
-    useEffect(() => {
-      if (!serverClock) {
-        return;
-      }
-      setNow(Date.now());
-      const timer = setInterval(
-        () => setNow(Date.now()),
-        PERPS_PRO_FUNDING_SCHEDULE.countdownRefreshMs,
-      );
-      return () => clearInterval(timer);
-    }, [serverClock]);
-
-    return (
-      <Text style={styles.countdown}>
-        {formatPerpsFundingCountdown(
-          getPerpsFundingCountdownMs(serverClock, now),
-        )}
-      </Text>
-    );
-  },
-);
-
-FundingCountdown.displayName = 'PerpsProFundingCountdown';
 
 export const PerpsProFundingSummary: React.FC<{
   market: PerpsProMarket | null;
@@ -73,7 +40,14 @@ export const PerpsProFundingSummary: React.FC<{
           {formatPerpsProFundingRate(market?.marketData.funding)}
         </Text>
         <Text style={styles.separator}>/</Text>
-        <FundingCountdown serverClock={serverClock} />
+        {serverClock ? (
+          <FundingCountdown
+            serverClock={serverClock}
+            style={styles.countdown}
+          />
+        ) : (
+          <Text style={styles.countdown}>--:--</Text>
+        )}
       </View>
     </Pressable>
   );

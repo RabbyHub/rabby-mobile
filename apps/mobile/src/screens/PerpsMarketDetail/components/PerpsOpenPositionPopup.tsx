@@ -11,7 +11,7 @@ import {
 } from '@/utils/perps';
 import { createGetStyles2024 } from '@/utils/styles';
 import type { BottomSheetScrollViewMethods } from '@gorhom/bottom-sheet';
-import { useMemoizedFn } from 'ahooks';
+import { useLatest, useMemoizedFn } from 'ahooks';
 import React, { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -33,7 +33,32 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import { PerpsOpenPositionCheckPopup } from './PerpsOpenPositionCheckPopup';
+import { apisPerps } from '@/core/apis';
+import {
+  PerpsOpenPositionCheckPopup,
+  type WalletFundingCheckConfig,
+} from './PerpsOpenPositionCheckPopup';
+import { AssetAvatar } from '@/components';
+import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
+import {
+  computeSettledOpenPositionSize,
+  estimateWalletAvailableBalance,
+  getPerpsWalletTokenUsdValue,
+  isPerpsArbDirectDepositToken,
+  isPerpsDirectDepositToken,
+  isPerpsHypeDepositToken,
+  resolveEstimatedDepositReceiveUsd,
+  resolveWalletDepositUsd,
+  resolveWalletOrderMarginUsd,
+  validateWalletFundingMargin,
+  WALLET_DEPOSIT_MIN_USD,
+} from './walletFunding/walletFundingMath';
+import {
+  PerpsPayWithPopup,
+  type PerpsFundingSource,
+} from './walletFunding/PerpsPayWithPopup';
+import { usePerpsWalletDepositTokens } from './walletFunding/usePerpsWalletDepositTokens';
+import { useWalletFundedOpenPosition } from './walletFunding/useWalletFundedOpenPosition';
 
 const isAndroid = Platform.OS === 'android';
 import {
@@ -60,6 +85,7 @@ import {
   WsActiveAssetData,
 } from '@rabby-wallet/hyperliquid-sdk';
 import IconSwitchMode from '@/assets2024/icons/perps/icon-switch-mode.svg';
+import RcPerpsChevronRight from '@/assets2024/icons/perps/PerpsHeaderBack.svg';
 import { PERPS_PRO_ANDROID_SINGLE_LINE_INPUT_STYLE } from '@/screens/PerpsPro/components/common/perpsProSingleLineInput';
 import { SIMPLE_ACCOUNT_COLORS } from './account/visual';
 import { PerpMarginModePopup } from './PerpMarginModePopup';
@@ -110,17 +136,23 @@ export const PerpsOpenPositionPopup: React.FC<{
     slTriggerPx?: string;
     orderType?: PerpsOpenOrderType;
     limitPx?: string;
+    silentToast?: boolean;
   }) => Promise<
     | {
         oid: number;
         avgPx: string;
         totalSz: string;
+        tpSlStatus?: 'none' | 'set' | 'partial' | 'failed' | 'accountChanged';
+        tpSlErrorMessage?: string;
       }
     | undefined
   >;
   quoteAsset?: string;
   onDepositPress?(): void;
   onSwapPress?(): void;
+  onEnsureApproveStatus?(): Promise<unknown>;
+  onRequestConfirmEnableUnifiedAccount?(): Promise<boolean>;
+  onNavigateToReceive?(): void;
 }> = ({
   visible,
   direction: _direction,
@@ -144,6 +176,9 @@ export const PerpsOpenPositionPopup: React.FC<{
   quoteAsset = 'USDC',
   onDepositPress,
   onSwapPress,
+  onEnsureApproveStatus,
+  onRequestConfirmEnableUnifiedAccount,
+  onNavigateToReceive,
 }) => {
   const currentPerpsAccount = perpsStore(
     useShallow(s => s.currentPerpsAccount),
@@ -172,6 +207,64 @@ export const PerpsOpenPositionPopup: React.FC<{
 
   const { t } = useTranslation();
   const [isReviewMode, setIsReviewMode] = React.useState(false);
+  const [isShowPayWithPopup, setIsShowPayWithPopup] = React.useState(false);
+  const [fundingSource, setFundingSource] = React.useState<PerpsFundingSource>({
+    type: 'perps',
+  });
+  // Enable the Pay with entry on USDC markets for self-sign (private key /
+  // mnemonic) accounts: "Available >" is always clickable, while
+  // "Pay with wallet assets >" is shown specifically when Perps balance is 0.
+  // Hardware / external wallets fall back to the legacy Deposit flow.
+  const supportsWalletFunding =
+    quoteAsset === 'USDC' &&
+    !!currentPerpsAccount &&
+    apisPerps.isSelfSignPerpsAccount(currentPerpsAccount.type);
+  const isPerpsBalanceZero = Number(availableBalance || 0) <= 0;
+  React.useEffect(() => {
+    if (!supportsWalletFunding && isShowPayWithPopup) {
+      setIsShowPayWithPopup(false);
+    }
+  }, [supportsWalletFunding, isShowPayWithPopup]);
+  const { walletTokenRows, isNewAccount } = usePerpsWalletDepositTokens({
+    account: currentPerpsAccount,
+    enabled: !!visible && supportsWalletFunding,
+    perpsBalance: availableBalance,
+  });
+  const latestMarkPriceRef = useLatest(markPrice);
+  const getLatestMarkPrice = useMemoizedFn(() => latestMarkPriceRef.current);
+  const { executeWalletFundedOpen } = useWalletFundedOpenPosition({
+    onEnsureApproveStatus,
+    onRequestConfirmEnableUnifiedAccount,
+    handleOpenPosition,
+    getLatestMarkPrice,
+  });
+  const isWalletFunding =
+    supportsWalletFunding && fundingSource.type === 'wallet';
+  const activeWalletToken = React.useMemo(() => {
+    if (!isWalletFunding || fundingSource.type !== 'wallet') {
+      return null;
+    }
+    const latest = walletTokenRows.find(
+      row =>
+        row.token.chain === fundingSource.token.chain &&
+        isSameAddress(row.token.id, fundingSource.token.id),
+    );
+    return latest?.token ?? fundingSource.token;
+  }, [isWalletFunding, fundingSource, walletTokenRows]);
+  const activeWalletRawUsd = React.useMemo(
+    () =>
+      activeWalletToken ? getPerpsWalletTokenUsdValue(activeWalletToken) : 0,
+    [activeWalletToken],
+  );
+  const activeAvailableBalance = React.useMemo(() => {
+    if (isWalletFunding && activeWalletToken) {
+      return estimateWalletAvailableBalance({
+        token: activeWalletToken,
+        isNewAccount,
+      });
+    }
+    return availableBalance;
+  }, [isWalletFunding, activeWalletToken, isNewAccount, availableBalance]);
   const { showTipsPopup } = useTipsPopup();
   const [direction, setSelectedDirection] = React.useState<'Long' | 'Short'>(
     _direction,
@@ -234,13 +327,69 @@ export const PerpsOpenPositionPopup: React.FC<{
   // exchange with "insufficient margin". Reserve the fee cost plus a small
   // drift cushion, so the slider's 100% maps to a margin that still clears.
   const maxSliderMargin = React.useMemo(() => {
+    if (isWalletFunding && activeWalletToken) {
+      if (isPerpsDirectDepositToken(activeWalletToken)) {
+        return BigNumber.max(
+          new BigNumber(activeAvailableBalance)
+            .div(1 + bothFee * leverage + 0.001)
+            .decimalPlaces(2, BigNumber.ROUND_DOWN),
+          0,
+        ).toNumber();
+      }
+      return BigNumber.max(
+        new BigNumber(activeAvailableBalance).decimalPlaces(
+          2,
+          BigNumber.ROUND_DOWN,
+        ),
+        0,
+      ).toNumber();
+    }
     return BigNumber.max(
       new BigNumber(availableBalance)
         .div(1 + bothFee * leverage + 0.001)
         .decimalPlaces(2, BigNumber.ROUND_DOWN),
       0,
     ).toNumber();
-  }, [availableBalance, bothFee, leverage]);
+  }, [
+    isWalletFunding,
+    activeWalletToken,
+    activeAvailableBalance,
+    availableBalance,
+    bothFee,
+    leverage,
+  ]);
+
+  const walletDepositUsd = React.useMemo(() => {
+    if (!isWalletFunding) {
+      return 0;
+    }
+    return resolveWalletDepositUsd(Number(margin) || 0, {
+      token: activeWalletToken,
+      isNewAccount,
+    });
+  }, [isWalletFunding, margin, activeWalletToken, isNewAccount]);
+
+  const estimatedDepositReceiveUsd = React.useMemo(() => {
+    if (!isWalletFunding || !activeWalletToken) {
+      return 0;
+    }
+    return resolveEstimatedDepositReceiveUsd({
+      token: activeWalletToken,
+      depositUsdValue: walletDepositUsd,
+      isNewAccount,
+    });
+  }, [isWalletFunding, activeWalletToken, walletDepositUsd, isNewAccount]);
+
+  const effectiveMarginForSize = React.useMemo(() => {
+    const marginValue = Number(margin) || 0;
+    if (isWalletFunding && activeWalletToken) {
+      return resolveWalletOrderMarginUsd({
+        marginUsd: marginValue,
+        estimatedReceiveUsd: estimatedDepositReceiveUsd,
+      });
+    }
+    return marginValue;
+  }, [margin, isWalletFunding, activeWalletToken, estimatedDepositReceiveUsd]);
 
   // Calculate slider percentage
   const sliderPercentage = React.useMemo(() => {
@@ -253,17 +402,37 @@ export const PerpsOpenPositionPopup: React.FC<{
 
   // 计算交易金额, 不是真实的交易金额，估算
   const tradeAmount = React.useMemo(() => {
-    const marginValue = Number(margin) || 0;
-    return marginValue * leverage;
-  }, [margin, leverage]);
+    return effectiveMarginForSize * leverage;
+  }, [effectiveMarginForSize, leverage]);
 
-  // 计算交易数量
+  // 计算交易数量：钱包资产开仓复用与成交后一致的含手续费缓冲与向下取整算法，
+  // 避免预估通过最小下单额（$10）但扣缓冲取整后被交易所拒绝。
   const tradeSize = React.useMemo(() => {
     if (!effectivePx || !tradeAmount) {
       return '0';
     }
+    if (isWalletFunding) {
+      return computeSettledOpenPositionSize({
+        targetMargin: effectiveMarginForSize,
+        settledAvailable: availableBalance + estimatedDepositReceiveUsd,
+        leverage,
+        bothFee,
+        effectivePx,
+        szDecimals,
+      });
+    }
     return Number(tradeAmount / effectivePx).toFixed(szDecimals);
-  }, [effectivePx, tradeAmount, szDecimals]);
+  }, [
+    effectivePx,
+    tradeAmount,
+    isWalletFunding,
+    effectiveMarginForSize,
+    availableBalance,
+    estimatedDepositReceiveUsd,
+    leverage,
+    bothFee,
+    szDecimals,
+  ]);
 
   const {
     slippage,
@@ -315,7 +484,7 @@ export const PerpsOpenPositionPopup: React.FC<{
 
     return calLiquidationPrice(
       entryPx,
-      Number(margin),
+      effectiveMarginForSize,
       direction,
       Number(tradeSize),
       Number(tradeSize) * entryPx,
@@ -330,7 +499,7 @@ export const PerpsOpenPositionPopup: React.FC<{
     selectedMarginMode,
     leverage,
     leverageRang,
-    margin,
+    effectiveMarginForSize,
     direction,
     tradeSize,
     pxDecimals,
@@ -341,7 +510,7 @@ export const PerpsOpenPositionPopup: React.FC<{
   const checkSummary = React.useMemo(
     () => ({
       coin: displayName,
-      margin,
+      margin: isWalletFunding ? effectiveMarginForSize.toString() : margin,
       direction,
       leverage,
       tradeAmount: Number(tradeSize) * effectivePx,
@@ -362,6 +531,8 @@ export const PerpsOpenPositionPopup: React.FC<{
     }),
     [
       displayName,
+      isWalletFunding,
+      effectiveMarginForSize,
       margin,
       direction,
       leverage,
@@ -385,7 +556,7 @@ export const PerpsOpenPositionPopup: React.FC<{
   // 验证 margin 输入
   const marginValidation = React.useMemo(() => {
     const marginValue = Number(margin) || 0;
-    const usdValue = marginValue * leverage;
+    const usdValue = effectiveMarginForSize * leverage;
     const sizeValue = Number(tradeSize) * effectivePx;
     const maxValue = maxNtlValue || PERPS_MAX_NTL_VALUE;
 
@@ -403,7 +574,31 @@ export const PerpsOpenPositionPopup: React.FC<{
       };
     }
 
-    if (marginValue > availableBalance) {
+    if (isWalletFunding) {
+      const walletError = validateWalletFundingMargin({
+        marginUsd: marginValue,
+        rawWalletUsd: activeWalletRawUsd,
+        availableWalletUsd: activeAvailableBalance,
+      });
+      if (walletError === 'minimum_deposit') {
+        return {
+          isValid: false,
+          error: 'minimum_deposit',
+          errorMessage: t(
+            'page.perpsDetail.PerpsPayWithPopup.minimumDepositError',
+          ),
+        };
+      }
+      if (walletError === 'insufficient_balance') {
+        return {
+          isValid: false,
+          error: 'insufficient_balance',
+          errorMessage: t(
+            'page.perpsDetail.PerpsOpenPositionPopup.insufficientBalance',
+          ),
+        };
+      }
+    } else if (marginValue > availableBalance) {
       return {
         isValid: false,
         error: 'insufficient_balance',
@@ -440,10 +635,14 @@ export const PerpsOpenPositionPopup: React.FC<{
     return { isValid: true, error: null };
   }, [
     margin,
+    effectiveMarginForSize,
     leverage,
     tradeSize,
     effectivePx,
     maxNtlValue,
+    isWalletFunding,
+    activeWalletRawUsd,
+    activeAvailableBalance,
     availableBalance,
     t,
   ]);
@@ -489,6 +688,8 @@ export const PerpsOpenPositionPopup: React.FC<{
 
   React.useEffect(() => {
     if (visible) {
+      setFundingSource({ type: 'perps' });
+      setIsShowPayWithPopup(false);
       availableBalance > 2
         ? setMargin(Math.round(availableBalance / 2).toString())
         : setMargin('');
@@ -567,6 +768,126 @@ export const PerpsOpenPositionPopup: React.FC<{
     });
     setIsReviewMode(false);
     onConfirm();
+  });
+
+  const walletFundingCheckConfig =
+    React.useMemo<WalletFundingCheckConfig | null>(() => {
+      if (!isWalletFunding || !activeWalletToken || !currentPerpsAccount) {
+        return null;
+      }
+      return {
+        account: currentPerpsAccount,
+        token: activeWalletToken,
+        depositUsdValue: walletDepositUsd,
+        baselineAvailableUsd: availableBalance,
+        effectivePx,
+        szDecimals,
+        isNewAccount,
+        onDepositAndOpen: async ({
+          broadcastDeposit,
+          expectedReceiveUsd,
+          bridgeId,
+        }) => {
+          const succeeded = await executeWalletFundedOpen({
+            accountAddress: currentPerpsAccount.address,
+            isSelfSign: apisPerps.isSelfSignPerpsAccount(
+              currentPerpsAccount.type,
+            ),
+            broadcastDeposit,
+            order: {
+              coin,
+              targetMargin: effectiveMarginForSize,
+              expectedReceiveUsd,
+              depositUsdValue: walletDepositUsd,
+              depositRoute: isPerpsArbDirectDepositToken(activeWalletToken)
+                ? 'arbDirect'
+                : isPerpsHypeDepositToken(activeWalletToken)
+                ? 'hypeDirect'
+                : 'bridge',
+              sourceChainServerId: activeWalletToken.chain,
+              bridgeId,
+              baselineAvailableUsd: availableBalance,
+              leverage,
+              bothFee,
+              marginMode: selectedMarginMode,
+              direction,
+              midPx: markPrice.toString(),
+              effectivePx,
+              szDecimals,
+              tpTriggerPx:
+                tpTriggerPx && orderType === 'market' ? tpTriggerPx : undefined,
+              slTriggerPx:
+                slTriggerPx && orderType === 'market' ? slTriggerPx : undefined,
+              orderType,
+              limitPx: orderType === 'limit' ? limitPx : undefined,
+            },
+            onDepositBroadcasted: () => {
+              // Close the order sheets immediately while keeping the host
+              // screen mounted so post-deposit approve / Unified Account
+              // confirmation can still present if needed.
+              setIsReviewMode(false);
+              onCancel();
+            },
+          });
+          if (succeeded) {
+            onConfirm();
+          }
+          return succeeded;
+        },
+      };
+    }, [
+      isWalletFunding,
+      activeWalletToken,
+      currentPerpsAccount,
+      walletDepositUsd,
+      isNewAccount,
+      executeWalletFundedOpen,
+      coin,
+      effectiveMarginForSize,
+      availableBalance,
+      leverage,
+      bothFee,
+      selectedMarginMode,
+      direction,
+      markPrice,
+      effectivePx,
+      szDecimals,
+      tpTriggerPx,
+      slTriggerPx,
+      orderType,
+      limitPx,
+      onCancel,
+      onConfirm,
+    ]);
+
+  const handleConfirmPayWith = useMemoizedFn((source: PerpsFundingSource) => {
+    setFundingSource(source);
+    setIsShowPayWithPopup(false);
+    if (source.type === 'perps') {
+      availableBalance > 2
+        ? setMargin(Math.round(availableBalance / 2).toString())
+        : setMargin('');
+    } else {
+      const tokenUsd = getPerpsWalletTokenUsdValue(source.token);
+      const estimatedAvailable = estimateWalletAvailableBalance({
+        token: source.token,
+        isNewAccount,
+      });
+      if (tokenUsd >= WALLET_DEPOSIT_MIN_USD && estimatedAvailable > 0) {
+        const half = Math.max(
+          WALLET_DEPOSIT_MIN_USD,
+          new BigNumber(estimatedAvailable)
+            .div(2)
+            .decimalPlaces(2, BigNumber.ROUND_DOWN)
+            .toNumber(),
+        );
+        setMargin(
+          Math.min(half, estimatedAvailable).toFixed(2).replace(/\.00$/, ''),
+        );
+      } else {
+        setMargin('');
+      }
+    }
   });
 
   // Handle slider change
@@ -728,7 +1049,13 @@ export const PerpsOpenPositionPopup: React.FC<{
                       ? styles.error
                       : null,
                   ]}
-                  placeholderTextColor={colors2024['neutral-info']}
+                  placeholderTextColor={
+                    supportsWalletFunding &&
+                    !isWalletFunding &&
+                    isPerpsBalanceZero
+                      ? colors2024['red-default']
+                      : colors2024['neutral-info']
+                  }
                   placeholder="$0"
                   value={marginText}
                   onChangeText={setMargin}
@@ -739,42 +1066,120 @@ export const PerpsOpenPositionPopup: React.FC<{
                   }}
                 />
                 <View style={styles.hintRow}>
-                  <Text
-                    style={[
-                      styles.hint,
-                      availableBalance < 0.1 && styles.error,
-                    ]}>
-                    {t('page.perpsDetail.PerpsOpenPositionPopup.available')}:{' '}
-                    <Text
-                      style={[
-                        styles.hintValue,
-                        availableBalance < 0.1 && styles.error,
-                      ]}>
-                      {formatPerpsNumber(
-                        availableBalance,
-                        2,
-                        undefined,
-                        BigNumber.ROUND_DOWN,
-                      )}
-                    </Text>
-                  </Text>
-                  {(availableBalance < 0.1 ||
-                    marginValidation.error === 'insufficient_balance') && (
-                    <TouchableOpacity
-                      onPress={
-                        quoteAsset === 'USDC' ? onDepositPress : onSwapPress
-                      }>
-                      <Text style={styles.entryLink}>
-                        {quoteAsset === 'USDC'
-                          ? t('page.perps.PerpsSpotSwap.toDepositEntry')
-                          : t('page.perps.PerpsSpotSwap.toSwapEntry')}
+                  {supportsWalletFunding ? (
+                    !isWalletFunding && isPerpsBalanceZero ? (
+                      <TouchableOpacity
+                        activeOpacity={0.7}
+                        style={styles.payWithTriggerRow}
+                        onPress={() => {
+                          Keyboard.dismiss();
+                          setIsShowPayWithPopup(true);
+                        }}>
+                        <Text style={styles.payWithWalletLink}>
+                          {t(
+                            'page.perpsDetail.PerpsOpenPositionPopup.payWithWalletAssets',
+                          )}
+                        </Text>
+                        <RcPerpsChevronRight
+                          width={12}
+                          height={12}
+                          color={SIMPLE_ACCOUNT_COLORS.accent}
+                        />
+                      </TouchableOpacity>
+                    ) : (
+                      <>
+                        <TouchableOpacity
+                          activeOpacity={0.7}
+                          style={styles.payWithTriggerRow}
+                          onPress={() => {
+                            Keyboard.dismiss();
+                            setIsShowPayWithPopup(true);
+                          }}>
+                          <Text style={styles.hint}>
+                            {t(
+                              'page.perpsDetail.PerpsOpenPositionPopup.available',
+                            )}
+                            :
+                          </Text>
+                          {isWalletFunding && activeWalletToken ? (
+                            <AssetAvatar
+                              size={15}
+                              chain={activeWalletToken.chain}
+                              logo={activeWalletToken.logo_url}
+                              chainSize={7}
+                            />
+                          ) : null}
+                          <Text style={styles.hintValue}>
+                            $
+                            {formatPerpsNumber(
+                              activeAvailableBalance,
+                              2,
+                              undefined,
+                              BigNumber.ROUND_DOWN,
+                            )}
+                          </Text>
+                          <RcPerpsChevronRight
+                            width={12}
+                            height={12}
+                            color={colors2024['neutral-secondary']}
+                          />
+                        </TouchableOpacity>
+                        {!isWalletFunding &&
+                          marginValidation.error === 'insufficient_balance' && (
+                            <TouchableOpacity onPress={onDepositPress}>
+                              <Text style={styles.entryLink}>
+                                {t('page.perps.PerpsSpotSwap.toDepositEntry')}
+                              </Text>
+                            </TouchableOpacity>
+                          )}
+                      </>
+                    )
+                  ) : (
+                    <>
+                      <Text
+                        style={[
+                          styles.hint,
+                          availableBalance < 0.1 && styles.error,
+                        ]}>
+                        {t('page.perpsDetail.PerpsOpenPositionPopup.available')}
+                        :{' '}
+                        <Text
+                          style={[
+                            styles.hintValue,
+                            availableBalance < 0.1 && styles.error,
+                          ]}>
+                          {formatPerpsNumber(
+                            availableBalance,
+                            2,
+                            undefined,
+                            BigNumber.ROUND_DOWN,
+                          )}
+                        </Text>
                       </Text>
-                    </TouchableOpacity>
+                      {(availableBalance < 0.1 ||
+                        marginValidation.error === 'insufficient_balance') && (
+                        <TouchableOpacity
+                          onPress={
+                            quoteAsset === 'USDC' ? onDepositPress : onSwapPress
+                          }>
+                          <Text style={styles.entryLink}>
+                            {quoteAsset === 'USDC'
+                              ? t('page.perps.PerpsSpotSwap.toDepositEntry')
+                              : t('page.perps.PerpsSpotSwap.toSwapEntry')}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+                    </>
                   )}
                 </View>
               </View>
               <PerpsSlider
-                disabled={availableBalance < 0.1}
+                disabled={
+                  isWalletFunding
+                    ? activeWalletRawUsd < WALLET_DEPOSIT_MIN_USD ||
+                      activeAvailableBalance <= 0
+                    : availableBalance < 0.1
+                }
                 showNodes
                 value={sliderPercentage}
                 onValueChange={handleSliderChange}
@@ -1038,11 +1443,27 @@ export const PerpsOpenPositionPopup: React.FC<{
         slippageReady={slippageReady}
         shouldShowSlippage={shouldShowSlippage}
         onSwitchToLimit={handleSwitchToLimit}
+        walletFunding={walletFundingCheckConfig}
         onClose={() => {
           setIsReviewMode(false);
         }}
         onConfirm={openPosition}
       />
+      {supportsWalletFunding ? (
+        <PerpsPayWithPopup
+          visible={isShowPayWithPopup}
+          perpsBalance={availableBalance}
+          walletTokenRows={walletTokenRows}
+          selectedSource={fundingSource}
+          onClose={() => setIsShowPayWithPopup(false)}
+          onConfirm={handleConfirmPayWith}
+          onPressDepositToWallet={() => {
+            setIsShowPayWithPopup(false);
+            onCancel();
+            onNavigateToReceive?.();
+          }}
+        />
+      ) : null}
       <PerpMarginModePopup
         visible={isShowMarginModePopup}
         selectedMarginMode={selectedMarginMode}
@@ -1052,6 +1473,14 @@ export const PerpsOpenPositionPopup: React.FC<{
         onConfirm={async (mode: 'cross' | 'isolated') => {
           setIsShowMarginModePopup(false);
           if (mode === selectedMarginMode) {
+            return;
+          }
+          // When Perps balance is 0 (or using wallet funding), the Hyperliquid
+          // account may be unactivated and reject premature updateLeverage calls;
+          // keep the draft locally and apply it right before placing the order.
+          if (isPerpsBalanceZero || isWalletFunding) {
+            setSelectedMarginMode(mode);
+            setMarginModeForCoin(coin, mode);
             return;
           }
           if (!currentPerpsAccount) {
@@ -1220,6 +1649,19 @@ const getStyle = createGetStyles2024(({ colors2024, safeAreaInsets }) => ({
       : { height: 42, left: 0, right: 0, top: 0 }),
   },
   hintRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  payWithTriggerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 2,
+  },
+  payWithWalletLink: {
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 14,
+    lineHeight: 18,
+    fontWeight: '700',
+    color: SIMPLE_ACCOUNT_COLORS.accent,
+  },
   hint: {
     fontFamily: 'SF Pro Rounded',
     fontSize: 14,

@@ -1,14 +1,8 @@
 import React from 'react';
-import { Keyboard, Text, TouchableOpacity } from 'react-native';
+import { Keyboard, TouchableOpacity } from 'react-native';
 import { act, fireEvent, render } from '@testing-library/react-native';
 
 const mockClearBridgeHistoryRedDot = jest.fn(async () => undefined);
-const mockSetSettingVisible = jest.fn();
-let mockSettingState = {
-  visible: false,
-  compareVisible: false,
-  feeTier: 'normal',
-};
 let mockHistoryProps: any = null;
 
 jest.mock('@react-navigation/native', () => ({
@@ -56,8 +50,6 @@ jest.mock('../hooks/historyPending', () => ({
 }));
 jest.mock('../hooks', () => ({
   useClearBridgeHistoryRedDot: () => mockClearBridgeHistoryRedDot,
-  useSetSettingVisible: () => mockSetSettingVisible,
-  useSettingVisible: () => mockSettingState,
 }));
 jest.mock('./BridgeHistory', () => ({
   BridgeTxHistory: (props: any) => {
@@ -71,43 +63,16 @@ jest.mock('./BridgeHistory', () => ({
     );
   },
 }));
-jest.mock('@/components/RabbyFeePopup', () => ({
-  RabbyFeePopup: (props: any) => {
-    const ReactMock = require('react');
-    const RNText = require('react-native').Text;
-    return ReactMock.createElement(
-      RNText,
-      { testID: 'bridge-fee-popup' },
-      String(props.visible),
-    );
-  },
-}));
-jest.mock('@/components/RabbyFeePopup/CompareFee', () => ({
-  CompareFee: (props: any) => {
-    const ReactMock = require('react');
-    const RNText = require('react-native').Text;
-    return ReactMock.createElement(
-      RNText,
-      { testID: 'bridge-compare-fee' },
-      String(props.visible),
-    );
-  },
-}));
 
 import { BridgeHeader } from './BridgeHeader';
 
 describe('BridgeHeader lazy modal mounting', () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    mockSettingState = {
-      visible: false,
-      compareVisible: false,
-      feeTier: 'normal',
-    };
     mockHistoryProps = null;
   });
 
-  it('defers mounting BridgeTxHistory, RabbyFeePopup, and CompareFee until each modal opens', async () => {
+  it('defers mounting BridgeTxHistory until opened', async () => {
     const dismissSpy = jest
       .spyOn(Keyboard, 'dismiss')
       .mockImplementation(() => undefined);
@@ -116,8 +81,6 @@ describe('BridgeHeader lazy modal mounting', () => {
       const view = render(<BridgeHeader />);
 
       expect(view.queryByTestId('bridge-history-modal')).toBeNull();
-      expect(view.queryByTestId('bridge-fee-popup')).toBeNull();
-      expect(view.queryByTestId('bridge-compare-fee')).toBeNull();
 
       await act(async () => {
         fireEvent.press(view.UNSAFE_getByType(TouchableOpacity));
@@ -127,26 +90,12 @@ describe('BridgeHeader lazy modal mounting', () => {
       expect(view.getByTestId('bridge-history-modal').props.children).toBe(
         'true',
       );
-      expect(view.queryByTestId('bridge-fee-popup')).toBeNull();
-      expect(view.queryByTestId('bridge-compare-fee')).toBeNull();
 
       act(() => {
         mockHistoryProps.onClose();
       });
       expect(view.getByTestId('bridge-history-modal').props.children).toBe(
         'false',
-      );
-
-      mockSettingState = {
-        visible: true,
-        compareVisible: true,
-        feeTier: 'normal',
-      };
-      view.rerender(<BridgeHeader />);
-
-      expect(view.getByTestId('bridge-fee-popup').props.children).toBe('true');
-      expect(view.getByTestId('bridge-compare-fee').props.children).toBe(
-        'true',
       );
     } finally {
       dismissSpy.mockRestore();

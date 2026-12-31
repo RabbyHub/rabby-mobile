@@ -9,8 +9,11 @@ export {
   prepareTransactionNavigatorForPerpsNavigation,
 } from './preloadComponents';
 
+// Names must match the ones the loadables register: bundle-splitter throws on
+// an unknown name, and the screen then opens on its blank Suspense fallback.
 export const PRELOAD_SCREENS = {
-  [RootNames.Settings]: 'SettingsScreen',
+  [RootNames.StackSettings]: RootNames.StackSettings,
+  [RootNames.Settings]: RootNames.Settings,
 };
 
 export async function preloadSettingsScreen() {
@@ -19,7 +22,11 @@ export async function preloadSettingsScreen() {
   if (!loadablesAreEager) {
     await import('@/perfs/loadables/settingsNavigatorScreens');
   }
-  await preloadNamedComponent(PRELOAD_SCREENS[RootNames.Settings]);
+  // Settings is nested in its own navigator, which is a loadable as well.
+  await Promise.all([
+    preloadNamedComponent(PRELOAD_SCREENS[RootNames.StackSettings]),
+    preloadNamedComponent(PRELOAD_SCREENS[RootNames.Settings]),
+  ]);
 }
 
 export async function preloadHomeShortcutNavigators() {

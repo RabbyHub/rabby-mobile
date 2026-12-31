@@ -25,11 +25,10 @@ impact predictable.
 
 ## Review Routing
 
-Home page performance is owned by `richardo2016x`: any change that reaches the
-Home Screen, its stores, hooks, selectors, lists, render fan-out, or shared code
-that runs while Home is visible must request `@richardo2016x` as a reviewer,
-even when the code looks safe. See
-`skills/rabby-mobile-performance-review/SKILL.md`.
+Review Home performance whenever a change affects the Home Screen, its stores,
+hooks, selectors, lists, render fan-out, or shared code that runs while Home is
+visible. For findings and requests for human confirmation, follow
+[Review Output and Escalation](../../../skills/rabby-mobile-performance-review/SKILL.md#review-output-and-escalation).
 
 ## Core Principle
 

@@ -1,8 +1,7 @@
 import { getChainList } from '@/constant/chains';
-import { findChain } from '@/utils/chain';
+import type { findChain } from '@/utils/chain';
 import { atom } from 'jotai';
-import { useMemo } from 'react';
-import { useChainList } from './useChainList';
+import { useFindChainInStore } from './useChainList';
 import { jotaiStore } from '@/core/utils/reexports';
 
 export const chainListAtom = atom({
@@ -20,14 +19,11 @@ export const useFindChain = ({
   enum: chainEnum,
   hex,
   networkId,
-}: Parameters<typeof findChain>[0]) => {
-  const { mainnetList, testnetList } = useChainList();
-  return useMemo(
-    () =>
-      findChain({ id, serverId, enum: chainEnum, hex, networkId }, [
-        ...mainnetList,
-        ...testnetList,
-      ]),
-    [chainEnum, hex, id, mainnetList, networkId, serverId, testnetList],
-  );
-};
+}: Parameters<typeof findChain>[0]) =>
+  useFindChainInStore({
+    id,
+    serverId,
+    enum: chainEnum,
+    hex,
+    networkId,
+  });

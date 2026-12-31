@@ -2121,6 +2121,17 @@
       "clearPendingWarning": "清除本機記錄後，原交易仍可能在鏈上確認，除非被另一筆交易取代。",
       "clearBrowserData": "清除瀏覽器資料",
       "searchCurrency": "搜尋貨幣",
+      "push": {
+        "types": "通知類型",
+        "market": "行情提醒",
+        "perps": "永續合約帳戶提醒",
+        "retry": "通知設定同步失敗，點擊重試",
+        "title": "Rabby 想傳送通知給你",
+        "description": "掌握行情變化、持倉風險和訂單結果。",
+        "turnOn": "開啟通知",
+        "later": "稍後再說",
+        "success": "通知已開啟"
+      },
       "transactionNotification": "通知",
       "currency": "貨幣",
       "screenshotReportSwitch": "截圖回報問題",
@@ -2306,6 +2317,9 @@
         "desc_other": "你將斷開 {{count}} 個已連接的 DApp。",
         "title": "全部中斷連線？",
         "success": "已斷開所有 DApp。"
+      },
+      "history": {
+        "notConnected": "連接錢包後可查看交易紀錄"
       }
     },
     "browserManage": {
@@ -2387,6 +2401,7 @@
           "title": "資金費率",
           "gotIt": "我知道了",
           "summary": "資金費率（1 小時）/倒數",
+          "countdown": "倒數",
           "openDetails": "查看資金費率詳情",
           "interval": "週期",
           "previousRate": "上一期資金費率\n/ 年化",
@@ -3278,7 +3293,8 @@
         "minMargin": "最低保證金為 {{amount}}",
         "maxMargin": "最高保證金為 {{amount}}",
         "upTo": "高達",
-        "onlyIsolated": "該代幣僅支援逐倉保證金"
+        "onlyIsolated": "該代幣僅支援逐倉保證金",
+        "payWithWalletAssets": "使用錢包資產支付"
       },
       "MarketSlippage": {
         "estimatedSlippage": "預估滑點",
@@ -3346,6 +3362,30 @@
       },
       "PerpsAbout": {
         "title": "關於"
+      },
+      "PerpsPayWithPopup": {
+        "title": "支付方式",
+        "perpsBalance": "永續合約餘額",
+        "walletAssets": "從錢包選擇",
+        "emptyWalletAssets": "暫無可用資產，請先向錢包充值",
+        "depositEntry": "充值",
+        "minimumDepositError": "最低充值金額為 $5",
+        "costsFootnote": "可能存在跨鏈滑點",
+        "estDepositReceive": "預計收到",
+        "activationFeeIncludedNote": "包含 Hyperliquid 新帳戶一次性 $1 啟動費",
+        "costsFootnoteShort": "可能存在跨鏈滑點及",
+        "activationFeeShort": "$1 啟動費",
+        "activationFeeTipTitle": "新帳戶啟動費",
+        "activationFeeTipDesc": "新的 Hyperliquid 帳戶在首次跨鏈充值時需支付一次性 $1 啟動費，該費用將從到帳金額中自動扣除。"
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "充值中...",
+        "submittingOrder": "訂單提交中...",
+        "submitted": "訂單已提交",
+        "timedOut": "訂單已超時，請重新提交",
+        "priceChanged": "價格已變動，請重新提交",
+        "openFailed": "開倉失敗",
+        "tpSlNotFullySet": "倉位已開啟，止盈/止損未完全生效，請在倉位中重新設置"
       }
     },
     "devUIBuiltInPages": {

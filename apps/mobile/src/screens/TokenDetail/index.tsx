@@ -17,7 +17,7 @@ import { isFromBackAtom } from '../Swap/hooks/atom';
 import BalanceOverview from './components/BalanceOverview';
 import { useSingleTokenBalance } from './hook';
 import { RootNames } from '@/constant/layout';
-import { navigateDeprecated } from '@/utils/navigation';
+import { useAssetPageNavigation } from '@/screens/Transaction/historyLayerNavigation';
 import { useSetAtom } from 'jotai';
 import { TokenDetailBottomBtns } from './components/BottomBtns';
 import { RemovedTokenNotice } from './components/RemovedToken';
@@ -135,13 +135,14 @@ const TokenDetailContent = () => {
     return token;
   }, [baseTokenInfo, isRouteTokenStaleForAccount, token]);
 
+  const assetPages = useAssetPageNavigation();
   const handleOpenTokenMarketInfo = useCallback(() => {
-    navigateDeprecated(RootNames.TokenMarketInfo, {
+    assetPages.navigate(RootNames.TokenMarketInfo, {
       ...route.params,
       token: displayToken,
       account: effectiveAccount,
     });
-  }, [displayToken, effectiveAccount, route.params]);
+  }, [assetPages, displayToken, effectiveAccount, route.params]);
 
   useFocusEffect(
     useCallback(() => {

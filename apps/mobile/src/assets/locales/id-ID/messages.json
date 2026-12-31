@@ -2009,6 +2009,17 @@
       "clearPendingDesc1": "Ini akan menghapus semua transaksi yang tertunda. Ini bisa membantu Anda menyelesaikan masalah bahwa dalam beberapa kasus status transaksi di Rabby tidak sesuai dengan status on-chain.",
       "clearBrowserData": "Hapus Data Peramban",
       "searchCurrency": "Cari Mata Uang",
+      "push": {
+        "types": "Jenis notifikasi",
+        "market": "Peringatan pasar",
+        "perps": "Peringatan akun Perps",
+        "retry": "Sinkronisasi gagal. Ketuk untuk mencoba lagi.",
+        "title": "Rabby ingin mengirimkan notifikasi",
+        "description": "Pantau pergerakan pasar, risiko posisi, dan hasil order.",
+        "turnOn": "Aktifkan",
+        "later": "Mungkin nanti",
+        "success": "Notifikasi aktif"
+      },
       "transactionNotification": "Notifikasi",
       "screenshotReportSwitch": "Ambil tangkapan layar untuk melaporkan bug",
       "currency": "Mata Uang",
@@ -2133,6 +2144,9 @@
         "desc_other": "Anda akan memutuskan {{count}} DApp yang terhubung.",
         "title": "Putuskan Semua?",
         "success": "Semua DApp telah diputuskan."
+      },
+      "history": {
+        "notConnected": "Sambungkan dompet untuk melihat transaksinya"
       }
     },
     "browserManage": {
@@ -2214,6 +2228,7 @@
           "title": "Tingkat Pendanaan",
           "gotIt": "Saya mengerti",
           "summary": "Pendanaan (1 jam) / Hitung Mundur",
+          "countdown": "Hitung Mundur",
           "openDetails": "Lihat detail pendanaan",
           "interval": "Interval",
           "previousRate": "Tingkat Pendanaan Sebelumnya\n/ Disetahunkan",
@@ -3105,7 +3120,8 @@
         "upTo": "Hingga",
         "minMargin": "Margin minimum adalah {{amount}}",
         "maxMargin": "Margin maksimum adalah {{amount}}",
-        "onlyIsolated": "Hanya margin terisolasi yang didukung untuk token ini"
+        "onlyIsolated": "Hanya margin terisolasi yang didukung untuk token ini",
+        "payWithWalletAssets": "Bayar dengan aset dompet"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Estimasi selip",
@@ -3173,6 +3189,30 @@
       },
       "PerpsAbout": {
         "title": "Tentang"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Bayar dengan",
+        "perpsBalance": "Saldo Perps",
+        "walletAssets": "Pilih dari dompet",
+        "emptyWalletAssets": "Tidak ada aset tersedia. Silakan isi saldo dompet Anda.",
+        "depositEntry": "Deposit",
+        "minimumDepositError": "Jumlah deposit minimum adalah $5.",
+        "costsFootnote": "Mungkin terdapat slippage bridge.",
+        "estDepositReceive": "Estimasi Diterima",
+        "activationFeeIncludedNote": "Termasuk biaya aktivasi akun baru Hyperliquid satu kali sebesar $1.",
+        "costsFootnoteShort": "Mungkin terdapat slippage bridge dan",
+        "activationFeeShort": "biaya $1",
+        "activationFeeTipTitle": "Biaya Aktivasi Akun Baru",
+        "activationFeeTipDesc": "Akun Hyperliquid baru dikenakan biaya aktivasi satu kali sebesar $1 pada deposit lintas jaringan pertama, yang otomatis dipotong dari jumlah yang diterima."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Sedang deposit...",
+        "submittingOrder": "Mengirim pesanan...",
+        "submitted": "Pesanan dikirim.",
+        "timedOut": "Pesanan kehabisan waktu. Silakan kirim ulang.",
+        "priceChanged": "Harga berubah. Silakan kirim ulang.",
+        "openFailed": "Gagal membuka posisi.",
+        "tpSlNotFullySet": "Posisi terbuka, tetapi TP/SL belum sepenuhnya diatur. Silakan atur di detail posisi."
       }
     },
     "devUIBuiltInPages": {

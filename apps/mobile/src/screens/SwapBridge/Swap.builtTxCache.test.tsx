@@ -45,23 +45,11 @@ jest.mock('@react-navigation/native', () => ({
   useRoute: () => ({ params: undefined }),
   useNavigation: () => ({ setParams: jest.fn() }),
 }));
-jest.mock('react-native-keyboard-aware-scroll-view', () => {
-  const ReactModule = require('react');
-  const RNView = require('react-native').View;
-  return {
-    KeyboardAwareScrollView: ReactModule.forwardRef(
-      ({ children }: any, _ref: any) =>
-        ReactModule.createElement(RNView, null, children),
-    ),
-  };
-});
+jest.mock('@/components/KeyboardAccessory/KeyboardAccessoryScrollView', () => ({
+  KeyboardAccessoryScrollView: require('react-native').View,
+}));
 jest.mock('@/screens/SwapBridge/hooks/useAmountSliderPreview', () => ({
   useAmountSliderInput: () => ({}),
-}));
-jest.mock('@/components/KeyboardAccessory', () => ({
-  KeyboardAccessoryOverlay: () => null,
-  useBlurKeyboardAccessoryOnRouteBlur: () => undefined,
-  useKeyboardAccessoryInset: () => 0,
 }));
 jest.mock('@/components/RabbyFeePopup', () => ({
   RabbyFeePopup: () => null,
@@ -139,10 +127,6 @@ jest.mock('../Swap/hooks', () => {
 });
 jest.mock('../Swap/hooks/atom', () => ({
   refreshIdAtom: {},
-  useRabbyFeeVisible: () => [
-    { visible: false, compareVisible: false },
-    jest.fn(),
-  ],
 }));
 jest.mock('../Swap/hooks/swap', () => ({
   buildDexSwap: (...args: any[]) => mockBuildDexSwap(...args),

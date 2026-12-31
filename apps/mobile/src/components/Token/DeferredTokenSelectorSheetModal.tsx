@@ -19,7 +19,7 @@ type DeferredTokenSelectorSheetModalProps = ViewProps &
     ref?: Ref<TokenSelectorSheetModalInst>;
   };
 
-export const DeferredTokenSelectorSheetModal = ({
+const DeferredTokenSelectorSheetModalInner = ({
   ref,
   ...props
 }: DeferredTokenSelectorSheetModalProps) => {
@@ -53,3 +53,7 @@ export const DeferredTokenSelectorSheetModal = ({
 
   return <TokenSelectorSheetModal {...props} ref={modalRef} />;
 };
+
+export const DeferredTokenSelectorSheetModal = React.memo(
+  DeferredTokenSelectorSheetModalInner,
+);

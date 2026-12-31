@@ -1,10 +1,16 @@
 const mockIsCached = jest.fn();
 const mockPreloadComponent = jest.fn();
+const mockRegisterAppScreen = jest.fn();
 const mockSettingsRegistration = jest.fn();
+
+jest.mock('@/perfs/apis', () => ({
+  registerAppScreen: (config: { name: string }) =>
+    mockRegisterAppScreen(config),
+}));
 
 jest.mock('@/perfs/loadables/settingsNavigatorScreens', () => {
   mockSettingsRegistration();
-  return {};
+  return jest.requireActual('@/perfs/loadables/settingsNavigatorScreens.lazy');
 });
 
 jest.mock('@/constant', () => ({
@@ -102,7 +108,7 @@ describe('preloads', () => {
     await preloadHomeShortcutNavigators();
 
     for (const [registration, screenName] of [
-      [mockSettingsRegistration, 'SettingsScreen'],
+      [mockSettingsRegistration, 'Settings'],
     ] as const) {
       const preloadCallIndex = mockPreloadComponent.mock.calls.findIndex(
         ([name]) => name === screenName,
@@ -113,5 +119,23 @@ describe('preloads', () => {
         mockPreloadComponent.mock.invocationCallOrder[preloadCallIndex],
       );
     }
+  });
+
+  it('preloads Settings and its navigator under their registered names', async () => {
+    jest.requireActual('@/perfs/loadables/navigators.lazy');
+    const { preloadSettingsScreen } = require('./preloads');
+
+    await preloadSettingsScreen();
+
+    // bundle-splitter throws on a name nobody registered, and the screen then
+    // opens on its blank Suspense fallback.
+    const registeredNames = mockRegisterAppScreen.mock.calls.map(
+      ([{ name }]) => name,
+    );
+    const preloadedNames = mockPreloadComponent.mock.calls.map(
+      ([name]) => name,
+    );
+    expect(preloadedNames).toEqual(['StackSettings', 'Settings']);
+    expect(registeredNames).toEqual(expect.arrayContaining(preloadedNames));
   });
 });

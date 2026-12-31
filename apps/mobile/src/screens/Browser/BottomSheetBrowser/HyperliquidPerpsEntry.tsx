@@ -21,6 +21,7 @@ import { useTranslation } from 'react-i18next';
 import { AppState, StyleSheet, View } from 'react-native';
 import { BlurView } from '@react-native-community/blur';
 import { colord } from 'colord';
+import { useWindowDimensions } from '@/core/dimensions';
 import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
 import { RootNames } from '@/constant/layout';
 import { TouchableOpacity } from 'react-native-gesture-handler';
@@ -31,10 +32,19 @@ import {
 
 const PERPS_NAVIGATION = { push: naviPush };
 const SOURCE = 'browser-hyperliquid-entry';
+// The full-size label, the history entry and the actions capsule only fit side
+// by side from about this width.
+const COMPACT_BELOW_WIDTH = 390;
+// From here up the longest locales only miss the slot by one font size, so they
+// may shrink to fit. Narrower windows truncate instead: the new architecture
+// ignores `minimumFontScale`, and the label would end up around 7px.
+const SHRINK_LABEL_FROM_WIDTH = 350;
 
 export const HyperliquidPerpsEntry = () => {
   const { styles, colors2024, isLight } = useTheme2024({ getStyle });
   const { t } = useTranslation();
+  const { width } = useWindowDimensions();
+  const isCompact = width < COMPACT_BELOW_WIDTH;
   const { activeTabId, setPartialBrowserState } = useBrowser();
   const { dapps } = useDapps();
   const { enablePerpsWatchAddress } = useEnablePerpsWatchAddress();
@@ -146,8 +156,12 @@ export const HyperliquidPerpsEntry = () => {
   });
 
   return (
-    <TouchableOpacity onPress={handlePress} hitSlop={5} activeOpacity={1}>
-      <View style={styles.container}>
+    <TouchableOpacity
+      onPress={handlePress}
+      hitSlop={5}
+      activeOpacity={1}
+      containerStyle={styles.touchable}>
+      <View style={[styles.container, isCompact && styles.containerCompact]}>
         {IS_IOS ? (
           <>
             <BlurView
@@ -163,12 +177,15 @@ export const HyperliquidPerpsEntry = () => {
             <View style={styles.tint} />
           </>
         ) : null}
-        <Text style={styles.text} numberOfLines={1}>
+        <Text
+          style={[styles.text, isCompact && styles.textCompact]}
+          numberOfLines={1}
+          adjustsFontSizeToFit={width >= SHRINK_LABEL_FROM_WIDTH}>
           {t('page.browser.openInRabbyPerps')}
         </Text>
         <RcIconJumpCC
-          width={14}
-          height={14}
+          width={isCompact ? 12 : 14}
+          height={isCompact ? 12 : 14}
           strokeWidth={7 / 6}
           color={colors2024['neutral-body']}
         />
@@ -189,13 +206,19 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
     : colors2024['neutral-bg-2'];
 
   return {
+    // Gives way to the actions capsule on narrow screens. It has to be on the
+    // touchable's container: `style` only reaches the view inside the button.
+    touchable: {
+      flexShrink: 1,
+    },
     container: {
       // Same height as the actions capsule (handle row 40 - bottom padding 7).
       height: 33,
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
-      paddingHorizontal: 15,
+      paddingLeft: 13,
+      paddingRight: 11,
       borderRadius: 19,
       borderCurve: 'continuous',
       overflow: 'hidden',
@@ -203,16 +226,26 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: colors2024['neutral-contrast'],
     },
+    containerCompact: {
+      gap: 3,
+      paddingLeft: 10,
+      paddingRight: 8,
+    },
     tint: {
       ...StyleSheet.absoluteFillObject,
       backgroundColor: tint,
     },
     text: {
+      flexShrink: 1,
       fontFamily: 'SF Pro Rounded',
       fontSize: 14,
       lineHeight: 18,
       fontWeight: '500',
       color: colors2024['neutral-body'],
+    },
+    textCompact: {
+      fontSize: 12,
+      lineHeight: 16,
     },
   };
 });

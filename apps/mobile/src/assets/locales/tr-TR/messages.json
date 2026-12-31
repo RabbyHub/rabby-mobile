@@ -2010,6 +2010,17 @@
       "clearBrowserData": "Tarayıcı Verilerini Temizle",
       "currency": "Para Birimi",
       "searchCurrency": "Para Araştırması",
+      "push": {
+        "types": "Bildirim türleri",
+        "market": "Piyasa uyarıları",
+        "perps": "Perps hesabı uyarıları",
+        "retry": "Senkronizasyon başarısız. Tekrar denemek için dokunun.",
+        "title": "Rabby size bildirim göndermek istiyor",
+        "description": "Piyasa hareketlerini, pozisyon riskini ve emir sonuçlarını takip edin.",
+        "turnOn": "Aç",
+        "later": "Daha sonra",
+        "success": "Bildirimler açık"
+      },
       "transactionNotification": "Bildirimler",
       "screenshotReportSwitch": "Hata bildirmek için ekran görüntüsü alın",
       "dataAnalysis": "Rabby'yi geliştirmeye yardım edin",
@@ -2133,6 +2144,9 @@
         "desc_other": "Bağlı {{count}} DApp'in bağlantısını keseceksiniz.",
         "title": "Tümünün bağlantısı kesilsin mi?",
         "success": "Tüm DApp'lerin bağlantısı kesildi."
+      },
+      "history": {
+        "notConnected": "İşlemlerini görmek için bir cüzdan bağlayın"
       }
     },
     "browserManage": {
@@ -2214,6 +2228,7 @@
           "title": "Fonlama Oranı",
           "gotIt": "Anladım",
           "summary": "Fonlama (1 sa.) / Geri Sayım",
+          "countdown": "Geri Sayım",
           "openDetails": "Fonlama ayrıntılarını görüntüle",
           "interval": "Aralık",
           "previousRate": "Önceki Fonlama Oranı\n/ Yıllıklandırılmış",
@@ -3105,7 +3120,8 @@
         "upTo": "En fazla",
         "maxMargin": "Maksimum marj {{amount}}'dır.",
         "minMargin": "Minimum marj {{amount}}'dir.",
-        "onlyIsolated": "Bu token için yalnızca izole marj desteklenmektedir."
+        "onlyIsolated": "Bu token için yalnızca izole marj desteklenmektedir.",
+        "payWithWalletAssets": "Cüzdan varlıklarıyla öde"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Tahmini Kayma",
@@ -3173,6 +3189,30 @@
       },
       "PerpsAbout": {
         "title": "Hakkında"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Ödeme yöntemi",
+        "perpsBalance": "Perps bakiyesi",
+        "walletAssets": "Cüzdandan seç",
+        "emptyWalletAssets": "Kullanılabilir varlık yok. Lütfen cüzdanınıza bakiye yükleyin.",
+        "depositEntry": "Yatır",
+        "minimumDepositError": "Minimum yatırma tutarı $5'tır.",
+        "costsFootnote": "Köprü kayması (slippage) oluşabilir.",
+        "estDepositReceive": "Tahmini Alınacak",
+        "activationFeeIncludedNote": "Hyperliquid'in yeni hesaplar için tek seferlik $1 aktivasyon ücretini içerir.",
+        "costsFootnoteShort": "Köprü kayması ve",
+        "activationFeeShort": "$1 ücret",
+        "activationFeeTipTitle": "Yeni Hesap Aktivasyon Ücreti",
+        "activationFeeTipDesc": "Yeni Hyperliquid hesapları, ilk zincirler arası yatırmada tek seferlik $1 aktivasyon ücretine tabidir ve bu ücret alınan tutardan otomatik olarak düşülür."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Yatırılıyor...",
+        "submittingOrder": "Emir gönderiliyor...",
+        "submitted": "Emir gönderildi.",
+        "timedOut": "Emir zaman aşımına uğradı. Lütfen tekrar gönderin.",
+        "priceChanged": "Fiyat değişti. Lütfen tekrar gönderin.",
+        "openFailed": "Pozisyon açılamadı.",
+        "tpSlNotFullySet": "Pozisyon açıldı ancak TP/SL tam olarak ayarlanamadı. Lütfen pozisyon detaylarından tekrar ayarlayın."
       }
     },
     "devUIBuiltInPages": {

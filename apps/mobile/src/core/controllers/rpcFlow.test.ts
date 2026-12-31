@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { KEYRING_TYPE } from '@rabby-wallet/keyring-utils';
 
 const mockCaptureException = jest.fn();
 const mockAutoConnect = jest.fn();
@@ -432,8 +433,49 @@ describe('rpcFlow SignTx parameter normalization', () => {
     },
   );
 
-  it('normalizes WalletConnect transaction values', async () => {
-    const request = createRequest({ value: '0x00Ab' });
+  it.each([
+    { method: 'eth_sendTransaction', operation: 1 },
+    { method: 'ethSendTransaction', operation: '0x1' },
+    { method: 'eth_sendTransaction', operation: 0 },
+    { method: 'eth_sendTransaction', operation: 'invalid' },
+  ])(
+    'strips Safe operation $operation from $method',
+    async ({ method, operation }) => {
+      const request = createRequest({
+        operation,
+        data: '0xab',
+        value: '0x00Ab',
+      });
+      request.data.method = method;
+      request.account = { ...account, type: KEYRING_TYPE.GnosisKeyring };
+
+      await expect(rpcFlow(request)).resolves.toBe('0xhash');
+
+      const approvalTx = mockRequestApproval.mock.calls[0][0].params.data[0];
+      const controllerTx =
+        mockEthSendTransaction.mock.calls[0][0].data.params[0];
+      for (const tx of [approvalTx, controllerTx]) {
+        expect(tx).not.toHaveProperty('operation');
+        expect(tx).toMatchObject({ data: '0xab', value: '0x00ab' });
+      }
+    },
+  );
+
+  it('preserves the operation of an internal Safe queue proposal', async () => {
+    const proposal = { operation: 1, isViewGnosisSafe: true };
+    const request = createRequest(proposal, INTERNAL_REQUEST_ORIGIN);
+    request.account = { ...account, type: KEYRING_TYPE.GnosisKeyring };
+
+    await expect(rpcFlow(request)).resolves.toBe('0xhash');
+
+    const approvalTx = mockRequestApproval.mock.calls[0][0].params.data[0];
+    const controllerTx = mockEthSendTransaction.mock.calls[0][0].data.params[0];
+    expect(approvalTx).toMatchObject(proposal);
+    expect(controllerTx).toMatchObject(proposal);
+  });
+
+  it('normalizes WalletConnect values and strips the Safe operation', async () => {
+    const request = createRequest({ value: '0x00Ab', operation: 1 });
     request.requestContext = {
       source: 'walletconnect',
       origin: request.session.origin,
@@ -442,21 +484,25 @@ describe('rpcFlow SignTx parameter normalization', () => {
 
     await expect(rpcFlow(request)).resolves.toBe('0xhash');
 
-    expect(mockRequestApproval.mock.calls[0][0].params.data[0]).toMatchObject({
-      value: '0x00ab',
-    });
-    expect(
-      mockEthSendTransaction.mock.calls[0][0].data.params[0],
-    ).toMatchObject({ value: '0x00ab' });
+    const approvalTx = mockRequestApproval.mock.calls[0][0].params.data[0];
+    const controllerTx = mockEthSendTransaction.mock.calls[0][0].data.params[0];
+    for (const tx of [approvalTx, controllerTx]) {
+      expect(tx).toMatchObject({ value: '0x00ab' });
+      expect(tx).not.toHaveProperty('operation');
+    }
   });
 
-  it('keeps an omitted value omitted', async () => {
-    await expect(rpcFlow(createRequest())).resolves.toBe('0xhash');
+  it('strips the Safe operation without adding an omitted value', async () => {
+    await expect(rpcFlow(createRequest({ operation: 1 }))).resolves.toBe(
+      '0xhash',
+    );
 
     const approvalTx = mockRequestApproval.mock.calls[0][0].params.data[0];
     const controllerTx = mockEthSendTransaction.mock.calls[0][0].data.params[0];
-    expect(approvalTx).not.toHaveProperty('value');
-    expect(controllerTx).not.toHaveProperty('value');
+    for (const tx of [approvalTx, controllerTx]) {
+      expect(tx).not.toHaveProperty('value');
+      expect(tx).not.toHaveProperty('operation');
+    }
   });
 
   it.each([

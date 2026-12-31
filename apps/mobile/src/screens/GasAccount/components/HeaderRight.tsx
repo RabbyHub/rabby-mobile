@@ -1,23 +1,18 @@
 import { RcIconGasAccountHeaderRight } from '@/assets/icons/gas-account';
 import { useGetBinaryMode, useTheme2024 } from '@/hooks/theme';
 import { useSystemColumnInset } from '@/components/SafeWindowFrame/backdrop';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { Tip } from '@/components';
 import { CustomTouchableOpacity } from '@/components/CustomTouchableOpacity';
-import {
-  useAccountsWithGasAccountBalance,
-  useGasAccountLoginVisible,
-  useGasAccountSign,
-} from '../hooks/atom';
+import { useGasAccountLoginVisible, useGasAccountSign } from '../hooks/atom';
 import { createGetStyles2024 } from '@/utils/styles';
 import {
   RcIconSwitchCC,
   RcIconWithdrawCC,
 } from '@/assets2024/icons/gas-account';
 import { Text } from '@/components/Typography';
-import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import { MODAL_GATE_IDS } from '@/utils/modalGate';
 
 export const GasAccountHeader: React.FC<{ showWithdraw: () => void }> = ({
@@ -30,18 +25,6 @@ export const GasAccountHeader: React.FC<{ showWithdraw: () => void }> = ({
   const [visible, setVisible] = useState(false);
   const isDark = useGetBinaryMode() === 'dark';
   const { account } = useGasAccountSign();
-
-  const accountsWithGasAccountBalance = useAccountsWithGasAccountBalance();
-  const showSwitchWallet = useMemo(() => {
-    if (!account?.address) {
-      return accountsWithGasAccountBalance.length > 0;
-    }
-    return accountsWithGasAccountBalance.some(
-      item =>
-        !isSameAddress(item.address, account.address) ||
-        item.type !== account.type,
-    );
-  }, [accountsWithGasAccountBalance, account?.address, account?.type]);
 
   const showWithdraw = !!account;
 
@@ -57,69 +40,64 @@ export const GasAccountHeader: React.FC<{ showWithdraw: () => void }> = ({
     setLoginVisible(true);
   }, [setLoginVisible]);
 
-  if (showSwitchWallet || account) {
-    return (
-      <Tip
-        hideArrow
-        placement="bottom"
-        // The tooltip library clamps to the window; keep the popover inside the
-        // Duo content area instead of under the system column (QA 1429).
-        displayInsets={{
-          top: 24,
-          bottom: 24,
-          left: 24 + columnInset.left,
-          right: 24 + columnInset.right,
-        }}
-        contentStyle={[
-          styles.content,
-          isDark && { backgroundColor: color['neutral-bg-1'] },
-        ]}
-        tooltipStyle={styles.tooltipStyle}
-        isVisible={visible}
-        modalGateId={MODAL_GATE_IDS.gasAccountHeaderMenu}
-        onClose={() => setVisible(false)}
-        content={
-          <View style={styles.optionList}>
-            {showWithdraw ? (
-              <CustomTouchableOpacity
-                style={styles.option}
-                onPress={handleWithdraw}
-                hitSlop={10}>
-                <RcIconWithdrawCC
-                  color={color['neutral-body']}
-                  style={styles.optionIcon}
-                />
-                <Text style={styles.text}>{t('page.gasAccount.withdraw')}</Text>
-              </CustomTouchableOpacity>
-            ) : null}
-            {showSwitchWallet ? (
-              <CustomTouchableOpacity
-                style={styles.option}
-                onPress={handleSwitch}
-                hitSlop={10}>
-                <RcIconSwitchCC
-                  color={color['neutral-body']}
-                  style={styles.optionIcon}
-                />
-                <Text style={styles.text}>
-                  {t('page.gasAccount.switchAccount')}
-                </Text>
-              </CustomTouchableOpacity>
-            ) : null}
-          </View>
-        }>
-        <CustomTouchableOpacity
-          // Fabric native-stack headers need native gesture hit testing.
-          as="RNGHTouchableOpacity"
-          style={styles.container}
-          onPress={() => setVisible(true)}
-          hitSlop={10}>
-          <RcIconGasAccountHeaderRight />
-        </CustomTouchableOpacity>
-      </Tip>
-    );
-  }
-  return null;
+  return (
+    <Tip
+      hideArrow
+      placement="bottom"
+      // The tooltip library clamps to the window; keep the popover inside the
+      // Duo content area instead of under the system column (QA 1429).
+      displayInsets={{
+        top: 24,
+        bottom: 24,
+        left: 24 + columnInset.left,
+        right: 24 + columnInset.right,
+      }}
+      contentStyle={[
+        styles.content,
+        isDark && { backgroundColor: color['neutral-bg-1'] },
+      ]}
+      tooltipStyle={styles.tooltipStyle}
+      isVisible={visible}
+      modalGateId={MODAL_GATE_IDS.gasAccountHeaderMenu}
+      onClose={() => setVisible(false)}
+      content={
+        <View style={styles.optionList}>
+          {showWithdraw ? (
+            <CustomTouchableOpacity
+              style={styles.option}
+              onPress={handleWithdraw}
+              hitSlop={10}>
+              <RcIconWithdrawCC
+                color={color['neutral-body']}
+                style={styles.optionIcon}
+              />
+              <Text style={styles.text}>{t('page.gasAccount.withdraw')}</Text>
+            </CustomTouchableOpacity>
+          ) : null}
+          <CustomTouchableOpacity
+            style={styles.option}
+            onPress={handleSwitch}
+            hitSlop={10}>
+            <RcIconSwitchCC
+              color={color['neutral-body']}
+              style={styles.optionIcon}
+            />
+            <Text style={styles.text}>
+              {t('page.gasAccount.switchAccount')}
+            </Text>
+          </CustomTouchableOpacity>
+        </View>
+      }>
+      <CustomTouchableOpacity
+        // Fabric native-stack headers need native gesture hit testing.
+        as="RNGHTouchableOpacity"
+        style={styles.container}
+        onPress={() => setVisible(true)}
+        hitSlop={10}>
+        <RcIconGasAccountHeaderRight />
+      </CustomTouchableOpacity>
+    </Tip>
+  );
 };
 
 const getStyles = createGetStyles2024(({ colors, colors2024 }) => ({

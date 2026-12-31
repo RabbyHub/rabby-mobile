@@ -16,6 +16,7 @@ import { ThemeColors2024 } from '@/constant/theme';
 import { getBottomButtonBottomOffset } from '@/constant/layout';
 
 const mockModalProps = jest.fn();
+let mockHasPosition = false;
 const mockGetFundingHistory = jest.fn().mockResolvedValue([]);
 let mockBottomInset = 0;
 
@@ -74,7 +75,11 @@ jest.mock('@/core/apis/perps', () => ({
 jest.mock('@/hooks/perps/usePerpsStore', () => ({
   perpsStore: (selector: (state: object) => unknown) =>
     selector({
-      currentClearinghouseState: { assetPositions: [] },
+      currentClearinghouseState: {
+        assetPositions: mockHasPosition
+          ? [{ position: { coin: 'BTC', szi: '1' } }]
+          : [],
+      },
       isUserDataReady: true,
     }),
 }));
@@ -138,13 +143,19 @@ describe.each(['light', 'dark'] as const)(
   mode => {
     const colors = ThemeColors2024[mode];
     beforeEach(() => {
+      mockHasPosition = false;
       mockIsLight = mode === 'light';
       jest.clearAllMocks();
       mockGetFundingHistory.mockReturnValue(new Promise(() => undefined));
       mockBottomInset = 0;
     });
 
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
     it('matches the approved Funding Rate sheet geometry and bottom spacing', () => {
+      jest.useFakeTimers();
       const onClose = jest.fn();
       render(
         <PerpsProFundingDetailSheet
@@ -155,10 +166,15 @@ describe.each(['light', 'dark'] as const)(
             } as never
           }
           onClose={onClose}
-          serverClock={null}
+          serverClock={{ serverTime: 1419000, receivedAt: Date.now() }}
         />,
       );
 
+      expect(screen.getByText('page.perps.pro.funding.countdown')).toBeTruthy();
+      expect(screen.getByText('00:36:21')).toBeTruthy();
+      expect(
+        screen.queryByText('page.perps.pro.funding.estimatedFee'),
+      ).toBeNull();
       const modal = mockModalProps.mock.calls.at(-1)?.[0];
       expect(modal).toMatchObject({
         enableDynamicSizing: true,
@@ -294,6 +310,7 @@ describe.each(['light', 'dark'] as const)(
     });
 
     it('uses the shared bottom action spacing with the current safe area', () => {
+      mockHasPosition = true;
       mockBottomInset = 34;
 
       render(
@@ -309,6 +326,9 @@ describe.each(['light', 'dark'] as const)(
         />,
       );
 
+      expect(
+        screen.getByText('page.perps.pro.funding.estimatedFee'),
+      ).toBeTruthy();
       expect(mockModalProps.mock.calls.at(-1)?.[0].enableDynamicSizing).toBe(
         true,
       );

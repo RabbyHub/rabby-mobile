@@ -18,11 +18,11 @@ import {
   type PerpsOpenOrderType,
 } from '@/constant/perps';
 import { sleep } from '@/utils/async';
+import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import {
   AssetPosition,
   ClearinghouseState,
   OpenOrder,
-  OrderResponse,
 } from '@rabby-wallet/hyperliquid-sdk';
 import { showToast } from '@/hooks/perps/showToast';
 import { formatPerpsCoin } from '@/utils/perps';
@@ -72,6 +72,21 @@ const getOrderStatusError = (statuses: readonly unknown[] | undefined) => {
     if (typeof error === 'string' && error) return error;
   }
   return undefined;
+};
+
+export type PerpsOpenPositionTpSlStatus =
+  | 'none'
+  | 'set'
+  | 'partial'
+  | 'failed'
+  | 'accountChanged';
+
+export type PerpsOpenPositionResult = {
+  totalSz: string;
+  avgPx: string;
+  oid: number;
+  tpSlStatus?: PerpsOpenPositionTpSlStatus;
+  tpSlErrorMessage?: string;
 };
 
 export const usePerpsPosition = () => {
@@ -313,6 +328,7 @@ export const usePerpsPosition = () => {
       direction: 'Long' | 'Short';
       orderType?: PerpsOpenOrderType;
       limitPx?: string;
+      silentToast?: boolean;
     }) => {
       return runPerpsAction(
         { fallback: null, label: 'close position', context: params },
@@ -418,13 +434,32 @@ export const usePerpsPosition = () => {
       isAddingPosition?: boolean;
       orderType?: PerpsOpenOrderType;
       limitPx?: string;
-    }) => {
+      silentToast?: boolean;
+    }): Promise<PerpsOpenPositionResult | undefined> => {
       return runPerpsAction(
         { fallback: undefined, label: 'open position', context: params },
         async () => {
+          const runtimeContext = getPerpsAccountRuntimeContext();
           const account = perpsStore.getState().currentPerpsAccount;
           if (!account || !(await ensureCurrentPerpPermission(account))) {
             showToast(t('page.perps.regionNotSupport'), 'error');
+            return;
+          }
+          const isSameOpenAccount = () => {
+            const currentRuntime = getPerpsAccountRuntimeContext();
+            const currentAccount = perpsStore.getState().currentPerpsAccount;
+            const exchangeAddress = apisPerps.getPerpsSDK().exchange?.address;
+            return (
+              currentRuntime.generation === runtimeContext.generation &&
+              !!currentRuntime.account &&
+              isSameAddress(currentRuntime.account.address, account.address) &&
+              !!currentAccount &&
+              isSameAddress(currentAccount.address, account.address) &&
+              (!exchangeAddress ||
+                isSameAddress(exchangeAddress, account.address))
+            );
+          };
+          if (!isSameOpenAccount()) {
             return;
           }
           const sdk = apisPerps.getPerpsSDK();
@@ -446,6 +481,9 @@ export const usePerpsPosition = () => {
               leverage,
               isCross: marginMode === 'cross',
             });
+            if (!isSameOpenAccount()) {
+              return;
+            }
           }
 
           const formattedTpTriggerPx = formatTriggerPx(tpTriggerPx);
@@ -474,43 +512,141 @@ export const usePerpsPosition = () => {
                   builder: PERPS_BUILDER_INFO,
                 });
 
-          const promises = [openCall];
-
-          // Market-open keeps the separate bindTpsl call. limitOrderOpen already
-          // accepts tpTriggerPx / slTriggerPx natively, so no second call.
-          if (orderType === 'market' && (tpTriggerPx || slTriggerPx)) {
-            promises.push(
-              (async () => {
-                await sleep(10); // little delay to ensure nonce is correct
-                const result = await sdk.exchange?.bindTpslByOrderId({
-                  coin,
-                  isBuy: direction === 'Long',
-                  tpTriggerPx: formattedTpTriggerPx,
-                  slTriggerPx: formattedSlTriggerPx,
-                  builder: PERPS_BUILDER_INFO,
-                });
-                return result as OrderResponse;
-              })(),
-            );
-          }
-
-          const results = await Promise.all(promises);
-          const res = results[0];
-          const filled = res?.response?.data?.statuses[0]?.filled;
-          const resting = res?.response?.data?.statuses[0]?.resting;
+          const res = await openCall;
+          const firstStatus = res?.response?.data?.statuses?.[0];
+          const filled = firstStatus?.filled;
+          const resting = firstStatus?.resting;
 
           const dex = getDexByCoin(coin);
           if (filled) {
             const { totalSz, avgPx } = filled;
+            const requestedLegCount =
+              orderType === 'market'
+                ? (formattedTpTriggerPx ? 1 : 0) +
+                  (formattedSlTriggerPx ? 1 : 0)
+                : 0;
+            let tpSlStatus: PerpsOpenPositionTpSlStatus = 'none';
+            let tpSlErrorMessage: string | undefined;
+
+            // Market-open keeps the separate bindTpsl call, executed strictly
+            // after the market order fills so the position already exists on
+            // Hyperliquid and cannot race or collide nonces with marketOrderOpen.
+            // Revalidate account generation & SDK binding before submitting TP/SL
+            // so a mid-flight account switch can never sign TP/SL on the new account.
+            if (requestedLegCount > 0) {
+              if (!isSameOpenAccount()) {
+                tpSlStatus = 'accountChanged';
+                tpSlErrorMessage = t(
+                  'page.perpsDetail.PerpsWalletOrderStatus.tpSlNotFullySet',
+                );
+              } else {
+                try {
+                  await sleep(10); // ensure strictly increasing nonce
+                  if (!isSameOpenAccount()) {
+                    tpSlStatus = 'accountChanged';
+                    tpSlErrorMessage = t(
+                      'page.perpsDetail.PerpsWalletOrderStatus.tpSlNotFullySet',
+                    );
+                  } else {
+                    const exchange = apisPerps.getPerpsSDK().exchange;
+                    if (
+                      !exchange ||
+                      (exchange.address &&
+                        !isSameAddress(exchange.address, account.address))
+                    ) {
+                      tpSlStatus = 'accountChanged';
+                      tpSlErrorMessage = t(
+                        'page.perpsDetail.PerpsWalletOrderStatus.tpSlNotFullySet',
+                      );
+                    } else {
+                      const tpSlRes = await exchange.bindTpslByOrderId({
+                        coin,
+                        isBuy: direction === 'Long',
+                        tpTriggerPx: formattedTpTriggerPx,
+                        slTriggerPx: formattedSlTriggerPx,
+                        builder: PERPS_BUILDER_INFO,
+                      });
+                      const statuses = tpSlRes?.response?.data?.statuses;
+                      const acceptedCount = Array.isArray(statuses)
+                        ? statuses.filter(isAcceptedOrderStatus).length
+                        : 0;
+                      const statusError = getOrderStatusError(statuses);
+                      if (
+                        Array.isArray(statuses) &&
+                        statuses.length >= requestedLegCount &&
+                        acceptedCount === requestedLegCount &&
+                        !statusError
+                      ) {
+                        tpSlStatus = 'set';
+                      } else {
+                        tpSlStatus = acceptedCount > 0 ? 'partial' : 'failed';
+                        tpSlErrorMessage =
+                          statusError ||
+                          t(
+                            'page.perpsDetail.PerpsWalletOrderStatus.tpSlNotFullySet',
+                          );
+                        Sentry.captureException(
+                          new Error('PERPS bind TP/SL after open incomplete'),
+                          {
+                            tags: { perps_action: 'bind tp/sl after open' },
+                            extra: {
+                              outcome: tpSlStatus,
+                              requestedLegCount,
+                              acceptedCount,
+                            },
+                          },
+                        );
+                      }
+                      if (isSameOpenAccount()) {
+                        void fetchPositionOpenOrdersHttp(dex).catch(
+                          () => undefined,
+                        );
+                      }
+                    }
+                  }
+                } catch (tpSlError: any) {
+                  tpSlStatus = 'failed';
+                  tpSlErrorMessage = tpSlError?.message || 'TP/SL order error';
+                  console.error(
+                    'PERPS bind TP/SL after open position error',
+                    tpSlError,
+                  );
+                  Sentry.captureException(
+                    new Error('PERPS bind TP/SL after open failed'),
+                    {
+                      tags: { perps_action: 'bind tp/sl after open' },
+                      extra: {
+                        outcome: 'failed',
+                        requestedLegCount,
+                      },
+                    },
+                  );
+                }
+              }
+            }
+
+            if (isSameOpenAccount()) {
+              fetchClearinghouseStateHttp(dex);
+            }
             const msg = `Opened ${direction} ${formatPerpsCoin(
               coin,
             )}: Size ${totalSz} at Price $${avgPx}`;
-            fetchClearinghouseStateHttp(dex);
-            showToast(msg, 'success');
-            return res?.response?.data?.statuses[0]?.filled as {
-              totalSz: string;
-              avgPx: string;
-              oid: number;
+            if (!params.silentToast) {
+              if (tpSlStatus !== 'none' && tpSlStatus !== 'set') {
+                showToast(
+                  t('page.perpsDetail.PerpsWalletOrderStatus.tpSlNotFullySet'),
+                  'error',
+                );
+              } else {
+                showToast(msg, 'success');
+              }
+            }
+            return {
+              totalSz: filled.totalSz,
+              avgPx: filled.avgPx,
+              oid: filled.oid,
+              tpSlStatus,
+              tpSlErrorMessage,
             };
           }
 
@@ -519,18 +655,20 @@ export const usePerpsPosition = () => {
             // success and surface a "placed" toast; downstream stats code keys off
             // the returned shape so we fake an avgPx using limitPx.
             fetchPositionOpenOrdersHttp(dex);
-            showToast(
-              t(
-                'page.perpsDetail.PerpsOpenPositionPopup.limitOrderPlacedToast',
-                {
-                  direction,
-                  coin: formatPerpsCoin(coin),
-                  size,
-                  price: limitPx,
-                },
-              ),
-              'success',
-            );
+            if (!params.silentToast) {
+              showToast(
+                t(
+                  'page.perpsDetail.PerpsOpenPositionPopup.limitOrderPlacedToast',
+                  {
+                    direction,
+                    coin: formatPerpsCoin(coin),
+                    size,
+                    price: limitPx,
+                  },
+                ),
+                'success',
+              );
+            }
             return {
               totalSz: size,
               avgPx: limitPx ?? '0',
@@ -538,7 +676,7 @@ export const usePerpsPosition = () => {
             };
           }
 
-          const msg = res?.response?.data?.statuses[0]?.error;
+          const msg = firstStatus?.error;
           showToast(msg || 'open position error', 'error');
           Sentry.captureException(
             new Error(

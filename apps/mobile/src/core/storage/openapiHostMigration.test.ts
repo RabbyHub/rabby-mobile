@@ -64,3 +64,39 @@ describe('openapi host migration', () => {
     expect(store.host).toBe(nearMiss);
   });
 });
+
+describe('notification host at startup', () => {
+  it.each([
+    ['https://api.rabby.io', 'https://alpha.rabby.io', 'https://api.rabby.io'],
+    [
+      'https://alpha.rabby.io',
+      'https://api.rabby.io',
+      'https://alpha.rabby.io',
+    ],
+    [
+      'https://custom.example',
+      'https://alpha.rabby.io',
+      'https://api.rabby.io',
+    ],
+  ])(
+    'resolves the saved main host %s instead of retaining the previous notification host',
+    (main, previous, expected) => {
+      const { adapter } = makeMemoryAdapter({
+        [APP_STORE_NAMES.openapi]: {
+          api: { host: main },
+          apiKey: 'existing-key',
+          apiTime: 1,
+        },
+        [APP_STORE_NAMES.notificationOpenapi]: { api: { host: previous } },
+      });
+      jest.isolateModules(() => {
+        jest.doMock('./mmkv', () => ({ appStorage: adapter }));
+        const { openApiStore, notificationOpenApiStore } =
+          require('./openapiStore') as typeof import('./openapiStore');
+        expect(openApiStore.host).toBe(main);
+        expect(notificationOpenApiStore.host).toBe(expected);
+        expect(notificationOpenApiStore.apiKey).toBe('existing-key');
+      });
+    },
+  );
+});

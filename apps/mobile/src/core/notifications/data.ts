@@ -47,6 +47,8 @@ export type ParsedBizData = {
 };
 
 export type NotificationEventBusListeners = {
+  onNotificationHostChanged: () => void;
+  onPermissionRestored: () => void;
   onParsedReceivedData: (ctx: {
     parsedData: ParsedBizData;
     iosFromLaunch?: boolean;

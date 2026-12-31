@@ -232,7 +232,7 @@ export const BroadcastMode = ({
           colors: colors2024,
           linearGradientType: 'bg2',
         })}>
-        <BottomSheetView style={styles.modal}>
+        <BottomSheetView>
           <AppBottomSheetModalTitle
             style={{ paddingTop: 8 }}
             title={t('page.signTx.BroadcastMode.title')}

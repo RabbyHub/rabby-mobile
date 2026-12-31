@@ -167,6 +167,7 @@ export const Quotes = ({ list, inSufficient, ...other }: QuotesProps) => {
             currentSelectedQuote={other.currentSelectedQuote}
             payAmount={other.payAmount}
             inSufficient={inSufficient}
+            onClose={other.onClose}
           />
         ))}
 

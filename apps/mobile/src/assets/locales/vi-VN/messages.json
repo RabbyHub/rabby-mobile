@@ -1825,6 +1825,17 @@
       "clearBrowserData": "Xóa Dữ Liệu Trình Duyệt",
       "currency": "Tiền tệ",
       "searchCurrency": "Tìm kiếm Tiền tệ",
+      "push": {
+        "types": "Loại thông báo",
+        "market": "Cảnh báo thị trường",
+        "perps": "Cảnh báo tài khoản Perps",
+        "retry": "Không thể đồng bộ. Nhấn để thử lại.",
+        "title": "Rabby muốn gửi thông báo cho bạn",
+        "description": "Theo dõi biến động thị trường, rủi ro vị thế và kết quả lệnh.",
+        "turnOn": "Bật",
+        "later": "Để sau",
+        "success": "Đã bật thông báo"
+      },
       "transactionNotification": "Thông báo",
       "screenshotReportSwitch": "Chụp màn hình để báo cáo lỗi",
       "dataAnalysis": "Giúp cải thiện Rabby",
@@ -2251,6 +2262,9 @@
         "desc_other": "Bạn sẽ ngắt kết nối {{count}} DApp đã kết nối.",
         "title": "Ngắt kết nối tất cả?",
         "success": "Đã ngắt kết nối tất cả DApp."
+      },
+      "history": {
+        "notConnected": "Kết nối ví để xem các giao dịch"
       }
     },
     "browserManage": {
@@ -2332,6 +2346,7 @@
           "title": "Tỷ lệ funding",
           "gotIt": "Đã hiểu",
           "summary": "Funding (1 giờ) / Đếm ngược",
+          "countdown": "Đếm ngược",
           "openDetails": "Xem chi tiết funding",
           "interval": "Khoảng thời gian",
           "previousRate": "Tỷ lệ funding trước đó\n/ Quy đổi năm",
@@ -3223,7 +3238,8 @@
         "minMargin": "Ký quỹ tối thiểu là {{amount}}",
         "maxMargin": "Ký quỹ tối đa là {{amount}}",
         "upTo": "Lên đến",
-        "onlyIsolated": "Token này chỉ hỗ trợ ký quỹ cô lập"
+        "onlyIsolated": "Token này chỉ hỗ trợ ký quỹ cô lập",
+        "payWithWalletAssets": "Thanh toán bằng tài sản ví"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Trượt giá ước tính",
@@ -3291,6 +3307,30 @@
       },
       "PerpsAbout": {
         "title": "Giới thiệu"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Thanh toán bằng",
+        "perpsBalance": "Số dư Perps",
+        "walletAssets": "Chọn từ ví",
+        "emptyWalletAssets": "Không có tài sản khả dụng. Vui lòng nạp tiền vào ví.",
+        "depositEntry": "Nạp tiền",
+        "minimumDepositError": "Số tiền nạp tối thiểu là $5.",
+        "costsFootnote": "Có thể phát sinh trượt giá cầu nối.",
+        "estDepositReceive": "Ước tính nhận",
+        "activationFeeIncludedNote": "Đã bao gồm phí kích hoạt tài khoản mới $1 một lần của Hyperliquid.",
+        "costsFootnoteShort": "Có thể phát sinh trượt giá cầu nối và",
+        "activationFeeShort": "phí $1",
+        "activationFeeTipTitle": "Phí kích hoạt tài khoản mới",
+        "activationFeeTipDesc": "Tài khoản Hyperliquid mới sẽ chịu phí kích hoạt một lần $1 cho lần nạp xuyên chuỗi đầu tiên, khoản phí này được tự động khấu trừ vào số tiền nhận được."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Đang nạp tiền...",
+        "submittingOrder": "Đang gửi lệnh...",
+        "submitted": "Đã gửi lệnh.",
+        "timedOut": "Lệnh đã hết thời gian. Vui lòng gửi lại.",
+        "priceChanged": "Giá đã thay đổi. Vui lòng gửi lại.",
+        "openFailed": "Mở vị thế thất bại.",
+        "tpSlNotFullySet": "Vị thế đã mở nhưng TP/SL chưa được thiết lập đầy đủ. Vui lòng thiết lập lại trong chi tiết vị thế."
       }
     },
     "devUIBuiltInPages": {

@@ -11,10 +11,12 @@ import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHisto
 import type { BridgeTxHistoryItem } from '@/core/services/transactionHistory';
 import type { Account } from '@/types/account';
 import { isSupportDBAccount } from '@/utils/account';
+import { RootNames } from '@/constant/layout';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useTheme2024 } from '@/hooks/theme';
 import { openBridgeDetail } from '@/screens/Bridge/utils/navigation';
 import { useBridgeHistoryByTxIds } from '../hooks/useBridgeHistoryByTxIds';
+import { useHistoryLayerNavigation } from '../historyLayerNavigation';
 import {
   bridgeSourceKey,
   historyTxKey,
@@ -217,6 +219,7 @@ function BridgeRow({
   isForMultipleAddress?: boolean;
 }) {
   const { styles } = useTheme2024({ getStyle });
+  const historyLayer = useHistoryLayerNavigation();
   const enabled = useStore(
     store,
     state => state.active && state.visibleKeys.has(row.key),
@@ -230,14 +233,19 @@ function BridgeRow({
         data={row.history}
         local={local}
         enabled={enabled}
-        onPress={() =>
-          openBridgeDetail({
+        onPress={() => {
+          const record = {
             address: row.source.address,
             history: row.history,
             local,
             isForMultipleAddress,
-          })
-        }
+          };
+          if (historyLayer) {
+            historyLayer.openDetail(RootNames.BridgeDetail, record);
+            return;
+          }
+          openBridgeDetail(record);
+        }}
       />
     </View>
   );

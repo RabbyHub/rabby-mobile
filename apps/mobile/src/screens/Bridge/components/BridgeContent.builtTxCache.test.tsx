@@ -19,16 +19,9 @@ let mockBridgeState: any;
 jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
-jest.mock('react-native-keyboard-aware-scroll-view', () => {
-  const ReactModule = require('react');
-  const RNView = require('react-native').View;
-  return {
-    KeyboardAwareScrollView: ReactModule.forwardRef(
-      ({ children }: any, _ref: any) =>
-        ReactModule.createElement(RNView, null, children),
-    ),
-  };
-});
+jest.mock('@/components/KeyboardAccessory/KeyboardAccessoryScrollView', () => ({
+  KeyboardAccessoryScrollView: require('react-native').View,
+}));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -49,12 +42,15 @@ jest.mock('@/hooks/theme', () => ({
 jest.mock('@/utils/styles', () => ({
   createGetStyles2024: () => () => ({}),
 }));
+jest.mock('@/components/RabbyFeePopup', () => ({
+  RabbyFeePopup: () => null,
+}));
+jest.mock('@/components/RabbyFeePopup/CompareFee', () => ({
+  CompareFee: () => null,
+}));
 jest.mock('../hooks', () => ({
-  useQuoteVisible: () => false,
   useRefreshId: () => 0,
-  useSetQuoteVisible: () => jest.fn(),
   useSetRefreshId: () => mockRefresh,
-  useSetSettingVisible: () => jest.fn(),
 }));
 jest.mock('@/screens/Swap/components/TwoStepApproveModal', () => ({
   TwpStepApproveModal: () => null,
@@ -79,11 +75,6 @@ jest.mock('../hooks/bridge', () => ({
 }));
 jest.mock('@/components2024/Toast', () => ({
   toast: { info: (...args: any[]) => mockToastInfo(...args) },
-}));
-jest.mock('@/components/KeyboardAccessory', () => ({
-  KeyboardAccessoryOverlay: () => null,
-  useBlurKeyboardAccessoryOnRouteBlur: () => undefined,
-  useKeyboardAccessoryInset: () => 0,
 }));
 jest.mock('@/screens/SwapBridge/hooks/useAmountSliderPreview', () => ({
   useAmountSliderInput: () => ({}),
@@ -367,7 +358,6 @@ describe('BridgeContent built tx cache consistency', () => {
       feeRate: '0',
       feeTier: 'default',
       inSufficient: false,
-      openQuotesList: jest.fn(),
       quoteRequestId: 1,
       quoteListStore,
       setQuotesList: jest.fn(),
@@ -495,7 +485,6 @@ describe('BridgeContent built tx cache consistency', () => {
       feeRate: '0',
       feeTier: 'default',
       inSufficient: false,
-      openQuotesList: jest.fn(),
       quoteRequestId: 1,
       quoteListStore,
       setQuotesList: jest.fn(),

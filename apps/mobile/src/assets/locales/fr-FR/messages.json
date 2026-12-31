@@ -1968,6 +1968,17 @@
       "clearPendingResetDesc": "Réinitialiser également mes données de nonce locales et mon enregistrement de signature.",
       "clearBrowserData": "Effacer les données du navigateur",
       "searchCurrency": "Rechercher une devise",
+      "push": {
+        "types": "Types de notifications",
+        "market": "Alertes de marché",
+        "perps": "Alertes du compte Perps",
+        "retry": "Échec de la synchronisation. Touchez pour réessayer.",
+        "title": "Rabby souhaite vous envoyer des notifications",
+        "description": "Suivez les marchés, les risques de vos positions et les résultats de vos ordres.",
+        "turnOn": "Activer",
+        "later": "Plus tard",
+        "success": "Notifications activées"
+      },
       "transactionNotification": "Notifications",
       "screenshotReportSwitch": "Capture d'écran pour signaler un bug",
       "currency": "Monnaie",
@@ -2142,6 +2153,9 @@
         "desc_other": "Vous allez déconnecter {{count}} DApps connectées.",
         "title": "Tout déconnecter ?",
         "success": "Toutes les DApps ont été déconnectées."
+      },
+      "history": {
+        "notConnected": "Connectez un portefeuille pour voir ses transactions"
       }
     },
     "browserManage": {
@@ -2223,6 +2237,7 @@
           "title": "Taux de financement",
           "gotIt": "J'ai compris",
           "summary": "Financement (1 h) / Compte à rebours",
+          "countdown": "Compte à rebours",
           "openDetails": "Voir les détails du financement",
           "interval": "Intervalle",
           "previousRate": "Taux de financement précédent\n/ Annualisé",
@@ -3115,7 +3130,8 @@
         "upTo": "Jusqu'à",
         "minMargin": "La marge minimale est de {{amount}}",
         "maxMargin": "La marge maximale est {{amount}}",
-        "onlyIsolated": "Seule la marge isolée est prise en charge pour ce token."
+        "onlyIsolated": "Seule la marge isolée est prise en charge pour ce token.",
+        "payWithWalletAssets": "Payer avec les actifs du portefeuille"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Slippage estimé",
@@ -3183,6 +3199,30 @@
       },
       "PerpsAbout": {
         "title": "À propos"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Payer avec",
+        "perpsBalance": "Solde Perps",
+        "walletAssets": "Sélectionner depuis le portefeuille",
+        "emptyWalletAssets": "Aucun actif disponible. Veuillez approvisionner votre portefeuille.",
+        "depositEntry": "Déposer",
+        "minimumDepositError": "Le montant minimum de dépôt est de 5 $.",
+        "costsFootnote": "Un glissement de pont peut survenir.",
+        "estDepositReceive": "Réception est.",
+        "activationFeeIncludedNote": "Inclut les frais uniques d'activation de 1 $ de Hyperliquid pour les nouveaux comptes.",
+        "costsFootnoteShort": "Peut entraîner un glissement de pont et",
+        "activationFeeShort": "des frais de 1 $",
+        "activationFeeTipTitle": "Frais d'activation de nouveau compte",
+        "activationFeeTipDesc": "Les nouveaux comptes Hyperliquid entraînent des frais uniques d'activation de 1 $ lors du premier dépôt cross-chain, automatiquement déduits du montant reçu."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Dépôt en cours...",
+        "submittingOrder": "Envoi de l'ordre...",
+        "submitted": "Ordre soumis.",
+        "timedOut": "L'ordre a expiré. Veuillez réessayer.",
+        "priceChanged": "Le prix a changé. Veuillez soumettre à nouveau.",
+        "openFailed": "Échec de l’ouverture de la position.",
+        "tpSlNotFullySet": "Position ouverte, mais le TP/SL n’a pas été entièrement défini. Veuillez le configurer dans les détails de la position."
       }
     },
     "devUIBuiltInPages": {

@@ -7,6 +7,7 @@ import { apisPerps } from '@/core/apis/perps';
 import type { Account } from '@/core/startupServices/preference';
 import {
   fetchUserAbstraction,
+  invalidateUserAbstractionCache,
   perpsStore,
   setAccountNeedApproveAgent,
   setAccountNeedApproveBuilderFee,
@@ -148,16 +149,20 @@ const syncPostApprovalConfiguration = async (account: Account) => {
       // Best effort: the approval itself has already completed.
     }
   } finally {
-    setTimeout(() => {
-      if (
-        isSamePerpsActionAccount(
-          perpsStore.getState().currentPerpsAccount,
-          account,
-        )
-      ) {
-        void fetchUserAbstraction(account).catch(() => undefined);
-      }
-    }, 100);
+    void invalidateUserAbstractionCache(account.address)
+      .catch(() => undefined)
+      .finally(() => {
+        setTimeout(() => {
+          if (
+            isSamePerpsActionAccount(
+              perpsStore.getState().currentPerpsAccount,
+              account,
+            )
+          ) {
+            void fetchUserAbstraction(account).catch(() => undefined);
+          }
+        }, 100);
+      });
   }
 
   setTimeout(() => {

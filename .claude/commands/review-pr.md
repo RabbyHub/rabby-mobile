@@ -16,7 +16,7 @@ validate and de-duplicate the feedback before publishing it.
 
 Provide feedback using inline comments for specific issues.
 Do not post top-level summaries, praise, LGTM, or empty reviews. Keep findings
-concise. If the protected performance paths remain uncertain, use the
-`@richardo2016x` escalation defined by the performance Review Skill.
+concise. For performance findings and requests for human confirmation, follow
+[Review Output and Escalation](../../skills/rabby-mobile-performance-review/SKILL.md#review-output-and-escalation).
 
 ---

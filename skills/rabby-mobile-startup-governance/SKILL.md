@@ -112,7 +112,6 @@ non-production scenarios. Use a release-like Android package and Hermes/native
 profiling when the change affects the startup critical path or the responsible
 thread cannot be established from diagnostics.
 
-If correctness or performance remains uncertain for startup, unlock, keyring,
-or account-state behavior, follow the escalation rule in
-`skills/rabby-mobile-performance-review/SKILL.md` and request
-`@richardo2016x` review.
+For unresolved correctness or performance risks in startup, unlock, keyring,
+or account-state behavior, follow
+[Review Output and Escalation](../rabby-mobile-performance-review/SKILL.md#review-output-and-escalation).

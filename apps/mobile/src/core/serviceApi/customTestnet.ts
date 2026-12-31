@@ -52,7 +52,7 @@ function syncCustomTestnetChainList({
   });
 }
 
-export function getCustomTestnetStoreSnapshot(): CutsomTestnetServiceStore {
+function getCustomTestnetStoreSnapshot(): CutsomTestnetServiceStore {
   const loadedSnapshot = getLoadedCoreService(
     'customTestnetService',
   )?.getStoreSnapshot();

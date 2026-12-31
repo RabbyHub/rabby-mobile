@@ -128,6 +128,8 @@ def workspaceBundleInputs = files(
     },
     new File(mobileProjectDir, "babel.config.js"),
     new File(mobileProjectDir, "metro.config.js"),
+    new File(mobileProjectDir, "Warden-RN/check.json"),
+    new File(mobileProjectDir, "Warden-RN/policy-over.json"),
     new File(mobileProjectDir, "package.json"),
     new File(workspaceProjectDir, "package.json"),
     new File(workspaceProjectDir, "yarn.lock")

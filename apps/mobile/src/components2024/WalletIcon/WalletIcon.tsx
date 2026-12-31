@@ -38,21 +38,24 @@ export const WalletIcon: React.FC<WalletIconProps> = ({
   address,
 }) => {
   const { isLight } = useTheme2024();
-  const accounts = useActivityStore(
+  const isWatchAddress = useActivityStore(
     accountStore.useStore,
-    state => state.accounts,
+    state => {
+      if (type !== KEYRING_CLASS.WATCH) {
+        return undefined;
+      }
+      if (!address) {
+        return true;
+      }
+      return state.accounts.some(
+        a =>
+          a.brandName === KEYRING_CLASS.WATCH &&
+          isSameAddress(a.address, address),
+      );
+    },
     Object.is,
-    { storeLabel: 'wallet-icon-accounts' },
+    { storeLabel: 'wallet-icon-watch-flag' },
   );
-  const isWatchAddress = useMemo(() => {
-    if (type !== KEYRING_CLASS.WATCH) return undefined;
-    if (!address) return true;
-    return accounts.some(
-      a =>
-        a.brandName === KEYRING_CLASS.WATCH &&
-        isSameAddress(a.address, address),
-    );
-  }, [type, address, accounts]);
   const avatar = useMemo(
     () => getWalletAvator2024(type, isLight, address, isWatchAddress),
     [type, isLight, address, isWatchAddress],
@@ -93,7 +96,12 @@ export const WalletIcon: React.FC<WalletIconProps> = ({
   return (
     <View
       onLayout={evt => {
-        setSize(evt.nativeEvent.layout.width);
+        const nextWidth = evt.nativeEvent.layout.width;
+        if (nextWidth > 0) {
+          setSize(prev =>
+            Math.abs(prev - nextWidth) < 0.5 ? prev : nextWidth,
+          );
+        }
       }}
       style={StyleSheet.flatten([
         {

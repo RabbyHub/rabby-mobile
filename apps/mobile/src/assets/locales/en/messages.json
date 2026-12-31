@@ -2077,6 +2077,17 @@
       "screenshotReportSwitch": "Screenshot to report bug",
       "currency": "Currency",
       "searchCurrency": "Search Currency",
+      "push": {
+        "types": "Notifications Types",
+        "market": "Market Alerts",
+        "perps": "Perps Account Alerts",
+        "retry": "Couldn’t sync notifications. Tap to retry.",
+        "title": "Rabby would like to send you notifications",
+        "description": "Stay on top of market moves, position risk and order results.",
+        "turnOn": "Turn on",
+        "later": "Maybe later",
+        "success": "Notifications on"
+      },
       "transactionNotification": "Notifications",
       "dataAnalysis": "Help improve Rabby",
       "dataAnalysisDesc": "Share anonymous usage data to help improve Rabby. Collected data is not associated with you or your account.",
@@ -2131,6 +2142,9 @@
     },
     "browser": {
       "openInRabbyPerps": "Open in Rabby Perps",
+      "history": {
+        "notConnected": "Connect a wallet to view its transactions"
+      },
       "BrowserHeader": {
         "searchIos": "Search Website",
         "searchAndroid": "Search DApp"
@@ -2291,6 +2305,7 @@
           "title": "Funding Rate",
           "gotIt": "I Got It",
           "summary": "Funding (1h) / Countdown",
+          "countdown": "Countdown",
           "openDetails": "View funding details",
           "interval": "Interval",
           "previousRate": "Previous Funding\nRate / Annualized",
@@ -3193,7 +3208,8 @@
         "orderTypeMarket": "Market",
         "orderTypeLimit": "Limit",
         "limitPrice": "Limit Price",
-        "currentPrice": "Current Price"
+        "currentPrice": "Current Price",
+        "payWithWalletAssets": "Pay with wallet assets"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Estimated Slippage",
@@ -3250,6 +3266,30 @@
       },
       "PerpsAbout": {
         "title": "About"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Pay with",
+        "perpsBalance": "Perps balance",
+        "walletAssets": "Select from wallet",
+        "emptyWalletAssets": "No assets available. Please fund your wallet.",
+        "depositEntry": "Deposit",
+        "minimumDepositError": "The minimum deposit amount is $5.",
+        "costsFootnote": "May incur bridge slippage.",
+        "estDepositReceive": "Est. Receive",
+        "activationFeeIncludedNote": "Includes Hyperliquid's one-time $1 new account activation fee.",
+        "costsFootnoteShort": "May incur bridge slippage and",
+        "activationFeeShort": "$1 fee",
+        "activationFeeTipTitle": "New Account Activation Fee",
+        "activationFeeTipDesc": "New Hyperliquid accounts incur a one-time $1 activation fee on the first cross-chain deposit, which is automatically deducted from the received amount."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Depositing...",
+        "submittingOrder": "Submitting order...",
+        "submitted": "Order submitted.",
+        "timedOut": "Order timed out. Please resubmit.",
+        "priceChanged": "Price changed. Please resubmit.",
+        "openFailed": "Failed to open position.",
+        "tpSlNotFullySet": "Position opened, but TP/SL was not fully set. Please set it in position details."
       }
     },
     "perpsHistory": {

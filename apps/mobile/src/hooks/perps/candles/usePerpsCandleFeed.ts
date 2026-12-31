@@ -131,7 +131,9 @@ export const usePerpsCandleFeed = ({
 
     if (identity === 'disabled') {
       // Initial preference hydration is not a resume: keep its in-flight preload.
-      if (hasStarted.current) wasInactive.current = true;
+      if (hasStarted.current) {
+        wasInactive.current = true;
+      }
       retryRef.current = () => {};
       return;
     }
@@ -182,7 +184,9 @@ export const usePerpsCandleFeed = ({
     let recoveryAttempt = 0;
     let recoveryTimer: ReturnType<typeof setTimeout> | undefined;
     const clearRecoveryTimer = () => {
-      if (recoveryTimer !== undefined) clearTimeout(recoveryTimer);
+      if (recoveryTimer !== undefined) {
+        clearTimeout(recoveryTimer);
+      }
       recoveryTimer = undefined;
     };
 
@@ -305,7 +309,7 @@ export const usePerpsCandleFeed = ({
             error,
             'Failed to load Perps candle snapshot',
           );
-          if (!simplePresentation || waitingForReconnect) {
+          if (!simplePresentation) {
             setNonReady('error', loadError);
           } else {
             // A scheduled recovery is still loading, not a failure to retry by
@@ -321,7 +325,7 @@ export const usePerpsCandleFeed = ({
             setNonReady(quickAttempt ? 'loading' : 'error', loadError);
             recoveryTimer = setTimeout(() => {
               recoveryTimer = undefined;
-              if (isCurrent() && !waitingForReconnect && !baselineLoading) {
+              if (isCurrent() && !baselineLoading) {
                 pendingNotBefore = Date.now();
                 // Background attempts keep the retry control steady.
                 void loadBaseline({ preserveVisible: !quickAttempt });
@@ -335,7 +339,9 @@ export const usePerpsCandleFeed = ({
     retryRef.current = () => {
       if (isCurrent() && !baselineLoading) {
         recoveryAttempt = 0;
-        if (simplePresentation) pendingNotBefore = Date.now();
+        if (simplePresentation) {
+          pendingNotBefore = Date.now();
+        }
         void loadBaseline();
       }
     };
@@ -444,16 +450,12 @@ export const usePerpsCandleFeed = ({
     };
 
     const handleConnectionLoss = () => {
-      clearRecoveryTimer();
-      if (simplePresentation) pendingNotBefore = Date.now();
+      // Keep any already-loaded HTTP candles visible and let an in-flight HTTP
+      // snapshot finish so a WS reconnect loop never wipes readable charts into
+      // an infinite skeleton. Reconnect (`open`) still reloads a fresh HTTP
+      // snapshot to fill any missed gap before resuming realtime updates.
       waitingForReconnect = true;
-      baselineReady = false;
-      baselineRequest += 1;
-      baselineLoading = false;
-      sourceCandles = new Map();
-      latestSourceTime = Number.NEGATIVE_INFINITY;
       bufferedCandles = new Map();
-      setNonReady('stale');
     };
     const handleOpen = () => {
       if (
@@ -464,14 +466,19 @@ export const usePerpsCandleFeed = ({
       }
       waitingForReconnect = false;
       recoveryAttempt = 0;
-      void loadBaseline();
+      if (simplePresentation) {
+        pendingNotBefore = Date.now();
+      }
+      void loadBaseline({ preserveVisible: sourceCandles.size > 0 });
     };
     const handleReconnectFailed = () => {
       clearRecoveryTimer();
       waitingForReconnect = false;
       baselineReady = false;
       baselineRequest += 1;
-      if (simplePresentation) baselineLoading = false;
+      if (simplePresentation) {
+        baselineLoading = false;
+      }
       setNonReady(
         'error',
         new Error('Perps candle WebSocket reconnect failed'),

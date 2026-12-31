@@ -1,6 +1,10 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { TransactionGroup } from '@/core/services/transactionHistory';
+import {
+  HistoryLayerNavigationContext,
+  type HistoryLayerNavigation,
+} from '../../../historyLayerNavigation';
 import { QueuedTxGuide } from './QueuedTxGuide';
 
 // Component coverage: where the entry leads for each state of the queue;
@@ -146,4 +150,47 @@ it('does not navigate when the user has already moved on', async () => {
 
   expect(mockOpenHistory).not.toHaveBeenCalled();
   expect(mockToastInfo).not.toHaveBeenCalled();
+});
+
+describe('in the history layer above a dapp', () => {
+  let layerRouteKey: string;
+  const layer = {
+    backToPendingTx: jest.fn(),
+    getCurrentRouteKey: () => layerRouteKey,
+  } as unknown as HistoryLayerNavigation;
+  const renderInLayer = () =>
+    render(
+      <HistoryLayerNavigationContext.Provider value={layer}>
+        <QueuedTxGuide data={data} />
+      </HistoryLayerNavigationContext.Provider>,
+    );
+
+  beforeEach(() => {
+    layerRouteKey = 'detail in the layer';
+  });
+
+  it('goes back to the list of the layer, not to a page below the browser', async () => {
+    mockRefresh.mockResolvedValue(101);
+    renderInLayer();
+    await press();
+
+    expect(layer.backToPendingTx).toHaveBeenCalledWith({
+      address: '0xa',
+      chainId: 1,
+      nonce: 101,
+    });
+    expect(mockOpenHistory).not.toHaveBeenCalled();
+  });
+
+  it('stays when the user has opened another page of the layer', async () => {
+    mockRefresh.mockImplementation(async () => {
+      layerRouteKey = 'token in the layer';
+      return 101;
+    });
+    renderInLayer();
+    await press();
+
+    expect(layer.backToPendingTx).not.toHaveBeenCalled();
+    expect(mockToastInfo).not.toHaveBeenCalled();
+  });
 });

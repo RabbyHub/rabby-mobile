@@ -74,7 +74,6 @@ export const ScreenLayouts = {
 export const ASSETS_ITEM_HEIGHT_NEW = 70;
 export const DEFI_ITEM_HEIGHT = 200;
 export const ASSETS_SECTION_HEADER = 36;
-export const TOKEN_EMPTY_ROW_HIGHT = 326;
 
 /**
  * iPhone logical screen sizes in portrait (points), grouped by width tier.
@@ -140,11 +139,6 @@ export const NARROW_SCREEN_MAX_WIDTH = 375;
 export const isNarrowScreenWidth = (width?: number) =>
   typeof width === 'number' && width > 0 && width <= NARROW_SCREEN_MAX_WIDTH;
 
-export const FOLD_ASSETS_HEADER_HEIGHT = 64;
-export const FOLD_ASSETS_HEADER_HEIGHT_WITH_PADDING = 64 + 32;
-export const UNFOLD_ASSETS_HEADER_HEIGHT = 161 + 20;
-export const TAB_HEADER_HEIGHT = 36;
-
 // for DappWebViewControl2
 export const ScreenLayouts2 = {
   headerAreaHeight: 52,
@@ -180,6 +174,7 @@ export const RootNames = {
   Settings: 'Settings',
   FeedbackChat: 'FeedbackChat',
   SetPassword: 'SetPassword',
+  NotificationSettings: 'NotificationSettings',
   WalletConnect: 'WalletConnect',
   CustomTestnet: 'CustomTestnet',
   GetStarted: 'GetStarted',
@@ -404,6 +399,7 @@ function makeScreenSpecConfig() {
       [RootNames.Settings]: transparentDefault2024Conf,
       [RootNames.FeedbackChat]: bg1Default2024Conf,
       [RootNames.SetPassword]: blueLightConf,
+      [RootNames.NotificationSettings]: transparentDefault2024Conf,
       [RootNames.WalletConnect]: transparentDefault2024Conf,
       [RootNames.CustomTestnet]: card2DefaultConf,
       [RootNames.ProviderControllerTester]: bg1Default2024Conf,

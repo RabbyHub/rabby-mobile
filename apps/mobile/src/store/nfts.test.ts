@@ -138,9 +138,7 @@ describe('NFT list refresh semantics', () => {
     clearResourceStore(nftCollectionResourceStore);
     useNftListComputedStore.setState({
       multiNftsIndexCache: {},
-      singleNftsIndexCache: {},
       multiNftsAvailabilityByKey: {},
-      singleNftsAvailabilityByKey: {},
     });
     nftListStore.setState({
       nftsMap: { [ADDRESS]: [cachedNft] },
@@ -148,7 +146,6 @@ describe('NFT list refresh semantics', () => {
       isLoading: false,
       isFirstFetch: false,
       shortCache: false,
-      singleLoadStatusByAddress: {},
     });
     consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
   });
@@ -179,7 +176,7 @@ describe('NFT list refresh semantics', () => {
       sourceSnapshotReadyByAddress: {},
     });
 
-    const key = useNftListComputedStore.getState().registerSingleNfts(ADDRESS);
+    const key = useNftListComputedStore.getState().registerMultiNfts([ADDRESS]);
 
     await waitFor(
       () =>
@@ -188,7 +185,7 @@ describe('NFT list refresh semantics', () => {
     );
     await waitFor(
       () =>
-        useNftListComputedStore.getState().singleNftsIndexCache[key]?.rows
+        useNftListComputedStore.getState().multiNftsIndexCache[key]?.rows
           .length === 1,
     );
 
@@ -255,12 +252,8 @@ describe('NFT list refresh semantics', () => {
         return newer.promise;
       });
 
-    const olderRequest = nftListStore
-      .getState()
-      .getNFTListWithCache(ADDRESS, false, false, { skipCache: true });
-    const newerRequest = nftListStore
-      .getState()
-      .getNFTListWithCache(ADDRESS, true, false, { skipCache: true });
+    const olderRequest = nftListStore.getState().getNFTList(ADDRESS, false);
+    const newerRequest = nftListStore.getState().getNFTList(ADDRESS, true);
 
     newer.resolve({
       status: 'snapshot',
@@ -268,9 +261,6 @@ describe('NFT list refresh semantics', () => {
       remoteNfts: [newerNft],
     });
     await newerRequest;
-    expect(nftListStore.getState().singleLoadStatusByAddress[ADDRESS]).toBe(
-      'ready',
-    );
     older.resolve({
       status: 'snapshot',
       nfts: [olderNft],
@@ -300,10 +290,8 @@ describe('NFT list refresh semantics', () => {
       },
     );
 
-    const cacheRequest = nftListStore.getState().hydrateSingleNftCache(ADDRESS);
-    await nftListStore
-      .getState()
-      .getNFTListWithCache(ADDRESS, true, false, { skipCache: true });
+    const cacheRequest = nftListStore.getState().batchLoadCacheNFT([ADDRESS]);
+    await nftListStore.getState().getNFTList(ADDRESS, true);
     cache.resolve([{ ...cachedNft, id: 'late-cache' }]);
     await cacheRequest;
 
@@ -337,9 +325,7 @@ describe('NFT list refresh semantics', () => {
       .getState()
       .batchGetNFTList(true, { realTimeAddresses: [ADDRESS] });
     await waitFor(() => mockedSyncNFTs.mock.calls.length === 1);
-    const newerRequest = nftListStore
-      .getState()
-      .getNFTListWithCache(ADDRESS, true, false, { skipCache: true });
+    const newerRequest = nftListStore.getState().getNFTList(ADDRESS, true);
     await waitFor(() => mockedSyncNFTs.mock.calls.length === 2);
 
     newer.resolve({
@@ -348,9 +334,6 @@ describe('NFT list refresh semantics', () => {
       remoteNfts: [newerNft],
     });
     await newerRequest;
-    expect(nftListStore.getState().singleLoadStatusByAddress[ADDRESS]).toBe(
-      'ready',
-    );
     older.resolve({
       status: 'snapshot',
       nfts: [olderNft],
@@ -471,7 +454,7 @@ describe('NFT list refresh semantics', () => {
     expect(nftListStore.getState().nftsMap[ADDRESS]).toEqual([runtimeNft]);
   });
 
-  it('shares NFT entities while keeping single and multi projections independent', () => {
+  it('shares NFT entities while keeping distinct scope projections independent', () => {
     const secondAddress = '0xdef';
     const first = { ...cachedNft, id: 'first', name: 'first' };
     const second = {
@@ -488,24 +471,24 @@ describe('NFT list refresh semantics', () => {
       },
     });
 
-    const singleKey = useNftListComputedStore
+    const singleScopeKey = useNftListComputedStore
       .getState()
-      .registerSingleNfts(ADDRESS);
+      .registerMultiNfts([ADDRESS]);
     const multiKey = useNftListComputedStore
       .getState()
       .registerMultiNfts([ADDRESS, secondAddress]);
     const firstId = buildNftEntityId(first);
     const secondId = buildNftEntityId(second);
     const before = useNftListComputedStore.getState();
-    const singleResult = before.singleNftsIndexCache[singleKey];
+    const singleScopeResult = before.multiNftsIndexCache[singleScopeKey];
     const multiResult = before.multiNftsIndexCache[multiKey];
 
-    expect(singleResult?.rows).toEqual([{ type: 'nft', nftId: firstId }]);
+    expect(singleScopeResult?.rows).toEqual([{ type: 'nft', nftId: firstId }]);
     expect(multiResult?.rows).toEqual([
       { type: 'nft', nftId: firstId },
       { type: 'nft', nftId: secondId },
     ]);
-    expect(before.singleNftsAvailabilityByKey[singleKey]).toBe('ready');
+    expect(before.multiNftsAvailabilityByKey[singleScopeKey]).toBe('ready');
     expect(before.multiNftsAvailabilityByKey[multiKey]).toBe('ready');
 
     nftListStore
@@ -513,14 +496,14 @@ describe('NFT list refresh semantics', () => {
       .updateNFTListByAddress(ADDRESS, [{ ...first, name: 'updated-first' }]);
 
     const after = useNftListComputedStore.getState();
-    expect(after.singleNftsIndexCache[singleKey]).toBe(singleResult);
+    expect(after.multiNftsIndexCache[singleScopeKey]).toBe(singleScopeResult);
     expect(after.multiNftsIndexCache[multiKey]).toBe(multiResult);
     expect(nftEntityResourceStore.getValue(firstId)?.name).toBe(
       'updated-first',
     );
     expect(
-      after.singleNftsIndexCache[singleKey]?.rows[0]?.type === 'nft'
-        ? after.singleNftsIndexCache[singleKey]?.rows[0].nftId
+      after.multiNftsIndexCache[singleScopeKey]?.rows[0]?.type === 'nft'
+        ? after.multiNftsIndexCache[singleScopeKey]?.rows[0].nftId
         : undefined,
     ).toBe(
       after.multiNftsIndexCache[multiKey]?.rows[0]?.type === 'nft'
@@ -648,56 +631,6 @@ describe('NFT list refresh semantics', () => {
       [expiredAddr]: true,
     });
     expect(nftListStore.getState().nftsMap[expiredAddr]).toEqual([expiredNft]);
-  });
-
-  it('skips DB hydration in getNFTListWithCache when force is false and store already has snapshot', async () => {
-    mockedSyncNFTs.mockResolvedValueOnce({ status: 'unchanged' });
-
-    await nftListStore.getState().getNFTListWithCache(ADDRESS, false);
-
-    expect(mockedNftEntity.batchMultAddressNFTs).not.toHaveBeenCalled();
-  });
-
-  it('hydrates from DB in getNFTListWithCache when force is false and store lacks snapshot', async () => {
-    nftListStore.setState({
-      nftsMap: {},
-      sourceSnapshotReadyByAddress: {},
-    });
-    mockedNftEntity.batchMultAddressNFTs.mockResolvedValueOnce([
-      cachedNft,
-    ] as never);
-    mockedSyncNFTs.mockResolvedValueOnce({ status: 'unchanged' });
-
-    await nftListStore.getState().getNFTListWithCache(ADDRESS, false);
-
-    expect(mockedNftEntity.batchMultAddressNFTs).toHaveBeenCalledTimes(1);
-    expect(mockedNftEntity.batchMultAddressNFTs).toHaveBeenCalledWith([
-      ADDRESS,
-    ]);
-    expect(nftListStore.getState().nftsMap[ADDRESS]).toEqual([cachedNft]);
-  });
-
-  it('skips DB hydration in getNFTListWithCache when force is true even if store lacks snapshot', async () => {
-    nftListStore.setState({
-      nftsMap: {},
-      sourceSnapshotReadyByAddress: {},
-    });
-    const remoteNft = { ...cachedNft, id: 'remote-force' };
-    mockedSyncNFTs.mockImplementationOnce(
-      async (_address, _force, _only, options) => {
-        options?.beforeRemote?.();
-        return {
-          status: 'snapshot',
-          nfts: [remoteNft],
-          remoteNfts: [remoteNft],
-        };
-      },
-    );
-
-    await nftListStore.getState().getNFTListWithCache(ADDRESS, true);
-
-    expect(mockedNftEntity.batchMultAddressNFTs).not.toHaveBeenCalled();
-    expect(nftListStore.getState().nftsMap[ADDRESS]).toEqual([remoteNft]);
   });
 
   it('hydrates only missing addresses from DB during non-force batchGetNFTList', async () => {

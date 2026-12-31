@@ -2061,6 +2061,17 @@
       "clearPendingWarning": "La transacción eliminada todavía puede ser confirmada en la cadena a menos que sea reemplazada.",
       "clearBrowserData": "Borrar datos del navegador",
       "searchCurrency": "Buscar moneda",
+      "push": {
+        "types": "Tipos de notificación",
+        "market": "Alertas del mercado",
+        "perps": "Alertas de la cuenta de perpetuos",
+        "retry": "Error al sincronizar. Toca para reintentar.",
+        "title": "Rabby quiere enviarte notificaciones",
+        "description": "Sigue el mercado, los riesgos de tus posiciones y los resultados de tus órdenes.",
+        "turnOn": "Activar",
+        "later": "Quizás más tarde",
+        "success": "Notificaciones activadas"
+      },
       "transactionNotification": "Notificaciones",
       "currency": "Moneda",
       "screenshotReportSwitch": "Captura de pantalla para informar un error",
@@ -2323,6 +2334,9 @@
         "desc_other": "Desconectarás {{count}} DApps conectadas.",
         "title": "¿Desconectar todo?",
         "success": "Todas las DApps desconectadas."
+      },
+      "history": {
+        "notConnected": "Conecta una cartera para ver sus transacciones"
       }
     },
     "browserManage": {
@@ -2404,6 +2418,7 @@
           "title": "Tasa de financiación",
           "gotIt": "Entendido",
           "summary": "Financiación (1 h) / Cuenta atrás",
+          "countdown": "Cuenta atrás",
           "openDetails": "Ver detalles de la financiación",
           "interval": "Intervalo",
           "previousRate": "Tasa de financiación anterior\n/ Anualizada",
@@ -3296,7 +3311,8 @@
         "maxMargin": "El margen máximo es {{amount}}",
         "upTo": "Hasta",
         "minMargin": "El margen mínimo es {{amount}}",
-        "onlyIsolated": "Solo se admite margen aislado para este token."
+        "onlyIsolated": "Solo se admite margen aislado para este token.",
+        "payWithWalletAssets": "Pagar con activos de la billetera"
       },
       "MarketSlippage": {
         "estimatedSlippage": "Deslizamiento estimado",
@@ -3364,6 +3380,30 @@
       },
       "PerpsAbout": {
         "title": "Acerca de"
+      },
+      "PerpsPayWithPopup": {
+        "title": "Pagar con",
+        "perpsBalance": "Saldo de Perps",
+        "walletAssets": "Seleccionar desde la billetera",
+        "emptyWalletAssets": "No hay activos disponibles. Por favor, deposita fondos en tu billetera.",
+        "depositEntry": "Depositar",
+        "minimumDepositError": "El monto mínimo de depósito es $5.",
+        "costsFootnote": "Puede haber deslizamiento del puente.",
+        "estDepositReceive": "Recepción est.",
+        "activationFeeIncludedNote": "Incluye la tarifa única de activación de $1 de Hyperliquid para nuevas cuentas.",
+        "costsFootnoteShort": "Puede haber deslizamiento del puente y",
+        "activationFeeShort": "tarifa de $1",
+        "activationFeeTipTitle": "Tarifa de activación de cuenta nueva",
+        "activationFeeTipDesc": "Las cuentas nuevas de Hyperliquid tienen una tarifa única de activación de $1 en el primer depósito entre cadenas, que se deduce automáticamente del monto recibido."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "Depositando...",
+        "submittingOrder": "Enviando orden...",
+        "submitted": "Orden enviada.",
+        "timedOut": "La orden expiró. Por favor, vuelve a enviarla.",
+        "priceChanged": "El precio ha cambiado. Por favor, vuelve a enviarlo.",
+        "openFailed": "Error al abrir la posición.",
+        "tpSlNotFullySet": "Posición abierta, pero TP/SL no se configuró por completo. Configúralo en los detalles de la posición."
       }
     },
     "devUIBuiltInPages": {

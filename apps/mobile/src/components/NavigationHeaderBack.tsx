@@ -63,9 +63,17 @@ export function HeaderBackButton({
   tintColor,
   style,
   hitSlop: hitSlopProp,
+  onPress = navBack,
   ...touchableProps
 }: Pick<NativeStackHeaderLeftProps, 'tintColor'> &
-  RNViewProps & { hitSlop?: typeof hitSlop }) {
+  RNViewProps & {
+    hitSlop?: typeof hitSlop;
+    /**
+     * Defaults to going back in the app's root navigation. A header hosted by a
+     * separate navigation tree has to go back in its own.
+     */
+    onPress?: () => void;
+  }) {
   const themeMode = useGetBinaryMode();
   const { colors2024 } = apisTheme.getColors2024(themeMode);
   return (
@@ -75,7 +83,7 @@ export function HeaderBackButton({
       {...touchableProps}
       style={[headerBackStyles.headerBackButtonStyle, style]}
       hitSlop={hitSlopProp ?? hitSlop}
-      onPress={navBack}>
+      onPress={onPress}>
       <RcIconHeaderBack
         width={24}
         height={24}

@@ -14,6 +14,7 @@ import { useMemoizedFn } from 'ahooks';
 import React, { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
+import { useHistoryLayerNavigation } from '../../../historyLayerNavigation';
 import { openHistoryAtPendingTx } from '../../../utils/openHistoryAtPendingTx';
 import { makeHistoryDetailColors } from '../../detailColors';
 
@@ -22,6 +23,7 @@ export const QueuedTxGuide = ({ data }: { data: TransactionGroup }) => {
   const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle });
   const { isUnderContext, fnCloseModal } = useAccountSelectModalCtx();
+  const historyLayer = useHistoryLayerNavigation();
   const [loading, setLoading] = useState(false);
   const isMountedRef = useRef(false);
   useEffect(() => {
@@ -36,10 +38,14 @@ export const QueuedTxGuide = ({ data }: { data: TransactionGroup }) => {
       return;
     }
     const { address, chainId, nonce } = data;
-    const routeKey = navigationRef.getCurrentRoute()?.key;
+    const getRouteKey = () =>
+      historyLayer
+        ? historyLayer.getCurrentRouteKey()
+        : navigationRef.getCurrentRoute()?.key;
+    const routeKey = getRouteKey();
     // the user may have left, or this tx got confirmed: its result stays shown
     const isStillHere = () =>
-      isMountedRef.current && navigationRef.getCurrentRoute()?.key === routeKey;
+      isMountedRef.current && getRouteKey() === routeKey;
 
     setLoading(true);
     try {
@@ -58,8 +64,13 @@ export const QueuedTxGuide = ({ data }: { data: TransactionGroup }) => {
       if (!account || firstNonce === undefined || firstNonce > nonce) {
         throw new Error('No pending transaction to locate');
       }
+      const target = { address, chainId, nonce: firstNonce };
+      if (historyLayer) {
+        historyLayer.backToPendingTx(target);
+        return;
+      }
       await openHistoryAtPendingTx({
-        target: { address, chainId, nonce: firstNonce },
+        target,
         account,
         closeModal: isUnderContext ? fnCloseModal : undefined,
       });

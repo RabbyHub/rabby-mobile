@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo } from 'react';
+import { useCallback, useEffect } from 'react';
 import { atom, useAtom } from 'jotai';
-import useAsyncFn from 'react-use/lib/useAsyncFn';
 
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import accountStore from '@/store/account';
@@ -28,80 +27,6 @@ const getApprovalDangerCount = (data: ApprovalStatus[]) =>
       sum + item.nft_approval_danger_cnt + item.token_approval_danger_cnt,
     0,
   );
-
-type SingleAddressApprovalStatus = {
-  address: string | null;
-  data: ApprovalStatus[];
-};
-
-const approvalStatusStore = zCreate<SingleAddressApprovalStatus>(() => ({
-  address: null,
-  data: [],
-}));
-function setApprovalState(
-  valOrFunc: UpdaterOrPartials<SingleAddressApprovalStatus>,
-) {
-  approvalStatusStore.setState(prev => {
-    const { newVal, changed } = resolveValFromUpdater(prev, valOrFunc, {
-      strict: true,
-    });
-
-    if (!changed) {
-      return prev;
-    }
-
-    return newVal;
-  });
-}
-
-export function useApprovalAlert({
-  account: currentAccount,
-}: {
-  account: Account | null | undefined;
-}) {
-  const approvalState = useActivityStore(
-    approvalStatusStore,
-    state => state,
-    Object.is,
-    { storeLabel: 'single-address-approval-status' },
-  );
-  const currentAddress = currentAccount?.address.toLowerCase() ?? null;
-
-  const [, loadApprovalStatus] = useAsyncFn(async () => {
-    if (
-      currentAccount?.address &&
-      currentAccount.type !== KEYRING_TYPE.WatchAddressKeyring
-    ) {
-      try {
-        const address = currentAccount.address;
-        const data = await openapi.approvalStatus(address);
-        setApprovalState({
-          address: address.toLowerCase(),
-          data,
-        });
-      } catch (error) {}
-    } else {
-      setApprovalState({
-        address: currentAddress,
-        data: [],
-      });
-    }
-    return;
-  }, [currentAddress, currentAccount?.type]);
-
-  const approvalRiskAlert = useMemo(() => {
-    if (approvalState.address !== currentAddress) {
-      return 0;
-    }
-
-    return getApprovalDangerCount(approvalState.data);
-  }, [approvalState, currentAddress]);
-
-  return {
-    loadApprovalStatus,
-    approvalRiskAlert,
-  };
-}
 
 export const FILTER_ACCOUNT_TYPES = [KEYRING_CLASS.WATCH, KEYRING_CLASS.GNOSIS];
 

@@ -14,6 +14,7 @@ function loadRegisterModule({
   const mockBindDevice = jest.fn(async (_params: unknown) => ({}));
   const mockSetDeviceActiveStatus = jest.fn(async (_params: unknown) => ({}));
   const mockPublishTap = jest.fn();
+  const mockSubscribe = jest.fn();
   const notificationSwitch = { enabled: notificationEnabled };
   const iosListeners: Record<string, (payload: unknown) => unknown> = {};
 
@@ -45,7 +46,9 @@ function loadRegisterModule({
     isKeyringUnlockedSnapshot: () => unlocked,
   }));
   jest.doMock('../native/utils', () => ({ IS_IOS: true }));
+  jest.doMock('../serviceApi/preference', () => ({}));
   jest.doMock('../storage/mmkv', () => ({
+    zustandByMMKV: jest.fn(),
     zMutativeByMMKV: () => ({ setState: jest.fn() }),
   }));
   jest.doMock('../utils/reexports', () => ({
@@ -69,7 +72,7 @@ function loadRegisterModule({
     iosCheckPermission: async () => ({ alert: true }),
   }));
   jest.doMock('./data', () => ({
-    notificationEvents: { emit: mockPublishTap },
+    notificationEvents: { emit: mockPublishTap, subscribe: mockSubscribe },
     parseRemoteData: () => ({ _parseSuccess: true }),
   }));
   jest.doMock('./utils', () => ({
@@ -89,6 +92,7 @@ function loadRegisterModule({
     mockBindDevice,
     mockSetDeviceActiveStatus,
     mockPublishTap,
+    mockSubscribe,
     notificationSwitch,
   };
 }
@@ -140,7 +144,7 @@ describe('core/notifications/register', () => {
     expect(mockBindDevice).not.toHaveBeenCalled();
   });
 
-  it('binds and reports the device active once the user enables notifications', async () => {
+  it('binds without repeating the activation request once the user enables notifications', async () => {
     const {
       startBindPushServerOnDemand,
       perfEvents,
@@ -161,8 +165,29 @@ describe('core/notifications/register', () => {
     await flushPromises();
 
     expect(mockBindDevice).toHaveBeenCalledTimes(1);
-    expect(mockSetDeviceActiveStatus).toHaveBeenCalledWith({ isActive: true });
+    expect(mockSetDeviceActiveStatus).not.toHaveBeenCalled();
   });
+
+  it.each([
+    [false, true, 0],
+    [true, false, 0],
+    [true, true, 1],
+  ] as const)(
+    'rebinds on host changes only when unlocked=%s and enabled=%s',
+    async (unlocked, notificationEnabled, count) => {
+      const { startBindPushServerOnDemand, mockBindDevice, mockSubscribe } =
+        loadRegisterModule({ unlocked, notificationEnabled });
+      await startBindPushServerOnDemand('token');
+      await flushPromises();
+      mockBindDevice.mockClear();
+      const [, onChange] = mockSubscribe.mock.calls.find(
+        ([event]) => event === 'onNotificationHostChanged',
+      )!;
+      onChange();
+      await flushPromises();
+      expect(mockBindDevice).toHaveBeenCalledTimes(count);
+    },
+  );
 
   it('reads the APNs token Firebase already holds', async () => {
     const { registerForPushNotifications } = loadRegisterModule({

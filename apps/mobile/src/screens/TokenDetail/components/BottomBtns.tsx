@@ -7,15 +7,13 @@ import {
 } from '@/constant/layout';
 import { KeyringAccountWithAlias } from '@/hooks/account';
 import { useTheme2024 } from '@/hooks/theme';
-import { RootStackParamsList } from '@/navigation-type';
+import { naviPush } from '@/utils/navigation';
 import { createGetStyles2024 } from '@/utils/styles';
 import { TokenMoreSheet, type TokenMoreAction } from './TokenMoreSheet';
 import type { BottomSheetModal } from '@gorhom/bottom-sheet';
 import { RcIconBridge, RcIconSend, RcIconSwap } from '@/assets2024/singleHome';
 import RcIconReceiveCC from '@/assets2024/singleHome/receive-cc.svg';
 import { RestoreRemovedTokenActions } from './RemovedToken';
-import { StackActions, useNavigation } from '@react-navigation/native';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
@@ -30,8 +28,6 @@ import { isFromBackAtom } from '@/screens/Swap/hooks/atom';
 import { CHAINS_ENUM } from '@/types/chain';
 import { ITokenItem } from '@/store/tokens';
 import { Text } from '@/components/Typography';
-
-type HomeProps = NativeStackScreenProps<RootStackParamsList>;
 
 export const TokenDetailBottomBtns = ({
   token,
@@ -49,7 +45,6 @@ export const TokenDetailBottomBtns = ({
   const { t } = useTranslation();
   const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
 
-  const navigation = useNavigation<HomeProps['navigation']>();
   const moreSheetModalRef = React.useRef<BottomSheetModal>(null);
   const { switchSceneCurrentAccount } = useSwitchSceneCurrentAccount();
   const { navigateToSendPolyScreen } = useSendRoutes();
@@ -72,16 +67,14 @@ export const TokenDetailBottomBtns = ({
           ? null
           : findChainByServerID(token?.chain);
         if (finalAccount) {
-          navigation.dispatch(
-            StackActions.push(RootNames.StackTransaction, {
-              screen: RootNames.Receive,
-              params: {
-                account: finalAccount,
-                tokenSymbol: token.symbol,
-                chainEnum: chainItem?.enum ?? CHAINS_ENUM.ETH,
-              },
-            }),
-          );
+          naviPush(RootNames.StackTransaction, {
+            screen: RootNames.Receive,
+            params: {
+              account: finalAccount,
+              tokenSymbol: token.symbol,
+              chainEnum: chainItem?.enum ?? CHAINS_ENUM.ETH,
+            },
+          });
         }
       },
     },
@@ -97,7 +90,7 @@ export const TokenDetailBottomBtns = ({
 
         await switchSceneCurrentAccount('MakeTransactionAbout', finalAccount);
         setIsFromBack(false);
-        navigation.push(RootNames.StackTransaction, {
+        naviPush(RootNames.StackTransaction, {
           screen: RootNames.SwapBridge,
           params: {
             activeTab: 'bridge',
@@ -130,7 +123,7 @@ export const TokenDetailBottomBtns = ({
 
     await switchSceneCurrentAccount('MakeTransactionAbout', finalAccount);
     setIsFromBack(false);
-    navigation.push(RootNames.StackTransaction, {
+    naviPush(RootNames.StackTransaction, {
       screen: RootNames.SwapBridge,
       params: {
         activeTab: 'swap',

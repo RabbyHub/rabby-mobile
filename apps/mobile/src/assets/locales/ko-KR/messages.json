@@ -1961,6 +1961,17 @@
       "currency": "통화",
       "screenshotReportSwitch": "버그 보고를 위한 스크린샷",
       "searchCurrency": "통화 검색",
+      "push": {
+        "types": "알림 유형",
+        "market": "시장 알림",
+        "perps": "무기한 선물 계정 알림",
+        "retry": "동기화 실패. 탭하여 다시 시도하세요.",
+        "title": "Rabby에서 알림을 보내려고 합니다",
+        "description": "시장 변동, 포지션 위험 및 주문 결과를 확인하세요.",
+        "turnOn": "켜기",
+        "later": "나중에",
+        "success": "알림 켜짐"
+      },
       "transactionNotification": "알림",
       "dataAnalysis": "Rabby 개선에 참여하기",
       "dataAnalysisDesc": "익명 사용 데이터를 공유하여 Rabby 개선에 도움을 주세요. 수집된 데이터는 사용자 또는 사용자의 계정과 연결되지 않습니다.",
@@ -2133,6 +2144,9 @@
         "desc_other": "연결된 DApp {{count}}개를 연결 해제합니다.",
         "title": "모두 연결 해제할까요?",
         "success": "모든 DApp 연결이 해제되었습니다."
+      },
+      "history": {
+        "notConnected": "지갑을 연결하면 거래 내역을 볼 수 있습니다"
       }
     },
     "browserManage": {
@@ -2214,6 +2228,7 @@
           "title": "펀딩 비율",
           "gotIt": "알겠습니다",
           "summary": "펀딩(1시간) / 카운트다운",
+          "countdown": "카운트다운",
           "openDetails": "펀딩 상세 보기",
           "interval": "간격",
           "previousRate": "이전 펀딩 비율\n/ 연환산",
@@ -3105,7 +3120,8 @@
         "maxMargin": "최대 마진은 {{amount}}입니다.",
         "minMargin": "최소 마진은 {{amount}}입니다.",
         "upTo": "최대",
-        "onlyIsolated": "이 토큰에 대해서는 격리 마진만 지원됩니다."
+        "onlyIsolated": "이 토큰에 대해서는 격리 마진만 지원됩니다.",
+        "payWithWalletAssets": "지갑 자산으로 결제"
       },
       "MarketSlippage": {
         "estimatedSlippage": "예상 슬리피지",
@@ -3173,6 +3189,30 @@
       },
       "PerpsAbout": {
         "title": "소개"
+      },
+      "PerpsPayWithPopup": {
+        "title": "결제 수단",
+        "perpsBalance": "Perps 잔액",
+        "walletAssets": "지갑에서 선택",
+        "emptyWalletAssets": "사용 가능한 자산이 없습니다. 지갑에 자금을 입금하세요.",
+        "depositEntry": "입금",
+        "minimumDepositError": "최소 입금 금액은 $5입니다.",
+        "costsFootnote": "브리지 슬리피지가 발생할 수 있습니다.",
+        "estDepositReceive": "예상 수령액",
+        "activationFeeIncludedNote": "Hyperliquid 신규 계정 1회 활성화 수수료 $1가 포함됩니다.",
+        "costsFootnoteShort": "브리지 슬리피지 및",
+        "activationFeeShort": "$1 수수료",
+        "activationFeeTipTitle": "신규 계정 활성화 수수료",
+        "activationFeeTipDesc": "신규 Hyperliquid 계정은 첫 크로스체인 입금 시 1회성 $1 활성화 수수료가 발생하며, 수령 금액에서 자동으로 차감됩니다."
+      },
+      "PerpsWalletOrderStatus": {
+        "depositing": "입금 중...",
+        "submittingOrder": "주문 제출 중...",
+        "submitted": "주문이 제출되었습니다.",
+        "timedOut": "주문 시간이 초과되었습니다. 다시 제출해 주세요.",
+        "priceChanged": "가격이 변동되었습니다. 다시 제출해 주세요.",
+        "openFailed": "포지션 오픈에 실패했습니다.",
+        "tpSlNotFullySet": "포지션이 열렸지만 TP/SL이 완전히 설정되지 않았습니다. 포지션 상세에서 다시 설정해 주세요."
       }
     },
     "devUIBuiltInPages": {

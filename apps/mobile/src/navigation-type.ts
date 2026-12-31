@@ -301,6 +301,11 @@ export type TransactionNavigatorParamList = {
   };
   [RootNames.History]?: {
     isForMultipleAddress?: boolean;
+    /**
+     * Shows this account only and ignores the scene's current account, e.g. the
+     * account a dapp is connected with.
+     */
+    fixedAccount?: Account;
     isInTokenDetail?: boolean;
     tokenItem?: AbstractPortfolioToken;
     /** Filter switch value, owned by the route-level header. */
@@ -312,6 +317,8 @@ export type TransactionNavigatorParamList = {
     locatePendingTx?: PendingTxTarget;
   };
   [RootNames.MultiAddressHistory]?: {
+    /** See `History`. */
+    fixedAccount?: Account;
     isInTokenDetail?: boolean;
     isMultiAddress?: boolean;
     tokenItem?: AbstractPortfolioToken;
@@ -449,6 +456,7 @@ export type SettingNavigatorParamList = {
   };
   [RootNames.FeedbackChat]?: {};
   [RootNames.ProviderControllerTester]?: {};
+  [RootNames.NotificationSettings]?: undefined;
   [RootNames.WalletConnect]?: {};
   [RootNames.SetPassword]?:
     | {

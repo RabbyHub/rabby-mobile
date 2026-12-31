@@ -17,11 +17,14 @@ import {
   TouchableOpacity,
   TouchableWithoutFeedback,
 } from 'react-native-gesture-handler';
+import { KeyboardController } from 'react-native-keyboard-controller';
 import RcIconFavoriteCC from '@/assets2024/icons/browser/favorite-cc.svg';
 import { useDapps } from '@/hooks/useDapps';
 import { toast } from '@/components2024/Toast';
 import { apisDapp } from '@/core/apis';
 import { withBrowserDappServices } from '@/hooks/browser/browserServiceDependencies';
+import { HISTORY_LIST_TITLE } from '@/screens/Transaction/historyListTitle';
+import { BrowserHistoryEntryIcon } from './BrowserHistoryEntryIcon';
 import { HyperliquidPerpsEntry } from './HyperliquidPerpsEntry';
 import { isHyperliquidAppUrl } from './hyperliquidPerpsAccount';
 
@@ -47,6 +50,12 @@ const BrowserHandlerContent = () => {
       trigger: '',
     });
     // onHideBrowser();
+  });
+
+  const handleOpenHistory = useMemoizedFn(() => {
+    // The page may hold the keyboard, which would stay above the layer.
+    void KeyboardController.dismiss();
+    setPartialBrowserState({ isShowHistory: true });
   });
 
   const [activeTabState] = useBrowserActiveTabState();
@@ -236,12 +245,20 @@ const BrowserHandlerContent = () => {
       {browserState.isShowBrowser &&
       !browserState.isShowSearch &&
       !browserState.isShowManage ? (
-        <View
-          style={[
-            styles.handleComponent,
-            showHyperliquidEntry && styles.handleComponentWithEntry,
-          ]}>
-          {showHyperliquidEntry ? <HyperliquidPerpsEntry /> : null}
+        <View style={styles.handleComponent}>
+          <View style={styles.leadingGroup}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={HISTORY_LIST_TITLE}
+              testID="browser-history-entry"
+              hitSlop={HISTORY_ENTRY_HIT_SLOP}
+              onPress={handleOpenHistory}>
+              <View style={styles.historyEntry}>
+                <BrowserHistoryEntryIcon />
+              </View>
+            </TouchableOpacity>
+            {showHyperliquidEntry ? <HyperliquidPerpsEntry /> : null}
+          </View>
           <View style={styles.handleComponentContainer}>
             {activeTabState.isDapp ? (
               <>
@@ -329,6 +346,10 @@ export const BrowserHandler = () => {
 };
 
 const HANDLE_HEIGHT = 40;
+const HANDLE_PADDING_BOTTOM = 7;
+// Same height as the actions capsule, which fills the row.
+const HISTORY_ENTRY_SIZE = HANDLE_HEIGHT - HANDLE_PADDING_BOTTOM;
+const HISTORY_ENTRY_HIT_SLOP = { top: 5, bottom: 6, left: 6, right: 4 };
 // keep the capsule off the screen edge when there is no status bar on top,
 // e.g. on the iPhone Duo cover screen
 const MIN_TOP_GAP = 10;
@@ -336,28 +357,46 @@ const MIN_TOP_GAP = 10;
 const getStyle = createGetStyles2024(
   ({ colors2024, isLight, safeAreaInsets }) => {
     const topGap = Math.max(0, MIN_TOP_GAP - safeAreaInsets.top);
+    // Opaque: the page below the browser would show through behind the icons
+    // (dark neutral-bg-5 is 50% alpha).
+    const entryBackground = isLight
+      ? colors2024['neutral-bg-1']
+      : colors2024['neutral-bg-2'];
 
     return {
       handleComponent: {
         display: 'flex',
         flexDirection: 'row',
         paddingTop: topGap,
-        paddingBottom: 7,
-        justifyContent: 'flex-end',
+        paddingBottom: HANDLE_PADDING_BOTTOM,
+        justifyContent: 'space-between',
+        gap: 8,
+        paddingLeft: 16,
         // The sheet container is already inset to the content width on the
         // iPhone Duo outer screen, so only the regular edge gap is needed.
         paddingRight: 10,
         height: HANDLE_HEIGHT + topGap,
       },
-      handleComponentWithEntry: {
-        justifyContent: 'space-between',
-        paddingLeft: 15,
+      // Shrinks before the actions capsule does when the entries are wide.
+      leadingGroup: {
+        flexDirection: 'row',
+        flexShrink: 1,
+        gap: 8,
+      },
+      historyEntry: {
+        width: HISTORY_ENTRY_SIZE,
+        height: HISTORY_ENTRY_SIZE,
+        alignItems: 'center',
+        justifyContent: 'center',
+        borderRadius: 17,
+        borderCurve: 'continuous',
+        backgroundColor: entryBackground,
+        borderWidth: StyleSheet.hairlineWidth,
+        borderColor: colors2024['neutral-contrast'],
       },
       handleComponentContainer: {
         display: 'flex',
-        backgroundColor: isLight
-          ? colors2024['neutral-bg-1']
-          : colors2024['neutral-bg-5'],
+        backgroundColor: entryBackground,
         alignItems: 'center',
         flexDirection: 'row',
         borderRadius: 19,

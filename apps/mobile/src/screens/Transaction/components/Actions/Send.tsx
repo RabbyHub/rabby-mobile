@@ -54,6 +54,7 @@ import {
 } from './components/ActionDetailSection';
 import { ProjectItemInDetail } from '../ProjectItemInDetail';
 import { withWhitelistService } from '@/hooks/whitelistServiceDependencies';
+import { useAssetPageNavigation } from '../../historyLayerNavigation';
 
 interface Props {
   data: TransactionGroup;
@@ -112,9 +113,10 @@ const SendContent: React.FC<Props> = ({
   const { isAddrOnWhitelist } = useWhitelist();
 
   const accountSelectCtx = useAccountSelectModalCtx();
+  const assetPages = useAssetPageNavigation();
   const handleGotoTokenDetail = useMemoizedFn(() => {
     if (accountSelectCtx.isUnderContext) accountSelectCtx.fnCloseModal();
-    naviPush(RootNames.TokenDetail, {
+    assetPages.push(RootNames.TokenDetail, {
       token: {
         ...tokenItemToITokenItem(actionData.token as TokenItem, ''),
         amount: 0,
