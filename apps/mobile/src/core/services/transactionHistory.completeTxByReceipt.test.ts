@@ -280,6 +280,64 @@ describe('a nonce the network is past', () => {
       expect(service.hasPendingTx(ADDRESS)).toBe(false);
     });
 
+    describe('takes its swap, send or bridge along', () => {
+      const record = (hash: string, createdAt: number) => ({
+        address: ADDRESS,
+        chainId: CHAIN_ID,
+        fromChainId: CHAIN_ID,
+        hash,
+        createdAt,
+        status: 'pending',
+      });
+      const withRecords = (
+        type: 'swap' | 'send' | 'bridge',
+        ...hashes: string[]
+      ) => {
+        const service = createService([tx(5, '0xa'), tx(6, '0xb')]);
+        hashes.forEach((hash, index) => {
+          const item = record(hash, index) as never;
+          type === 'swap'
+            ? service.addSwapTxHistory(item)
+            : type === 'send'
+            ? service.addSendTxHistory(item)
+            : service.addBridgeTxHistory(item);
+        });
+        update(service, 6);
+        return service;
+      };
+
+      it.each(['swap', 'send'] as const)('%s', type => {
+        const service = withRecords(type, '0xa');
+        const recent = () => service.getRecentPendingTxHistory(ADDRESS, type);
+        expect(recent()).toMatchObject({ hash: '0xa' });
+
+        hide(service);
+        expect(recent()).toBeNull();
+        expect(
+          service.getRecentTxHistory(ADDRESS, '0xa', CHAIN_ID, type),
+        ).toMatchObject({ status: 'pending', isOutcomeUnknown: true });
+      });
+
+      it('which leaves an earlier one that is still pending', () => {
+        const service = withRecords('swap', '0xb', '0xa');
+        hide(service);
+
+        expect(
+          service.getRecentPendingTxHistory(ADDRESS, 'swap'),
+        ).toMatchObject({ hash: '0xb', isOutcomeUnknown: false });
+      });
+
+      it('but a bridge only says so: its own history may know the tx', () => {
+        const service = withRecords('bridge', '0xa');
+        const recent = () =>
+          service.getRecentPendingTxHistory(ADDRESS, 'bridge');
+        expect(recent()).toMatchObject({ isOutcomeUnknown: false });
+
+        hide(service);
+        expect(recent()).toMatchObject({ hash: '0xa', isOutcomeUnknown: true });
+      });
+    });
+
     it('never leaves them while its nonce is open', () => {
       const service = createService([tx(5, '0xa')]);
       update(service, 5);

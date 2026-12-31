@@ -115,7 +115,10 @@ export interface TransactionSigningItem {
   isSubmitted?: boolean;
 }
 
-export interface BridgeTxHistoryItem {
+/** Read from the tx itself, never stored with these records. */
+type LeftOutFlag = Pick<TransactionHistoryItem, 'isOutcomeUnknown'>;
+
+export interface BridgeTxHistoryItem extends LeftOutFlag {
   address: string;
   fromChainId: number;
   toChainId: number;
@@ -138,7 +141,7 @@ export interface BridgeTxHistoryItem {
   isCanceled?: boolean;
 }
 
-export interface SwapTxHistoryItem {
+export interface SwapTxHistoryItem extends LeftOutFlag {
   address: string;
   chainId: number;
   fromToken: TokenItem;
@@ -153,7 +156,7 @@ export interface SwapTxHistoryItem {
   completedAt?: number;
 }
 
-export interface SendTxHistoryItem {
+export interface SendTxHistoryItem extends LeftOutFlag {
   address: string;
   chainId: number;
   from: string;
@@ -166,7 +169,7 @@ export interface SendTxHistoryItem {
   completedAt?: number;
 }
 
-export interface ApproveTokenTxHistoryItem {
+export interface ApproveTokenTxHistoryItem extends LeftOutFlag {
   address: string;
   chainId: number;
   amount: number;
@@ -534,13 +537,41 @@ export class TransactionHistoryService extends StoreServiceBase<
     );
   }
 
+  /** Whether the lists leave out the tx of this record, see `isOutcomeUnknown`. */
+  private isLeftOut(
+    item: Pick<SwapTxHistoryItem, 'address' | 'hash'> & {
+      status: string;
+    } & ({ chainId: number } | { fromChainId: number }),
+  ) {
+    const chainId = 'fromChainId' in item ? item.fromChainId : item.chainId;
+    return (
+      item.status === 'pending' &&
+      this.store.transactions.some(
+        tx =>
+          tx.hash === item.hash &&
+          tx.chainId === chainId &&
+          isSameAddress(tx.address, item.address) &&
+          !!tx.isPending &&
+          !!tx.isOutcomeUnknown,
+      )
+    );
+  }
+
+  /**
+   * The last tx of a feature, while it is pending. One the lists leave out does
+   * not count, except for a bridge: its card asks the bridge's own history,
+   * which may still know the tx, so it is returned with `isOutcomeUnknown`.
+   */
   getRecentPendingTxHistory(
     address: string,
     type: 'swap' | 'send' | 'bridge' | 'approveSwap' | 'approveBridge',
   ) {
     const recentItem = this.store[`${type}TxHistory`]
       .filter(item => {
-        return isSameAddress(address, item.address);
+        return (
+          isSameAddress(address, item.address) &&
+          (type === 'bridge' || !this.isLeftOut(item))
+        );
       })
       .sort((a, b) => b.createdAt - a.createdAt)[0];
 
@@ -548,7 +579,7 @@ export class TransactionHistoryService extends StoreServiceBase<
       recentItem?.status === 'pending' ||
       recentItem?.status === 'fromSuccess'
     ) {
-      return { ...recentItem };
+      return { ...recentItem, isOutcomeUnknown: this.isLeftOut(recentItem) };
     } else {
       return null;
     }
@@ -566,7 +597,7 @@ export class TransactionHistoryService extends StoreServiceBase<
         item.hash === hash &&
         ('chainId' in item ? item.chainId : item.fromChainId) === chainId,
     );
-    return tx ? { ...tx } : null;
+    return tx ? { ...tx, isOutcomeUnknown: this.isLeftOut(tx) } : null;
   }
 
   completeRecentTxHistory(

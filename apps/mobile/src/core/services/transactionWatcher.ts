@@ -17,17 +17,16 @@ import { groupBy, uniq } from 'lodash';
 
 /**
  * How long a tx goes without a receipt before its nonce is looked at, and the
- * time between two looks. Every look is a request to the backend: most txs are
- * mined before the first one.
+ * time between two looks. Every look is a request to the backend.
  */
-const NONCE_CHECK_INTERVAL = 20 * 1000;
+const NONCE_CHECK_INTERVAL = 10 * 1000;
 /**
  * How many looks in a row must find the nonce used and no receipt before the
- * lists leave the tx out, a minute at least: a node can report the nonce before
+ * lists leave the tx out. One is not enough: a node can report the nonce before
  * it can serve the receipt. Counted, not timed, because time also passes while
  * the app is suspended.
  */
-const MISSING_RECEIPT_LIMIT = 4;
+const MISSING_RECEIPT_LIMIT = 2;
 
 class Transaction {
   createdTime = 0;

@@ -138,11 +138,11 @@ describe('the nonce of a tx without a receipt', () => {
     jest.useRealTimers();
   });
 
-  it('is not asked for when the tx is mined within 20 s', async () => {
+  it('is not asked for when the tx is mined within 10 s', async () => {
     const watcher = createWatcher();
     add(watcher, '0xa');
     network('0x5');
-    await poll(watcher, [idOf(5)], 4);
+    await poll(watcher, [idOf(5)], 2);
     network('0x6', { transactionHash: '0xa', status: '0x1' });
     await poll(watcher, [idOf(5)], 1);
 
@@ -150,18 +150,14 @@ describe('the nonce of a tx without a receipt', () => {
     expect(watcher.hasTx(idOf(5))).toBe(false);
   });
 
-  it('is asked for every 20 s, once for all txs of the address', async () => {
+  it('is asked for every 10 s, once for all txs of the address', async () => {
     const watcher = createWatcher();
     const ids = [5, 6, 7].map(idOf);
     [5, 6, 7].forEach(nonce => add(watcher, `0x${nonce}`, nonce));
     network('0x6');
 
-    await poll(watcher, ids, 5);
-    expect(nonceCalls()).toHaveLength(1);
     await poll(watcher, ids, 3);
     expect(nonceCalls()).toHaveLength(1);
-    await poll(watcher, ids, 1);
-    expect(nonceCalls()).toHaveLength(2);
     expect(mockHistory.updateUsedNonces).toHaveBeenCalledWith({
       address: ADDRESS,
       chainId: 1,
@@ -169,16 +165,21 @@ describe('the nonce of a tx without a receipt', () => {
     });
     // out of the queue at once, not out of the lists
     expect(mockHistory.markOutcomeUnknown).not.toHaveBeenCalled();
+
+    await poll(watcher, ids, 1);
+    expect(nonceCalls()).toHaveLength(1);
+    await poll(watcher, ids, 1);
+    expect(nonceCalls()).toHaveLength(2);
   });
 
-  it('takes the tx out of the lists after a minute without a receipt', async () => {
+  it('takes the tx out of the lists when the next look finds no receipt either', async () => {
     const watcher = createWatcher();
     add(watcher, '0x5', 5);
     add(watcher, '0x6', 6);
     network('0x6');
 
-    // first looked at after 20 s, then found missing for a minute
-    await poll(watcher, [idOf(5), idOf(6)], 16);
+    // looked at after 10 s, and again 10 s later
+    await poll(watcher, [idOf(5), idOf(6)], 4);
     expect(mockHistory.markOutcomeUnknown).not.toHaveBeenCalled();
 
     await poll(watcher, [idOf(5), idOf(6)], 1);
@@ -193,14 +194,14 @@ describe('the nonce of a tx without a receipt', () => {
     expect(watcher.hasTx(idOf(6))).toBe(true);
   });
 
-  it('does not count the time the app was suspended', async () => {
+  it('looks twice even when the app was suspended for long', async () => {
     const watcher = createWatcher();
     add(watcher, '0x5');
     network('0x6');
-    await poll(watcher, [idOf(5)], 5);
     jest.advanceTimersByTime(10 * 60 * 1000);
 
-    await poll(watcher, [idOf(5)], 8);
+    await poll(watcher, [idOf(5)], 2);
+    expect(nonceCalls()).toHaveLength(1);
     expect(mockHistory.markOutcomeUnknown).not.toHaveBeenCalled();
     await poll(watcher, [idOf(5)], 1);
     expect(mockHistory.markOutcomeUnknown).toHaveBeenCalledTimes(1);
@@ -224,7 +225,7 @@ describe('the nonce of a tx without a receipt', () => {
     const watcher = createWatcher();
     add(watcher, '0x5');
     network('0x6');
-    await poll(watcher, [idOf(5)], 10);
+    await poll(watcher, [idOf(5)], 4);
     network('0x6', { transactionHash: '0x5', status: '0x1' });
     await poll(watcher, [idOf(5)], 20);
 

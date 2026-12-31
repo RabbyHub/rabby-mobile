@@ -82,9 +82,12 @@ export const BridgePendingTxItem = ({
     active && !!currentLocal,
   );
   const status = useBridgeStatus(record, active, 'card');
+  // 历史列表已隐藏的交易，只有跨链记录里查得到时才继续展示。
   const visible = !!(
     record.history ||
-    (record.local && record.local.status !== 'failed')
+    (record.local &&
+      record.local.status !== 'failed' &&
+      !record.local.isOutcomeUnknown)
   );
   const pending =
     active && hidden && visible ? getBridgeHistoryPendingStatus(status) : null;
