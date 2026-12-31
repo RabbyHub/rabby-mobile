@@ -145,9 +145,7 @@ it('falls back to Linking.openSettings when Android notification settings silent
   try {
     const api = loadPermissions(false, false);
     const pending = api.openNotificationSettings();
-    await Promise.resolve();
-    await Promise.resolve();
-    jest.advanceTimersByTime(600);
+    await jest.advanceTimersByTimeAsync(600);
     await pending;
     expect(api.sendIntent).toHaveBeenCalledTimes(1);
     expect(api.linkingOpenSettings).toHaveBeenCalledTimes(1);
@@ -165,11 +163,27 @@ it('falls back to Linking.openSettings when Android notification intent briefly 
       api.emit('focus');
     });
     const pending = api.openNotificationSettings();
-    await Promise.resolve();
-    await Promise.resolve();
-    jest.advanceTimersByTime(600);
+    await jest.advanceTimersByTimeAsync(600);
     await pending;
     expect(api.linkingOpenSettings).toHaveBeenCalledTimes(1);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('runs the app-details fallback only once when every settings launcher fails', async () => {
+  jest.useFakeTimers();
+  try {
+    const api = loadPermissions(false, false);
+    api.linkingOpenSettings.mockRejectedValue(new Error('linking failed'));
+    api.openSettings.mockRejectedValue(new Error('permissions failed'));
+    const pending = api.openNotificationSettings().catch(error => error);
+    await jest.advanceTimersByTimeAsync(600);
+    const error = await pending;
+    expect(error).toBeInstanceOf(Error);
+    expect(api.linkingOpenSettings).toHaveBeenCalledTimes(1);
+    expect(api.openSettings).toHaveBeenCalledTimes(1);
+    expect(api.openSettings).toHaveBeenCalledWith('application');
   } finally {
     jest.useRealTimers();
   }

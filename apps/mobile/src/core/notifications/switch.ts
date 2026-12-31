@@ -131,18 +131,19 @@ export async function openNotificationSettings() {
   });
 
   try {
-    await openAndroidNotificationIntent();
-    if (AppState.currentState === 'active') {
+    const opened = await openAndroidNotificationIntent().then(
+      () => true,
+      () => false,
+    );
+    if (opened && AppState.currentState === 'active') {
       await new Promise<void>(resolve => {
         resolveLeave = resolve;
         timer = setTimeout(resolve, ANDROID_SETTINGS_LEAVE_TIMEOUT_MS);
       });
     }
-    if (!leftForeground && AppState.currentState === 'active') {
+    if (!opened || (!leftForeground && AppState.currentState === 'active')) {
       await openAndroidAppDetailsSettings();
     }
-  } catch {
-    await openAndroidAppDetailsSettings();
   } finally {
     if (timer) {
       clearTimeout(timer);

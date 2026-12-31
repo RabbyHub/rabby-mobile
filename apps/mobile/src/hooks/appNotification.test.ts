@@ -1,6 +1,12 @@
-function scenario(initiallyGranted: boolean, grantOnRequest: boolean) {
+function scenario(
+  initiallyGranted: boolean,
+  grantOnRequest: boolean,
+  initiallyOptedIn = false,
+) {
   jest.resetModules();
   let permission = initiallyGranted;
+  let appEnabled = initiallyOptedIn;
+  let onAppStateChange: ((state: string) => void) | undefined;
   const preferences = {
     awaitingSettings: false,
     productionSettings: { market: false, perps: true },
@@ -9,6 +15,15 @@ function scenario(initiallyGranted: boolean, grantOnRequest: boolean) {
   const host = { host: 'https://api.rabby.io' };
   const load = jest.fn();
   const save = jest.fn();
+  const emit = jest.fn();
+  jest.doMock('react-native', () => ({
+    AppState: {
+      addEventListener: (_event: string, cb: (state: string) => void) => {
+        onAppStateChange = cb;
+        return { remove: jest.fn() };
+      },
+    },
+  }));
   jest.doMock('@/core/storage/openapiStore', () => ({
     notificationOpenApiStore: host,
   }));
@@ -17,11 +32,14 @@ function scenario(initiallyGranted: boolean, grantOnRequest: boolean) {
     permission = grantOnRequest;
     return false;
   });
-  const enable = jest.fn(async () => ({
-    success: true,
-    is_active: true,
-    notification_settings: { market: true, perps: true },
-  }));
+  const enable = jest.fn(async () => {
+    appEnabled = true;
+    return {
+      success: true,
+      is_active: true,
+      notification_settings: { market: true, perps: true },
+    };
+  });
   jest.doMock('@/constant', () => ({
     APP_FEATURE_SWITCH: { transactionNotification: true },
   }));
@@ -35,10 +53,10 @@ function scenario(initiallyGranted: boolean, grantOnRequest: boolean) {
     },
   }));
   jest.doMock('@/core/serviceApi/preference', () => ({
-    getPreferenceSnapshot: () => false,
+    getPreferenceSnapshot: () => appEnabled,
   }));
   jest.doMock('@/core/notifications/data', () => ({
-    notificationEvents: { emit: jest.fn() },
+    notificationEvents: { emit },
   }));
   jest.doMock('@/core/notifications/preferences', () => ({
     notificationPreferences: Object.assign(
@@ -65,11 +83,13 @@ function scenario(initiallyGranted: boolean, grantOnRequest: boolean) {
   }));
   const {
     refreshNotificationSettings: run,
+    startCareAppNotificationPermissions: startCare,
     useNotificationSettings: snapshot,
     syncNotificationHost,
   } = require('./appNotification') as typeof import('./appNotification');
   return {
     run,
+    startCare,
     request,
     enable,
     openSettings,
@@ -77,7 +97,14 @@ function scenario(initiallyGranted: boolean, grantOnRequest: boolean) {
     snapshot,
     load,
     save,
+    emit,
     syncNotificationHost,
+    setPermission: (next: boolean) => {
+      permission = next;
+    },
+    foreground: () => {
+      onAppStateChange?.('active');
+    },
   };
 }
 
@@ -177,4 +204,32 @@ it('does not prompt or change the opt-in when turning off a stale switch', async
   expect(request).not.toHaveBeenCalled();
   expect(openSettings).not.toHaveBeenCalled();
   expect(enable).not.toHaveBeenCalled();
+});
+
+it('retries permission restoration on the next foreground after an offline failure', async () => {
+  const { startCare, setPermission, foreground, load, emit, snapshot } =
+    scenario(false, false, true);
+  load
+    .mockRejectedValueOnce(new Error('offline'))
+    .mockResolvedValueOnce({ is_active: true });
+
+  await startCare();
+  expect(load).not.toHaveBeenCalled();
+
+  setPermission(true);
+  foreground();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(load).toHaveBeenCalledTimes(1);
+  expect(emit).not.toHaveBeenCalled();
+  expect(snapshot().failed).toBe(true);
+
+  foreground();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(load).toHaveBeenCalledTimes(2);
+  expect(emit).toHaveBeenCalledWith('onPermissionRestored');
+  expect(snapshot().failed).toBe(false);
+
+  foreground();
+  await new Promise(resolve => setTimeout(resolve, 0));
+  expect(load).toHaveBeenCalledTimes(2);
 });

@@ -45,19 +45,23 @@ async function readPermission() {
   return granted;
 }
 
+let pendingPermissionReconcile = false;
+
 export async function startCareAppNotificationPermissions() {
   if (!APP_FEATURE_SWITCH.transactionNotification) return;
   const update = async () => {
     const previous = store.getState().hasSystemPermission;
     const granted = await readPermission();
+    const permissionChanged = previous !== null && previous !== granted;
+    if (permissionChanged) {
+      pendingPermissionReconcile = true;
+    }
     if (notificationPreferences.getState().awaitingSettings && !granted) {
       notificationPreferences.setState({ awaitingSettings: false });
     }
     if (granted && notificationPreferences.getState().awaitingSettings) {
       await refreshNotificationSettings('enable');
-    } else if (previous !== null && previous !== granted) {
-      if (granted && store.getState().enabledTransactionNofification)
-        notificationEvents.emit('onPermissionRestored');
+    } else if (permissionChanged || pendingPermissionReconcile) {
       await refreshNotificationSettings();
     }
   };
@@ -124,6 +128,9 @@ export async function refreshNotificationSettings(action: Action = 'refresh') {
       }
     }
     if (!granted && !getPreferenceSnapshot('enabledTransactionNofification')) {
+      if (granted === store.getState().hasSystemPermission) {
+        pendingPermissionReconcile = false;
+      }
       return;
     }
     // Preserve explicit opt-in if the activation request fails offline.
@@ -148,11 +155,21 @@ export async function refreshNotificationSettings(action: Action = 'refresh') {
           )
         : activation ?? (await api.loadDeviceSettings());
     if (host !== notificationOpenApiStore.host) return;
+    const appEnabled =
+      getPreferenceSnapshot('enabledTransactionNofification') ?? false;
     store.setState({
-      enabledTransactionNofification:
-        getPreferenceSnapshot('enabledTransactionNofification') ?? false,
+      enabledTransactionNofification: appEnabled,
       failed: false,
     });
+    if (
+      pendingPermissionReconcile &&
+      granted === store.getState().hasSystemPermission
+    ) {
+      pendingPermissionReconcile = false;
+      if (granted && appEnabled && !activation) {
+        notificationEvents.emit('onPermissionRestored');
+      }
+    }
     return granted && response.is_active;
   } catch {
     if (host !== notificationOpenApiStore.host) return;
