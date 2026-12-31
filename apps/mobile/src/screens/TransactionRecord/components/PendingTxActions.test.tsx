@@ -8,6 +8,7 @@ import { PendingTxActions } from './PendingTxActions';
 const mockSendRequest = jest.fn();
 const mockGasMarket = jest.fn();
 const mockSwitchSigningAccount = jest.fn();
+const mockSettleUsedNonces = jest.fn();
 const mockToast = { info: jest.fn(), error: jest.fn(), success: jest.fn() };
 let mockPendings: unknown[];
 
@@ -20,6 +21,11 @@ jest.mock('@/core/apis', () => ({
 jest.mock('@/core/apis/customTestnet', () => ({ apiCustomTestnet: {} }));
 jest.mock('@/core/apis/sendRequest', () => ({
   sendRequest: (...args: unknown[]) => mockSendRequest(...args),
+}));
+jest.mock('@/core/apis/transactionHistory', () => ({
+  apisTransactionHistory: {
+    settleUsedNonces: (...args: unknown[]) => mockSettleUsedNonces(...args),
+  },
 }));
 jest.mock('@/core/serviceApi/transactionHistory', () => ({
   getTransactionHistoryListSnapshot: () => ({ pendings: mockPendings }),
@@ -110,6 +116,7 @@ beforeEach(() => {
   mockPendings = [group(12), group(11)];
   mockGasMarket.mockResolvedValue([{ price: 5 * GWEI }, { price: 30 * GWEI }]);
   mockSendRequest.mockResolvedValue('0xhash');
+  mockSettleUsedNonces.mockResolvedValue(11);
 });
 
 afterEach(() => {
@@ -156,10 +163,9 @@ it('cancels on-chain right away, at twice the price at least', async () => {
 });
 
 it.each([SPEED_UP, CANCEL])(
-  'refuses %s when the tx is not the first pending one any more',
+  'refuses %s when the tx waits for an earlier one',
   async title => {
-    mockPendings = [group(12)];
-    render(<PendingTxActions data={group(11)} />);
+    render(<PendingTxActions data={group(12)} />);
     await press(title);
 
     expect(mockToast.info).toHaveBeenCalledWith(
@@ -168,6 +174,48 @@ it.each([SPEED_UP, CANCEL])(
     expect(mockSendRequest).not.toHaveBeenCalled();
   },
 );
+
+it.each([
+  [SPEED_UP, 'is not pending any more', []],
+  [CANCEL, 'has a used nonce', [{ ...group(11), isNonceUsed: true }]],
+])('refuses %s right away when the tx %s', async (title, _state, rest) => {
+  mockPendings = [group(12), ...rest];
+  render(<PendingTxActions data={group(11)} />);
+  await press(title);
+
+  expect(mockToast.info).toHaveBeenCalledWith(
+    'page.activities.signedTx.tips.nonceUsed',
+  );
+  expect(mockSettleUsedNonces).not.toHaveBeenCalled();
+  expect(mockSendRequest).not.toHaveBeenCalled();
+});
+
+it.each([SPEED_UP, CANCEL])(
+  'refuses %s when the nonce is already used on chain',
+  async title => {
+    mockSettleUsedNonces.mockResolvedValue(12);
+    render(<PendingTxActions data={group(11)} />);
+    await press(title);
+
+    expect(mockSettleUsedNonces).toHaveBeenCalledWith(
+      expect.objectContaining({ address: '0xa', chainId: 1 }),
+    );
+    expect(mockToast.info).toHaveBeenCalledWith(
+      'page.activities.signedTx.tips.nonceUsed',
+    );
+    expect(mockSendRequest).not.toHaveBeenCalled();
+    expect(mockSwitchSigningAccount).not.toHaveBeenCalled();
+  },
+);
+
+it('still cancels when the nonce on chain cannot be read', async () => {
+  mockSettleUsedNonces.mockRejectedValue(new Error('offline'));
+  render(<PendingTxActions data={group(11)} />);
+  await press(CANCEL);
+
+  expect(mockSendRequest).toHaveBeenCalledTimes(1);
+  expect(mockToast.info).not.toHaveBeenCalled();
+});
 
 it('starts one request however often it is tapped', async () => {
   let finish: (hash: string) => void = () => undefined;

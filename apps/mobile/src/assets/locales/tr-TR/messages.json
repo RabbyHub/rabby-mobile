@@ -593,6 +593,7 @@
         },
         "tips": {
           "pendingDetail": "Sadece bir işlem tamamlanacak ve bu işlem neredeyse her zaman en yüksek gaz fiyatına sahip olandır.",
+          "nonceUsed": "Hızlandırılamaz veya iptal edilemez: bu nonce zincirde zaten kullanıldı",
           "canNotCancel": "Hızlandırılamaz veya iptal edilemez: ilk bekleyen işlem değil"
         },
         "CancelTxPopup": {

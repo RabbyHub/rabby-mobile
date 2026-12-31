@@ -11,13 +11,20 @@ jest.mock('@/utils/chain', () => ({
 
 const tx = (
   nonce: number,
-  { address = '0xAb', chainId = 1, isPending = true, rawTx = {} } = {},
+  {
+    address = '0xAb',
+    chainId = 1,
+    isPending = true,
+    isNonceUsed = false,
+    rawTx = {},
+  } = {},
 ) =>
   ({
     address,
     chainId,
     nonce,
     isPending,
+    isNonceUsed,
     maxGasTx: { rawTx },
   } as unknown as TransactionGroup);
 
@@ -56,6 +63,14 @@ describe('pending tx queue', () => {
     expect(positions([tx(4, { isPending: false }), tx(5)])).toEqual([
       undefined,
       'first',
+    ]);
+  });
+
+  it('leaves a tx out whose nonce is used, whatever became of it', () => {
+    expect(positions([tx(4, { isNonceUsed: true }), tx(5), tx(6)])).toEqual([
+      undefined,
+      'first',
+      'queued',
     ]);
   });
 

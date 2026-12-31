@@ -32,7 +32,7 @@ export function usePendingTxQueueStatus(data: TransactionGroup) {
   return {
     isFirst: position === 'first',
     isQueued,
-    /** Stays on once the tx becomes the first one, until it is confirmed. */
-    showQueueGuide: data.isPending && (isQueued || wasQueued),
+    /** Stays on once the tx becomes the first one, until it leaves the queue. */
+    showQueueGuide: !!position && (isQueued || wasQueued),
   };
 }

@@ -523,6 +523,7 @@
           "titleInLast90Days": "Aucune autre transaction au cours des 90 derniers jours."
         },
         "tips": {
+          "nonceUsed": "Impossible d’accélérer ou d’annuler : ce nonce a déjà été utilisé sur la chaîne",
           "canNotCancel": "Impossible d’accélérer ou d’annuler : il ne s’agit pas de la première transaction en attente",
           "pendingDetail": "Une seule transaction sera effectuée, et ce sera presque toujours celle avec le prix du gas le plus élevé."
         },

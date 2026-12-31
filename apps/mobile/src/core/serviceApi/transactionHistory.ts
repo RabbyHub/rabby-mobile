@@ -19,9 +19,11 @@ export const transactionHistoryServiceApi = createDeferredServiceApi<
 const EMPTY_TRANSACTION_LIST: {
   pendings: TransactionGroup[];
   completeds: TransactionGroup[];
+  unknowns: TransactionGroup[];
 } = {
   pendings: [],
   completeds: [],
+  unknowns: [],
 };
 
 export function getTransactionHistoryListSnapshot(address: string) {

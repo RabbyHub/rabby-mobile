@@ -1,5 +1,6 @@
 import { findChain, findChainByEnum, findChainByID } from '@/utils/chain';
 import { CHAINS_ENUM } from '@/constant/chains';
+import type { Chain } from '@/types/chain';
 import {
   StorageAdapaterOptions,
   StoreServiceBase,
@@ -12,6 +13,21 @@ import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address'
 import type { TransactionHistoryService } from './transactionHistory';
 import { APP_STORE_NAMES } from '@/core/storage/storeConstant';
 import { callCoreService } from './serviceRegistry';
+import { groupBy, uniq } from 'lodash';
+
+/**
+ * How long a tx goes without a receipt before its nonce is looked at, and the
+ * time between two looks. Every look is a request to the backend: most txs are
+ * mined before the first one.
+ */
+const NONCE_CHECK_INTERVAL = 20 * 1000;
+/**
+ * How many looks in a row must find the nonce used and no receipt before the
+ * lists leave the tx out, a minute at least: a node can report the nonce before
+ * it can serve the receipt. Counted, not timed, because time also passes while
+ * the app is suspended.
+ */
+const MISSING_RECEIPT_LIMIT = 4;
 
 class Transaction {
   createdTime = 0;
@@ -20,6 +36,8 @@ class Transaction {
     public nonce: string,
     public hash: string,
     public chain: CHAINS_ENUM,
+    /** Earlier txs with this nonce: any of them can still be the one mined. */
+    public replacedHashes: string[] = [],
   ) {
     this.createdTime = +new Date();
   }
@@ -36,6 +54,10 @@ export class TransactionWatcherService extends StoreServiceBase<
   timers = {};
   transactionHistoryService: TransactionHistoryService;
   private started = false;
+  /** When the nonce was last looked at, by address and chain. */
+  private nonceCheckedAt = new Map<string, number>();
+  /** Looks that found the nonce used and no receipt, by watched id. */
+  private missingReceipts = new Map<string, number>();
 
   constructor(
     options: StorageAdapaterOptions & {
@@ -59,13 +81,22 @@ export class TransactionWatcherService extends StoreServiceBase<
     return !!this.store.pendingTx[id];
   }
 
-  // 可能有坑 在加速取消这种场景下
   addTx = (
     id: string,
     { hash, chain, nonce }: { hash: string; chain: CHAINS_ENUM; nonce: string },
   ) => {
+    this.missingReceipts.delete(id);
     this.mutateStore(draft => {
-      draft.pendingTx[id] = new Transaction(nonce, hash, chain);
+      const replaced = draft.pendingTx[id];
+      const replacedHashes = replaced
+        ? [replaced.hash, ...(replaced.replacedHashes || [])]
+        : [];
+      draft.pendingTx[id] = new Transaction(
+        nonce,
+        hash,
+        chain,
+        uniq(replacedHashes).filter(item => item && item !== hash),
+      );
     });
 
     const chainItem = findChainByEnum(chain);
@@ -81,39 +112,56 @@ export class TransactionWatcherService extends StoreServiceBase<
     // );
   };
 
+  /**
+   * The receipt of whichever attempt is mined. `null` when the network has none
+   * for any of them, `undefined` when it could not be asked.
+   */
   checkStatus = async (id: string) => {
     if (!this.store.pendingTx[id]) {
       return;
     }
-    const { hash, chain } = this.store.pendingTx[id];
+    const { hash, chain, replacedHashes = [] } = this.store.pendingTx[id];
     const chainItem = findChain({ enum: chain });
     if (!chainItem || !hash) {
       return;
     }
 
-    if (chainItem.isTestnet) {
+    let isMissing = true;
+    for (const item of [hash, ...replacedHashes]) {
+      const receipt = await this._getReceipt(chainItem, item);
+      if (receipt) {
+        return receipt;
+      }
+      isMissing = isMissing && receipt === null;
+    }
+    return isMissing ? null : undefined;
+  };
+
+  _getReceipt = (chain: Chain, hash: string) => {
+    if (chain.isTestnet) {
       return callCoreService('customTestnetService', service =>
         service.getTransactionReceipt({
-          chainId: chainItem.id,
+          chainId: chain.id,
           hash,
         }),
-      ).catch(() => null);
+      ).catch(() => undefined);
     }
 
     return callCoreService('customRPCService', service =>
       service.defaultEthRPC({
-        chainServerId: chainItem.serverId,
+        chainServerId: chain.serverId,
         method: 'eth_getTransactionReceipt',
         params: [hash],
       }),
-    ).catch(() => null);
+    ).catch(() => undefined);
   };
 
   notify = async (id: string, txReceipt) => {
     if (!this.store.pendingTx[id]) {
       return;
     }
-    const { hash, chain, nonce } = this.store.pendingTx[id];
+    const { chain, nonce } = this.store.pendingTx[id];
+    const hash = txReceipt?.transactionHash || this.store.pendingTx[id].hash;
 
     const chainItem = findChainByEnum(chain);
     if (!chainItem) {
@@ -189,6 +237,7 @@ export class TransactionWatcherService extends StoreServiceBase<
   };
 
   _queryList = async (ids: string[]) => {
+    const missingIds: string[] = [];
     for (const id of ids) {
       try {
         const txReceipt = await this.checkStatus(id);
@@ -196,15 +245,107 @@ export class TransactionWatcherService extends StoreServiceBase<
         if (txReceipt) {
           this.notify(id, txReceipt);
           this._removeTx(id);
+        } else if (txReceipt === null) {
+          missingIds.push(id);
         }
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    // asked after the receipts, and once for all txs of an address on a chain
+    const queues = groupBy(
+      missingIds.filter(id => this.hasTx(id)),
+      id => {
+        const [address] = id.split('_');
+        return `${address.toLowerCase()}_${this.store.pendingTx[id].chain}`;
+      },
+    );
+    for (const [key, queue] of Object.entries(queues)) {
+      const lastWait = Date.now() - NONCE_CHECK_INTERVAL;
+      if (
+        (this.nonceCheckedAt.get(key) || 0) > lastWait ||
+        queue.every(id => this.store.pendingTx[id].createdTime > lastWait)
+      ) {
+        continue;
+      }
+      this.nonceCheckedAt.set(key, Date.now());
+      try {
+        await this._checkUsedNonces(queue);
       } catch (error) {
         console.error(error);
       }
     }
   };
 
+  /**
+   * The fallback for txs without a receipt, all of one address and chain. Once
+   * the network is past a nonce its tx waits for nothing any more, but whether
+   * it was mined stays unknown: no receipt is no proof that it was not. So the
+   * tx leaves the queue at once, and the lists only after a while. The record
+   * is kept, and watched again from the next app start.
+   */
+  _checkUsedNonces = async (ids: string[]) => {
+    const [address] = ids[0].split('_');
+    const chain = findChain({ enum: this.store.pendingTx[ids[0]].chain });
+    // a custom network has no synced history to show the tx once it is left out
+    if (!chain || chain.isTestnet) {
+      return;
+    }
+    const transactionCount = await callCoreService(
+      'customRPCService',
+      service =>
+        service.defaultEthRPC({
+          chainServerId: chain.serverId,
+          method: 'eth_getTransactionCount',
+          params: [address, 'latest'],
+        }),
+    );
+    const nextNonce = transactionCount ? Number(transactionCount) : NaN;
+    if (!Number.isSafeInteger(nextNonce)) {
+      return;
+    }
+    this.transactionHistoryService.updateUsedNonces({
+      address,
+      chainId: chain.id,
+      nextNonce,
+    });
+
+    ids.forEach(id => {
+      if (!this.hasTx(id)) {
+        return;
+      }
+      const nonce = Number(this.store.pendingTx[id].nonce);
+      const [group] = this.transactionHistoryService.getPendingTxsByNonce(
+        address,
+        chain.id,
+        nonce,
+      );
+      if (!group?.isNonceUsed) {
+        this.missingReceipts.delete(id);
+        return;
+      }
+
+      const missing = (this.missingReceipts.get(id) || 0) + 1;
+      if (missing < MISSING_RECEIPT_LIMIT) {
+        this.missingReceipts.set(id, missing);
+        return;
+      }
+      this.transactionHistoryService.markOutcomeUnknown({
+        address,
+        chainId: chain.id,
+        nonce,
+      });
+      this.missingReceipts.delete(id);
+      this.mutateStore(draft => {
+        delete draft.pendingTx[id];
+      });
+    });
+  };
+
   _removeTx = (id: string) => {
     delete this.timers[id];
+    this.missingReceipts.delete(id);
     const [address, nonceStr, chain] = id.split('_');
     const nonce = Number(nonceStr);
     this.mutateStore(draft => {

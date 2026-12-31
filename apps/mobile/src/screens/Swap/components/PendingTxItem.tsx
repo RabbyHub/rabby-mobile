@@ -97,10 +97,9 @@ export const PendingTxItem = ({
           });
     }
 
-    const { pendings, completeds } = getTransactionHistoryListSnapshot(
-      data.address,
-    );
-    const naviData = isPending ? pendings : completeds;
+    const { pendings, completeds, unknowns } =
+      getTransactionHistoryListSnapshot(data.address);
+    const naviData = isPending ? [...pendings, ...unknowns] : completeds;
     const groupData = naviData.find(
       item =>
         item.chainId === data.chainId &&

@@ -83,7 +83,7 @@ export const TransactionItem = ({
   closeHistoryPopup?: () => void;
   account?: Account | null;
 }) => {
-  const { styles } = useTheme2024({ getStyle });
+  const { styles, colors2024 } = useTheme2024({ getStyle });
   const { t } = useTranslation();
   const [showSuccess, setShowSuccess] = useState(false);
   const isShowSuccess = useMemo(
@@ -568,7 +568,11 @@ export const TransactionItem = ({
         />
       </TouchableOpacity>
       {canCancel && data.isPending ? (
-        <PendingTxActions data={data} style={styles.actions} />
+        <PendingTxActions
+          data={data}
+          style={styles.actions}
+          speedUpColor={colors2024['brand-default-icon']}
+        />
       ) : null}
       {highlighted ? (
         <View pointerEvents="none" style={styles.highlight} />
@@ -599,6 +603,7 @@ const getStyle = createGetStyles2024(({ colors2024, isLight, colors }) => ({
   },
   actions: {
     paddingHorizontal: 12,
+    paddingTop: 4,
     paddingBottom: 12,
   },
   highlight: {

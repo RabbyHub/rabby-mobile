@@ -451,6 +451,7 @@
         },
         "tips": {
           "pendingDetail": "這些待確認交易中最終只會有一筆被確認，通常是 Gas 單價最高的那筆。",
+          "nonceUsed": "無法加速或取消：該 Nonce 已在鏈上被使用。",
           "canNotCancel": "無法加速或取消：這不是第一筆待確認交易。"
         },
         "empty": {

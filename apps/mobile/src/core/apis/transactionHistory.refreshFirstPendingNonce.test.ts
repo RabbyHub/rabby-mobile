@@ -2,7 +2,7 @@ import { apisTransactionHistory } from './transactionHistory';
 
 const mockRequestETHRpc = jest.fn();
 const mockReloadTx = jest.fn();
-let mockPendings: { chainId: number; nonce: number }[];
+let mockPendings: { chainId: number; nonce: number; isNonceUsed?: boolean }[];
 
 jest.mock('./provider', () => ({
   requestETHRpc: (...args: unknown[]) => mockRequestETHRpc(...args),
@@ -31,6 +31,16 @@ jest.mock('@/core/serviceApi/transactionHistory', () => ({
       completeds: [],
     }),
     reloadTx: (...args: unknown[]) => mockReloadTx(...args),
+    updateUsedNonces: async (params: {
+      chainId: number;
+      nextNonce: number;
+    }) => {
+      mockPendings = mockPendings.map(item => ({
+        ...item,
+        isNonceUsed:
+          item.chainId === params.chainId && item.nonce < params.nextNonce,
+      }));
+    },
   },
 }));
 
@@ -75,11 +85,17 @@ describe('refreshFirstPendingNonce', () => {
     await expect(refresh()).resolves.toBeUndefined();
   });
 
-  it('fails when a confirmed tx has no receipt yet', async () => {
+  it('skips a used nonce without a receipt, and keeps its tx', async () => {
     mockRequestETHRpc.mockResolvedValue('0x65');
     mockReloadTx.mockResolvedValue(undefined);
 
-    await expect(refresh()).rejects.toThrow('not settled');
+    await expect(refresh()).resolves.toBe(101);
+    // no receipt proves nothing: the outcome stays open
+    expect(mockPendings[2]).toEqual({
+      chainId: 1,
+      nonce: 100,
+      isNonceUsed: true,
+    });
   });
 
   it.each([null, undefined, 'oops'])(
