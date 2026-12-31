@@ -180,7 +180,7 @@ const RuleResult = ({
           </Text>
         )}
         {['1001', '1002', '1003'].includes(rule.id) && rule.result && (
-          <Text>
+          <Text style={commonStyle.primaryText}>
             {rule.result.value
               ? t('page.securityEngine.yes')
               : t('page.securityEngine.no')}

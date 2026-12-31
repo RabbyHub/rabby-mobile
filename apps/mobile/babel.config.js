@@ -1,4 +1,5 @@
 const pkg = require('./package.json');
+const { resolvePath } = require('babel-plugin-module-resolver');
 const loadableAliases = require('./scripts/loadables-aliases.generated.cjs');
 const {
   resolveStartupProfilerWorkerDeferral,
@@ -106,6 +107,13 @@ module.exports = api => {
         'module-resolver',
         {
           root: ['.'],
+          // Keep directory imports in their package. Resolving require('.')
+          // against the app root would give dependencies the mobile entry.
+          resolvePath(source, file, options) {
+            return source === '.' || source === '..'
+              ? source
+              : resolvePath(source, file, options);
+          },
           extensions: [
             '.js',
             '.jsx',
@@ -143,6 +151,14 @@ module.exports = api => {
         ? ['@babel/plugin-transform-dynamic-import']
         : []),
       ['react-native-reanimated/plugin'],
+    ],
+    // The legacy SDK logs key material on invalid input. Strip those calls
+    // even on channels that keep app logs, without approving console in Warden.
+    overrides: [
+      {
+        test: /[\\/]react-native-quick-crypto-legacy[\\/]/,
+        plugins: ['transform-remove-console'],
+      },
     ],
     ...(shouldStripConsole
       ? {

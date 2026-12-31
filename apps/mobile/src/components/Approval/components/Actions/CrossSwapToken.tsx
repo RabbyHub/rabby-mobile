@@ -207,8 +207,13 @@ const CrossSwapToken = ({
             id="1104"
             dangerText={
               <>
-                <Values.Percentage value={usdValuePercentage!} />
-                <Text>({formatUsdValue(usdValueDiff || '')})</Text>
+                <Values.Percentage
+                  style={commonStyle.subRowText}
+                  value={usdValuePercentage!}
+                />
+                <Text style={commonStyle.subRowText}>
+                  ({formatUsdValue(usdValueDiff || '')})
+                </Text>
               </>
             }
             warningText={

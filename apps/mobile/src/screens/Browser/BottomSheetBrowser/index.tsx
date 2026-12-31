@@ -333,9 +333,7 @@ export const BrowserManagePopup = () => {
       // name="urlWebviewContainerRef"
       handleStyle={styles.handleStyle}
       handleIndicatorStyle={styles.handleIndicatorStyle}
-      backgroundStyle={{
-        backgroundColor: 'transparent',
-      }}
+      backgroundStyle={styles.sheetBackground}
       ref={modalRef}
       keyboardBehavior="extend"
       // android_keyboardInputMode="adjustResize"
@@ -413,6 +411,7 @@ export const BrowserFavoritePopup = () => {
       // name="urlWebviewContainerRef"
       handleStyle={styles.handleStyle}
       handleIndicatorStyle={styles.handleIndicatorStyle}
+      backgroundStyle={styles.sheetBackground}
       ref={modalRef}
       keyboardBehavior="extend"
       // android_keyboardInputMode="adjustResize"
@@ -435,6 +434,17 @@ export const BrowserFavoritePopup = () => {
 };
 
 const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
+  // The surface of the manage and favorite pages. The handle and the sheet
+  // background share it, so an opening sheet is solid before its page mounts.
+  const manageSurface = {
+    backgroundColor: isLight
+      ? colors2024['neutral-bg-0']
+      : colors2024['neutral-bg-1'],
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    borderCurve: 'continuous' as const,
+  };
+
   return {
     hidden: {
       display: 'none',
@@ -464,14 +474,8 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => {
       backgroundColor: colors2024['neutral-bg-5'],
     },
 
-    handleStyle: {
-      backgroundColor: isLight
-        ? colors2024['neutral-bg-0']
-        : colors2024['neutral-bg-1'],
-      borderTopLeftRadius: 20,
-      borderTopRightRadius: 20,
-      borderCurve: 'continuous',
-    },
+    handleStyle: manageSurface,
+    sheetBackground: manageSurface,
     handleIndicatorStyle: {
       backgroundColor: colors2024['neutral-bg-5'],
       height: 6,

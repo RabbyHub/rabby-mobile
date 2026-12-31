@@ -232,6 +232,7 @@ export const ExternalTokenRow = memo(
     onPressBottomRow,
     afterNode,
     rightInfoMode = 'priceChange',
+    cexLogoById,
   }: {
     data: ITokenItem | TokenItem | TokenItemWithEntity;
     style?: StyleProp<ViewStyle>;
@@ -246,6 +247,7 @@ export const ExternalTokenRow = memo(
     onPressBottomRow?(): void;
     afterNode?: ReactNode;
     rightInfoMode?: 'priceChange' | 'balance';
+    cexLogoById?: ReadonlyMap<string, string>;
   }) => {
     const { styles, colors2024 } = useTheme2024({ getStyle: getStyles });
 
@@ -256,6 +258,22 @@ export const ExternalTokenRow = memo(
 
     const isGasToken = useMemo(() => data.id === data.chain, [data]);
     const { list: cexList } = useCexSupportList();
+    const cexLogos = useMemo(() => {
+      if (data.cex_ids?.length) {
+        return data.cex_ids
+          .map(id =>
+            cexLogoById
+              ? cexLogoById.get(id) || ''
+              : cexList.find(item => item.id === id)?.logo_url || '',
+          )
+          .filter(Boolean);
+      }
+      return (
+        (data as TokenItemWithEntity).identity?.cex_list?.map(
+          item => item.logo_url,
+        ) || []
+      );
+    }, [cexList, cexLogoById, data]);
 
     const onPressToken = useCallback(() => {
       return onTokenPress?.(data);
@@ -415,22 +433,12 @@ export const ExternalTokenRow = memo(
                       height={18}
                     />
                   ) : null}
-                  <ExchangeLogos
-                    style={styles.exchangeLogos}
-                    logos={
-                      data.cex_ids?.length
-                        ? data.cex_ids
-                            .map(
-                              id =>
-                                cexList.find(item => item.id === id)
-                                  ?.logo_url || '',
-                            )
-                            .filter(i => !!i) || []
-                        : (data as TokenItemWithEntity).identity?.cex_list?.map(
-                            item => item.logo_url,
-                          ) || []
-                    }
-                  />
+                  {cexLogos.length > 0 && (
+                    <ExchangeLogos
+                      style={styles.exchangeLogos}
+                      logos={cexLogos}
+                    />
+                  )}
                 </View>
                 <View style={styles.tokenAssetContainer}>
                   {!!data.asset && (

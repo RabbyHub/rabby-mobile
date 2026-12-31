@@ -1,6 +1,7 @@
 import NetInfo, { type NetInfoState } from '@react-native-community/netinfo';
 import { HttpClient, WebSocketClient } from '@rabby-wallet/hyperliquid-sdk';
 import * as Sentry from '@sentry/react-native';
+import { AppState, type AppStateStatus } from 'react-native';
 import { APP_MMKV_WEAK_KEYS } from '@/core/storage/mmkvConstants';
 import { appMMKV } from '@/core/storage/mmkvInstances';
 
@@ -44,6 +45,8 @@ type ReportKind = 'ws' | 'http';
 
 let lastNetInfo: NetInfoState | null = null;
 let netInfoWatched = false;
+let appInactiveGeneration = 0;
+let appStateWatched = false;
 
 function watchNetInfo() {
   if (netInfoWatched) {
@@ -53,6 +56,40 @@ function watchNetInfo() {
   NetInfo.addEventListener(state => {
     lastNetInfo = state;
   });
+}
+
+function watchAppState() {
+  if (appStateWatched) {
+    return;
+  }
+  appStateWatched = true;
+  AppState.addEventListener('change', (nextState: AppStateStatus) => {
+    if (nextState === 'background' || nextState === 'inactive') {
+      appInactiveGeneration += 1;
+    }
+  });
+}
+
+function isAppInactive() {
+  const state = AppState.currentState;
+  return state === 'background' || state === 'inactive';
+}
+
+function getCellularGeneration(): string | null {
+  if (lastNetInfo?.type !== 'cellular') {
+    return null;
+  }
+  const details = lastNetInfo.details as
+    | { cellularGeneration?: string | null }
+    | null
+    | undefined;
+  return details?.cellularGeneration ?? null;
+}
+
+function getWsChannelCount(ws: WebSocketClient): number | null {
+  const channels = (ws as unknown as { channels?: { size?: unknown } })
+    .channels;
+  return typeof channels?.size === 'number' ? channels.size : null;
 }
 
 /**
@@ -114,21 +151,24 @@ type OutageContext = { outageMs: number; failures: number };
  */
 class OutageWindow {
   private startedAt: number | null = null;
+  private startedInactiveGen = appInactiveGeneration;
   private lastFailureAt = 0;
   private failures = 0;
   private reported = false;
 
   fail(now: number): OutageContext | null {
-    if (isDeviceOffline()) {
-      // Offline time is the device's outage, not Hyperliquid's.
+    if (isDeviceOffline() || isAppInactive()) {
+      // Offline or backgrounded time is not a continuous foreground outage.
       this.recover();
       return null;
     }
     if (
       this.startedAt === null ||
+      this.startedInactiveGen !== appInactiveGeneration ||
       now - this.lastFailureAt > PERPS_NET_OUTAGE_GAP_RESET_MS
     ) {
       this.startedAt = now;
+      this.startedInactiveGen = appInactiveGeneration;
       this.failures = 0;
       this.reported = false;
     }
@@ -142,8 +182,18 @@ class OutageWindow {
     return { outageMs, failures: this.failures };
   }
 
+  isInOutage(now: number): boolean {
+    return (
+      this.startedAt !== null &&
+      this.startedInactiveGen === appInactiveGeneration &&
+      now >= this.lastFailureAt &&
+      now - this.lastFailureAt <= PERPS_NET_OUTAGE_GAP_RESET_MS
+    );
+  }
+
   recover() {
     this.startedAt = null;
+    this.startedInactiveGen = appInactiveGeneration;
     this.lastFailureAt = 0;
     this.failures = 0;
     this.reported = false;
@@ -155,6 +205,7 @@ class OutageWindow {
 // ---------------------------------------------------------------------------
 
 const httpOutage = new OutageWindow();
+let lastHttpSuccessAt: number | null = null;
 let installed = false;
 
 function isTransportFailure(error: unknown) {
@@ -168,6 +219,7 @@ function trackRequestError(
 ) {
   if (!isTransportFailure(error)) {
     // The API answered (HTTP status / business error): the network path works.
+    lastHttpSuccessAt = Date.now();
     httpOutage.recover();
     return;
   }
@@ -201,6 +253,7 @@ export function installPerpsSdkTimeoutReport() {
   }
   installed = true;
   watchNetInfo();
+  watchAppState();
   (['info', 'exchange'] as const).forEach(endpoint => {
     const original = HttpClient.prototype[endpoint];
     HttpClient.prototype[endpoint] = async function (
@@ -209,6 +262,7 @@ export function installPerpsSdkTimeoutReport() {
     ) {
       try {
         const result = await original.call(this, data);
+        lastHttpSuccessAt = Date.now();
         httpOutage.recover();
         return result;
       } catch (error) {
@@ -234,6 +288,7 @@ export function installPerpsSdkTimeoutReport() {
  */
 export function attachPerpsWsReconnectReport(ws: WebSocketClient) {
   watchNetInfo();
+  watchAppState();
   const outage = new OutageWindow();
   let everConnected = false;
 
@@ -243,16 +298,37 @@ export function attachPerpsWsReconnectReport(ws: WebSocketClient) {
     if (!context || !claimReportSlot('ws', now)) {
       return;
     }
+    const netType = lastNetInfo?.type ?? 'unknown';
+    const httpInOutage = httpOutage.isInOutage(now);
+    const httpState = httpInOutage
+      ? 'failing'
+      : lastHttpSuccessAt !== null
+      ? 'ok'
+      : 'unknown';
     Sentry.captureException(
       new Error('Hyperliquid WebSocket keeps reconnecting'),
       {
+        tags: {
+          perps_http_state: httpState,
+          perps_net_type: netType,
+        },
         extra: {
           attempt,
           delayMs,
+          failures: context.failures,
           outageMs: context.outageMs,
           // false: never connected since the SDK was built (cold start with
           // Hyperliquid unreachable); true: an established socket dropped.
           everConnected,
+          netType,
+          cellularGeneration: getCellularGeneration(),
+          httpInOutage,
+          msSinceLastHttpOk:
+            lastHttpSuccessAt === null
+              ? null
+              : Math.max(0, now - lastHttpSuccessAt),
+          appState: AppState.currentState ?? 'unknown',
+          wsChannelCount: getWsChannelCount(ws),
         },
       },
     );

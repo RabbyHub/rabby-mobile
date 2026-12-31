@@ -1019,6 +1019,14 @@ export const switchPerpsAccountBeforeNavigate = (payload: Account) => {
 // fetchMarketData writes a fresh meta list — otherwise ticker updates
 // pushed during the fetch window would be lost.
 let lastCtxsByDex: Record<string, AssetCtx[]> | null = null;
+// Lower-priority HTTP fallback cache populated only when entering Perps while
+// WS `allDexsAssetCtxs` has not delivered a first frame. Cleared as soon as WS
+// delivers or market subscriptions stop.
+let httpFallbackCtxsByDex: Record<string, AssetCtx[]> | null = null;
+// Latest merged live `fastAssetCtxs` prices (markPx/midPx). Higher priority
+// than HTTP fallback snapshots so fallback, metadata refresh, and cache
+// hydration never roll back live fast-stream prices before `allDexsAssetCtxs`.
+let lastFastAssetCtxs: WsFastAssetCtxs | null = null;
 
 const applyAssetCtxsToList = (
   list: MarketData[],
@@ -1039,13 +1047,35 @@ const applyAssetCtxsToList = (
   });
 };
 
+const applyFallbackCtxsToList = (
+  list: MarketData[],
+  ctxsByDex: Record<string, AssetCtx[]>,
+): MarketData[] => {
+  const applied = applyAssetCtxsToList(list, ctxsByDex);
+  return lastFastAssetCtxs
+    ? overlayFastCtxsToMarketData(applied, lastFastAssetCtxs)
+    : applied;
+};
+
+const applyEffectiveMarketCtxsToList = (list: MarketData[]): MarketData[] => {
+  if (lastCtxsByDex) {
+    return applyAssetCtxsToList(list, lastCtxsByDex);
+  }
+  const withFallback = httpFallbackCtxsByDex
+    ? applyAssetCtxsToList(list, httpFallbackCtxsByDex)
+    : list;
+  return lastFastAssetCtxs
+    ? overlayFastCtxsToMarketData(withFallback, lastFastAssetCtxs)
+    : withFallback;
+};
+
 const setMarketData = (
   payload: MarketData[] | [],
   categories: PerpTopTokenCategory[],
 ) => {
   const base = payload || [];
-  // Merge any WS ticker data that arrived during the fetch window.
-  const list = lastCtxsByDex ? applyAssetCtxsToList(base, lastCtxsByDex) : base;
+  // Merge any WS (or fallback HTTP + fast-stream) ticker data that arrived during the fetch window.
+  const list = applyEffectiveMarketCtxsToList(base);
   setPerpsState(prev => ({
     ...prev,
     categories,
@@ -1982,6 +2012,8 @@ const updateMarketData = (payload: [string, AssetCtx[]][]) => {
   // when it writes the next meta list, so pushes during the fetch window are
   // not lost.
   lastCtxsByDex = marketByDexName;
+  httpFallbackCtxsByDex = null;
+  clearMarketTickerFallback();
 
   setPerpsState(prev => {
     if (prev.marketData.length === 0) {
@@ -2041,6 +2073,10 @@ const updateMarketDataByFastCtxs = (
   if (!payload) {
     return;
   }
+  lastFastAssetCtxs = mergeFastAssetCtxs(
+    replaceSpotSnapshot || !lastFastAssetCtxs ? {} : lastFastAssetCtxs,
+    payload,
+  );
   setPerpsState(prev => {
     const nextSpotAssetCtxs = mergeFastAssetCtxs(
       replaceSpotSnapshot ? {} : prev.spotAssetCtxs,
@@ -2110,14 +2146,199 @@ const startFastMarketSubscription = () => {
   return true;
 };
 
+const MARKET_TICKER_FALLBACK_DELAYS_MS = [5_000, 15_000, 30_000, 60_000];
+let marketTickerFallbackTimer: ReturnType<typeof setTimeout> | null = null;
+let marketTickerFallbackGeneration = 0;
+let marketTickerFallbackInFlight = false;
+
+const getMarketDexKey = (dex: string) => (dex ? dex : 'hyperliquid');
+
+const clearMarketTickerFallback = () => {
+  marketTickerFallbackGeneration += 1;
+  marketTickerFallbackInFlight = false;
+  if (marketTickerFallbackTimer) {
+    clearTimeout(marketTickerFallbackTimer);
+    marketTickerFallbackTimer = null;
+  }
+};
+
+const collectMarketTickerFallbackDexes = (): string[] => {
+  const dexes = new Set<string>(['']);
+  const state = perpsStore.getState();
+  const positions = state.currentClearinghouseState?.assetPositions ?? [];
+  for (const item of positions) {
+    const coin = item.position?.coin;
+    if (!coin) {
+      continue;
+    }
+    const mappedDex = state.marketDataMap[coin]?.dexId;
+    if (mappedDex) {
+      dexes.add(mappedDex);
+      continue;
+    }
+    const separatorIndex = coin.indexOf(':');
+    if (separatorIndex > 0) {
+      dexes.add(coin.slice(0, separatorIndex));
+    }
+  }
+  return Array.from(dexes);
+};
+
+const getMissingMarketTickerFallbackDexes = (): string[] =>
+  collectMarketTickerFallbackDexes().filter(
+    dex => !httpFallbackCtxsByDex?.[getMarketDexKey(dex)],
+  );
+
+const runMarketTickerFallback = async (attempt: number, generation: number) => {
+  if (
+    generation !== marketTickerFallbackGeneration ||
+    lastCtxsByDex !== null ||
+    perpsStore.getState().isMarketTickerReady
+  ) {
+    return;
+  }
+  const appState = AppState.currentState;
+  if (appState === 'background' || appState === 'inactive') {
+    scheduleMarketTickerFallback(attempt);
+    return;
+  }
+  const missingDexes = getMissingMarketTickerFallbackDexes();
+  if (missingDexes.length === 0) {
+    return;
+  }
+  const sdk = apisPerps.getPerpsSDK();
+  if (typeof sdk.info?.metaAndAssetCtxs !== 'function') {
+    return;
+  }
+  marketTickerFallbackInFlight = true;
+  try {
+    const results = await Promise.allSettled(
+      missingDexes.map(async dex => {
+        const res = await sdk.info.metaAndAssetCtxs(dex || undefined);
+        const ctxs =
+          Array.isArray(res) && Array.isArray(res[1]) ? res[1] : null;
+        if (!ctxs) {
+          throw new Error(`Invalid metaAndAssetCtxs response for dex "${dex}"`);
+        }
+        return [getMarketDexKey(dex), ctxs] as const;
+      }),
+    );
+    if (
+      generation !== marketTickerFallbackGeneration ||
+      lastCtxsByDex !== null ||
+      perpsStore.getState().isMarketTickerReady
+    ) {
+      return;
+    }
+    const fetchedByDex: Record<string, AssetCtx[]> = {};
+    let hasUpdates = false;
+    results.forEach(result => {
+      if (result.status === 'fulfilled') {
+        const [dexKey, ctxs] = result.value;
+        fetchedByDex[dexKey] = ctxs;
+        hasUpdates = true;
+      } else {
+        console.warn('[perpsMarketTicker] http fallback failed', result.reason);
+      }
+    });
+    if (hasUpdates) {
+      httpFallbackCtxsByDex = {
+        ...(httpFallbackCtxsByDex ?? {}),
+        ...fetchedByDex,
+      };
+      setPerpsState(prev => {
+        if (
+          lastCtxsByDex !== null ||
+          prev.isMarketTickerReady ||
+          prev.marketData.length === 0
+        ) {
+          return prev;
+        }
+        // Apply only the newly fetched dex(es) so unrelated markets are not
+        // re-applied from cached fallback snapshots, and preserve live
+        // fastAssetCtxs prices on top.
+        const newMarketData = applyFallbackCtxsToList(
+          prev.marketData,
+          fetchedByDex,
+        );
+        return {
+          ...prev,
+          marketData: newMarketData,
+          marketDataMap: buildMarketDataMap(newMarketData),
+        };
+      });
+    }
+  } finally {
+    if (generation === marketTickerFallbackGeneration) {
+      marketTickerFallbackInFlight = false;
+    }
+  }
+  if (
+    generation !== marketTickerFallbackGeneration ||
+    lastCtxsByDex !== null ||
+    perpsStore.getState().isMarketTickerReady
+  ) {
+    return;
+  }
+  if (getMissingMarketTickerFallbackDexes().length > 0) {
+    scheduleMarketTickerFallback(attempt + 1);
+  }
+};
+
+const scheduleMarketTickerFallback = (attempt = 0) => {
+  if (
+    lastCtxsByDex !== null ||
+    perpsStore.getState().isMarketTickerReady ||
+    marketTickerFallbackTimer !== null
+  ) {
+    return;
+  }
+  const generation = marketTickerFallbackGeneration;
+  const delay =
+    MARKET_TICKER_FALLBACK_DELAYS_MS[
+      Math.min(attempt, MARKET_TICKER_FALLBACK_DELAYS_MS.length - 1)
+    ];
+  marketTickerFallbackTimer = setTimeout(() => {
+    marketTickerFallbackTimer = null;
+    void runMarketTickerFallback(attempt, generation);
+  }, delay);
+};
+
+const scheduleMissingMarketTickerFallbackDexes = () => {
+  if (
+    !fastMarketUnsubscribe ||
+    lastCtxsByDex !== null ||
+    perpsStore.getState().isMarketTickerReady ||
+    marketTickerFallbackTimer !== null ||
+    marketTickerFallbackInFlight
+  ) {
+    return;
+  }
+  if (getMissingMarketTickerFallbackDexes().length > 0) {
+    void runMarketTickerFallback(0, marketTickerFallbackGeneration);
+  }
+};
+
+const ensureMarketTickerFallbackScheduled = () => {
+  if (
+    lastCtxsByDex === null &&
+    !perpsStore.getState().isMarketTickerReady &&
+    getMissingMarketTickerFallbackDexes().length > 0
+  ) {
+    scheduleMarketTickerFallback();
+  }
+};
+
 const startMarketSubscriptions = ({ fast = false } = {}) => {
   startMarketSnapshotSubscription();
   if (fast) {
     startFastMarketSubscription();
+    ensureMarketTickerFallbackScheduled();
   }
 };
 
 const stopMarketSubscriptions = () => {
+  clearMarketTickerFallback();
   const subscriptions = [
     marketSnapshotUnsubscribe,
     fastMarketUnsubscribe,
@@ -2134,6 +2355,8 @@ const stopMarketSubscriptions = () => {
     }
   });
   lastCtxsByDex = null;
+  httpFallbackCtxsByDex = null;
+  lastFastAssetCtxs = null;
   setPerpsState(prev =>
     prev.isMarketTickerReady ? { ...prev, isMarketTickerReady: false } : prev,
   );
@@ -2188,6 +2411,9 @@ export const subscribeToUserData = (account: Account) => {
       }
       if (touched) {
         flushAggregatedClearinghouseState(address);
+        // Reconcile newly discovered HIP-3 position dexes arriving over the
+        // Perps user WS stream when `allDexsAssetCtxs` is still missing.
+        scheduleMissingMarketTickerFallbackDexes();
       }
     });
 
@@ -2573,7 +2799,9 @@ const fetchAndCacheOpenOrdersForDex = async (
   dex: string,
   context: OpenOrdersContext,
 ): Promise<boolean> => {
-  if (!isOpenOrdersContextCurrent(context)) return false;
+  if (!isOpenOrdersContextCurrent(context)) {
+    return false;
+  }
   const sequence = (openOrdersRequestSequences.get(dex) ?? 0) + 1;
   openOrdersRequestSequences.set(dex, sequence);
   const wsRevision = openOrdersWsRevision;
@@ -2603,7 +2831,9 @@ const flushAggregatedOpenOrders = (
   context: OpenOrdersContext,
   markReady = false,
 ) => {
-  if (!isOpenOrdersContextCurrent(context)) return;
+  if (!isOpenOrdersContextCurrent(context)) {
+    return;
+  }
   const flattened = Array.from(dexOpenOrdersCache.values()).flat();
   setPerpsState(prev =>
     isOpenOrdersContextCurrent(context)
@@ -2618,23 +2848,33 @@ const flushAggregatedOpenOrders = (
 
 export const fetchPositionOpenOrdersHttp = async (dex: string) => {
   const account = perpsStore.getState().currentPerpsAccount;
-  if (!account?.address) return;
+  if (!account?.address) {
+    return;
+  }
   const context = captureOpenOrdersContext(account.address);
   const touched = await fetchAndCacheOpenOrdersForDex(dex, context);
-  if (touched) flushAggregatedOpenOrders(context);
+  if (touched) {
+    flushAggregatedOpenOrders(context);
+  }
 };
 
 // For multi-dex callers (cancel-all on Home): one flush, not N renders.
 export const fetchPositionOpenOrdersHttpForDexes = async (dexes: string[]) => {
   const account = perpsStore.getState().currentPerpsAccount;
-  if (!account?.address) return;
+  if (!account?.address) {
+    return;
+  }
   const unique = Array.from(new Set(dexes));
-  if (unique.length === 0) return;
+  if (unique.length === 0) {
+    return;
+  }
   const context = captureOpenOrdersContext(account.address);
   const results = await Promise.all(
     unique.map(dex => fetchAndCacheOpenOrdersForDex(dex, context)),
   );
-  if (results.some(Boolean)) flushAggregatedOpenOrders(context);
+  if (results.some(Boolean)) {
+    flushAggregatedOpenOrders(context);
+  }
 };
 
 const collectAllDexes = (): string[] => {
@@ -2752,13 +2992,17 @@ const runAccountReadinessFallback = async (
   }
   const state = perpsStore.getState();
   const missing = getMissingAccountReadiness(state, address);
-  if (!missing || (!missing.mode && !missing.userData && !missing.spot)) {
+  if (!missing) {
     return;
   }
   // Don't burn requests in the background; the next tick re-checks.
   const appState = AppState.currentState;
   if (appState === 'background' || appState === 'inactive') {
     scheduleAccountReadinessFallback(address, attempt);
+    return;
+  }
+  if (!missing.mode && !missing.userData && !missing.spot) {
+    scheduleMissingMarketTickerFallbackDexes();
     return;
   }
   const account = state.currentPerpsAccount!;
@@ -2781,6 +3025,7 @@ const runAccountReadinessFallback = async (
   if (generation !== accountReadinessGeneration) {
     return;
   }
+  scheduleMissingMarketTickerFallbackDexes();
   const still = getMissingAccountReadiness(perpsStore.getState(), address);
   if (still && (still.mode || still.userData || still.spot)) {
     scheduleAccountReadinessFallback(address, attempt + 1);
@@ -3164,6 +3409,7 @@ export const usePerpsStore = () => {
       // Reused streams push only on change: if a reset left a readiness
       // flag false, nothing else would ever set it again.
       scheduleAccountReadinessFallback(account.address);
+      ensureMarketTickerFallbackScheduled();
     }
     fetchUserNonFundingLedgerUpdates();
     void fetchPerpPermission(account.address);
@@ -3300,9 +3546,7 @@ const hydrateMarketDataCache = async () => {
       if (prev.marketData.length > 0) {
         return prev;
       }
-      const list = lastCtxsByDex
-        ? applyAssetCtxsToList(cache.list, lastCtxsByDex)
-        : cache.list;
+      const list = applyEffectiveMarketCtxsToList(cache.list);
       return {
         ...prev,
         maintenanceMarginTiersByCoin: buildMaintenanceMarginTiersByCoin(list),

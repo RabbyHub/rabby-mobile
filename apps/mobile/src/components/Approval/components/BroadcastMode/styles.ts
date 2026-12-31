@@ -69,9 +69,6 @@ export const getStyles = (colors: AppColorsVariants) =>
       textAlign: 'center',
     },
     optionList: {},
-    modal: {
-      backgroundColor: colors['neutral-bg-2'],
-    },
     optionTitle: {
       fontSize: 15,
       fontWeight: '500',

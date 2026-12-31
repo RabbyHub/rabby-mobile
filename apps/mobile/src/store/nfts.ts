@@ -76,21 +76,13 @@ async function getSelectedBalanceAddressesOrTop10Fallback() {
 
 type NftListComputedState = {
   multiNftsIndexCache: Record<string, NftAssetsIndexResult>;
-  singleNftsIndexCache: Record<string, NftAssetsIndexResult>;
   multiNftsAvailabilityByKey: Record<string, AssetProjectionAvailability>;
-  singleNftsAvailabilityByKey: Record<string, AssetProjectionAvailability>;
   registerMultiNfts(addresses: string[], chainServerId?: string): string;
-  registerSingleNfts(address: string, chainServerId?: string): string;
 };
 
 const NFT_COMPUTED_CACHE_LIMIT = 10;
 const NFT_ENTITY_RESOURCE_FAMILY = 'nft.entity';
 const NFT_COLLECTION_RESOURCE_FAMILY = 'nft.collection';
-
-export const getSingleNftsCacheKey = (
-  address: string,
-  chainServerId?: string,
-) => `${address.toLowerCase()}::${chainServerId ?? ''}`;
 
 export const getMultiNftsCacheKey = (
   addresses: string[],
@@ -100,7 +92,7 @@ export const getMultiNftsCacheKey = (
     chainServerId ?? ''
   }`;
 
-const getNftEntityIdAddress = (nftId: string) => nftId.split(':', 1)[0];
+const getNftEntityIdAddress = (nftId: string) => nftId.split(':', 1)[0] || '';
 
 const getChangedNftKeys = (
   previousNft: CombinedNftItem | undefined,
@@ -350,34 +342,12 @@ class NftCollectionResourceStore extends ResourceBaseStore<NftCollectionResource
 export const nftEntityResourceStore = new NftEntityResourceStore();
 export const nftCollectionResourceStore = new NftCollectionResourceStore();
 
-const singleNftsCacheParams = new Map<
-  string,
-  { address: string; chainServerId?: string }
->();
 const multiNftsCacheParams = new Map<
   string,
   { addresses: string[]; chainServerId?: string }
 >();
-const singleNftsCacheOrder: string[] = [];
 const multiNftsCacheOrder: string[] = [];
-const singleNftCollectionIds = new Map<string, Set<NftCollectionId>>();
 const multiNftCollectionIds = new Map<string, Set<NftCollectionId>>();
-
-const getSingleNftList = (
-  nftsMap: Record<string, DisplayNftItem[]>,
-  address: string,
-  chainServerId?: string,
-) => {
-  const list = nftsMap[address.toLowerCase()] || [];
-  const ownedList: CombinedNftItem[] = list.map(nft => ({
-    ...nft,
-    address: address.toLowerCase(),
-    owner_addr: address.toLowerCase(),
-  }));
-  return chainServerId
-    ? ownedList.filter(nft => !nft.chain || nft.chain === chainServerId)
-    : ownedList;
-};
 
 const getMultiNftList = (
   nftsMap: Record<string, DisplayNftItem[]>,
@@ -403,33 +373,8 @@ const removeNftsCacheKey = <T>(
   }
 };
 
-const removeSingleNftsCacheKey = (key: string) => {
-  removeNftsCacheKey(key, singleNftsCacheParams, singleNftCollectionIds);
-};
-
 const removeMultiNftsCacheKey = (key: string) => {
   removeNftsCacheKey(key, multiNftsCacheParams, multiNftCollectionIds);
-};
-
-const touchSingleNftsCache = (
-  key: string,
-  params: { address: string; chainServerId?: string },
-) => {
-  singleNftsCacheParams.set(key, params);
-  const previousIndex = singleNftsCacheOrder.indexOf(key);
-  if (previousIndex > -1) {
-    singleNftsCacheOrder.splice(previousIndex, 1);
-  }
-  singleNftsCacheOrder.push(key);
-
-  if (singleNftsCacheOrder.length <= NFT_COMPUTED_CACHE_LIMIT) {
-    return undefined;
-  }
-  const removedKey = singleNftsCacheOrder.shift();
-  if (removedKey) {
-    removeSingleNftsCacheKey(removedKey);
-  }
-  return removedKey;
 };
 
 const touchMultiNftsCache = (
@@ -453,33 +398,14 @@ const touchMultiNftsCache = (
   return removedKey;
 };
 
-const computeSingleNftsIndex = (
-  nftsMap: Record<string, DisplayNftItem[]>,
-  key: string,
-  params: { address: string; chainServerId?: string },
-  previousResult?: NftAssetsIndexResult,
-) =>
-  buildNftAssetsIndexProjection(
-    getSingleNftList(nftsMap, params.address, params.chainServerId),
-    key,
-    previousResult,
-  );
-
-type NftProjectionScene = 'single-address' | 'multi-address';
+const NFT_PROJECTION_SCENE = 'multi-address' as const;
 
 const getNftProjectionAvailability = (
-  params:
-    | { address: string; chainServerId?: string }
-    | { addresses: string[]; chainServerId?: string }
-    | undefined,
+  params: { addresses: string[]; chainServerId?: string } | undefined,
   result: NftAssetsIndexResult | undefined,
   isRestoring = false,
 ) => {
-  const addresses = params
-    ? 'address' in params
-      ? [params.address]
-      : params.addresses
-    : [];
+  const addresses = params ? params.addresses : [];
   return resolveAssetProjectionAvailability({
     hasProjection: !!params && !!result,
     hasData: !!result?.rows.length,
@@ -495,17 +421,13 @@ const getNftProjectionAvailability = (
 
 const scheduleNftProjectionPersistence = (
   key: string,
-  scene: NftProjectionScene,
   result: NftAssetsIndexResult,
 ) => {
-  const params =
-    scene === 'single-address'
-      ? singleNftsCacheParams.get(key)
-      : multiNftsCacheParams.get(key);
+  const params = multiNftsCacheParams.get(key);
   if (!params) {
     return;
   }
-  const addresses = 'address' in params ? [params.address] : params.addresses;
+  const addresses = params.addresses;
   const isSourceSnapshotReady = hasConfirmedAssetProjectionSources(
     addresses,
     nftListStore.getState().sourceSnapshotReadyByAddress,
@@ -537,7 +459,7 @@ const scheduleNftProjectionPersistence = (
   scheduleAssetProjectionPersistence({
     runtimeKey: key,
     kind: 'nft',
-    scene,
+    scene: NFT_PROJECTION_SCENE,
     rows: result.rows.map(row =>
       row.type === 'collection'
         ? { type: 'nft-collection', id: row.collectionId }
@@ -630,10 +552,8 @@ const buildRestoredNftProjection = (
 
 const nftProjectionRestoreRequests = new Map<string, Promise<void>>();
 
-const restoreNftProjectionIfEmpty = (
-  key: string,
-  scene: NftProjectionScene,
-) => {
+const restoreNftProjectionIfEmpty = (key: string) => {
+  const scene = NFT_PROJECTION_SCENE;
   if (
     isAssetProjectionPersistenceActive({
       runtimeKey: key,
@@ -647,23 +567,18 @@ const restoreNftProjectionIfEmpty = (
   if (nftProjectionRestoreRequests.has(requestKey)) {
     return;
   }
-  const params =
-    scene === 'single-address'
-      ? singleNftsCacheParams.get(key)
-      : multiNftsCacheParams.get(key);
+  const params = multiNftsCacheParams.get(key);
   if (!params) {
     return;
   }
 
   const startedResult =
-    scene === 'single-address'
-      ? useNftListComputedStore.getState().singleNftsIndexCache[key]
-      : useNftListComputedStore.getState().multiNftsIndexCache[key];
+    useNftListComputedStore.getState().multiNftsIndexCache[key];
   if (startedResult?.rows.length) {
     return;
   }
   const startedSourceMap = nftListStore.getState().nftsMap;
-  const addresses = 'address' in params ? [params.address] : params.addresses;
+  const addresses = params.addresses;
   if (
     addresses.every(address =>
       Object.prototype.hasOwnProperty.call(
@@ -675,21 +590,12 @@ const restoreNftProjectionIfEmpty = (
     return;
   }
 
-  useNftListComputedStore.setState(current =>
-    scene === 'single-address'
-      ? {
-          singleNftsAvailabilityByKey: {
-            ...current.singleNftsAvailabilityByKey,
-            [key]: 'restoring',
-          },
-        }
-      : {
-          multiNftsAvailabilityByKey: {
-            ...current.multiNftsAvailabilityByKey,
-            [key]: 'restoring',
-          },
-        },
-  );
+  useNftListComputedStore.setState(current => ({
+    multiNftsAvailabilityByKey: {
+      ...current.multiNftsAvailabilityByKey,
+      [key]: 'restoring',
+    },
+  }));
   const trace = beginAssetDataLoadDiagnostic(
     'asset-projection-nft-restore',
     scene,
@@ -727,15 +633,9 @@ const restoreNftProjectionIfEmpty = (
         missingNftIds,
       );
       trace.mark('entity-query-finished', { itemCount: cachedNfts.length });
-      const latestParamsBeforeHydrate =
-        scene === 'single-address'
-          ? singleNftsCacheParams.get(key)
-          : multiNftsCacheParams.get(key);
+      const latestParamsBeforeHydrate = multiNftsCacheParams.get(key);
       const stateBeforeHydrate = useNftListComputedStore.getState();
-      const resultBeforeHydrate =
-        scene === 'single-address'
-          ? stateBeforeHydrate.singleNftsIndexCache[key]
-          : stateBeforeHydrate.multiNftsIndexCache[key];
+      const resultBeforeHydrate = stateBeforeHydrate.multiNftsIndexCache[key];
       if (
         latestParamsBeforeHydrate !== params ||
         resultBeforeHydrate !== startedResult ||
@@ -766,15 +666,9 @@ const restoreNftProjectionIfEmpty = (
       return;
     }
 
-    const latestParams =
-      scene === 'single-address'
-        ? singleNftsCacheParams.get(key)
-        : multiNftsCacheParams.get(key);
+    const latestParams = multiNftsCacheParams.get(key);
     const state = useNftListComputedStore.getState();
-    const currentResult =
-      scene === 'single-address'
-        ? state.singleNftsIndexCache[key]
-        : state.multiNftsIndexCache[key];
+    const currentResult = state.multiNftsIndexCache[key];
     if (
       latestParams !== params ||
       currentResult !== startedResult ||
@@ -791,31 +685,17 @@ const restoreNftProjectionIfEmpty = (
     const collectionIds = new Set(
       projection.collections.map(collection => collection.collectionId),
     );
-    if (scene === 'single-address') {
-      singleNftCollectionIds.set(key, collectionIds);
-      useNftListComputedStore.setState(current => ({
-        singleNftsIndexCache: {
-          ...current.singleNftsIndexCache,
-          [key]: projection.result,
-        },
-        singleNftsAvailabilityByKey: {
-          ...current.singleNftsAvailabilityByKey,
-          [key]: 'ready',
-        },
-      }));
-    } else {
-      multiNftCollectionIds.set(key, collectionIds);
-      useNftListComputedStore.setState(current => ({
-        multiNftsIndexCache: {
-          ...current.multiNftsIndexCache,
-          [key]: projection.result,
-        },
-        multiNftsAvailabilityByKey: {
-          ...current.multiNftsAvailabilityByKey,
-          [key]: 'ready',
-        },
-      }));
-    }
+    multiNftCollectionIds.set(key, collectionIds);
+    useNftListComputedStore.setState(current => ({
+      multiNftsIndexCache: {
+        ...current.multiNftsIndexCache,
+        [key]: projection.result,
+      },
+      multiNftsAvailabilityByKey: {
+        ...current.multiNftsAvailabilityByKey,
+        [key]: 'ready',
+      },
+    }));
     trace.finish({ itemCount: projection.result.rows.length });
   })()
     .catch(error => {
@@ -825,115 +705,31 @@ const restoreNftProjectionIfEmpty = (
     .finally(() => {
       nftProjectionRestoreRequests.delete(requestKey);
       const state = useNftListComputedStore.getState();
-      const availability =
-        scene === 'single-address'
-          ? state.singleNftsAvailabilityByKey[key]
-          : state.multiNftsAvailabilityByKey[key];
+      const availability = state.multiNftsAvailabilityByKey[key];
       if (availability !== 'restoring') {
         return;
       }
-      const latestParams =
-        scene === 'single-address'
-          ? singleNftsCacheParams.get(key)
-          : multiNftsCacheParams.get(key);
-      const result =
-        scene === 'single-address'
-          ? state.singleNftsIndexCache[key]
-          : state.multiNftsIndexCache[key];
+      const latestParams = multiNftsCacheParams.get(key);
+      const result = state.multiNftsIndexCache[key];
       const nextAvailability = getNftProjectionAvailability(
         latestParams,
         result,
       );
-      useNftListComputedStore.setState(current =>
-        scene === 'single-address'
-          ? {
-              singleNftsAvailabilityByKey: {
-                ...current.singleNftsAvailabilityByKey,
-                [key]: nextAvailability,
-              },
-            }
-          : {
-              multiNftsAvailabilityByKey: {
-                ...current.multiNftsAvailabilityByKey,
-                [key]: nextAvailability,
-              },
-            },
-      );
+      useNftListComputedStore.setState(current => ({
+        multiNftsAvailabilityByKey: {
+          ...current.multiNftsAvailabilityByKey,
+          [key]: nextAvailability,
+        },
+      }));
     });
   nftProjectionRestoreRequests.set(requestKey, request);
 };
 
 subscribeAssetProjectionDatabaseCommits(() => {
-  singleNftsCacheParams.forEach((_params, key) => {
-    restoreNftProjectionIfEmpty(key, 'single-address');
-  });
   multiNftsCacheParams.forEach((_params, key) => {
-    restoreNftProjectionIfEmpty(key, 'multi-address');
+    restoreNftProjectionIfEmpty(key);
   });
 });
-
-const updateSingleNftsIndex = (
-  key: string,
-  nftsMap: Record<string, DisplayNftItem[]>,
-) => {
-  const params = singleNftsCacheParams.get(key);
-  if (!params) {
-    return;
-  }
-
-  const previousResult =
-    useNftListComputedStore.getState().singleNftsIndexCache[key];
-  const projection = computeSingleNftsIndex(
-    nftsMap,
-    key,
-    params,
-    previousResult,
-  );
-  const previousCollectionIds = singleNftCollectionIds.get(key) || new Set();
-  const nextCollectionIds = new Set(
-    projection.collections.map(item => item.collectionId),
-  );
-  const removedCollectionIds = Array.from(previousCollectionIds).filter(
-    collectionId => !nextCollectionIds.has(collectionId),
-  );
-
-  nftCollectionResourceStore.upsertCollections(projection.collections);
-  nftCollectionResourceStore.removeCollections(removedCollectionIds);
-  singleNftCollectionIds.set(key, nextCollectionIds);
-
-  if (previousResult !== projection.result) {
-    useNftListComputedStore.setState(state => ({
-      singleNftsIndexCache: {
-        ...state.singleNftsIndexCache,
-        [key]: projection.result,
-      },
-      singleNftsAvailabilityByKey: {
-        ...state.singleNftsAvailabilityByKey,
-        [key]: getNftProjectionAvailability(params, projection.result),
-      },
-    }));
-  } else {
-    const availability = getNftProjectionAvailability(
-      params,
-      projection.result,
-    );
-    if (
-      useNftListComputedStore.getState().singleNftsAvailabilityByKey[key] !==
-      availability
-    ) {
-      useNftListComputedStore.setState(state => ({
-        singleNftsAvailabilityByKey: {
-          ...state.singleNftsAvailabilityByKey,
-          [key]: availability,
-        },
-      }));
-    }
-  }
-  scheduleNftProjectionPersistence(key, 'single-address', projection.result);
-  if (!projection.result.rows.length) {
-    restoreNftProjectionIfEmpty(key, 'single-address');
-  }
-};
 
 const updateMultiNftsIndex = (
   key: string,
@@ -991,17 +787,15 @@ const updateMultiNftsIndex = (
       }));
     }
   }
-  scheduleNftProjectionPersistence(key, 'multi-address', projection.result);
+  scheduleNftProjectionPersistence(key, projection.result);
   if (!projection.result.rows.length) {
-    restoreNftProjectionIfEmpty(key, 'multi-address');
+    restoreNftProjectionIfEmpty(key);
   }
 };
 
 export const useNftListComputedStore = zCreate<NftListComputedState>(set => ({
   multiNftsIndexCache: {},
-  singleNftsIndexCache: {},
   multiNftsAvailabilityByKey: {},
-  singleNftsAvailabilityByKey: {},
   registerMultiNfts(addresses, chainServerId) {
     const normalizedAddresses = normalizeAddresses(addresses);
     const key = getMultiNftsCacheKey(normalizedAddresses, chainServerId);
@@ -1025,33 +819,6 @@ export const useNftListComputedStore = zCreate<NftListComputedState>(set => ({
         return {
           multiNftsIndexCache: nextCache,
           multiNftsAvailabilityByKey: nextAvailability,
-        };
-      });
-    }
-    return key;
-  },
-  registerSingleNfts(address, chainServerId) {
-    const normalizedAddress = address.toLowerCase();
-    const key = getSingleNftsCacheKey(normalizedAddress, chainServerId);
-    const removedKey = touchSingleNftsCache(key, {
-      address: normalizedAddress,
-      chainServerId,
-    });
-    const nftsMap = nftListStore.getState().nftsMap;
-    nftEntityResourceStore.syncAddressesFromNftsMap(nftsMap, [
-      normalizedAddress,
-    ]);
-    updateSingleNftsIndex(key, nftsMap);
-
-    if (removedKey) {
-      set(state => {
-        const nextCache = { ...state.singleNftsIndexCache };
-        const nextAvailability = { ...state.singleNftsAvailabilityByKey };
-        delete nextCache[removedKey];
-        delete nextAvailability[removedKey];
-        return {
-          singleNftsIndexCache: nextCache,
-          singleNftsAvailabilityByKey: nextAvailability,
         };
       });
     }
@@ -1089,7 +856,6 @@ export interface NFTListState {
   isLoading: boolean;
   isFirstFetch: boolean;
   shortCache: boolean;
-  singleLoadStatusByAddress: Record<string, 'loading' | 'ready'>;
   initStore(): Promise<void>;
   updateNFTListByAddress(
     address: string,
@@ -1111,13 +877,6 @@ export interface NFTListState {
     force?: boolean,
     updateReturn?: boolean,
   ): Promise<void>;
-  getNFTListWithCache(
-    address: string,
-    force?: boolean,
-    updateReturn?: boolean,
-    options?: { skipCache?: boolean },
-  ): Promise<void>;
-  hydrateSingleNftCache(address: string): Promise<void>;
   batchGetNFTList(
     force?: boolean,
     options?: {
@@ -1133,8 +892,6 @@ export interface NFTListState {
   }): Promise<void>;
 }
 
-const singleNftLoadRequests = new Map<string, Promise<void>>();
-const latestSingleNftLoadByAddress = new Map<string, Promise<void>>();
 const multiAddressNftRequests = new LatestAsyncRequest();
 const multiAddressNftBatchRefreshes = new AddressBatchRefreshCoordinator();
 const nftAddressRequests = new LatestAddressRequest();
@@ -1143,12 +900,6 @@ const batchGetNftQueue = new PQueue({
   interval: 1000,
   intervalCap: 5,
 });
-
-const getSingleNftRequestKey = (
-  address: string,
-  force?: boolean,
-  updateReturn?: boolean,
-) => `${address.toLowerCase()}::${force ? 1 : 0}::${updateReturn ? 1 : 0}`;
 
 const buildNftSnapshotMap = (
   addresses: string[],
@@ -1275,7 +1026,6 @@ const nftListStore = zCreate<NFTListState>((set, get) => ({
   isLoading: true,
   isFirstFetch: true,
   shortCache: true,
-  singleLoadStatusByAddress: {},
 
   async initStore() {
     const top10Addresses = getSelectedBalanceAddressesSnapshot();
@@ -1405,117 +1155,6 @@ const nftListStore = zCreate<NFTListState>((set, get) => ({
     const normalizedAddress = address.toLowerCase();
     const ticket = nftAddressRequests.reserve([normalizedAddress]);
     await loadAndPublishNfts(normalizedAddress, ticket, force, updateReturn);
-  },
-
-  hydrateSingleNftCache(address) {
-    if (!address) {
-      return Promise.resolve();
-    }
-
-    const normalizedAddress = address.toLowerCase();
-
-    const trace = beginAssetDataLoadDiagnostic(
-      'single-address-nft',
-      normalizedAddress,
-      { stage: 'local-cache' },
-    );
-    return nftCacheHydrator
-      .hydrate([normalizedAddress])
-      .then(() => {
-        trace.mark('cache-store-published', {
-          itemCount: get().nftsMap[normalizedAddress]?.length || 0,
-        });
-        trace.finish({ path: 'local-cache' });
-      })
-      .catch(error => {
-        trace.fail({ phase: 'local-cache' });
-        throw error;
-      });
-  },
-
-  getNFTListWithCache(address, force, updateReturn, options) {
-    if (!address) {
-      return Promise.resolve();
-    }
-
-    const normalizedAddress = address.toLowerCase();
-    const requestKey = getSingleNftRequestKey(
-      normalizedAddress,
-      force,
-      updateReturn,
-    );
-    const trace = beginAssetDataLoadDiagnostic(
-      'single-address-nft',
-      normalizedAddress,
-      {
-        force: !!force,
-        updateReturn: !!updateReturn,
-      },
-    );
-    const activeRequest = singleNftLoadRequests.get(requestKey);
-    if (activeRequest) {
-      trace.finish({ path: 'joined-active-request' });
-      return activeRequest;
-    }
-
-    set(state => ({
-      singleLoadStatusByAddress: {
-        ...state.singleLoadStatusByAddress,
-        [normalizedAddress]: 'loading',
-      },
-    }));
-
-    const ticket = nftAddressRequests.reserve([normalizedAddress]);
-    let request: Promise<void> | undefined;
-    request = (async () => {
-      try {
-        const hasMemorySnapshot = Object.prototype.hasOwnProperty.call(
-          get().nftsMap,
-          normalizedAddress,
-        );
-        const shouldHydrateLocalCache =
-          !options?.skipCache && !force && !hasMemorySnapshot;
-        if (shouldHydrateLocalCache) {
-          await get().hydrateSingleNftCache(normalizedAddress);
-          trace.mark('cache-store-published', {
-            itemCount: get().nftsMap[normalizedAddress]?.length || 0,
-          });
-        } else {
-          trace.mark('cache-preloaded', {
-            itemCount: get().nftsMap[normalizedAddress]?.length || 0,
-          });
-        }
-        await loadAndPublishNfts(
-          normalizedAddress,
-          ticket,
-          force,
-          updateReturn,
-        );
-        trace.mark('remote-store-published', {
-          itemCount: get().nftsMap[normalizedAddress]?.length || 0,
-        });
-        trace.finish({ path: 'cache-then-remote' });
-      } catch (error) {
-        trace.fail({ phase: 'load' });
-        throw error;
-      } finally {
-        if (singleNftLoadRequests.get(requestKey) === request) {
-          singleNftLoadRequests.delete(requestKey);
-        }
-        if (latestSingleNftLoadByAddress.get(normalizedAddress) === request) {
-          latestSingleNftLoadByAddress.delete(normalizedAddress);
-          set(state => ({
-            singleLoadStatusByAddress: {
-              ...state.singleLoadStatusByAddress,
-              [normalizedAddress]: 'ready',
-            },
-          }));
-        }
-      }
-    })();
-    singleNftLoadRequests.set(requestKey, request);
-    latestSingleNftLoadByAddress.set(normalizedAddress, request);
-    return request;
   },
 
   batchGetNFTList(force, options) {
@@ -1769,26 +1408,7 @@ const refreshNftProjectionAvailabilityForAddresses = (
   changedAddresses: Set<string>,
 ) => {
   const state = useNftListComputedStore.getState();
-  let singleNftsAvailabilityByKey = state.singleNftsAvailabilityByKey;
   let multiNftsAvailabilityByKey = state.multiNftsAvailabilityByKey;
-
-  singleNftsCacheParams.forEach((params, key) => {
-    if (!changedAddresses.has(params.address)) {
-      return;
-    }
-    const result = state.singleNftsIndexCache[key];
-    if (!result) {
-      return;
-    }
-    const availability = getNftProjectionAvailability(params, result);
-    if (singleNftsAvailabilityByKey[key] !== availability) {
-      if (singleNftsAvailabilityByKey === state.singleNftsAvailabilityByKey) {
-        singleNftsAvailabilityByKey = { ...singleNftsAvailabilityByKey };
-      }
-      singleNftsAvailabilityByKey[key] = availability;
-    }
-    scheduleNftProjectionPersistence(key, 'single-address', result);
-  });
 
   multiNftsCacheParams.forEach((params, key) => {
     if (!params.addresses.some(address => changedAddresses.has(address))) {
@@ -1805,15 +1425,11 @@ const refreshNftProjectionAvailabilityForAddresses = (
       }
       multiNftsAvailabilityByKey[key] = availability;
     }
-    scheduleNftProjectionPersistence(key, 'multi-address', result);
+    scheduleNftProjectionPersistence(key, result);
   });
 
-  if (
-    singleNftsAvailabilityByKey !== state.singleNftsAvailabilityByKey ||
-    multiNftsAvailabilityByKey !== state.multiNftsAvailabilityByKey
-  ) {
+  if (multiNftsAvailabilityByKey !== state.multiNftsAvailabilityByKey) {
     useNftListComputedStore.setState({
-      singleNftsAvailabilityByKey,
       multiNftsAvailabilityByKey,
     });
   }
@@ -1847,9 +1463,6 @@ nftListStore.subscribe(state => {
   latestNftSourceSnapshotReadiness = state.sourceSnapshotReadyByAddress;
   const registeredChangedAddresses = Array.from(changedAddresses).filter(
     address =>
-      Array.from(singleNftsCacheParams.values()).some(
-        params => params.address === address,
-      ) ||
       Array.from(multiNftsCacheParams.values()).some(params =>
         params.addresses.includes(address),
       ),
@@ -1859,11 +1472,6 @@ nftListStore.subscribe(state => {
       state.nftsMap,
       registeredChangedAddresses,
     );
-    singleNftsCacheParams.forEach((params, key) => {
-      if (changedAddresses.has(params.address)) {
-        updateSingleNftsIndex(key, state.nftsMap);
-      }
-    });
     multiNftsCacheParams.forEach((params, key) => {
       if (params.addresses.some(address => changedAddresses.has(address))) {
         updateMultiNftsIndex(key, state.nftsMap);

@@ -2217,6 +2217,7 @@
           "title": "Taux de financement",
           "gotIt": "J'ai compris",
           "summary": "Financement (1 h) / Compte à rebours",
+          "countdown": "Compte à rebours",
           "openDetails": "Voir les détails du financement",
           "interval": "Intervalle",
           "previousRate": "Taux de financement précédent\n/ Annualisé",

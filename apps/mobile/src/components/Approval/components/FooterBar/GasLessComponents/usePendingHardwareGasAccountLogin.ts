@@ -110,7 +110,10 @@ export const usePendingHardwareGasAccountLogin = ({
 
     setIsLoggingPendingHardware(true);
     try {
-      await login(pendingHardwareLoginAccount as Account);
+      // Empty when the wallet unlock is cancelled.
+      if (!(await login(pendingHardwareLoginAccount as Account))) {
+        return false;
+      }
       toast.success(t('page.gasAccount.loginSuccess'));
       onLoggedIn?.();
       return true;

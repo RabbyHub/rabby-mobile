@@ -8,7 +8,6 @@ import React, {
   useState,
 } from 'react';
 import { View, Alert, type LayoutChangeEvent } from 'react-native';
-import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
 import { RabbyFeePopup } from '@/components/RabbyFeePopup';
 import { CompareFee } from '@/components/RabbyFeePopup/CompareFee';
 import NormalScreenContainer from '@/components/ScreenContainer/NormalScreenContainer';
@@ -37,11 +36,7 @@ import pRetry, { AbortError } from 'p-retry';
 import { bridgeToken, buildBridgeToken } from '../hooks/bridge';
 import { toast } from '@/components2024/Toast';
 import { useMemoizedFn } from 'ahooks';
-import {
-  KeyboardAccessoryOverlay,
-  useBlurKeyboardAccessoryOnRouteBlur,
-  useKeyboardAccessoryInset,
-} from '@/components/KeyboardAccessory';
+import { KeyboardAccessoryScrollView } from '@/components/KeyboardAccessory/KeyboardAccessoryScrollView';
 import BridgeToken from './BridgeToken';
 import BridgeSwitchBtn from './BridgeSwitchBtn';
 import { findChainByEnum, findChainByServerID } from '@/utils/chain';
@@ -139,8 +134,6 @@ export interface BridgeFormSnapshot {
 
 const BOTTOM_BUTTON_HORIZONTAL_PADDING = 20;
 const BUILD_BRIDGE_TXS_DEBOUNCE_MS = 500;
-// Keep `contentContainerStyle` as a plain object so Android `KeyboardAwareHOC`
-// can read `contentContainerStyle.paddingBottom` directly instead of resetting it to 0.
 const SCROLL_CONTENT_TOP_PADDING = 0;
 const SCROLL_CONTENT_BOTTOM_GAP = 24;
 const getStyle = createGetStyles2024(({ colors2024, colors }) => ({
@@ -1624,8 +1617,6 @@ export const BridgeContent = ({
   const footerReserveFallback =
     BOTTOM_BUTTON_TOP_OFFSET + BOTTOM_BUTTON_SINGLE_HEIGHT + footerBottomOffset;
   const footerReserveHeight = footerHeight || footerReserveFallback;
-  const accessoryInset = useKeyboardAccessoryInset();
-  useBlurKeyboardAccessoryOnRouteBlur();
 
   return (
     <SignatureInstanceProvider instance={instance}>
@@ -1641,21 +1632,14 @@ export const BridgeContent = ({
             toTokenId={toToken?.id}
           />
         ) : null}
-        <KeyboardAwareScrollView
-          style={[
-            styles.container,
-            {
-              marginBottom: footerReserveHeight,
-            },
-          ]}
+        <KeyboardAccessoryScrollView
+          sceneActive={sceneActive}
+          style={[styles.container, { marginBottom: footerReserveHeight }]}
           contentContainerStyle={{
             paddingTop: SCROLL_CONTENT_TOP_PADDING,
-            paddingBottom: SCROLL_CONTENT_BOTTOM_GAP + accessoryInset,
+            paddingBottom: SCROLL_CONTENT_BOTTOM_GAP,
           }}
-          enableOnAndroid
-          scrollEnabled={!dragging}
-          extraHeight={200}
-          keyboardOpeningTime={0}>
+          scrollEnabled={!dragging}>
           <View style={styles.card}>
             <View style={styles.cardContainer}>
               <BridgeToken
@@ -1768,8 +1752,7 @@ export const BridgeContent = ({
               </>
             )}
           </BridgePendingTxItem>
-        </KeyboardAwareScrollView>
-        <KeyboardAccessoryOverlay />
+        </KeyboardAccessoryScrollView>
         <BridgeQuoteStateScope
           store={quoteListStore}
           buildTxStore={buildTxStore}

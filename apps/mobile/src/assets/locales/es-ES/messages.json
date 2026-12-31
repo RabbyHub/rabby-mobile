@@ -2398,6 +2398,7 @@
           "title": "Tasa de financiación",
           "gotIt": "Entendido",
           "summary": "Financiación (1 h) / Cuenta atrás",
+          "countdown": "Cuenta atrás",
           "openDetails": "Ver detalles de la financiación",
           "interval": "Intervalo",
           "previousRate": "Tasa de financiación anterior\n/ Anualizada",

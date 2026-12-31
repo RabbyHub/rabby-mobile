@@ -248,7 +248,7 @@ describe('usePerpsCandleFeed', () => {
     ]);
   });
 
-  it('keeps SDK replay registration and reloads HTTP after reconnect', async () => {
+  it('keeps visible candles across reconnect and reloads HTTP on open to fill gaps', async () => {
     const initialRequest = deferred<CandleSnapshot>();
     const reconnectRequest = deferred<CandleSnapshot>();
     mockCandleSnapshot
@@ -268,13 +268,16 @@ describe('usePerpsCandleFeed', () => {
     });
     act(() => emit('reconnecting'));
     expect(hook.result.current).toMatchObject({
-      candles: [],
-      status: 'stale',
+      candles: [expect.objectContaining({ time: 1000 })],
+      status: 'ready',
     });
     expect(mockUnsubscribes[0]).not.toHaveBeenCalled();
 
     act(() => emit('open'));
-    expect(hook.result.current.status).toBe('loading');
+    expect(hook.result.current).toMatchObject({
+      candles: [expect.objectContaining({ time: 1000 })],
+      status: 'ready',
+    });
     await act(async () => {
       reconnectRequest.resolve([rawCandle(2000)]);
       await reconnectRequest.promise;
@@ -284,6 +287,60 @@ describe('usePerpsCandleFeed', () => {
     expect(mockCandleSnapshot).toHaveBeenCalledTimes(2);
     expect(hook.result.current.latestCandle?.time).toBe(2000);
   });
+
+  it.each([false, true])(
+    'keeps HTTP candles usable while WS stays in a reconnect loop (Simple %s)',
+    async simplePresentation => {
+      const initialRequest = deferred<CandleSnapshot>();
+      const reconnectRequest = deferred<CandleSnapshot>();
+      mockCandleSnapshot
+        .mockReturnValueOnce(initialRequest.promise)
+        .mockReturnValueOnce(reconnectRequest.promise);
+      const hook = renderHook(() =>
+        usePerpsCandleFeed({
+          coin: 'BTC',
+          enabled: true,
+          interval: '15m',
+          simplePresentation,
+        }),
+      );
+
+      // WS fails before HTTP baseline lands — must not abort the HTTP request.
+      act(() => {
+        emit('close');
+        emit('reconnecting');
+      });
+
+      await act(async () => {
+        initialRequest.resolve([rawCandle(1000)]);
+        await initialRequest.promise;
+      });
+      expect(hook.result.current).toMatchObject({
+        candles: [expect.objectContaining({ time: 1000 })],
+        status: 'ready',
+      });
+
+      // Repeated WS reconnect failures must not wipe the loaded chart.
+      act(() => {
+        emit('close');
+        emit('reconnecting');
+      });
+      expect(hook.result.current).toMatchObject({
+        candles: [expect.objectContaining({ time: 1000 })],
+        status: 'ready',
+      });
+
+      // Once WS finally opens, a fresh HTTP snapshot patches any missed gap.
+      act(() => emit('open'));
+      await act(async () => {
+        reconnectRequest.resolve([rawCandle(1000), rawCandle(2000)]);
+        await reconnectRequest.promise;
+      });
+      expect(hook.result.current.candles.map(c => c.time)).toEqual([
+        1000, 2000,
+      ]);
+    },
+  );
 
   it('invalidates old callbacks and unsubscribes on identity change', async () => {
     const btcRequest = deferred<CandleSnapshot>();

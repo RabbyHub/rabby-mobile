@@ -83,6 +83,19 @@ unsigned_prepare_ios_artifacts() {
 
 unsigned_prepare_ios_native_deps() {
   turbo_prepare_ruby_bundle || return $?
+
+  # A retained Pods manifest can hide files lost from an XCFramework.
+  # Invalidate only the sandbox manifest so pod install uses Podfile.lock.
+  local pods_dir="$project_dir/ios/Pods" incomplete_framework
+  if [ -f "$pods_dir/Manifest.lock" ]; then
+    incomplete_framework=$(find "$pods_dir" -type d -name '*.xcframework' -prune \
+      ! -exec test -f '{}/Info.plist' \; -print -quit) || return $?
+    if [ -n "$incomplete_framework" ]; then
+      echo "[unsigned] missing $incomplete_framework/Info.plist, reinstalling locked Pods" >&2
+      rm -f "$pods_dir/Manifest.lock" || return $?
+    fi
+  fi
+
   turbo_prepare_cocoapods || return $?
 
   # RN writes codegen output into ios/build/generated/ios during pod install;
