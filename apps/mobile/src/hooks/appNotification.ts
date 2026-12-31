@@ -1,164 +1,214 @@
-import {
-  Alert,
-  AppState,
-  PermissionsAndroid,
-  PermissionStatus,
-  Platform,
-} from 'react-native';
-
-import {
-  getPreferenceSnapshot,
-  setPreferenceByKey,
-} from '@/core/serviceApi/preference';
+import { AppState } from 'react-native';
+import { APP_FEATURE_SWITCH } from '@/constant';
+import { getPreferenceSnapshot } from '@/core/serviceApi/preference';
+import { notificationOpenApiStore } from '@/core/storage/openapiStore';
+import { notificationCacheKey } from '@/core/storage/notificationHost';
 import { zCreate } from '@/core/utils/reexports';
-import type { UpdaterOrPartials } from '@/core/utils/store';
-import { resolveValFromUpdater } from '@/core/utils/store';
-import { runStartupTask } from '@/core/utils/startupScheduler';
-import { UseValueHook } from '@/screens/Settings/components/SwitchSettingCommon';
-import DeviceUtils from '@/core/utils/device';
-import { goToSystemSettingsFor, PerAndroid } from '@/core/utils/permissions';
-import { IS_ANDROID } from '@/core/native/utils';
-import i18next from 'i18next';
+import { notificationEvents } from '@/core/notifications/data';
+import { notificationPreferences } from '@/core/notifications/preferences';
+import type { NotificationSettings } from '@/core/notifications/openapi';
 import {
   checkNotificationPermission,
+  openNotificationSettings,
   requestUngrantedNotificationPermission,
 } from '@/core/notifications/switch';
-import { APP_FEATURE_SWITCH } from '@/constant';
 
-const appNotificationStore = zCreate<{
-  /**
-   * @description null means not checked yet
-   */
-  hasSystemPermission: boolean | null;
-  enabledTransactionNofification: boolean;
-}>(() => {
-  return {
-    hasSystemPermission: null,
-    enabledTransactionNofification:
-      APP_FEATURE_SWITCH.transactionNotification &&
-      (getPreferenceSnapshot('enabledTransactionNofification') ?? false),
-  };
-});
+type Edit = { category: keyof NotificationSettings; enabled: boolean };
 
-export async function fetchHasSystemPermission() {
-  if (!APP_FEATURE_SWITCH.transactionNotification) {
-    appNotificationStore.setState({
-      hasSystemPermission: false,
-      enabledTransactionNofification: false,
-    });
+const store = zCreate(() => ({
+  hasSystemPermission: null as boolean | null,
+  enabledTransactionNofification:
+    getPreferenceSnapshot('enabledTransactionNofification') ?? false,
+  cacheKey: notificationCacheKey(notificationOpenApiStore.host),
+  edit: null as Edit | null,
+  busy: false,
+  failed: false,
+}));
 
-    return false;
-  }
-
-  const hasSystemPermission = await checkNotificationPermission();
-  appNotificationStore.setState({ hasSystemPermission });
-
-  return hasSystemPermission;
-}
-
-export async function startCareAppNotificationPermissions() {
-  if (!APP_FEATURE_SWITCH.transactionNotification) {
-    return;
-  }
-
-  const hasSystemPermission = await fetchHasSystemPermission();
-
-  if (
-    !hasSystemPermission &&
-    appNotificationStore.getState().enabledTransactionNofification
-  ) {
-    await requestUngrantedNotificationPermission();
-    await fetchHasSystemPermission();
-  }
-
-  AppState.addEventListener('change', async state => {
-    if (state === 'active') {
-      fetchHasSystemPermission();
-    }
-  });
-}
-
-export async function setEnableTransactionNofification(
-  valOrFunc: UpdaterOrPartials<boolean>,
-) {
-  if (!APP_FEATURE_SWITCH.transactionNotification) {
-    appNotificationStore.setState({
-      hasSystemPermission: false,
-      enabledTransactionNofification: false,
-    });
-
-    return false;
-  }
-
-  fetchHasSystemPermission();
-  const hasSystemPermission =
-    appNotificationStore.getState().hasSystemPermission;
-  if (!hasSystemPermission) {
-    const reqResult = await requestUngrantedNotificationPermission();
-    if (
-      (IS_ANDROID && reqResult === 'never_ask_again') ||
-      reqResult === 'denied'
-    ) {
-      Alert.alert(
-        i18next.t('global.permissionRequest.postNotification.title'),
-        i18next.t(
-          'global.permissionRequest.postNotification.pleaseEnableInSettings',
-        ),
-        [
-          { text: i18next.t('global.cancel'), style: 'cancel' },
-          {
-            text: i18next.t('global.permissionRequest.common.goToSettings'),
-            onPress: () => goToSystemSettingsFor(),
-          },
-        ],
-      );
-    }
-
-    if (reqResult !== 'granted') {
-      return undefined;
-    }
-  }
-
-  const prevHasSystemPermission = hasSystemPermission;
-  let finalValue: boolean | undefined;
-  appNotificationStore.setState(state => {
-    let { newVal } = resolveValFromUpdater(
-      state.enabledTransactionNofification,
-      valOrFunc,
-      { strict: false },
-    );
-    if (!prevHasSystemPermission) newVal = true;
-
-    void setPreferenceByKey('enabledTransactionNofification', newVal).catch(
-      console.error,
-    );
-    finalValue = newVal;
-
-    return { enabledTransactionNofification: newVal };
-  });
-
-  return finalValue;
-}
-
+export const useNotificationPermission = () =>
+  store(s => s.hasSystemPermission);
 export const useAppNotificationEnabled = () => {
-  const enabledTransactionNofification = appNotificationStore(
+  const enabledTransactionNofification = store(
     s => s.enabledTransactionNofification,
   );
-  const hasSystemPermission = appNotificationStore(s => s.hasSystemPermission);
-
-  if (!APP_FEATURE_SWITCH.transactionNotification) {
-    return {
-      enabledTransactionNofification: false,
-      hasSystemPermission: false,
-      value: false,
-      setValue: setEnableTransactionNofification,
-    };
-  }
-
+  const hasSystemPermission = useNotificationPermission();
   return {
     enabledTransactionNofification,
     hasSystemPermission,
-    value: hasSystemPermission === true && enabledTransactionNofification,
-    setValue: setEnableTransactionNofification,
+    value: !!hasSystemPermission && enabledTransactionNofification,
   };
 };
+
+async function readPermission() {
+  const granted = await checkNotificationPermission();
+  store.setState({ hasSystemPermission: granted });
+  return granted;
+}
+
+let pendingPermissionReconcile = false;
+
+export async function startCareAppNotificationPermissions() {
+  if (!APP_FEATURE_SWITCH.transactionNotification) return;
+  const update = async () => {
+    const previous = store.getState().hasSystemPermission;
+    const granted = await readPermission();
+    const permissionChanged = previous !== null && previous !== granted;
+    if (permissionChanged) {
+      pendingPermissionReconcile = true;
+    }
+    if (notificationPreferences.getState().awaitingSettings && !granted) {
+      notificationPreferences.setState({ awaitingSettings: false });
+    }
+    if (granted && notificationPreferences.getState().awaitingSettings) {
+      await refreshNotificationSettings('enable');
+    } else if (permissionChanged || pendingPermissionReconcile) {
+      await refreshNotificationSettings();
+    }
+  };
+  AppState.addEventListener('change', state => {
+    if (state === 'active')
+      void update().catch(() => store.setState({ failed: true }));
+  });
+  await update().catch(() => store.setState({ failed: true }));
+}
+
+export async function syncNotificationHost(mainHost: string) {
+  if (!APP_FEATURE_SWITCH.transactionNotification) return;
+  const api = await import('@/core/notifications/settings');
+  if (!(await api.switchNotificationHost(mainHost))) return;
+  store.setState({
+    cacheKey: notificationCacheKey(notificationOpenApiStore.host),
+    edit: null,
+    failed: false,
+  });
+  notificationEvents.emit('onNotificationHostChanged');
+  void refreshNotificationSettings();
+}
+
+type Action = 'firstHome' | 'refresh' | 'enable' | Edit;
+
+let refreshing = false;
+let refreshPending = false;
+export async function refreshNotificationSettings(action: Action = 'refresh') {
+  if (!APP_FEATURE_SWITCH.transactionNotification) return;
+  const background = action === 'refresh';
+  if (store.getState().busy || (background && refreshing)) {
+    if (background) refreshPending = true;
+    return;
+  }
+  const host = notificationOpenApiStore.host;
+  if (background) {
+    refreshing = true;
+    store.setState({ failed: false });
+  } else {
+    store.setState({
+      busy: true,
+      failed: false,
+      edit: typeof action === 'object' ? action : null,
+    });
+  }
+  try {
+    let granted = await readPermission();
+    if (action === 'firstHome' && granted) return;
+    // A row may still look enabled just after permission was revoked in
+    // Settings. Route the tap using the fresh permission, not the old render.
+    const enablingCategory = typeof action === 'object' && action.enabled;
+    if (
+      !granted &&
+      (action === 'firstHome' || action === 'enable' || enablingCategory)
+    ) {
+      const prompted = await requestUngrantedNotificationPermission();
+      granted = await readPermission();
+      if (!granted) {
+        if (!prompted) {
+          notificationPreferences.setState({ awaitingSettings: true });
+          await openNotificationSettings();
+        }
+        return;
+      }
+    }
+    if (!granted && !getPreferenceSnapshot('enabledTransactionNofification')) {
+      if (granted === store.getState().hasSystemPermission) {
+        pendingPermissionReconcile = false;
+      }
+      return;
+    }
+    // Preserve explicit opt-in if the activation request fails offline.
+    if (granted && (action === 'enable' || action === 'firstHome')) {
+      notificationPreferences.setState({ awaitingSettings: true });
+    }
+    const api = await import('@/core/notifications/settings');
+    const optIn =
+      granted && notificationPreferences.getState().awaitingSettings;
+    if (host !== notificationOpenApiStore.host) return;
+    const activation = optIn
+      ? await api.enableDeviceNotifications()
+      : undefined;
+    if (activation)
+      notificationPreferences.setState({ awaitingSettings: false });
+    const response =
+      granted && typeof action === 'object'
+        ? await api.setNotificationCategory(
+            action.category,
+            action.enabled,
+            host,
+          )
+        : activation ?? (await api.loadDeviceSettings());
+    if (host !== notificationOpenApiStore.host) return;
+    const appEnabled =
+      getPreferenceSnapshot('enabledTransactionNofification') ?? false;
+    store.setState({
+      enabledTransactionNofification: appEnabled,
+      failed: false,
+    });
+    if (
+      pendingPermissionReconcile &&
+      granted === store.getState().hasSystemPermission
+    ) {
+      pendingPermissionReconcile = false;
+      if (granted && appEnabled && !activation) {
+        notificationEvents.emit('onPermissionRestored');
+      }
+    }
+    return granted && response.is_active;
+  } catch {
+    if (host !== notificationOpenApiStore.host) return;
+    if (typeof action === 'object') {
+      // Roll back immediately. A timed-out write may still have reached the server.
+      store.setState({ edit: null, failed: true });
+      void import('@/core/notifications/settings')
+        .then(api => {
+          if (host === notificationOpenApiStore.host)
+            return api.loadDeviceSettings();
+        })
+        .catch(() => undefined);
+    } else if (!store.getState().edit) {
+      store.setState({ failed: true });
+    }
+  } finally {
+    if (background) refreshing = false;
+    else store.setState({ busy: false, edit: null });
+    if (refreshPending && !refreshing && !store.getState().busy) {
+      refreshPending = false;
+      void refreshNotificationSettings();
+    }
+  }
+}
+
+export function useNotificationSettings() {
+  const granted = useNotificationPermission();
+  const cacheKey = store(s => s.cacheKey);
+  const confirmed = notificationPreferences(s => s[cacheKey]);
+  const edit = store(s => s.edit);
+  const settings = edit
+    ? {
+        market: false,
+        perps: false,
+        ...confirmed,
+        [edit.category]: edit.enabled,
+      }
+    : confirmed;
+  const busy = store(s => s.busy);
+  const failed = store(s => s.failed);
+  return { granted, settings, busy, failed };
+}

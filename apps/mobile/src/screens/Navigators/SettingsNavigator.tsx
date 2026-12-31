@@ -1,3 +1,4 @@
+import { useNotificationPermission } from '@/hooks/appNotification';
 import { withScreenPropsInjection } from '@/devtools/screenRegistry/screenInjection';
 import { RoundedFontStyles } from '@/core/utils/fonts';
 import { useTranslation } from 'react-i18next';
@@ -12,6 +13,7 @@ import {
   ProviderControllerTester,
   SetPasswordScreen,
   SettingsScreen,
+  NotificationSettingsScreen,
   WalletConnectScreen,
   CustomTestnetScreen,
 } from '@/perfs/loadables/settingsNavigatorScreens';
@@ -23,6 +25,22 @@ const AuditedSettingsScreen = withScreenRenderActivityAudit(
   SettingsScreen,
   'settings-screen',
 );
+
+function NotificationTitle() {
+  const granted = useNotificationPermission();
+  return (
+    <I18nRouteScreenTitle
+      i18nTitle={({ t }) =>
+        t(
+          granted === false
+            ? 'page.setting.push.types'
+            : 'page.setting.transactionNotification',
+        )
+      }
+      style={RoundedFontStyles.heavy}
+    />
+  );
+}
 
 export function SettingNavigator() {
   const { t } = useTranslation();
@@ -58,6 +76,16 @@ export function SettingNavigator() {
             ),
             headerTitleAlign: 'center',
             headerTintColor: colors2024['neutral-title-1'],
+          },
+        ])}
+      />
+      <SettingsStack.Screen
+        name={RootNames.NotificationSettings}
+        component={withScreenPropsInjection(NotificationSettingsScreen)}
+        options={mergeScreenOptions2024([
+          {
+            headerTitle: () => <NotificationTitle />,
+            gestureEnabled: true,
           },
         ])}
       />

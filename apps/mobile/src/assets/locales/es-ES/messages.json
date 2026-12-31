@@ -2055,6 +2055,17 @@
       "clearPendingWarning": "La transacción eliminada todavía puede ser confirmada en la cadena a menos que sea reemplazada.",
       "clearBrowserData": "Borrar datos del navegador",
       "searchCurrency": "Buscar moneda",
+      "push": {
+        "types": "Tipos de notificación",
+        "market": "Alertas del mercado",
+        "perps": "Alertas de la cuenta de perpetuos",
+        "retry": "Error al sincronizar. Toca para reintentar.",
+        "title": "Rabby quiere enviarte notificaciones",
+        "description": "Sigue el mercado, los riesgos de tus posiciones y los resultados de tus órdenes.",
+        "turnOn": "Activar",
+        "later": "Quizás más tarde",
+        "success": "Notificaciones activadas"
+      },
       "transactionNotification": "Notificaciones",
       "currency": "Moneda",
       "screenshotReportSwitch": "Captura de pantalla para informar un error",

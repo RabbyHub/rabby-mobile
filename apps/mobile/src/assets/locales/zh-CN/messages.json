@@ -2102,6 +2102,17 @@
       "clearBrowserData": "清除浏览器数据",
       "currency": "货币",
       "searchCurrency": "搜索货币",
+      "push": {
+        "types": "通知类型",
+        "market": "行情提醒",
+        "perps": "永续合约账户提醒",
+        "retry": "通知设置同步失败，点击重试",
+        "title": "Rabby 想向你发送通知",
+        "description": "及时了解行情变化、持仓风险和订单结果。",
+        "turnOn": "开启通知",
+        "later": "稍后再说",
+        "success": "通知已开启"
+      },
       "transactionNotification": "通知",
       "screenshotReportSwitch": "截图报告问题",
       "dataAnalysis": "帮助改进 Rabby",

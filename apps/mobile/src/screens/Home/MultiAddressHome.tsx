@@ -1,3 +1,5 @@
+import { notificationPreferences } from '@/core/notifications/preferences';
+import { APP_FEATURE_SWITCH } from '@/constant';
 import { useTheme2024 } from '@/hooks/theme';
 import { autoLoginGasAccountIfNeeded } from '@/utils/autoLoginGasAccount';
 import { createGetStyles2024 } from '@/utils/styles';
@@ -204,6 +206,10 @@ function HomeStartupReadyScheduler() {
   return null;
 }
 
+const FirstHomeNotificationPrompt = React.lazy(
+  () => import('./components/FirstHomeNotificationPrompt'),
+);
+
 function HomeContentReadyScheduler() {
   const homePostStartupReady = useHomePostStartupReady();
   const hasSettledFirstContent = useHomeContentReadinessProjection(
@@ -216,6 +222,19 @@ function HomeContentReadyScheduler() {
     }
     markHomeContentReady('portfolio_first_content_settled');
   }, [hasSettledFirstContent, homePostStartupReady]);
+
+  if (
+    APP_FEATURE_SWITCH.transactionNotification &&
+    homePostStartupReady &&
+    hasSettledFirstContent &&
+    notificationPreferences.getState().firstHomePrompt === 'pending'
+  ) {
+    return (
+      <React.Suspense fallback={null}>
+        <FirstHomeNotificationPrompt />
+      </React.Suspense>
+    );
+  }
 
   return null;
 }

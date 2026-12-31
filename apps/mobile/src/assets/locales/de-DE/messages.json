@@ -2186,6 +2186,17 @@
       "clearBrowserData": "Browser-Daten löschen",
       "currency": "Währung",
       "searchCurrency": "Währung suchen",
+      "push": {
+        "types": "Benachrichtigungen",
+        "market": "Marktalarme",
+        "perps": "Perps-Kontowarnungen",
+        "retry": "Synchronisierung fehlgeschlagen. Zum Wiederholen tippen.",
+        "title": "Rabby möchte dir Mitteilungen senden",
+        "description": "Verfolge Marktbewegungen, Positionsrisiken und Orderergebnisse.",
+        "turnOn": "Aktivieren",
+        "later": "Vielleicht später",
+        "success": "Mitteilungen aktiviert"
+      },
       "transactionNotification": "Benachrichtigungen",
       "screenshotReportSwitch": "Screenshot, um einen Fehler zu melden",
       "dataAnalysis": "Rabby verbessern helfen",

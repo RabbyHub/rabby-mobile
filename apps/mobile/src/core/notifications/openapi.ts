@@ -8,10 +8,16 @@ import { AppState } from 'react-native';
 import { instrumentOpenApiRequestDiagnostics } from '@/utils/openapiRequestDiagnostics';
 import { APP_FEATURE_SWITCH } from '@/constant';
 
+export type NotificationSettings = {
+  perps: boolean;
+  market: boolean;
+};
+
 export type DeviceActiveStatusResponse = {
   success: boolean;
   device_id: string;
   is_active: boolean;
+  notification_settings?: NotificationSettings;
 };
 
 export type HeartbeatResponse = {
@@ -28,14 +34,24 @@ export type BindDeviceResponse = {
   removed: number;
 };
 
+// Bound the serialized settings queue when switching away from an unreachable host.
+const SETTINGS_TIMEOUT_MS = 10000;
+
 class NotificationsOpenApiService extends OpenApiService {
   #getDeviceUUID() {
     return makeDeviceUUID().deviceUUID;
   }
-  async setDeviceActiveStatus(params: {
-    // deviceId: string;
-    isActive: boolean;
-  }): Promise<DeviceActiveStatusResponse> {
+  async getDeviceActiveStatus(): Promise<DeviceActiveStatusResponse> {
+    const response = await this.request.get('/v1/notification/device/active', {
+      params: { device_id: this.#getDeviceUUID() },
+      timeout: SETTINGS_TIMEOUT_MS,
+    });
+    return response.data;
+  }
+
+  async setDeviceActiveStatus(
+    params: { isActive: boolean } | { settings: Partial<NotificationSettings> },
+  ): Promise<DeviceActiveStatusResponse> {
     if (!APP_FEATURE_SWITCH.transactionNotification) {
       return {
         success: false,
@@ -44,10 +60,16 @@ class NotificationsOpenApiService extends OpenApiService {
       };
     }
 
-    const response = await this.request.post('/v1/notification/device/active', {
-      device_id: this.#getDeviceUUID(),
-      is_active: params.isActive,
-    });
+    const response = await this.request.post(
+      '/v1/notification/device/active',
+      {
+        device_id: this.#getDeviceUUID(),
+        ...('isActive' in params
+          ? { is_active: params.isActive }
+          : { notification_settings: params.settings }),
+      },
+      { timeout: SETTINGS_TIMEOUT_MS },
+    );
     return response.data;
   }
 
