@@ -154,13 +154,16 @@ class ApisTransactionHistory {
   };
 
   /**
-   * Settles what the network has already confirmed for the address, then
-   * returns the nonce of the first tx still pending there, if any.
+   * Brings the local pending txs in line with the next nonce the network
+   * expects from the address, and returns it. Throws when the network cannot
+   * be read.
    *
-   * Throws when the network cannot be read, or when it has confirmed a nonce
-   * whose receipt is not available yet: which tx is first is unknown then.
+   * A pending tx below that nonce completes from its receipt. No receipt proves
+   * nothing: the node may not have it (yet, or any more), or another tx took
+   * the nonce. Only the nonce being used is certain, so the tx is kept as it is
+   * and just leaves the queue.
    */
-  refreshFirstPendingNonce = async ({
+  settleUsedNonces = async ({
     address,
     chainId,
     account,
@@ -197,17 +200,28 @@ class ApisTransactionHistory {
           ),
         ),
     );
+    await transactionHistoryServiceApi.updateUsedNonces({
+      address,
+      chainId,
+      nextNonce,
+    });
+    return nextNonce;
+  };
 
-    const { pendings: restPendings } =
-      await transactionHistoryServiceApi.getList(address);
-    const firstNonce = getFirstPendingNonce(
-      getFirstPendingNonces(restPendings),
-      { address, chainId },
+  /**
+   * The nonce of the first tx of the address still waiting on the network, if
+   * any. Throws when the network cannot be read.
+   */
+  refreshFirstPendingNonce = async (params: {
+    address: string;
+    chainId: number;
+    account?: Account | null;
+  }) => {
+    await this.settleUsedNonces(params);
+    const { pendings } = await transactionHistoryServiceApi.getList(
+      params.address,
     );
-    if (firstNonce !== undefined && firstNonce < nextNonce) {
-      throw new Error('Confirmed transaction is not settled yet');
-    }
-    return firstNonce;
+    return getFirstPendingNonce(getFirstPendingNonces(pendings), params);
   };
 
   getRabbySendPendingTxs = async ({ address }: { address: string }) => {

@@ -433,6 +433,7 @@
         },
         "tips": {
           "pendingDetail": "Chỉ có một giao dịch sẽ được hoàn tất và gần như luôn luôn là giao dịch có giá gas cao nhất.",
+          "nonceUsed": "Không thể tăng tốc hoặc hủy: Nonce này đã được sử dụng trên chuỗi",
           "canNotCancel": "Không thể tăng tốc hoặc hủy: Không phải là giao dịch chờ xử lý đầu tiên"
         },
         "CancelTxConfirmPopup": {

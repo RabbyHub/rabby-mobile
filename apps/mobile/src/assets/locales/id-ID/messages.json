@@ -593,6 +593,7 @@
         },
         "tips": {
           "pendingDetail": "Hanya satu transaksi yang akan diselesaikan, dan hampir selalu yang memiliki harga gas tertinggi.",
+          "nonceUsed": "Tidak dapat mempercepat atau membatalkan: nonce ini sudah digunakan di chain",
           "canNotCancel": "Tidak dapat mempercepat atau membatalkan: bukan transaksi tertunda pertama"
         },
         "CancelTxPopup": {

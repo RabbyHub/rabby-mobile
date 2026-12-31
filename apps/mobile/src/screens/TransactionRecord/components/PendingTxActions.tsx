@@ -4,11 +4,13 @@ import { INTERNAL_REQUEST_SESSION } from '@/constant';
 import { apiProvider } from '@/core/apis';
 import { apiCustomTestnet } from '@/core/apis/customTestnet';
 import { sendRequest } from '@/core/apis/sendRequest';
+import { apisTransactionHistory } from '@/core/apis/transactionHistory';
 import { getTransactionHistoryListSnapshot } from '@/core/serviceApi/transactionHistory';
 import type { TransactionGroup } from '@/core/services/transactionHistory';
 import { useAccounts } from '@/hooks/account';
 import { useSwitchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
 import { useTheme2024 } from '@/hooks/theme';
+import type { Account } from '@/types/account';
 import { findTxSigningAccount } from '@/utils/account';
 import { findChain } from '@/utils/chain';
 import { intToHex } from '@/utils/number';
@@ -33,9 +35,11 @@ type ReplaceType = 'speedUp' | 'cancel';
 export const PendingTxActions = ({
   data,
   style,
+  speedUpColor,
 }: {
   data: TransactionGroup;
   style?: StyleProp<ViewStyle>;
+  speedUpColor?: string;
 }) => {
   const { t } = useTranslation();
   const { styles } = useTheme2024({ getStyle });
@@ -52,13 +56,32 @@ export const PendingTxActions = ({
     const latest = pendings.find(
       item => item.chainId === data.chainId && item.nonce === data.nonce,
     );
+    if (!latest || latest.isNonceUsed) {
+      toast.info(t('page.activities.signedTx.tips.nonceUsed'));
+      return false;
+    }
     const isFirst =
-      !!latest &&
       getPendingTxPosition(getFirstPendingNonces(pendings), latest) === 'first';
     if (!isFirst) {
       toast.info(t('page.activities.signedTx.tips.canNotCancel'));
     }
     return isFirst;
+  };
+
+  // The nonce can be used up without this device knowing: a new tx with it
+  // would only fail. Refuses only when the network says so.
+  const checkIsNonceUsed = async (account: Account) => {
+    try {
+      const nextNonce = await apisTransactionHistory.settleUsedNonces({
+        address: data.address,
+        chainId: data.chainId,
+        account,
+      });
+      return data.nonce < nextNonce;
+    } catch (error) {
+      console.error('[PendingTxActions] check nonce failed', error);
+      return false;
+    }
   };
 
   /** Requests a tx with the same nonce and a higher gas price. */
@@ -72,6 +95,10 @@ export const PendingTxActions = ({
     }
     if (!chain) {
       throw new Error('Unknown chain');
+    }
+    if (await checkIsNonceUsed(account)) {
+      toast.info(t('page.activities.signedTx.tips.nonceUsed'));
+      return;
     }
 
     await switchSceneSigningAccount('MultiHistory', account);
@@ -177,7 +204,11 @@ export const PendingTxActions = ({
         noShadow
         height={BUTTON_HEIGHT}
         containerStyle={styles.button}
-        buttonStyle={styles.buttonInner}
+        // left to Button while it shows the loading or disabled color
+        buttonStyle={[
+          styles.buttonInner,
+          !!speedUpColor && !replacing && { backgroundColor: speedUpColor },
+        ]}
         titleStyle={styles.title}
         title={t('page.transactions.detail.SpeedUp')}
         accessibilityLabel={t('page.transactions.detail.SpeedUp')}
@@ -194,16 +225,16 @@ const BUTTON_HEIGHT = 40;
 const getStyle = createGetStyles2024(() => ({
   container: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 10,
   },
   button: {
     flex: 1,
   },
   buttonInner: {
-    borderRadius: 10,
+    borderRadius: 8,
     borderCurve: 'continuous',
   },
   title: {
-    fontSize: 16,
+    fontSize: 14,
   },
 }));

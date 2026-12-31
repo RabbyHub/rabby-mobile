@@ -48,6 +48,23 @@ it('keeps the guide when the tx becomes the first one, until it is confirmed', (
   });
 });
 
+it('drops the guide and the buttons once the nonce is used', () => {
+  mockPendings = [tx(101), tx(100)];
+  const { result, rerender } = renderHook(
+    ({ data }: { data: TransactionGroup }) => usePendingTxQueueStatus(data),
+    { initialProps: { data: tx(101) } },
+  );
+  const used = { ...tx(101), isNonceUsed: true } as TransactionGroup;
+  mockPendings = [used];
+  rerender({ data: used });
+
+  expect(result.current).toEqual({
+    isFirst: false,
+    isQueued: false,
+    showQueueGuide: false,
+  });
+});
+
 it('shows no guide for a tx that never waited', () => {
   mockPendings = [tx(100)];
   const { result } = renderHook(() => usePendingTxQueueStatus(tx(100)));

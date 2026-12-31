@@ -12,15 +12,20 @@ export type PendingTxTarget = {
 type QueueOwner = Pick<PendingTxTarget, 'address' | 'chainId'>;
 type PendingTx = Pick<
   TransactionGroup,
-  'address' | 'chainId' | 'nonce' | 'isPending' | 'maxGasTx'
+  'address' | 'chainId' | 'nonce' | 'isPending' | 'isNonceUsed' | 'maxGasTx'
 >;
 
 const getQueueKey = ({ address, chainId }: QueueOwner) =>
   `${address.toLowerCase()}:${chainId}`;
 
-/** A Tempo nonce key has its own sequence, it never waits in the account's. */
+/**
+ * A tx whose nonce is used waits for nothing any more, even while its outcome
+ * is unknown. A Tempo nonce key has its own sequence, it never waits in the
+ * account's.
+ */
 const isInAccountQueue = (tx: PendingTx) =>
   tx.isPending &&
+  !tx.isNonceUsed &&
   !(
     hasTempoNonceKey(tx.maxGasTx?.rawTx) &&
     isTempoChain(findChain({ id: tx.chainId })?.serverId)

@@ -729,6 +729,7 @@
         },
         "tips": {
           "pendingDetail": "Solo se completará una transacción, y casi siempre es la que tiene el precio de gas más alto",
+          "nonceUsed": "No se puede acelerar ni cancelar: este nonce ya se ha usado en la cadena",
           "canNotCancel": "No se puede acelerar ni cancelar: no es la primera transacción pendiente"
         },
         "empty": {

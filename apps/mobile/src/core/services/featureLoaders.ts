@@ -95,10 +95,14 @@ async function restorePendingTransactions(
         return;
       }
 
-      transactionWatcherService.addTx(key, {
-        nonce: String(item.nonce),
-        hash: item.maxGasTx.hash,
-        chain: chain.enum,
+      // any attempt can be the one mined, the last one added is asked first
+      const hashes = item.txs.map(tx => tx.hash).filter(hash => !!hash);
+      [...hashes, item.maxGasTx.hash].forEach(hash => {
+        transactionWatcherService.addTx(key, {
+          nonce: String(item.nonce),
+          hash: hash!,
+          chain: chain.enum,
+        });
       });
     });
 }

@@ -619,6 +619,7 @@
           "titleInLast90Days": "近 90 天没有更多交易记录"
         },
         "tips": {
+          "nonceUsed": "无法加速或取消：该 Nonce 已在链上被使用。",
           "canNotCancel": "无法加速或取消：这不是第一笔待确认交易。",
           "pendingDetail": "这些待确认交易中最终只会有一笔被确认，通常是 Gas 单价最高的那笔。"
         },

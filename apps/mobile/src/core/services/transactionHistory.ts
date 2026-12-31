@@ -72,6 +72,17 @@ export interface TransactionHistoryItem {
   isSubmitFailed?: boolean;
   isCompleted?: boolean;
   isGasDeposit?: boolean;
+  /**
+   * The network is past this nonce, but no receipt was found: the tx cannot be
+   * replaced any more, and whether it was mined is unknown.
+   */
+  isNonceUsed?: boolean;
+  /**
+   * Its nonce is used and no receipt has shown up for a while. The lists of
+   * pending txs leave it out, the record stays: if the tx was mined, the synced
+   * history has it.
+   */
+  isOutcomeUnknown?: boolean;
 
   isSynced?: boolean;
 
@@ -359,7 +370,7 @@ export class TransactionHistoryService extends StoreServiceBase<
   getPendingCount(address: string) {
     return this.getTransactionGroups({
       address,
-    }).filter(item => item.isPending).length;
+    }).filter(item => item.isPending && !item.isOutcomeUnknown).length;
   }
 
   getPendingTxsByNonce(address: string, chainId: number, nonce: number) {
@@ -826,6 +837,8 @@ export class TransactionHistoryService extends StoreServiceBase<
   getList(address: string): {
     pendings: TransactionGroup[];
     completeds: TransactionGroup[];
+    /** No longer pending as far as the user is concerned, see `isOutcomeUnknown`. */
+    unknowns: TransactionGroup[];
   } {
     const groups = this.getTransactionGroups({
       address,
@@ -844,6 +857,7 @@ export class TransactionHistoryService extends StoreServiceBase<
         groups.filter(
           item =>
             item.isPending &&
+            !item.isOutcomeUnknown &&
             item.nonce > (maxCompletedNonceByChain[item.chainId] ?? -1),
         ),
         item => {
@@ -851,6 +865,7 @@ export class TransactionHistoryService extends StoreServiceBase<
         },
       ),
       completeds,
+      unknowns: groups.filter(item => item.isOutcomeUnknown),
     };
   }
 
@@ -866,7 +881,9 @@ export class TransactionHistoryService extends StoreServiceBase<
         address: addr,
       });
 
-      pendings = pendings.concat(groups.filter(item => item.isPending));
+      pendings = pendings.concat(
+        groups.filter(item => item.isPending && !item.isOutcomeUnknown),
+      );
     }
     return {
       pendings,
@@ -885,7 +902,10 @@ export class TransactionHistoryService extends StoreServiceBase<
     ) as TransactionHistoryItem[];
 
     return groupTxs(txs).some(
-      group => group.isPending && !!findChain({ id: group.chainId }),
+      group =>
+        group.isPending &&
+        !group.isOutcomeUnknown &&
+        !!findChain({ id: group.chainId }),
     );
   }
 
@@ -1323,6 +1343,74 @@ export class TransactionHistoryService extends StoreServiceBase<
     });
   }
 
+  /** Marks the pending txs below the next nonce the network expects. */
+  updateUsedNonces({
+    address,
+    chainId,
+    nextNonce,
+  }: {
+    address: string;
+    chainId: number;
+    nextNonce: number;
+  }) {
+    const isTempo = isTempoChain(findChain({ id: chainId })?.serverId);
+    const isOutdated = (
+      tx: Pick<
+        TransactionHistoryItem,
+        'address' | 'chainId' | 'nonce' | 'isPending' | 'isNonceUsed'
+      > & { rawTx: object },
+    ) =>
+      !!tx.isPending &&
+      tx.chainId === chainId &&
+      isSameAddress(address, tx.address) &&
+      !(isTempo && hasTempoNonceKey(tx.rawTx)) &&
+      !!tx.isNonceUsed !== tx.nonce < nextNonce;
+    if (!this.store.transactions.some(isOutdated)) {
+      return;
+    }
+    this.mutateStore(draft => {
+      draft.transactions.forEach(tx => {
+        if (isOutdated(tx)) {
+          tx.isNonceUsed = tx.nonce < nextNonce;
+          tx.isOutcomeUnknown = false;
+        }
+      });
+    });
+    eventBus.emit(EVENTS.RELOAD_TX, {
+      addressList: [address],
+    });
+  }
+
+  /** Takes a tx with a used nonce out of the lists, see `isOutcomeUnknown`. */
+  markOutcomeUnknown({
+    address,
+    chainId,
+    nonce,
+  }: {
+    address: string;
+    chainId: number;
+    nonce: number;
+  }) {
+    this.mutateStore(draft => {
+      draft.transactions.forEach(tx => {
+        if (
+          tx.isPending &&
+          tx.isNonceUsed &&
+          tx.chainId === chainId &&
+          tx.nonce === nonce &&
+          isSameAddress(address, tx.address)
+        ) {
+          tx.isOutcomeUnknown = true;
+        }
+      });
+    });
+    // if it was mined after all, the synced history takes over from here
+    this.setNeedFetchTxHistory(address.toLowerCase());
+    eventBus.emit(EVENTS.RELOAD_TX, {
+      addressList: [address],
+    });
+  }
+
   clearBefore({
     address,
     chainId,
@@ -1439,8 +1527,12 @@ export class TransactionGroup {
     return this.txs[0].chainId;
   }
 
+  /**
+   * The attempt that stands for the nonce: the mined one, or else the one
+   * expected to land. A speed up or cancel can lose to the tx it replaces.
+   */
   get maxGasTx() {
-    return findMaxGasTx(this.txs);
+    return this.txs.find(tx => tx.isCompleted) || findMaxGasTx(this.txs);
   }
 
   get originTx() {
@@ -1453,6 +1545,16 @@ export class TransactionGroup {
 
   get isCompleted() {
     return !!this.maxGasTx.isCompleted;
+  }
+
+  /** Still pending, but out of the queue, see `TransactionHistoryItem`. */
+  get isNonceUsed() {
+    return this.isPending && !!this.maxGasTx.isNonceUsed;
+  }
+
+  /** Left out of the lists, see `TransactionHistoryItem`. */
+  get isOutcomeUnknown() {
+    return this.isNonceUsed && !!this.maxGasTx.isOutcomeUnknown;
   }
 
   get isSynced() {
