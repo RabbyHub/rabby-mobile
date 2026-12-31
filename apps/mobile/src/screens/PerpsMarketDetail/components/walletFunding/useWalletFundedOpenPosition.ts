@@ -522,6 +522,8 @@ export const useWalletFundedOpenPosition = ({
         oid: number;
         avgPx: string;
         totalSz: string;
+        tpSlStatus?: 'none' | 'set' | 'partial' | 'failed' | 'accountChanged';
+        tpSlErrorMessage?: string;
       }
     | undefined
   >;
@@ -970,6 +972,13 @@ export const useWalletFundedOpenPosition = ({
               oid: number;
               avgPx: string;
               totalSz: string;
+              tpSlStatus?:
+                | 'none'
+                | 'set'
+                | 'partial'
+                | 'failed'
+                | 'accountChanged';
+              tpSlErrorMessage?: string;
             }
           | undefined;
         try {
@@ -1001,13 +1010,34 @@ export const useWalletFundedOpenPosition = ({
           return false;
         }
 
+        const tpSlIncomplete =
+          !!openRes?.tpSlStatus &&
+          openRes.tpSlStatus !== 'none' &&
+          openRes.tpSlStatus !== 'set';
+
         if (!isCurrent()) {
+          if (openRes && tpSlIncomplete) {
+            // Market order already filled before the switch completed, while
+            // follow-up TP/SL protection was skipped or failed. Surface the
+            // partial-fill warning instead of a generic openFailed toast.
+            dismissRunToast();
+            showWalletOrderErrorToast(
+              t('page.perpsDetail.PerpsWalletOrderStatus.tpSlNotFullySet'),
+            );
+            return false;
+          }
           handleAccountSwitched();
           return false;
         }
 
         dismissRunToast();
         if (openRes) {
+          if (tpSlIncomplete) {
+            showWalletOrderErrorToast(
+              t('page.perpsDetail.PerpsWalletOrderStatus.tpSlNotFullySet'),
+            );
+            return true;
+          }
           showWalletOrderSuccessToast(
             t('page.perpsDetail.PerpsWalletOrderStatus.submitted'),
           );

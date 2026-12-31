@@ -7,10 +7,17 @@ const mockFetchClearinghouseStateHttp = jest.fn();
 const mockFetchPositionOpenOrdersHttp = jest.fn(async () => undefined);
 const mockShowToast = jest.fn();
 
+let mockAccountAddress = '0x1111111111111111111111111111111111111111';
+let mockRuntimeGeneration = 1;
+let mockExchangeAddress = '0x1111111111111111111111111111111111111111';
+
 jest.mock('@/core/apis', () => ({
   apisPerps: {
     getPerpsSDK: () => ({
       exchange: {
+        get address() {
+          return mockExchangeAddress;
+        },
         updateLeverage: (...args: any[]) => mockUpdateLeverage(...args),
         marketOrderOpen: (...args: any[]) => mockMarketOrderOpen(...args),
         bindTpslByOrderId: (...args: any[]) => mockBindTpslByOrderId(...args),
@@ -29,21 +36,25 @@ jest.mock('@/hooks/perps/usePerpsStore', () => ({
   getDexByCoin: (coin: string) =>
     coin.includes(':') ? coin.split(':')[0] : '',
   getPerpsAccountRuntimeContext: () => ({
-    account: { address: '0x1111111111111111111111111111111111111111' },
-    generation: 1,
+    account: mockAccountAddress ? { address: mockAccountAddress } : null,
+    generation: mockRuntimeGeneration,
   }),
   perpsStore: Object.assign(
     (selector: any) =>
       selector({
-        currentPerpsAccount: {
-          address: '0x1111111111111111111111111111111111111111',
-        },
+        currentPerpsAccount: mockAccountAddress
+          ? {
+              address: mockAccountAddress,
+            }
+          : null,
       }),
     {
       getState: () => ({
-        currentPerpsAccount: {
-          address: '0x1111111111111111111111111111111111111111',
-        },
+        currentPerpsAccount: mockAccountAddress
+          ? {
+              address: mockAccountAddress,
+            }
+          : null,
       }),
     },
   ),
@@ -101,10 +112,13 @@ import { usePerpsPosition } from './usePerpsPosition';
 describe('usePerpsPosition handleOpenPosition', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    mockAccountAddress = '0x1111111111111111111111111111111111111111';
+    mockExchangeAddress = '0x1111111111111111111111111111111111111111';
+    mockRuntimeGeneration = 1;
     mockUpdateLeverage.mockResolvedValue({ status: 'ok' });
   });
 
-  it('binds TP/SL strictly after marketOrderOpen fills instead of racing in parallel', async () => {
+  it('binds TP/SL strictly after marketOrderOpen fills and validates every requested leg status', async () => {
     const events: string[] = [];
     let resolveMarketOpen!: (value: any) => void;
     mockMarketOrderOpen.mockImplementationOnce(() => {
@@ -115,7 +129,14 @@ describe('usePerpsPosition handleOpenPosition', () => {
     });
     mockBindTpslByOrderId.mockImplementationOnce(async () => {
       events.push('bindTpslByOrderId');
-      return { status: 'ok' };
+      return {
+        status: 'ok',
+        response: {
+          data: {
+            statuses: ['waitingForTrigger', { resting: { oid: 101 } }],
+          },
+        },
+      };
     });
 
     const { result } = renderHook(() => usePerpsPosition());
@@ -171,12 +192,135 @@ describe('usePerpsPosition handleOpenPosition', () => {
       oid: 99,
       avgPx: '100',
       totalSz: '0.9',
+      tpSlStatus: 'set',
+      tpSlErrorMessage: undefined,
     });
     expect(mockFetchClearinghouseStateHttp).toHaveBeenCalledWith('xyz');
     expect(mockFetchPositionOpenOrdersHttp).toHaveBeenCalledWith('xyz');
   });
 
-  it('does not call bindTpslByOrderId when marketOrderOpen fails and still returns filled when only TP/SL binding fails', async () => {
+  it('skips follow-up TP/SL submission if Perps account changes while market fill is pending', async () => {
+    let resolveMarketOpen!: (value: any) => void;
+    mockMarketOrderOpen.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          resolveMarketOpen = resolve;
+        }),
+    );
+
+    const { result } = renderHook(() => usePerpsPosition());
+
+    let openPromise!: Promise<any>;
+    await act(async () => {
+      openPromise = result.current.handleOpenPosition({
+        coin: 'xyz:NVDA',
+        size: '0.9',
+        leverage: 5,
+        marginMode: 'isolated',
+        direction: 'Long',
+        midPx: '100',
+        tpTriggerPx: '120',
+        slTriggerPx: '90',
+        orderType: 'market',
+        silentToast: true,
+      });
+      await Promise.resolve();
+    });
+
+    // User switches Perps account before market order resolves
+    mockAccountAddress = '0x2222222222222222222222222222222222222222';
+    mockExchangeAddress = '0x2222222222222222222222222222222222222222';
+    mockRuntimeGeneration = 2;
+
+    let filled: any;
+    await act(async () => {
+      resolveMarketOpen({
+        response: {
+          data: {
+            statuses: [
+              {
+                filled: {
+                  oid: 99,
+                  avgPx: '100',
+                  totalSz: '0.9',
+                },
+              },
+            ],
+          },
+        },
+      });
+      filled = await openPromise;
+    });
+
+    expect(mockBindTpslByOrderId).not.toHaveBeenCalled();
+    expect(mockFetchClearinghouseStateHttp).not.toHaveBeenCalled();
+    expect(mockFetchPositionOpenOrdersHttp).not.toHaveBeenCalled();
+    expect(filled).toEqual({
+      oid: 99,
+      avgPx: '100',
+      totalSz: '0.9',
+      tpSlStatus: 'accountChanged',
+      tpSlErrorMessage:
+        'page.perpsDetail.PerpsWalletOrderStatus.tpSlNotFullySet',
+    });
+  });
+
+  it('reports partial TP/SL outcome when one leg is rejected or missing in response statuses', async () => {
+    mockMarketOrderOpen.mockResolvedValueOnce({
+      response: {
+        data: {
+          statuses: [
+            {
+              filled: {
+                oid: 102,
+                avgPx: '100',
+                totalSz: '0.9',
+              },
+            },
+          ],
+        },
+      },
+    });
+    mockBindTpslByOrderId.mockResolvedValueOnce({
+      status: 'ok',
+      response: {
+        data: {
+          statuses: ['waitingForTrigger', { error: 'SL trigger invalid' }],
+        },
+      },
+    });
+
+    const { result } = renderHook(() => usePerpsPosition());
+
+    let res: any;
+    await act(async () => {
+      res = await result.current.handleOpenPosition({
+        coin: 'xyz:NVDA',
+        size: '0.9',
+        leverage: 5,
+        marginMode: 'isolated',
+        direction: 'Long',
+        midPx: '100',
+        tpTriggerPx: '120',
+        slTriggerPx: '90',
+        orderType: 'market',
+      });
+    });
+
+    expect(res).toEqual({
+      oid: 102,
+      avgPx: '100',
+      totalSz: '0.9',
+      tpSlStatus: 'partial',
+      tpSlErrorMessage: 'SL trigger invalid',
+    });
+    expect(mockShowToast).toHaveBeenCalledWith(
+      'page.perpsDetail.PerpsWalletOrderStatus.tpSlNotFullySet',
+      'error',
+    );
+  });
+
+  it('does not call bindTpslByOrderId when marketOrderOpen fails and reports failed tpSlStatus when bind rejects', async () => {
     mockMarketOrderOpen.mockRejectedValueOnce(new Error('Insufficient margin'));
     const { result } = renderHook(() => usePerpsPosition());
 
@@ -200,7 +344,8 @@ describe('usePerpsPosition handleOpenPosition', () => {
     expect(mockBindTpslByOrderId).not.toHaveBeenCalled();
     expect(mockShowToast).toHaveBeenCalledWith('Insufficient margin', 'error');
 
-    // If parent order fills but TP/SL bind fails, parent fill is preserved
+    // If parent order fills but TP/SL bind rejects, parent fill is preserved
+    // with explicit failed tpSlStatus so callers never report full success.
     mockMarketOrderOpen.mockResolvedValueOnce({
       response: {
         data: {
@@ -238,6 +383,8 @@ describe('usePerpsPosition handleOpenPosition', () => {
       oid: 100,
       avgPx: '100',
       totalSz: '0.9',
+      tpSlStatus: 'failed',
+      tpSlErrorMessage: 'Invalid TP price',
     });
   });
 });

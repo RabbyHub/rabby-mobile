@@ -3190,7 +3190,8 @@
         "submitted": "Pesanan dikirim.",
         "timedOut": "Pesanan kehabisan waktu. Silakan kirim ulang.",
         "priceChanged": "Harga berubah. Silakan kirim ulang.",
-        "openFailed": "Gagal membuka posisi."
+        "openFailed": "Gagal membuka posisi.",
+        "tpSlNotFullySet": "Posisi terbuka, tetapi TP/SL belum sepenuhnya diatur. Silakan atur di detail posisi."
       }
     },
     "devUIBuiltInPages": {

@@ -3200,7 +3200,8 @@
         "submitted": "Ordre soumis.",
         "timedOut": "L'ordre a expiré. Veuillez réessayer.",
         "priceChanged": "Le prix a changé. Veuillez soumettre à nouveau.",
-        "openFailed": "Échec de l’ouverture de la position."
+        "openFailed": "Échec de l’ouverture de la position.",
+        "tpSlNotFullySet": "Position ouverte, mais le TP/SL n’a pas été entièrement défini. Veuillez le configurer dans les détails de la position."
       }
     },
     "devUIBuiltInPages": {
