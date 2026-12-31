@@ -45,7 +45,14 @@ jest.mock('@/utils/transaction', () => ({ openTxExternalUrl: jest.fn() }));
 jest.mock('../../AddressItemInDetail', () => ({
   AddressItemInDetail: () => null,
 }));
-jest.mock('../../TxStatusItem', () => ({ TxStatusItem: () => null }));
+jest.mock('../../TxStatusItem', () => {
+  const { Text } = require('react-native');
+  return {
+    TxStatusItem: (props: { isPending?: boolean }) => (
+      <Text>{props.isPending ? 'pending' : 'finished'}</Text>
+    ),
+  };
+});
 jest.mock('../../detailColors', () => ({
   makeHistoryDetailColors: () => ({}),
 }));
@@ -98,6 +105,28 @@ it('keeps the guide once a queued tx becomes the first one', () => {
   mockPendings = [makeTx(101)];
   rerender(detail(makeTx(101)));
   expect(shown()).toEqual({ actions: false, guide: true });
+});
+
+it('is no longer pending once the outcome is unknown, and says why', () => {
+  mockPendings = [makeTx(100)];
+  const { rerender } = render(detail(makeTx(100)));
+  expect(screen.getByText('pending')).toBeTruthy();
+
+  mockPendings = [makeTx(101)];
+  rerender(
+    detail({
+      ...makeTx(100),
+      isNonceUsed: true,
+      isOutcomeUnknown: true,
+    } as TransactionGroup),
+  );
+  expect(screen.queryByText('pending')).toBeNull();
+  expect(screen.getByText('page.transactions.detail.Unknown')).toBeTruthy();
+
+  expect(shown()).toEqual({ actions: false, guide: false });
+  expect(
+    screen.getByText('page.activities.signedTx.tips.nonceUsed'),
+  ).toBeTruthy();
 });
 
 it('offers nothing once the tx is confirmed', () => {

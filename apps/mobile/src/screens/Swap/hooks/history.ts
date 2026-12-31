@@ -150,6 +150,11 @@ const fetchLocalSwapPendingTx = (address: string) => {
   ) as SwapTxHistoryItem;
 };
 
+/**
+ * What has become of a pending tx on display: the finished tx, `null` when it
+ * is not to be shown any more (the lists leave it out, or its record is gone),
+ * and `undefined` while nothing has changed.
+ */
 export const fetchRefreshLocalData = (
   data: SwapTxHistoryItem | SendTxHistoryItem,
   type: 'swap' | 'send',
@@ -169,7 +174,10 @@ export const fetchRefreshLocalData = (
     type,
   );
 
-  if (newData?.status !== 'pending') {
+  if (!newData || newData.isOutcomeUnknown) {
+    return null;
+  }
+  if (newData.status !== 'pending') {
     return newData;
   }
 };
@@ -220,11 +228,11 @@ export const usePollSwapPendingNumber = (enabled = true) => {
   useInterval(
     () => {
       if (localPendingTxData) {
-        const refreshTx = fetchRefreshLocalData(
-          localPendingTxData,
-          'swap',
-        ) as SwapTxHistoryItem;
-        if (refreshTx) {
+        const refreshTx = fetchRefreshLocalData(localPendingTxData, 'swap') as
+          | SwapTxHistoryItem
+          | null
+          | undefined;
+        if (refreshTx !== undefined) {
           setLocalPendingTxData(refreshTx);
         }
       }
