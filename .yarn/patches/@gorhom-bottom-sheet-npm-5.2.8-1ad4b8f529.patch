@@ -308,3 +308,47 @@ diff --git a/src/hooks/useAnimatedKeyboard.ts b/src/hooks/useAnimatedKeyboard.ts
      };
    }, [handleKeyboardEvent]);
  
+diff --git a/src/components/bottomSheet/BottomSheetContent.tsx b/src/components/bottomSheet/BottomSheetContent.tsx
+index a615d7db599a0e4e675e68b547e1c37cd709eb4c..d7c98296741fdadc265d36fc3d1e2fab40f07a9d 100644
+--- a/src/components/bottomSheet/BottomSheetContent.tsx
++++ b/src/components/bottomSheet/BottomSheetContent.tsx
+@@ -46,7 +46,6 @@ function BottomSheetContentComponent({
+     enableDynamicSizing,
+     overDragResistanceFactor,
+     enableContentPanningGesture,
+-    animatedPosition,
+     animatedLayoutState,
+     animatedDetentsState,
+     animatedSheetHeight,
+@@ -140,12 +139,17 @@ function BottomSheetContentComponent({
+       return 0;
+     }
+ 
+-    const { highestDetentPosition } = animatedDetentsState.get();
+-
+-    const highestSnapPoint = Math.max(
+-      highestDetentPosition ?? 0,
+-      animatedPosition.get()
+-    );
++    /**
++     * [rabby] Use the highest detent, not the live position. Above the highest
++     * detent `Math.max(highestDetentPosition, animatedPosition)` is the detent
++     * anyway (the over-drag this padding covers); below it the larger value only
++     * extends the container further off-screen, since the content box is
++     * `height - paddingBottom` either way. Reading `animatedPosition` here
++     * re-targeted the `height`/`paddingBottom` layout animation, and so a full
++     * layout pass, on every frame of an open, close or drag.
++     */
++    const highestSnapPoint =
++      animatedDetentsState.get().highestDetentPosition ?? 0;
+     /**
+      * added safe area to prevent the sheet from floating above
+      * the bottom of the screen, when sheet being over dragged or
+@@ -172,7 +176,6 @@ function BottomSheetContentComponent({
+     return paddingBottom;
+   }, [
+     overDragResistanceFactor,
+-    animatedPosition,
+     animatedLayoutState,
+     animatedDetentsState,
+     animatedKeyboardState,

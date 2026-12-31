@@ -6490,7 +6490,7 @@ __metadata:
 
 "@gorhom/bottom-sheet@patch:@gorhom/bottom-sheet@npm%3A5.2.8#./.yarn/patches/@gorhom-bottom-sheet-npm-5.2.8-1ad4b8f529.patch::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
   version: 5.2.8
-  resolution: "@gorhom/bottom-sheet@patch:@gorhom/bottom-sheet@npm%3A5.2.8#./.yarn/patches/@gorhom-bottom-sheet-npm-5.2.8-1ad4b8f529.patch::version=5.2.8&hash=a77c85&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
+  resolution: "@gorhom/bottom-sheet@patch:@gorhom/bottom-sheet@npm%3A5.2.8#./.yarn/patches/@gorhom-bottom-sheet-npm-5.2.8-1ad4b8f529.patch::version=5.2.8&hash=9d7db6&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
   dependencies:
     "@gorhom/portal": "npm:1.0.14"
     invariant: "npm:^2.2.4"
@@ -6506,7 +6506,7 @@ __metadata:
       optional: true
     "@types/react-native":
       optional: true
-  checksum: 10/e083c4b42563e1ac651d5d8a52698daadcd31745ff9b11c3edf684090a071006d7efeb39a1062e5c16b7725049221e3cd10fd1cc2d7e94127c9baa01a8838c92
+  checksum: 10/434c45c915b15dc75ea446040247bb7f96e25e3ef5057522b2b6020b6b77fa5be0c9c5747e8a29abfee9b336e7b30dd92cea57bc6468764f2cbf2bd9c7a967b1
   languageName: node
   linkType: hard
 
@@ -11976,7 +11976,7 @@ __metadata:
 
 "@rneui/base@patch:@rneui/base@npm%3A4.0.0-rc.8#./.yarn/patches/@rneui-base-npm-4.0.0-rc.8-23456f2e0d.patch::locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A.":
   version: 4.0.0-rc.8
-  resolution: "@rneui/base@patch:@rneui/base@npm%3A4.0.0-rc.8#./.yarn/patches/@rneui-base-npm-4.0.0-rc.8-23456f2e0d.patch::version=4.0.0-rc.8&hash=cd9028&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
+  resolution: "@rneui/base@patch:@rneui/base@npm%3A4.0.0-rc.8#./.yarn/patches/@rneui-base-npm-4.0.0-rc.8-23456f2e0d.patch::version=4.0.0-rc.8&hash=283cd2&locator=%40rabby-wallet%2Fmobile-monorepo%40workspace%3A."
   dependencies:
     "@types/react-native-vector-icons": "npm:^6.4.10"
     color: "npm:^3.2.1"
@@ -11987,7 +11987,7 @@ __metadata:
   peerDependencies:
     react-native-safe-area-context: ">= 3.0.0"
     react-native-vector-icons: ">7.0.0"
-  checksum: 10/3220f921c132906766b9f7eb69b837651ba663f2219dbada3c7fe084b31767820c1a3587154ba9366d1d803091e3ec6ea7f6a031e35cec4f80f2294368c65272
+  checksum: 10/81e545dcdbb025c7f3139580f111630658e9964b4109354e25668ea248cdc7189c963ee941956c716333d02b7ca4c1301e4f831563b1827d7569437bb855943b
   languageName: node
   linkType: hard
 
