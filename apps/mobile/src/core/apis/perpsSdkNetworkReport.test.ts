@@ -1,12 +1,42 @@
 const mockCaptureException = jest.fn();
 const mockRequest = jest.fn();
 const mockNetInfo: {
-  state: { isConnected: boolean | null };
-  listener: ((state: { isConnected: boolean | null }) => void) | null;
-} = { state: { isConnected: true }, listener: null };
+  state: {
+    isConnected: boolean | null;
+    type?: string;
+    details?: Record<string, unknown> | null;
+  };
+  listener:
+    | ((state: {
+        isConnected: boolean | null;
+        type?: string;
+        details?: Record<string, unknown> | null;
+      }) => void)
+    | null;
+} = {
+  state: { isConnected: true, type: 'wifi', details: null },
+  listener: null,
+};
+const mockAppStateListeners = new Set<(state: string) => void>();
 
 jest.mock('@sentry/react-native', () => ({
   captureException: (...args: unknown[]) => mockCaptureException(...args),
+}));
+
+jest.mock('react-native', () => ({
+  AppState: {
+    currentState: 'active',
+    addEventListener: jest.fn(
+      (_event: string, listener: (state: string) => void) => {
+        mockAppStateListeners.add(listener);
+        return {
+          remove: () => {
+            mockAppStateListeners.delete(listener);
+          },
+        };
+      },
+    ),
+  },
 }));
 
 jest.mock('@react-native-community/netinfo', () => ({
@@ -39,6 +69,7 @@ jest.mock('@rabby-wallet/hyperliquid-sdk', () => {
 
 import { HttpClient } from '@rabby-wallet/hyperliquid-sdk';
 import type { WebSocketClient } from '@rabby-wallet/hyperliquid-sdk';
+import { AppState } from 'react-native';
 import { appMMKV } from '@/core/storage/mmkvInstances';
 import { APP_MMKV_WEAK_KEYS } from '@/core/storage/mmkvConstants';
 import {
@@ -54,9 +85,17 @@ const SECOND = 1000;
 const REPORT_AFTER = PERPS_NET_OUTAGE_REPORT_AFTER_MS;
 
 const at = (ms: number) => jest.setSystemTime(BASE_TIME + ms);
-const setDeviceOnline = (isConnected: boolean | null) => {
-  mockNetInfo.state = { isConnected };
+const setDeviceOnline = (
+  isConnected: boolean | null,
+  type = 'wifi',
+  details: Record<string, unknown> | null = null,
+) => {
+  mockNetInfo.state = { isConnected, type, details };
   mockNetInfo.listener?.(mockNetInfo.state);
+};
+const setAppState = (state: 'active' | 'background' | 'inactive') => {
+  (AppState as { currentState: string }).currentState = state;
+  mockAppStateListeners.forEach(listener => listener(state));
 };
 
 const client = new HttpClient();
@@ -73,6 +112,7 @@ const failInfoAt = async (ms: number, message = 'Network request failed') => {
 beforeEach(() => {
   jest.useFakeTimers();
   at(0);
+  setAppState('active');
   appMMKV.delete(APP_MMKV_WEAK_KEYS.PERPS_NET_REPORT);
   mockCaptureException.mockClear();
 });
@@ -199,6 +239,10 @@ describe('attachPerpsWsReconnectReport', () => {
   const makeFakeWs = () => {
     const listeners: Record<string, Listener[]> = {};
     const ws = {
+      channels: new Map([
+        ['sub1', {}],
+        ['sub2', {}],
+      ]),
       on: (event: string, listener: Listener) => {
         (listeners[event] ??= []).push(listener);
       },
@@ -212,8 +256,12 @@ describe('attachPerpsWsReconnectReport', () => {
     return { ws: ws as unknown as WebSocketClient, emit, failAt };
   };
 
-  beforeEach(() => {
+  beforeEach(async () => {
     setDeviceOnline(true);
+    mockRequest.mockReset();
+    mockRequest.mockResolvedValueOnce('ok');
+    await callInfo();
+    mockCaptureException.mockClear();
   });
 
   it('does not report a reconnect burst that has not lasted 60s', () => {
@@ -238,11 +286,69 @@ describe('attachPerpsWsReconnectReport', () => {
     expect(mockCaptureException).toHaveBeenCalledTimes(1);
     const [error, hint] = mockCaptureException.mock.calls[0];
     expect(error.message).toBe('Hyperliquid WebSocket keeps reconnecting');
+    expect(hint.tags).toEqual({
+      perps_http_state: 'ok',
+      perps_net_type: 'wifi',
+    });
     expect(hint.extra).toEqual({
       attempt: 5,
       delayMs: 1000,
+      failures: 5,
       outageMs: REPORT_AFTER + 5 * SECOND,
       everConnected: false,
+      netType: 'wifi',
+      cellularGeneration: null,
+      httpInOutage: false,
+      msSinceLastHttpOk: expect.any(Number),
+      appState: 'active',
+      wsChannelCount: 2,
+    });
+  });
+
+  it('resets the outage window when the app goes to background and resumes', () => {
+    const { ws, failAt } = makeFakeWs();
+    attachPerpsWsReconnectReport(ws);
+
+    failAt(0, 1);
+    at(10 * SECOND);
+    setAppState('background');
+    at(REPORT_AFTER + SECOND);
+    setAppState('active');
+    // Returning to foreground after 61s in background with 1 reconnect failure
+    // must start a fresh foreground outage window instead of reporting immediately.
+    failAt(REPORT_AFTER + SECOND, 1);
+    expect(mockCaptureException).not.toHaveBeenCalled();
+
+    failAt(2 * REPORT_AFTER + SECOND, 2);
+    expect(mockCaptureException).toHaveBeenCalledTimes(1);
+    expect(mockCaptureException.mock.calls[0][1].extra).toMatchObject({
+      attempt: 2,
+      failures: 2,
+      outageMs: REPORT_AFTER,
+    });
+  });
+
+  it('tags HTTP outage state and cellular generation on WS reconnect reports', async () => {
+    const { ws, failAt } = makeFakeWs();
+    attachPerpsWsReconnectReport(ws);
+    setDeviceOnline(true, 'cellular', { cellularGeneration: '5g' });
+
+    await failInfoAt(0);
+    failAt(0, 1);
+    failAt(REPORT_AFTER + SECOND, 2);
+
+    expect(mockCaptureException).toHaveBeenCalledTimes(1);
+    const [, hint] = mockCaptureException.mock.calls[0];
+    expect(hint.tags).toEqual({
+      perps_http_state: 'failing',
+      perps_net_type: 'cellular',
+    });
+    expect(hint.extra).toMatchObject({
+      failures: 2,
+      netType: 'cellular',
+      cellularGeneration: '5g',
+      httpInOutage: true,
+      wsChannelCount: 2,
     });
   });
 
