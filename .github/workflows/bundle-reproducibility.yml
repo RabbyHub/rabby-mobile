@@ -5,6 +5,9 @@ on:
     branches: [develop]
     paths:
       - 'apps/mobile/metro.config.js'
+      - 'apps/mobile/Warden-RN/**'
+      - 'apps/mobile/scripts/warden-policy.test.cjs'
+      - 'apps/mobile/scripts/check-warden-worker.cjs'
       - 'apps/mobile/babel.config.js'
       - 'apps/mobile/scripts/unsigned/**'
       - 'apps/mobile/scripts/loadables-aliases.generated.cjs'
@@ -77,6 +80,12 @@ jobs:
 
       - name: Build workspace packages
         run: yarn build
+
+      - name: Check Warden policy and repeated Worker serialization
+        working-directory: apps/mobile
+        run: |
+          node --test scripts/warden-policy.test.cjs
+          node scripts/check-warden-worker.cjs
 
       - name: Check cold/warm bundle reproducibility
         run: time yarn workspace rabby-mobile check:bundle-reproducibility --platform android
