@@ -6,13 +6,17 @@ import { apiCustomTestnet } from '@/core/apis/customTestnet';
 import { sendRequest } from '@/core/apis/sendRequest';
 import { apisTransactionHistory } from '@/core/apis/transactionHistory';
 import { getTransactionHistoryListSnapshot } from '@/core/serviceApi/transactionHistory';
-import type { TransactionGroup } from '@/core/services/transactionHistory';
+import type {
+  TransactionGroup,
+  TransactionHistoryItem,
+} from '@/core/services/transactionHistory';
 import { useAccounts } from '@/hooks/account';
 import { useSwitchSceneCurrentAccount } from '@/hooks/accountsSwitcher';
 import { useTheme2024 } from '@/hooks/theme';
 import type { Account } from '@/types/account';
 import { findTxSigningAccount } from '@/utils/account';
 import { findChain } from '@/utils/chain';
+import { EVENTS, eventBus } from '@/utils/events';
 import { intToHex } from '@/utils/number';
 import {
   getFirstPendingNonces,
@@ -27,6 +31,21 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import { View } from 'react-native';
 
 type ReplaceType = 'speedUp' | 'cancel';
+
+/**
+ * What a speed up does not carry over. Without them it would be another tx: an
+ * EIP-7702 revoke that revokes nothing, or a Tempo batch without its calls.
+ */
+const NOT_CARRIED_OVER = ['authorizationList', 'calls', 'keyAuthorization'];
+
+const checkCanSpeedUp = (rawTx: object) =>
+  NOT_CARRIED_OVER.every(field => {
+    const value = (rawTx as Record<string, unknown>)[field];
+    return Array.isArray(value) ? !value.length : !value;
+  });
+
+const isSameTx = (a: TransactionHistoryItem, b: TransactionHistoryItem) =>
+  a.hash && b.hash ? a.hash === b.hash : a.reqId === b.reqId;
 
 /**
  * Cancel / Speed Up for the first pending transaction of an address on a
@@ -49,23 +68,33 @@ export const PendingTxActions = ({
   });
   const [replacing, setReplacing] = useState<ReplaceType | null>(null);
   const isReplacingRef = useRef(false);
+  const canSpeedUp = checkCanSpeedUp(data.maxGasTx.rawTx);
 
   // what is shown may be a poll behind the queue
-  const checkIsFirstPending = () => {
+  const checkIsReplaceable = () => {
     const { pendings } = getTransactionHistoryListSnapshot(data.address);
     const latest = pendings.find(
-      item => item.chainId === data.chainId && item.nonce === data.nonce,
+      item =>
+        item.chainId === data.chainId &&
+        item.nonce === data.nonce &&
+        item.nonceKey === data.nonceKey,
     );
     if (!latest || latest.isNonceUsed) {
       toast.info(t('page.activities.signedTx.tips.nonceUsed'));
       return false;
     }
-    const isFirst =
-      getPendingTxPosition(getFirstPendingNonces(pendings), latest) === 'first';
-    if (!isFirst) {
+    if (
+      getPendingTxPosition(getFirstPendingNonces(pendings), latest) !== 'first'
+    ) {
       toast.info(t('page.activities.signedTx.tips.canNotCancel'));
+      return false;
     }
-    return isFirst;
+    if (!isSameTx(latest.maxGasTx, data.maxGasTx)) {
+      // already replaced: show that tx first, it is the one to act on
+      eventBus.emit(EVENTS.RELOAD_TX, { addressList: [data.address] });
+      return false;
+    }
+    return true;
   };
 
   // The nonce can be used up without this device knowing: a new tx with it
@@ -84,10 +113,12 @@ export const PendingTxActions = ({
     }
   };
 
-  /** Requests a tx with the same nonce and a higher gas price. */
+  /**
+   * Requests a tx with the same nonce and a higher gas price. It replaces the
+   * tx shown: speeding up a cancel must not bring the canceled tx back.
+   */
   const replaceTx = async (type: ReplaceType) => {
     const { maxGasTx } = data;
-    const originTx = data.originTx || maxGasTx;
     const account = findTxSigningAccount(accounts, data);
     const chain = findChain({ id: data.chainId });
     if (!account) {
@@ -107,13 +138,7 @@ export const PendingTxActions = ({
         ? await apiCustomTestnet.getCustomTestnetGasMarket({
             chainId: chain.id,
           })
-        : await apiProvider.gasMarketV2(
-            {
-              chain,
-              tx: type === 'speedUp' ? originTx.rawTx : maxGasTx.rawTx,
-            },
-            account,
-          );
+        : await apiProvider.gasMarketV2({ chain, tx: maxGasTx.rawTx }, account);
       const gasPrice = intToHex(
         Math.round(
           Math.max(
@@ -127,12 +152,12 @@ export const PendingTxActions = ({
       const tx =
         type === 'speedUp'
           ? {
-              from: originTx.rawTx.from,
-              value: originTx.rawTx.value,
-              data: originTx.rawTx.data,
-              nonce: originTx.rawTx.nonce,
-              chainId: originTx.rawTx.chainId,
-              to: originTx.rawTx.to,
+              from: maxGasTx.rawTx.from,
+              value: maxGasTx.rawTx.value,
+              data: maxGasTx.rawTx.data,
+              nonce: maxGasTx.rawTx.nonce,
+              chainId: maxGasTx.rawTx.chainId,
+              to: maxGasTx.rawTx.to,
               gasPrice,
               isSpeedUp: true,
               reqId: maxGasTx.reqId,
@@ -148,6 +173,10 @@ export const PendingTxActions = ({
               reqId: maxGasTx.reqId,
             };
 
+      // the queue may have changed while the nonce and gas were read
+      if (!checkIsReplaceable()) {
+        return;
+      }
       await sendRequest({
         data: { method: 'eth_sendTransaction', params: [tx] },
         session: INTERNAL_REQUEST_SESSION,
@@ -179,7 +208,7 @@ export const PendingTxActions = ({
   };
 
   const handlePress = useMemoizedFn((type: ReplaceType) => {
-    if (!isReplacingRef.current && checkIsFirstPending()) {
+    if (!isReplacingRef.current && checkIsReplaceable()) {
       handleReplaceTx(type);
     }
   });
@@ -207,13 +236,15 @@ export const PendingTxActions = ({
         // left to Button while it shows the loading or disabled color
         buttonStyle={[
           styles.buttonInner,
-          !!speedUpColor && !replacing && { backgroundColor: speedUpColor },
+          !!speedUpColor &&
+            !replacing &&
+            canSpeedUp && { backgroundColor: speedUpColor },
         ]}
         titleStyle={styles.title}
         title={t('page.transactions.detail.SpeedUp')}
         accessibilityLabel={t('page.transactions.detail.SpeedUp')}
         loading={replacing === 'speedUp'}
-        disabled={replacing === 'cancel'}
+        disabled={replacing === 'cancel' || !canSpeedUp}
         onPress={() => handlePress('speedUp')}
       />
     </View>

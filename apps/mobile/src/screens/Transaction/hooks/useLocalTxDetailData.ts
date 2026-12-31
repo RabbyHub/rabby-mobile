@@ -20,8 +20,9 @@ export function useLocalTxDetailData(initialData: TransactionGroup) {
       data.nonce,
     );
 
-    if (groups?.[0]) {
-      setData(groups[0]);
+    const latest = groups?.find(item => item.nonceKey === data.nonceKey);
+    if (latest) {
+      setData(latest);
     }
   });
 

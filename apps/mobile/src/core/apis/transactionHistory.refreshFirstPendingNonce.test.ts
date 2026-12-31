@@ -79,6 +79,25 @@ describe('refreshFirstPendingNonce', () => {
     ]);
   });
 
+  it('applies receipts from the lowest nonce up, one after another', async () => {
+    // completing a tx drops the pending ones below it, as the service does
+    const completed: number[] = [];
+    mockRequestETHRpc.mockResolvedValue('0x66');
+    mockReloadTx.mockImplementation(async ({ nonce }) => {
+      // the receipt of the later nonce is the faster one
+      await new Promise(resolve => setTimeout(resolve, nonce === 100 ? 20 : 0));
+      if (mockPendings.some(item => item.nonce === nonce)) {
+        completed.push(nonce);
+      }
+      mockPendings = mockPendings.filter(
+        item => item.chainId !== 1 || item.nonce > nonce,
+      );
+    });
+
+    await expect(refresh()).resolves.toBe(102);
+    expect(completed).toEqual([100, 101]);
+  });
+
   it('returns nothing once the whole queue is confirmed', async () => {
     mockRequestETHRpc.mockResolvedValue('0x67');
 

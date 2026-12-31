@@ -2,6 +2,7 @@ import { appStorage } from '../storage/mmkv';
 import { APP_STORE_NAMES } from '../storage/storeConstant';
 import { migrateService } from '@/migrations/migrations';
 import { traceAndroidInstant } from '../utils/androidTrace';
+import { getWatchedTx } from '../utils/watchedTxId';
 import {
   getRegisteredService,
   isCoreServiceLoaded,
@@ -90,7 +91,12 @@ async function restorePendingTransactions(
         return;
       }
 
-      const key = `${item.address}_${item.nonce}_${chain.enum}`;
+      const { id: key, nonceKey } = getWatchedTx({
+        address: item.address,
+        nonce: item.nonce,
+        chain,
+        rawTx: item.maxGasTx.rawTx,
+      });
       if (transactionWatcherService.hasTx(key)) {
         return;
       }
@@ -102,6 +108,7 @@ async function restorePendingTransactions(
           nonce: String(item.nonce),
           hash: hash!,
           chain: chain.enum,
+          nonceKey,
         });
       });
     });

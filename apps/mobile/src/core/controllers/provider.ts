@@ -68,6 +68,7 @@ import { is1559Tx, is7702Tx, validateGasPriceRange } from '@/utils/transaction';
 import { eventBus, EVENTS } from '@/utils/events';
 import { BroadcastEvent } from '@/constant/event';
 import { createDappBySession } from '@/core/utils/createDappBySession';
+import { getWatchedTx } from '@/core/utils/watchedTxId';
 import { INTERNAL_REQUEST_ORIGIN, INTERNAL_REQUEST_SESSION } from '@/constant';
 import { ethers } from 'ethers';
 import { getGlobalProvider } from '../apis/globalProvider';
@@ -1171,11 +1172,18 @@ class ProviderController extends BaseController {
           );
         }
         if (hash) {
+          const { id: watchedId, nonceKey } = getWatchedTx({
+            address: txParams.from,
+            nonce: approvalRes.nonce,
+            chain: { enum: chain, serverId: chainItem?.serverId },
+            rawTx: _rawTx,
+          });
           void transactionWatcherServiceApi
-            .addTx(`${txParams.from}_${approvalRes.nonce}_${chain}`, {
+            .addTx(watchedId, {
               nonce: approvalRes.nonce,
               hash,
               chain,
+              nonceKey,
             })
             .catch(error => {
               console.error('[transactionWatcher] addTx failed', error);

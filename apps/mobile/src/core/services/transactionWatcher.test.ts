@@ -30,15 +30,21 @@ const mockReloadTx = jest.fn(async () => 21000);
 
 /** What the local history knows: the next nonce it was told, what it hides. */
 let nextNonce: number;
+let leftOutNonces: number[];
 const mockHistory = {
   reloadTx: mockReloadTx,
   updateUsedNonces: jest.fn((params: { nextNonce: number }) => {
     nextNonce = params.nextNonce;
   }),
   getPendingTxsByNonce: (_address: string, _chainId: number, nonce: number) => [
-    { isNonceUsed: nonce < nextNonce },
+    {
+      isNonceUsed: nonce < nextNonce,
+      isOutcomeUnknown: nonce < nextNonce && leftOutNonces.includes(nonce),
+    },
   ],
-  markOutcomeUnknown: jest.fn(),
+  markOutcomeUnknown: jest.fn(({ nonce }: { nonce: number }) => {
+    leftOutNonces.push(nonce);
+  }),
 };
 
 const createWatcher = () =>
@@ -59,6 +65,7 @@ const mine = (minedHash: string) =>
 beforeEach(() => {
   jest.clearAllMocks();
   nextNonce = 0;
+  leftOutNonces = [];
 });
 
 it.each(['0xorigin', '0xspeedup', '0xcancel'])(
@@ -77,6 +84,7 @@ it.each(['0xorigin', '0xspeedup', '0xcancel'])(
       address: ADDRESS,
       nonce: 5,
       chainId: 1,
+      hash: minedHash,
     });
     expect(mockEmit).toHaveBeenCalledWith('TX_COMPLETED', {
       address: ADDRESS,
@@ -86,6 +94,51 @@ it.each(['0xorigin', '0xspeedup', '0xcancel'])(
     expect(watcher.hasTx(idOf(5))).toBe(false);
   },
 );
+
+it('reports the tx as it was sent, however the node spells its hash', async () => {
+  const watcher = createWatcher();
+  add(watcher, '0xAbC');
+  mockEthRPC.mockResolvedValue({ transactionHash: '0xabc', status: '0x1' });
+
+  await watcher._queryList([idOf(5)]);
+  await Promise.resolve();
+
+  expect(mockEmit).toHaveBeenCalledWith(
+    'TX_COMPLETED',
+    expect.objectContaining({ hash: '0xAbC' }),
+  );
+});
+
+it('ignores the receipt of another tx', async () => {
+  const watcher = createWatcher();
+  add(watcher, '0xa');
+  mockEthRPC.mockResolvedValue({ transactionHash: '0xb', status: '0x1' });
+
+  // neither mined nor missing: nothing was said about this tx
+  await expect(watcher.checkStatus(idOf(5))).resolves.toBeUndefined();
+  await watcher._queryList([idOf(5)]);
+
+  expect(mockEmit).not.toHaveBeenCalled();
+  expect(watcher.hasTx(idOf(5))).toBe(true);
+});
+
+it('keeps a tx of a Tempo nonce key when the account completes that nonce', async () => {
+  const watcher = createWatcher();
+  const keyedId = `${idOf(5)}_key1`;
+  add(watcher, '0xaccount');
+  watcher.addTx(keyedId, {
+    hash: '0xkeyed',
+    nonce: '5',
+    chain: CHAINS_ENUM.ETH,
+    nonceKey: '1',
+  });
+  mine('0xaccount');
+
+  await watcher._queryList([idOf(5), keyedId]);
+
+  expect(watcher.hasTx(idOf(5))).toBe(false);
+  expect(watcher.hasTx(keyedId)).toBe(true);
+});
 
 it('keeps watching while no attempt is mined', async () => {
   const watcher = createWatcher();
@@ -189,9 +242,96 @@ describe('the nonce of a tx without a receipt', () => {
       chainId: 1,
       nonce: 5,
     });
-    // nothing more to ask about it, the one still waiting stays watched
+  });
+
+  // batch revoke waits for this event before it sends the next tx
+  it('still reports a receipt that shows up after that, asking less often', async () => {
+    const watcher = createWatcher();
+    add(watcher, '0x5');
+    network('0x6');
+    await poll(watcher, [idOf(5)], 5);
+    expect(mockHistory.markOutcomeUnknown).toHaveBeenCalledTimes(1);
+
+    mockEthRPC.mockClear();
+    await poll(watcher, [idOf(5)], 12);
+    // a minute: two receipts, and the nonce is settled
+    expect(mockEthRPC).toHaveBeenCalledTimes(2);
+    expect(nonceCalls()).toHaveLength(0);
+
+    network('0x6', { transactionHash: '0x5', status: '0x1' });
+    await poll(watcher, [idOf(5)], 6);
+    expect(mockEmit).toHaveBeenCalledWith('TX_COMPLETED', {
+      address: ADDRESS,
+      hash: '0x5',
+      gasUsed: 21000,
+    });
     expect(watcher.hasTx(idOf(5))).toBe(false);
-    expect(watcher.hasTx(idOf(6))).toBe(true);
+  });
+
+  it('is watched as usual again when the network turns out not to be past it', async () => {
+    const watcher = createWatcher();
+    add(watcher, '0x5');
+    network('0x6');
+    await poll(watcher, [idOf(5)], 5);
+
+    nextNonce = 5;
+    mockEthRPC.mockClear();
+    await poll(watcher, [idOf(5)], 2);
+    expect(mockEthRPC.mock.calls.length - nonceCalls().length).toBe(2);
+  });
+
+  it('is not asked for on behalf of a Tempo nonce key', async () => {
+    const watcher = createWatcher();
+    const id = `${idOf(5)}_key1`;
+    watcher.addTx(id, {
+      hash: '0x5',
+      nonce: '5',
+      chain: CHAINS_ENUM.ETH,
+      nonceKey: '1',
+    });
+    network('0x6');
+    await poll(watcher, [id], 6);
+
+    expect(nonceCalls()).toHaveLength(0);
+    expect(watcher.hasTx(id)).toBe(true);
+  });
+
+  it('goes on when txs are cleared while another queue is asked about', async () => {
+    const watcher = createWatcher();
+    const otherId = '0xdef_5_ETH';
+    add(watcher, '0xa');
+    watcher.addTx(otherId, {
+      hash: '0xb',
+      nonce: '5',
+      chain: CHAINS_ENUM.ETH,
+    });
+    jest.advanceTimersByTime(10 * 1000);
+    mockEthRPC.mockImplementation(async ({ method }) => {
+      if (method === 'eth_getTransactionCount') {
+        watcher.clearPendingTx('0xdef');
+        return '0x5';
+      }
+      return null;
+    });
+
+    await expect(
+      watcher._queryList([idOf(5), otherId]),
+    ).resolves.toBeUndefined();
+    expect(nonceCalls()).toHaveLength(1);
+  });
+
+  it('keeps polling after a round that failed', async () => {
+    const watcher = createWatcher();
+    const query = jest
+      .spyOn(watcher, '_queryList')
+      .mockRejectedValueOnce(new Error('round failed'))
+      .mockResolvedValue(undefined);
+    watcher.start();
+
+    await jest.advanceTimersByTimeAsync(5000);
+    await jest.advanceTimersByTimeAsync(5000);
+    expect(query).toHaveBeenCalledTimes(2);
+    jest.clearAllTimers();
   });
 
   it('looks twice even when the app was suspended for long', async () => {

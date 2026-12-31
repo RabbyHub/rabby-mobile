@@ -5,6 +5,7 @@ import {
 } from '@rabby-wallet/persist-store';
 import { TxRequest } from '@rabby-wallet/rabby-api/dist/types';
 import { openapi, testOpenapi } from '../request';
+import { getWatchedTx } from '../utils/watchedTxId';
 import { flatten } from 'lodash';
 import interval from 'interval-promise';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
@@ -121,14 +122,18 @@ export class TransactionBroadcastWatcherService extends StoreServiceBase<
           console.error('chain not found');
           return;
         }
-        this.transactionWatcherService.addTx(
-          `${item.signed_tx.from}_${item.signed_tx.nonce}_${chain.enum}`,
-          {
-            nonce: item.signed_tx.nonce,
-            hash: item.tx_id,
-            chain: chain.enum,
-          },
-        );
+        const { id, nonceKey } = getWatchedTx({
+          address: item.signed_tx.from,
+          nonce: item.signed_tx.nonce,
+          chain,
+          rawTx: item.signed_tx,
+        });
+        this.transactionWatcherService.addTx(id, {
+          nonce: item.signed_tx.nonce,
+          hash: item.tx_id,
+          chain: chain.enum,
+          nonceKey,
+        });
       }
       if (addressList.length) {
         eventBus.emit(EVENTS.broadcastToUI, {

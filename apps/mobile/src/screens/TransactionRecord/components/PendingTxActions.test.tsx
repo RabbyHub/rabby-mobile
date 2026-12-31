@@ -10,6 +10,7 @@ const mockGasMarket = jest.fn();
 const mockSwitchSigningAccount = jest.fn();
 const mockSettleUsedNonces = jest.fn();
 const mockToast = { info: jest.fn(), error: jest.fn(), success: jest.fn() };
+const mockEmit = jest.fn();
 let mockPendings: unknown[];
 
 jest.mock('@/constant', () => ({
@@ -54,6 +55,10 @@ jest.mock('@/utils/number', () => ({
 }));
 jest.mock('@/utils/chain', () => ({
   findChain: ({ id }: { id: number }) => ({ id, serverId: 'eth' }),
+}));
+jest.mock('@/utils/events', () => ({
+  EVENTS: { RELOAD_TX: 'RELOAD_TX' },
+  eventBus: { emit: (...args: unknown[]) => mockEmit(...args) },
 }));
 jest.mock('@/components2024/Toast', () => ({
   get toast() {
@@ -144,6 +149,73 @@ it('speeds up with the same tx at a higher gas price', async () => {
   ]);
 });
 
+/** A nonce whose tx was replaced by one with a higher gas price. */
+const replacedGroup = (rawTx: object) => {
+  const origin = group(11);
+  const maxGasTx = {
+    rawTx: { ...origin.maxGasTx.rawTx, ...rawTx },
+    reqId: 'req-replacement',
+  };
+  return { ...origin, maxGasTx } as unknown as TransactionGroup;
+};
+
+it('speeds up the cancel that is shown, not the tx it cancels', async () => {
+  const data = replacedGroup({
+    to: '0xa',
+    value: '0x0',
+    data: '0x',
+    gasPrice: `0x${(20 * GWEI).toString(16)}`,
+  });
+  mockPendings = [data];
+  render(<PendingTxActions data={data} />);
+  await press(SPEED_UP);
+
+  expect(sentTx()).toEqual({
+    from: '0xa',
+    to: '0xa',
+    value: '0x0',
+    data: '0x',
+    nonce: '0xb',
+    chainId: 1,
+    gasPrice: `0x${(40 * GWEI).toString(16)}`,
+    isSpeedUp: true,
+    reqId: 'req-replacement',
+  });
+  expect(mockGasMarket).toHaveBeenCalledWith(
+    expect.objectContaining({ tx: data.maxGasTx.rawTx }),
+    expect.anything(),
+  );
+});
+
+it.each([
+  ['an EIP-7702 authorization', { authorizationList: [{ address: '0x0' }] }],
+  ['a Tempo batch', { calls: [{ to: '0xb', data: '0x1' }] }],
+  ['a Tempo access key', { keyAuthorization: { keyId: '0x1' } }],
+])('only cancels a tx with %s: a speed up would lose it', async (_, rawTx) => {
+  const data = replacedGroup(rawTx);
+  mockPendings = [data];
+  render(<PendingTxActions data={data} />);
+
+  expect(
+    screen.getByText(SPEED_UP).props.accessibilityState.disabled,
+  ).toBeTruthy();
+  expect(
+    screen.getByText(CANCEL).props.accessibilityState.disabled,
+  ).toBeFalsy();
+  await press(CANCEL);
+  expect(sentTx()).toMatchObject({ isCancel: true, to: '0xa', value: '0x0' });
+});
+
+it('speeds up a tx whose special fields are empty', async () => {
+  const data = replacedGroup({ authorizationList: [], calls: undefined });
+  mockPendings = [data];
+  render(<PendingTxActions data={data} />);
+
+  expect(
+    screen.getByText(SPEED_UP).props.accessibilityState.disabled,
+  ).toBeFalsy();
+});
+
 it('cancels on-chain right away, at twice the price at least', async () => {
   mockGasMarket.mockResolvedValue([{ price: 5 * GWEI }]);
   render(<PendingTxActions data={group(11)} />);
@@ -205,6 +277,46 @@ it.each([SPEED_UP, CANCEL])(
     );
     expect(mockSendRequest).not.toHaveBeenCalled();
     expect(mockSwitchSigningAccount).not.toHaveBeenCalled();
+  },
+);
+
+it.each([
+  [
+    'an earlier tx is back in the queue',
+    () => [group(11), group(10)],
+    'page.activities.signedTx.tips.canNotCancel',
+  ],
+  ['it is gone', () => [], 'page.activities.signedTx.tips.nonceUsed'],
+])(
+  'does not open the signing when %s by then',
+  async (_, latestPendings, message) => {
+    mockGasMarket.mockImplementation(async () => {
+      mockPendings = latestPendings();
+      return [{ price: 5 * GWEI }];
+    });
+    render(<PendingTxActions data={group(11)} />);
+    await press(CANCEL);
+
+    expect(mockSendRequest).not.toHaveBeenCalled();
+    expect(mockToast.info).toHaveBeenCalledWith(message);
+    expect(mockSwitchSigningAccount.mock.calls.at(-1)).toEqual([
+      'MultiHistory',
+      null,
+    ]);
+  },
+);
+
+it.each([SPEED_UP, CANCEL])(
+  'refreshes the list instead of %s when it shows a replaced tx',
+  async title => {
+    mockPendings = [replacedGroup({ to: '0xa' })];
+    render(<PendingTxActions data={group(11)} />);
+    await press(title);
+
+    expect(mockSendRequest).not.toHaveBeenCalled();
+    expect(mockEmit).toHaveBeenCalledWith('RELOAD_TX', {
+      addressList: ['0xa'],
+    });
   },
 );
 

@@ -72,6 +72,7 @@ function findLocalTxRow(rows: DisplayHistoryItem[], tx: PendingTxTarget) {
       !isBridgeHistoryRow(row.data) &&
       !('project_item' in row.data) &&
       row.data.isPending &&
+      !row.data.nonceKey &&
       row.data.nonce === tx.nonce &&
       row.data.chainId === tx.chainId &&
       isSameAddress(row.data.address, tx.address)

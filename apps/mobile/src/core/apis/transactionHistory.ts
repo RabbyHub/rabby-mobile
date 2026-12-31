@@ -5,7 +5,7 @@ import {
   transactionHistoryServiceApi,
 } from '@/core/serviceApi/transactionHistory';
 import { transactionWatcherServiceApi } from '@/core/serviceApi/transactionWatcher';
-import { groupBy } from 'lodash';
+import { groupBy, sortBy } from 'lodash';
 import { findChain } from '@/utils/chain';
 import { requestETHRpc } from './provider';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
@@ -62,7 +62,8 @@ class ApisTransactionHistory {
    * - a feature: only internal pending txs of that same feature.
    *
    * Each nonce contributes only the tx expected to land (the max-gas one),
-   * not every speed-up / cancel attempt sharing that nonce.
+   * not every speed-up / cancel attempt sharing that nonce. One the network is
+   * past contributes nothing: whatever took it is part of the state already.
    */
   getPendingTxs = async ({
     recommendNonce,
@@ -85,6 +86,7 @@ class ApisTransactionHistory {
       .filter(
         item =>
           item.chainId === chainId &&
+          !item.isNonceUsed &&
           new BigNumber(item.nonce).lt(recommendNonce) &&
           (scope === 'all' || isInternalTxGroupOfScope(item, scope)),
       )
@@ -190,16 +192,20 @@ class ApisTransactionHistory {
     }
 
     const { pendings } = await transactionHistoryServiceApi.getList(address);
-    await Promise.all(
-      pendings
-        .filter(item => item.chainId === chainId && item.nonce < nextNonce)
-        .map(item =>
-          transactionHistoryServiceApi.reloadTx(
-            { address, chainId, nonce: item.nonce },
-            false,
-          ),
-        ),
-    );
+    const usedNonces = pendings
+      .filter(
+        item =>
+          item.chainId === chainId && !item.nonceKey && item.nonce < nextNonce,
+      )
+      .map(item => item.nonce);
+    // one by one: completing a tx drops the pending ones below it, so a later
+    // receipt must not be applied before an earlier one
+    for (const nonce of sortBy(usedNonces)) {
+      await transactionHistoryServiceApi.reloadTx(
+        { address, chainId, nonce },
+        false,
+      );
+    }
     await transactionHistoryServiceApi.updateUsedNonces({
       address,
       chainId,

@@ -35,15 +35,18 @@ const pending = ({
   origin = INTERNAL_REQUEST_ORIGIN,
   ga,
   gasPrice = `0x${nonce}`,
+  isNonceUsed = false,
 }: {
   nonce: number;
   chainId?: number;
   origin?: string;
   ga?: Record<string, unknown>;
   gasPrice?: string;
+  isNonceUsed?: boolean;
 }) => ({
   chainId,
   nonce,
+  isNonceUsed,
   $ctx: ga ? { ga } : undefined,
   originTx: { site: { origin } },
   maxGasTx: {
@@ -98,6 +101,19 @@ describe('apisTransactionHistory.getPendingTxs', () => {
 
     expect(txs.map(tx => tx.nonce)).toEqual(['0x1', '0x2', '0x3']);
     expect(txs.every(tx => tx.chainId === 1)).toBe(true);
+  });
+
+  it('leaves out a tx whose nonce the network is past', async () => {
+    mockGetList.mockReturnValue({
+      pendings: [
+        pending({ nonce: 1, isNonceUsed: true }),
+        pending({ nonce: 2 }),
+      ],
+    });
+
+    const txs = await getPendingTxs('all');
+
+    expect(txs.map(tx => tx.nonce)).toEqual(['0x2']);
   });
 
   it('replays only internal pending txs of the same feature', async () => {

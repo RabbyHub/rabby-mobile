@@ -9,18 +9,23 @@ export const isTempoChain = (chainServerId?: string | null) => {
 };
 
 /**
- * Whether a Tempo tx takes its nonce from a nonce key's own sequence rather
- * than from the account's. Key 0 is the account's sequence. Only meaningful on
- * a Tempo chain: elsewhere the field is ignored.
+ * The nonce key whose own sequence a Tempo tx takes its nonce from, or
+ * undefined for the account's sequence, which is key 0. Only meaningful on a
+ * Tempo chain: elsewhere the field is ignored.
  */
-export const hasTempoNonceKey = (tx?: object | null) => {
+export const getTempoNonceKey = (tx?: object | null) => {
   const nonceKey = (tx as { nonceKey?: unknown } | null | undefined)?.nonceKey;
   if (nonceKey === undefined || nonceKey === null) {
-    return false;
+    return undefined;
   }
   try {
-    return BigInt(nonceKey as string | number | bigint) > 0n;
+    const key = BigInt(nonceKey as string | number | bigint);
+    return key > 0n ? key.toString() : undefined;
   } catch {
-    return false;
+    return undefined;
   }
 };
+
+/** Whether a Tempo tx has a nonce sequence of its own, see getTempoNonceKey. */
+export const hasTempoNonceKey = (tx?: object | null) =>
+  getTempoNonceKey(tx) !== undefined;

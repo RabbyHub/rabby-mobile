@@ -355,13 +355,16 @@ describe('HistoryList locating the first pending tx', () => {
   const onPendingTxLocated = jest.fn();
   let rowTop: number;
 
-  const renderList = (list = txs) => (
+  const renderList = (
+    list = txs,
+    locatePendingTx: typeof target | null = target,
+  ) => (
     <HistoryList
       list={list}
       localTxList={list}
       firstFetchDone
       stickyDateBackgroundColor="#fff"
-      locatePendingTx={target}
+      locatePendingTx={locatePendingTx ?? undefined}
       onPendingTxLocated={onPendingTxLocated}
     />
   );
@@ -422,6 +425,55 @@ describe('HistoryList locating the first pending tx', () => {
 
     await passTime(400);
     expect(localRows()[2]).toBe('#100 actions highlighted');
+  });
+
+  describe('in a row that is not rendered yet', () => {
+    const scrollToOffset = jest.fn();
+    const failToScroll = () =>
+      act(async () => {
+        screen
+          .UNSAFE_getByType(FlatList)
+          .props.onScrollToIndexFailed({ index: 3, averageItemLength: 100 });
+      });
+
+    beforeEach(() => {
+      rowTop = 600;
+      jest
+        .spyOn(FlatList.prototype, 'scrollToOffset')
+        .mockImplementation(scrollToOffset);
+    });
+
+    it('scrolls near it, then to where it is by then', async () => {
+      const { rerender } = render(renderList());
+      await passTime(450);
+      scrollToIndex.mockClear();
+      await failToScroll();
+      expect(scrollToOffset).toHaveBeenCalledWith({
+        offset: 300,
+        animated: false,
+      });
+
+      rerender(renderList([localTx(101), localTx(100)]));
+      await passTime(100);
+      expect(scrollToIndex).toHaveBeenCalledTimes(1);
+      expect(scrollToIndex).toHaveBeenCalledWith(
+        expect.objectContaining({ index: 2 }),
+      );
+    });
+
+    it.each([
+      ['the tx has left the list', [localTx(102)], target],
+      ['there is nothing to locate any more', txs, null],
+    ])('gives up when %s', async (_, list, nextTarget) => {
+      const { rerender } = render(renderList());
+      await passTime(450);
+      scrollToIndex.mockClear();
+      await failToScroll();
+
+      rerender(renderList(list, nextTarget));
+      await passTime(100);
+      expect(scrollToIndex).not.toHaveBeenCalled();
+    });
   });
 
   it('waits for the list to know the tx as the first one', async () => {

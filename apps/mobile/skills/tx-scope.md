@@ -46,7 +46,7 @@ scope 的唯一来源是 `utils/preExecScope.ts` 的 `resolvePreExecScope(ga)`�
 
 5. **dapp 请求不声明 scope。** 非 `INTERNAL_REQUEST_ORIGIN` 的请求，它的 `$ctx` 来自 dapp 自己，`isInternalTxGroupOfScope` 会忽略。不要在代理 dapp 交易的路径上设置 `preExecScope`。
 
-6. **加速 / 取消保持 `'all'`。** SignTx 对加速和取消交易回放所有本地 pending 交易，这和模块无关，不要改成按模块回放。
+6. **加速 / 取消保持 `'all'`。** SignTx 对加速和取消交易回放所有本地 pending 交易，这和模块无关，不要改成按模块回放。nonce 已在链上被用掉的除外（`isNonceUsed`）：占用它的交易已经在链上状态里，任何 scope 都不回放。
 
 ## 取舍（已与产品确认）
 

@@ -111,6 +111,13 @@ export function useLocatePendingTxRow<Row>({
   // rows can move while the list is being revealed or scrolled
   const locatedRef = useLatest(located);
 
+  const scrollToRow = (index: number) =>
+    listRef.current?.scrollToIndex({
+      index,
+      viewPosition: 0.5,
+      animated: true,
+    });
+
   const locate = useMemoizedFn(async (key: string, isStale: () => boolean) => {
     await wait(TRANSITION_MS);
     if (isStale()) {
@@ -120,11 +127,7 @@ export function useLocatePendingTxRow<Row>({
       if (isStale() || !locatedRef.current) {
         return;
       }
-      listRef.current?.scrollToIndex({
-        index: locatedRef.current.index,
-        viewPosition: 0.5,
-        animated: true,
-      });
+      scrollToRow(locatedRef.current.index);
       await wait(TRANSITION_MS);
       if (isStale()) {
         return;
@@ -151,18 +154,20 @@ export function useLocatePendingTxRow<Row>({
   }, [target, locatedKey, locate]);
 
   const onScrollToIndexFailed = useMemoizedFn(
-    (info: { index: number; averageItemLength: number }) => {
+    async (info: { index: number; averageItemLength: number }) => {
+      const key = locatedRef.current?.key;
+      if (!key) {
+        return;
+      }
       listRef.current?.scrollToOffset({
         offset: info.averageItemLength * info.index,
         animated: false,
       });
-      wait(SCROLL_RETRY_MS).then(() =>
-        listRef.current?.scrollToIndex({
-          index: info.index,
-          viewPosition: 0.5,
-          animated: true,
-        }),
-      );
+      await wait(SCROLL_RETRY_MS);
+      // the list may be a different one by now, and an index past its end throws
+      if (locatedRef.current?.key === key) {
+        scrollToRow(locatedRef.current.index);
+      }
     },
   );
 

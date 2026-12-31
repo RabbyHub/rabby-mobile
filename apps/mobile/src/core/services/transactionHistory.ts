@@ -29,7 +29,11 @@ import {
 } from '@rabby-wallet/rabby-action';
 import { DappInfo } from './dappService';
 import { findChain } from '@/utils/chain';
-import { hasTempoNonceKey, isTempoChain } from '@/utils/tempoChain';
+import {
+  getTempoNonceKey,
+  hasTempoNonceKey,
+  isTempoChain,
+} from '@/utils/tempoChain';
 import { KeyringTypeName } from '@rabby-wallet/keyring-utils';
 import { APP_STORE_NAMES } from '@/core/storage/storeConstant';
 // import { updateExpiredTime } from '@/databases/sync/assets'
@@ -237,6 +241,14 @@ const removeFeaturePendingFromDraft = (
 const isGroupableNumber = (value: unknown): value is number =>
   typeof value === 'number' && !Number.isNaN(value);
 
+/** The nonce key of a tx with a nonce sequence of its own, if it has one. */
+const getNonceKey = (tx: { chainId: number; rawTx?: object }) => {
+  const nonceKey = getTempoNonceKey(tx.rawTx);
+  return nonceKey && isTempoChain(findChain({ id: tx.chainId })?.serverId)
+    ? nonceKey
+    : undefined;
+};
+
 /**
  * Only well-formed txs get an index key, so a key hit matches exactly the
  * groups the strict `isSameAddress` / `===` comparison would match.
@@ -246,7 +258,9 @@ const getTxGroupKey = (tx: TransactionHistoryItem) =>
   tx.address &&
   isGroupableNumber(tx.chainId) &&
   isGroupableNumber(tx.nonce)
-    ? `${tx.address.toLowerCase()}:${tx.chainId}:${tx.nonce}`
+    ? `${tx.address.toLowerCase()}:${tx.chainId}:${tx.nonce}:${
+        getNonceKey(tx) ?? ''
+      }`
     : null;
 
 const groupTxs = (txs: TransactionHistoryItem[]) => {
@@ -878,8 +892,11 @@ export class TransactionHistoryService extends StoreServiceBase<
       groups.filter(item => !item.isPending),
       item => -item.createdAt,
     );
-    const maxCompletedNonceByChain = completeds.reduce((res, item) => {
-      res[item.chainId] = Math.max(res[item.chainId] ?? -1, item.nonce);
+    const getSequence = (item: TransactionGroup) =>
+      `${item.chainId}:${item.nonceKey ?? ''}`;
+    const maxCompletedNonces = completeds.reduce((res, item) => {
+      const sequence = getSequence(item);
+      res[sequence] = Math.max(res[sequence] ?? -1, item.nonce);
       return res;
     }, {} as Record<string, number>);
 
@@ -889,7 +906,7 @@ export class TransactionHistoryService extends StoreServiceBase<
           item =>
             item.isPending &&
             !item.isOutcomeUnknown &&
-            item.nonce > (maxCompletedNonceByChain[item.chainId] ?? -1),
+            item.nonce > (maxCompletedNonces[getSequence(item)] ?? -1),
         ),
         item => {
           return -item.createdAt;
@@ -1016,6 +1033,34 @@ export class TransactionHistoryService extends StoreServiceBase<
     });
   }
 
+  /**
+   * The txs of one nonce. On Tempo a nonce key can use the same nonce as the
+   * account: `hash` or `reqId` tells which one is meant, without a match it is
+   * the account's.
+   */
+  private findNonceGroup({
+    address,
+    chainId,
+    nonce,
+    hash,
+    reqId,
+  }: {
+    address: string;
+    chainId: number;
+    nonce: number;
+    hash?: string;
+    reqId?: string;
+  }): TransactionGroup | undefined {
+    const groups = this.getTransactionGroups({ address, chainId, nonce });
+    return (
+      groups.find(group =>
+        group.txs.some(
+          tx => (!!hash && tx.hash === hash) || (!!reqId && tx.reqId === reqId),
+        ),
+      ) || groups.find(group => !group.nonceKey)
+    );
+  }
+
   completeTx({
     address,
     chainId,
@@ -1033,11 +1078,16 @@ export class TransactionHistoryService extends StoreServiceBase<
     success?: boolean;
     gasUsed?: number;
   }) {
-    const target = this.getTransactionGroups({
+    const target = this.findNonceGroup({
       address,
       chainId,
       nonce,
-    })?.[0];
+      hash,
+      reqId,
+    });
+    if (!target) {
+      return;
+    }
 
     if (success) {
       updateExpiredTime(address.toLowerCase());
@@ -1045,7 +1095,7 @@ export class TransactionHistoryService extends StoreServiceBase<
     const chain = findChain({
       id: Number(target.chainId),
     });
-    target?.txs?.forEach(tx => {
+    target.txs.forEach(tx => {
       if ((tx.hash && tx.hash === hash) || (tx.reqId && tx.reqId === reqId)) {
         const nativeToken =
           tx.explain?.native_token ||
@@ -1091,7 +1141,7 @@ export class TransactionHistoryService extends StoreServiceBase<
           id && this.setFailedList(`${address.toLowerCase()}-${id}`);
         }
         if (
-          target?.customActionInfo?.customAction ===
+          target.customActionInfo?.customAction ===
             CUSTOM_HISTORY_ACTION.LENDING &&
           id &&
           success
@@ -1107,7 +1157,7 @@ export class TransactionHistoryService extends StoreServiceBase<
     if (chain) {
       // TODO $ctx
     }
-    this.clearBefore({ address, chainId, nonce });
+    this.clearBefore({ address, chainId, nonce, nonceKey: target.nonceKey });
   }
 
   private applyTxReceipt(target: TransactionGroup, receipt: TxReceiptResult) {
@@ -1177,18 +1227,17 @@ export class TransactionHistoryService extends StoreServiceBase<
       address,
       chainId,
       nonce,
+      hash,
     }: {
       address: string;
       chainId: number;
       nonce: number;
+      /** Any tx of the nonce, see `findNonceGroup`. */
+      hash?: string;
     },
     duration: number | boolean = 0,
   ) {
-    const target = this.getTransactionGroups({
-      address,
-      chainId,
-      nonce,
-    })?.[0];
+    const target = this.findNonceGroup({ address, chainId, nonce, hash });
     if (!target) {
       return;
     }
@@ -1232,7 +1281,7 @@ export class TransactionHistoryService extends StoreServiceBase<
         ) {
           // maximum retry 15 times;
           setTimeout(() => {
-            this.reloadTx({ address, chainId, nonce }, false);
+            this.reloadTx({ address, chainId, nonce, hash }, false);
           }, Number(duration) + 1000);
         }
         return;
@@ -1246,7 +1295,7 @@ export class TransactionHistoryService extends StoreServiceBase<
       ) {
         // maximum retry 15 times;
         setTimeout(() => {
-          this.reloadTx({ address, chainId, nonce }, false);
+          this.reloadTx({ address, chainId, nonce, hash }, false);
         }, Number(duration) + 1000);
       }
     }
@@ -1256,11 +1305,12 @@ export class TransactionHistoryService extends StoreServiceBase<
     const { chainId, from } = txRequest.signed_tx;
     const nonce = txRequest.nonce;
 
-    const target = this.getTransactionGroups({
+    const target = this.findNonceGroup({
       address: from,
       chainId,
       nonce,
-    })?.[0];
+      reqId: txRequest.id,
+    });
     if (!target) {
       return;
     }
@@ -1424,14 +1474,17 @@ export class TransactionHistoryService extends StoreServiceBase<
     });
   }
 
+  /** Drops the pending txs below a completed one of the same sequence. */
   clearBefore({
     address,
     chainId,
     nonce,
+    nonceKey,
   }: {
     address: string;
     chainId: number;
     nonce: number;
+    nonceKey?: string;
   }) {
     this.mutateStore(draft => {
       draft.transactions = draft.transactions.filter(item => {
@@ -1439,7 +1492,8 @@ export class TransactionHistoryService extends StoreServiceBase<
           isSameAddress(address, item.address) &&
           item.chainId === chainId &&
           item.nonce < nonce &&
-          item.isPending;
+          item.isPending &&
+          getNonceKey(item) === nonceKey;
         if (needClear) {
           removeFeaturePendingFromDraft(draft, cloneDeep(item));
         }
@@ -1507,7 +1561,8 @@ export class TransactionHistoryService extends StoreServiceBase<
           return (
             isSameAddress(txGroup.address, item.address) &&
             txGroup.nonce === item.nonce &&
-            txGroup.chainId === item.chainId
+            txGroup.chainId === item.chainId &&
+            txGroup.nonceKey === getNonceKey(item)
           );
         });
       });
@@ -1538,6 +1593,10 @@ export class TransactionGroup {
   }
   get chainId() {
     return this.txs[0].chainId;
+  }
+  /** Set when the nonce belongs to a Tempo nonce key, not to the account. */
+  get nonceKey() {
+    return getNonceKey(this.txs[0]);
   }
 
   /**
