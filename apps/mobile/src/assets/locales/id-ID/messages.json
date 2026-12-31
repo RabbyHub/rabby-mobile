@@ -3189,7 +3189,8 @@
         "submittingOrder": "Mengirim pesanan...",
         "submitted": "Pesanan dikirim.",
         "timedOut": "Pesanan kehabisan waktu. Silakan kirim ulang.",
-        "priceChanged": "Harga berubah. Silakan kirim ulang."
+        "priceChanged": "Harga berubah. Silakan kirim ulang.",
+        "openFailed": "Gagal membuka posisi."
       }
     },
     "devUIBuiltInPages": {

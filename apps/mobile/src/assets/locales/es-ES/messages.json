@@ -3380,7 +3380,8 @@
         "submittingOrder": "Enviando orden...",
         "submitted": "Orden enviada.",
         "timedOut": "La orden expiró. Por favor, vuelve a enviarla.",
-        "priceChanged": "El precio ha cambiado. Por favor, vuelve a enviarlo."
+        "priceChanged": "El precio ha cambiado. Por favor, vuelve a enviarlo.",
+        "openFailed": "Error al abrir la posición."
       }
     },
     "devUIBuiltInPages": {

@@ -58,6 +58,7 @@ jest.mock('@/core/apis/perps', () => ({
 
 jest.mock('@/hooks/perps/usePerpsStore', () => ({
   fetchUserAbstraction: jest.fn(async () => undefined),
+  invalidateUserAbstractionCache: jest.fn(async () => undefined),
   perpsStore: { getState: () => mockState },
   setAccountNeedApproveAgent: (...args: unknown[]) =>
     mockSetApproveAgent(...args),

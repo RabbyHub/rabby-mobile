@@ -3189,7 +3189,8 @@
         "submittingOrder": "주문 제출 중...",
         "submitted": "주문이 제출되었습니다.",
         "timedOut": "주문 시간이 초과되었습니다. 다시 제출해 주세요.",
-        "priceChanged": "가격이 변동되었습니다. 다시 제출해 주세요."
+        "priceChanged": "가격이 변동되었습니다. 다시 제출해 주세요.",
+        "openFailed": "포지션 오픈에 실패했습니다."
       }
     },
     "devUIBuiltInPages": {

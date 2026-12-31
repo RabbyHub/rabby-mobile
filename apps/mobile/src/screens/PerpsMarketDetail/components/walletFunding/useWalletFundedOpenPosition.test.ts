@@ -78,6 +78,24 @@ jest.mock('@/hooks/perps/actions/enableUnifiedAccount', () => ({
 }));
 
 const mockFetchClearinghouseStateHttp = jest.fn(async () => undefined);
+let mockCurrentAccountAddress = '0x1111111111111111111111111111111111111111';
+const mockPerpsStoreListeners = new Set<(state: any) => void>();
+const getMockPerpsStoreState = () => ({
+  currentPerpsAccount: mockCurrentAccountAddress
+    ? {
+        address: mockCurrentAccountAddress,
+      }
+    : null,
+  userAbstraction: mockUserAbstraction,
+  marketDataMap: mockMarketDataMap,
+  localLoadingHistory: mockLocalLoadingHistory,
+  hiddenLocalFundingHistory: [],
+});
+const setMockCurrentAccountAddress = (address: string) => {
+  mockCurrentAccountAddress = address;
+  const state = getMockPerpsStoreState();
+  mockPerpsStoreListeners.forEach(listener => listener(state));
+};
 
 jest.mock('@/hooks/perps/usePerpsStore', () => ({
   fetchClearinghouseStateHttp: (...args: any[]) =>
@@ -88,15 +106,13 @@ jest.mock('@/hooks/perps/usePerpsStore', () => ({
   getDexByCoin: (coin: string) =>
     coin.includes(':') ? coin.split(':')[0] : '',
   perpsStore: {
-    getState: () => ({
-      currentPerpsAccount: {
-        address: '0x1111111111111111111111111111111111111111',
-      },
-      userAbstraction: mockUserAbstraction,
-      marketDataMap: mockMarketDataMap,
-      localLoadingHistory: mockLocalLoadingHistory,
-      hiddenLocalFundingHistory: [],
-    }),
+    getState: () => getMockPerpsStoreState(),
+    subscribe: (listener: (state: any) => void) => {
+      mockPerpsStoreListeners.add(listener);
+      return () => {
+        mockPerpsStoreListeners.delete(listener);
+      };
+    },
   },
 }));
 
@@ -144,7 +160,10 @@ describe('useWalletFundedOpenPosition', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    mockCurrentAccountAddress = '0x1111111111111111111111111111111111111111';
+    mockPerpsStoreListeners.clear();
     mockUserAbstraction = 'disabled';
+    mockFetchUserAbstraction.mockImplementation(async () => undefined);
     mockGetSpotClearinghouseState.mockResolvedValue(null);
     mockRequestETHRpc.mockResolvedValue({ status: '0x1' });
     mockGetUserNonFundingLedgerUpdates
@@ -1212,5 +1231,192 @@ describe('useWalletFundedOpenPosition', () => {
     expect(mockShowErrorToast).toHaveBeenCalledWith(
       'page.gasAccount.depositFailed',
     );
+  });
+
+  it('recovers HIP-3 TP/SL order when agentSetAbstraction throws because post-approval sync already enabled Unified Account', async () => {
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([]) // baseline
+      .mockResolvedValue([makeRelayCredit('9.00')]);
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '9.00' });
+    mockGetSpotClearinghouseState.mockResolvedValue({
+      balances: [{ coin: 'USDC', total: '9.00', hold: '0' }],
+    });
+    // Simulate nonce collision / already-set rejection after post-approval sync
+    mockSetPerpsAgentUnifiedAccount.mockRejectedValueOnce(
+      new Error('Hyperliquid rejected Unified Account configuration'),
+    );
+    mockFetchUserAbstraction.mockImplementationOnce(async () => {
+      mockUserAbstraction = 'unifiedAccount';
+      return 'unifiedAccount' as any;
+    });
+
+    const onEnsureApproveStatus = jest.fn(async () => undefined);
+    const onRequestConfirmEnableUnifiedAccount = jest.fn(async () => false);
+    const handleOpenPosition = jest.fn(async () => ({
+      oid: 13,
+      avgPx: '100',
+      totalSz: '0.9',
+    }));
+
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({
+        onEnsureApproveStatus,
+        onRequestConfirmEnableUnifiedAccount,
+        handleOpenPosition,
+      }),
+    );
+
+    let ok = false;
+    await act(async () => {
+      ok = await result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        isSelfSign: true,
+        broadcastDeposit: async () => '0xhash-hip3-tpsl-race',
+        order: {
+          ...baseOrder,
+          coin: 'xyz:NVDA',
+          midPx: '100',
+          effectivePx: 100,
+          szDecimals: 2,
+          tpTriggerPx: '120',
+          slTriggerPx: '90',
+        },
+      });
+    });
+
+    expect(ok).toBe(true);
+    expect(mockInvalidateUserAbstractionCache).toHaveBeenCalledWith(
+      '0x1111111111111111111111111111111111111111',
+    );
+    expect(onRequestConfirmEnableUnifiedAccount).not.toHaveBeenCalled();
+    expect(handleOpenPosition).toHaveBeenCalledWith(
+      expect.objectContaining({
+        coin: 'xyz:NVDA',
+        tpTriggerPx: '120',
+        slTriggerPx: '90',
+        silentToast: true,
+      }),
+    );
+    expect(mockShowSuccessToast).toHaveBeenCalledWith(
+      'page.perpsDetail.PerpsWalletOrderStatus.submitted',
+    );
+  });
+
+  it('shows openFailed toast instead of failing silently when HIP-3 Unified Account confirmation is unavailable after unmount', async () => {
+    let resolvePoll!: (value: any[]) => void;
+    const pollPromise = new Promise<any[]>(resolve => {
+      resolvePoll = resolve;
+    });
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([]) // baseline
+      .mockImplementationOnce(() => pollPromise);
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '9.00' });
+    mockSetPerpsAgentUnifiedAccount.mockRejectedValueOnce(
+      new Error('agent rejected'),
+    );
+
+    const onRequestConfirmEnableUnifiedAccount = jest.fn(async () => false);
+    const handleOpenPosition = jest.fn();
+
+    const { result, unmount } = renderHook(() =>
+      useWalletFundedOpenPosition({
+        onRequestConfirmEnableUnifiedAccount,
+        handleOpenPosition,
+      }),
+    );
+
+    let runPromise!: Promise<boolean>;
+    await act(async () => {
+      runPromise = result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        isSelfSign: true,
+        broadcastDeposit: async () => '0xhash-hip3-unmounted',
+        order: {
+          ...baseOrder,
+          coin: 'xyz:NVDA',
+          midPx: '100',
+          effectivePx: 100,
+          szDecimals: 2,
+          tpTriggerPx: '120',
+          slTriggerPx: '90',
+        },
+      });
+      await Promise.resolve();
+    });
+
+    unmount();
+
+    let ok = true;
+    await act(async () => {
+      resolvePoll([makeRelayCredit('9.00')]);
+      ok = await runPromise;
+    });
+
+    expect(ok).toBe(false);
+    expect(onRequestConfirmEnableUnifiedAccount).not.toHaveBeenCalled();
+    expect(handleOpenPosition).not.toHaveBeenCalled();
+    expect(mockShowErrorToast).toHaveBeenCalledWith(
+      'page.perpsDetail.PerpsWalletOrderStatus.openFailed',
+    );
+  });
+
+  it('aborts immediately and shows openFailed toast once when switching account during deposit flow', async () => {
+    let resolvePoll!: (value: any[]) => void;
+    const pollPromise = new Promise<any[]>(resolve => {
+      resolvePoll = resolve;
+    });
+    mockGetUserNonFundingLedgerUpdates
+      .mockReset()
+      .mockResolvedValueOnce([]) // baseline
+      .mockImplementationOnce(() => pollPromise);
+    mockGetClearinghouseState.mockResolvedValue({ withdrawable: '9.00' });
+
+    const handleOpenPosition = jest.fn();
+    const { result } = renderHook(() =>
+      useWalletFundedOpenPosition({
+        handleOpenPosition,
+      }),
+    );
+
+    let runPromise!: Promise<boolean>;
+    await act(async () => {
+      runPromise = result.current.executeWalletFundedOpen({
+        accountAddress: '0x1111111111111111111111111111111111111111',
+        broadcastDeposit: async () => '0xhash-account-switch',
+        order: baseOrder,
+      });
+      await Promise.resolve();
+    });
+
+    // Switch to another address while deposit polling is in-flight
+    act(() => {
+      setMockCurrentAccountAddress(
+        '0x2222222222222222222222222222222222222222',
+      );
+    });
+
+    expect(mockHideLoadingToast).toHaveBeenCalled();
+    expect(mockShowErrorToast).toHaveBeenCalledTimes(1);
+    expect(mockShowErrorToast).toHaveBeenCalledWith(
+      'page.perpsDetail.PerpsWalletOrderStatus.openFailed',
+    );
+
+    // Switching back to original address before poll resolves must NOT
+    // resume or place the order, nor double-toast.
+    let ok = true;
+    await act(async () => {
+      setMockCurrentAccountAddress(
+        '0x1111111111111111111111111111111111111111',
+      );
+      resolvePoll([makeRelayCredit('9.00')]);
+      ok = await runPromise;
+    });
+
+    expect(ok).toBe(false);
+    expect(handleOpenPosition).not.toHaveBeenCalled();
+    expect(mockShowErrorToast).toHaveBeenCalledTimes(1);
+    expect(mockShowSuccessToast).not.toHaveBeenCalled();
   });
 });

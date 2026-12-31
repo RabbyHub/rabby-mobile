@@ -3189,7 +3189,8 @@
         "submittingOrder": "Emir gönderiliyor...",
         "submitted": "Emir gönderildi.",
         "timedOut": "Emir zaman aşımına uğradı. Lütfen tekrar gönderin.",
-        "priceChanged": "Fiyat değişti. Lütfen tekrar gönderin."
+        "priceChanged": "Fiyat değişti. Lütfen tekrar gönderin.",
+        "openFailed": "Pozisyon açılamadı."
       }
     },
     "devUIBuiltInPages": {

@@ -3362,7 +3362,8 @@
         "submittingOrder": "訂單提交中...",
         "submitted": "訂單已提交",
         "timedOut": "訂單已超時，請重新提交",
-        "priceChanged": "價格已變動，請重新提交"
+        "priceChanged": "價格已變動，請重新提交",
+        "openFailed": "開倉失敗"
       }
     },
     "devUIBuiltInPages": {

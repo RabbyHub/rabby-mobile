@@ -402,59 +402,98 @@ export const readLiveUsdcAvailableUsd = async (
   return Math.max(0, Number(defaultClearinghouse?.withdrawable || 0));
 };
 
+type Hip3UnifiedAccountResult =
+  | 'ready'
+  | 'userDeclined'
+  | 'unavailable'
+  | 'failed'
+  | 'accountChanged';
+
 const ensureHip3UnifiedAccount = async ({
   isCurrent,
+  isHostUnmounted,
   onBeforePromptUser,
   onRequestConfirmEnableUnifiedAccount,
 }: {
   isCurrent: () => boolean;
+  isHostUnmounted: () => boolean;
   onBeforePromptUser: () => void;
   onRequestConfirmEnableUnifiedAccount?: () => Promise<boolean>;
-}): Promise<boolean> => {
+}): Promise<Hip3UnifiedAccountResult> => {
   const account = perpsStore.getState().currentPerpsAccount;
-  if (!account) {
-    throw new Error('No currentPerpsAccount');
+  if (!account || !isCurrent()) {
+    return 'accountChanged';
   }
   if (isPerpsUnifiedCollateralMode(perpsStore.getState().userAbstraction)) {
-    return true;
+    return 'ready';
   }
 
   const sdk = apisPerps.getPerpsSDK();
+  let agentAttemptFailed = false;
   try {
-    await setPerpsAgentUnifiedAccount(sdk.exchange);
-    await invalidateUserAbstractionCache(account.address);
-    for (const delay of [100, 250, 500]) {
-      await sleep(delay);
-      if (!isCurrent()) {
-        return false;
-      }
-      await fetchUserAbstraction(account).catch(() => undefined);
-      if (isPerpsUnifiedCollateralMode(perpsStore.getState().userAbstraction)) {
-        return true;
-      }
+    // Separate from post-approval background syncPostApprovalConfiguration so
+    // agentSetAbstraction does not collide on a same-millisecond nonce.
+    await sleep(20);
+    if (!isCurrent()) {
+      return 'accountChanged';
     }
+    if (isPerpsUnifiedCollateralMode(perpsStore.getState().userAbstraction)) {
+      return 'ready';
+    }
+    await setPerpsAgentUnifiedAccount(sdk.exchange);
   } catch {
-    // Agent enablement failed; require explicit user confirmation before any
-    // user-signed userSetAbstraction typed-data signature.
+    // Agent enablement may reject either because post-approval background sync
+    // already enabled Unified Account on Hyperliquid or because agent-signed
+    // enablement is unavailable. Always re-fetch live userAbstraction below
+    // before falling back to explicit user confirmation.
+    agentAttemptFailed = true;
   }
 
   if (!isCurrent()) {
-    return false;
-  }
-  if (isPerpsUnifiedCollateralMode(perpsStore.getState().userAbstraction)) {
-    return true;
+    return 'accountChanged';
   }
 
-  if (!onRequestConfirmEnableUnifiedAccount) {
-    return false;
+  await invalidateUserAbstractionCache(account.address).catch(() => undefined);
+  const pollDelays = agentAttemptFailed ? [150, 350] : [150, 350, 600, 900];
+  for (const delay of pollDelays) {
+    await sleep(delay);
+    if (!isCurrent()) {
+      return 'accountChanged';
+    }
+    const fetched = await fetchUserAbstraction(account).catch(() => null);
+    if (!isCurrent()) {
+      return 'accountChanged';
+    }
+    if (
+      isPerpsUnifiedCollateralMode(perpsStore.getState().userAbstraction) ||
+      (fetched != null && isPerpsUnifiedCollateralMode(fetched))
+    ) {
+      return 'ready';
+    }
+  }
+
+  if (!isCurrent()) {
+    return 'accountChanged';
+  }
+  if (isPerpsUnifiedCollateralMode(perpsStore.getState().userAbstraction)) {
+    return 'ready';
+  }
+
+  if (!onRequestConfirmEnableUnifiedAccount || isHostUnmounted()) {
+    return 'unavailable';
   }
 
   onBeforePromptUser();
   const confirmed = await onRequestConfirmEnableUnifiedAccount();
-  if (!confirmed || !isCurrent()) {
-    return false;
+  if (!isCurrent()) {
+    return 'accountChanged';
   }
-  return isPerpsUnifiedCollateralMode(perpsStore.getState().userAbstraction);
+  if (!confirmed) {
+    return isHostUnmounted() ? 'unavailable' : 'userDeclined';
+  }
+  return isPerpsUnifiedCollateralMode(perpsStore.getState().userAbstraction)
+    ? 'ready'
+    : 'failed';
 };
 
 export const useWalletFundedOpenPosition = ({
@@ -513,11 +552,51 @@ export const useWalletFundedOpenPosition = ({
         showRunLoading: (message: string) => void;
       },
     ): Promise<boolean> => {
+      let accountSwitched = false;
+      let switchedToastShown = false;
+      let wakeAccountSwitchWait: (() => void) | null = null;
+      let unsubscribeAccountSwitch: (() => void) | undefined;
+
       const isCurrent = () =>
+        !accountSwitched &&
         isSameAddress(
           perpsStore.getState().currentPerpsAccount?.address || '',
           accountAddress,
         );
+
+      const handleAccountSwitched = () => {
+        accountSwitched = true;
+        wakeAccountSwitchWait?.();
+        wakeAccountSwitchWait = null;
+        dismissRunToast();
+        if (!switchedToastShown) {
+          switchedToastShown = true;
+          showWalletOrderErrorToast(
+            t('page.perpsDetail.PerpsWalletOrderStatus.openFailed'),
+          );
+        }
+      };
+
+      const sleepOrAbortOnSwitch = async (ms: number) => {
+        if (!isCurrent() || ms <= 0) {
+          return;
+        }
+        let settled = false;
+        await new Promise<void>(resolve => {
+          const done = () => {
+            if (settled) {
+              return;
+            }
+            settled = true;
+            if (wakeAccountSwitchWait === done) {
+              wakeAccountSwitchWait = null;
+            }
+            resolve();
+          };
+          wakeAccountSwitchWait = done;
+          void sleep(ms).finally(done);
+        });
+      };
 
       // Snapshot pre-broadcast ledger credits so settlement requires a matching
       // Hyperliquid deposit/inbound credit (never triggered by unrelated margin
@@ -554,298 +633,392 @@ export const useWalletFundedOpenPosition = ({
       }
 
       const txHash = await broadcastDeposit();
-      if (!txHash || !isCurrent()) {
+      if (!txHash) {
         dismissRunToast();
         return false;
       }
-
-      if (!isSelfSign) {
-        showRunLoading(t('page.perpsDetail.PerpsWalletOrderStatus.depositing'));
-      }
-
-      onDepositBroadcasted?.();
-
-      const deadline = Date.now() + WALLET_DEPOSIT_TIMEOUT_MS;
-      let settledAvailable = 0;
-      let matchedDepositUsd: number | null = null;
-      let arrived = false;
-      let depositFailed = false;
-      let sourceTxConfirmed = depositRoute === 'arbDirect';
-
-      while (Date.now() < deadline && isCurrent()) {
-        if (!sourceTxConfirmed) {
-          const sourceStatus = await checkSourceTxStatus({
-            accountAddress,
-            txHash,
-            sourceChainServerId: order.sourceChainServerId,
-          });
-          if (sourceStatus === 'failed') {
-            depositFailed = true;
-            break;
-          }
-          if (sourceStatus === 'confirmed') {
-            sourceTxConfirmed = true;
-          }
-        } else if (isDepositTxFailed(accountAddress, txHash)) {
-          depositFailed = true;
-          break;
-        }
-
-        if (sourceTxConfirmed) {
-          try {
-            const ledgerEntries = await sdk.info.getUserNonFundingLedgerUpdates(
-              accountAddress,
-              ledgerStartTime,
-            );
-            const matchedCredit = Array.isArray(ledgerEntries)
-              ? findMatchedWalletDepositCredit({
-                  entries: ledgerEntries,
-                  accountAddress,
-                  txHash,
-                  depositRoute,
-                  bridgeId: order.bridgeId,
-                  expectedReceiveUsd: order.expectedReceiveUsd,
-                  baselineCounts: baselineLedgerCounts,
-                  minFallbackTime: broadcastStartedAt - 60_000,
-                })
-              : null;
-            if (matchedCredit) {
-              const liveAvailable = await readLiveUsdcAvailableUsd(
-                accountAddress,
-              );
-              const minUsableAvailable =
-                Math.min(order.targetMargin, matchedCredit.usdc) * 0.5;
-              if (liveAvailable > 0 && liveAvailable >= minUsableAvailable) {
-                settledAvailable = liveAvailable;
-                matchedDepositUsd = matchedCredit.usdc;
-                arrived = true;
-                break;
-              }
-            }
-          } catch {
-            // Ignore transient poll errors and retry until timeout.
-          }
-        }
-
-        if (isDepositTxFailed(accountAddress, txHash)) {
-          depositFailed = true;
-          break;
-        }
-        const remaining = deadline - Date.now();
-        if (remaining <= 0) {
-          break;
-        }
-        await sleep(Math.min(WALLET_DEPOSIT_POLL_INTERVAL_MS, remaining));
-      }
-
       if (!isCurrent()) {
-        dismissRunToast();
+        handleAccountSwitched();
         return false;
       }
 
-      if (depositFailed) {
-        dismissRunToast();
-        showWalletOrderErrorToast(t('page.gasAccount.depositFailed'));
-        return false;
-      }
-
-      if (!arrived) {
-        dismissRunToast();
-        showWalletOrderErrorToast(
-          t('page.perpsDetail.PerpsWalletOrderStatus.timedOut'),
-        );
-        return false;
-      }
-
-      // Deposit arrived: refresh state, ensure Hyperliquid approval
-      // (approveBuilderFee for self-sign; approveAgent + approveBuilderFee for
-      // hardware/external signers), then submit order.
-      if (isSelfSign) {
-        showRunLoading(
-          t('page.perpsDetail.PerpsWalletOrderStatus.submittingOrder'),
-        );
-      } else {
-        // Hide loading toast before hardware/external approve signing modal
-        dismissRunToast();
+      if (typeof perpsStore.subscribe === 'function') {
+        unsubscribeAccountSwitch = perpsStore.subscribe(state => {
+          if (
+            !isSameAddress(
+              state.currentPerpsAccount?.address || '',
+              accountAddress,
+            )
+          ) {
+            handleAccountSwitched();
+          }
+        });
       }
 
       try {
-        await fetchClearinghouseStateHttp(getDexByCoin(order.coin));
-      } catch {
-        // Non-blocking refresh
-      }
+        if (!isSelfSign) {
+          showRunLoading(
+            t('page.perpsDetail.PerpsWalletOrderStatus.depositing'),
+          );
+        }
 
-      if (onEnsureApproveStatus) {
-        let approveError: unknown = null;
-        const maxAttempts = isSelfSign ? POST_DEPOSIT_APPROVE_MAX_ATTEMPTS : 1;
-        for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+        onDepositBroadcasted?.();
+
+        const deadline = Date.now() + WALLET_DEPOSIT_TIMEOUT_MS;
+        let settledAvailable = 0;
+        let matchedDepositUsd: number | null = null;
+        let arrived = false;
+        let depositFailed = false;
+        let sourceTxConfirmed = depositRoute === 'arbDirect';
+
+        while (Date.now() < deadline && isCurrent()) {
+          if (!sourceTxConfirmed) {
+            const sourceStatus = await checkSourceTxStatus({
+              accountAddress,
+              txHash,
+              sourceChainServerId: order.sourceChainServerId,
+            });
+            if (!isCurrent()) {
+              break;
+            }
+            if (sourceStatus === 'failed') {
+              depositFailed = true;
+              break;
+            }
+            if (sourceStatus === 'confirmed') {
+              sourceTxConfirmed = true;
+            }
+          } else if (isDepositTxFailed(accountAddress, txHash)) {
+            depositFailed = true;
+            break;
+          }
+
+          if (sourceTxConfirmed && isCurrent()) {
+            try {
+              const ledgerEntries =
+                await sdk.info.getUserNonFundingLedgerUpdates(
+                  accountAddress,
+                  ledgerStartTime,
+                );
+              if (!isCurrent()) {
+                break;
+              }
+              const matchedCredit = Array.isArray(ledgerEntries)
+                ? findMatchedWalletDepositCredit({
+                    entries: ledgerEntries,
+                    accountAddress,
+                    txHash,
+                    depositRoute,
+                    bridgeId: order.bridgeId,
+                    expectedReceiveUsd: order.expectedReceiveUsd,
+                    baselineCounts: baselineLedgerCounts,
+                    minFallbackTime: broadcastStartedAt - 60_000,
+                  })
+                : null;
+              if (matchedCredit) {
+                const liveAvailable = await readLiveUsdcAvailableUsd(
+                  accountAddress,
+                );
+                if (!isCurrent()) {
+                  break;
+                }
+                const minUsableAvailable =
+                  Math.min(order.targetMargin, matchedCredit.usdc) * 0.5;
+                if (liveAvailable > 0 && liveAvailable >= minUsableAvailable) {
+                  settledAvailable = liveAvailable;
+                  matchedDepositUsd = matchedCredit.usdc;
+                  arrived = true;
+                  break;
+                }
+              }
+            } catch {
+              // Ignore transient poll errors and retry until timeout.
+            }
+          }
+
           if (!isCurrent()) {
+            break;
+          }
+          if (isDepositTxFailed(accountAddress, txHash)) {
+            depositFailed = true;
+            break;
+          }
+          const remaining = deadline - Date.now();
+          if (remaining <= 0) {
+            break;
+          }
+          await sleepOrAbortOnSwitch(
+            Math.min(WALLET_DEPOSIT_POLL_INTERVAL_MS, remaining),
+          );
+        }
+
+        if (!isCurrent()) {
+          handleAccountSwitched();
+          return false;
+        }
+
+        if (depositFailed) {
+          dismissRunToast();
+          showWalletOrderErrorToast(t('page.gasAccount.depositFailed'));
+          return false;
+        }
+
+        if (!arrived) {
+          dismissRunToast();
+          showWalletOrderErrorToast(
+            t('page.perpsDetail.PerpsWalletOrderStatus.timedOut'),
+          );
+          return false;
+        }
+
+        // Deposit arrived: refresh state, ensure Hyperliquid approval
+        // (approveBuilderFee for self-sign; approveAgent + approveBuilderFee for
+        // hardware/external signers), then submit order.
+        if (isSelfSign) {
+          showRunLoading(
+            t('page.perpsDetail.PerpsWalletOrderStatus.submittingOrder'),
+          );
+        } else {
+          // Hide loading toast before hardware/external approve signing modal
+          dismissRunToast();
+        }
+
+        try {
+          await fetchClearinghouseStateHttp(getDexByCoin(order.coin));
+        } catch {
+          // Non-blocking refresh
+        }
+
+        if (!isCurrent()) {
+          handleAccountSwitched();
+          return false;
+        }
+
+        if (onEnsureApproveStatus) {
+          let approveError: unknown = null;
+          const maxAttempts = isSelfSign
+            ? POST_DEPOSIT_APPROVE_MAX_ATTEMPTS
+            : 1;
+          for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+            if (!isCurrent()) {
+              handleAccountSwitched();
+              return false;
+            }
+            try {
+              await onEnsureApproveStatus();
+              approveError = null;
+              break;
+            } catch (error) {
+              approveError = error;
+              if (
+                !isCurrent() ||
+                isUserRejectedError(error) ||
+                attempt >= maxAttempts
+              ) {
+                break;
+              }
+              await sleepOrAbortOnSwitch(POST_DEPOSIT_APPROVE_RETRY_DELAY_MS);
+            }
+          }
+
+          if (!isCurrent()) {
+            handleAccountSwitched();
+            return false;
+          }
+
+          if (approveError) {
+            dismissRunToast();
+            if (!isUserRejectedError(approveError)) {
+              const msg =
+                approveError instanceof Error
+                  ? approveError.message
+                  : String(approveError);
+              showWalletOrderErrorToast(msg);
+            }
+            return false;
+          }
+        }
+
+        if (!isCurrent()) {
+          handleAccountSwitched();
+          return false;
+        }
+
+        // HIP-3 (non-default DEX) requires Unified Account to collateralize with
+        // USDC. Try agent-based enablement first; if user-signed enablement is
+        // needed, route through explicit EnableUnifiedAccountPopup confirmation
+        // and abort order placement if declined (leaving deposited funds intact).
+        if (getDexByCoin(order.coin)) {
+          let unifiedStatus: Hip3UnifiedAccountResult = 'failed';
+          let promptedUser = false;
+          try {
+            unifiedStatus = await ensureHip3UnifiedAccount({
+              isCurrent,
+              isHostUnmounted: () => unmounted.current,
+              onBeforePromptUser: () => {
+                promptedUser = true;
+                dismissRunToast();
+              },
+              onRequestConfirmEnableUnifiedAccount,
+            });
+          } catch (error) {
+            if (!isCurrent()) {
+              handleAccountSwitched();
+              return false;
+            }
+            dismissRunToast();
+            const msg = error instanceof Error ? error.message : String(error);
+            showWalletOrderErrorToast(msg);
+            return false;
+          }
+
+          if (unifiedStatus === 'accountChanged' || !isCurrent()) {
+            handleAccountSwitched();
+            return false;
+          }
+
+          if (unifiedStatus === 'userDeclined') {
             dismissRunToast();
             return false;
           }
-          try {
-            await onEnsureApproveStatus();
-            approveError = null;
-            break;
-          } catch (error) {
-            approveError = error;
-            if (isUserRejectedError(error) || attempt >= maxAttempts) {
-              break;
-            }
-            await sleep(POST_DEPOSIT_APPROVE_RETRY_DELAY_MS);
+
+          if (unifiedStatus !== 'ready') {
+            dismissRunToast();
+            showWalletOrderErrorToast(
+              t('page.perpsDetail.PerpsWalletOrderStatus.openFailed'),
+            );
+            return false;
+          }
+
+          if (promptedUser) {
+            showRunLoading(
+              t('page.perpsDetail.PerpsWalletOrderStatus.submittingOrder'),
+            );
+          }
+
+          const postUnifiedAvailable = await readLiveUsdcAvailableUsd(
+            accountAddress,
+          ).catch(() => null);
+          if (postUnifiedAvailable != null && postUnifiedAvailable > 0) {
+            settledAvailable = postUnifiedAvailable;
           }
         }
 
-        if (approveError) {
-          dismissRunToast();
-          if (isCurrent() && !isUserRejectedError(approveError)) {
-            const msg =
-              approveError instanceof Error
-                ? approveError.message
-                : String(approveError);
-            showWalletOrderErrorToast(msg);
-          }
-          return false;
-        }
-      }
-
-      if (!isCurrent()) {
-        dismissRunToast();
-        return false;
-      }
-
-      // HIP-3 (non-default DEX) requires Unified Account to collateralize with
-      // USDC. Try agent-based enablement first; if user-signed enablement is
-      // needed, route through explicit EnableUnifiedAccountPopup confirmation
-      // and abort order placement if declined (leaving deposited funds intact).
-      if (getDexByCoin(order.coin)) {
-        let unifiedReady = false;
-        let promptedUser = false;
-        try {
-          unifiedReady = await ensureHip3UnifiedAccount({
-            isCurrent,
-            onBeforePromptUser: () => {
-              promptedUser = true;
-              dismissRunToast();
-            },
-            onRequestConfirmEnableUnifiedAccount,
-          });
-        } catch (error) {
-          dismissRunToast();
-          if (isCurrent()) {
-            const msg = error instanceof Error ? error.message : String(error);
-            showWalletOrderErrorToast(msg);
-          }
+        if (!isCurrent()) {
+          handleAccountSwitched();
           return false;
         }
 
-        if (!unifiedReady || !isCurrent()) {
-          dismissRunToast();
-          return false;
-        }
-
-        if (promptedUser) {
+        if (!isSelfSign) {
           showRunLoading(
             t('page.perpsDetail.PerpsWalletOrderStatus.submittingOrder'),
           );
         }
 
-        const postUnifiedAvailable = await readLiveUsdcAvailableUsd(
-          accountAddress,
-        ).catch(() => null);
-        if (postUnifiedAvailable != null && postUnifiedAvailable > 0) {
-          settledAvailable = postUnifiedAvailable;
-        }
-      }
-
-      if (!isCurrent()) {
-        dismissRunToast();
-        return false;
-      }
-
-      if (!isSelfSign) {
-        showRunLoading(
-          t('page.perpsDetail.PerpsWalletOrderStatus.submittingOrder'),
+        const initialPrice = Number(order.midPx) || 0;
+        const livePrice = readLiveMarkPrice(
+          order.coin,
+          unmounted.current ? undefined : getLatestMarkPrice,
         );
-      }
 
-      const initialPrice = Number(order.midPx) || 0;
-      const livePrice = readLiveMarkPrice(
-        order.coin,
-        unmounted.current ? undefined : getLatestMarkPrice,
-      );
+        if (initialPrice > 0 && livePrice > 0) {
+          const priceChangeRatio =
+            Math.abs(livePrice - initialPrice) / initialPrice;
+          if (priceChangeRatio > WALLET_ORDER_MAX_PRICE_CHANGE_RATIO) {
+            dismissRunToast();
+            showWalletOrderErrorToast(
+              t('page.perpsDetail.PerpsWalletOrderStatus.priceChanged'),
+            );
+            return false;
+          }
+        }
 
-      if (initialPrice > 0 && livePrice > 0) {
-        const priceChangeRatio =
-          Math.abs(livePrice - initialPrice) / initialPrice;
-        if (priceChangeRatio > WALLET_ORDER_MAX_PRICE_CHANGE_RATIO) {
+        const executionMidPx =
+          livePrice > 0 ? livePrice.toString() : order.midPx;
+        const executionEffectivePx =
+          order.orderType === 'limit'
+            ? order.effectivePx
+            : livePrice > 0
+            ? livePrice
+            : order.effectivePx;
+
+        const finalSize = computeSettledOpenPositionSize({
+          targetMargin: Math.min(
+            order.targetMargin,
+            matchedDepositUsd ?? order.expectedReceiveUsd,
+          ),
+          settledAvailable,
+          leverage: order.leverage,
+          bothFee: order.bothFee,
+          effectivePx: executionEffectivePx,
+          szDecimals: order.szDecimals,
+        });
+
+        const finalNotional = Number(finalSize) * executionEffectivePx;
+        if (Number(finalSize) <= 0 || finalNotional < PERPS_MINI_USD_VALUE) {
           dismissRunToast();
           showWalletOrderErrorToast(
-            t('page.perpsDetail.PerpsWalletOrderStatus.priceChanged'),
+            Number(finalSize) <= 0
+              ? t('page.perpsDetail.PerpsOpenPositionPopup.insufficientBalance')
+              : t('page.perpsDetail.PerpsOpenPositionPopup.minimumOrderSize'),
           );
           return false;
         }
-      }
 
-      const executionMidPx = livePrice > 0 ? livePrice.toString() : order.midPx;
-      const executionEffectivePx =
-        order.orderType === 'limit'
-          ? order.effectivePx
-          : livePrice > 0
-          ? livePrice
-          : order.effectivePx;
+        let openRes:
+          | {
+              oid: number;
+              avgPx: string;
+              totalSz: string;
+            }
+          | undefined;
+        try {
+          openRes = await handleOpenPosition({
+            coin: order.coin,
+            size: finalSize,
+            leverage: order.leverage,
+            marginMode: order.marginMode,
+            direction: order.direction,
+            midPx: executionMidPx,
+            tpTriggerPx: order.tpTriggerPx,
+            slTriggerPx: order.slTriggerPx,
+            orderType: order.orderType,
+            limitPx: order.limitPx,
+            silentToast: true,
+          });
+        } catch (error) {
+          if (!isCurrent()) {
+            handleAccountSwitched();
+            return false;
+          }
+          dismissRunToast();
+          if (!isUserRejectedError(error)) {
+            const msg = error instanceof Error ? error.message : String(error);
+            showWalletOrderErrorToast(
+              msg || t('page.perpsDetail.PerpsWalletOrderStatus.openFailed'),
+            );
+          }
+          return false;
+        }
 
-      const finalSize = computeSettledOpenPositionSize({
-        targetMargin: Math.min(
-          order.targetMargin,
-          matchedDepositUsd ?? order.expectedReceiveUsd,
-        ),
-        settledAvailable,
-        leverage: order.leverage,
-        bothFee: order.bothFee,
-        effectivePx: executionEffectivePx,
-        szDecimals: order.szDecimals,
-      });
+        if (!isCurrent()) {
+          handleAccountSwitched();
+          return false;
+        }
 
-      const finalNotional = Number(finalSize) * executionEffectivePx;
-      if (Number(finalSize) <= 0 || finalNotional < PERPS_MINI_USD_VALUE) {
         dismissRunToast();
-        showWalletOrderErrorToast(
-          Number(finalSize) <= 0
-            ? t('page.perpsDetail.PerpsOpenPositionPopup.insufficientBalance')
-            : t('page.perpsDetail.PerpsOpenPositionPopup.minimumOrderSize'),
-        );
+        if (openRes) {
+          showWalletOrderSuccessToast(
+            t('page.perpsDetail.PerpsWalletOrderStatus.submitted'),
+          );
+          return true;
+        }
+
         return false;
+      } finally {
+        unsubscribeAccountSwitch?.();
+        wakeAccountSwitchWait = null;
       }
-
-      const openRes = await handleOpenPosition({
-        coin: order.coin,
-        size: finalSize,
-        leverage: order.leverage,
-        marginMode: order.marginMode,
-        direction: order.direction,
-        midPx: executionMidPx,
-        tpTriggerPx: order.tpTriggerPx,
-        slTriggerPx: order.slTriggerPx,
-        orderType: order.orderType,
-        limitPx: order.limitPx,
-        silentToast: true,
-      });
-
-      if (!isCurrent()) {
-        dismissRunToast();
-        return false;
-      }
-
-      dismissRunToast();
-      if (openRes) {
-        showWalletOrderSuccessToast(
-          t('page.perpsDetail.PerpsWalletOrderStatus.submitted'),
-        );
-        return true;
-      }
-
-      return false;
     },
   );
 
