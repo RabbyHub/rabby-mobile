@@ -1,4 +1,4 @@
-import { AppState, Platform } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 
 import { getPreferenceSnapshot } from '@/core/serviceApi/preference';
 import DeviceUtils from '@/core/utils/device';
@@ -11,7 +11,7 @@ import {
 import { IS_ANDROID, IS_IOS } from '@/core/native/utils';
 import type { PushNotificationPermissions } from '@react-native-community/push-notification-ios';
 import PushNotificationIOS from '@react-native-community/push-notification-ios';
-import { APP_FEATURE_SWITCH } from '@/constant';
+import { APP_FEATURE_SWITCH, APPLICATION_ID } from '@/constant';
 import { notificationPreferences } from './preferences';
 
 export function iosCheckPermission(): Promise<PushNotificationPermissions> {
@@ -83,8 +83,74 @@ export async function requestUngrantedNotificationPermission() {
   }
 }
 
-export function openNotificationSettings() {
-  return openSettings('notifications').catch(() => openSettings('application'));
+const ANDROID_SETTINGS_LEAVE_TIMEOUT_MS = 600;
+
+async function openAndroidNotificationIntent() {
+  if (APPLICATION_ID && typeof Linking.sendIntent === 'function') {
+    try {
+      await Linking.sendIntent('android.settings.APP_NOTIFICATION_SETTINGS', [
+        { key: 'android.provider.extra.APP_PACKAGE', value: APPLICATION_ID },
+        { key: 'app_package', value: APPLICATION_ID },
+      ]);
+      return;
+    } catch {
+      // Fall through to RNPermissions, which skips resolveActivity when
+      // Android 11+ package visibility filters hide the Settings target.
+    }
+  }
+  await openSettings('notifications');
+}
+
+function openAndroidAppDetailsSettings() {
+  return Linking.openSettings().catch(() => openSettings('application'));
+}
+
+export async function openNotificationSettings() {
+  if (!IS_ANDROID) {
+    return openSettings('notifications')
+      .catch(() => openSettings('application'))
+      .catch(() => Linking.openSettings());
+  }
+
+  let leftForeground = false;
+  let resolveLeave: (() => void) | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const blurSub = AppState.addEventListener('blur', () => {
+    leftForeground = true;
+  });
+  const focusSub = AppState.addEventListener('focus', () => {
+    if (AppState.currentState === 'active') {
+      leftForeground = false;
+    }
+  });
+  const changeSub = AppState.addEventListener('change', state => {
+    if (state !== 'active') {
+      leftForeground = true;
+      resolveLeave?.();
+    }
+  });
+
+  try {
+    await openAndroidNotificationIntent();
+    if (AppState.currentState === 'active') {
+      await new Promise<void>(resolve => {
+        resolveLeave = resolve;
+        timer = setTimeout(resolve, ANDROID_SETTINGS_LEAVE_TIMEOUT_MS);
+      });
+    }
+    if (!leftForeground && AppState.currentState === 'active') {
+      await openAndroidAppDetailsSettings();
+    }
+  } catch {
+    await openAndroidAppDetailsSettings();
+  } finally {
+    if (timer) {
+      clearTimeout(timer);
+    }
+    blurSub.remove();
+    focusSub.remove();
+    changeSub.remove();
+  }
 }
 
 export async function checkIfEnabledNotificationWithPermission(

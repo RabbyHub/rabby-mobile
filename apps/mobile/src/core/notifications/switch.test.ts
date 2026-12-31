@@ -9,21 +9,30 @@ function loadPermissions(ios: boolean, android13 = true) {
     },
   }));
   const remove = jest.fn();
-  let onBlur: () => void;
+  const listeners: Record<string, Array<(...args: any[]) => void>> = {};
+  const appState = {
+    currentState: 'active' as string,
+    addEventListener: (event: string, cb: (...args: any[]) => void) => {
+      (listeners[event] ||= []).push(cb);
+      return { remove };
+    },
+  };
+  const sendIntent = jest.fn().mockResolvedValue(undefined);
+  const linkingOpenSettings = jest.fn().mockResolvedValue(undefined);
   const check = jest.fn();
   const openSettings = jest.fn().mockResolvedValue(undefined);
   const checkNotifications = jest.fn().mockResolvedValue({ status: 'blocked' });
   jest.doMock('react-native', () => ({
     Platform: { OS: ios ? 'ios' : 'android' },
-    AppState: {
-      addEventListener: (_event: string, cb: () => void) => {
-        onBlur = cb;
-        return { remove };
-      },
+    AppState: appState,
+    Linking: {
+      sendIntent,
+      openSettings: linkingOpenSettings,
     },
   }));
   jest.doMock('@/constant', () => ({
     APP_FEATURE_SWITCH: { transactionNotification: true },
+    APPLICATION_ID: 'com.debank.rabbymobile.regression',
   }));
   jest.doMock('@/core/native/utils', () => ({ IS_IOS: ios, IS_ANDROID: !ios }));
   jest.doMock('@/core/serviceApi/preference', () => ({}));
@@ -38,15 +47,25 @@ function loadPermissions(ios: boolean, android13 = true) {
     openSettings,
   }));
   const api = require('./switch') as typeof import('./switch');
+  const emit = (event: string, ...args: any[]) => {
+    listeners[event]?.forEach(cb => cb(...args));
+  };
   return {
     ...api,
     request,
     check,
     checkNotifications,
     openSettings,
+    sendIntent,
+    linkingOpenSettings,
+    appState,
     prefs,
     remove,
-    blur: () => onBlur(),
+    blur: () => {
+      emit('blur');
+      emit('change', 'background');
+    },
+    emit,
   };
 }
 
@@ -70,8 +89,26 @@ it('detects Android 12 notifications disabled in system settings', async () => {
   expect(await api.checkNotificationPermission()).toBe(false);
   expect(await api.requestUngrantedNotificationPermission()).toBe(false);
   expect(api.request).not.toHaveBeenCalled();
+  api.sendIntent.mockImplementationOnce(async () => {
+    api.appState.currentState = 'background';
+    api.emit('blur');
+    api.emit('change', 'background');
+  });
   await api.openNotificationSettings();
-  expect(api.openSettings).toHaveBeenCalledWith('notifications');
+  expect(api.sendIntent).toHaveBeenCalledWith(
+    'android.settings.APP_NOTIFICATION_SETTINGS',
+    [
+      {
+        key: 'android.provider.extra.APP_PACKAGE',
+        value: 'com.debank.rabbymobile.regression',
+      },
+      {
+        key: 'app_package',
+        value: 'com.debank.rabbymobile.regression',
+      },
+    ],
+  );
+  expect(api.linkingOpenSettings).not.toHaveBeenCalled();
 });
 
 it('distinguishes an Android denial from a suppressed permission prompt', async () => {
@@ -94,14 +131,48 @@ it('distinguishes an Android denial from a suppressed permission prompt', async 
   expect(api.remove).toHaveBeenCalledTimes(2);
 });
 
-it('falls back to the app page if Android cannot open notification settings', async () => {
+it('falls back to Linking.openSettings if Android cannot open notification settings', async () => {
   const api = loadPermissions(false, false);
+  api.sendIntent.mockRejectedValueOnce(new Error('unresolvable'));
   api.openSettings.mockRejectedValueOnce(new Error('unsupported'));
   await api.openNotificationSettings();
-  expect(api.openSettings.mock.calls).toEqual([
-    ['notifications'],
-    ['application'],
-  ]);
+  expect(api.openSettings).toHaveBeenCalledWith('notifications');
+  expect(api.linkingOpenSettings).toHaveBeenCalledTimes(1);
+});
+
+it('falls back to Linking.openSettings when Android notification settings silently stays in app', async () => {
+  jest.useFakeTimers();
+  try {
+    const api = loadPermissions(false, false);
+    const pending = api.openNotificationSettings();
+    await Promise.resolve();
+    await Promise.resolve();
+    jest.advanceTimersByTime(600);
+    await pending;
+    expect(api.sendIntent).toHaveBeenCalledTimes(1);
+    expect(api.linkingOpenSettings).toHaveBeenCalledTimes(1);
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+it('falls back to Linking.openSettings when Android notification intent briefly blurs and bounces back', async () => {
+  jest.useFakeTimers();
+  try {
+    const api = loadPermissions(false, false);
+    api.sendIntent.mockImplementationOnce(async () => {
+      api.emit('blur');
+      api.emit('focus');
+    });
+    const pending = api.openNotificationSettings();
+    await Promise.resolve();
+    await Promise.resolve();
+    jest.advanceTimersByTime(600);
+    await pending;
+    expect(api.linkingOpenSettings).toHaveBeenCalledTimes(1);
+  } finally {
+    jest.useRealTimers();
+  }
 });
 
 it('uses a saved block after restart and clears it once permission is granted', async () => {
