@@ -60,6 +60,10 @@ const normalizeDappSignTx = (params: unknown): Tx => {
     throw ethErrors.rpc.invalidParams('Invalid transaction parameters');
   }
 
+  // SignTx reads the Safe operation from the raw approval params. Strip it
+  // before normalization so both simulation and signing default to CALL.
+  delete tx.operation;
+
   const { value, data, authorizationList, type } = tx;
   if (value != null && typeof value !== 'string' && typeof value !== 'number') {
     throw ethErrors.rpc.invalidParams('Invalid transaction value');
