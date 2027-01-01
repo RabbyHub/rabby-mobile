@@ -1,6 +1,6 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
 import { InteractionManager, StyleSheet, View } from 'react-native';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocusedDeferredBlur } from '@/hooks/useIsFocusedDeferredBlur';
 
 import { useTheme2024 } from '@/hooks/theme';
 import { useSafeSizes } from '@/hooks/useAppLayout';
@@ -115,7 +115,7 @@ const HomeTabActivityBoundary = ({
 }) => {
   const { styles } = useTheme2024({ getStyle: getStyles });
   const focusedTab = useFocusedTab();
-  const isScreenFocused = useIsFocused();
+  const isScreenFocused = useIsFocusedDeferredBlur();
   const regressionScenario = useRegressionScenario<'Home'>();
   const active = isScreenFocused && focusedTab === name;
   const isAssetTab = name !== HomeTabName.overview;
@@ -207,7 +207,7 @@ function HomeAssetTabContent({
  */
 const HomeSingleAssetPrefetcher = React.memo(
   function HomeSingleAssetPrefetcher() {
-    const isScreenFocused = useIsFocused();
+    const isScreenFocused = useIsFocusedDeferredBlur();
     const isAssetTab = useIsHomeAssetTab();
     const effectiveHome = useHomeEffectiveAddress();
     const singleAddress =
@@ -276,7 +276,7 @@ export const TabsMultiAssets: React.FC<TabMultiAssetsProps> = ({
   initialTabName = HomeTabName.overview,
 }) => {
   const { styles } = useTheme2024({ getStyle: getStyles });
-  const isScreenFocused = useIsFocused();
+  const isScreenFocused = useIsFocusedDeferredBlur();
   const eagerTabNames = useHomeEagerTabs();
   const { safeHeaderTop } = useSafeSizes();
 

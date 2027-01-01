@@ -14,8 +14,8 @@ const mockSubscribeToFocus = (listener: () => void) => {
 const mockTickerMount = jest.fn();
 const mockTickerUnmount = jest.fn();
 
-jest.mock('@react-navigation/native', () => ({
-  useIsFocused: () =>
+jest.mock('@/hooks/useIsFocusedDeferredBlur', () => ({
+  useIsFocusedDeferredBlur: () =>
     require('react').useSyncExternalStore(
       mockSubscribeToFocus,
       () => mockIsScreenFocused,

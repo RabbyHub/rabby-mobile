@@ -159,6 +159,28 @@ For Home, audit the overview and all asset tabs. Position cards, balances,
 24-hour changes, badges, selectors, and hidden tab content can each retain a
 broad subscription even after the main list is optimized.
 
+#### Deactivation Must Not Run Ahead Of The Pushed Screen
+
+The render that deactivates a scene is work too. `useIsFocused()` near the top
+of a mounted scene re-renders it in the same JS task as the push, and
+`RenderActivityBoundary` lets that one render through. The whole scene then
+renders once more before the pushed screen's first render.
+
+- On a scene that stays mounted under the screens it pushes, read focus with
+  `useIsFocusedDeferredBlur` (`src/hooks/useIsFocusedDeferredBlur.ts`) when it
+  gates rendering, subscriptions, or refreshes. Focus is reported at once; blur
+  is reported after the pushed screen has rendered, as a transition.
+- Keep `useIsFocused` where something must stop in the same frame as the blur.
+- Scheduling the blur as a transition without the delay does not help. The
+  transition runs in the idle gaps between the pushed screen's render passes.
+- Skipping the deactivating render in the gate does not help either while
+  leaves inside the scene subscribe to focus themselves.
+
+Measured on Home (Xiaomi 14 Pro, release-format test build, develop
+`478a7551b`, 2027-01-01): tap to content went from 495 to 348 ms for Send, 434
+to 276 ms for Swap, 370 to 254 ms for Gas Deposit, and 629 to 433 ms for
+Transactions (median of 6 screen recordings each).
+
 #### Bottom Sheet And Render-Gate Boundaries
 
 For a mounted Bottom Sheet or Portal subtree, default to pausing global Store

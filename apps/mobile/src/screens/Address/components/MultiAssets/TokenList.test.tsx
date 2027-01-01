@@ -75,8 +75,8 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-jest.mock('@react-navigation/native', () => ({
-  useIsFocused: () => true,
+jest.mock('@/hooks/useIsFocusedDeferredBlur', () => ({
+  useIsFocusedDeferredBlur: () => true,
 }));
 
 jest.mock('react-native-collapsible-tab-view', () => ({

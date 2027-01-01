@@ -76,7 +76,7 @@ import { CustomTestnetAssetDivider } from './CustomTestnetAssets/CustomTestnetAs
 import { useCustomTestnetAssetSections } from './CustomTestnetAssets/useCustomTestnetAssetSections';
 import type { CustomTestnetAssetSectionData } from './CustomTestnetAssets/types';
 import { AccountOverview } from '@/screens/Home/components/AccountOverview';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocusedDeferredBlur } from '@/hooks/useIsFocusedDeferredBlur';
 import { apiCustomTestnet } from '@/core/apis';
 import { toast } from '@/components2024/Toast';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
@@ -276,7 +276,7 @@ export const TokenList = () => {
   const { triggerUpdate } = addressBalanceStore.useAccountsBalanceTrigger();
 
   const { isFocused, isFocusing } = useIsFocusedCurrentTab(TabName.token);
-  const isScreenFocused = useIsFocused();
+  const isScreenFocused = useIsFocusedDeferredBlur();
 
   // 使用 React 推荐的渲染期状态对比复位展开态，避免并发重试时 ref 被提前改写
   const [prevScopeKey, setPrevScopeKey] = useState(scopeKey);
