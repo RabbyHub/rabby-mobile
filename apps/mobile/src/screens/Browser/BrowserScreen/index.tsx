@@ -140,10 +140,7 @@ function BrowserScreenContent({ style }: BrowserScreenProps) {
                 }
               }}
               onOpenTab={openTab}
-              style={[
-                !isActiveTab ? stylesScreen.hidden : null,
-                browserState.isShowSearch ? stylesScreen.opacity0 : null,
-              ]}
+              style={browserState.isShowSearch ? stylesScreen.opacity0 : null}
               origin={urlInfo.origin}
               tabId={tab.id}
               url={tab.initialUrl}
@@ -276,9 +273,6 @@ const getScreenStyle = createGetStyles2024(({ colors2024 }) => {
       color: colors2024['neutral-title-1'],
       fontSize: 16,
       fontFamily: 'SF Pro',
-    },
-    hidden: {
-      display: 'none',
     },
     opacity0: {
       opacity: 0,

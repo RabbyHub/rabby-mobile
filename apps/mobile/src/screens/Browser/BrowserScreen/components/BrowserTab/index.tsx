@@ -9,7 +9,7 @@ import React, {
   useLayoutEffect,
 } from 'react';
 import type { Ref } from 'react';
-import type { StyleProp, ViewStyle } from 'react-native';
+import type { LayoutChangeEvent, StyleProp, ViewStyle } from 'react-native';
 import { Linking, Platform, StyleSheet, View } from 'react-native';
 import { getDimensionsSnapshot, useAppHeight } from '@/core/dimensions';
 import type { WebViewProps } from 'react-native-webview';
@@ -56,7 +56,6 @@ import { BrowserFooter } from './BrowserFooter';
 import { BrowserHeader } from './BrowserHeader';
 import { BrowserProgressBar } from './BrowserProgressBar';
 import { EVENT_BROWSER_ACTION, eventBus } from '@/utils/events';
-import { Freeze } from 'react-freeze';
 import { AsterPerpsInvitePopup } from './AsterPerpsInvitePopup';
 import { PERPS_ASTER_INVITE_URL, PERPS_INVITE_URL } from '@/constant/perps';
 import { CurrentDappPopup } from './CurrentDappPopup';
@@ -67,6 +66,7 @@ import {
 } from '../../hooks/useHyperliquidReferral';
 import { useAccounts } from '@/hooks/account';
 import { getOnlineConfig } from '@/core/config/online';
+import { RenderFreeze } from './RenderFreeze';
 import { WebviewError } from './WebivewError';
 import InAppBrowser from 'react-native-inappbrowser-reborn';
 import { toast } from '@/components2024/Toast';
@@ -278,6 +278,16 @@ export const BrowserTab = ({
   });
 
   const viewShotRef = useRef<ViewShot | null>(null);
+
+  // The search keyboard resizes the sheet on every frame. An inactive tab keeps
+  // the size it was last shown at, so hidden pages don't lay out along with it.
+  const shownSizeRef = useRef<{ width: number; height: number } | null>(null);
+  const handleLayout = useMemoizedFn((event: LayoutChangeEvent) => {
+    if (isActive && !browserState.isShowSearch) {
+      const { width, height } = event.nativeEvent.layout;
+      shownSizeRef.current = { width, height };
+    }
+  });
 
   const {
     entryScriptWeb3Loaded,
@@ -570,8 +580,16 @@ export const BrowserTab = ({
   }, [accounts, dappInfo, browserState.isShowBrowser, resolveDappAccount]);
 
   return (
-    <Freeze freeze={!isActive}>
-      <View style={[style, styles.dappWebViewControl]}>
+    <RenderFreeze freeze={!isActive}>
+      <View
+        accessibilityElementsHidden={!isActive}
+        pointerEvents={isActive ? 'auto' : 'none'}
+        onLayout={handleLayout}
+        style={[
+          style,
+          styles.dappWebViewControl,
+          !isActive && [styles.inactiveTab, shownSizeRef.current],
+        ]}>
         <ViewShot
           ref={viewShotRef}
           style={styles.viewShot}
@@ -851,7 +869,8 @@ export const BrowserTab = ({
             </View>
           </NativeViewGestureHandler>
         </ViewShot>
-        {isActive && !browserState.isShowSearch ? (
+        {/* Stays mounted in an inactive tab: removing it would resize the page. */}
+        {!browserState.isShowSearch ? (
           <View
             style={styles.dappWebViewNavControl}
             key={browserState.isShowBrowser ? 'show' : 'hide'}>
@@ -1049,7 +1068,7 @@ export const BrowserTab = ({
           </>
         ) : null}
       </View>
-    </Freeze>
+    </RenderFreeze>
   );
 };
 
@@ -1062,6 +1081,19 @@ const getStyles = createGetStyles2024(ctx =>
       width: '100%',
       height: '100%',
     },
+    inactiveTab: Platform.select<ViewStyle>({
+      // Not `display: 'none'`: Fabric on iOS deletes such views, which destroys
+      // the WebView and reloads the page when the user comes back to the tab.
+      ios: {
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        opacity: 0,
+      },
+      default: {
+        display: 'none',
+      },
+    }),
     viewShot: {
       flex: 1,
       backgroundColor: ctx.colors2024['neutral-bg-1'],
