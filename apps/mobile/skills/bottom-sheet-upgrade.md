@@ -14,7 +14,7 @@ Use this note when working on any of these:
 
 ## Current state
 
-- Version: `5.2.8`, single Yarn patch, **12 sections / ~310 lines / 103 changed**.
+- Version: `5.2.8`, single Yarn patch, **13 sections / ~355 lines / 118 changed**.
 - Declared in root `package.json` and `apps/mobile/package.json` as
   `patch:@gorhom/bottom-sheet@npm%3A5.2.8#./.yarn/patches/@gorhom-bottom-sheet-npm-5.2.8-1ad4b8f529.patch`.
 - `yarn.lock` stores a `hash=` of the patch content. It changes whenever the
@@ -44,7 +44,7 @@ rewrote the internals**:
   with a sheet open, folding/unfolding and rotating keep it parked (verified on
   a Duo outer screen).
 
-Result: `5.2.8` + 310 lines covers what we need, and the modal lifecycle is the
+Result: `5.2.8` + ~355 lines covers what we need, and the modal lifecycle is the
 version that ran in production for months. If a future upgrade looks tempting,
 diff the _reason_ for each hunk below against the new source first; most of them
 will disappear, and the ones that replace upstream behaviour are the expensive
@@ -87,19 +87,32 @@ getBoundingClientRect === 'function'` (upstream added this in 5.2.14). Without
    it, rendering a sheet outside Fabric (Jest, react-test-renderer) throws
    `getBoundingClientRect is not a function`.
 
+5. `src/components/bottomSheet/BottomSheetContent.tsx` — the over-drag safe
+   padding uses `highestDetentPosition` instead of
+   `Math.max(highestDetentPosition, animatedPosition)`. Reading the live position
+   re-targeted the `height`/`paddingBottom` layout animation on every frame of an
+   open, close or drag, so each frame of the slide ran a Reanimated commit plus a
+   Yoga pass over the whole tree (about 40% of the main thread during a sheet
+   animation on Android; on a large tree the slide dropped to ~45 fps). Above the
+   highest detent the old expression already equals the detent, which is the
+   over-drag this padding covers; below it the larger value only extended the
+   container further off-screen, and the content box is `height - paddingBottom`
+   either way. Upstream `master` still has the old expression. **`src` only** —
+   Jest never runs the layout animation.
+
 ### Types (`src/` + `lib/typescript/`)
 
-5-8. `BottomSheetDraggableView.tsx`, `BottomSheetHandleContainer.tsx`,
+6-9. `BottomSheetDraggableView.tsx`, `BottomSheetHandleContainer.tsx`,
 `useStableCallback.ts`, `useScrollHandler.ts` — `@ts-expect-error` directives
 needed because tsc type-checks `src/` through the deep imports in
 `components/customized/BottomSheet*.tsx`.
-9-10. `src/types.d.ts`, `lib/typescript/types.d.ts` — `destroy` declaration.
+10-11. `src/types.d.ts`, `lib/typescript/types.d.ts` — `destroy` declaration.
 
 ### Jest mirrors (`lib/commonjs/`)
 
-11. `lib/commonjs/components/bottomSheetModal/BottomSheetModal.js` — the
+12. `lib/commonjs/components/bottomSheetModal/BottomSheetModal.js` — the
     `destroy: unmount` mirror.
-12. `lib/commonjs/hooks/useBoundingClientRect.js` — the `typeof` guard mirror.
+13. `lib/commonjs/hooks/useBoundingClientRect.js` — the `typeof` guard mirror.
 
 ## Known upstream defects left to app code
 
@@ -136,6 +149,8 @@ needed because tsc type-checks `src/` through the deep imports in
      parked to its detent.
    - One keyboard-driven sheet per family: gas account deposit, Perps deposit,
      Swap/Bridge/Send amount inputs, Home dapp drawer.
+   - Android: drag a sheet above its highest detent and hold; the sheet's own
+     background must still cover the bottom of the screen (hunk 5).
 
 ## Editing the patch safely
 

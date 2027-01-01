@@ -11,3 +11,58 @@ index 87dab6d9ed1366f9f3f33f53a2560917e947c0de..bb3f9550d931c6c7b114092f89aef039
  const DEFAULT_ANIMATION_CONFIGS = {
      spring: {
          friction: 7,
+diff --git a/dist/Skeleton/Skeleton.js b/dist/Skeleton/Skeleton.js
+index e45a228ccc00062575673045a15ed47d72c28a3d..e3d2fc99e1f5db66adbc8a13727a4d3d85830b3e 100644
+--- a/dist/Skeleton/Skeleton.js
++++ b/dist/Skeleton/Skeleton.js
+@@ -13,6 +13,16 @@ import React, { useEffect, useRef } from 'react';
+ import { Animated, View, Platform, StyleSheet, } from 'react-native';
+ import { defaultTheme } from '../helpers';
+ import Color from 'color';
++// [rabby] Cache the darkened color instead of running `color` on every render.
++const darkenedColorCache = new Map();
++const getDarkenedColor = (color) => {
++    let value = darkenedColorCache.get(color);
++    if (value === undefined) {
++        value = Color(color).darken(0.1).rgb().string();
++        darkenedColorCache.set(color, value);
++    }
++    return value;
++};
+ export const Skeleton = (_a) => {
+     var _b, _c;
+     var { circle, width = '100%', height, animation = 'pulse', style, skeletonStyle, theme = defaultTheme, LinearGradientComponent } = _a, rest = __rest(_a, ["circle", "width", "height", "animation", "style", "skeletonStyle", "theme", "LinearGradientComponent"]);
+@@ -29,12 +39,17 @@ export const Skeleton = (_a) => {
+                 native: true,
+             }),
+         });
+-        animationRef.current.setValue(0);
++        // [rabby] No `setValue(0)` here: the value is created at 0, and setting a
++        // JS-driven value pushes a synchronous setNativeProps commit per Skeleton.
+         Animated.loop(animationLoop.current).start();
+     }, []);
+-    return (React.createElement(View, Object.assign({ accessibilityRole: "none", accessibilityLabel: "loading...", accessible: false, testID: "RNE__Skeleton", onLayout: ({ nativeEvent }) => {
+-            setLayoutWidth(nativeEvent.layout.width);
+-        }, style: [
++    return (React.createElement(View, Object.assign({ accessibilityRole: "none", accessibilityLabel: "loading...", accessible: false, testID: "RNE__Skeleton",
++        // [rabby] Only the wave animation reads the measured width.
++        onLayout: animation === 'wave'
++            ? ({ nativeEvent }) => {
++                setLayoutWidth(nativeEvent.layout.width);
++            }
++            : undefined, style: [
+             styles.container,
+             {
+                 width: width,
+@@ -49,10 +64,7 @@ export const Skeleton = (_a) => {
+         ] }, rest), animation !== 'none' && (React.createElement(Animated.View, { style: [
+             styles.skeleton,
+             !LinearGradientComponent && {
+-                backgroundColor: Color((_c = theme === null || theme === void 0 ? void 0 : theme.colors) === null || _c === void 0 ? void 0 : _c.grey4)
+-                    .darken(0.1)
+-                    .rgb()
+-                    .string(),
++                backgroundColor: getDarkenedColor((_c = theme === null || theme === void 0 ? void 0 : theme.colors) === null || _c === void 0 ? void 0 : _c.grey4),
+             },
+             animation === 'pulse' && {
+                 width: '100%',
