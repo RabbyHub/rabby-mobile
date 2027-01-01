@@ -34,9 +34,14 @@ and `Content-Type: application/json`.
 
 | Target | S3 site root | Entry path | Public host |
 | --- | --- | --- | --- |
-| `regression` | `rabby-go-regression` | `mobile-regression` | `https://go-regression.rabby.io/` |
+| `regression` | `rabby-go-regression` | `mobile-regression` | none (retired) |
 | `production` | `rabby-go` | `mobile` | `https://go.rabby.io/` |
-| `debug` | `rabby-go-debug` | `mobile-debug` | `https://go-debug.rabby.io/` |
+| `debug` | `rabby-go-debug` | `mobile-debug` | none (retired) |
+
+`go-regression.rabby.io` and `go-debug.rabby.io` no longer resolve. Debug,
+regression, and release builds all use `go.rabby.io` and differ only by path
+prefix, so the production association files must list all three app IDs and
+package names.
 
 The current GitHub Actions workflow is
 `.github/workflows/deploy-regression.yml` in `RabbyHub/go.rabby.io`.
@@ -122,18 +127,19 @@ gh run list \
   --limit 5
 
 curl -fsS -D /tmp/go-rabby-aasa.headers \
-  https://go-regression.rabby.io/.well-known/apple-app-site-association \
+  https://go.rabby.io/.well-known/apple-app-site-association \
   -o /tmp/go-rabby-aasa.json
 python3 -m json.tool /tmp/go-rabby-aasa.json >/dev/null
 
 curl -fsS -D /tmp/go-rabby-assetlinks.headers \
-  https://go-regression.rabby.io/.well-known/assetlinks.json \
+  https://go.rabby.io/.well-known/assetlinks.json \
   -o /tmp/go-rabby-assetlinks.json
 python3 -m json.tool /tmp/go-rabby-assetlinks.json >/dev/null
 ```
 
-For production, replace the host with `go.rabby.io`. Confirm the response is
-`200`, not `3xx` or cached `403`, and that the content type is JSON.
+A regression deploy has no public host; check it with the S3 commands below.
+For production, confirm the response is `200`, not `3xx` or cached `403`, and
+that the content type is JSON.
 
 If the public URL appears stale, distinguish S3 freshness from CDN cache before
 changing code. With an authorized shell that already has AWS credentials:
