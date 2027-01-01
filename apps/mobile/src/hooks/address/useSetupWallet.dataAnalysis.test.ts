@@ -26,7 +26,10 @@ jest.mock('@/core/apis/mnemonic', () => ({}));
 jest.mock('@/core/apis/account', () => ({ accountEvents: {} }));
 jest.mock('@/core/apis/keyring', () => ({}));
 jest.mock('@/core/apis/privateKey', () => ({}));
-jest.mock('@/core/serviceApi/keyring', () => ({ keyringServiceApi: {} }));
+jest.mock('@/core/serviceApi/keyring', () => ({
+  keyringServiceApi: {},
+  bindKeyringEvent: jest.fn(() => Promise.resolve(() => {})),
+}));
 jest.mock('@/core/serviceApi/preference', () => ({
   setUserBehaviorTrackingOptOut: (value: boolean) =>
     mockSetUserBehaviorTrackingOptOut(value),

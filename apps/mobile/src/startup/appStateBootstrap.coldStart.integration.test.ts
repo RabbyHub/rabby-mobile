@@ -5,9 +5,14 @@ import {
 } from '@/hooks/appLockState';
 import {
   getHomeEntryReady,
+  resetHomeStartupMilestonesForTests,
   runAfterHomeEntryReady,
 } from '@/core/utils/homeStartupMilestones';
-import { getAppBootstrapStateSnapshot } from './appBootstrapState';
+import { resetAppEntryPostStartupReady } from '@/core/utils/appEntryPostStartupReady';
+import {
+  getAppBootstrapStateSnapshot,
+  setAppCouldRender,
+} from './appBootstrapState';
 import {
   markBootstrapAccountsAdded,
   runAppStateBootstrap,
@@ -21,6 +26,7 @@ type BootstrapScenarioName =
   | 'manual-unlock'
   | 'valid-session'
   | 'no-account'
+  | 'no-account-cold-start'
   | 'persisted-empty-wallet'
   | 'auto-unlock-failure'
   | 'security-chain-failure';
@@ -90,6 +96,18 @@ const scenarios: Record<BootstrapScenarioName, BootstrapScenario> = {
     expectedEntryDestination: 'GetStarted',
     addAccountAfterBootstrap: true,
   },
+  'no-account-cold-start': {
+    initialState: {
+      appUnlocked: false,
+      isUnlockSessionValid: false,
+      hasVisibleAccounts: false,
+      hasStoredKeyrings: false,
+      accountState: 'empty',
+    },
+    shouldWaitAutoUnlock: false,
+    expectedHomeEntryReady: false,
+    expectedEntryDestination: 'GetStarted',
+  },
   'persisted-empty-wallet': {
     initialState: {
       appUnlocked: false,
@@ -131,7 +149,7 @@ const scenarios: Record<BootstrapScenarioName, BootstrapScenario> = {
 };
 
 function createDeferred(): Deferred {
-  let resolve = () => undefined;
+  let resolve!: () => void;
   const promise = new Promise<void>(release => {
     resolve = release;
   });
@@ -156,6 +174,20 @@ function getCurrentEntryDestination() {
 describe.each(
   Object.entries(scenarios) as [BootstrapScenarioName, BootstrapScenario][],
 )('app-state cold start integration: %s', (_scenarioName, scenario) => {
+  beforeEach(() => {
+    setAppCouldRender(false);
+    resetHomeStartupMilestonesForTests();
+    resetAppEntryPostStartupReady();
+    storeApiLock.setAppLock({
+      appUnlocked: false,
+      isUnlockSessionValid: false,
+      hasVisibleAccounts: false,
+      hasStoredKeyrings: false,
+      accountState: 'checking',
+      pwdStatus: -1,
+    });
+  });
+
   it('publishes Home only after lock and security state have converged', async () => {
     const lockStateGate = createDeferred();
     const securityChainGate = createDeferred();
