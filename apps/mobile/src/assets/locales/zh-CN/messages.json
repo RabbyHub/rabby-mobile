@@ -237,7 +237,12 @@
       },
       "detail": {
         "Cancel": "取消",
-        "Pending": "确认中",
+        "Pending": "待确认",
+        "Queued": "排队中",
+        "QueuedTitle": "正在等待前面的交易确认",
+        "QueuedDesc": "这些交易需要按顺序确认。你可以加速第一笔，也可以继续等待。",
+        "ViewFirstTx": "查看首笔交易",
+        "FirstTxNotFound": "暂时无法找到首笔交易，请重试。",
         "Unlimited": "无限制",
         "GasFee": "Gas 费",
         "NoApproveNeed": "无需撤销：没有剩余授权。",
@@ -614,6 +619,7 @@
           "titleInLast90Days": "近 90 天没有更多交易记录"
         },
         "tips": {
+          "nonceUsed": "无法加速或取消：该 Nonce 已在链上被使用。",
           "canNotCancel": "无法加速或取消：这不是第一笔待确认交易。",
           "pendingDetail": "这些待确认交易中最终只会有一笔被确认，通常是 Gas 单价最高的那笔。"
         },

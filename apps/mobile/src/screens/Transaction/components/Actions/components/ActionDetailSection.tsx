@@ -5,6 +5,7 @@ import { Text } from '@/components/Typography';
 import { toast } from '@/components2024/Toast';
 import type { TransactionGroup } from '@/core/services/transactionHistory';
 import { useTheme2024 } from '@/hooks/theme';
+import { PendingTxActions } from '@/screens/TransactionRecord/components/PendingTxActions';
 import { TransactionPendingDetail } from '@/screens/TransactionRecord/components/TransactionPendingDetail';
 import { ellipsisAddress } from '@/utils/address';
 import type { findChain } from '@/utils/chain';
@@ -18,7 +19,9 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { TouchableOpacity, View } from 'react-native';
 import { AddressItemInDetail } from '../../AddressItemInDetail';
+import { usePendingTxQueueStatus } from '../../../hooks/usePendingTxQueueStatus';
 import { TxStatusItem } from '../../TxStatusItem';
+import { QueuedTxGuide } from './QueuedTxGuide';
 
 type Chain = NonNullable<ReturnType<typeof findChain>>;
 type DetailAccounts = React.ComponentProps<
@@ -83,6 +86,10 @@ export const ActionDetailSection = ({
     }
   });
 
+  const { isFirst, isQueued, showQueueGuide } = usePendingTxQueueStatus(data);
+  // The history list has no custom network txs: the guide would lead nowhere.
+  const isCustomNetwork = !!chain?.isTestnet;
+
   return (
     <View style={styles.detailContainer}>
       <View style={styles.detailContainerHeader}>
@@ -98,15 +105,36 @@ export const ActionDetailSection = ({
         </ActionDetailItem>
       )}
       <ActionDetailItem label={t('page.transactions.detail.Status')}>
-        <View>
-          <TxStatusItem
-            status={data.isFailed ? 0 : 1}
-            isPending={data.isPending}
-            withText={true}
-          />
-        </View>
+        {data.isOutcomeUnknown ? (
+          <ActionDetailText>
+            {t('page.transactions.detail.Unknown')}
+          </ActionDetailText>
+        ) : (
+          <View>
+            <TxStatusItem
+              status={data.isFailed ? 0 : 1}
+              isPending={data.isPending}
+              isQueued={isQueued}
+              withText={true}
+            />
+          </View>
+        )}
       </ActionDetailItem>
-      {data.isPending ? <TransactionPendingDetail data={data} /> : null}
+      {data.isOutcomeUnknown ? (
+        <View style={styles.nonceUsed}>
+          <Text style={styles.nonceUsedText}>
+            {t('page.activities.signedTx.tips.nonceUsed')}
+          </Text>
+        </View>
+      ) : showQueueGuide && !isCustomNetwork ? (
+        <QueuedTxGuide data={data} />
+      ) : data.isPending ? (
+        <TransactionPendingDetail data={data}>
+          {isFirst ? (
+            <PendingTxActions data={data} style={styles.pendingActions} />
+          ) : null}
+        </TransactionPendingDetail>
+      ) : null}
 
       <ActionDetailItem label={t('page.transactions.detail.From')}>
         <AddressItemInDetail
@@ -185,6 +213,23 @@ const getStyle = createGetStyles2024(({ colors2024, isLight }) => ({
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '700',
+  },
+  pendingActions: {
+    marginTop: 16,
+  },
+  nonceUsed: {
+    marginHorizontal: 8,
+    padding: 12,
+    borderRadius: 12,
+    borderCurve: 'continuous',
+    backgroundColor: makeHistoryDetailColors({ isLight, colors2024 }).cardInner,
+  },
+  nonceUsedText: {
+    color: colors2024['neutral-secondary'],
+    fontFamily: 'SF Pro Rounded',
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: '400',
   },
   detailItem: {
     flexDirection: 'row',

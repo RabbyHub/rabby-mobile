@@ -24,7 +24,7 @@ import {
 import PQueue from 'p-queue';
 import { last, orderBy, debounce } from 'lodash';
 import { View } from 'react-native';
-import { useRoute } from '@react-navigation/native';
+import { useIsFocused, useRoute } from '@react-navigation/native';
 import type { TxHistoryResult } from '@rabby-wallet/rabby-api/dist/types';
 import { BridgeAwareHistoryList } from './components/BridgeAwareHistoryList';
 import { AccountSwitcherModal } from '@/components/AccountSwitcher/Modal';
@@ -62,6 +62,8 @@ import { getHistoryTrustedSigners } from '@/utils/historyTrustedSigners';
 export type { HistoryDisplayItem } from '@/types/history';
 
 const HISTORY_API_PAGE_COUNT = 20;
+/** How long a pending tx to locate may take to show up in the list. */
+const LOCATE_PENDING_TX_TIMEOUT = 3000;
 
 interface IFetchHistory {
   last: number;
@@ -678,6 +680,31 @@ function HistoryContent({
     ],
   );
 
+  const isListLoading = isNeedFetchFromApi ? loading : fetchFromDbLoading;
+  const isFocused = useIsFocused();
+  const locatePendingTx = isFocused ? route.params?.locatePendingTx : undefined;
+  const finishLocatePendingTx = useMemoizedFn(() => {
+    navigation.setParams({ locatePendingTx: undefined });
+  });
+  const failLocatePendingTx = useMemoizedFn(() => {
+    finishLocatePendingTx();
+    toast.info(t('page.transactions.detail.FirstTxNotFound'));
+  });
+  useEffect(() => {
+    if (!locatePendingTx || !transactionHistoryReady || isListLoading) {
+      return;
+    }
+    runFetchLocalTx();
+    const timer = setTimeout(failLocatePendingTx, LOCATE_PENDING_TX_TIMEOUT);
+    return () => clearTimeout(timer);
+  }, [
+    locatePendingTx,
+    transactionHistoryReady,
+    isListLoading,
+    runFetchLocalTx,
+    failLocatePendingTx,
+  ]);
+
   const combinedList = useMemo(() => {
     // create a key Set for the recent transactions, for quick lookup
     const recentTxKeys = new Set(
@@ -697,7 +724,13 @@ function HistoryContent({
             `${group.address.toLowerCase()}-${group.maxGasTx.hash}`,
           ),
       ) || [];
-    return [...(uniqueGroups || []), ...(displayList || [])];
+    // newest first across addresses, pending ones above the just completed
+    const sortedGroups = orderBy(
+      uniqueGroups,
+      [group => group.isPending, group => group.createdAt],
+      ['desc', 'desc'],
+    );
+    return [...sortedGroups, ...(displayList || [])];
   }, [groups, displayList, firstFetchDone]);
 
   return (
@@ -720,7 +753,7 @@ function HistoryContent({
           historySuccessList={historySuccessList}
           list={combinedList}
           localTxList={groups}
-          loading={isNeedFetchFromApi ? loading : fetchFromDbLoading}
+          loading={isListLoading}
           isNeedFetchFromApi={isNeedFetchFromApi}
           firstFetchDone={firstFetchDone}
           loadingMore={loadingMore}
@@ -746,6 +779,8 @@ function HistoryContent({
             loadMore();
           }}
           onRefresh={refresh}
+          locatePendingTx={locatePendingTx}
+          onPendingTxLocated={finishLocatePendingTx}
         />
       </>
     </View>

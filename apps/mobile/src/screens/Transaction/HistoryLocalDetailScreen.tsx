@@ -4,13 +4,10 @@ import NormalScreenContainer2024 from '@/components2024/ScreenContainer/NormalSc
 import { useTheme2024 } from '@/hooks/theme';
 import { createGetStyles2024 } from '@/utils/styles';
 import { useRoute } from '@react-navigation/native';
-import { useInterval } from 'ahooks';
-import React, { useCallback, useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { ScrollView } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { transactionHistoryServiceApi } from '@/core/serviceApi/transactionHistory';
-import type { TransactionGroup } from '@/core/services/transactionHistory';
 import type { KeyringAccountWithAlias } from '@/hooks/account';
 import { useMyAccounts } from '@/hooks/account';
 import type { GetNestedScreenRouteProp } from '@/navigation-type';
@@ -29,6 +26,7 @@ import { Send } from './components/Actions/Send';
 import { Swap } from './components/Actions/Swap';
 import { UnknownAction } from './components/Actions/UnknownAction';
 import { HistoryItemCateType } from './components/type';
+import { useLocalTxDetailData } from './hooks/useLocalTxDetailData';
 
 function HistoryLocalDetailScreen(): JSX.Element {
   const route =
@@ -45,46 +43,8 @@ function HistoryLocalDetailScreen(): JSX.Element {
     type,
     onPressAddToWhitelistButton,
   } = route.params || {};
-  const [data, setData] = React.useState<TransactionGroup>(_data);
-  const isPending = useMemo(() => data.isPending, [data]);
-  const isFailed = useMemo(() => data.isFailed, [data]);
-  const { styles, colors2024, isLight } = useTheme2024({ getStyle });
-
-  const fetchRefreshData = useCallback(async () => {
-    if (!isPending) {
-      // has done
-      return;
-    }
-
-    const address = data.address;
-    const chainId = data.chainId;
-    const nonce = data.nonce;
-    const groups = await transactionHistoryServiceApi.getPendingTxsByNonce(
-      address,
-      chainId,
-      nonce,
-    );
-
-    if (groups?.[0]) {
-      setData(groups[0]);
-    }
-  }, [isPending, data]);
-
-  useInterval(fetchRefreshData, 5000);
-
-  useEffect(() => {
-    if (!data.isPending) {
-      const rawId = `${data.address.toLowerCase()}-${data.maxGasTx?.hash}`;
-      void transactionHistoryServiceApi
-        .clearSuccessAndFailSingleId(rawId)
-        .catch(error => {
-          console.error(
-            '[HistoryLocalDetail] clear local status failed',
-            error,
-          );
-        });
-    }
-  }, [data]);
+  const data = useLocalTxDetailData(_data);
+  const { isLight } = useTheme2024({ getStyle });
 
   const needUseSwap = useMemo(() => {
     if (type === HistoryItemCateType.Swap) {

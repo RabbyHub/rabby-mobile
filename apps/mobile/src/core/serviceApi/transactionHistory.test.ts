@@ -85,6 +85,22 @@ describe('bindHasPendingTxListener', () => {
     expect(listener).toHaveBeenLastCalledWith(false);
   });
 
+  it('is false once the history leaves the tx out, as the count on Home', async () => {
+    submitTx(WALLET_A, '0xa1');
+    const listener = jest.fn();
+    await bindHasPendingTxListener(WALLET_A, listener);
+
+    const nonce = { address: WALLET_A, chainId: 1 };
+    mockHistoryService.updateUsedNonces({ ...nonce, nextNonce: 2 });
+    expect(listener).toHaveBeenLastCalledWith(true);
+    mockHistoryService.markOutcomeUnknown({ ...nonce, nonce: 1 });
+
+    expect(listener).toHaveBeenLastCalledWith(false);
+    expect(
+      mockHistoryService.getPendingsAddresses([WALLET_A]).pendingsLength,
+    ).toBe(0);
+  });
+
   it('tells at once about a tx that is already pending', async () => {
     submitTx(WALLET_A, '0xa1');
     const listener = jest.fn();

@@ -137,6 +137,11 @@
         "ApproveToken": "Approuver le token",
         "From": "De",
         "Pending": "En attente",
+        "Queued": "En file d’attente",
+        "QueuedTitle": "En attente d’une transaction précédente",
+        "QueuedDesc": "Vos transactions sont confirmées dans l’ordre. Vous pouvez accélérer la première ou patienter.",
+        "ViewFirstTx": "Voir la première transaction",
+        "FirstTxNotFound": "Impossible de trouver la première transaction. Réessayez.",
         "SwapAgain": "Échanger à nouveau",
         "Chain": "Réseau",
         "Failed": "Échoué",
@@ -518,6 +523,7 @@
           "titleInLast90Days": "Aucune autre transaction au cours des 90 derniers jours."
         },
         "tips": {
+          "nonceUsed": "Impossible d’accélérer ou d’annuler : ce nonce a déjà été utilisé sur la chaîne",
           "canNotCancel": "Impossible d’accélérer ou d’annuler : il ne s’agit pas de la première transaction en attente",
           "pendingDetail": "Une seule transaction sera effectuée, et ce sera presque toujours celle avec le prix du gas le plus élevé."
         },

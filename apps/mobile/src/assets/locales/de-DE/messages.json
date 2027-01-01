@@ -423,6 +423,11 @@
         "SendAgain": "Erneut senden",
         "SpeedUp": "Beschleunigen",
         "Pending": "Ausstehend",
+        "Queued": "In Warteschlange",
+        "QueuedTitle": "Warten auf eine frühere Transaktion",
+        "QueuedDesc": "Ihre Transaktionen werden der Reihe nach bestätigt. Sie können die erste beschleunigen oder warten.",
+        "ViewFirstTx": "Erste Transaktion anzeigen",
+        "FirstTxNotFound": "Die erste Transaktion wurde nicht gefunden. Versuchen Sie es erneut.",
         "ApproveToken": "Token genehmigen",
         "Succeeded": "Erfolgreich",
         "RevokeFrom": "Autorisierung entzogen für",
@@ -490,6 +495,7 @@
           }
         },
         "tips": {
+          "nonceUsed": "Beschleunigen oder Abbrechen nicht möglich: Diese Nonce wurde bereits on-chain verwendet",
           "canNotCancel": "Beschleunigen oder Abbrechen nicht möglich: Dies ist nicht die erste ausstehende Transaktion",
           "pendingDetail": "Nur eine Transaktion wird abgeschlossen, und es ist fast immer die mit dem höchsten Gaspreis."
         },

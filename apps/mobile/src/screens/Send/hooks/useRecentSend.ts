@@ -276,11 +276,11 @@ export const useRecentSendPendingTx = (currentAccountAddress?: string) => {
 
   useInterval(() => {
     if (localPendingTxData) {
-      const refreshTx = fetchRefreshLocalData(
-        localPendingTxData,
-        'send',
-      ) as SendTxHistoryItem;
-      if (refreshTx) {
+      const refreshTx = fetchRefreshLocalData(localPendingTxData, 'send') as
+        | SendTxHistoryItem
+        | null
+        | undefined;
+      if (refreshTx !== undefined) {
         setLocalPendingTxData(refreshTx);
       }
     }

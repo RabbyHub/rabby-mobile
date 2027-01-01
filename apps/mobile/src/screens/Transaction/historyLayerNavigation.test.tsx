@@ -40,6 +40,8 @@ it('opens asset pages in the stack of the layer inside it', () => {
     openDetail: jest.fn(),
     assetPages: { push: jest.fn(), navigate: jest.fn() },
     backToList: jest.fn(),
+    backToPendingTx: jest.fn(),
+    getCurrentRouteKey: jest.fn(),
   };
   const { result } = renderHook(() => useAssetPageNavigation(), {
     wrapper: ({ children }: { children: React.ReactNode }) => (

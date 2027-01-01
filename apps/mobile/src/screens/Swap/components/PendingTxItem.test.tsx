@@ -111,7 +111,13 @@ describe('PendingTxItem', () => {
     jest.clearAllMocks();
   });
 
-  it('opens the local approval transaction detail when an approveSwap item is pressed', () => {
+  it.each([
+    ['pending', (group: any) => ({ pendings: [group], unknowns: [] })],
+    [
+      'left out of the lists',
+      (group: any) => ({ pendings: [], unknowns: [group] }),
+    ],
+  ])('opens the local detail of an approval that is %s', (_name, lists) => {
     const approveData = {
       address: '0xapprove-account',
       chainId: 999,
@@ -129,7 +135,7 @@ describe('PendingTxItem', () => {
     } as any;
 
     mockGetListSnapshot.mockReturnValue({
-      pendings: [groupData],
+      ...lists(groupData),
       completeds: [],
     });
 
@@ -191,6 +197,7 @@ describe('PendingTxItem', () => {
       mockGetListSnapshot.mockReturnValue({
         pendings: [],
         completeds: [groupData],
+        unknowns: [],
       });
     });
 

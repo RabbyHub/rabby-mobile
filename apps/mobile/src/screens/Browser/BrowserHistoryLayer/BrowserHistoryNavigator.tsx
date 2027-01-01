@@ -107,8 +107,27 @@ export function BrowserHistoryNavigator({
   });
 
   const address = account?.address;
-  const layerNavigation = React.useMemo<HistoryLayerNavigation>(
-    () => ({
+  const layerNavigation = React.useMemo<HistoryLayerNavigation>(() => {
+    const findList = () => {
+      const state = navigationRef.isReady() && navigationRef.getRootState();
+      const listIndex = state
+        ? state.routes.findIndex(route => route.name === RootNames.History)
+        : -1;
+      return state && listIndex >= 0
+        ? {
+            key: state.routes[listIndex].key,
+            pagesAbove: state.index - listIndex,
+          }
+        : undefined;
+    };
+    const popToList = () => {
+      const pagesAbove = findList()?.pagesAbove ?? 0;
+      if (pagesAbove > 0) {
+        navigationRef.dispatch(StackActions.pop(pagesAbove));
+      }
+    };
+
+    return {
       openDetail: (name, params) => {
         if (navigationRef.isReady()) {
           navigationRef.dispatch(StackActions.push(name, params));
@@ -129,21 +148,28 @@ export function BrowserHistoryNavigator({
         },
       },
       backToList: () => {
-        const state = navigationRef.isReady() && navigationRef.getRootState();
-        const listIndex = state
-          ? state.routes.findIndex(route => route.name === RootNames.History)
-          : -1;
-        if (state && listIndex >= 0 && state.index > listIndex) {
-          navigationRef.dispatch(StackActions.pop(state.index - listIndex));
-        }
+        popToList();
         // The list stays mounted, unlike the reset to Home it replaces.
         if (address) {
           eventBus.emit(EVENTS.RELOAD_TX, { addressList: [address] });
         }
       },
-    }),
-    [navigationRef, address],
-  );
+      backToPendingTx: target => {
+        const list = findList();
+        if (list) {
+          navigationRef.dispatch({
+            ...CommonActions.setParams({ locatePendingTx: target }),
+            source: list.key,
+          });
+          popToList();
+        }
+      },
+      getCurrentRouteKey: () =>
+        navigationRef.isReady()
+          ? navigationRef.getCurrentRoute()?.key
+          : undefined,
+    };
+  }, [navigationRef, address]);
 
   const goBack = React.useCallback(() => {
     if (navigationRef.isReady() && navigationRef.canGoBack()) {

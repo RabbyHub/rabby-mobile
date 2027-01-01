@@ -317,6 +317,11 @@
         "To": "A",
         "ApproveToken": "Aprobar token",
         "Pending": "Pendiente",
+        "Queued": "En cola",
+        "QueuedTitle": "Esperando una transacción anterior",
+        "QueuedDesc": "Tus transacciones se confirman en orden. Puedes acelerar la primera o esperar.",
+        "ViewFirstTx": "Ver la primera transacción",
+        "FirstTxNotFound": "No se pudo encontrar la primera transacción. Inténtalo de nuevo.",
         "NoApproveNeed": "No es necesario revocar: no queda ninguna autorización.",
         "Chain": "Red",
         "Date": "Fecha",
@@ -724,6 +729,7 @@
         },
         "tips": {
           "pendingDetail": "Solo se completará una transacción, y casi siempre es la que tiene el precio de gas más alto",
+          "nonceUsed": "No se puede acelerar ni cancelar: este nonce ya se ha usado en la cadena",
           "canNotCancel": "No se puede acelerar ni cancelar: no es la primera transacción pendiente"
         },
         "empty": {

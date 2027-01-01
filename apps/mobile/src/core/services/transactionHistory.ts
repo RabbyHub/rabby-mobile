@@ -29,7 +29,11 @@ import {
 } from '@rabby-wallet/rabby-action';
 import { DappInfo } from './dappService';
 import { findChain } from '@/utils/chain';
-import { hasTempoNonceKey, isTempoChain } from '@/utils/tempoChain';
+import {
+  getTempoNonceKey,
+  hasTempoNonceKey,
+  isTempoChain,
+} from '@/utils/tempoChain';
 import { KeyringTypeName } from '@rabby-wallet/keyring-utils';
 import { APP_STORE_NAMES } from '@/core/storage/storeConstant';
 // import { updateExpiredTime } from '@/databases/sync/assets'
@@ -72,6 +76,17 @@ export interface TransactionHistoryItem {
   isSubmitFailed?: boolean;
   isCompleted?: boolean;
   isGasDeposit?: boolean;
+  /**
+   * The network is past this nonce, but no receipt was found: the tx cannot be
+   * replaced any more, and whether it was mined is unknown.
+   */
+  isNonceUsed?: boolean;
+  /**
+   * Its nonce is used and no receipt has shown up for a while. The lists of
+   * pending txs leave it out, the record stays: if the tx was mined, the synced
+   * history has it.
+   */
+  isOutcomeUnknown?: boolean;
 
   isSynced?: boolean;
 
@@ -104,7 +119,10 @@ export interface TransactionSigningItem {
   isSubmitted?: boolean;
 }
 
-export interface BridgeTxHistoryItem {
+/** Read from the tx itself, never stored with these records. */
+type LeftOutFlag = Pick<TransactionHistoryItem, 'isOutcomeUnknown'>;
+
+export interface BridgeTxHistoryItem extends LeftOutFlag {
   address: string;
   fromChainId: number;
   toChainId: number;
@@ -127,7 +145,7 @@ export interface BridgeTxHistoryItem {
   isCanceled?: boolean;
 }
 
-export interface SwapTxHistoryItem {
+export interface SwapTxHistoryItem extends LeftOutFlag {
   address: string;
   chainId: number;
   fromToken: TokenItem;
@@ -142,7 +160,7 @@ export interface SwapTxHistoryItem {
   completedAt?: number;
 }
 
-export interface SendTxHistoryItem {
+export interface SendTxHistoryItem extends LeftOutFlag {
   address: string;
   chainId: number;
   from: string;
@@ -155,7 +173,7 @@ export interface SendTxHistoryItem {
   completedAt?: number;
 }
 
-export interface ApproveTokenTxHistoryItem {
+export interface ApproveTokenTxHistoryItem extends LeftOutFlag {
   address: string;
   chainId: number;
   amount: number;
@@ -223,6 +241,14 @@ const removeFeaturePendingFromDraft = (
 const isGroupableNumber = (value: unknown): value is number =>
   typeof value === 'number' && !Number.isNaN(value);
 
+/** The nonce key of a tx with a nonce sequence of its own, if it has one. */
+const getNonceKey = (tx: { chainId: number; rawTx?: object }) => {
+  const nonceKey = getTempoNonceKey(tx.rawTx);
+  return nonceKey && isTempoChain(findChain({ id: tx.chainId })?.serverId)
+    ? nonceKey
+    : undefined;
+};
+
 /**
  * Only well-formed txs get an index key, so a key hit matches exactly the
  * groups the strict `isSameAddress` / `===` comparison would match.
@@ -232,7 +258,9 @@ const getTxGroupKey = (tx: TransactionHistoryItem) =>
   tx.address &&
   isGroupableNumber(tx.chainId) &&
   isGroupableNumber(tx.nonce)
-    ? `${tx.address.toLowerCase()}:${tx.chainId}:${tx.nonce}`
+    ? `${tx.address.toLowerCase()}:${tx.chainId}:${tx.nonce}:${
+        getNonceKey(tx) ?? ''
+      }`
     : null;
 
 const groupTxs = (txs: TransactionHistoryItem[]) => {
@@ -359,7 +387,7 @@ export class TransactionHistoryService extends StoreServiceBase<
   getPendingCount(address: string) {
     return this.getTransactionGroups({
       address,
-    }).filter(item => item.isPending).length;
+    }).filter(item => item.isPending && !item.isOutcomeUnknown).length;
   }
 
   getPendingTxsByNonce(address: string, chainId: number, nonce: number) {
@@ -523,13 +551,41 @@ export class TransactionHistoryService extends StoreServiceBase<
     );
   }
 
+  /** Whether the lists leave out the tx of this record, see `isOutcomeUnknown`. */
+  private isLeftOut(
+    item: Pick<SwapTxHistoryItem, 'address' | 'hash'> & {
+      status: string;
+    } & ({ chainId: number } | { fromChainId: number }),
+  ) {
+    const chainId = 'fromChainId' in item ? item.fromChainId : item.chainId;
+    return (
+      item.status === 'pending' &&
+      this.store.transactions.some(
+        tx =>
+          tx.hash === item.hash &&
+          tx.chainId === chainId &&
+          isSameAddress(tx.address, item.address) &&
+          !!tx.isPending &&
+          !!tx.isOutcomeUnknown,
+      )
+    );
+  }
+
+  /**
+   * The last tx of a feature, while it is pending. One the lists leave out does
+   * not count, except for a bridge: its card asks the bridge's own history,
+   * which may still know the tx, so it is returned with `isOutcomeUnknown`.
+   */
   getRecentPendingTxHistory(
     address: string,
     type: 'swap' | 'send' | 'bridge' | 'approveSwap' | 'approveBridge',
   ) {
     const recentItem = this.store[`${type}TxHistory`]
       .filter(item => {
-        return isSameAddress(address, item.address);
+        return (
+          isSameAddress(address, item.address) &&
+          (type === 'bridge' || !this.isLeftOut(item))
+        );
       })
       .sort((a, b) => b.createdAt - a.createdAt)[0];
 
@@ -537,7 +593,7 @@ export class TransactionHistoryService extends StoreServiceBase<
       recentItem?.status === 'pending' ||
       recentItem?.status === 'fromSuccess'
     ) {
-      return { ...recentItem };
+      return { ...recentItem, isOutcomeUnknown: this.isLeftOut(recentItem) };
     } else {
       return null;
     }
@@ -555,7 +611,7 @@ export class TransactionHistoryService extends StoreServiceBase<
         item.hash === hash &&
         ('chainId' in item ? item.chainId : item.fromChainId) === chainId,
     );
-    return tx ? { ...tx } : null;
+    return tx ? { ...tx, isOutcomeUnknown: this.isLeftOut(tx) } : null;
   }
 
   completeRecentTxHistory(
@@ -826,6 +882,8 @@ export class TransactionHistoryService extends StoreServiceBase<
   getList(address: string): {
     pendings: TransactionGroup[];
     completeds: TransactionGroup[];
+    /** No longer pending as far as the user is concerned, see `isOutcomeUnknown`. */
+    unknowns: TransactionGroup[];
   } {
     const groups = this.getTransactionGroups({
       address,
@@ -834,8 +892,11 @@ export class TransactionHistoryService extends StoreServiceBase<
       groups.filter(item => !item.isPending),
       item => -item.createdAt,
     );
-    const maxCompletedNonceByChain = completeds.reduce((res, item) => {
-      res[item.chainId] = Math.max(res[item.chainId] ?? -1, item.nonce);
+    const getSequence = (item: TransactionGroup) =>
+      `${item.chainId}:${item.nonceKey ?? ''}`;
+    const maxCompletedNonces = completeds.reduce((res, item) => {
+      const sequence = getSequence(item);
+      res[sequence] = Math.max(res[sequence] ?? -1, item.nonce);
       return res;
     }, {} as Record<string, number>);
 
@@ -844,13 +905,15 @@ export class TransactionHistoryService extends StoreServiceBase<
         groups.filter(
           item =>
             item.isPending &&
-            item.nonce > (maxCompletedNonceByChain[item.chainId] ?? -1),
+            !item.isOutcomeUnknown &&
+            item.nonce > (maxCompletedNonces[getSequence(item)] ?? -1),
         ),
         item => {
           return -item.createdAt;
         },
       ),
       completeds,
+      unknowns: groups.filter(item => item.isOutcomeUnknown),
     };
   }
 
@@ -866,7 +929,9 @@ export class TransactionHistoryService extends StoreServiceBase<
         address: addr,
       });
 
-      pendings = pendings.concat(groups.filter(item => item.isPending));
+      pendings = pendings.concat(
+        groups.filter(item => item.isPending && !item.isOutcomeUnknown),
+      );
     }
     return {
       pendings,
@@ -885,7 +950,10 @@ export class TransactionHistoryService extends StoreServiceBase<
     ) as TransactionHistoryItem[];
 
     return groupTxs(txs).some(
-      group => group.isPending && !!findChain({ id: group.chainId }),
+      group =>
+        group.isPending &&
+        !group.isOutcomeUnknown &&
+        !!findChain({ id: group.chainId }),
     );
   }
 
@@ -983,6 +1051,34 @@ export class TransactionHistoryService extends StoreServiceBase<
     });
   }
 
+  /**
+   * The txs of one nonce. On Tempo a nonce key can use the same nonce as the
+   * account: `hash` or `reqId` tells which one is meant, without a match it is
+   * the account's.
+   */
+  private findNonceGroup({
+    address,
+    chainId,
+    nonce,
+    hash,
+    reqId,
+  }: {
+    address: string;
+    chainId: number;
+    nonce: number;
+    hash?: string;
+    reqId?: string;
+  }): TransactionGroup | undefined {
+    const groups = this.getTransactionGroups({ address, chainId, nonce });
+    return (
+      groups.find(group =>
+        group.txs.some(
+          tx => (!!hash && tx.hash === hash) || (!!reqId && tx.reqId === reqId),
+        ),
+      ) || groups.find(group => !group.nonceKey)
+    );
+  }
+
   completeTx({
     address,
     chainId,
@@ -1000,11 +1096,16 @@ export class TransactionHistoryService extends StoreServiceBase<
     success?: boolean;
     gasUsed?: number;
   }) {
-    const target = this.getTransactionGroups({
+    const target = this.findNonceGroup({
       address,
       chainId,
       nonce,
-    })?.[0];
+      hash,
+      reqId,
+    });
+    if (!target) {
+      return;
+    }
 
     if (success) {
       updateExpiredTime(address.toLowerCase());
@@ -1012,7 +1113,7 @@ export class TransactionHistoryService extends StoreServiceBase<
     const chain = findChain({
       id: Number(target.chainId),
     });
-    target?.txs?.forEach(tx => {
+    target.txs.forEach(tx => {
       if ((tx.hash && tx.hash === hash) || (tx.reqId && tx.reqId === reqId)) {
         const nativeToken =
           tx.explain?.native_token ||
@@ -1058,7 +1159,7 @@ export class TransactionHistoryService extends StoreServiceBase<
           id && this.setFailedList(`${address.toLowerCase()}-${id}`);
         }
         if (
-          target?.customActionInfo?.customAction ===
+          target.customActionInfo?.customAction ===
             CUSTOM_HISTORY_ACTION.LENDING &&
           id &&
           success
@@ -1074,7 +1175,7 @@ export class TransactionHistoryService extends StoreServiceBase<
     if (chain) {
       // TODO $ctx
     }
-    this.clearBefore({ address, chainId, nonce });
+    this.clearBefore({ address, chainId, nonce, nonceKey: target.nonceKey });
   }
 
   private applyTxReceipt(target: TransactionGroup, receipt: TxReceiptResult) {
@@ -1144,18 +1245,17 @@ export class TransactionHistoryService extends StoreServiceBase<
       address,
       chainId,
       nonce,
+      hash,
     }: {
       address: string;
       chainId: number;
       nonce: number;
+      /** Any tx of the nonce, see `findNonceGroup`. */
+      hash?: string;
     },
     duration: number | boolean = 0,
   ) {
-    const target = this.getTransactionGroups({
-      address,
-      chainId,
-      nonce,
-    })?.[0];
+    const target = this.findNonceGroup({ address, chainId, nonce, hash });
     if (!target) {
       return;
     }
@@ -1199,7 +1299,7 @@ export class TransactionHistoryService extends StoreServiceBase<
         ) {
           // maximum retry 15 times;
           setTimeout(() => {
-            this.reloadTx({ address, chainId, nonce }, false);
+            this.reloadTx({ address, chainId, nonce, hash }, false);
           }, Number(duration) + 1000);
         }
         return;
@@ -1213,7 +1313,7 @@ export class TransactionHistoryService extends StoreServiceBase<
       ) {
         // maximum retry 15 times;
         setTimeout(() => {
-          this.reloadTx({ address, chainId, nonce }, false);
+          this.reloadTx({ address, chainId, nonce, hash }, false);
         }, Number(duration) + 1000);
       }
     }
@@ -1223,11 +1323,12 @@ export class TransactionHistoryService extends StoreServiceBase<
     const { chainId, from } = txRequest.signed_tx;
     const nonce = txRequest.nonce;
 
-    const target = this.getTransactionGroups({
+    const target = this.findNonceGroup({
       address: from,
       chainId,
       nonce,
-    })?.[0];
+      reqId: txRequest.id,
+    });
     if (!target) {
       return;
     }
@@ -1323,7 +1424,46 @@ export class TransactionHistoryService extends StoreServiceBase<
     });
   }
 
-  clearBefore({
+  /** Marks the pending txs below the next nonce the network expects. */
+  updateUsedNonces({
+    address,
+    chainId,
+    nextNonce,
+  }: {
+    address: string;
+    chainId: number;
+    nextNonce: number;
+  }) {
+    const isTempo = isTempoChain(findChain({ id: chainId })?.serverId);
+    const isOutdated = (
+      tx: Pick<
+        TransactionHistoryItem,
+        'address' | 'chainId' | 'nonce' | 'isPending' | 'isNonceUsed'
+      > & { rawTx: object },
+    ) =>
+      !!tx.isPending &&
+      tx.chainId === chainId &&
+      isSameAddress(address, tx.address) &&
+      !(isTempo && hasTempoNonceKey(tx.rawTx)) &&
+      !!tx.isNonceUsed !== tx.nonce < nextNonce;
+    if (!this.store.transactions.some(isOutdated)) {
+      return;
+    }
+    this.mutateStore(draft => {
+      draft.transactions.forEach(tx => {
+        if (isOutdated(tx)) {
+          tx.isNonceUsed = tx.nonce < nextNonce;
+          tx.isOutcomeUnknown = false;
+        }
+      });
+    });
+    eventBus.emit(EVENTS.RELOAD_TX, {
+      addressList: [address],
+    });
+  }
+
+  /** Takes a tx with a used nonce out of the lists, see `isOutcomeUnknown`. */
+  markOutcomeUnknown({
     address,
     chainId,
     nonce,
@@ -1333,12 +1473,45 @@ export class TransactionHistoryService extends StoreServiceBase<
     nonce: number;
   }) {
     this.mutateStore(draft => {
+      draft.transactions.forEach(tx => {
+        if (
+          tx.isPending &&
+          tx.isNonceUsed &&
+          tx.chainId === chainId &&
+          tx.nonce === nonce &&
+          isSameAddress(address, tx.address)
+        ) {
+          tx.isOutcomeUnknown = true;
+        }
+      });
+    });
+    // if it was mined after all, the synced history takes over from here
+    this.setNeedFetchTxHistory(address.toLowerCase());
+    eventBus.emit(EVENTS.RELOAD_TX, {
+      addressList: [address],
+    });
+  }
+
+  /** Drops the pending txs below a completed one of the same sequence. */
+  clearBefore({
+    address,
+    chainId,
+    nonce,
+    nonceKey,
+  }: {
+    address: string;
+    chainId: number;
+    nonce: number;
+    nonceKey?: string;
+  }) {
+    this.mutateStore(draft => {
       draft.transactions = draft.transactions.filter(item => {
         const needClear =
           isSameAddress(address, item.address) &&
           item.chainId === chainId &&
           item.nonce < nonce &&
-          item.isPending;
+          item.isPending &&
+          getNonceKey(item) === nonceKey;
         if (needClear) {
           removeFeaturePendingFromDraft(draft, cloneDeep(item));
         }
@@ -1406,7 +1579,8 @@ export class TransactionHistoryService extends StoreServiceBase<
           return (
             isSameAddress(txGroup.address, item.address) &&
             txGroup.nonce === item.nonce &&
-            txGroup.chainId === item.chainId
+            txGroup.chainId === item.chainId &&
+            txGroup.nonceKey === getNonceKey(item)
           );
         });
       });
@@ -1438,9 +1612,17 @@ export class TransactionGroup {
   get chainId() {
     return this.txs[0].chainId;
   }
+  /** Set when the nonce belongs to a Tempo nonce key, not to the account. */
+  get nonceKey() {
+    return getNonceKey(this.txs[0]);
+  }
 
+  /**
+   * The attempt that stands for the nonce: the mined one, or else the one
+   * expected to land. A speed up or cancel can lose to the tx it replaces.
+   */
   get maxGasTx() {
-    return findMaxGasTx(this.txs);
+    return this.txs.find(tx => tx.isCompleted) || findMaxGasTx(this.txs);
   }
 
   get originTx() {
@@ -1453,6 +1635,16 @@ export class TransactionGroup {
 
   get isCompleted() {
     return !!this.maxGasTx.isCompleted;
+  }
+
+  /** Still pending, but out of the queue, see `TransactionHistoryItem`. */
+  get isNonceUsed() {
+    return this.isPending && !!this.maxGasTx.isNonceUsed;
+  }
+
+  /** Left out of the lists, see `TransactionHistoryItem`. */
+  get isOutcomeUnknown() {
+    return this.isNonceUsed && !!this.maxGasTx.isOutcomeUnknown;
   }
 
   get isSynced() {

@@ -46,6 +46,12 @@ jest.mock('@/perfs/loadables/navigatorScreens', () => {
           <RN.Text onPress={() => layer.backToList()}>detail</RN.Text>
           <RN.Text
             onPress={() =>
+              layer.backToPendingTx({ address: '0xa', chainId: 1, nonce: 5 })
+            }>
+            view the first tx
+          </RN.Text>
+          <RN.Text
+            onPress={() =>
               assetPages.push('TokenDetail', { token: { id: 'mega' } })
             }>
             open token
@@ -345,6 +351,26 @@ it.each([true, false])(
     expect(mockEmit).toHaveBeenCalledWith(EVENTS.RELOAD_TX, {
       addressList: ['0xA'],
     });
+  },
+);
+
+it.each([true, false])(
+  'hands the first pending tx to the list below a detail (iOS: %s)',
+  async isIOS => {
+    mockIsIOS = isIOS;
+    render(<Layer />);
+    await press('list');
+    await press('view the first tx');
+
+    expect(screen.queryByText('detail')).toBeNull();
+    expect(screen.getByText('list')).toBeTruthy();
+    expect(mockListParams).toEqual({
+      isForMultipleAddress: false,
+      fixedAccount: account,
+      locatePendingTx: { address: '0xa', chainId: 1, nonce: 5 },
+    });
+    expect(onSwipedBack).not.toHaveBeenCalled();
+    expect(mockRootNavigation).not.toHaveBeenCalled();
   },
 );
 

@@ -141,6 +141,11 @@
         "Cancel": "Cancel",
         "SpeedUp": "Speed Up",
         "Pending": "Pending",
+        "Queued": "Queued",
+        "QueuedTitle": "Waiting for an earlier transaction",
+        "QueuedDesc": "Your transactions are confirmed in order. You can speed up the first one or wait.",
+        "ViewFirstTx": "View first transaction",
+        "FirstTxNotFound": "Couldn’t find the first transaction. Try again.",
         "Succeeded": "Succeeded",
         "Failed": "Failed",
         "SendAgain": "Send Again",
@@ -606,6 +611,7 @@
         },
         "tips": {
           "pendingDetail": "Only one transaction will be completed, and it is almost always the one with the highest gas price",
+          "nonceUsed": "Cannot speed up or cancel: This nonce is already used on chain",
           "canNotCancel": "Cannot speed up or cancel: Not the first pending txn"
         },
         "CancelTxPopup": {

@@ -5,13 +5,17 @@ import {
   transactionHistoryServiceApi,
 } from '@/core/serviceApi/transactionHistory';
 import { transactionWatcherServiceApi } from '@/core/serviceApi/transactionWatcher';
-import { groupBy } from 'lodash';
+import { groupBy, sortBy } from 'lodash';
 import { findChain } from '@/utils/chain';
 import { requestETHRpc } from './provider';
 import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
 import type { Account } from '@/types/account';
 import type { PreExecScope } from '@/utils/preExecScope';
 import { isInternalTxGroupOfScope } from './scopedNonce';
+import {
+  getFirstPendingNonce,
+  getFirstPendingNonces,
+} from '@/utils/pendingTxQueue';
 
 class ApisTransactionHistory {
   removeLocalPendingTx = async ({
@@ -58,7 +62,8 @@ class ApisTransactionHistory {
    * - a feature: only internal pending txs of that same feature.
    *
    * Each nonce contributes only the tx expected to land (the max-gas one),
-   * not every speed-up / cancel attempt sharing that nonce.
+   * not every speed-up / cancel attempt sharing that nonce. One the network is
+   * past contributes nothing: whatever took it is part of the state already.
    */
   getPendingTxs = async ({
     recommendNonce,
@@ -81,6 +86,7 @@ class ApisTransactionHistory {
       .filter(
         item =>
           item.chainId === chainId &&
+          !item.isNonceUsed &&
           new BigNumber(item.nonce).lt(recommendNonce) &&
           (scope === 'all' || isInternalTxGroupOfScope(item, scope)),
       )
@@ -147,6 +153,81 @@ class ApisTransactionHistory {
     }
 
     return res;
+  };
+
+  /**
+   * Brings the local pending txs in line with the next nonce the network
+   * expects from the address, and returns it. Throws when the network cannot
+   * be read.
+   *
+   * A pending tx below that nonce completes from its receipt. No receipt proves
+   * nothing: the node may not have it (yet, or any more), or another tx took
+   * the nonce. Only the nonce being used is certain, so the tx is kept as it is
+   * and just leaves the queue.
+   */
+  settleUsedNonces = async ({
+    address,
+    chainId,
+    account,
+  }: {
+    address: string;
+    chainId: number;
+    account?: Account | null;
+  }) => {
+    const chain = findChain({ id: chainId });
+    if (!chain) {
+      throw new Error(`Unknown chain ${chainId}`);
+    }
+    const transactionCount = await requestETHRpc<string>(
+      {
+        method: 'eth_getTransactionCount',
+        params: [address, 'latest'],
+      },
+      chain.serverId,
+      account,
+    );
+    const nextNonce = transactionCount ? Number(transactionCount) : NaN;
+    if (!Number.isSafeInteger(nextNonce)) {
+      throw new Error('Invalid transaction count');
+    }
+
+    const { pendings } = await transactionHistoryServiceApi.getList(address);
+    const usedNonces = pendings
+      .filter(
+        item =>
+          item.chainId === chainId && !item.nonceKey && item.nonce < nextNonce,
+      )
+      .map(item => item.nonce);
+    // one by one: completing a tx drops the pending ones below it, so a later
+    // receipt must not be applied before an earlier one
+    for (const nonce of sortBy(usedNonces)) {
+      await transactionHistoryServiceApi.reloadTx(
+        { address, chainId, nonce },
+        false,
+      );
+    }
+    await transactionHistoryServiceApi.updateUsedNonces({
+      address,
+      chainId,
+      nextNonce,
+    });
+    return nextNonce;
+  };
+
+  /**
+   * The nonce of the first tx of the address still waiting on the network, if
+   * any. Throws when the network cannot be read.
+   */
+  refreshFirstPendingNonce = async (params: {
+    address: string;
+    chainId: number;
+    account?: Account | null;
+  }) => {
+    await this.settleUsedNonces(params);
+    const { pendings } = await transactionHistoryServiceApi.getList(
+      params.address,
+    );
+    return getFirstPendingNonce(getFirstPendingNonces(pendings), params);
   };
 
   getRabbySendPendingTxs = async ({ address }: { address: string }) => {

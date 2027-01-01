@@ -309,7 +309,12 @@
         "Status": "狀態",
         "Succeeded": "成功",
         "ApproveToken": "授權代幣",
-        "Pending": "確認中",
+        "Pending": "待確認",
+        "Queued": "排隊中",
+        "QueuedTitle": "正在等待前面的交易確認",
+        "QueuedDesc": "這些交易需要按順序確認。你可以加速第一筆，也可以繼續等待。",
+        "ViewFirstTx": "查看首筆交易",
+        "FirstTxNotFound": "暫時無法找到首筆交易，請重試。",
         "Failed": "失敗",
         "GasFee": "Gas 費",
         "SendAgain": "再次發送",
@@ -446,6 +451,7 @@
         },
         "tips": {
           "pendingDetail": "這些待確認交易中最終只會有一筆被確認，通常是 Gas 單價最高的那筆。",
+          "nonceUsed": "無法加速或取消：該 Nonce 已在鏈上被使用。",
           "canNotCancel": "無法加速或取消：這不是第一筆待確認交易。"
         },
         "empty": {

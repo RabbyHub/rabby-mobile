@@ -1,4 +1,4 @@
-import { groupBy, minBy, range } from 'lodash';
+import { range } from 'lodash';
 import React, {
   useMemo,
   useRef,
@@ -34,6 +34,17 @@ import { useMemoizedFn } from 'ahooks';
 import { Text } from '@/components/Typography';
 import type { Account } from '@/types/account';
 import {
+  getFirstPendingNonces,
+  getPendingTxPosition,
+  type PendingTxTarget,
+} from '@/utils/pendingTxQueue';
+import { isSameAddress } from '@rabby-wallet/base-utils/dist/isomorphic/address';
+import { useStore } from 'zustand';
+import {
+  useLocatePendingTxRow,
+  type HighlightedRowStore,
+} from '../hooks/useLocatePendingTxRow';
+import {
   isBridgeHistoryRow,
   type BridgeAwareHistoryItem,
   type BridgeHistoryRow,
@@ -47,6 +58,55 @@ type DisplayHistoryItem =
 
 export type HistoryListHeaderComponent =
   FlatListProps<DisplayHistoryItem>['ListHeaderComponent'];
+
+/** Date padding + line height, what a pinned date covers of the rows below. */
+const DATE_ROW_HEIGHT = 30;
+
+const getLocalTxKey = (tx: TransactionGroup) =>
+  `${tx.address}-${tx.chainId}-${tx.maxGasTx?.hash}`;
+
+function findLocalTxRow(rows: DisplayHistoryItem[], tx: PendingTxTarget) {
+  for (const [index, row] of rows.entries()) {
+    if (
+      row.type === 'tx' &&
+      !isBridgeHistoryRow(row.data) &&
+      !('project_item' in row.data) &&
+      row.data.isPending &&
+      !row.data.nonceKey &&
+      row.data.nonce === tx.nonce &&
+      row.data.chainId === tx.chainId &&
+      isSameAddress(row.data.address, tx.address)
+    ) {
+      return { index, key: getLocalTxKey(row.data) };
+    }
+  }
+}
+
+/** Subscribes to the highlight on its own, the list does not re-render for it. */
+function LocalTransactionRow({
+  rowKey,
+  highlightedRowStore,
+  registerRow,
+  ...props
+}: React.ComponentProps<typeof TransactionItem> & {
+  rowKey: string;
+  highlightedRowStore: HighlightedRowStore;
+  registerRow: (key: string, view: View | null) => void;
+}) {
+  const highlighted = useStore(
+    highlightedRowStore,
+    state => state.key === rowKey,
+  );
+  const setView = useCallback(
+    (view: View | null) => registerRow(rowKey, view),
+    [registerRow, rowKey],
+  );
+  return (
+    <View ref={setView} collapsable={false}>
+      <TransactionItem {...props} highlighted={highlighted} />
+    </View>
+  );
+}
 
 /** One row per transaction, with a date row in front of each day's first one. */
 function buildRows(arr: BridgeAwareHistoryItem[]) {
@@ -105,6 +165,8 @@ export const HistoryList = ({
   scrollEventThrottle,
   renderBridgeItem,
   onVisibleItemsChange,
+  locatePendingTx,
+  onPendingTxLocated,
   ref,
 }: {
   firstFetchDone?: boolean;
@@ -136,10 +198,16 @@ export const HistoryList = ({
   scrollEventThrottle?: number;
   renderBridgeItem?: (row: BridgeHistoryRow) => React.ReactNode;
   onVisibleItemsChange?: (items: BridgeAwareHistoryItem[]) => void;
+  /**
+   * Brings the first pending tx of this address and network into view and
+   * highlights it. It is at this nonce, or a later one if that got confirmed.
+   */
+  locatePendingTx?: PendingTxTarget;
+  onPendingTxLocated?: () => void;
   account?: Account | null;
   ref?: Ref<{ scrollToTop: () => void }>;
 }) => {
-  const flatListRef = useRef<FlatList>(null);
+  const flatListRef = useRef<FlatList<DisplayHistoryItem>>(null);
   const onViewableItemsChanged = useMemoizedFn(
     ({ viewableItems }: { viewableItems: ViewToken<DisplayHistoryItem>[] }) =>
       onVisibleItemsChange?.(
@@ -172,20 +240,21 @@ export const HistoryList = ({
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
 
-  const minLocalTxNonceByChain = useMemo(() => {
-    const pendingGroup = localTxList?.filter(i => i.isPending);
-    if (!pendingGroup?.length) {
-      return {};
-    }
-
-    const tempObj: Record<string, number> = {};
-    Object.entries(
-      groupBy(pendingGroup, i => `${i.address}-${i.chainId}`),
-    ).forEach(([key, txs]) => {
-      tempObj[key] = minBy(txs, i => i.nonce)?.nonce || 0;
+  const firstPendingNonces = useMemo(
+    () => getFirstPendingNonces(localTxList),
+    [localTxList],
+  );
+  const { highlightedRowStore, registerRow, onScrollToIndexFailed } =
+    useLocatePendingTxRow({
+      target: locatePendingTx,
+      rows,
+      firstPendingNonces,
+      findRow: findLocalTxRow,
+      listRef: flatListRef,
+      coveredTop: isStickyDate ? DATE_ROW_HEIGHT : 0,
+      coveredBottom: bottom,
+      onLocated: onPendingTxLocated,
     });
-    return tempObj;
-  }, [localTxList]);
 
   const renderItem = useMemoizedFn(({ item }: { item: DisplayHistoryItem }) => {
     if (item.type === 'date') {
@@ -214,26 +283,19 @@ export const HistoryList = ({
         />
       );
     } else {
-      // const canCancel =
-      //   minBy(
-      //     localTxList?.filter(
-      //       i =>
-      //         i.chainId === (item.data as TransactionGroup).chainId &&
-      //         i.isPending,
-      //     ) || [],
-      //     i => i.nonce,
-      //   )?.nonce === item.data.nonce;
-      const canCancel =
-        minLocalTxNonceByChain[`${item.data.address}-${item.data.chainId}`] ===
-        item.data.nonce;
+      const position = getPendingTxPosition(firstPendingNonces, item.data);
 
       content = (
-        <TransactionItem
+        <LocalTransactionRow
+          rowKey={getLocalTxKey(item.data)}
+          highlightedRowStore={highlightedRowStore}
+          registerRow={registerRow}
           getCexInfoByAddress={getCexInfoByAddress}
           isForMultipleAddress={isForMultipleAddress}
           historySuccessList={historySuccessList}
           data={item.data}
-          canCancel={canCancel}
+          canCancel={position === 'first'}
+          isQueued={position === 'queued'}
           onRefresh={onRefresh}
           account={account}
         />
@@ -285,11 +347,12 @@ export const HistoryList = ({
           ? item.data.key
           : 'id' in item.data
           ? `${item.data.address}-${item.data.chain}-${item.data.id}`
-          : `${item.data.address}-${item.data.chainId}-${item.data.maxGasTx?.hash}`
+          : getLocalTxKey(item.data)
       }
       onEndReached={loadMore}
       onEndReachedThreshold={0.5}
       onScroll={onScroll}
+      onScrollToIndexFailed={onScrollToIndexFailed}
       onViewableItemsChanged={
         onVisibleItemsChange ? onViewableItemsChanged : undefined
       }
