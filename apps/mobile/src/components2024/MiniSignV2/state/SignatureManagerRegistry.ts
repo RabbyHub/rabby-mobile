@@ -7,28 +7,12 @@ class SignatureManagerRegistry {
   private listeners = new Set<() => void>();
   private snapshot: SignatureManager[] = [];
 
-  /**
-   * Add an instance to the registry.
-   * Safe to call during render -- snapshot is updated synchronously so
-   * getSnapshot() returns the correct value immediately, but listener
-   * notification is batched via microtask to avoid "setState during render".
-   */
+  /** Notifies listeners synchronously: call it from an effect, never during render. */
   add(instance: SignatureManager): void {
     if (this.instances.has(instance.instanceId)) return;
     this.instances.set(instance.instanceId, instance);
     this.updateSnapshot();
-    this.scheduleEmit();
-  }
-
-  private emitScheduled = false;
-
-  private scheduleEmit() {
-    if (this.emitScheduled) return;
-    this.emitScheduled = true;
-    Promise.resolve().then(() => {
-      this.emitScheduled = false;
-      this.emit();
-    });
+    this.emit();
   }
 
   destroy(instanceId: string): void {
