@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ScrollView } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import {
   useScroller,
   useTabNameContext,
@@ -57,6 +58,19 @@ export const useScrollToTopOnChainChange = ({
     focusedTab,
   } = useTabsContext();
   const scrollTo = useScroller();
+  const navigation = useNavigation();
+  // Bumped on refocus to run a reset that was held while the screen was covered.
+  const [refocusCount, setRefocusCount] = useState(0);
+
+  useEffect(
+    () =>
+      navigation.addListener('focus', () => {
+        if (pendingScrollRef.current) {
+          setRefocusCount(count => count + 1);
+        }
+      }),
+    [navigation],
+  );
 
   if (triggerKey !== triggerKeyRef.current) {
     triggerKeyRef.current = triggerKey;
@@ -67,7 +81,9 @@ export const useScrollToTopOnChainChange = ({
   }
 
   useLayoutEffect(() => {
-    if (!pendingScrollRef.current || !isCurrentTab) {
+    // `isCurrentTab` can follow a deferred blur, so also ask the navigator: a
+    // covered screen holds the reset until it is focused again.
+    if (!pendingScrollRef.current || !isCurrentTab || !navigation.isFocused()) {
       return;
     }
     if (scrollY || scrollYCurrent) {
@@ -107,7 +123,9 @@ export const useScrollToTopOnChainChange = ({
     contentInset,
     focusedTab,
     isCurrentTab,
+    navigation,
     refMap,
+    refocusCount,
     scrollTo,
     scrollY,
     scrollYCurrent,
