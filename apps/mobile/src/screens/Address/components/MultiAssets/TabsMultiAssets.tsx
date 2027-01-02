@@ -1,5 +1,6 @@
 import React, { useEffect, useState, type ReactNode } from 'react';
 import { InteractionManager, StyleSheet, View } from 'react-native';
+import { useIsFocused } from '@react-navigation/native';
 import { useIsFocusedDeferredBlur } from '@/hooks/useIsFocusedDeferredBlur';
 
 import { useTheme2024 } from '@/hooks/theme';
@@ -207,7 +208,9 @@ function HomeAssetTabContent({
  */
 const HomeSingleAssetPrefetcher = React.memo(
   function HomeSingleAssetPrefetcher() {
-    const isScreenFocused = useIsFocusedDeferredBlur();
+    // Real focus: returning to Home must retry a snapshot that is still
+    // missing. This leaf renders nothing, so its blur render costs nothing.
+    const isScreenFocused = useIsFocused();
     const isAssetTab = useIsHomeAssetTab();
     const effectiveHome = useHomeEffectiveAddress();
     const singleAddress =

@@ -170,7 +170,10 @@ renders once more before the pushed screen's first render.
   `useIsFocusedDeferredBlur` (`src/hooks/useIsFocusedDeferredBlur.ts`) when it
   gates rendering, subscriptions, or refreshes. Focus is reported at once; blur
   is reported after the pushed screen has rendered, as a transition.
-- Keep `useIsFocused` where something must stop in the same frame as the blur.
+- Defer render gating only. Cleanup that belongs to the real blur (closing a
+  sheet hosted outside the navigator) stays on a `blur` listener, and work that
+  a refocus must retry stays on `useIsFocused`: a return within the delay is
+  never reported as a blur.
 - Scheduling the blur as a transition without the delay does not help. The
   transition runs in the idle gaps between the pushed screen's render passes.
 - Skipping the deactivating render in the gate does not help either while

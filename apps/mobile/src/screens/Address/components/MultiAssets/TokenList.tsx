@@ -76,6 +76,7 @@ import { CustomTestnetAssetDivider } from './CustomTestnetAssets/CustomTestnetAs
 import { useCustomTestnetAssetSections } from './CustomTestnetAssets/useCustomTestnetAssetSections';
 import type { CustomTestnetAssetSectionData } from './CustomTestnetAssets/types';
 import { AccountOverview } from '@/screens/Home/components/AccountOverview';
+import { useNavigation } from '@react-navigation/native';
 import { useIsFocusedDeferredBlur } from '@/hooks/useIsFocusedDeferredBlur';
 import { apiCustomTestnet } from '@/core/apis';
 import { toast } from '@/components2024/Toast';
@@ -277,6 +278,7 @@ export const TokenList = () => {
 
   const { isFocused, isFocusing } = useIsFocusedCurrentTab(TabName.token);
   const isScreenFocused = useIsFocusedDeferredBlur();
+  const navigation = useNavigation();
 
   // 使用 React 推荐的渲染期状态对比复位展开态，避免并发重试时 ref 被提前改写
   const [prevScopeKey, setPrevScopeKey] = useState(scopeKey);
@@ -310,6 +312,13 @@ export const TokenList = () => {
       closeCustomTestnetAddTokenModal();
     }
   }, [closeCustomTestnetAddTokenModal, isFocusing, isScreenFocused]);
+
+  // The sheet is hosted outside the navigator, so it must close on the real
+  // blur. `isScreenFocused` reports blur late, or not at all on a quick return.
+  useEffect(
+    () => navigation.addListener('blur', closeCustomTestnetAddTokenModal),
+    [closeCustomTestnetAddTokenModal, navigation],
+  );
 
   useEffect(() => {
     return closeCustomTestnetAddTokenModal;
