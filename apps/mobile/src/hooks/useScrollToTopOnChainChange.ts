@@ -65,11 +65,12 @@ export const useScrollToTopOnChainChange = ({
   useEffect(
     () =>
       navigation.addListener('focus', () => {
-        if (pendingScrollRef.current) {
+        // A tab that is not current runs its reset when it becomes current.
+        if (pendingScrollRef.current && isCurrentTab) {
           setRefocusCount(count => count + 1);
         }
       }),
-    [navigation],
+    [isCurrentTab, navigation],
   );
 
   if (triggerKey !== triggerKeyRef.current) {

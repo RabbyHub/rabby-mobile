@@ -272,4 +272,27 @@ describe('useScrollToTopOnChainChange', () => {
 
     expect(mockScrollTo).toHaveBeenCalledTimes(2);
   });
+
+  it('does not re-render a tab that is not current when the screen refocuses', async () => {
+    let renderCount = 0;
+    const { rerender } = renderHook(
+      (props: ScrollToTopProps) => {
+        renderCount += 1;
+        return useScrollToTopOnChainChange(props);
+      },
+      { initialProps: { chain: undefined, isCurrentTab: false } },
+    );
+
+    rerender({ chain: 'eth', isCurrentTab: false });
+    await flushFrames();
+    const rendersBeforeFocus = renderCount;
+
+    act(() => {
+      mockFocusListeners.forEach(listener => listener());
+    });
+    await flushFrames();
+
+    expect(renderCount).toBe(rendersBeforeFocus);
+    expect(mockScrollTo).not.toHaveBeenCalled();
+  });
 });
