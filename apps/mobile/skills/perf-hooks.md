@@ -180,10 +180,16 @@ renders once more before the pushed screen's first render.
 - Skipping the deactivating render in the gate does not help either while
   leaves inside the scene subscribe to focus themselves.
 
-Measured on Home (Xiaomi 14 Pro, release-format test build, develop
-`478a7551b`, 2027-01-01): tap to content went from 495 to 348 ms for Send, 434
-to 276 ms for Swap, 370 to 254 ms for Gas Deposit, and 629 to 433 ms for
-Transactions (median of 6 screen recordings each).
+Measured on Home (Xiaomi 14 Pro, 2027-01-02): clean release-format builds of
+develop `478a7551b` and of the change, installed alternately in one session,
+Entry Freeze off, median of 6 screen recordings each. Tap to content went from
+559 to 412 ms for Swap and from 590 to 544 ms for Transactions. Gas Deposit
+(412 ms both) and Send (351 vs 418 ms) showed no gain, and the ranges overlap
+for every screen.
+
+Measure a change like this on a clean build of the branch. An experiment build
+that carried other local native patches reported 30-36% on all four screens,
+which the branch on its own did not reproduce.
 
 #### Bottom Sheet And Render-Gate Boundaries
 
