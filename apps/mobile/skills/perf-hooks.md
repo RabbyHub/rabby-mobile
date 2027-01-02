@@ -187,15 +187,22 @@ recordings each:
 - Production-shaped builds (`isNonProductionDiagnosticsEnabled` forced to
   `false`): Swap 512 to 347 ms, Send 430 to 301 ms, Gas Deposit 420 to 291 ms,
   Transactions 605 to 487 ms.
-- Test builds as they are (18 recordings each): Swap 529 to 462 ms, Send 374 to
-  384 ms, Gas Deposit 444 to 412 ms, Transactions 622 to 572 ms.
+- Test builds before the audit wrapper was memoized (18 recordings each): Swap
+  529 to 462 ms, Send 374 to 384 ms, Gas Deposit 444 to 412 ms, Transactions
+  622 to 572 ms.
 
-A test build hides most of the gain. `withScreenRenderActivityAudit` wraps Home
-in non-production builds only, reads `useIsFocused()` and renders the screen
-without a memo, so Home re-renders on every focus change there whatever its
-leaves subscribe to. Measure a focus or blur change with diagnostics turned off
-in both builds, and build the branch itself: numbers from a build that carries
-other local changes need the same check before they are quoted.
+Those test builds hid most of the gain. `withScreenRenderActivityAudit` wraps
+Home in non-production builds only and reads `useIsFocused()`. Until it
+memoized the screen, it re-rendered Home on every focus change there, whatever
+the leaves subscribed to. When a focus or blur change measures differently in a
+test build, look for a non-production wrapper first, measure with diagnostics
+turned off in both builds, and build the branch itself: numbers from a build
+that carries other local changes need the same check before they are quoted.
+
+The deferred render arrives while the scene is already inactive, so after each
+push the render audit records it as an inactive subtree commit on
+`home-screen`. Open an audit window after a quiet settle, not right after the
+push.
 
 #### Bottom Sheet And Render-Gate Boundaries
 
@@ -423,7 +430,9 @@ its own.
 
 1. Wrap the page with `RenderActivityAuditBoundary` (or
    `withScreenRenderActivityAudit` for a navigator screen). The audit is
-   dev/non-production only and is a no-op elsewhere.
+   dev/non-production only and is a no-op elsewhere. The screen wrapper
+   memoizes the screen, so its own focus re-render adds nothing to the scope's
+   commit counts or render time.
 2. Run one idle window. Prefer **quiet settle** over a fixed delay: the window
    opens only after no probe/cycle/scope counter changes for `quietMs`
    (bounded by `maxSettleMs`), so a slow cold-start mount burst cannot leak into
