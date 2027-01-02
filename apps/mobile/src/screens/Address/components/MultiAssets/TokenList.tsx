@@ -313,12 +313,27 @@ export const TokenList = () => {
     }
   }, [closeCustomTestnetAddTokenModal, isFocusing, isScreenFocused]);
 
-  // The sheet is hosted outside the navigator, so it must close on the real
-  // blur. `isScreenFocused` reports blur late, or not at all on a quick return.
-  useEffect(
-    () => navigation.addListener('blur', closeCustomTestnetAddTokenModal),
-    [closeCustomTestnetAddTokenModal, navigation],
-  );
+  // `isScreenFocused` reports blur late, or not at all on a quick return, so
+  // blur cleanup listens to the navigator. The sheet is hosted outside it and
+  // closes at once. The collapse reset re-renders the list, so it is applied
+  // when the deferred blur arrives, or on refocus if that comes first.
+  const isCollapseResetPendingRef = useRef(false);
+  useEffect(() => {
+    const unsubscribeBlur = navigation.addListener('blur', () => {
+      closeCustomTestnetAddTokenModal();
+      isCollapseResetPendingRef.current = true;
+    });
+    const unsubscribeFocus = navigation.addListener('focus', () => {
+      if (isCollapseResetPendingRef.current) {
+        isCollapseResetPendingRef.current = false;
+        setCustomTestnetCollapseKey(key => key + 1);
+      }
+    });
+    return () => {
+      unsubscribeBlur();
+      unsubscribeFocus();
+    };
+  }, [closeCustomTestnetAddTokenModal, navigation]);
 
   useEffect(() => {
     return closeCustomTestnetAddTokenModal;
@@ -326,6 +341,7 @@ export const TokenList = () => {
 
   useEffect(() => {
     if (!isScreenFocused) {
+      isCollapseResetPendingRef.current = false;
       setCustomTestnetCollapseKey(key => key + 1);
     }
   }, [isScreenFocused]);
