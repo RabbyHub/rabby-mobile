@@ -35,7 +35,7 @@ import {
 } from '@/components/customized/ScrollViewLike/RefreshPlaceholderIOS';
 import { RNGHRefreshControl } from '@/components/customized/reexports';
 import { NftItemWithCollection } from '@/screens/Home/hooks/nft';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocusedDeferredBlur } from '@/hooks/useIsFocusedDeferredBlur';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 import { useFocusedTab } from 'react-native-collapsible-tab-view';
 import { TabsFlatList } from '@/components/customized/react-native-collapsible-tab-view/FlatList';
@@ -198,7 +198,7 @@ const NFTListInner = () => {
   const chain = selectedChainItem?.chain;
 
   const { isFocused, isFocusing } = useIsFocusedCurrentTab(TabName.nft);
-  const isScreenFocused = useIsFocused();
+  const isScreenFocused = useIsFocusedDeferredBlur();
 
   const { triggerUpdate } = addressBalanceStore.useAccountsBalanceTrigger();
 

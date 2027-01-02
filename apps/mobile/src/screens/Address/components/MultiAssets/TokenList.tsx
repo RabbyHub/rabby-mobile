@@ -76,7 +76,8 @@ import { CustomTestnetAssetDivider } from './CustomTestnetAssets/CustomTestnetAs
 import { useCustomTestnetAssetSections } from './CustomTestnetAssets/useCustomTestnetAssetSections';
 import type { CustomTestnetAssetSectionData } from './CustomTestnetAssets/types';
 import { AccountOverview } from '@/screens/Home/components/AccountOverview';
-import { useIsFocused } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
+import { useIsFocusedDeferredBlur } from '@/hooks/useIsFocusedDeferredBlur';
 import { apiCustomTestnet } from '@/core/apis';
 import { toast } from '@/components2024/Toast';
 import { KEYRING_CLASS } from '@rabby-wallet/keyring-utils';
@@ -276,7 +277,8 @@ export const TokenList = () => {
   const { triggerUpdate } = addressBalanceStore.useAccountsBalanceTrigger();
 
   const { isFocused, isFocusing } = useIsFocusedCurrentTab(TabName.token);
-  const isScreenFocused = useIsFocused();
+  const isScreenFocused = useIsFocusedDeferredBlur();
+  const navigation = useNavigation();
 
   // 使用 React 推荐的渲染期状态对比复位展开态，避免并发重试时 ref 被提前改写
   const [prevScopeKey, setPrevScopeKey] = useState(scopeKey);
@@ -311,12 +313,35 @@ export const TokenList = () => {
     }
   }, [closeCustomTestnetAddTokenModal, isFocusing, isScreenFocused]);
 
+  // `isScreenFocused` reports blur late, or not at all on a quick return, so
+  // blur cleanup listens to the navigator. The sheet is hosted outside it and
+  // closes at once. The collapse reset re-renders the list, so it is applied
+  // when the deferred blur arrives, or on refocus if that comes first.
+  const isCollapseResetPendingRef = useRef(false);
+  useEffect(() => {
+    const unsubscribeBlur = navigation.addListener('blur', () => {
+      closeCustomTestnetAddTokenModal();
+      isCollapseResetPendingRef.current = true;
+    });
+    const unsubscribeFocus = navigation.addListener('focus', () => {
+      if (isCollapseResetPendingRef.current) {
+        isCollapseResetPendingRef.current = false;
+        setCustomTestnetCollapseKey(key => key + 1);
+      }
+    });
+    return () => {
+      unsubscribeBlur();
+      unsubscribeFocus();
+    };
+  }, [closeCustomTestnetAddTokenModal, navigation]);
+
   useEffect(() => {
     return closeCustomTestnetAddTokenModal;
   }, [closeCustomTestnetAddTokenModal]);
 
   useEffect(() => {
     if (!isScreenFocused) {
+      isCollapseResetPendingRef.current = false;
       setCustomTestnetCollapseKey(key => key + 1);
     }
   }, [isScreenFocused]);

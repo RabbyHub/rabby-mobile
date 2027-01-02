@@ -30,6 +30,20 @@ jest.mock('react-native-collapsible-tab-view/src/hooks', () => ({
   useTabNameContext: () => 'token',
   useTabsContext: () => mockTabsContext,
 }));
+let mockNavigationIsFocused = true;
+const mockFocusListeners = new Set<() => void>();
+const mockBlurListeners = new Set<() => void>();
+const mockNavigation = {
+  isFocused: () => mockNavigationIsFocused,
+  addListener: (event: string, listener: () => void) => {
+    const listeners = event === 'blur' ? mockBlurListeners : mockFocusListeners;
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+};
+jest.mock('@react-navigation/native', () => ({
+  useNavigation: () => mockNavigation,
+}));
 jest.mock('react-native-reanimated', () => ({
   runOnUI:
     (fn: (...args: unknown[]) => void) =>
@@ -48,6 +62,7 @@ describe('useScrollToTopOnChainChange', () => {
   beforeEach(() => {
     mockScrollTo.mockClear();
     mockNativeScrollTo.mockClear();
+    mockNavigationIsFocused = true;
     mockTabsContext.refMap.token = {};
     mockTabsContext.contentInset.value = 0;
     mockTabsContext.scrollY = undefined;
@@ -237,5 +252,86 @@ describe('useScrollToTopOnChainChange', () => {
     expect(mockTabsContext.scrollY.value[1]).toBe(0);
     expect(mockTabsContext.scrollYCurrent.value).toBe(0);
     expect(mockNativeScrollTo).toHaveBeenCalledTimes(2);
+  });
+
+  it('holds the scroll while the screen is covered and runs it on refocus', async () => {
+    const { rerender } = renderHook(
+      (props: ScrollToTopProps) => useScrollToTopOnChainChange(props),
+      { initialProps: { chain: undefined, isCurrentTab: true } },
+    );
+
+    // `isCurrentTab` still reports the tab as current, as under a deferred blur.
+    mockNavigationIsFocused = false;
+    rerender({ chain: 'eth', isCurrentTab: true });
+    await flushFrames();
+    expect(mockScrollTo).not.toHaveBeenCalled();
+
+    mockNavigationIsFocused = true;
+    act(() => {
+      mockFocusListeners.forEach(listener => listener());
+    });
+    await flushFrames();
+
+    expect(mockScrollTo).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not re-render a tab that is not current when the screen refocuses', async () => {
+    let renderCount = 0;
+    const { rerender } = renderHook(
+      (props: ScrollToTopProps) => {
+        renderCount += 1;
+        return useScrollToTopOnChainChange(props);
+      },
+      { initialProps: { chain: undefined, isCurrentTab: false } },
+    );
+
+    rerender({ chain: 'eth', isCurrentTab: false });
+    await flushFrames();
+    const rendersBeforeFocus = renderCount;
+
+    act(() => {
+      mockFocusListeners.forEach(listener => listener());
+    });
+    await flushFrames();
+
+    expect(renderCount).toBe(rendersBeforeFocus);
+    expect(mockScrollTo).not.toHaveBeenCalled();
+  });
+
+  it('stops an anchor timer that is already armed when the screen blurs and resumes on refocus', async () => {
+    let renderCount = 0;
+    const { rerender, result } = renderHook(
+      (props: ScrollToTopProps) => {
+        renderCount += 1;
+        return useScrollToTopOnChainChange(props);
+      },
+      { initialProps: { chain: undefined, isCurrentTab: true } },
+    );
+
+    // The reset starts while the screen is focused and arms the anchor timer.
+    rerender({ chain: 'eth', isCurrentTab: true });
+    expect(mockScrollTo).toHaveBeenCalledTimes(1);
+    expect(result.current).toBe(true);
+
+    // `isCurrentTab` stays true, as under a deferred blur.
+    mockNavigationIsFocused = false;
+    act(() => {
+      mockBlurListeners.forEach(listener => listener());
+    });
+    const rendersAfterBlur = renderCount;
+    await flushFrames();
+
+    expect(renderCount).toBe(rendersAfterBlur);
+    expect(result.current).toBe(true);
+    expect(mockScrollTo).toHaveBeenCalledTimes(1);
+
+    mockNavigationIsFocused = true;
+    act(() => {
+      mockFocusListeners.forEach(listener => listener());
+    });
+    await flushFrames();
+
+    expect(result.current).toBe(false);
+    expect(mockScrollTo).toHaveBeenCalledTimes(3);
   });
 });

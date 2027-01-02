@@ -13,7 +13,7 @@ import {
   type ViewStyle,
   type ViewToken,
 } from 'react-native';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocusedDeferredBlur } from '@/hooks/useIsFocusedDeferredBlur';
 import { useCurrentTabScrollY } from 'react-native-collapsible-tab-view';
 
 import { useTheme2024 } from '@/hooks/theme';
@@ -160,7 +160,7 @@ export const ProtocolList = () => {
   const chain = selectedChainItem?.chain;
   const [showAllProtocols, setShowAllProtocols] = useState(false);
   const { isFocused, isFocusing } = useIsFocusedCurrentTab(TabName.defi);
-  const isScreenFocused = useIsFocused();
+  const isScreenFocused = useIsFocusedDeferredBlur();
   const { triggerUpdate } = addressBalanceStore.useAccountsBalanceTrigger();
 
   // 使用 React 渲染期状态对比复位展开态，避免并发重试时 ref 被提前改写

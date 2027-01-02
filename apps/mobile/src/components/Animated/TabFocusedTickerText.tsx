@@ -1,5 +1,5 @@
 import React from 'react';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocusedDeferredBlur } from '@/hooks/useIsFocusedDeferredBlur';
 import { useFocusedTab } from 'react-native-collapsible-tab-view';
 
 import RefreshNudgedTickerText from './RefreshNudgedTickerText';
@@ -15,7 +15,7 @@ const TabFocusedTickerText = ({
   ...props
 }: Props) => {
   const focusedTab = useFocusedTab();
-  const isScreenFocused = useIsFocused();
+  const isScreenFocused = useIsFocusedDeferredBlur();
 
   // Observe focus at this leaf even when parents are render-gated. Keep the
   // ticker and its measured glyph layout mounted during transitions, releasing

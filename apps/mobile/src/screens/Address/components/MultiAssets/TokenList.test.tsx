@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { getHomeBottomBarSpace } from '@/constant/layout';
 import { TokenList } from './TokenList';
@@ -75,8 +75,21 @@ jest.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 
+let mockIsFocusedDeferredBlur = true;
+jest.mock('@/hooks/useIsFocusedDeferredBlur', () => ({
+  useIsFocusedDeferredBlur: () => mockIsFocusedDeferredBlur,
+}));
+const mockBlurListeners = new Set<() => void>();
+const mockFocusListeners = new Set<() => void>();
+const mockNavigation = {
+  addListener: (event: string, listener: () => void) => {
+    const listeners = event === 'blur' ? mockBlurListeners : mockFocusListeners;
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+};
 jest.mock('@react-navigation/native', () => ({
-  useIsFocused: () => true,
+  useNavigation: () => mockNavigation,
 }));
 
 jest.mock('react-native-collapsible-tab-view', () => ({
@@ -342,6 +355,8 @@ jest.mock('@/screens/Home/components/AccountOverview', () => ({
   AccountOverview: () => null,
 }));
 let mockCustomTestnetSections: any[] = [];
+let mockOnTokenButtonPress: ((data: any) => void) | undefined;
+let mockCollapseKey: number | undefined;
 
 jest.mock('./CustomTestnetAssets/useCustomTestnetAssetSections', () => ({
   useCustomTestnetAssetSections: () => ({
@@ -355,10 +370,17 @@ jest.mock('./CustomTestnetAssets/CustomTestnetAssetSection', () => {
   const ReactModule = require('react');
   const { View } = require('react-native');
   return {
-    CustomTestnetAssetSection: ({ data }: any) =>
-      ReactModule.createElement(View, {
+    CustomTestnetAssetSection: ({
+      data,
+      onTokenButtonPress,
+      collapseKey,
+    }: any) => {
+      mockOnTokenButtonPress = onTokenButtonPress;
+      mockCollapseKey = collapseKey;
+      return ReactModule.createElement(View, {
         testID: `custom-testnet-section-${data.chain.serverId}`,
-      }),
+      });
+    },
   };
 });
 jest.mock('./CustomTestnetAssets/CustomTestnetAssetDivider', () => ({
@@ -677,6 +699,107 @@ describe('TokenList LP-only empty state & scope scroll reset', () => {
           .justifyContent,
       ).toBeUndefined();
     } finally {
+      mockCustomTestnetSections = [];
+    }
+  });
+
+  const customTestnetSection = {
+    chain: { id: 999, serverId: 'custom-999', name: 'Custom 999' },
+    ownerAddresses: ['0x1111111111111111111111111111111111111111'],
+    tokens: [],
+  };
+  const showCustomTestnetSection = () => {
+    mockCustomTestnetSections = [customTestnetSection];
+    mockProjectionState = {
+      availability: 'ready',
+      result: {
+        additionalCoreUsdValue: 0,
+        lowValueTokenPreviewLogoUrls: [],
+        lpLowValueTokenPreviewLogoUrls: [],
+        hasAdditionalTokens: false,
+        hasLpTokens: false,
+        segments: {
+          primary: { tokenIds: [], rows: [] },
+          additionalDefault: { tokenIds: [], rows: [] },
+          additionalLp: { tokenIds: [], rows: [] },
+          lowValueDefault: { tokenIds: [], rows: [] },
+          lowValueLp: { tokenIds: [], rows: [] },
+        },
+      },
+    };
+  };
+  const emitBlur = () =>
+    act(() => {
+      mockBlurListeners.forEach(listener => listener());
+    });
+  const emitFocus = () =>
+    act(() => {
+      mockFocusListeners.forEach(listener => listener());
+    });
+
+  it('closes the custom testnet add-token sheet as soon as the screen blurs', () => {
+    const section = customTestnetSection;
+    showCustomTestnetSection();
+    const {
+      createGlobalBottomSheetModal2024,
+      removeGlobalBottomSheetModal2024,
+    } = jest.requireMock('@/components2024/GlobalBottomSheetModal');
+    createGlobalBottomSheetModal2024.mockReturnValue('add-token-sheet');
+
+    try {
+      render(<TokenList />);
+      act(() => {
+        mockOnTokenButtonPress?.(section);
+      });
+      expect(removeGlobalBottomSheetModal2024).not.toHaveBeenCalled();
+
+      // `useIsFocusedDeferredBlur` still reports focus here.
+      emitBlur();
+
+      expect(removeGlobalBottomSheetModal2024).toHaveBeenCalledWith(
+        'add-token-sheet',
+      );
+    } finally {
+      mockCustomTestnetSections = [];
+    }
+  });
+
+  it('resets custom testnet sections on a blur and refocus shorter than the deferred blur', () => {
+    showCustomTestnetSection();
+
+    try {
+      render(<TokenList />);
+      const initialKey = mockCollapseKey as number;
+
+      // The deferred focus value never turns false on a quick return.
+      emitBlur();
+      expect(mockCollapseKey).toBe(initialKey);
+      emitFocus();
+
+      expect(mockCollapseKey).toBe(initialKey + 1);
+    } finally {
+      mockCustomTestnetSections = [];
+    }
+  });
+
+  it('resets custom testnet sections once when the deferred blur arrives', () => {
+    showCustomTestnetSection();
+
+    try {
+      const view = render(<TokenList />);
+      const initialKey = mockCollapseKey as number;
+
+      emitBlur();
+      mockIsFocusedDeferredBlur = false;
+      view.rerender(<TokenList />);
+      expect(mockCollapseKey).toBe(initialKey + 1);
+
+      mockIsFocusedDeferredBlur = true;
+      emitFocus();
+      view.rerender(<TokenList />);
+      expect(mockCollapseKey).toBe(initialKey + 1);
+    } finally {
+      mockIsFocusedDeferredBlur = true;
       mockCustomTestnetSections = [];
     }
   });

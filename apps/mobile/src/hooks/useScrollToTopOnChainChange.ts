@@ -1,5 +1,6 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ScrollView } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import {
   useScroller,
   useTabNameContext,
@@ -57,6 +58,33 @@ export const useScrollToTopOnChainChange = ({
     focusedTab,
   } = useTabsContext();
   const scrollTo = useScroller();
+  const navigation = useNavigation();
+  // Bumped on refocus to run a reset that was held while the screen was covered.
+  const [refocusCount, setRefocusCount] = useState(0);
+
+  const anchorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const unsubscribeBlur = navigation.addListener('blur', () => {
+      // `isCurrentTab` may stay true for a while after the blur, so stop a
+      // reset that is already in progress here. It stays pending, and the
+      // refocus reruns it.
+      if (anchorTimerRef.current !== null) {
+        clearTimeout(anchorTimerRef.current);
+        anchorTimerRef.current = null;
+      }
+    });
+    const unsubscribeFocus = navigation.addListener('focus', () => {
+      // A tab that is not current runs its reset when it becomes current.
+      if (pendingScrollRef.current && isCurrentTab) {
+        setRefocusCount(count => count + 1);
+      }
+    });
+    return () => {
+      unsubscribeBlur();
+      unsubscribeFocus();
+    };
+  }, [isCurrentTab, navigation]);
 
   if (triggerKey !== triggerKeyRef.current) {
     triggerKeyRef.current = triggerKey;
@@ -67,7 +95,9 @@ export const useScrollToTopOnChainChange = ({
   }
 
   useLayoutEffect(() => {
-    if (!pendingScrollRef.current || !isCurrentTab) {
+    // `isCurrentTab` can follow a deferred blur, so also ask the navigator: a
+    // covered screen holds the reset until it is focused again.
+    if (!pendingScrollRef.current || !isCurrentTab || !navigation.isFocused()) {
       return;
     }
     if (scrollY || scrollYCurrent) {
@@ -101,13 +131,24 @@ export const useScrollToTopOnChainChange = ({
 
     // Restore anchoring after the projection settles, then correct its offset
     // in the next layout effect, after Fabric's native anchor adjustment.
-    const timer = setTimeout(() => setSuspendVisibleAnchor(false), 250);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => {
+      anchorTimerRef.current = null;
+      setSuspendVisibleAnchor(false);
+    }, 250);
+    anchorTimerRef.current = timer;
+    return () => {
+      clearTimeout(timer);
+      if (anchorTimerRef.current === timer) {
+        anchorTimerRef.current = null;
+      }
+    };
   }, [
     contentInset,
     focusedTab,
     isCurrentTab,
+    navigation,
     refMap,
+    refocusCount,
     scrollTo,
     scrollY,
     scrollYCurrent,
