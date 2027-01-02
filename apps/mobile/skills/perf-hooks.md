@@ -180,16 +180,22 @@ renders once more before the pushed screen's first render.
 - Skipping the deactivating render in the gate does not help either while
   leaves inside the scene subscribe to focus themselves.
 
-Measured on Home (Xiaomi 14 Pro, 2027-01-02): clean release-format builds of
-develop `478a7551b` and of the change, installed alternately in one session,
-Entry Freeze off, median of 6 screen recordings each. Tap to content went from
-559 to 412 ms for Swap and from 590 to 544 ms for Transactions. Gas Deposit
-(412 ms both) and Send (351 vs 418 ms) showed no gain, and the ranges overlap
-for every screen.
+Measured on Home (Xiaomi 14 Pro, 2027-01-02), develop `478a7551b` against the
+change, builds installed alternately, tap to content, median of 15 screen
+recordings each:
 
-Measure a change like this on a clean build of the branch. An experiment build
-that carried other local native patches reported 30-36% on all four screens,
-which the branch on its own did not reproduce.
+- Production-shaped builds (`isNonProductionDiagnosticsEnabled` forced to
+  `false`): Swap 512 to 347 ms, Send 430 to 301 ms, Gas Deposit 420 to 291 ms,
+  Transactions 605 to 487 ms.
+- Test builds as they are (18 recordings each): Swap 529 to 462 ms, Send 374 to
+  384 ms, Gas Deposit 444 to 412 ms, Transactions 622 to 572 ms.
+
+A test build hides most of the gain. `withScreenRenderActivityAudit` wraps Home
+in non-production builds only, reads `useIsFocused()` and renders the screen
+without a memo, so Home re-renders on every focus change there whatever its
+leaves subscribe to. Measure a focus or blur change with diagnostics turned off
+in both builds, and build the branch itself: numbers from a build that carries
+other local changes need the same check before they are quoted.
 
 #### Bottom Sheet And Render-Gate Boundaries
 
