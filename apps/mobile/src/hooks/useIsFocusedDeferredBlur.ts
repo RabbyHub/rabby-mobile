@@ -2,8 +2,8 @@ import { startTransition, useEffect, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 
 /**
- * How long a screen keeps reporting focus after it blurs. Long enough for the
- * screen that covers it to finish its first renders.
+ * How long a screen keeps reporting focus after it blurs. A fixed delay: it
+ * does not wait for the screen that covers it to finish rendering.
  */
 export const DEFERRED_BLUR_DELAY_MS = 500;
 
@@ -14,8 +14,10 @@ export const DEFERRED_BLUR_DELAY_MS = 500;
  * as a transition, so the re-render it causes here does not run ahead of the
  * pushed screen's first render on the JS thread.
  *
- * Use it to gate rendering, subscriptions, and refreshes. Keep `useIsFocused`
- * where something must stop in the same frame as the blur.
+ * Use it for render gating and activity-aware Store publication only. It is
+ * not a signal that the pushed screen is ready, and a return within the delay
+ * is never reported as a blur. Cleanup that belongs to the real blur uses a
+ * `blur` listener; work that a refocus must retry uses `useIsFocused`.
  */
 export function useIsFocusedDeferredBlur(): boolean {
   const navigation = useNavigation();

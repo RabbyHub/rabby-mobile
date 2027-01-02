@@ -166,10 +166,11 @@ of a mounted scene re-renders it in the same JS task as the push, and
 `RenderActivityBoundary` lets that one render through. The whole scene then
 renders once more before the pushed screen's first render.
 
-- On a scene that stays mounted under the screens it pushes, read focus with
-  `useIsFocusedDeferredBlur` (`src/hooks/useIsFocusedDeferredBlur.ts`) when it
-  gates rendering, subscriptions, or refreshes. Focus is reported at once; blur
-  is reported after the pushed screen has rendered, as a transition.
+- On a scene that stays mounted under the screens it pushes, use
+  `useIsFocusedDeferredBlur` (`src/hooks/useIsFocusedDeferredBlur.ts`) for
+  render gating and activity-aware Store publication. Focus is reported at
+  once; blur is scheduled as a transition after a 500 ms delay, without waiting
+  for the pushed screen to finish rendering.
 - Defer render gating only. Cleanup that belongs to the real blur (closing a
   sheet hosted outside the navigator) stays on a `blur` listener, and work that
   a refocus must retry stays on `useIsFocused`: a return within the delay is
