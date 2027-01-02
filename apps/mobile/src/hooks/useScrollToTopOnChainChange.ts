@@ -62,16 +62,29 @@ export const useScrollToTopOnChainChange = ({
   // Bumped on refocus to run a reset that was held while the screen was covered.
   const [refocusCount, setRefocusCount] = useState(0);
 
-  useEffect(
-    () =>
-      navigation.addListener('focus', () => {
-        // A tab that is not current runs its reset when it becomes current.
-        if (pendingScrollRef.current && isCurrentTab) {
-          setRefocusCount(count => count + 1);
-        }
-      }),
-    [isCurrentTab, navigation],
-  );
+  const anchorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const unsubscribeBlur = navigation.addListener('blur', () => {
+      // `isCurrentTab` may stay true for a while after the blur, so stop a
+      // reset that is already in progress here. It stays pending, and the
+      // refocus reruns it.
+      if (anchorTimerRef.current !== null) {
+        clearTimeout(anchorTimerRef.current);
+        anchorTimerRef.current = null;
+      }
+    });
+    const unsubscribeFocus = navigation.addListener('focus', () => {
+      // A tab that is not current runs its reset when it becomes current.
+      if (pendingScrollRef.current && isCurrentTab) {
+        setRefocusCount(count => count + 1);
+      }
+    });
+    return () => {
+      unsubscribeBlur();
+      unsubscribeFocus();
+    };
+  }, [isCurrentTab, navigation]);
 
   if (triggerKey !== triggerKeyRef.current) {
     triggerKeyRef.current = triggerKey;
@@ -118,8 +131,17 @@ export const useScrollToTopOnChainChange = ({
 
     // Restore anchoring after the projection settles, then correct its offset
     // in the next layout effect, after Fabric's native anchor adjustment.
-    const timer = setTimeout(() => setSuspendVisibleAnchor(false), 250);
-    return () => clearTimeout(timer);
+    const timer = setTimeout(() => {
+      anchorTimerRef.current = null;
+      setSuspendVisibleAnchor(false);
+    }, 250);
+    anchorTimerRef.current = timer;
+    return () => {
+      clearTimeout(timer);
+      if (anchorTimerRef.current === timer) {
+        anchorTimerRef.current = null;
+      }
+    };
   }, [
     contentInset,
     focusedTab,

@@ -32,11 +32,13 @@ jest.mock('react-native-collapsible-tab-view/src/hooks', () => ({
 }));
 let mockNavigationIsFocused = true;
 const mockFocusListeners = new Set<() => void>();
+const mockBlurListeners = new Set<() => void>();
 const mockNavigation = {
   isFocused: () => mockNavigationIsFocused,
-  addListener: (_event: string, listener: () => void) => {
-    mockFocusListeners.add(listener);
-    return () => mockFocusListeners.delete(listener);
+  addListener: (event: string, listener: () => void) => {
+    const listeners = event === 'blur' ? mockBlurListeners : mockFocusListeners;
+    listeners.add(listener);
+    return () => listeners.delete(listener);
   },
 };
 jest.mock('@react-navigation/native', () => ({
@@ -294,5 +296,42 @@ describe('useScrollToTopOnChainChange', () => {
 
     expect(renderCount).toBe(rendersBeforeFocus);
     expect(mockScrollTo).not.toHaveBeenCalled();
+  });
+
+  it('stops an anchor timer that is already armed when the screen blurs and resumes on refocus', async () => {
+    let renderCount = 0;
+    const { rerender, result } = renderHook(
+      (props: ScrollToTopProps) => {
+        renderCount += 1;
+        return useScrollToTopOnChainChange(props);
+      },
+      { initialProps: { chain: undefined, isCurrentTab: true } },
+    );
+
+    // The reset starts while the screen is focused and arms the anchor timer.
+    rerender({ chain: 'eth', isCurrentTab: true });
+    expect(mockScrollTo).toHaveBeenCalledTimes(1);
+    expect(result.current).toBe(true);
+
+    // `isCurrentTab` stays true, as under a deferred blur.
+    mockNavigationIsFocused = false;
+    act(() => {
+      mockBlurListeners.forEach(listener => listener());
+    });
+    const rendersAfterBlur = renderCount;
+    await flushFrames();
+
+    expect(renderCount).toBe(rendersAfterBlur);
+    expect(result.current).toBe(true);
+    expect(mockScrollTo).toHaveBeenCalledTimes(1);
+
+    mockNavigationIsFocused = true;
+    act(() => {
+      mockFocusListeners.forEach(listener => listener());
+    });
+    await flushFrames();
+
+    expect(result.current).toBe(false);
+    expect(mockScrollTo).toHaveBeenCalledTimes(3);
   });
 });
